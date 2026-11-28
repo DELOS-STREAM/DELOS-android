@@ -6,9 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 The 0.x versions are development versions, not published releases; 0.1.0 to 0.15.0 are reconstructed or tagged milestones of the history. 1.0.0 is the first public release.
 
-Not verified on real hardware yet: variable refresh rate (no VRR display was available), dual-screen handhelds such as the AYN Thor (tested only on emulators and the shape simulator), and the effect of Phase lock frame pacing (not measured yet). Delos is developed and tested with one handheld (AYN Odin 2 Portal Max, Android 13) and Vibepollo on Windows; there is no recorded test with Apollo, Sunshine or a Linux host.
+Not verified on real hardware yet: variable refresh rate (no VRR display was available), dual-screen handhelds such as the AYN Thor (tested only on emulators and the shape simulator), the effect of Phase lock frame pacing (not measured yet), the cellular part of the network warning (no device with a SIM), Android TV remotes (reported working by a contributor on one device), and PlayStation streams from a PS4 or over the internet. Delos is developed and tested with one handheld (AYN Odin 2 Portal Max, Android 13), Vibepollo on Windows and one PS5; there is no recorded test with Apollo, Sunshine or a Linux host.
 
 ## [Unreleased]
+
+## [1.4.0] - 2026-11-28
+_PlayStation 5 streaming through Remote Play, DELOS Tide frame generation (beta), wired DualSense haptics and adaptive triggers, a new intro and tutorial, and a sound set made for DELOS._
 
 ### Added
 - **PlayStation Remote Play** ([#25](https://github.com/DELOS-STREAM/DELOS-android/issues/25)): DELOS streams a PlayStation 5 on the home network. A new PC | PlayStation switch on the start screen opens the PlayStation side with its own blue look; pairing finds the console, signs in to PlayStation Network for the account and takes the 8-digit PIN the console shows. Tested on the AYN Odin with a PS5; a PS4 and play over the internet are not tested.
@@ -441,7 +444,8 @@ _Fork baseline: Moonlight 12.2 merge, Android 10 minimum, dead-code removal, Del
 ### Removed
 - **Dead-code removal**: SBS 3D, performance logging and other dead code.
 
-[Unreleased]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.3.3...HEAD
+[Unreleased]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.3.3...v1.4.0
 [1.3.3]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.3.0...v1.3.2
 [1.3.0]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.2.0...v1.3.0
