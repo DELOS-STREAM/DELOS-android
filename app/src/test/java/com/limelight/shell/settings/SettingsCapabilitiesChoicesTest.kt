@@ -1,0 +1,91 @@
+package com.limelight.shell.settings
+
+import android.content.Context
+import android.content.res.Resources
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** What a device offers in the list rows: resolutions and rates it can show, codecs it can decode, pacing that fits the codec. */
+@RunWith(RobolectricTestRunner::class)
+class SettingsCapabilitiesChoicesTest {
+    private lateinit var res: Resources
+    private lateinit var catalog: SettingsCatalog
+
+    @Before fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        res = context.resources
+        catalog = SettingsCatalog(context)
+    }
+
+    private fun spec(key: String) = catalog.all.first { it.key == key }
+
+    private fun caps(maxResolution: Int = 1920, maxFps: Float = 60f, hevc: Boolean = true, av1: Boolean = false, pyro: Boolean = false) =
+        SettingsCapabilities(listOf(NativeResolution(1920, 1080, fullscreen = true), NativeResolution(1080, 1080, portrait = true)),
+            maxResolution, maxFps, hdr = false, brokenHdr = false, hevc = hevc, av1 = av1, hidden = emptySet(), pyroWave = pyro)
+
+    private fun values(caps: SettingsCapabilities, key: String, vararg v: Pair<String, Any?>) = caps.choices(res, spec(key), mapOf(*v)).map { it.value }
+
+    @Test fun resolutionsStopAtTheDisplayAndAddNativeAndCustomOnes() {
+        val small = values(caps(maxResolution = 1280), "list_resolution", "edit_diy_w_h" to "1600x900")
+        assertTrue(small.none { (it.substringBefore('x').toIntOrNull() ?: 0) in 1281..1919 && it != "1600x900" })
+        assertTrue("1920x1080" in small)
+        assertTrue("1080x1080" in small)
+        assertTrue("1600x900" in small)
+        assertEquals(small.size, small.distinct().size)
+        // A malformed custom size is not offered
+        assertFalse(values(caps(), "list_resolution", "edit_diy_w_h" to "0x900").contains("0x900"))
+    }
+
+    @Test fun frameRatesFollowTheDisplayUnlessUnlocked() {
+        val plain = values(caps(maxFps = 60f), "list_fps")
+        assertTrue(plain.all { (it.toFloatOrNull() ?: 0f) <= 62f })
+        val unlocked = values(caps(maxFps = 60f), "list_fps", "checkbox_unlock_fps" to true)
+        assertTrue(unlocked.size > plain.size)
+        val fast = values(caps(maxFps = 120f), "list_fps", "custom_refresh_rate" to "75")
+        assertTrue("120" in fast)
+        assertTrue("75" in fast)
+        assertFalse(values(caps(), "list_fps", "custom_refresh_rate" to "NaN").contains("NaN"))
+    }
+
+    @Test fun codecsAreOnlyThoseTheDeviceDecodes() {
+        val none = values(caps(hevc = false, av1 = false, pyro = false), "video_format")
+        assertFalse("forceh265" in none)
+        assertFalse("forceav1" in none)
+        assertFalse("pyrowave" in none)
+        val all = values(caps(hevc = true, av1 = true, pyro = true), "video_format")
+        assertTrue("forceh265" in all && "forceav1" in all && "pyrowave" in all)
+    }
+
+    @Test fun pyroWaveHasNoVsyncLockedPacing() {
+        val pyro = values(caps(pyro = true), "frame_pacing", "video_format" to "pyrowave")
+        assertFalse("fast-vsync" in pyro)
+        assertFalse("phase-lock" in pyro)
+        assertEquals(spec("frame_pacing").choices.map { it.value }, values(caps(), "frame_pacing", "video_format" to "forceh265"))
+    }
+
+    @Test fun aCustomRumbleShowsAndLayoutsAreNumbered() {
+        assertTrue("CUSTOM" in values(caps(), "list_rumble_feel", "list_rumble_feel" to "CUSTOM"))
+        assertFalse("CUSTOM" in values(caps(), "list_rumble_feel"))
+    }
+
+    @Test fun hiddenRowsFollowSdkAndSensors() {
+        assertEquals(setOf("list_vrr"), SettingsCapabilities.vrrHiddenKeys(29))
+        assertTrue(SettingsCapabilities.vrrHiddenKeys(36).isEmpty())
+        val old = SettingsCapabilities.motionHiddenKeys(30, hasDeviceSensors = false)
+        assertTrue("checkbox_gamepad_motion_sensors" in old && "seekbar_gyro_smoothing" in old && "checkbox_force_device_motion" in old)
+        assertTrue(SettingsCapabilities.motionHiddenKeys(33, hasDeviceSensors = true).isEmpty())
+        assertEquals(setOf("checkbox_force_device_motion", "checkbox_gamepad_motion_fallback"), SettingsCapabilities.motionHiddenKeys(33, false))
+    }
+
+    @Test fun nativeResolutionLabelsNameTheirKind() {
+        val labels = listOf(NativeResolution(1, 1), NativeResolution(1, 1, fullscreen = true), NativeResolution(1, 1, portrait = true),
+            NativeResolution(1, 1, fullscreen = true, portrait = true)).map { it.label(res) }
+        assertEquals(4, labels.distinct().size)
+    }
+}
