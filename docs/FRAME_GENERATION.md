@@ -29,9 +29,9 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
    using the preceding field's mean motion, clamped by `CAP_X`/`CAP_Y` (30/25 luma pixels). Each block keeps the candidate
    with the smaller image difference before the median pass. Unsupported optional passes are disabled independently;
    they do not enable a non-driver predictor.
-4. The cadence follows distinct game pictures, not every decoded frame. `CELLS_X`/`CELLS_Y` define a 64 × 36 difference grid.
-   A picture repeats when changed cells do not exceed `MAX_CHANGED_CELLS` (`CELLS_X * CELLS_Y / 200`, about 0.5%).
-   Immediately after a moving picture, a change below `REFINE_PERCENT` (35%) of that picture's changed-cell count is
+4. The cadence follows distinct game pictures, not every decoded frame. `FrameGenerationDecisions.CELLS_X`/`CELLS_Y` define a
+   64 × 36 difference grid. A picture repeats when changed cells do not exceed `MAX_CHANGED_CELLS` (`CELLS_X * CELLS_Y / 200`,
+   about 0.5%). Immediately after a moving picture, a change below `REFINE_PERCENT` (35%) of that picture's changed-cell count is
    treated as a refinement. An exact repeat does not enter the input pair. Changed details replace the newest picture
    without advancing its cadence and are shown when no generated step takes that refresh.
 5. The selected multiplier is an upper bound on pictures shown per game picture: 2× adds at most one generated picture,
@@ -90,7 +90,8 @@ Paths are relative to `app/src/main/` unless otherwise stated.
 
 | Path | Role |
 |---|---|
-| `java/com/limelight/binding/video/FrameGenerator.java` | Picture classification, pair history, cadence plan, driver/warp prediction, vector processing and counters |
+| `java/com/limelight/binding/video/FrameGenerator.java` | Pair history, cadence plan, driver/warp prediction, vector processing and counters |
+| `java/com/limelight/binding/video/FrameGenerator.java` (`FrameGenerationDecisions`) | The CPU decisions without a GL context: difference-grid reading, repeat and refinement, interval smoothing, steps and refresh offsets, damping (`MAX_GAP_INTERVALS` and the cell constants) |
 | `jni/pyrowave-renderer/sgsr_frame_generation.cpp` | Current-context QCOM capability probe, entry-point loading and JNI calls; the directory name does not imply PyroWave support |
 | `java/com/limelight/binding/video/SgsrRenderer.java` | GL-thread ownership, generated-step callbacks, SDR/HDR presentation, error handling and rate sampling |
 | `java/com/limelight/binding/video/MediaCodecDecoderRenderer.java` | Stage creation, live multiplier, frame-rate request, availability and statistics forwarding |
@@ -114,6 +115,7 @@ QCOM GPU output. Paths are relative to `app/src/test/java/com/limelight/`.
 | `binding/video/StreamSurfaceControllerTest.java` — `frameGenerationNeedsADecoder` | Unavailable/default-off before a decoder exists; forwards availability, multiplier and live changes to a decoder |
 | `shell/StreamMenuLayoutTest.kt` | Frame-generation page focus return, PlayStation dock caret placement and help-text layout |
 | `shell/settings/SettingsHelpFitTest.kt` | Frame-generation settings/help values; its longer help is allowed to scroll |
+| `binding/video/FrameGenerationDecisionsTest.java` | Repeat and refinement detection, interval smoothing and gap reset, steps per multiplier, refresh offsets, damping |
 
 Device verification compares off, 2×, 3× and 4× on a supported driver with a distinct-picture source rate below the
 panel refresh. The check records the source/game, device, Android and driver versions, SDR/HDR mode, statistics and

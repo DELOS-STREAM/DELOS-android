@@ -193,4 +193,25 @@ class ReportPrivacyTest {
         assertTrue(report.text.contains("== Last error =="))
         stored.forEach { assertFalse("the report contains '$it'", report.text.contains(it, ignoreCase = true)) }
     }
+
+    @Test
+    fun aConsoleFromTheDebugBenchIsCoveredAndBrokenStoredValuesAreSkipped() {
+        val enc = java.util.Base64.getEncoder()
+        // The debug bench keeps one console as top-level values (PsConsoleStore.load reads it before the shell's list exists)
+        context.getSharedPreferences("ps_debug", Context.MODE_PRIVATE).edit().clear()
+            .putString("address", "192.168.77.35").putString("nickname", "Bench-PS4").putString("target", "PS4_10")
+            .putString("regist", enc.encodeToString(byteArrayOf(0, 1, 2, 3, 4)))   // not text: only its base64 and hex are known
+            .putString("morning", "%%% not base64").putString("mac", enc.encodeToString(byteArrayOf(1, 2, 3, 4, 5, 6)))
+            .putString("account", enc.encodeToString(byteArrayOf(9, 9, 9))).commit()   // not 8 bytes: no decimal form
+        context.getSharedPreferences("ps_consoles", Context.MODE_PRIVATE).edit().clear().putString("list", "not json").commit()
+
+        val found = ScrubContextCollector.collect(context)
+
+        assertTrue("Bench-PS4" in found.pcNames)
+        assertTrue("192.168.77.35" in found.hostAddresses)
+        assertTrue("01:02:03:04:05:06" in found.hostAddresses)
+        assertTrue("0001020304" in found.secrets)
+        assertTrue("090909" in found.identifiers)
+        assertFalse("a value that is not base64 adds nothing", found.secrets.any { it.contains("not base64") })
+    }
 }

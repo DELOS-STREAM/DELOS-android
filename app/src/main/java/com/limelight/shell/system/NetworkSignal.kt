@@ -313,7 +313,7 @@ private class NetworkSignalMonitor(private val context: Context) {
     @Suppress("DEPRECATION")
     private fun listenLegacy(manager: TelephonyManager): PhoneStateListener {
         val listener = object : PhoneStateListener() {
-            @Deprecated("Deprecated in Java")
+            @Deprecated("Deprecated in Java") // l10n-ignore
             override fun onSignalStrengthsChanged(signalStrength: SignalStrength) = report(signalStrength)
         }
         manager.listen(listener, PhoneStateListener.LISTEN_SIGNAL_STRENGTHS)

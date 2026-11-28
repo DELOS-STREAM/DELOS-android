@@ -190,6 +190,10 @@ The PS unit tests are in `app/src/test/java/com/limelight/ps/`; console-store te
 | `PsHevcRefsTest` | HEVC reference rewrite, missing-reference drops and unsupported headers |
 | `PsSmallPartsTest` | Discovery, wake, account id, OAuth redirect, registration responses and preferences |
 | `NalSliceTypeTest` | H.264/HEVC I-slice detection and emulation-prevention removal |
+| `PsMediaBehaviorTest` | STREAMINFO parameter sets, keyframe waits after loss, the audio jitter order (`PsAudioOrder`) and the FEC assembler (recovery, loss, 16-bit wrap) |
+| `PsParserBehaviorTest` | Discovery replies, wake text, proto parsing, OAuth redirects and registration keys, including non-hex keys refused |
+| `PsRegistrationErrorsLoopbackTest` | Registration error answers from a scripted console |
+| `PsStreamReliabilityLoopbackTest` | A silent console, resend until acked, a bad MAC dropped, the heartbeat timer and disconnect |
 | `PsConsoleStoreTest` | Console identity, rename/address updates, persistence, account id and debug-bench import |
 
 These tests exercise protocol logic or loopback peers, not a physical console. They do not establish hardware results.

@@ -143,11 +143,24 @@ private fun StatsBar(state: CompanionState.Stream) {
     }
 }
 
+/** A tile of the companion's stream page: one of the stream menu bar's circles. */
+internal enum class CompanionTile { RESUME, KEYBOARD, OVERLAY, BRIGHTNESS, BITRATE, UPSCALER, FRAME_GEN, MORE, DISCONNECT, QUIT }
+
 /**
  * The stream menu's bar (StreamMenuRoot), in its order, three to a row; the last row (Disconnect and Quit game or Rest mode) is set apart.
  * A PC: Resume, Keyboard, Overlay / Bitrate, Upscaler, Frame generation / More, Disconnect, Quit game. A console takes no keyboard and keeps
- * its bitrate: Resume, Overlay, Brightness / Upscaler, Frame generation, More / Disconnect, Rest mode.
+ * its bitrate: Resume, Overlay, Brightness / Upscaler, Frame generation, More / Disconnect, Rest mode ([CompanionTile.QUIT]).
  */
+internal fun companionTileRows(playStation: Boolean): List<List<CompanionTile>> = if (playStation) listOf(
+    listOf(CompanionTile.RESUME, CompanionTile.OVERLAY, CompanionTile.BRIGHTNESS),
+    listOf(CompanionTile.UPSCALER, CompanionTile.FRAME_GEN, CompanionTile.MORE),
+    listOf(CompanionTile.DISCONNECT, CompanionTile.QUIT),
+) else listOf(
+    listOf(CompanionTile.RESUME, CompanionTile.KEYBOARD, CompanionTile.OVERLAY),
+    listOf(CompanionTile.BITRATE, CompanionTile.UPSCALER, CompanionTile.FRAME_GEN),
+    listOf(CompanionTile.MORE, CompanionTile.DISCONNECT, CompanionTile.QUIT),
+)
+
 @Composable
 private fun Tiles(
     menu: StreamMenuHost,
@@ -159,44 +172,34 @@ private fun Tiles(
 ) {
     val res = textResources()
     val ps = menu.playStation
-    val status = menu.upscalerStatus
     val overlay = if (!menu.overlayOn) stringResource(R.string.common_off) else if (menu.overlayCompact) stringResource(R.string.stream_menu_overlay_compact) else stringResource(R.string.common_on)
     val frameGen = menu.frameGenMultiplier
-    val resume: @Composable (Modifier) -> Unit = { Tile(stringResource(R.string.stream_menu_tile_resume), Symbols.RESUME, onResume, it, TileStyle.PRIMARY) }
-    val overlayTile: @Composable (Modifier) -> Unit = {
-        Tile(stringResource(R.string.stream_menu_tile_overlay), Symbols.OVERLAY, { run { menu.toggleOverlay() } }, it, pill = overlay, on = menu.overlayOn)
-    }
-    val upscaler: @Composable (Modifier) -> Unit = {
-        Tile(
-            stringResource(if (menu.supersamplingMode) R.string.stream_menu_tile_supersampling else R.string.stream_menu_tile_upscaler),
-            Symbols.UPSCALER, { onSheet(Sheet.UPSCALER) }, it, pill = status.pillText(res), on = menu.upscalerRequested,
-        )
-    }
-    val frameGenTile: @Composable (Modifier) -> Unit = {
-        Tile(stringResource(R.string.stream_menu_tile_frame_gen), Symbols.FRAME_GENERATION, { onSheet(Sheet.FRAME_GEN) }, it,
-            pill = if (frameGen > 1) "$frameGen\u00d7" else stringResource(R.string.common_off), on = frameGen > 1) // l10n-ignore
-    }
-    val more: @Composable (Modifier) -> Unit = { Tile(stringResource(R.string.stream_menu_tile_more), Symbols.MORE_HORIZ, { onSheet(Sheet.MORE) }, it) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.px)) {
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.px)) {
-            resume(Modifier.weight(1f))
-            if (!ps) Tile(stringResource(R.string.stream_menu_tile_keyboard), Symbols.KEYBOARD, onKeyboard, Modifier.weight(1f))
-            overlayTile(Modifier.weight(1f))
-            if (ps) Tile(stringResource(R.string.stream_menu_tile_brightness), Symbols.BRIGHTNESS_MEDIUM, { onSheet(Sheet.BRIGHTNESS) }, Modifier.weight(1f))
-        }
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.px)) {
-            if (!ps) Tile(stringResource(R.string.stream_menu_tile_bitrate), Symbols.NETWORK_CHECK, { onSheet(Sheet.BITRATE) }, Modifier.weight(1f))
-            upscaler(Modifier.weight(1f))
-            frameGenTile(Modifier.weight(1f))
-            if (ps) more(Modifier.weight(1f))
-        }
-        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.px)) {
-            if (!ps) more(Modifier.weight(1f))
-            Tile(stringResource(R.string.stream_menu_tile_disconnect), Symbols.LOGOUT, { run { menu.leave(quit = false) } }, Modifier.weight(1f), TileStyle.DANGER)
-            Tile(
-                stringResource(if (ps) R.string.ps_menu_rest else R.string.stream_menu_tile_quit), if (ps) Symbols.DARK_MODE else Symbols.POWER_SETTINGS_NEW,
-                { run { menu.leave(quit = true) } }, Modifier.weight(1f), TileStyle.DANGER,
-            )
+        companionTileRows(ps).forEach { row ->
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.px)) {
+                row.forEach { tile ->
+                    val m = Modifier.weight(1f)
+                    when (tile) {
+                        CompanionTile.RESUME -> Tile(stringResource(R.string.stream_menu_tile_resume), Symbols.RESUME, onResume, m, TileStyle.PRIMARY)
+                        CompanionTile.KEYBOARD -> Tile(stringResource(R.string.stream_menu_tile_keyboard), Symbols.KEYBOARD, onKeyboard, m)
+                        CompanionTile.OVERLAY -> Tile(stringResource(R.string.stream_menu_tile_overlay), Symbols.OVERLAY, { run { menu.toggleOverlay() } }, m, pill = overlay, on = menu.overlayOn)
+                        CompanionTile.BRIGHTNESS -> Tile(stringResource(R.string.stream_menu_tile_brightness), Symbols.BRIGHTNESS_MEDIUM, { onSheet(Sheet.BRIGHTNESS) }, m)
+                        CompanionTile.BITRATE -> Tile(stringResource(R.string.stream_menu_tile_bitrate), Symbols.NETWORK_CHECK, { onSheet(Sheet.BITRATE) }, m)
+                        CompanionTile.UPSCALER -> Tile(
+                            stringResource(if (menu.supersamplingMode) R.string.stream_menu_tile_supersampling else R.string.stream_menu_tile_upscaler),
+                            Symbols.UPSCALER, { onSheet(Sheet.UPSCALER) }, m, pill = menu.upscalerStatus.pillText(res), on = menu.upscalerRequested,
+                        )
+                        CompanionTile.FRAME_GEN -> Tile(stringResource(R.string.stream_menu_tile_frame_gen), Symbols.FRAME_GENERATION, { onSheet(Sheet.FRAME_GEN) }, m,
+                            pill = if (frameGen > 1) "$frameGen\u00d7" else stringResource(R.string.common_off), on = frameGen > 1) // l10n-ignore
+                        CompanionTile.MORE -> Tile(stringResource(R.string.stream_menu_tile_more), Symbols.MORE_HORIZ, { onSheet(Sheet.MORE) }, m)
+                        CompanionTile.DISCONNECT -> Tile(stringResource(R.string.stream_menu_tile_disconnect), Symbols.LOGOUT, { run { menu.leave(quit = false) } }, m, TileStyle.DANGER)
+                        CompanionTile.QUIT -> Tile(
+                            stringResource(if (ps) R.string.ps_menu_rest else R.string.stream_menu_tile_quit), if (ps) Symbols.DARK_MODE else Symbols.POWER_SETTINGS_NEW,
+                            { run { menu.leave(quit = true) } }, m, TileStyle.DANGER,
+                        )
+                    }
+                }
+            }
         }
     }
 }
