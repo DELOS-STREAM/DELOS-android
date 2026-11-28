@@ -348,6 +348,12 @@ the accents about **60 / 25 / 15** by visual weight.
 - Material You derives the same three from the wallpaper and follows the same roles.
 - Light themes use darker shades; `accent3` is dark there.
 
+PlayStation mode uses `playStationColors()` in `shell/ps/PsShell.kt`, not the selected PC palette or Material You.
+It is always dark: navy backgrounds (HSL 220°/85%/7% and 218°/80%/12%) with blue accents at 212°, 205° and 190°.
+`PlayStationBackground` in `shell/ps/PsBackground.kt` supplies its animated background; reduced motion is passed through.
+The loader, stream menu and exit window also select the PlayStation palette.
+See [PS_REMOTE_PLAY.md](../PS_REMOTE_PLAY.md) for the mode and console screens.
+
 The derived colors are all in `ui/Colors.kt`:
 
 | Color | Use |

@@ -44,6 +44,8 @@ Each describes how a part of Delos behaves now and must match the code. Dated re
 | [PER_APP_SETTINGS.md](PER_APP_SETTINGS.md) | Settings that one app overrides |
 | [STREAM_QUALITY.md](STREAM_QUALITY.md) | Bitrate, pacing, encryption, link test, SGSR 1, variable refresh rate, gyro smoothing, latency |
 | [SGSR2_VIDEO.md](SGSR2_VIDEO.md) | The SGSR2-DV upscaler |
+| [FRAME_GENERATION.md](FRAME_GENERATION.md) | Tide: driver/warp extrapolation, cadence, availability, settings and statistics |
+| [PS_REMOTE_PLAY.md](PS_REMOTE_PLAY.md) | PlayStation discovery, pairing, streams, controls, settings and protocol implementation |
 | [RUMBLE.md](RUMBLE.md) | Rumble feel, presets, the rumble laboratory |
 | [DUAL_SCREEN.md](DUAL_SCREEN.md) | Display classification and the companion on a second panel |
 | [EXTERNAL_DISPLAY.md](EXTERNAL_DISPLAY.md) | Streaming to an external display |
@@ -62,6 +64,8 @@ Each records what was researched or measured on one day. It is not edited afterw
 |---|---|---|
 | [VIDEO_OPTICAL_FLOW_RESEARCH.md](VIDEO_OPTICAL_FLOW_RESEARCH.md) | 2026-10-26 | Feasibility of optical flow for video upscaling on the test device |
 | [OPTICAL_FLOW_PYRAMIDS_2026-11-18.md](OPTICAL_FLOW_PYRAMIDS_2026-11-18.md) | 2026-11-18 | Gaussian pyramids and shared optical-flow contract for MetalFX and SGSR2 |
+| [VIDEO_FRAME_GENERATION_RESEARCH.md](VIDEO_FRAME_GENERATION_RESEARCH.md) | 2026-11-21–2026-11-23 | Frame-generation research and Odin observations; shipped behavior is in FRAME_GENERATION.md |
+| [HOST_UTILITIES.md](HOST_UTILITIES.md) | 2026-11-24 | Built-in host app entries, fixed identifiers and bundled-artwork matching |
 | [HANDHELD_DEVICES.md](HANDHELD_DEVICES.md) | 2026-11-11 | The displays of the target handhelds, with sources |
 | [CONTROLLER_STATE.md](CONTROLLER_STATE.md) | 2026-11-12 | The stuck rumble with the gyro on: evidence that it is a host problem |
 | [prototype/delos-gui.html](prototype/delos-gui.html) | 2026-10 | The HTML prototype of the first design |

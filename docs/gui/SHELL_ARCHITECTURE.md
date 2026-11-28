@@ -106,7 +106,7 @@ The library performance constraints are kept:
 | B | Goes back. |
 | Select | Opens the side menu. |
 | Start / X | Opens the focused element's context menu (if it has one). |
-| L1 / R1 | Go to the current screen (`shell.onShoulder`, only while no layer is open): `SettingsScreen`, `GameSettingsScreen` and `ArtworkScreen` register a handler. |
+| L1 / R1 | Dispatch to `shell.onShoulder` while no layer is open. `SettingsScreen`, `GameSettingsScreen`, `ArtworkScreen`, `PsSettingsScreen` and the start screen register handlers; the start screen selects PC or PlayStation. |
 | Y | Opens search. |
 | System HOME / BACK / APP_SWITCH | Remain Android functions. |
 
@@ -247,6 +247,9 @@ The editor is specified in [FULL_KEYBOARD.md](FULL_KEYBOARD.md).
 ## 6. `DelosStreamActivity` structure
 
 The structure is tracked in [#29](https://github.com/DELOS-STREAM/DELOS-android/issues/29).
+
+The activity holds a `StreamConnection`. `PsConnection` implements it for PlayStation and feeds the shared renderers;
+the PC connection keeps its GameStream backend. Protocol and integration: [PS_REMOTE_PLAY.md](../PS_REMOTE_PLAY.md).
 
 ### 6.1 What the activity keeps
 

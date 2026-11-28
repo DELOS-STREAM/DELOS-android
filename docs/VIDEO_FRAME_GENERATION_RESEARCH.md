@@ -1,5 +1,7 @@
 # Video frame generation for DELOS (Android)
 
+Superseded by [FRAME_GENERATION.md](FRAME_GENERATION.md) for the shipped behavior.
+
 ## Purpose
 
 This is a research and design basis for generating extra frames from decoded stream video on Android, so that a

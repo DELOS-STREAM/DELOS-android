@@ -22,7 +22,7 @@ Categories that cover several subjects are split by setting.
 | Tab | Contents |
 | --- | --- |
 | Stream | Resolution, frame rate, bitrate, frame pacing, latency, codec, Wi-Fi keep-alive |
-| Display | Scaling, orientation, display modes, variable refresh rate, virtual display, HDR, color range and performance overlay |
+| Display | Scaling, orientation, display modes, variable refresh rate, virtual display, HDR, color range, DELOS Tide frame generation and performance overlay |
 | Audio | Channels, audio effects, playback on the PC and interface sounds |
 | Controls | Gamepad, mouse, touch, keyboard, clipboard, virtual controls, editable layouts and interface haptics |
 | Appearance | Theme, wallpaper colors, backgrounds, interface scale, animation and the remaining interface options |
@@ -33,14 +33,14 @@ Categories that cover several subjects are split by setting.
 L1/R1 switch tabs. Left/right adjust a choice or slider; A toggles, cycles or opens an editor/action.
 Sliders also support tapping and dragging, and commit a drag when the finger is released.
 Focus is handed to a stable, zero-size target before a tab's lazy list is replaced, then silently to
-the new row. Simply clearing focus allows a scrolled list's focus search to re-enter through Stream.
+the new row. Clearing focus alone allows a scrolled list's focus search to re-enter through Stream.
 The handoff gives the switch one sound/haptic response without an intermediate tab focus. The list
 reserves space above the focused row for its section heading, including when returning to the top.
 Unavailable dependencies remain visible, dimmed and searchable. Hardware-inapplicable controls are
 hidden, following the classic screen. The description panel stays outside controller focus. Long
-help automatically scrolls down and back up, with pauses and fading text edges; manual scrolling is
-disabled. With Animations set to Reduced the help stays still and can be scrolled by touch. A new
-selection resets it to the top.
+help automatically scrolls down and back up, with pauses and fading text edges. A finger can scroll at any time;
+after release, automatic scrolling resumes after a pause. With Animations set to Reduced, only touch scrolls it.
+A new selection resets it to the top.
 
 Y opens search from settings; the hint bar also shows this shortcut. Search accepts typed text or
 letters selected with the controller. Results span all tabs and selecting
@@ -60,6 +60,23 @@ preset keys through `RumblePreferences` (see [RUMBLE.md](RUMBLE.md)) and reads C
 
 - `checkbox_dualsense_usb` (Controls → Gamepad, default on, depends on `checkbox_usb_driver`, hidden without USB host): wired DualSense adaptive triggers and light bar; Android requests USB permission once, and off leaves Android in charge with simple rumble (no PC audio haptics).
 - `checkbox_sound_on_device` (Audio, default on, hidden without USB host): with a wired DualSense, keep stream audio on the device speaker/headphones rather than the controller; volume keys adjust the stream volume.
+
+## PlayStation settings
+
+`shell/ps/PsSettingsScreen.kt` uses separate Stream, Picture, Network, Controls and Audio tabs.
+The screen reuses `TabPill`, the row focus plate and help panel; L1/R1 switch tabs.
+Values are stored in `PsPrefs`, separately from PC profiles. See [PS_REMOTE_PLAY.md](PS_REMOTE_PLAY.md).
+
+## Frame generation and Windows Back
+
+- Display → **DELOS Tide** (`list_frame_generation`) carries a **BETA** badge and the Frame generation subtitle
+  (`isBetaSetting`, `settingSubtitle`). The default is `"1"` (off); `"2"`, `"3"` and `"4"` select multipliers.
+  It also supports per-app overrides. Behavior and limitations: [FRAME_GENERATION.md](FRAME_GENERATION.md).
+  `SettingsImpact.impact` has no case for this key, so it shows no impact chips; this is not a measured zero cost.
+- Controls → **Back for Game Bar and Task View** (`checkbox_back_game_bar`, default false) writes the current
+  profile through `rememberBackGameBarValue`, shared with the tutorial. On PC streams, Back tap sends Guide and
+  Back hold sends Win+Tab. PlayStation streams ignore this option. See
+  [Controls](gui/CONTROLS_AND_TEXT.md).
 
 ## Catalog and stores
 
@@ -203,11 +220,12 @@ Classic Artemis profiles that are not linked to shell users keep their original 
 Every
 catalog setting and choice has authored help. The right panel explains the currently selected
 choice, interactions, applicability and when changes take effect. Long text scrolls automatically
-between both ends with edge fades; the title stays fixed. The panel does not accept focus or manual
-touch/controller scrolling. The same help is used in the per-app settings.
-Help texts are kept factual and short (typically 3-5 lines of the settings box). The box holds about
+between both ends with edge fades; the title stays fixed. The panel does not accept focus or controller scrolling.
+A finger can scroll it at any time (`AutoScrollingHelp`). The same help is used in the per-app settings.
+Help texts are kept factual and short (typically 3–5 lines of the settings box). The box holds about
 7 lines of 31 characters at the largest interface scale (125%, where the text grows but the box does
-not), so nothing scrolls there; `SettingsHelpFitTest` checks that every setting and value fits.
+not). `SettingsHelpFitTest` checks settings and choices against that budget, except `list_frame_generation`,
+whose longer explanation is explicitly allowed to scroll.
 Settings apply on the next stream unless their text says otherwise.
 Stream-menu actions and live controls have a right-hand panel too, including the native mouse-mode
 page. Search includes choice descriptions. Preference keys and stored values are unchanged.

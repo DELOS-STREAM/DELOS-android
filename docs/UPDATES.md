@@ -51,7 +51,7 @@ this device. The checksum file is requested only when a newer release with the A
 
 ### Offer card
 
-`shell/ui/UpdateOfferCard.kt` is built from the parts of the problem report card (`ProblemOfferCard`), centred on the screen
+`shell/ui/UpdateOfferCard.kt` is built from the parts of the problem report card (`ProblemOfferCard`), centered on the screen
 with the same 936 px width over a real blur of what lies under it: the glass card, accent disc, title and sentence, `PillButton`s without controller glyphs and the same pop-in motion. While it shows, the D-pad stays on its buttons. It is not a
 dialog: the screen behind is dimmed a little (`OfferScrim`) and stays usable by touch; the card has the deep shadow of the game info panels (`offerShadow`). No new visual element was added except a thin progress bar built from the card's own colors.
 
@@ -158,16 +158,9 @@ Unit tests (`app/src/test/java/com/limelight/update/`, `shell/ui/UpdateOfferCard
 
 The network is a fake `OkHttpClient` interceptor; no test makes a request.
 
-### Evidence (2026-11-16)
-
-AYN Odin 2 Portal Max, Android 13, release 1.0.0 published on GitHub: a signed 0.15.0 test build (the same code with a lower
-version, signed with the release key) was installed over the existing data. **Check now** offered DELOS 1.0.0, **Update**
-downloaded the real `delos-1.0.0-arm64-v8a.apk` from GitHub, verified it and handed it to Android's installer; after the
-system prompt the app was at 1.0.0 with its settings and pairing kept. The owner ran the flow with the controller.
-
 ### Not verified
 
-- The redirect to "install unknown apps" on a device where DELOS did not have that permission yet, and the resume after returning.
+- The redirect to "install unknown apps" on a device where Delos did not have that permission yet, and the resume after returning.
 - Whether `USER_ACTION_NOT_REQUIRED` suppresses Android's prompt for a later update.
 - The status and message the system reports for an APK signed with another key (the mapping to the signature message is
   from the documented `INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
@@ -179,3 +172,11 @@ system prompt the app was at 1.0.0 with its settings and pairing kept. The owner
 - [VERSIONING.md](VERSIONING.md): tags, release checklist.
 - [SECURITY.md](../SECURITY.md): outbound endpoints.
 - [DIAGNOSTICS.md](DIAGNOSTICS.md): the log the updater writes to.
+
+## Evidence (2026-11-16)
+
+AYN Odin 2 Portal Max, Android 13, release 1.0.0 published on GitHub: a signed 0.15.0 test build (the same code with a lower
+version, signed with the release key) was installed over the existing data. **Check now** offered DELOS 1.0.0, **Update**
+downloaded the real `delos-1.0.0-arm64-v8a.apk` from GitHub, verified it and handed it to Android's installer; after the
+system prompt the app was at 1.0.0 with its settings and pairing kept. The owner ran the flow with the controller.
+

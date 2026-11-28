@@ -2,8 +2,8 @@
 
 ## Purpose
 
-The stream menu is the in-stream menu of Delos: nine glass tiles over the lower part of the stream with the pages
-behind them in a popover. This document specifies the stream-related rows of the Upscaler page, the Bitrate page and
+The stream menu is the in-stream menu of Delos: nine glass tiles for PC streams and eight for PlayStation streams,
+over the lower part of the stream with pages in a popover. This document specifies the Upscaler and Bitrate pages and
 the statistics panel, the layout, navigation and motion of the stream menu, and the two debug previews that draw the
 context menu and the stream menu without a stream.
 
@@ -160,6 +160,8 @@ intro synchronization require hardware verification; a browser prototype does no
 
 ## 2. Stream menu
 
+### Screenshot capture
+
 The dock has a camera pill at its top right, outside the tile order: 96 px high, the tiles' glass, the camera and the label
 "Screenshot", with the tile row's 109 px inset from the top and from the right. It enters and leaves with the dock's head, takes the
 app's focus ring, glow, 1.04 lift and press and fills its icon while focused. It has no hint under it (owner, 2026-11-27: A, Cross or a
@@ -186,7 +188,7 @@ everything.
 
 The design is "Console tiles" (prototype B, approved):
 
-1. **Nine glass tiles** in one row over the lower part of the stream.
+1. **Nine glass tiles on PC, eight on PlayStation**, in one row (`StreamMenuRoot`).
 2. The game's name and the A / B hints above the row's left end.
 3. The **complete help text** of the focused tile under the row.
 4. The pages behind the tiles in a **popover above the tile that opened it**, a caret on its bottom edge pointing at
@@ -238,25 +240,29 @@ Three delayed actions use explicit main-Looper handlers:
 
 ### 2.3 Tiles
 
-The tiles, in order:
+`StreamMenuRoot` builds these tiles in order. `BarItem` retains legacy slot names, not the visible labels.
 
-| Tile | Popover page | Pill | Notes |
-|---|---|---|---|
-| Resume | No | No | |
-| Keyboard | No | No | The Delos Full keyboard ([FULL_KEYBOARD.md](FULL_KEYBOARD.md)): A closes the menu, then toggles it. |
-| Overlay | No | On / Off pill; says Compact | Toggle. |
-| Brightness | Yes | No | |
-| Bitrate | Yes | No | |
-| Upscaler (Supersampling) | Yes | On / Off pill; shows its status word | Toggle. |
-| More | Yes | No | |
-| Disconnect | No | No | |
-| Quit app | No | No | |
+| Position | PC | PlayStation |
+|---|---|---|
+| 1 | Resume | Resume |
+| 2 | Keyboard | Overlay |
+| 3 | Overlay | Brightness |
+| 4 | Bitrate | Upscaler (Supersampling) |
+| 5 | Upscaler (Supersampling) | Frame generation |
+| 6 | Frame generation | More |
+| 7 | More | Disconnect |
+| 8 | Disconnect | Rest mode |
+| 9 | Quit app | — |
+
+Keyboard closes the menu and toggles the [Full keyboard](FULL_KEYBOARD.md). Overlay toggles its On/Off/Compact state.
+Brightness, Bitrate, Upscaler, Frame generation and More open pages. Upscaler shows its status; Frame generation shows
+Off or the multiplier. Resume closes the menu. Console exits: [PS_REMOTE_PLAY.md](../PS_REMOTE_PLAY.md).
 
 | Element | Value |
 |---|---|
 | Tile | 150 px glass, corner 42 |
 | Gap | 40 |
-| Row width | 9 × 150 + 8 × 40 = 1670, 125 on each side |
+| Row width | PC: 9 × 150 + 8 × 40 = 1670; PlayStation: 8 × 150 + 7 × 40 = 1480 (`StreamMenuRoot`, `DockGeometry`) |
 | Top edge of the tiles | y 628 |
 | Icon | 64, Phosphor, filled on focus |
 | Label | 24 SemiBold, 24 below the tile |
@@ -346,6 +352,7 @@ The popover is a glass card **above its own tile**, centered on the tile.
 | Brightness | 780 |
 | Bitrate | 860 |
 | Upscaler | 980 |
+| Frame generation | 860 (`popoverWidth`) |
 | More and the pages opened from it | 920 |
 
 Margin and height:
@@ -356,12 +363,12 @@ Margin and height:
   614 (`popoverMaxHeight`). Small pages stay small.
 - Beyond the maximum, the rows scroll inside the card with faded edges (D-pad focus scrolls the focused row into
   view). The header and the help stay fixed.
-- More (11 rows) and a long list of keys scroll.
+- More and long lists of keys scroll when content exceeds the available height.
 - The Upscaler page with Supersampling (601.6 tall) scrolls only at interface scale above 1.15.
 - The card stays clear of the compact statistics line (bottom edge 61.2, at interface scale 1.3 68.8, by
   `compactStatsBottom`).
-- The help of the focused row stands under the rows in a box of two lines (three from interface scale 1.15 up),
-  complete, never scrolling.
+- The focused row's help uses `AutoScrollingHelp` in a fixed-height box. Overflow scrolls automatically and a finger
+  can scroll at any time. After release it pauses and resumes; reduced motion permits touch scrolling only.
 - A card pushed against the right edge keeps M there too (the top gap and the side gap are equal) and the caret still
   points at its tile: the card is clamped, the caret stays inside its corners.
 - The pages opened from More (Send keys, Commands, Mouse mode) are anchored over the More tile.
@@ -370,19 +377,27 @@ Rows of the More page:
 
 | Row | Notes |
 |---|---|
-| Send keys | Opens a page. |
-| Send clipboard | |
-| Get clipboard | |
-| Commands | Opens a page. |
-| Task manager | |
-| Zoom | |
-| Mouse mode | When allowed. Opens a page. |
-| On-screen controls | |
-| **On-screen controls opacity** | See below. |
-| **Open Android keyboard** | An action: closes the menu, then opens or closes Android's system keyboard. |
-| Touch sensitivity | |
-| Rumble feel | |
-| **Gyro smoothing** | See below. |
+| Send keys | PC only. Opens a page. |
+| Send clipboard | PC only. |
+| Get clipboard | PC only. |
+| Commands | PC only. Opens a page. |
+| Task manager | PC only. |
+| Zoom | Both stream types. |
+| Mouse mode | PC only, when allowed. Opens a page. |
+| On-screen controls | Both stream types. |
+| On-screen controls opacity | Both stream types. See below. |
+| Open Android keyboard | PC only. Closes the menu and toggles Android's keyboard. |
+| Touch sensitivity | Both stream types. |
+| Rumble feel | Opens a page. |
+| Brightness | PC only; console streams use the dock tile. |
+| Create | PlayStation only; presses Create. |
+| Microphone | PlayStation only, while microphone input is available. |
+| Gyro aiming | PlayStation only; Off, while L2 is held, or Always. |
+| Gyro aiming left and right / up and down | PlayStation only, while gyro aiming is available. |
+| Gyro smoothing | When available. See below. |
+
+Frame generation opens from its dock tile, not from More. `MoreRow.FRAME_GEN` is defined in
+`StreamMenuLayout.kt`, but `StreamMenuRoot.PageRows` does not render it as a More row.
 
 **Gyro smoothing**:
 
@@ -431,7 +446,7 @@ rotation re-lays out the overlays.
 |---|---|---|
 | Left/Right | Dock | Move along the tiles. |
 | A | Toggle or action tile | Acts at once. |
-| A | Brightness, Bitrate, Upscaler or More | Opens its popover and puts the focus on its first row. |
+| A | Brightness, Bitrate, Upscaler, Frame generation or More | Opens its popover and puts the focus on its first row. |
 | B | Popover | Closes it and returns the focus to its tile. |
 | B | Send keys, Commands, Mouse mode | Goes back to that row of More first: these pages are opened from More. |
 | B | Dock | Resumes the stream. |
@@ -543,19 +558,20 @@ values. `FakeStreamMenuHost` in `src/debug` supplies the values; `ShellActivity`
 
 ```
 adb shell am start -n io.github.meitoncz.delos.debug/com.limelight.shell.ShellActivity --es preview_screen stream_menu \
-  --es preview_page <main|upscaler|bitrate|brightness|more|keys|commands|mouse|rumble> --ei preview_focus <tile 0..8> \
+  --es preview_page <main|upscaler|bitrate|brightness|more|keys|commands|mouse|rumble|frame_gen> --ei preview_focus <tile 0..8> \
   [--ei preview_upscaler_mode <0..4; 4 = Sharpen only, whose page has no Supersampling quality row>] \
-  [--ei preview_row <row of the page to focus>] [--ez preview_animate true]
+  [--ei preview_row <row of the page to focus>] [--ez preview_ps true] [--ez preview_animate true]
 ```
 
 | Extra | Type | Values | Required |
 |---|---|---|---|
 | `preview_screen` | `--es` | `stream_menu` | Yes |
-| `preview_page` | `--es` | `main`, `upscaler`, `bitrate`, `brightness`, `more`, `keys`, `commands`, `mouse`, `rumble` | Yes |
+| `preview_page` | `--es` | `main`, `upscaler`, `bitrate`, `brightness`, `more`, `keys`, `commands`, `mouse`, `rumble`, `frame_gen` | No; defaults to `main` |
 | `preview_focus` | `--ei` | Tile `0..8` | Yes |
 | `preview_upscaler_mode` | `--ei` | `0..4`; `4` = Sharpen only, whose page has no Supersampling quality row | No |
 | `preview_row` | `--ei` | Row of the page to focus | No |
 | `preview_animate` | `--ez` | `true` | No |
+| `preview_ps` | `--ez` | `true`: PlayStation dock and rows | No |
 
 - The menu starts already open at that page without its entrance.
 - `--ez preview_animate true` plays the entrance, so a screenshot after about 1.4 s shows the settled result.

@@ -20,6 +20,7 @@ Only a display that Delos classifies as **external** (a monitor, a TV or a wirel
 - A stream on the external display that fails to start, loses its connection or is closed by the PC ends without the classic error dialog (which only showed on the TV): `StreamOutcome` opens the shell on the device's own screen (`setLaunchDisplayId(DEFAULT_DISPLAY)`) with the same result overlay or "<name> ended the stream" toast as any other stream ([gui/SHELL_ARCHITECTURE.md](gui/SHELL_ARCHITECTURE.md#4-stream-exits)).
 - The obsolete external-display notification, its runtime permission and its receiver were removed; focus changes go through `ExternalDisplayFocus`.
 - The stream menu's brightness slider sets the brightness of the device's own screen (the controller activity), because the TV ignores window brightness. After the screen dims from inactivity it returns to that value on the next touch.
+  Brightness is under **More** for PC streams and on the **Brightness** tile for PlayStation streams.
 
 ## Input architecture
 
@@ -55,6 +56,7 @@ Regression tests cover analog edge/repeat behavior, pre-IME gamepad routing, and
 
 - No run with an external display after 2026-10-27 is recorded in this document. The stream menu as a bottom bar,
   the result overlay after a failed stream and the display classification were added after that date.
+- PlayStation streams, DELOS Tide frame generation and stream screenshots on an external display are not verified.
 
 ## Related
 

@@ -63,7 +63,7 @@ Facts that matter for matching:
    - `terminate` → Terminate; `resume` → Resume; `disconnect monitor`, `disconnect input` → Disconnect
    - `steam big picture`, `steam bigpicture`, `steam` → Steam Big Picture
    - `playnite (fullscreen)`, `playnite` → Playnite
-   - `big screen` → Big Screen; `xbox game` → Xbox
+   - `big screen` → Desktop; `xbox game` → Xbox
 3. A match means: **never query SteamGridDB** for this app, use bundled art. A user-chosen custom image should still win over the bundled one.
 4. Risk of the name rule: a real game called exactly "Resume", "Terminate", "Steam" or "Desktop" would get utility art. [INFERENCE] negligible; the user's own art override covers it.
 
