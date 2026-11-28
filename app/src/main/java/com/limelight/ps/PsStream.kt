@@ -1,6 +1,5 @@
 package com.limelight.ps
 
-import android.util.Log
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
@@ -163,7 +162,7 @@ class PsStream(
             n++
         }
         if (n == 0) return
-        if (hapticUnits++ == 0L) Log.i(TAG, "First DualSense haptics unit: ${pcm.size} bytes")
+        if (hapticUnits++ == 0L) PsLog.i(TAG, "First DualSense haptics unit: ${pcm.size} bytes")
         // A DualSense on USB plays the PCM on its voice coils (DualSenseHaptics); otherwise its strength drives the motors
         if (listener.onHaptics(pcm)) return
         hapticAtNs = System.nanoTime()
@@ -272,7 +271,7 @@ class PsStream(
                     2, 3 -> onAv(buf.copyOf(p.length))
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "packet type $type: ${e.message}")
+                PsLog.w(TAG, "packet type $type: ${e.message}")
             }
         }
     }
@@ -292,7 +291,7 @@ class PsStream(
         if (gk != null) {
             val position = extend(c.keyPosition, recvPosition)
             val copy = d.copyOf(); for (i in 5 until 13) copy[i] = 0
-            if (!gk.gmac(copy, position).contentEquals(d.copyOfRange(5, 9))) { Log.w(TAG, "control MAC mismatch at $position"); return }
+            if (!gk.gmac(copy, position).contentEquals(d.copyOfRange(5, 9))) { PsLog.w(TAG, "control MAC mismatch at $position"); return }
             recvPosition = maxOf(recvPosition, position)
         }
         when (c.chunkType) {
@@ -424,10 +423,10 @@ class PsStream(
     private fun switchProfile(index: Int) {
         val p = profiles.getOrNull(index)
         profile = index
-        if (p == null) { Log.w(TAG, "adaptive profile $index unknown (${profiles.size} in STREAMINFO)"); return }
+        if (p == null) { PsLog.w(TAG, "adaptive profile $index unknown (${profiles.size} in STREAMINFO)"); return }
         val width = p.uint(1)?.toInt() ?: 0
         val height = p.uint(2)?.toInt() ?: 0
-        Log.i(TAG, "adaptive profile $index: ${width}x$height")
+        PsLog.i(TAG, "adaptive profile $index: ${width}x$height")
         listener.onVideoProfile(width, height, p.bytes(3) ?: ByteArray(0))
     }
 
@@ -435,7 +434,7 @@ class PsStream(
         val complete = framesComplete; val recovered = framesRecovered; val lost = framesLost
         val late = assembler.lateUnits.getAndSet(0)
         framesComplete = 0; framesRecovered = 0; framesLost = 0
-        if (recovered > 0 || lost > 0 || late > 0) Log.i(TAG, "video 10 s: $complete frames, $recovered restored by FEC, $lost lost, $late units late after their frame")
+        if (recovered > 0 || lost > 0 || late > 0) PsLog.i(TAG, "video 10 s: $complete frames, $recovered restored by FEC, $lost lost, $late units late after their frame")
     }
 
     private fun corrupt(from: Int, to: Int) =

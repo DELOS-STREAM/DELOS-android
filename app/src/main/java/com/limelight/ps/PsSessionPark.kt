@@ -1,7 +1,6 @@
 package com.limelight.ps
 
 import android.os.SystemClock
-import android.util.Log
 import kotlin.concurrent.thread
 
 /** What the stream activity needs to set up its decoder and audio again for a session it did not open itself. */
@@ -25,14 +24,14 @@ internal object PsSessionPark {
     fun park(consoleId: String, stream: PsStream, ctrl: PsCtrl?, request: PsStreamRequest, info: PsStreamInfo) {
         closeParked()
         stream.listener = object : PsStreamListener {
-            override fun onEnded(reason: String) { Log.i(TAG, "parked session ended: $reason"); drop(stream) }
+            override fun onEnded(reason: String) { PsLog.i(TAG, "parked session ended: $reason"); drop(stream) }
         }
         val p = Parked(consoleId, stream, ctrl, request, info, SystemClock.uptimeMillis())
         parked = p
-        Log.i(TAG, "session parked")
+        PsLog.i(TAG, "session parked")
         thread(name = "ps-park", isDaemon = true) {
             Thread.sleep(KEEP_MS)
-            synchronized(this) { if (parked === p) { Log.i(TAG, "parked session closed after ${KEEP_MS / 60_000} min"); closeParked() } }
+            synchronized(this) { if (parked === p) { PsLog.i(TAG, "parked session closed after ${KEEP_MS / 60_000} min"); closeParked() } }
         }
     }
 
@@ -42,7 +41,7 @@ internal object PsSessionPark {
         val p = parked ?: return null
         parked = null
         if (p.consoleId != consoleId) { close(p); return null }
-        Log.i(TAG, "parked session taken back after ${(SystemClock.uptimeMillis() - p.at) / 1000} s")
+        PsLog.i(TAG, "parked session taken back after ${(SystemClock.uptimeMillis() - p.at) / 1000} s")
         return Triple(p.stream, p.ctrl, p.request to p.info)
     }
 
@@ -55,7 +54,7 @@ internal object PsSessionPark {
 
     /** Closes the parked session, if any (another stream starts). */
     @Synchronized
-    fun closeAny() { if (parked != null) { Log.i(TAG, "parked session closed: another stream starts"); closeParked() } }
+    fun closeAny() { if (parked != null) { PsLog.i(TAG, "parked session closed: another stream starts"); closeParked() } }
 
     private fun closeParked() { parked?.let(::close); parked = null }
 

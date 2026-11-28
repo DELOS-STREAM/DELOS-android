@@ -3,7 +3,6 @@ package com.limelight.ps
 import android.content.Context
 import android.os.Process
 import android.os.SystemClock
-import android.util.Log
 import com.limelight.nvstream.NvConnectionListener
 import com.limelight.nvstream.StreamConnection
 import com.limelight.nvstream.av.audio.AudioRenderer
@@ -97,11 +96,11 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                 } catch (e: NoSessionId) {
                     abandonSession()
                     if (!running || ++tries >= SESSION_ID_TRIES) throw e
-                    Log.i(TAG, "no session id, try $tries/$SESSION_ID_TRIES: opening again")
+                    PsLog.i(TAG, "no session id, try $tries/$SESSION_ID_TRIES: opening again")
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "connect", e)
+            PsLog.w(TAG, "connect", e)
             abandonSession()
             if (running) listener.stageFailed(if (stream == null) STAGE_WAKE else STAGE_STREAM, 0, -1)
         }
@@ -144,9 +143,9 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         for (attempt in 0 until ctrlTries) {
             if (!running) { opened?.close(); return }
             try { PsDiscovery.wake(address, c.console.target.ps5, c.console.registKey) }
-            catch (e: Exception) { Log.w(TAG, "wake ${address.hostAddress}", e) }
+            catch (e: Exception) { PsLog.w(TAG, "wake ${address.hostAddress}", e) }
             try { opened = PsCtrl(address, PS_PORT, c.console, request.codec).also { it.open() }; break }
-            catch (e: Exception) { lastError = e; Log.i(TAG, "ctrl ${address.hostAddress}, try ${attempt + 1}/$ctrlTries: ${e.message}"); Thread.sleep(2000) }
+            catch (e: Exception) { lastError = e; PsLog.i(TAG, "ctrl ${address.hostAddress}, try ${attempt + 1}/$ctrlTries: ${e.message}"); Thread.sleep(2000) }
         }
         val session = opened ?: throw lastError ?: PsException("no session")
         ctrl = session
@@ -184,9 +183,9 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         val c = console ?: return false
         // A session that opens but never sends a packet is not tried for ever: three such reconnects in a row end the stream
         consecutiveReconnects = if (packetSinceReconnect) 1 else consecutiveReconnects + 1
-        if (consecutiveReconnects > MAX_QUIET_RECONNECTS) { Log.i(TAG, "no packet after $MAX_QUIET_RECONNECTS reconnects"); return false }
+        if (consecutiveReconnects > MAX_QUIET_RECONNECTS) { PsLog.i(TAG, "no packet after $MAX_QUIET_RECONNECTS reconnects"); return false }
         packetSinceReconnect = false
-        Log.i(TAG, "no packet for ${SILENCE_MS / 1000} s: reconnecting")
+        PsLog.i(TAG, "no packet for ${SILENCE_MS / 1000} s: reconnecting")
         abandonSession()
         // The path may have changed (another access point): Senkusha measures it again, and don't-fragment follows the new result
         synchronized(NETWORK) { NETWORK.remove(c.id) }
@@ -197,7 +196,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                 // Automatic step-down (F8): a second reconnect in a row asks for 720p at most (SGSR upscales it); the
                 // decoder takes the new size from the session's parameter sets
                 val stepDown = consecutiveReconnects >= 2
-                if (stepDown) Log.i(TAG, "reconnecting at 720p at most after repeated drops")
+                if (stepDown) PsLog.i(TAG, "reconnecting at 720p at most after repeated drops")
                 openSession(c, ctrlTries = 3, stepDown = stepDown)
                 if (stream != null) {
                     lastPacketMs = SystemClock.uptimeMillis()
@@ -207,11 +206,11 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                         runCatching { ctrl?.send(PsCtrl.MIC_CONNECT, byteArrayOf(0, 0)) }
                         setMicrophoneMuted(mic.muted)
                     }
-                    Log.i(TAG, "reconnected")
+                    PsLog.i(TAG, "reconnected")
                     return true
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "reconnect: ${e.message}")
+                PsLog.w(TAG, "reconnect: ${e.message}")
                 abandonSession()
                 Thread.sleep(1000)
             }
@@ -270,7 +269,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             v.start()
             feeder = VideoFeeder(v, request.codec != PsCodec.H264, videoHeader, PsPrefs.videoQueue(psPrefs)).also { it.start() }
             if (audioHeader != null) {
-                runCatching { AudioSource(audioHeader).also { it.start(); audioSource = it } }.onFailure { Log.w(TAG, "audio: ${it.message}") }
+                runCatching { AudioSource(audioHeader).also { it.start(); audioSource = it } }.onFailure { PsLog.w(TAG, "audio: ${it.message}") }
             }
             if (request.codec.hdr) listener.setHdrMode(true, null)
             listener.setMotionEventState(activePad.toShort(), MoonBridge.LI_MOTION_TYPE_GYRO, MOTION_RATE_HZ)
@@ -314,7 +313,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         // The console's own rtt figure does not match the link (about 190 for a 6 ms ping on the Odin, 2026-11-22): it is logged;
         // the network latency shown is the round trip DELOS measures on the Takion acks
         override fun onConnectionQuality(rtt: Double, targetKbps: Int) {
-            if (qualityLogs < 3) { qualityLogs++; Log.i(TAG, "connection quality: rtt=$rtt target=$targetKbps") }
+            if (qualityLogs < 3) { qualityLogs++; PsLog.i(TAG, "connection quality: rtt=$rtt target=$targetKbps") }
             // The field carries bits per second (48543000 seen at 1080p, 2026-11-22)
             consoleTargetKbps = targetKbps / 1000
         }
@@ -324,7 +323,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         }
 
         override fun onEnded(reason: String) {
-            Log.i(TAG, "ended: $reason")
+            PsLog.i(TAG, "ended: $reason")
             if (running && started) listener.connectionTerminated(MoonBridge.ML_ERROR_GRACEFUL_TERMINATION)
         }
     }
@@ -377,7 +376,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         audioSource?.close(); audioSource = null
         synchronized(hapticsLock) { haptics?.close(); haptics = null; hapticsTriedAt = 0L }
         microphone?.close(); microphone = null
-        if (restOnStop) runCatching { ctrl?.send(PsCtrl.GOTO_BED) }.onFailure { Log.w(TAG, "rest mode: ${it.message}") }
+        if (restOnStop) runCatching { ctrl?.send(PsCtrl.GOTO_BED) }.onFailure { PsLog.w(TAG, "rest mode: ${it.message}") }
         val s = stream; val info = streamInfo; val request = sessionRequest
         if (parkOnStop && !restOnStop && s != null && s.alive && info != null && request != null) {
             // Nothing stays held in the game while nobody plays: sticks centred, buttons and triggers released
@@ -641,7 +640,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
     private fun startMicrophone() {
         if (!psPrefs.getBoolean(PsPrefs.MICROPHONE, false)) return
         if (appContext.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            Log.i(TAG, "microphone on in the settings but not permitted")
+            PsLog.i(TAG, "microphone on in the settings but not permitted")
             return
         }
         runCatching { ctrl?.send(PsCtrl.MIC_CONNECT, byteArrayOf(0, 0)) }
@@ -734,7 +733,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
 
         /** Another adaptive profile: its parameter sets replace the current ones before the next keyframe. */
         fun profile(width: Int, height: Int, header: ByteArray) {
-            Log.i(TAG, "video profile ${width}x$height")
+            PsLog.i(TAG, "video profile ${width}x$height")
             setParameterSets(header)
         }
 
@@ -751,7 +750,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
 
         private fun startWaiting(asked: Boolean) {
             val now = SystemClock.uptimeMillis()
-            if (!waitForKeyframe) { Log.i(TAG, "waiting for a keyframe"); waitSinceMs = now; requests = 0; keyframeWaits++ }
+            if (!waitForKeyframe) { PsLog.i(TAG, "waiting for a keyframe"); waitSinceMs = now; requests = 0; keyframeWaits++ }
             waitForKeyframe = true
             askedAtMs = now
             requests++
@@ -812,13 +811,13 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                 val now = SystemClock.uptimeMillis()
                 if (now - refsLogMs >= 10_000 && (refs.rewritten + refs.dropped + refs.consoleRecovered) > 0) {
                     refsLogMs = now
-                    Log.i(TAG, "reference rewrite 10 s: ${refs.rewritten} rewritten, ${refs.dropped} dropped, ${refs.consoleRecovered} recovered by the console")
+                    PsLog.i(TAG, "reference rewrite 10 s: ${refs.rewritten} rewritten, ${refs.dropped} dropped, ${refs.consoleRecovered} recovered by the console")
                     refs.rewritten = 0; refs.dropped = 0; refs.consoleRecovered = 0
                 }
             }
             if (keyframe && waitForKeyframe) {
                 waitForKeyframe = false
-                if (waitSinceMs > 0) Log.i(TAG, "keyframe after ${SystemClock.uptimeMillis() - waitSinceMs} ms, $requests requests")
+                if (waitSinceMs > 0) PsLog.i(TAG, "keyframe after ${SystemClock.uptimeMillis() - waitSinceMs} ms, $requests requests")
                 waitSinceMs = 0
             }
             val type = if (keyframe) MoonBridge.FRAME_TYPE_IDR else MoonBridge.FRAME_TYPE_PFRAME
@@ -828,7 +827,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             }
             val data = if (picture.size == 1) picture[0] else ByteArray(picture.sumOf { it.size }).also { out -> var at = 0; for (p in picture) { p.copyInto(out, at); at += p.size } }
             if (renderer.submitDecodeUnit(data, data.size, MoonBridge.BUFFER_TYPE_PICDATA, number, type, 0.toChar(), receivedUs, completeUs) == MoonBridge.DR_NEED_IDR) {
-                if (rewritten && ++rewriteFailures >= 3) Log.w(TAG, "reference rewrite off for this stream: the decoder rejected rewritten pictures")
+                if (rewritten && ++rewriteFailures >= 3) PsLog.w(TAG, "reference rewrite off for this stream: the decoder rejected rewritten pictures")
                 keyframeNeeded()
             }
         }
@@ -978,7 +977,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             val now = SystemClock.uptimeMillis()
             if (statsAtMs == 0L) statsAtMs = now
             if (now - statsAtMs < 10_000) return
-            if (concealed > 0 || restarts > 0 || skipped > 0) Log.i(TAG, "audio 10 s: $concealed frames concealed, $skipped skipped, $restarts restarts, depth ${synchronized(queue) { queue.size }}")
+            if (concealed > 0 || restarts > 0 || skipped > 0) PsLog.i(TAG, "audio 10 s: $concealed frames concealed, $skipped skipped, $restarts restarts, depth ${synchronized(queue) { queue.size }}")
             concealed = 0; restarts = 0; skipped = 0; statsAtMs = now
         }
 
@@ -1043,12 +1042,12 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             }.getOrDefault(emptyList())
             val found = answers.firstOrNull { it.hostId.equals(c.id, ignoreCase = true) }
             if (found == null) {
-                Log.i(TAG, "console not found by search (${answers.size} answers, host ids ${answers.map { it.hostId }}, paired ${c.id})")
+                PsLog.i(TAG, "console not found by search (${answers.size} answers, host ids ${answers.map { it.hostId }}, paired ${c.id})")
                 return null
             }
             val now = found.address.hostAddress.orEmpty()
             if (now != c.address) {
-                Log.i(TAG, "console found at a new address")
+                PsLog.i(TAG, "console found at a new address")
                 PsConsoleStore.get(context).moved(c.id, now)
             }
             return found.address

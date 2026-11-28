@@ -3,7 +3,6 @@ package com.limelight.ps
 import android.os.ParcelFileDescriptor
 import android.system.Os
 import android.system.OsConstants
-import android.util.Log
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
@@ -44,9 +43,9 @@ internal class PsSenkusha(private val host: InetAddress) : AutoCloseable {
     private var dontFragment = false
 
     fun run(): PsNetwork = try {
-        measure().also { Log.i(TAG, "senkusha: rtt=${it.rttMs} ms, mtu in ${it.mtuIn}, mtu out ${it.mtuOut}") }
+        measure().also { PsLog.i(TAG, "senkusha: rtt=${it.rttMs} ms, mtu in ${it.mtuIn}, mtu out ${it.mtuOut}") }
     } catch (e: Exception) {
-        Log.i(TAG, "senkusha failed (${e.message}): MTU 1454, RTT 1 ms")
+        PsLog.i(TAG, "senkusha failed (${e.message}): MTU 1454, RTT 1 ms")
         PsNetwork.FALLBACK
     } finally {
         close()
@@ -283,6 +282,6 @@ internal class PsSenkusha(private val host: InetAddress) : AutoCloseable {
         fun dontFragment(socket: DatagramSocket): Boolean = runCatching {
             ParcelFileDescriptor.fromDatagramSocket(socket).use { Os.setsockoptInt(it.fileDescriptor, OsConstants.IPPROTO_IP, 10, 2) }
             true
-        }.getOrElse { Log.i(TAG, "don't fragment not set: ${it.message}"); false }
+        }.getOrElse { PsLog.i(TAG, "don't fragment not set: ${it.message}"); false }
     }
 }

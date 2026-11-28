@@ -1,7 +1,5 @@
 package com.limelight.ps
 
-import android.util.Log
-
 /**
  * HEVC reference rewrite (spec 7.3.1, F1, owner 2026-11-23): after a lost frame the following P pictures reference a picture the
  * decoder never got. The console writes each P slice's reference picture set in its header with one entry marked used; when that
@@ -67,7 +65,7 @@ internal class PsHevcRefs {
         val numbers = IntArray(header.deltas.size) { i -> back += header.deltas[i]; number - back }
         if (pFramesLogged < 3) {
             pFramesLogged++
-            Log.i(TAG, "P frame: poc ${header.poc}, ${slices.size} slice NALs, entries ${header.deltas.toList()} used ${header.used.toList()}")
+            PsLog.i(TAG, "P frame: poc ${header.poc}, ${slices.size} slice NALs, entries ${header.deltas.toList()} used ${header.used.toList()}")
         }
         val r = header.used.indexOfFirst { it }
         if (r < 0) { deliver(number); return true }
@@ -177,7 +175,7 @@ internal class PsHevcRefs {
         val fits = subLayers == 0 && !separatePlanes && setsInSps == 0
         if (!spsLogged) {
             spsLogged = true
-            Log.i(TAG, "SPS: ${width}x$height, POC LSB $pocBits bits, sub-layers $subLayers, SPS reference sets $setsInSps, long-term $longTerm, " +
+            PsLog.i(TAG, "SPS: ${width}x$height, POC LSB $pocBits bits, sub-layers $subLayers, SPS reference sets $setsInSps, long-term $longTerm, " +
                 "address bits $addressBits, rewrite ${if (fits) "possible" else "off"}")
         }
         return intArrayOf(pocBits, addressBits, if (fits) 1 else 0)

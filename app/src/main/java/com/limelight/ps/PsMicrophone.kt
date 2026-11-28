@@ -5,7 +5,6 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Process
-import android.util.Log
 
 /** The Opus encoder of the microphone (ps_opus.c): 48 kHz mono, restricted low delay, constant bitrate. */
 internal class PsOpusEncoder(sampleRate: Int, bitrate: Int) : AutoCloseable {
@@ -48,13 +47,13 @@ internal class PsMicrophone(private val send: (ByteArray) -> Unit) : AutoCloseab
             AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
                 maxOf(min, FRAME * 2 * 4))
         }.getOrNull()
-        if (record == null || record.state != AudioRecord.STATE_INITIALIZED) { Log.w(TAG, "microphone unavailable"); record?.release(); return }
-        val encoder = runCatching { PsOpusEncoder(RATE, BITRATE) }.getOrElse { Log.w(TAG, "encoder: ${it.message}"); record.release(); return }
+        if (record == null || record.state != AudioRecord.STATE_INITIALIZED) { PsLog.w(TAG, "microphone unavailable"); record?.release(); return }
+        val encoder = runCatching { PsOpusEncoder(RATE, BITRATE) }.getOrElse { PsLog.w(TAG, "encoder: ${it.message}"); record.release(); return }
         val pcm = ShortArray(FRAME)
         val packet = ByteArray(256)
         try {
             record.startRecording()
-            Log.i(TAG, "microphone on")
+            PsLog.i(TAG, "microphone on")
             while (active) {
                 var read = 0
                 while (read < FRAME && active) {
