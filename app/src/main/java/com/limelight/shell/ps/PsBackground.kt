@@ -158,7 +158,7 @@ private fun logCost(cost: LongArray, dust: PsDust, began: Long, ended: Long) {
     if (cost[3] == 0L) cost[3] = ended
     if (ended - cost[3] < 60_000_000_000L) return
     Log.d("PsBackground", "dust: ${dust.candidates} motes, frame drew ${dust.drawnPoints} points, ${dust.drawnSprites} sprites, " +
-        "${dust.drawnGlints} glint lines; CPU ${"%.2f".format(cost[0] / 1e6 / cost[2])} ms average, ${"%.2f".format(cost[1] / 1e6)} ms worst over ${cost[2]} frames")
+        "${dust.drawnGlints} glint lines; CPU ${"%.2f".format(cost[0] / 1e6 / cost[2])} ms average, ${"%.2f".format(cost[1] / 1e6)} ms worst over ${cost[2]} frames") // l10n-ignore
     cost[0] = 0; cost[1] = 0; cost[2] = 0; cost[3] = ended
 }
 

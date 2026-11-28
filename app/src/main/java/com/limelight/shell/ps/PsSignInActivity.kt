@@ -58,7 +58,7 @@ class PsSignInActivity : Activity() {
         setContentView(view)
     }
 
-    @Deprecated("Back in the page first")
+    @Deprecated("Back in the page first") // l10n-ignore
     override fun onBackPressed() {
         val w = web
         if (w != null && w.canGoBack()) w.goBack() else @Suppress("DEPRECATION") super.onBackPressed()
