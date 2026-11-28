@@ -289,7 +289,7 @@ The order is implemented in `FocusedListNavigation.kt` / `FocusedListPolicy.kt`.
 
 | Plate element | Value |
 |---|---|
-| Fill | Palette `surface2`, translucent, without Haze blur |
+| Fill | Palette `surface2`, frosted glass through the shared `LocalBackdropHaze` source (`RowGlideHost`); tint only inside overlays without that source |
 | Accent ring | 3 px, no gap, corner 24, scale 1.02 |
 | Glow | 20 / 50 / −24 |
 
@@ -399,6 +399,9 @@ A chip is a glyph and a 3-step bar indicator.
 The levels come from the pure `impact(key, values)` (`settings/SettingsImpact.kt`) and follow the current values
 live; see [SETTINGS.md](../SETTINGS.md) (docs/SETTINGS.md).
 
+DELOS Tide has no `SettingsImpact.impact` case and draws no chips. This is not a measured zero cost.
+See [FRAME_GENERATION.md](../FRAME_GENERATION.md).
+
 ### 8.3 Row height
 
 | Row | Height | Constant |
@@ -426,6 +429,12 @@ area. The legend holds the three glyphs with their names and "Cost of the curren
 ## 9. Settings tabs
 
 The tabs of settings, per-app settings and artwork are `TabPill` in `screens/SettingsScreen.kt`.
+
+### PlayStation settings tabs
+
+`shell/ps/PsSettingsScreen.kt` reuses `TabPill`, the shared gliding plate and the help panel.
+Its tabs are Stream, Picture, Network, Controls and Audio; L1/R1 switch them.
+Storage and console-specific rows: [PS_REMOTE_PLAY.md](../PS_REMOTE_PLAY.md).
 
 ### 9.1 Tabs are touch only
 
@@ -675,8 +684,8 @@ The opacity of the on-screen controls (`seekbar_osc_opacity`, `PreferenceConfigu
 
 ## 16. Network signal
 
-The approved prototype is `build/signal-pill-proto/signal.html` (variant C). One source (`rememberNetworkSignal`, read once in
-`Shell`) feeds the status bar's cellular indicator and the pill under the bar.
+One source (`rememberNetworkSignal`, read once in `Shell`) feeds the status bar's cellular indicator and the pill
+under the bar.
 
 ### 16.1 Cellular indicator
 

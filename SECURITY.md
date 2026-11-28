@@ -5,10 +5,10 @@
 | Version | Supported |
 |---|---|
 | The latest release | Yes |
-| `main` before the first release | Yes |
+| Current `main` | Yes |
 | Older releases | No: update to the latest release |
 
-Delos 1.0.0 is the first release. Reports against the latest release and the current `main` are handled.
+Reports against the latest release and the current `main` are handled.
 
 ## Reporting a vulnerability
 
@@ -36,8 +36,8 @@ A problem inherited from Moonlight or Artemis is in scope; it is also reported u
 
 ## Security model
 
-Delos is a client. It connects to a PC that the user paired, and to a few internet services for artwork and game
-facts. The PC is trusted after pairing: it sends video and audio and receives the user's input.
+Delos connects to a paired PC or registered PlayStation console and internet services for artwork and game facts.
+The paired PC or registered console sends video and audio and receives the user's input.
 
 ### Pairing and identity
 
@@ -49,10 +49,14 @@ facts. The PC is trusted after pairing: it sends video and audio and receives th
   is pinned to the stored one.
 - A pairing link or a launch link opened from outside Delos (`art://`, a shortcut made by another app, an opened
   `.art` file) asks the user before it does anything. These prompts are the only confirmation dialogs in Delos.
+- PlayStation trust uses PSN sign-in followed by registration with the PIN shown by the console, not GameStream
+  certificate pairing. Sign-in obtains the PSN account ID; registration stores the console credentials used for
+  later sessions. Sony's sign-in page runs in a JavaScript-enabled WebView; the app exchanges the authorization
+  code for an account ID rather than collecting the password (`PsOAuth`, `PsSignInActivity`, `PsConsoleStore`).
 
 ### What is encrypted
 
-Delos shows, for the running stream, whether video, audio and control are encrypted.
+For PC streams, Delos shows whether video, audio and control are encrypted.
 
 | Part | Encrypted |
 |---|---|
@@ -63,19 +67,27 @@ Delos shows, for the running stream, whether video, audio and control are encryp
 | Video | When the host offers or requires video encryption; Delos asks for it on devices with AES instructions |
 | Pairing and the first, unpaired contact with a PC | No: plain HTTP by protocol design. It carries the PC's name and state, not user data |
 | Artwork and game facts from the internet | Always: HTTPS |
+| PlayStation Takion AV payloads, controller feedback and microphone packets | Encrypted with the session keystream at key position + 16 and authenticated with GMAC |
+| PlayStation Takion DATA and DATA_ACK chunks | Authenticated with GMAC after session keys exist, but not encrypted |
+| PlayStation Senkusha network test (UDP 9297) | No encryption |
+| PlayStation discovery and wake (UDP 9302/987) | No encryption |
 
-**Encryption of video and audio is the host's choice.** A host may leave them in clear on a local network. Delos
+**Encryption of PC video and audio is the host's choice.** A host may leave them in clear on a local network. Delos
 cannot switch them on, does not refuse such a stream, and has no setting that forces encryption; it shows the
 state so the user can change the host's setting. While video and audio are in clear, anyone on the network path
 can watch and listen, and Delos cannot tell where those packets come from. Details:
 [docs/STREAM_QUALITY.md](docs/STREAM_QUALITY.md#stream-encryption).
 
+PlayStation stream encryption is implemented by `ps/PsStream.kt`, `ps/PsGkCrypt.kt` and `ps/PsVideo.kt`;
+it does not use the PC host's encryption setting. See [docs/PS_REMOTE_PLAY.md](docs/PS_REMOTE_PLAY.md).
+
 ### Network
 
-- **No listening services.** Delos offers nothing to the network and accepts no incoming connections. Its UDP
-  sockets receive only what it asked for: the stream it started, the answers to its mDNS search for PCs, and,
-  during a link test, the test packets of the PC (counted only when they come from the PC's address and carry the
-  token that Delos sent over HTTPS).
+- **No TCP server.** Delos binds UDP sockets that receive network input: PC discovery, streams and link tests,
+  PlayStation discovery replies, registration replies, Takion streams and Senkusha tests. PlayStation discovery
+  prefers local UDP ports 9303–9319 and falls back to an OS-assigned port; replies are unauthenticated. Takion and
+  Senkusha use OS-assigned local ports. PC link-test packets count only with the expected PC address and token
+  sent over HTTPS.
 - **A LAN address is never trusted by itself.** Whether an address is private, link-local or public decides only
   technical details: which address is stored, packet size, whether the public address is looked up. It never
   replaces pairing, the pinned certificate or encryption.
@@ -87,6 +99,18 @@ Outbound connections:
 | To | When | What is sent |
 |---|---|---|
 | The PC | Discovery (mDNS on the local network), pairing, library, stream | As above |
+| PlayStation console, UDP 9302 (PS5) and 987 (PS4) | Discovery and wake, including discovery broadcast to `255.255.255.255` | Search text or registration-key-derived wake credential; replies reach the bound local port (9303–9319 preferred, OS-assigned fallback) |
+| PlayStation console, TCP and UDP 9295 | PIN registration, session initialization and TCP control; UDP SRC2/SRC3 registration messages | Registration and session protocol data, account identity and control data |
+| PlayStation console, UDP 9296 | Takion stream | Session handshake, feedback and, when enabled with Android microphone permission, Opus microphone audio for console voice chat |
+| PlayStation console, UDP 9297 | Senkusha network test before streaming | Unencrypted negotiation and echo probes |
+| `auth.api.sonyentertainmentnetwork.com/2.0/oauth/authorize` (HTTPS) | PSN sign-in in a JavaScript-enabled WebView | OAuth client ID, scopes and redirect URL; Sony receives the sign-in |
+| `auth.api.sonyentertainmentnetwork.com/2.0/oauth/token` and `/token/<access_token>` (HTTPS) | Authorization-code exchange and account-ID lookup | Authorization code or access token and Basic client credentials |
+| `https://remoteplay.dl.playstation.net/remoteplay/redirect` | OAuth redirect target | The WebView intercepts the authorization code instead of loading this URL |
+| `images.igdb.com` (HTTPS) | Game images are displayed | Image-ID and size requests |
+| `i.ytimg.com`, `www.youtube.com/oembed` (HTTPS) | Video thumbnails and embed availability | Video IDs and public video URLs |
+| `www.youtube.com/iframe_api` and YouTube embeds (HTTPS) | Video playback in a JavaScript-enabled WebView | Video-ID requests and player traffic |
+| `store.steampowered.com` (HTTPS) | The user opens a Steam store link | App-ID URL |
+| Steam media URLs on `*.steamstatic.com` and `*.steampowered.com` (HTTPS) | Trailers and screenshots supplied by the metadata service | Media requests; the service filters these host suffixes |
 | SteamGridDB | The user enters their own API key and downloads artwork | App names, the user's key |
 | HowLongToBeat | Game facts are loaded | App names |
 | The Delos metadata service (see below) | Game facts are loaded, in builds that have its address | App names |
@@ -97,7 +121,7 @@ Outbound connections:
 | `api.github.com` | Once a day when Delos starts, and on Settings → About → Check now, unless "Check for updates" is off | A request for the latest release of DELOS-STREAM/DELOS-android with `User-Agent: Delos/<version>`; GitHub sees the public IP address |
 | `github.com` and the download host it redirects to | Only when a newer release exists (the checksum list) and after the user presses Update (the APK) | A plain download request |
 
-Delos has no account, no analytics and no advertising code.
+Delos has no Delos account, no analytics and no advertising code. PlayStation pairing requires a PSN account.
 
 ### The metadata service
 
@@ -109,7 +133,7 @@ facts as unavailable.
 
 ### What Delos stores on the device
 
-All of it is in the app's private storage, which other apps cannot read on a device that is not rooted.
+Except for exported screenshots, this data is in private app storage, which other apps cannot read on an unrooted device.
 
 | Data | Leaves the device in a backup |
 |---|---|
@@ -118,9 +142,15 @@ All of it is in the app's private storage, which other apps cannot read on a dev
 | Settings, profiles, per-app settings, streaming time, the SteamGridDB key | No |
 | The diagnostic log and crash file | No |
 | Downloaded artwork and cached game facts | Yes, where the system backs up app files |
+| `ps_consoles`: PSN account ID (`account`), console names, addresses, MAC addresses, registration key (`regist`) and session credential (`morning`) | No: shared preferences are excluded from backup and device transfer |
+| PlayStation preferences (`ps_settings`) | No: shared preferences are excluded from backup and device transfer |
+| Stream screenshots exported through MediaStore to shared `Pictures/DELOS` | Outside private app storage; accessible to other apps with Android media access and subject to the user's media-backup settings |
 
 The pairing key is not protected by a password or by the Android Keystore: it relies on the app's private
 storage. After restoring a backup to a new device, each PC must be paired again.
+
+PlayStation registration credentials also rely on private preferences rather than Android Keystore protection
+(`shell/ps/PsShell.kt`). Screenshots are not protected by private app storage (`utils/StreamScreenshot.kt`).
 
 ### Diagnostics
 
@@ -131,9 +161,9 @@ storage. After restoring a backup to a new device, each PC must be paired again.
   that uploads the cleaned log and opens a GitHub issue draft with its link in the browser for the user to read and
   submit; "Save the log to Downloads instead", and a build without the service, save a file to Downloads for the user to
   attach.
-- Everything that is shared is cleaned first: IP and MAC addresses, PC and account names, ids, keys and tokens
-  are replaced. Known gaps: app (game) titles are not removed, and names shorter than three characters are not
-  recognized. Read a report before submitting it.
+- Shared logs pass through the scrubber: IP and MAC addresses, PC and account names, console names, PSN account
+  IDs, registration keys, other IDs, keys and tokens are replaced. Known gaps: app (game) titles are not removed,
+  and names shorter than three characters are not recognized. Read a report before submitting it.
 - How it works: [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md).
 
 ### Updates
@@ -147,8 +177,9 @@ storage. After restoring a backup to a new device, each PC must be paired again.
   installed Delos.
 - The checksum list and the APK come from the same GitHub release, so the checksum detects a damaged or substituted
   download, not a release that was published with a wrong file by someone who holds the release account; the signature
-  check of Android covers that case only for the key. Not verified on a device.
-- How it works: [docs/UPDATES.md](docs/UPDATES.md).
+  check of Android covers that case only for the key.
+- [docs/UPDATES.md](docs/UPDATES.md#evidence-2026-11-16) records a real signed update, including download,
+  verification, Android installation and retained settings and pairing, and lists the remaining cases not verified.
 
 ### The report service
 

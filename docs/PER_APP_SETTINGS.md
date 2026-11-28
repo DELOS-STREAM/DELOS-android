@@ -101,6 +101,12 @@ The per-app keys are listed under "Settings" below. A key that is not in that li
 - Advanced custom resolution/FPS definitions remain in the profile; their choices are available here.
 - Audio, other controls, appearance and other global options continue to come from the user profile.
 
+DELOS Tide (`list_frame_generation`) is a Display override set in App settings and read by the launch snapshot.
+Changing frame generation in the PC stream menu affects only the running stream: `StreamMenu.GameHost.setFrameGenMultiplier`
+queues `MenuSavedSetting.FRAME_GEN` only for PlayStation. It does not replace the PC app's stored override.
+PlayStation menu changes save to `PsPrefs` through `frameGenSaveValues`, not to a PC per-app store.
+See [FRAME_GENERATION.md](FRAME_GENERATION.md) and [PS_REMOTE_PLAY.md](PS_REMOTE_PLAY.md).
+
 ### The menu keeps the live upscaler and gyro smoothing for the app
 
 There is no save button. The same applies to More → Gyro smoothing, which writes only `seekbar_gyro_smoothing`
@@ -168,6 +174,7 @@ choices are those of the profile setting with the same key ([SETTINGS.md](SETTIN
 | Display | `list_sgsr_quality` | Upscaler mode |
 | Display | `seekbar_sgsr_sharpness` | Upscaler sharpness |
 | Display | `list_sgsr_supersampling_level` | Supersampling quality |
+| Display | `list_frame_generation` | DELOS Tide (Frame generation) |
 
 | Stored as | Where |
 |---|---|

@@ -1,7 +1,7 @@
 # Third-party code and binaries
 
 Every binary and every vendored or generated component in this repository has a row here: where it comes
-from, which version it is, how it was made, and under which licence it ships. A reader should be able to
+from, which version it is, how it was made, and under which license it ships. A reader should be able to
 check each claim; where a claim cannot be checked, this document says so.
 
 Rules (see also `docs/ENGINEERING_RULES.md`):
@@ -11,9 +11,12 @@ Rules (see also `docs/ENGINEERING_RULES.md`):
 - `sh tools/verify-binaries.sh` verifies the checksum file and fails on a tracked binary that is not
   listed. `sh third_party/verify-binaries-test.sh` tests that script.
 - Gradle dependencies are pinned to exact versions and verified against `gradle/verification-metadata.xml`.
-- Licence texts of everything shipped in the app are in `app/src/main/assets/licenses/` (`INDEX.txt` lists them).
+- License texts of everything shipped in the app are in `app/src/main/assets/licenses/` (`INDEX.txt` lists them).
 
 Last full review: 2026-11-15.
+
+Targeted review: 2026-11-28, PlayStation Opus decode/encode usage, Bouncy Castle ECDH usage and native-artifact
+retention evidence. This does not replace the last full dependency and binary review.
 
 ## 1. Prebuilt native libraries: OpenSSL and opus
 
@@ -34,8 +37,8 @@ Eight static libraries under `app/src/main/jni/moonlight-core/`, 48.5 MB togethe
 | | OpenSSL (libcrypto only) | opus |
 |---|---|---|
 | Version | 4.0.2, tag `openssl-4.0.2` = `f089acdf4bc7ba94a79f4bf6eb7362c3e7d14aa9` | 1.6.1, tag `v1.6.1` = `22244de5a79bd1d6d623c32e72bf1954b56235be` |
-| Licence | Apache-2.0 (`OpenSSL-Apache-2.0.txt`) | BSD-3-Clause (`opus-BSD-3-Clause.txt`) |
-| Used for | AES-128-GCM, AES-128-CBC and `RAND_bytes` in `moonlight-common-c/src/PlatformCrypto.c` | multistream decoder in `moonlight-core/callbacks.c` |
+| License | Apache-2.0 (`OpenSSL-Apache-2.0.txt`) | BSD-3-Clause (`opus-BSD-3-Clause.txt`) |
+| Used for | AES-128-GCM, AES-128-CBC and `RAND_bytes` in `moonlight-common-c/src/PlatformCrypto.c` | Multistream decoder in `moonlight-core/callbacks.c`; PlayStation audio decoder and microphone encoder in `moonlight-core/ps_opus.c` |
 
 ### Where they come from
 
@@ -46,7 +49,7 @@ Eight static libraries under `app/src/main/jni/moonlight-core/`, 48.5 MB togethe
   two tags above.
 - Built by GitHub Actions: [run 33597171234](https://github.com/cgutman/moonlight-mobile-deps/actions/runs/33597171234)
   (push, success, 2026-09-02T06:02:57Z), job "Build Android Dependencies" on `ubuntu-24.04`. It uploaded
-  artefact `9833932661`, `moonlight-android-deps.zip`, 15,962,604 bytes,
+  artifact `9833932661`, `moonlight-android-deps.zip`, 15,962,604 bytes,
   SHA-256 `354ad373cd160cb18a863e04222a16d13cfa49647c6c1fe3f3d5665ba03efbd8`.
 
 ### The recipe that produced them
@@ -67,7 +70,7 @@ The scripts of `cgutman/moonlight-mobile-deps@419349aa` (`build-android.sh` call
 
 ### What is proven
 
-- **The eight libraries are byte-identical to upstream's CI artefact.** The artefact was downloaded on
+- **The eight libraries are byte-identical to upstream's CI artifact.** The artifact was downloaded on
   2026-11-15, its SHA-256 equals the digest GitHub reports, and each `.a` file in it equals the tracked
   file (`cmp`). The opus headers and all 146 tracked OpenSSL headers are identical too.
 - **They are byte-identical to Moonlight Android.** The git blob ids equal those of
@@ -79,13 +82,13 @@ The scripts of `cgutman/moonlight-mobile-deps@419349aa` (`build-android.sh` call
 
 - **Nobody rebuilt the libraries from source here.** The proof stops at "identical to what upstream's
   public CI produced from a recipe that pins these tags". OpenSSL embeds a build timestamp, so a rebuild
-  would not be bit-identical without `SOURCE_DATE_EPOCH`. The artefact carries no build attestation; trust
+  would not be bit-identical without `SOURCE_DATE_EPOCH`. The artifact carries no build attestation; trust
   rests on GitHub Actions and on the upstream maintainer's account.
 - **`libopus.a` reports its version as `libopus unknown`** (the submodule checkout has no tag for the
   build to read). That it is 1.6.1 follows from the recipe, not from the binary.
-- **The upstream artefact expires on 2026-12-01.** After that date nobody can repeat the comparison from
-  GitHub. The project owner keeps a local copy of `moonlight-android-deps.zip` with the SHA-256 above.
-  The 16 MB zip is deliberately not committed.
+- **The upstream artifact expires on 2026-12-01.** After that date the comparison cannot use GitHub's copy.
+  The owner retains copies outside the repository; the 16 MB zip is deliberately not committed.
+  See [Evidence (2026-11-28)](#evidence-2026-11-28).
 - Delos has no build recipe of its own for these libraries yet. A security update depends on upstream
   publishing new binaries, or on writing that recipe.
 
@@ -313,6 +316,9 @@ All versions are exact; there are no dynamic versions. Direct dependencies in `a
 | `androidx.media3:media3-exoplayer`, `media3-exoplayer-hls` (bring the other Media3 modules 1.11.1, Guava 33.3.1-android and Guava failureaccess 1.0.2) | 1.11.1 | Google | Apache-2.0 | `AndroidX-Apache-2.0.txt`, `Guava-ListenableFuture-Apache-2.0.txt` |
 | `com.android.tools:desugar_jdk_libs` (core library desugaring) | 2.1.5 | Google | GPL-2.0 with Classpath exception | `desugar_jdk_libs-GPL-2.0-with-Classpath-exception.txt` |
 
+Bouncy Castle also implements PlayStation secp256k1 ECDH through its lightweight API in `ps/PsSession.kt`;
+Android's built-in providers do not supply that curve.
+
 Transitive runtime libraries with their own licence file: Kotlin standard library 2.4.21, kotlinx.serialization
 1.7.3, JetBrains annotations 23.0.0, JSpecify 1.0.0, Guava ListenableFuture 1.0, Guava 33.3.1-android and failureaccess 1.0.2 (all Apache-2.0; Guava's licence file covers them). The
 complete resolved set, with checksums, is in `gradle/verification-metadata.xml`;
@@ -341,8 +347,8 @@ Stated plainly, so nobody has to find them:
    looks reachable**. That assessment comes from a search of the source for OpenSSL calls, not from a
    linker map of the shipped library. OpenSSL 4.1.0 also exists. Upstream `moonlight-mobile-deps` has not
    published newer binaries (checked 2026-11-15).
-2. **The prebuilt libraries were never rebuilt from source by this project**, and the upstream artefact
-   that proves their origin expires on 2026-12-01 (section 1).
+2. **The prebuilt libraries are not rebuilt from source by this project.** The upstream artifact expires on
+   2026-12-01; the owner retains external copies checked again on 2026-11-28 (see the evidence below).
 3. **The delos-common-c update was tested on one device and one host only.** On 2026-11-15 delos-common-c
    (pin `8c208139`) was updated with the changes of `moonlight-stream/moonlight-common-c` `master` (`94c65fd3`,
    65 commits: fixes to the RTSP parser, STUN validation, replay detection, video frame reassembly bounds and a
@@ -381,3 +387,11 @@ trademarks or trademarks of Sony Interactive Entertainment Inc. Delos uses these
 | Protocol constants (`PsConstants.kt`, generated by `tools/ps/gen_constants.py`) | Shipped. These are key tables and client identifiers that the protocol requires for interoperability. They originate from Sony's Remote Play client and were published by third parties; `docs/research/ps-remote-play-constants.md` lists each one |
 | PlayStation Network sign-in | Done on Sony's own web page inside the app. Delos keeps the account ID that links a console; it never sees the password |
 | Use | Needs the user's own console and PlayStation Network account. Whether this use fits Sony's terms of service is for the user to judge; this document is not legal advice |
+
+## Evidence (2026-11-28)
+
+Upstream artifact `9833932661` (`moonlight-android-deps.zip`) is downloaded again on 2026-11-28, before its
+2026-12-01 expiry. Its SHA-256 matches
+`354ad373cd160cb18a863e04222a16d13cfa49647c6c1fe3f3d5665ba03efbd8`.
+Comparison with `cmp` finds all eight `.a` files byte-identical to the tracked libraries. The owner keeps copies
+outside the repository. This preserves the upstream artifact comparison, not a source rebuild or build attestation.

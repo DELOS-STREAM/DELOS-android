@@ -23,7 +23,7 @@
 
 An Android game streaming client built for gaming handhelds. It streams from a PC, built and tested with [Vibepollo](https://github.com/Nonary/Vibepollo) ([Apollo](https://github.com/ClassicOldSong/Apollo) and [Sunshine](https://github.com/LizardByte/Sunshine) use the same protocol and are expected to work; they are not tested yet), and from a PlayStation 5 through Remote Play on the home network.
 
-> **Early release.** Delos 1.0.0 is the first public release. It is developed and tested by one person on one handheld, so expect rough edges. Reports are welcome.
+> Delos is developed and tested by one person on one handheld. Reports from other devices are welcome.
 
 ## ✨ What is Delos?
 
@@ -41,7 +41,7 @@ Delos streams games from your PC or your PlayStation 5 to an Android handheld. I
 
 | | Area&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What you get |
 |---|---|---|
-| 🎮 | **PlayStation Remote Play** | Your PS5 next to your PCs: pair once with the console's PIN, then play in the same stream screen with HEVC up to 1080p at 60 fps, HDR where the display supports it, the upscaler and the stream menu. Settings of its own, rest mode wake-up, and a return straight into the stream within five minutes after a switch to another app. |
+| 🎮 | **PlayStation Remote Play** | Your PS5 next to your PCs: pair once with the console's PIN, then play in the same stream screen with HEVC up to 1080p at 60 fps, the upscaler and the stream menu. HDR is not verified; see [the verification limits](docs/PS_REMOTE_PLAY.md#not-verified). Settings of its own, rest mode wake-up, and a return straight into the stream within five minutes after a switch to another app. |
 | 📚 | **Library** | A console-like shelf for games, Desktop and programs; every screen works with the controller, touch works too. |
 | 🖼️ | **Artwork and facts** | Covers, wide covers, backgrounds, logos and animated heroes from SteamGridDB with your own key; genres, themes, HowLongToBeat time and native-HDR badges; filter by genre, theme, HDR and length. Genres, themes and HDR facts come through a small Delos metadata service; a build without it does not show them. |
 | 🔍 | **Upscaling** | SGSR 1 and SGSR2-DV (Delos Video, an experimental adaptation of Qualcomm's SGSR 2 for streamed video), each in Normal or Quality, or sharpen only. |
@@ -61,13 +61,13 @@ Delos streams games from your PC or your PlayStation 5 to an Android handheld. I
 
 ## ❓ Quick answers
 
-- **Is it free?** Yes, open source under GPL-3.0, and there is no account.
+- **Is it free?** Yes, open source under GPL-3.0, with no Delos account. PlayStation pairing requires a PlayStation Network account.
 - **Does it replace Moonlight?** It is a separate app with its own application ID, so it installs next to Artemis and Moonlight.
 - **Where is the PC part?** Delos is only the client. Install Vibepollo, Apollo or Sunshine on the PC. A PlayStation 5 needs nothing installed: enable Remote Play on the console and sign in to PlayStation Network once while pairing.
 
 ## 📥 Get Delos
 
-Download the APK for your device from the [releases page](https://github.com/DELOS-STREAM/DELOS-android/releases): `arm64-v8a` for almost every handheld and phone, `armeabi-v7a` only for old 32-bit devices. `SHA256SUMS.txt` on the same page lists the checksums. To get updates, add the repository to [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/DELOS-STREAM/DELOS-android). Delos can also check for a new release itself once a day (it contacts only api.github.com, can be switched off in Settings → About) and, when you agree, download, verify and install it; [docs/UPDATES.md](docs/UPDATES.md). The updater has not been tested with a real release yet.
+Download the APK for your device from the [releases page](https://github.com/DELOS-STREAM/DELOS-android/releases): `arm64-v8a` for almost every handheld and phone, `armeabi-v7a` only for old 32-bit devices. `SHA256SUMS.txt` on the same page lists the checksums. To get updates, add the repository to [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/DELOS-STREAM/DELOS-android). Delos can also check for a new release itself once a day (it contacts only api.github.com, can be switched off in Settings → About) and, when you agree, download, verify and install it; [docs/UPDATES.md](docs/UPDATES.md) records a real signed update and the remaining verification limits.
 
 ## 🤝 Community and contributing
 

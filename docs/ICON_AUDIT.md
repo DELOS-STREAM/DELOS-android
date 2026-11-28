@@ -57,6 +57,8 @@ Glyph names are Phosphor 2.1.2 (Regular, with the Fill twin used on focus).
 | `gear-six` | Settings nav button, App settings, side menu "All settings" | settings |
 | `power` | Quit game on the context menu, bar tile, portal | quit |
 | `wifi-high` / `wifi-medium` ... | status bar levels | one glyph family; level 3 and "full" are the same code point |
+| `camera` | Stream screenshot (`STREAM_SCREENSHOT`), PlayStation Create (`CONSOLE_CREATE`) | intentional repeat: image capture and the console Create control |
+| `moon` | Theme (`DARK_MODE`), PlayStation Rest mode | intentional repeat: dark appearance and console rest |
 
 ## Glyphs wanted but not available
 
@@ -556,12 +558,19 @@ The header pills. The per-app settings tab pills use the same glyphs.
 | Bar: Resume | `play-pause` | `RESUME` |  |
 | Bar: Keyboard | `keyboard` | `KEYBOARD` |  |
 | Bar: Overlay | `chart-bar` | `OVERLAY` |  |
-| Bar: Brightness | `sun` | `BRIGHTNESS_MEDIUM` | sun; the dim sun is SDR |
+| Bar: Brightness (PlayStation only) | `sun` | `BRIGHTNESS_MEDIUM` | PC brightness moves to More |
 | Bar: Bitrate | `gauge` | `NETWORK_CHECK` |  |
 | Bar: Upscaler | `frame-corners` | `UPSCALER` |  |
+| Bar: Frame generation | `delos-frame-generation` | `FRAME_GENERATION` | PC and PlayStation |
 | Bar: More | `dots-three` | `MORE_HORIZ` |  |
 | Bar: Disconnect | `sign-out` | `LOGOUT` |  |
 | Bar: Quit game | `power` | `POWER_SETTINGS_NEW` |  |
+| Bar: Rest mode (PlayStation, instead of Quit) | `moon` | `DARK_MODE` | no Keyboard or runtime Bitrate tile on PlayStation |
+| Screenshot pill | `camera` | `STREAM_SCREENSHOT` | stream PNG capture |
+| More: Brightness (PC) | `sun` | `BRIGHTNESS_MEDIUM` | |
+| More: Frame generation | `delos-frame-generation` | `FRAME_GENERATION` | |
+| More: Create (PlayStation) | `camera` | `CONSOLE_CREATE` | |
+| More: Microphone (PlayStation) | `microphone` | `MICROPHONE` | |
 | More: Send keys | `command` | `KEYBOARD_COMMAND_KEY` | key combinations |
 | More: Send clipboard | `paper-plane-tilt` | `SEND` | paper plane |
 | More: Get clipboard | `tray-arrow-down` | `RECEIVE` | tray with arrow (download is the artwork download) |
@@ -586,6 +595,26 @@ The header pills. The per-app settings tab pills use the same glyphs.
 | Page: Local mouse cursor | `cursor` | `CURSOR` |  |
 | Page: rumble presets | the preset glyphs of [Debug info](#debug-info) | `PRESET_*` | each preset has its own glyph, same as Debug |
 | Popover back / choice chevrons / check | `caret-left` / `caret-right` / `check` | `CHEVRON_*` / `CHECK` |  |
+
+### PlayStation and Tide
+
+The PC bar is Resume, Keyboard, Overlay, Bitrate, Upscaler, Frame generation, More, Disconnect, Quit.
+The PlayStation bar omits Keyboard, replaces Bitrate with Brightness and ends with Rest mode.
+
+| Element | Symbol constant | Meaning |
+|---|---|---|
+| Display setting: DELOS Tide | `DELOS_TIDE` | frame generation brand |
+| Start mode tab | `PLAYSTATION_MARK` | PlayStation |
+| Console card | `CONSOLE_PS5` | console |
+| PS settings tabs | `CAST`, `MONITOR`, `NETWORK_CHECK`, `SPORTS_ESPORTS`, `GRAPHIC_EQ` | Stream, Picture, Network, Controller, Audio |
+| Automatic bitrate / Unlock bitrate | `NETWORK_CHECK` / `MANUAL_BITRATE` | automatic / manual bitrate limits |
+| Keyframe on loss / Visible loss / Video queue | `REFRESH` / `HIGH_QUALITY` / `HOURGLASS_TOP` | recovery, picture and queue |
+| Sound on device / Audio buffer / Swap channels | `PLAYER_VOLUME_LOW` / `TIMER` / `SWAP_HORIZ` | audio output, buffering, channel order |
+| Microphone | `MICROPHONE` | console voice input |
+| Wired DualSense / Touchscreen touchpad | `PAD_DUALSENSE_R2` / `PAD_DUALSENSE_TOUCHPAD` | controller hardware |
+| Gyro aiming / Axis sensitivity | `GYRO_AIM` / `GYRO_AIM_SENSITIVITY` | gyro aiming and sensitivity |
+
+Classic rows in PlayStation settings retain their catalog icons.
 
 ### Profile avatars
 

@@ -40,7 +40,11 @@ time that the home screen shows for each app.
 
 ## 2. First launch
 
-1. **Intro** (`WelcomeIntro`, about 9 s, over the whole window, no status or hint bar): the logo is put together on black, for contrast (fine dust in the PlayStation background's look, a loose cloud in parallax depth, rising from the bottom middle, swinging out to the left and circling the logo clockwise a few times, faster as it closes in, filling the ring from its lower left and lighting it with an orange glow; the logo then winds back like a spring and bounces out past its size while some of the dust flies off as sparks in the wind and a shockwave runs out to every corner, fast at first and then slowing, opening the animated background from black, warping it and carrying the rest of the dust and its glow away; the moon dropping in after it, the moon's sharp halo opening), followed by "Welcome to", the DELOS wordmark letter by letter, the tagline **"Your island. Your gateway to the world of gaming."** and "Press A or tap the screen to begin". Its sound track (res/raw/intro_fx.wav) is the film's clock while it plays (the picture is locked to what is heard) and plays to its end, unless the UI sounds are off. It always plays to the end; A or a tap begin once the prompt is shown. Reduced motion shows the end state. Users with paired PCs keep **Skip to home**.
+1. **Intro** (`WelcomeIntro`) fills the window without status or hint bars. Dust gathers on black and assembles the
+   logo; its burst sends a shockwave across the animated background. The moon and halo appear, followed by "Welcome to",
+   the DELOS wordmark, the tagline and the begin prompt. While its soundtrack plays, audio position drives the picture.
+   A or a tap begins only after the prompt appears. Reduced motion shows the end state. Paired-PC users also have
+   **Skip to home**.
 2. The user creates a profile with circular avatar choices.
 3. **How do you play?**: two large cards, **Controller** and **Touch**, preselected from the last input (a connected pad is marked). "Skip the tutorial" (Y, or a tap on the hint) goes to the end page.
 4. The **tutorial** (`TutorialScreen`) has chapters, each opened by a title card: **Getting around**, **Playing** and **PlayStation**. One lesson per page: kicker, title, two sentences, a "try" pill with the button glyphs (or a ghost finger showing the gesture), and the app's real element on a lit stage (covers with the focus ring, the context menu, the side menu, the PC / PlayStation tabs, the top bar, the stream menu's dock, its rows). The real input completes a lesson: the element reacts, the pill turns into a green "Nice!" with sparks, and the next page slides in. Y (or a tap on Skip) skips a lesson; B goes back a page. Lessons keep their changes local except the explicitly labeled Windows Back choice, which saves the Controls preference to the current profile.
@@ -202,10 +206,12 @@ The start screen is shown on every launch.
 
 1. Every time Delos starts, it opens on a **start screen with the remote devices**, in the same circle style as the
    first launch.
-2. The **current / last used profile** is shown in the top-left corner, with a quick way to **switch profiles or create
-   a new one**.
+2. The **current / last used profile** sits at the bottom-left, on the hint bar's line (`ProfileChip`,
+   `Alignment.BottomStart` in `screens/DeviceScreens.kt`), with profile switching and creation.
 3. The settings hold a **"Default device to connect to automatically"** picker and a switch to **skip the start
    screen**. With the switch on, Delos connects straight to the default device.
+4. The top-center **PC | PlayStation** tab row switches modes by touch or L1/R1 (`shell.onShoulder`).
+   Pairing, console screens and mode-specific behavior: [PS_REMOTE_PLAY.md](../PS_REMOTE_PLAY.md).
 
 ## 5. Home
 
