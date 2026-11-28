@@ -7,8 +7,6 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
 import android.util.Log
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 /**
  * The voice-coil haptics of a DualSense on USB (#125). Its USB audio interface has four output channels at 48 kHz: 1–2 are the
@@ -18,40 +16,19 @@ import java.nio.ByteOrder
  * [open] returns null when no DualSense audio output with four channels is there.
  */
 class DualSenseHaptics private constructor(private val track: AudioTrack) {
-    private var lastLeft = 0
-    private var lastRight = 0
-    /** Reused between units; channels 1–2 stay silent, they are never written. */
-    private var buffer = ShortArray(0)
+    private val samples = DualSenseSamples()
     private var units = 0
     private var firstUnitNs = 0L
-    private var peak = 0
 
     /** One unit from the console; never blocks (a full buffer drops the unit rather than delay the next). */
     fun play(pcm: ByteArray) {
-        val input = ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN)
-        val pairs = pcm.size / 4
-        if (pairs == 0) return
+        if (pcm.size < 4) return
         // Once: how fast units come (spec Q6: 300 units of 360 bytes took 4.5 s on the Odin, so 6 kHz)
         if (units == 0) firstUnitNs = System.nanoTime()
         if (++units == 300) Log.i(TAG, "300 units of ${pcm.size} bytes in ${(System.nanoTime() - firstUnitNs) / 1_000_000} ms")
         // How loud the console's haptics are (owner: weaker than on a PlayStation, 2026-11-27): the peak per 10 s, to size a gain
-        if (units % 660 == 0) { Log.i(TAG, "Haptics peak ${peak * 100 / 32767} % of full scale over the last 10 s"); peak = 0 }
-        if (buffer.size != pairs * UPSAMPLE * 4) buffer = ShortArray(pairs * UPSAMPLE * 4)
-        val out = buffer
-        var o = 0
-        repeat(pairs) {
-            val left = input.short.toInt()
-            val right = input.short.toInt()
-            peak = maxOf(peak, kotlin.math.abs(left), kotlin.math.abs(right))
-            // Linear steps from the last sample to this one, so the actuators get no 6 kHz staircase
-            for (k in 1..UPSAMPLE) {
-                out[o + 2] = (lastLeft + (left - lastLeft) * k / UPSAMPLE).toShort()
-                out[o + 3] = (lastRight + (right - lastRight) * k / UPSAMPLE).toShort()
-                o += 4
-            }
-            lastLeft = left
-            lastRight = right
-        }
+        if (units % 660 == 0) { Log.i(TAG, "Haptics peak ${samples.peak * 100 / 32767} % of full scale over the last 10 s"); samples.peak = 0 }
+        val out = samples.upsample(pcm)
         track.write(out, 0, out.size, AudioTrack.WRITE_NON_BLOCKING)
     }
 
@@ -61,16 +38,7 @@ class DualSenseHaptics private constructor(private val track: AudioTrack) {
      */
     fun playNative(pcm: ByteArray, frames: Int) {
         if (frames <= 0) return
-        if (buffer.size < frames * 4) buffer = ShortArray(frames * 4)
-        val out = buffer
-        var i = 0
-        var o = 0
-        repeat(frames) {
-            out[o + 2] = ((pcm[i].toInt() and 0xFF) or (pcm[i + 1].toInt() shl 8)).toShort()
-            out[o + 3] = ((pcm[i + 2].toInt() and 0xFF) or (pcm[i + 3].toInt() shl 8)).toShort()
-            i += 4
-            o += 4
-        }
+        val out = samples.native(pcm, frames)
         track.write(out, 0, frames * 4, AudioTrack.WRITE_NON_BLOCKING)
     }
 
@@ -82,8 +50,6 @@ class DualSenseHaptics private constructor(private val track: AudioTrack) {
     companion object {
         private const val TAG = "DualSenseHaptics"
         private const val RATE = 48_000
-        /** 6 kHz from the console to the DualSense's 48 kHz. */
-        private const val UPSAMPLE = 8
 
         /** The DualSense's USB audio output, if one is connected. */
         fun device(context: Context): AudioDeviceInfo? =
@@ -116,5 +82,48 @@ class DualSenseHaptics private constructor(private val track: AudioTrack) {
                 DualSenseHaptics(track)
             }.onFailure { Log.w(TAG, "DualSense haptics unavailable", it) }.getOrNull()
         }
+    }
+}
+
+/** Reusable four-channel PCM conversion. Gain is unity; the speaker channels stay silent. */
+internal class DualSenseSamples {
+    private var lastLeft = 0
+    private var lastRight = 0
+    private var buffer = ShortArray(0)
+    var peak = 0
+
+    fun upsample(pcm: ByteArray): ShortArray {
+        val pairs = pcm.size / 4
+        if (buffer.size != pairs * UPSAMPLE * 4) buffer = ShortArray(pairs * UPSAMPLE * 4)
+        var o = 0
+        repeat(pairs) { i ->
+            val left = sample(pcm, i * 4)
+            val right = sample(pcm, i * 4 + 2)
+            peak = maxOf(peak, kotlin.math.abs(left), kotlin.math.abs(right))
+            for (k in 1..UPSAMPLE) {
+                buffer[o + 2] = (lastLeft + (left - lastLeft) * k / UPSAMPLE).toShort()
+                buffer[o + 3] = (lastRight + (right - lastRight) * k / UPSAMPLE).toShort()
+                o += 4
+            }
+            lastLeft = left
+            lastRight = right
+        }
+        return buffer
+    }
+
+    fun native(pcm: ByteArray, frames: Int): ShortArray {
+        if (buffer.size < frames * 4) buffer = ShortArray(frames * 4)
+        repeat(frames) { i ->
+            buffer[i * 4 + 2] = sample(pcm, i * 4).toShort()
+            buffer[i * 4 + 3] = sample(pcm, i * 4 + 2).toShort()
+        }
+        return buffer
+    }
+
+    private fun sample(pcm: ByteArray, offset: Int) =
+        ((pcm[offset].toInt() and 0xFF) or (pcm[offset + 1].toInt() shl 8)).toShort().toInt()
+
+    private companion object {
+        const val UPSAMPLE = 8
     }
 }

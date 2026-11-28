@@ -27,19 +27,15 @@ import java.nio.ByteOrder;
 final class FrameGenerator implements AutoCloseable {
     private static final int OFFERS_EXTRAPOLATION = 1, OFFERS_MOTION_ESTIMATION = 2;
     private static final int GL_MOTION_ESTIMATION_SEARCH_BLOCK_X_QCOM = 0x8C90, GL_MOTION_ESTIMATION_SEARCH_BLOCK_Y_QCOM = 0x8C91;
-    /** The game's frame interval is not trusted beyond this many expected intervals (a hitch, a pause): the next frame starts over. */
-    private static final int MAX_GAP_INTERVALS = 3;
     /** The difference grid: cells of 4 × 4 samples each. */
-    private static final int CELLS_X = 64, CELLS_Y = 36;
+    private static final int CELLS_X = FrameGenerationDecisions.CELLS_X, CELLS_Y = FrameGenerationDecisions.CELLS_Y;
     /**
      * A cell changed when one of its samples moved by more than about 3 / 255 (the shader scales the largest difference by 8). A frame
      * repeats the previous picture when at most [MAX_CHANGED_CELLS] cells changed (re-encoding noise), or, right after a picture that
      * moved, when fewer than [REFINE_PERCENT] % of the cells that picture changed did: on fast motion the console's encoder sends the
      * repeat as a refinement of the same picture (about 15–20 % of the cells, observed on the Odin), not a new one.
      */
-    private static final int CHANGED_LEVEL = 24, MAX_CHANGED_CELLS = CELLS_X * CELLS_Y / 200, REFINE_PERCENT = 35;
-    /** A pair that changed at least this many cells moved enough to compare the two ways to predict and to orient the vectors. */
-    private static final int MOVING_PAIR_CELLS = 60;
+    private static final int MOVING_PAIR_CELLS = FrameGenerationDecisions.MOVING_PAIR_CELLS;
     /** The other way must predict this much better (in percent of the current one's error) before it takes over. */
     private static final int SWITCH_PERCENT = 90;
     /** The vector statistics' byte scales (luma px at 255), the change that counts as "the median changed it" (luma px), and how often a pair is measured. */
@@ -153,6 +149,7 @@ final class FrameGenerator implements AutoCloseable {
     private final int[] intervalRefreshes = new int[7];
     private int framebuffer, diffProgram, diffTexture;
     private final ByteBuffer diffPixels = ByteBuffer.allocateDirect(CELLS_X * CELLS_Y * 4).order(ByteOrder.nativeOrder());
+    private final FrameGenerationDecisions.Difference difference = new FrameGenerationDecisions.Difference();
     // The warp: a luma copy per ring slot, the motion between the pair, and the vectors' orientation (found on a moving pair)
     private final int[] luma = new int[2];
     private int lumaWidth, lumaHeight, motion, lumaProgram, warpProgram;
@@ -231,9 +228,8 @@ final class FrameGenerator implements AutoCloseable {
             recentChanged[recentCount++ % recentChanged.length] = changed;
             // A refinement directly follows its picture: after a repeat the next frame is the game's next picture, however little
             // it moved (a slowing camera, a small object on a still scene)
-            boolean refinement = !lastWasRepeat && changed > MAX_CHANGED_CELLS && lastPictureCells >= MOVING_PAIR_CELLS
-                    && changed * 100 < lastPictureCells * REFINE_PERCENT;
-            if (changed <= MAX_CHANGED_CELLS || refinement) {
+            boolean refinement = FrameGenerationDecisions.refinement(changed, lastWasRepeat, lastPictureCells);
+            if (FrameGenerationDecisions.repeated(changed, refinement)) {
                 repeats++;
                 lastWasRepeat = true;
                 if (changed == 0) return REPEAT;
@@ -248,8 +244,7 @@ final class FrameGenerator implements AutoCloseable {
             previousPairError = pairError;
             pairError = holdError;
             // Only a clear slow-down (under 70 %): the difference sum varies a little from pair to pair at a steady speed
-            damping = previousPairError > 0 && pairError * 10 < previousPairError * 7
-                    ? Math.max(.3f, pairError / (float) previousPairError) : 1f;
+            damping = FrameGenerationDecisions.damping(pairError, previousPairError);
             if (damping < 1f) dampedPairs++;
             // Every other moving picture: which way would have predicted it better from the pair before it
             if (frames >= 2 && changed >= MOVING_PAIR_CELLS && offered == (OFFERS_EXTRAPOLATION | OFFERS_MOTION_ESTIMATION)
@@ -268,11 +263,11 @@ final class FrameGenerator implements AutoCloseable {
         newest = slot;
         newestTimestampNs = timestampNs;
         steps = refreshes = nextStep = 1;
-        if (frames > 0 && interval > 0 && periodNs > 0 && (intervalNs == 0 || interval <= intervalNs * MAX_GAP_INTERVALS)) {
-            intervalNs = intervalNs == 0 ? interval : (intervalNs * 3 + interval) / 4;
+        if (FrameGenerationDecisions.validPair(frames, interval, periodNs, intervalNs)) {
+            intervalNs = FrameGenerationDecisions.smoothInterval(intervalNs, interval);
             // The smoothed interval: arrival jitter must not change the plan (and t) from one game frame to the next
-            refreshes = Math.max(1, Math.round(intervalNs / (float) periodNs));
-            steps = Math.min(refreshes, multiplier);
+            refreshes = FrameGenerationDecisions.refreshes(intervalNs, periodNs);
+            steps = FrameGenerationDecisions.steps(refreshes, multiplier);
             frames++;
             intervalRefreshes[Math.min(refreshes, intervalRefreshes.length - 1)]++;
         } else {
@@ -321,7 +316,7 @@ final class FrameGenerator implements AutoCloseable {
      * The refresh after the newest picture that the next step is shown on: the steps spread evenly over the refreshes of one game
      * frame interval (1 .. refreshes − 1).
      */
-    int nextOffset() { return Math.round(nextStep * refreshes / (float) steps); }
+    int nextOffset() { return FrameGenerationDecisions.offset(nextStep, refreshes, steps); }
 
     /** The next step is not shown (a decoded frame or a busy GPU came first, or its refresh has passed). */
     void skipStep() { nextStep++; }
@@ -703,13 +698,9 @@ final class FrameGenerator implements AutoCloseable {
         GLES31.glActiveTexture(GLES31.GL_TEXTURE0);
         diffPixels.clear();
         GLES31.glReadPixels(0, 0, CELLS_X, CELLS_Y, GLES31.GL_RGBA, GLES31.GL_UNSIGNED_BYTE, diffPixels);
-        int changed = 0, error = 0;
-        for (int i = 0; i < CELLS_X * CELLS_Y; i++) {
-            if ((diffPixels.get(i * 4) & 0xFF) > CHANGED_LEVEL) changed++;
-            error += diffPixels.get(i * 4 + 1) & 0xFF;
-        }
-        diffChanged = changed;
-        diffError = error;
+        difference.read(diffPixels);
+        diffChanged = difference.changed;
+        diffError = difference.error;
     }
 
     /** Draws into [texture] ([w] × [h]) through the generator's own framebuffer. */
@@ -792,4 +783,57 @@ final class FrameGenerator implements AutoCloseable {
     private static native int nativeInit();
     private static native int nativeExtrapolate(int older, int newer, int output, float scale);
     private static native int nativeEstimateMotion(int ref, int target, int output);
+}
+
+/** CPU decisions shared by the renderer and deterministic JVM tests; no GL context or native library. */
+final class FrameGenerationDecisions {
+    static final int CELLS_X = 64, CELLS_Y = 36;
+    static final int MOVING_PAIR_CELLS = 60;
+    private static final int CHANGED_LEVEL = 24, MAX_CHANGED_CELLS = CELLS_X * CELLS_Y / 200, REFINE_PERCENT = 35;
+    private static final int MAX_GAP_INTERVALS = 3;
+
+    static final class Difference {
+        int changed, error;
+
+        void read(ByteBuffer pixels) {
+            changed = error = 0;
+            for (int i = 0; i < CELLS_X * CELLS_Y; i++) {
+                if ((pixels.get(i * 4) & 0xFF) > CHANGED_LEVEL) changed++;
+                error += pixels.get(i * 4 + 1) & 0xFF;
+            }
+        }
+    }
+
+    static boolean refinement(int changed, boolean lastWasRepeat, int lastPictureCells) {
+        return !lastWasRepeat && changed > MAX_CHANGED_CELLS && lastPictureCells >= MOVING_PAIR_CELLS
+                && changed * 100 < lastPictureCells * REFINE_PERCENT;
+    }
+
+    static boolean repeated(int changed, boolean refinement) {
+        return changed <= MAX_CHANGED_CELLS || refinement;
+    }
+
+    static float damping(int error, int previousError) {
+        return previousError > 0 && error * 10 < previousError * 7 ? Math.max(.3f, error / (float) previousError) : 1f;
+    }
+
+    static boolean validPair(int frames, long interval, long period, long previousInterval) {
+        return frames > 0 && interval > 0 && period > 0 && (previousInterval == 0 || interval <= previousInterval * MAX_GAP_INTERVALS);
+    }
+
+    static long smoothInterval(long previous, long interval) {
+        return previous == 0 ? interval : (previous * 3 + interval) / 4;
+    }
+
+    static int refreshes(long interval, long period) {
+        return Math.max(1, Math.round(interval / (float) period));
+    }
+
+    static int steps(int refreshes, int multiplier) {
+        return Math.min(refreshes, multiplier);
+    }
+
+    static int offset(int nextStep, int refreshes, int steps) {
+        return Math.round(nextStep * refreshes / (float) steps);
+    }
 }

@@ -137,4 +137,92 @@ class NetworkSignalTest {
         assertEquals(SignalProblem.UNSTABLE_WIFI, j.state(40_000).problem)
         assertNull(j.state(50_000).problem)
     }
+
+    @Test
+    fun `all four bar boundaries have the same warning meaning for every technology`() {
+        for (network in listOf("5G", "LTE", "3G", "2G", "")) {
+            for (bars in 0..4) {
+                val judge = SignalJudge().apply { route = Route.CELLULAR; cell = CellReading(bars, network) }
+                assertNull(judge.state(0).problem)
+                assertNull(judge.state(4_999).problem)
+                val signal = judge.state(5_000)
+                assertEquals(bars, signal.cell!!.bars)
+                assertEquals(network, signal.cell.network)
+                assertEquals(when (bars) {
+                    0 -> SignalProblem.NO_SERVICE
+                    1, 2 -> SignalProblem.WEAK_CELLULAR
+                    else -> null
+                }, signal.problem)
+                assertEquals(when (bars) {
+                    0 -> SignalSeverity.BAD
+                    1, 2 -> SignalSeverity.WARN
+                    else -> SignalSeverity.OK
+                }, signal.cell.severity)
+            }
+        }
+        assertEquals(0, cellReading(listOf(CellSample("LTE", -1)))!!.bars)
+        assertEquals(4, cellReading(listOf(CellSample("5G", 9)))!!.bars)
+    }
+
+    @Test
+    fun `a telephony service without both a modem feature and a phone type has no bars`() {
+        assertFalse(hasCellularModem(false, android.telephony.TelephonyManager.PHONE_TYPE_NONE))
+        assertFalse(hasCellularModem(false, android.telephony.TelephonyManager.PHONE_TYPE_GSM))
+        assertFalse(hasCellularModem(true, android.telephony.TelephonyManager.PHONE_TYPE_NONE))
+        assertTrue(hasCellularModem(true, android.telephony.TelephonyManager.PHONE_TYPE_GSM))
+        val judge = SignalJudge()
+        for (route in Route.entries) {
+            judge.route = route
+            assertNull(judge.state(0).cell)
+            assertNull(judge.state(60_000).cell)
+            assertNull(judge.state(60_000).problem)
+        }
+    }
+
+    @Test
+    fun `Wi-Fi route clears an existing cellular warning only after ten good seconds`() {
+        val judge = SignalJudge().apply { route = Route.CELLULAR; cell = CellReading(1, "LTE") }
+        judge.state(0)
+        assertEquals(SignalProblem.WEAK_CELLULAR, judge.state(5_000).problem)
+        judge.route = Route.WIFI
+        assertEquals(SignalProblem.WEAK_CELLULAR, judge.state(6_000).problem)
+        assertEquals(16_000L, judge.nextCheck())
+        assertEquals(SignalProblem.WEAK_CELLULAR, judge.state(15_999).problem)
+        assertEquals(NetworkSignal(CellStatus(1, "LTE", SignalSeverity.OK)), judge.state(16_000))
+    }
+
+    @Test
+    fun `brief recovery does not clear a warning and restarts the full clear delay`() {
+        val judge = SignalJudge().apply { route = Route.NONE; cell = CellReading(0, "5G") }
+        judge.state(0)
+        assertEquals(SignalProblem.NO_SERVICE, judge.state(5_000).problem)
+        judge.cell = CellReading(4, "5G")
+        judge.state(6_000)
+        judge.cell = CellReading(0, "5G")
+        assertEquals(SignalProblem.NO_SERVICE, judge.state(15_000).problem)
+        assertNull(judge.nextCheck())
+        judge.cell = CellReading(4, "5G")
+        judge.state(16_000)
+        assertEquals(SignalProblem.NO_SERVICE, judge.state(25_999).problem)
+        assertNull(judge.state(26_000).problem)
+    }
+
+    @Test
+    fun `Wi-Fi threshold boundaries and warning debounce use elapsed time not report count`() {
+        val stable = WifiStability()
+        val unstable = WifiStability()
+        for ((i, rssi) in listOf(-56, -60, -70, -56).withIndex()) stable.sample(rssi, 100, i.toLong())
+        for ((i, rssi) in listOf(-55, -60, -70, -55).withIndex()) unstable.sample(rssi, 100, i.toLong())
+        assertEquals(false, stable.unstable(3))
+        assertEquals(true, unstable.unstable(3))
+        val judge = SignalJudge().apply { route = Route.WIFI }
+        judge.wifi.lost(0)
+        judge.wifi.lost(1_000)
+        assertNull(judge.state(1_000).problem)
+        assertNull(judge.state(5_999).problem)
+        assertEquals(SignalProblem.UNSTABLE_WIFI, judge.state(6_000).problem)
+        assertEquals(SignalProblem.UNSTABLE_WIFI, judge.state(30_000).problem)
+        assertEquals(SignalProblem.UNSTABLE_WIFI, judge.state(39_999).problem)
+        assertNull(judge.state(40_000).problem)
+    }
 }

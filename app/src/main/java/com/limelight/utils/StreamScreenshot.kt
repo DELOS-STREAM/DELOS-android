@@ -79,27 +79,49 @@ object StreamScreenshot {
         halfs.rewind()
         val shorts = halfs.asShortBuffer()
         val out = IntArray(w * h)
-        val toLinear = if (pq) PQ_LUT else null
+        val toneMap = ScreenshotPixels
         for (i in 0 until w * h) {
-            var r = android.util.Half.toFloat(shorts.get(i * 4))
-            var g = android.util.Half.toFloat(shorts.get(i * 4 + 1))
-            var b = android.util.Half.toFloat(shorts.get(i * 4 + 2))
-            if (toLinear != null) {
-                val lr = toLinear[lutIndex(r)]; val lg = toLinear[lutIndex(g)]; val lb = toLinear[lutIndex(b)]
-                // BT.2020 to BT.709 (linear)
-                var r7 = 1.6605f * lr - .5876f * lg - .0728f * lb
-                var g7 = -.1246f * lr + 1.1329f * lg - .0083f * lb
-                var b7 = -.0182f * lr - .1006f * lg + 1.1187f * lb
-                r7 = r7.coerceAtLeast(0f); g7 = g7.coerceAtLeast(0f); b7 = b7.coerceAtLeast(0f)
-                val y = .2126f * r7 + .7152f * g7 + .0722f * b7
-                val k = if (y <= 0f) 0f else (y * (1f + y / WHITE2) / (1f + y)) / y
-                r = srgb(r7 * k); g = srgb(g7 * k); b = srgb(b7 * k)
-            }
-            out[i] = (0xFF shl 24) or (byte(r) shl 16) or (byte(g) shl 8) or byte(b)
+            val r = android.util.Half.toFloat(shorts.get(i * 4))
+            val g = android.util.Half.toFloat(shorts.get(i * 4 + 1))
+            val b = android.util.Half.toFloat(shorts.get(i * 4 + 2))
+            out[i] = toneMap.argb(r, g, b, pq)
         }
         return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888)
     }
 
+    private fun save(context: Context, bitmap: Bitmap): Boolean = runCatching {
+        val resolver = context.contentResolver
+        val values = screenshotValues(System.currentTimeMillis())
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+        var published = false
+        try {
+            if (resolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } != true) return false
+            values.clear()
+            values.put(MediaStore.Images.Media.IS_PENDING, 0)
+            published = resolver.update(uri, values, null, null) == 1
+            published
+        } finally {
+            if (!published) resolver.delete(uri, null, null)
+        }
+    }.getOrDefault(false)
+
+}
+
+/** Pixel conversion without a Bitmap or the capture object's main-thread state. */
+internal object ScreenshotPixels {
+    fun argb(red: Float, green: Float, blue: Float, pq: Boolean): Int {
+        var r = red; var g = green; var b = blue
+        if (pq) {
+            val lr = PQ_LUT[lutIndex(r)]; val lg = PQ_LUT[lutIndex(g)]; val lb = PQ_LUT[lutIndex(b)]
+            val r7 = (1.6605f * lr - .5876f * lg - .0728f * lb).coerceAtLeast(0f)
+            val g7 = (-.1246f * lr + 1.1329f * lg - .0083f * lb).coerceAtLeast(0f)
+            val b7 = (-.0182f * lr - .1006f * lg + 1.1187f * lb).coerceAtLeast(0f)
+            val y = .2126f * r7 + .7152f * g7 + .0722f * b7
+            val k = if (y <= 0f) 0f else (y * (1f + y / WHITE2) / (1f + y)) / y
+            r = srgb(r7 * k); g = srgb(g7 * k); b = srgb(b7 * k)
+        }
+        return (0xFF shl 24) or (byte(r) shl 16) or (byte(g) shl 8) or byte(b)
+    }
     private fun byte(v: Float) = (v.coerceIn(0f, 1f) * 255f + .5f).toInt()
     private fun lutIndex(v: Float) = (v.coerceIn(0f, 1f) * (LUT_SIZE - 1) + .5f).toInt()
 
@@ -118,25 +140,11 @@ object StreamScreenshot {
         val nits = 10000 * Math.pow(maxOf(e - .8359375, 0.0) / (18.8515625 - 18.6875 * e), 1 / .1593017578125)
         (nits / 203).toFloat()
     }
-    private fun save(context: Context, bitmap: Bitmap): Boolean = runCatching {
-        val resolver = context.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, "DELOS_${System.currentTimeMillis()}.png")
-            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/DELOS")
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
-        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
-        var published = false
-        try {
-            if (resolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } != true) return false
-            values.clear()
-            values.put(MediaStore.Images.Media.IS_PENDING, 0)
-            published = resolver.update(uri, values, null, null) == 1
-            published
-        } finally {
-            if (!published) resolver.delete(uri, null, null)
-        }
-    }.getOrDefault(false)
+}
 
+internal fun screenshotValues(timestampMs: Long) = ContentValues().apply {
+    put(MediaStore.Images.Media.DISPLAY_NAME, "DELOS_${timestampMs}.png")
+    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+    put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/DELOS")
+    put(MediaStore.Images.Media.IS_PENDING, 1)
 }

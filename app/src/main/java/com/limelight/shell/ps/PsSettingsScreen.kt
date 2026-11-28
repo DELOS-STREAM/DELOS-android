@@ -64,13 +64,6 @@ private enum class PsSettingsTab(@StringRes val label: Int, val icon: String, va
     AUDIO(R.string.settings_tab_audio, Symbols.GRAPHIC_EQ, emptyList()),
 }
 
-/** The values the PlayStation offers of the classic choices: the console streams only these resolutions, rates and codecs. */
-private val PS_CHOICES = mapOf(
-    "list_resolution" to setOf("640x360", "1280x720", "1920x1080"),
-    "list_fps" to setOf("30", "60"),
-    "video_format" to setOf("neverh265", "forceh265"),
-)
-
 /** One row of the screen: a classic setting from the catalog or a PlayStation-only one. */
 private class PsRow(
     val key: String,
@@ -223,16 +216,16 @@ private fun psRows(
     val res = textResources()
     val auto = values[PsPrefs.AUTO_BITRATE] as? Boolean ?: true
     val unlocked = values[PsPrefs.UNLOCK_BITRATE] as? Boolean ?: false
-    val maxBitrate = if (unlocked) PsPrefs.UNLOCKED_MAX_BITRATE_KBPS else PsPrefs.MAX_BITRATE_KBPS
+    val maxBitrate = PsSettingsLogic.maxBitrate(unlocked)
     val height = (values["list_resolution"] as? String)?.substringAfter('x')?.toIntOrNull() ?: 1080
     val classic = tab.classic.mapNotNull { key -> catalog.all.firstOrNull { it.key == key } }
         .filter { it.key !in (caps?.hidden ?: emptySet()) }
         .flatMap { pcSpec ->
             // The catalog's help speaks of the PC; the console's own wording replaces it where it matters
-            val spec = PS_HELP[pcSpec.key]?.let { pcSpec.copy(description = res.getString(it)) } ?: pcSpec
+            val spec = PsSettingsLogic.help[pcSpec.key]?.let { pcSpec.copy(description = res.getString(it)) } ?: pcSpec
             val current = values[spec.key] ?: spec.default
             val device = if (spec.kind == SettingKind.CHOICE) caps?.choices(res, spec, values) ?: spec.choices else spec.choices
-            val choices = PS_CHOICES[spec.key]?.let { allowed -> device.filter { it.value in allowed } } ?: device
+            val choices = PsSettingsLogic.allowed[spec.key]?.let { allowed -> device.filter { it.value in allowed } } ?: device
             val bitrate = spec.key == BITRATE_KEY
             val value = when (spec.kind) {
                 SettingKind.TOGGLE -> RowValue.Toggle(current as? Boolean ?: false) { stream.write(spec, it) }
@@ -241,8 +234,8 @@ private fun psRows(
                 }, options = choices.map { it.label }, selected = choices.indexOfFirst { it.value == current },
                     onPick = { i -> choices.getOrNull(i)?.let { stream.write(spec, it.value) } })
                 // The bitrate within what the console streams (PsPrefs.maxBitrateKbps), coloured by what this size is sure to get
-                SettingKind.SLIDER -> if (bitrate) RowValue.Slider(((current as? Number)?.toInt() ?: PsPrefs.MIN_BITRATE_KBPS)
-                    .coerceIn(PsPrefs.MIN_BITRATE_KBPS, maxBitrate), PsPrefs.MIN_BITRATE_KBPS, maxBitrate,
+                SettingKind.SLIDER -> if (bitrate) RowValue.Slider(PsSettingsLogic.bitrate(current, unlocked),
+                    PsPrefs.MIN_BITRATE_KBPS, maxBitrate,
                     spec.step, spec.unit, spec.divisor, zones = listOf(
                         SliderZone(PsPrefs.idealBitrateKbps(height), OnlineGreen),
                         SliderZone(PsPrefs.autoCeilingKbps(height), WarnOrange),
@@ -263,14 +256,6 @@ private fun psRows(
 
 private const val BITRATE_KEY = "seekbar_bitrate_kbps"
 
-/** Help texts of the classic rows that would otherwise say "the PC". */
-private val PS_HELP = mapOf(
-    "list_resolution" to R.string.ps_help_list_resolution,
-    "list_fps" to R.string.ps_help_list_fps,
-    "video_format" to R.string.ps_help_video_format,
-    "checkbox_enable_hdr" to R.string.ps_help_checkbox_enable_hdr,
-)
-
 /** The console picks its bitrate from the loss DELOS reports (PsPrefs.AUTO_BITRATE); the fixed bitrate row is off while it does. */
 private fun autoBitrateRow(res: android.content.res.Resources, on: Boolean, prefs: SharedPreferences): PsRow {
     val text = res.getString(R.string.ps_settings_auto_bitrate_description)
@@ -284,7 +269,9 @@ private fun unlockBitrateRow(res: android.content.res.Resources, on: Boolean, en
     return PsRow(PsPrefs.UNLOCK_BITRATE, Symbols.MANUAL_BITRATE, res.getString(R.string.ps_settings_unlock_bitrate_title), text, text,
         RowValue.Toggle(on) { unlock ->
             val edit = prefs.edit().putBoolean(PsPrefs.UNLOCK_BITRATE, unlock)
-            if (!unlock && prefs.getInt(BITRATE_KEY, 0) > PsPrefs.MAX_BITRATE_KBPS) edit.putInt(BITRATE_KEY, PsPrefs.MAX_BITRATE_KBPS)
+            val current = prefs.getInt(BITRATE_KEY, 0)
+            val clamped = PsSettingsLogic.relockedBitrate(current, unlock)
+            if (clamped != current) edit.putInt(BITRATE_KEY, clamped)
             edit.apply()
         }, enabled = enabled)
 }
@@ -308,16 +295,16 @@ private fun psOnlyRows(tab: PsSettingsTab, values: Map<String, *>, prefs: Shared
         key: String, icon: String, @StringRes label: Int, @StringRes description: Int, options: List<T>, current: T, names: List<String>,
         write: (SharedPreferences.Editor, T) -> Unit,
     ): PsRow {
-        val index = options.indexOf(current).coerceAtLeast(0)
+        val index = PsSettingsLogic.choiceIndex(options, current)
         fun pick(i: Int) = prefs.edit().also { write(it, options[i]) }.apply()
         val text = res.getString(description)
         return PsRow(key, icon, res.getString(label), text, "${names[index]}\n\n$text",
-            RowValue.Choice(names[index], { dir -> pick(Math.floorMod(index + dir, options.size)) }, options = names, selected = index, onPick = ::pick))
+            RowValue.Choice(names[index], { dir -> pick(PsSettingsLogic.nextChoice(index, dir, options.size)) }, options = names, selected = index, onPick = ::pick))
     }
     // One axis of the gyro aiming sensitivity, in percent: the default for games without their own value (PsPrefs.gyroAim)
     fun slider(key: String, @StringRes label: Int, @StringRes description: Int, default: Int): PsRow {
         val text = res.getString(description)
-        val value = ((values[key] as? Int) ?: default).coerceIn(PsPrefs.GYRO_AIM_MIN, PsPrefs.GYRO_AIM_MAX)
+        val value = PsSettingsLogic.gyro(values[key], default)
         return PsRow(key, Symbols.GYRO_AIM_SENSITIVITY, res.getString(label), text, text,
             RowValue.Slider(value, PsPrefs.GYRO_AIM_MIN, PsPrefs.GYRO_AIM_MAX, PsPrefs.GYRO_AIM_STEP, " %") { prefs.edit().putInt(key, it).apply() })
     }
@@ -404,4 +391,28 @@ private fun PsSettingsPanel(tab: PsSettingsTab, focused: PsRow?, modifier: Modif
         if (focused?.impact != null) ImpactLegend()
         savedNote()
     }
+}
+
+/** Console-independent row values used by the screen for both PS4 and PS5. */
+internal object PsSettingsLogic {
+    val allowed = mapOf(
+        "list_resolution" to setOf("640x360", "1280x720", "1920x1080"),
+        "list_fps" to setOf("30", "60"),
+        "video_format" to setOf("neverh265", "forceh265"),
+    )
+    val help = mapOf(
+        "list_resolution" to R.string.ps_help_list_resolution,
+        "list_fps" to R.string.ps_help_list_fps,
+        "video_format" to R.string.ps_help_video_format,
+        "checkbox_enable_hdr" to R.string.ps_help_checkbox_enable_hdr,
+    )
+
+    fun maxBitrate(unlocked: Boolean) = if (unlocked) PsPrefs.UNLOCKED_MAX_BITRATE_KBPS else PsPrefs.MAX_BITRATE_KBPS
+    fun bitrate(current: Any?, unlocked: Boolean) =
+        ((current as? Number)?.toInt() ?: PsPrefs.MIN_BITRATE_KBPS).coerceIn(PsPrefs.MIN_BITRATE_KBPS, maxBitrate(unlocked))
+    fun relockedBitrate(current: Int, unlocked: Boolean) =
+        if (!unlocked && current > PsPrefs.MAX_BITRATE_KBPS) PsPrefs.MAX_BITRATE_KBPS else current
+    fun gyro(current: Any?, default: Int) = ((current as? Int) ?: default).coerceIn(PsPrefs.GYRO_AIM_MIN, PsPrefs.GYRO_AIM_MAX)
+    fun <T> choiceIndex(options: List<T>, current: T) = options.indexOf(current).coerceAtLeast(0)
+    fun nextChoice(index: Int, direction: Int, size: Int) = Math.floorMod(index + direction, size)
 }
