@@ -21,32 +21,35 @@
 
 </div>
 
-An Android game streaming client built for gaming handhelds. It is built and tested with [Vibepollo](https://github.com/Nonary/Vibepollo). [Apollo](https://github.com/ClassicOldSong/Apollo) and [Sunshine](https://github.com/LizardByte/Sunshine) use the same protocol and are expected to work; they are not tested yet.
+An Android game streaming client built for gaming handhelds. It streams from a PC, built and tested with [Vibepollo](https://github.com/Nonary/Vibepollo) ([Apollo](https://github.com/ClassicOldSong/Apollo) and [Sunshine](https://github.com/LizardByte/Sunshine) use the same protocol and are expected to work; they are not tested yet), and from a PlayStation 5 through Remote Play on the home network.
 
 > **Early release.** Delos 1.0.0 is the first public release. It is developed and tested by one person on one handheld, so expect rough edges. Reports are welcome.
 
 ## ✨ What is Delos?
 
-Delos streams games from your PC to an Android handheld. It is built for the handheld first: a console-like interface native to Android that works with the D-pad, sticks and A/B/X/Y, instead of a phone app stretched onto a bigger screen. It started as a fork of [Artemis](https://github.com/ClassicOldSong/moonlight-android), which is a fork of [Moonlight](https://github.com/moonlight-stream/moonlight-android), and has since gone its own way.
+Delos streams games from your PC or your PlayStation 5 to an Android handheld. It is built for the handheld first: a console-like interface native to Android that works with the D-pad, sticks and A/B/X/Y, instead of a phone app stretched onto a bigger screen. It started as a fork of [Artemis](https://github.com/ClassicOldSong/moonlight-android), which is a fork of [Moonlight](https://github.com/moonlight-stream/moonlight-android), and has since gone its own way.
 
 ## 🔌 Works with
 
 | | Area&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Details |
 |---|---|---|
 | 🖥️ | **Hosts** | [Vibepollo](https://github.com/Nonary/Vibepollo) (recommended, and the host Delos is tested with, on Windows). [Apollo](https://github.com/ClassicOldSong/Apollo), [Sunshine](https://github.com/LizardByte/Sunshine) and hosts on Linux use the same protocol and are expected to work, but are not tested yet: reports are welcome. |
+| 🎮 | **PlayStation** | A PlayStation 5 through Remote Play on the home network, tested with one PS5. A PS4 and play over the internet are not tested. |
 | 📱 | **Devices** | Android 10 or newer, made for gaming handhelds (landscape). Developed and tested on one 1080p handheld (AYN Odin 2 Portal Max, Android 13) with a Windows host. |
 
 ## 🎮 Highlights
 
 | | Area&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What you get |
 |---|---|---|
+| 🎮 | **PlayStation Remote Play** | Your PS5 next to your PCs: pair once with the console's PIN, then play in the same stream screen with HEVC up to 1080p at 60 fps, HDR where the display supports it, the upscaler and the stream menu. Settings of its own, rest mode wake-up, and a return straight into the stream within five minutes after a switch to another app. |
 | 📚 | **Library** | A console-like shelf for games, Desktop and programs; every screen works with the controller, touch works too. |
 | 🖼️ | **Artwork and facts** | Covers, wide covers, backgrounds, logos and animated heroes from SteamGridDB with your own key; genres, themes, HowLongToBeat time and native-HDR badges; filter by genre, theme, HDR and length. Genres, themes and HDR facts come through a small Delos metadata service; a build without it does not show them. |
 | 🔍 | **Upscaling** | SGSR 1 and SGSR2-DV (Delos Video, an experimental adaptation of Qualcomm's SGSR 2 for streamed video), each in Normal or Quality, or sharpen only. |
+| 🎞️ | **DELOS Tide (beta)** | Frame generation: 2×, 3× or 4× generated frames between the game's pictures, in PC and PlayStation streams. Needs a Snapdragon graphics driver with frame extrapolation; fast camera turns can warp. |
 | 🌊 | **PyroWave** | Native decoder for the open, low-latency PyroWave codec when your host (Vibepollo) encodes it. |
 | 📶 | **Link test** | Measures the real link to the PC and recommends a bitrate for your codec (Vibepollo). |
 | 🎚️ | **Per-app settings** | Every app can override stream, display and controller settings; small chips show the estimated GPU, latency and network cost of each value. |
-| 🕹️ | **Handheld feel** | Rumble feel presets for small motors (chosen by feel on one handheld), gyro with smoothing, motion sensors for the PC. |
+| 🕹️ | **Handheld feel** | Rumble feel presets for small motors (chosen by feel on one handheld), gyro with smoothing, motion sensors for the PC. A wired DualSense plays haptics and adaptive triggers in PC and PlayStation streams. |
 | 🔄 | **Variable refresh rate** | Auto, on or off for displays that report adaptive refresh (Android 16). Not yet tested on real VRR hardware. |
 | 🖥️ | **Dual screen** | A companion for dual-screen handhelds. Not yet tested on a real one. |
 | 🎨 | **Look** | Eight palettes, sixteen avatars and profiles, animated backgrounds, interface sounds. |
@@ -60,7 +63,7 @@ Delos streams games from your PC to an Android handheld. It is built for the han
 
 - **Is it free?** Yes, open source under GPL-3.0, and there is no account.
 - **Does it replace Moonlight?** It is a separate app with its own application ID, so it installs next to Artemis and Moonlight.
-- **Where is the PC part?** Delos is only the client. Install Vibepollo, Apollo or Sunshine on the PC.
+- **Where is the PC part?** Delos is only the client. Install Vibepollo, Apollo or Sunshine on the PC. A PlayStation 5 needs nothing installed: enable Remote Play on the console and sign in to PlayStation Network once while pairing.
 
 ## 📥 Get Delos
 
