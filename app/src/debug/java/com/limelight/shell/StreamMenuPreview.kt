@@ -180,6 +180,12 @@ internal class FakeStreamMenuHost(initialUpscalerMode: Int = 2, private val long
     }
     override val playStation get() = console
     var console = false
+    // A console takes no keyboard or mouse and has the microphone row, as PsConnection
+    override val keyboardAndMouse get() = !console
+    override val microphoneAvailable get() = console
+    private var muted = false
+    override val microphoneMuted get() = muted
+    override fun setMicrophoneMuted(muted: Boolean) { this.muted = muted }
 
     override fun sendClipboard() = Unit
     override fun getClipboard() = Unit
