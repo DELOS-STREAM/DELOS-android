@@ -10,6 +10,14 @@ Not verified on real hardware yet: variable refresh rate (no VRR display was ava
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-11-28
+_Problem reports now include PlayStation streams, with the console's and the PSN account's details removed; broken pairing answers are refused; the second-screen stream page matches the stream menu._
+
+### Fixed
+- **PlayStation streams in problem reports**: the PlayStation stream wrote its messages (connection, reconnects, lost pictures, audio gaps, network test, background sessions) only to the system log, so a problem report from a console stream had nothing about it. They now go to the diagnostic log as well. Before anything is shared, the console's name, network address and MAC, its registration key and the PSN account ID are removed, the same way PC names and addresses are; the cleaning step did not know them before.
+- **Broken registration answers refused**: when a console's answer during pairing carried a registration key, session key or MAC that was not valid hexadecimal text, DELOS read it as garbage bytes and stored the console anyway, so the console was in the list but its streams could not start. Pairing now stops with an error in that case, so it can be tried again.
+- **Stream page on a second screen**: on dual-screen devices such as the AYN Thor, the stream page on the second screen still had the tiles of 1.3: no DELOS Tide tile, and on a PlayStation stream a Keyboard tile and Quit game. It now has the same tiles as the stream menu (on a PlayStation Brightness, Rest mode and the Create and microphone buttons under More) and a DELOS Tide page with the switch and 2×, 3× or 4×. Checked in the screen previews; not tested on a real dual-screen device.
+
 ## [1.4.0] - 2026-11-28
 _PlayStation 5 streaming through Remote Play, DELOS Tide frame generation (beta), wired DualSense haptics and adaptive triggers, a new intro and tutorial, and a sound set made for DELOS._
 
@@ -444,7 +452,8 @@ _Fork baseline: Moonlight 12.2 merge, Android 10 minimum, dead-code removal, Del
 ### Removed
 - **Dead-code removal**: SBS 3D, performance logging and other dead code.
 
-[Unreleased]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.3.3...v1.4.0
 [1.3.3]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.3.0...v1.3.2
