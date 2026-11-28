@@ -939,7 +939,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                         while (active && queue.size < startFrames) (queue as Object).wait(50)
                         if (!active) return
                         // The oldest unit: the one the others are furthest ahead of
-                        next = queue.keys.minByOrNull { k -> queue.keys.maxOf { (it - k) and 0xFFFF } }!!
+                        next = PsAudioOrder.oldest(queue.keys)
                     }
                     // The next unit may be a little late: wait up to one frame
                     if (!queue.containsKey(next)) (queue as Object).wait(frameMs)
@@ -953,8 +953,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                     // oldest units before [next] reached them, so a stall (a busy audio device, a burst of loss) left the stream
                     // silent for many seconds after a burst of Opus noise (owner, 2026-11-23: 1000 frames concealed in 10 s)
                     if (!queue.containsKey(next)) {
-                        val first = queue.keys.minByOrNull(::distance)!!
-                        if (distance(first) > 1) { skipped += distance(first); next = first }
+                        val first = PsAudioOrder.afterGap(next, queue.keys)
+                        if (first != next) { skipped += distance(first); next = first }
                     }
                     packet = queue.remove(next)
                     if (packet == null) concealed++
@@ -1100,6 +1100,18 @@ class PsConnection(context: Context, private val consoleId: String, private val 
 
 /** A complete frame waiting for the decoder: its index, its first unit's arrival and when it was complete (µs, monotonic). */
 private class Queued(val frame: ByteArray, val index: Int, val receivedUs: Long, val completeUs: Long)
+
+/** Pure jitter-buffer decisions on the console's wrapping 16-bit audio counter. */
+internal object PsAudioOrder {
+    fun oldest(indices: Set<Int>): Int =
+        indices.minByOrNull { k -> indices.maxOf { (it - k) and 0xFFFF } }!!
+
+    /** One missing unit uses PLC; a longer gap skips forward instead of building playback latency. */
+    fun afterGap(next: Int, indices: Set<Int>): Int {
+        val first = indices.minByOrNull { (it - next) and 0xFFFF }!!
+        return if (((first - next) and 0xFFFF) > 1) first else next
+    }
+}
 
 /** Annex-B NAL units: split on start codes, each unit keeping its own start code (as the decoder renderer expects). */
 internal object Nal {
