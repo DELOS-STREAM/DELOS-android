@@ -59,6 +59,10 @@ internal data class CellSample(val network: String, val level: Int, val lteRsrp:
 /** The bars and the network name of what the modem reports. */
 internal data class CellReading(val bars: Int, val network: String)
 
+/** A telephony service alone is not evidence of a modem (TVs and Wi-Fi tablets also expose it). */
+internal fun hasCellularModem(telephonyFeature: Boolean, phoneType: Int) =
+    telephonyFeature && phoneType != TelephonyManager.PHONE_TYPE_NONE
+
 /** What the device's data goes over: the route a stream would take. */
 internal enum class Route { NONE, CELLULAR, WIFI, OTHER }
 
@@ -233,7 +237,7 @@ private class NetworkSignalMonitor(private val context: Context) {
     private val recheck = Runnable { publish() }
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val telephony: TelephonyManager? = context.getSystemService(TelephonyManager::class.java)?.takeIf {
-        context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) && it.phoneType != TelephonyManager.PHONE_TYPE_NONE
+        hasCellularModem(context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY), it.phoneType)
     }
     private var started = false
     private var listening: TelephonyManager? = null

@@ -92,4 +92,51 @@ class GlobalKeysRemoteTest {
         }
         assertFalse(InputKinds.isTvRemote(injected))
     }
+
+    @Test
+    fun `mapped context menu right menu and tabs dispatch once on release`() {
+        val actions = mutableListOf<Int>()
+        val keys = GlobalKeys().apply { listener = actions::add }
+        val remotes = listOf(KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_PROG_BLUE,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP,
+            KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN)
+        for (remote in remotes) {
+            val mapped = key(remote)!!
+            val before = actions.size
+            assertTrue(keys.dispatch(event(mapped, KeyEvent.ACTION_DOWN)))
+            assertEquals(before, actions.size)
+            assertTrue(keys.dispatch(event(mapped, KeyEvent.ACTION_UP)))
+            assertEquals(before + 1, actions.size)
+            assertEquals(mapped, actions.last())
+        }
+    }
+
+    @Test
+    fun `yellow follows Y action precedence and a canceled release never acts`() {
+        val actions = mutableListOf<String>()
+        val keys = GlobalKeys().apply {
+            canUndo = { true }; onUndo = { actions.add("undo") }
+            canSearch = { true }; onSearch = { actions.add("search") }
+            canFilter = { true }; onFilter = { actions.add("filter") }
+        }
+        val yellow = key(KeyEvent.KEYCODE_PROG_YELLOW)!!
+        assertTrue(keys.dispatch(event(yellow, KeyEvent.ACTION_DOWN)))
+        assertTrue(keys.dispatch(event(yellow, KeyEvent.ACTION_UP, canceled = true)))
+        assertTrue(keys.dispatch(event(yellow, KeyEvent.ACTION_UP, repeat = 1)))
+        assertTrue(actions.isEmpty())
+        keys.dispatch(event(yellow, KeyEvent.ACTION_UP))
+        keys.canUndo = { false }
+        keys.dispatch(event(yellow, KeyEvent.ACTION_UP))
+        keys.canSearch = { false }
+        keys.dispatch(event(yellow, KeyEvent.ACTION_UP))
+        assertEquals(listOf("undo", "search", "filter"), actions)
+    }
+
+    private fun event(code: Int, action: Int, repeat: Int = 0, canceled: Boolean = false) =
+        mock(KeyEvent::class.java).apply {
+            `when`(keyCode).thenReturn(code)
+            `when`(this.action).thenReturn(action)
+            `when`(repeatCount).thenReturn(repeat)
+            `when`(isCanceled).thenReturn(canceled)
+        }
 }
