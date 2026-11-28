@@ -179,7 +179,7 @@
     <string name="settings_native_igdb_title">Game metadata · IGDB</string>
     <string name="settings_native_igdb_description">Game information and genres provided by IGDB.</string>
     <string name="settings_native_pcgw_title">Technical data · PCGamingWiki</string>
-    <string name="settings_native_pcgw_description">Native HDR evidence from PCGamingWiki (CC BY-NC-SA 3.0); the derived status is Delos\'s interpretation.</string>
+    <string name="settings_native_pcgw_description">Native HDR evidence from PCGamingWiki (CC BY-NC-SA 3.0); the derived status is how the Delos app reads it.</string>
     <string name="settings_native_steam_title">Genre and theme tags · Steam store</string>
     <string name="settings_native_steam_description">Card genres and themes come from Steam\'s public user tags where a game has a Steam page, read from the store page through the Delos metadata service. Unofficial and may change; IGDB is used otherwise.</string>
     <string name="settings_native_hltb_title">Completion times · HowLongToBeat</string>
