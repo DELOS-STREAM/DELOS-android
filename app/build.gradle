@@ -188,11 +188,16 @@ tasks.register('jacocoDebugUnitTestReport', JacocoReport) {
     description = 'Unit-test coverage of the debug variant (XML + HTML).'
     dependsOn 'testDebugUnitTest'
     def excludes = ['**/R.class', '**/R$*.class', '**/BuildConfig.*', '**/ComposableSingletons*']
+    // Debug-only tools (src/debug/java: previews, the shape simulator, GPU instrumentation) are not in the release APK, so they
+    // are not product code to measure; their classes share the output directories, hence exclusion by class name per file.
+    def debugOnly = fileTree('src/debug/java').files.collect { it.name.replaceFirst(/\.(kt|java)$/, '') }
+        .collectMany { n -> ["**/${n}.class", "**/${n}\$*.class", "**/${n}Kt.class", "**/${n}Kt\$*.class"] }
+    excludes += debugOnly
     // Exact directories only: a wider file tree makes Gradle see outputs of unrelated tasks as inputs.
     classDirectories.setFrom(files(
         fileTree(dir: layout.buildDirectory.dir('intermediates/javac/debug'), excludes: excludes),
         fileTree(dir: layout.buildDirectory.dir('intermediates/built_in_kotlinc/debug'), excludes: excludes)))
-    sourceDirectories.setFrom(files('src/main/java', 'src/debug/java'))
+    sourceDirectories.setFrom(files('src/main/java'))
     executionData.setFrom(layout.buildDirectory.file('outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec'))
     reports { xml.required = true; html.required = true; csv.required = false }
 }
