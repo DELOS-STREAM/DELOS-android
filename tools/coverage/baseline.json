@@ -1,6 +1,6 @@
 {
   "overall": {
-    "line": 30,
+    "line": 31,
     "branch": 22
   },
   "packages": {
@@ -13,8 +13,8 @@
       "branch": null
     },
     "com.limelight.binding.audio": {
-      "line": 2,
-      "branch": 3
+      "line": 12,
+      "branch": 8
     },
     "com.limelight.binding.crypto": {
       "line": 86,
@@ -29,8 +29,8 @@
       "branch": 0
     },
     "com.limelight.binding.input.driver": {
-      "line": 24,
-      "branch": 14
+      "line": 32,
+      "branch": 17
     },
     "com.limelight.binding.input.evdev": {
       "line": null,
@@ -50,15 +50,15 @@
     },
     "com.limelight.binding.video": {
       "line": 29,
-      "branch": 23
+      "branch": 24
     },
     "com.limelight.computers": {
       "line": 26,
       "branch": 21
     },
     "com.limelight.diag": {
-      "line": 84,
-      "branch": 69
+      "line": 85,
+      "branch": 70
     },
     "com.limelight.discovery": {
       "line": 0,
@@ -109,8 +109,8 @@
       "branch": 83
     },
     "com.limelight.ps": {
-      "line": 61,
-      "branch": 44
+      "line": 69,
+      "branch": 53
     },
     "com.limelight.shell": {
       "line": 13,
@@ -133,8 +133,8 @@
       "branch": 65
     },
     "com.limelight.shell.ps": {
-      "line": 4,
-      "branch": 3
+      "line": 5,
+      "branch": 5
     },
     "com.limelight.shell.screens": {
       "line": 8,
@@ -146,7 +146,7 @@
     },
     "com.limelight.shell.system": {
       "line": 27,
-      "branch": 40
+      "branch": 42
     },
     "com.limelight.shell.ui": {
       "line": 19,
@@ -161,8 +161,8 @@
       "branch": 77
     },
     "com.limelight.utils": {
-      "line": 62,
-      "branch": 48
+      "line": 63,
+      "branch": 50
     }
   }
 }
