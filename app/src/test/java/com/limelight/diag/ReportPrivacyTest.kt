@@ -165,4 +165,32 @@ class ReportPrivacyTest {
         assertTrue(report.text.contains("== Last error =="))
         assertFalse(report.text.contains("Attic render node"))
     }
+
+    @Test
+    fun aPairedPlayStationAndThePsnAccountNeverAppearEither() = runBlocking {
+        // Stored the way PsConsoleStore stores them (shell/ps/PsShell.kt)
+        val enc = java.util.Base64.getEncoder()
+        val consoleName = "Livingroom-PS5"
+        val consoleIp = "192.168.77.34"
+        val macBytes = byteArrayOf(0x70, 0x66, 0x55, 0x44, 0x33, 0x22)
+        val regist = "a1b2c3d4"
+        val morning = ByteArray(16) { (0x40 + it).toByte() }
+        val accountBytes = byteArrayOf(0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x08)
+        val list = org.json.JSONArray().put(org.json.JSONObject().put("id", "706655443322").put("name", consoleName)
+            .put("address", consoleIp).put("target", "PS5_1").put("regist", enc.encodeToString(regist.toByteArray()))
+            .put("morning", enc.encodeToString(morning)).put("mac", enc.encodeToString(macBytes)).put("nickname", consoleName))
+        context.getSharedPreferences("ps_consoles", Context.MODE_PRIVATE).edit().clear()
+            .putString("list", list.toString()).putString("account", enc.encodeToString(accountBytes)).commit()
+        val accountDecimal = java.nio.ByteBuffer.wrap(accountBytes).order(java.nio.ByteOrder.LITTLE_ENDIAN).long.toULong().toString()
+        val morningHex = morning.joinToString("") { "%02x".format(it) }
+        val stored = listOf(consoleName, consoleIp, "70:66:55:44:33:22", "706655443322", regist, morningHex,
+            enc.encodeToString(accountBytes), accountDecimal)
+
+        val report = DiagExport.report(context, sections = listOf("Last error" to
+            "Session with $consoleName at $consoleIp (mac 70:66:55:44:33:22, id 706655443322) regist $regist " +
+            "rp $morningHex account ${enc.encodeToString(accountBytes)} / $accountDecimal"))
+
+        assertTrue(report.text.contains("== Last error =="))
+        stored.forEach { assertFalse("the report contains '$it'", report.text.contains(it, ignoreCase = true)) }
+    }
 }
