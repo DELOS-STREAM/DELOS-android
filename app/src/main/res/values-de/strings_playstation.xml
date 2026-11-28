@@ -101,4 +101,8 @@
     <string name="ps_settings_touchscreen_touchpad_description">Finger auf dem Bildschirm wirken als Touchpad des DualSense, für Wischen und Berührungen. Aus: Der Bildschirm ignoriert Berührungen.</string>
     <string name="ps_settings_dualsense_usb_title">USB-DualSense: Haptik und Trigger</string>
     <string name="ps_settings_dualsense_usb_description">Ein per USB verbundener DualSense gibt die Haptik der Konsole über seine Aktuatoren und adaptiven Trigger wieder. Android fragt einmal nach USB-Zugriff. Aus: Android übernimmt mit einfacher Vibration.</string>
+    <string name="ps_help_list_resolution">Auflösung, die die Konsole sendet: 360p, 720p oder 1080p. Mehr Pixel bedeuten mehr Details und mehr Last.</string>
+    <string name="ps_help_list_fps">Bilder pro Sekunde, die die Konsole sendet: 30 oder 60.</string>
+    <string name="ps_help_video_format">Codec, mit dem die Konsole kodiert: HEVC oder H.264 für ältere Decoder.</string>
+    <string name="ps_help_checkbox_enable_hdr">Fordert HDR von der Konsole an. Braucht HEVC, ein HDR-Spiel und ein HDR-fähiges Display.</string>
 </resources>

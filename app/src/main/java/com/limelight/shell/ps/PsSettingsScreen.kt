@@ -227,7 +227,9 @@ private fun psRows(
     val height = (values["list_resolution"] as? String)?.substringAfter('x')?.toIntOrNull() ?: 1080
     val classic = tab.classic.mapNotNull { key -> catalog.all.firstOrNull { it.key == key } }
         .filter { it.key !in (caps?.hidden ?: emptySet()) }
-        .flatMap { spec ->
+        .flatMap { pcSpec ->
+            // The catalog's help speaks of the PC; the console's own wording replaces it where it matters
+            val spec = PS_HELP[pcSpec.key]?.let { pcSpec.copy(description = res.getString(it)) } ?: pcSpec
             val current = values[spec.key] ?: spec.default
             val device = if (spec.kind == SettingKind.CHOICE) caps?.choices(res, spec, values) ?: spec.choices else spec.choices
             val choices = PS_CHOICES[spec.key]?.let { allowed -> device.filter { it.value in allowed } } ?: device
@@ -260,6 +262,14 @@ private fun psRows(
 }
 
 private const val BITRATE_KEY = "seekbar_bitrate_kbps"
+
+/** Help texts of the classic rows that would otherwise say "the PC". */
+private val PS_HELP = mapOf(
+    "list_resolution" to R.string.ps_help_list_resolution,
+    "list_fps" to R.string.ps_help_list_fps,
+    "video_format" to R.string.ps_help_video_format,
+    "checkbox_enable_hdr" to R.string.ps_help_checkbox_enable_hdr,
+)
 
 /** The console picks its bitrate from the loss DELOS reports (PsPrefs.AUTO_BITRATE); the fixed bitrate row is off while it does. */
 private fun autoBitrateRow(res: android.content.res.Resources, on: Boolean, prefs: SharedPreferences): PsRow {

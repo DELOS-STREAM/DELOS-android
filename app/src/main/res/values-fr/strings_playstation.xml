@@ -101,4 +101,8 @@
     <string name="ps_settings_touchscreen_touchpad_description">Les doigts sur l’écran agissent comme le pavé tactile de la DualSense, pour glisser et toucher. Désactivé : l’écran ignore les touchers.</string>
     <string name="ps_settings_dualsense_usb_title">DualSense USB : haptique et gâchettes</string>
     <string name="ps_settings_dualsense_usb_description">Un DualSense relié en USB restitue l’haptique de la console via ses actionneurs et ses gâchettes adaptatives. Android demande une fois l’accès USB. Désactivé : Android le gère avec des vibrations simples.</string>
+    <string name="ps_help_list_resolution">Résolution envoyée par la console : 360p, 720p ou 1080p. Plus de pixels, plus de détails et plus de charge.</string>
+    <string name="ps_help_list_fps">Images par seconde envoyées par la console : 30 ou 60.</string>
+    <string name="ps_help_video_format">Codec utilisé par la console : HEVC, ou H.264 pour les décodeurs plus anciens.</string>
+    <string name="ps_help_checkbox_enable_hdr">Demande le HDR à la console. Nécessite HEVC, un jeu HDR et un écran compatible HDR.</string>
 </resources>

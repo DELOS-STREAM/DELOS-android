@@ -101,4 +101,8 @@
     <string name="ps_settings_touchscreen_touchpad_description">画面上の指が DualSense のタッチパッドとして働き、スワイプやタッチに使えます。オフ：画面はタッチを無視します。</string>
     <string name="ps_settings_dualsense_usb_title">USB DualSenseのハプティクスとトリガー</string>
     <string name="ps_settings_dualsense_usb_description">USB接続のDualSenseで、コンソールのハプティクスをアクチュエーターとアダプティブトリガーに再現します。Androidが初回にUSB使用許可を求めます。オフではAndroidが通常の振動を制御します。</string>
+    <string name="ps_help_list_resolution">コンソールが送る解像度：360p、720p または 1080p。画素が多いほど精細ですが負荷も増えます。</string>
+    <string name="ps_help_list_fps">コンソールが送る 1 秒あたりのフレーム数：30 または 60。</string>
+    <string name="ps_help_video_format">コンソールのエンコード方式：HEVC、または古いデコーダー向けの H.264。</string>
+    <string name="ps_help_checkbox_enable_hdr">コンソールに HDR を要求します。HEVC、HDR 対応のゲーム、HDR 対応のディスプレイが必要です。</string>
 </resources>

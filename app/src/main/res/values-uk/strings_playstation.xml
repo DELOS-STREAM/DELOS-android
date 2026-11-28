@@ -101,4 +101,8 @@
     <string name="ps_settings_touchscreen_touchpad_description">Пальці на екрані працюють як тачпад DualSense для свайпів і дотиків. Вимкнено: екран ігнорує дотики.</string>
     <string name="ps_settings_dualsense_usb_title">USB DualSense: гаптика та тригери</string>
     <string name="ps_settings_dualsense_usb_description">DualSense через USB відтворює гаптику консолі своїми актуаторами й адаптивними тригерами. Android один раз запитує дозвіл на USB. Вимкнено: Android керує контролером із простою вібрацією.</string>
+    <string name="ps_help_list_resolution">Роздільність, яку надсилає консоль: 360p, 720p або 1080p. Більше пікселів — більше деталей і більше навантаження.</string>
+    <string name="ps_help_list_fps">Кадрів за секунду, які надсилає консоль: 30 або 60.</string>
+    <string name="ps_help_video_format">Кодек, яким кодує консоль: HEVC або H.264 для старіших декодерів.</string>
+    <string name="ps_help_checkbox_enable_hdr">Запитує HDR у консолі. Потрібні HEVC, гра з HDR і дисплей із підтримкою HDR.</string>
 </resources>

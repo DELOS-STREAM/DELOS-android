@@ -101,4 +101,8 @@
     <string name="ps_settings_touchscreen_touchpad_description">屏幕上的手指作为 DualSense 触摸板使用，可滑动和触摸。关闭：屏幕忽略触摸。</string>
     <string name="ps_settings_dualsense_usb_title">USB DualSense触觉反馈与扳机</string>
     <string name="ps_settings_dualsense_usb_description">通过USB连接的DualSense使用执行器和自适应扳机还原主机的触觉反馈。Android会请求一次USB使用权限。关闭：由Android控制手柄，使用普通震动。</string>
+    <string name="ps_help_list_resolution">主机发送的分辨率：360p、720p 或 1080p。像素越多，细节越多，负载也越高。</string>
+    <string name="ps_help_list_fps">主机发送的每秒帧数：30 或 60。</string>
+    <string name="ps_help_video_format">主机使用的编码：HEVC，或供旧解码器使用的 H.264。</string>
+    <string name="ps_help_checkbox_enable_hdr">向主机请求 HDR。需要 HEVC、支持 HDR 的游戏和支持 HDR 的显示屏。</string>
 </resources>
