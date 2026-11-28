@@ -9,7 +9,15 @@ import javax.crypto.spec.SecretKeySpec
 
 /** Hex text and bytes. */
 internal object PsHex {
-    fun decode(hex: String): ByteArray = ByteArray(hex.length / 2) { ((Character.digit(hex[it * 2], 16) shl 4) or Character.digit(hex[it * 2 + 1], 16)).toByte() }
+    fun decode(hex: String): ByteArray {
+        require(hex.length % 2 == 0) { "odd hex length" }
+        return ByteArray(hex.length / 2) {
+            val high = Character.digit(hex[it * 2], 16)
+            val low = Character.digit(hex[it * 2 + 1], 16)
+            require(high >= 0 && low >= 0) { "invalid hex digit" }
+            ((high shl 4) or low).toByte()
+        }
+    }
     fun encode(bytes: ByteArray): String = buildString(bytes.size * 2) { bytes.forEach { append("%02x".format(it.toInt() and 0xFF)) } }
 }
 
