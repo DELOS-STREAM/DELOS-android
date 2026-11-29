@@ -129,7 +129,7 @@ class StreamFailureTextTest {
         val expected = mapOf(
             0x80108b10L to "Stop Remote Play on the other device (PS Portal, the PS app or another DELOS) or wait a minute, then try again.",
             0x80108b15L to "The console's Remote Play stopped; restart the console.",
-            0x80108b11L to "Update the console's system software.",
+            0x80108b11L to "The console uses a Remote Play version DELOS does not support yet. Update the console's system software or DELOS.",
         )
         for ((reason, sentence) in expected) {
             val error = com.limelight.ps.PsException("ctrl refused", reason, 403)

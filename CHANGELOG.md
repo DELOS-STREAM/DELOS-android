@@ -24,7 +24,7 @@ Not verified on real hardware yet: variable refresh rate (no VRR display was ava
 ### Fixed
 - **Focus rings enter with their controls**: the shared ring on PC and PlayStation start pages, settings lists, menus, profile choices and the full keyboard now follows the focused item's own entrance delay, fade and rise instead of appearing early. Settings rows bring in the whole control, including its focus plate; reduced motion adds no separate ring animation.
 - **Circle labels**: the label under a focused circle on the start screen (PC and PlayStation), Devices and pairing sits further down, so the enlarged circle's ring no longer almost touches the text.
-- **Console in use**: when the console refuses a stream because another device (PS Portal, the PS app or another DELOS) is using Remote Play, the error now says so and how to fix it. A crashed Remote Play and outdated console software get their own explanation too.
+- **Console in use**: when the console refuses a stream because another device (PS Portal, the PS app or another DELOS) is using Remote Play, the error now says so and how to fix it. A crashed Remote Play and a Remote Play version DELOS does not support yet get their own explanation too (update the console's system software or DELOS).
 - **Rumble intensity range**: rumble intensity now goes from 0 to 100 %; stronger settings could clip the motors and made the scale misleading.
 
 ## [1.4.1] - 2026-11-28
