@@ -563,6 +563,10 @@ class StreamMenu(private val game: DelosStreamActivity) {
             game.setControllerRumbleIntensity(
                 RumblePreferences.saveIntensity(ProfileStore.currentSettings(game), percent))
         }
+        override val videoScaleMode get() = prefs.videoScaleMode
+        override fun setVideoScaleMode(mode: com.limelight.preferences.PreferenceConfiguration.ScaleMode) {
+            if (playStation) game.setPlayStationVideoScaleMode(mode)
+        }
 
         // Gyro smoothing: the sensor threads read the volatile prefs.gyroSmoothing at every sample, so the new strength
         // is used by the next one, including by listeners that already run and by controllers that connect later.

@@ -18,6 +18,12 @@ context menu and the stream menu without a stream.
 | Stream menu preview (debug builds) | Stream exits and the `DelosStreamActivity` structure: [SHELL_ARCHITECTURE.md](SHELL_ARCHITECTURE.md) |
 | | Index of the GUI documents and design principles: [GUI.md](../GUI.md) |
 
+PlayStation streams offer **Video scale mode** on **More**, immediately after **Rumble intensity**:
+one standard choice row (`list_video_scale_mode`), ordered **Fit**, **Fill**, **Stretch**.
+Left/right steps stop at the ends; touch uses the existing choice picker. Each change rescales the
+running picture immediately and saves the same value in the PlayStation settings for the next stream.
+PC streams do not show this row. The existing setting labels and per-choice help are reused.
+
 ## 1. Stream
 
 ### 1.1 Upscaling

@@ -159,6 +159,11 @@ internal interface StreamMenuHost {
     val controllerRumbleIntensity: Int
     fun setControllerRumbleIntensity(percent: Int)
 
+    /** The console picture's local scale mode, applied live and kept in the PlayStation settings. */
+    val videoScaleMode: com.limelight.preferences.PreferenceConfiguration.ScaleMode
+        get() = com.limelight.preferences.PreferenceConfiguration.ScaleMode.FIT
+    fun setVideoScaleMode(mode: com.limelight.preferences.PreferenceConfiguration.ScaleMode) {}
+
     // Gyro smoothing (More page): applies at once and is kept for this game automatically like the upscaler (MenuAutoSave);
     // the profile value is the Settings slider's
     /** False where the Settings row is hidden too (no gyroscope source on this device). */

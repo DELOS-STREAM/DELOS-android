@@ -1167,6 +1167,17 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         return surfaceController;
     }
 
+    /** Changes only the local picture geometry, without restarting the console stream or its decoder. */
+    public void setPlayStationVideoScaleMode(PreferenceConfiguration.ScaleMode mode) {
+        if (psConsoleId == null) return;
+        prefConfig.videoScaleMode = mode;
+        streamContainer.setDesiredAspectRatio(mode == PreferenceConfiguration.ScaleMode.STRETCH
+                ? 0 : (double) displayWidth / displayHeight);
+        streamContainer.setFillDisplay(mode == PreferenceConfiguration.ScaleMode.FILL);
+        PsPrefs.INSTANCE.prefs(this).edit()
+                .putString("list_video_scale_mode", mode.name().toLowerCase(Locale.ROOT)).apply();
+    }
+
     /** The keyboard input: key routing, modifiers and the special-key combinations sent by the menus. */
     public StreamKeyHandler getKeyHandler() {
         return keyHandler;

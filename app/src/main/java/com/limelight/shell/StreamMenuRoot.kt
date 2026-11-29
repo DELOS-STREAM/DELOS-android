@@ -357,6 +357,9 @@ internal fun StreamMenuRoot(
     // say what they do on the console
     fun helpText(key: String): String = if (key == RECOMMENDED_ROW) {
         helpLineText(host.linkGuidance?.streamHelp(res, System.currentTimeMillis()).orEmpty())
+    } else if (key == MoreRow.VIDEO_SCALE_MODE) {
+        helpLineText(com.limelight.shell.settings.SettingsHelp.description(res, key, "") + "\n" +
+            com.limelight.shell.settings.SettingsHelp.choice(res, key, host.videoScaleMode.name.lowercase(java.util.Locale.ROOT)))
     } else if (host.playStation && key in PS_HELP) {
         helpLineText(res.getString(PS_HELP.getValue(key)))
     } else helpLineText(
@@ -547,7 +550,7 @@ private fun PreviewRow(start: StreamMenuStart, current: MenuPage) {
 }
 
 /** Only genuinely linear pages use ordered navigation; wrapping key/command pills keep spatial 2D moves. */
-private fun pageFocusKeys(host: StreamMenuHost, page: MenuPage, supersamplingMode: Boolean): List<String>? =
+internal fun pageFocusKeys(host: StreamMenuHost, page: MenuPage, supersamplingMode: Boolean): List<String>? =
     when (page) {
         MenuPage.MAIN, MenuPage.KEYS, MenuPage.COMMANDS -> null
         MenuPage.MORE -> buildList {
@@ -566,6 +569,7 @@ private fun pageFocusKeys(host: StreamMenuHost, page: MenuPage, supersamplingMod
             add(MenuKey.TOUCH_SENSITIVITY)
             add(MoreRow.RUMBLE)
             add(MoreRow.RUMBLE_INTENSITY)
+            if (host.playStation) add(MoreRow.VIDEO_SCALE_MODE)
             add(if (host.playStation) MoreRow.CREATE else MenuKey.SCREEN_BRIGHTNESS)
             if (host.microphoneAvailable) add(MoreRow.MICROPHONE)
             if (host.gyroAimMode != null) add(MoreRow.GYRO_AIM)
@@ -646,6 +650,19 @@ private fun PageRows(
                     host.setControllerRumbleIntensity(it)
                     changesTick()
                 }, entry(MoreRow.RUMBLE_INTENSITY))
+            if (host.playStation) {
+                val modes = com.limelight.preferences.PreferenceConfiguration.ScaleMode.values()
+                val labels = listOf(R.string.video_scale_mode_fit, R.string.video_scale_mode_fill, R.string.video_scale_mode_stretch).map { res.getString(it) }
+                val at = modes.indexOf(host.videoScaleMode)
+                KeyedRow(Symbols.SCALE_MODE, R.string.title_video_scale_mode, MoreRow.VIDEO_SCALE_MODE,
+                    RowValue.Choice(labels[at], { direction ->
+                        host.setVideoScaleMode(modes[(at + direction).coerceIn(modes.indices)])
+                        changesTick()
+                    }, options = labels, selected = at, onPick = { i ->
+                        host.setVideoScaleMode(modes[i])
+                        changesTick()
+                    }), entry(MoreRow.VIDEO_SCALE_MODE))
+            }
             // A console: its Create button (Brightness is a dock tile there); a PC: the screen brightness
             if (host.playStation) KeyedRow(Symbols.CONSOLE_CREATE, R.string.ps_menu_create, MoreRow.CREATE, RowValue.Action { close { host.pressCreateButton() } })
             else KeyedRow(Symbols.BRIGHTNESS_MEDIUM, R.string.stream_menu_row_screen_brightness, MenuKey.SCREEN_BRIGHTNESS,
