@@ -6,15 +6,19 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
+import android.hardware.input.InputManager
 import android.os.Handler
 import android.os.Looper
 import android.os.Build
+import android.os.CombinedVibration
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
+import android.view.InputDevice
 import android.view.View
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.limelight.R
 import com.limelight.binding.audio.PcmPlayback
@@ -39,7 +43,9 @@ class Feedback(context: Context) {
     private val appContext = context.applicationContext
     var soundsEnabled = true
         set(value) { field = value; updateHold() }
-    var hapticsEnabled = true
+    var hapticsEnabled: Boolean
+        get() = haptics.enabled
+        set(value) { haptics.enabled = value }
 
     /** The view used for haptic feedback; set by the activity once the content view exists. */
     var view: View? = null
@@ -310,9 +316,7 @@ class Feedback(context: Context) {
             val gain = volume.gain
             runCatching { cuePlayer.execute { trackFor(cue)?.play(gain) } } // refused after release()
         }
-        if (hapticsEnabled && cue !in NO_HAPTICS) {
-            if (rumbleMotorOnly) pulse(cue) else view?.performHapticFeedback(hapticFor(cue))
-        }
+        haptics.play(cue)
     }
 
     /**
@@ -360,6 +364,7 @@ class Feedback(context: Context) {
         stopIntro()
         main.removeCallbacks(rerouteLater)
         audioManager?.unregisterAudioDeviceCallback(devices)
+        inputManager?.unregisterInputDeviceListener(pads)
         runCatching { cuePlayer.execute { releaseTracks() } }
         releaseHold()
         audioWorkers.shutdown()
@@ -376,20 +381,10 @@ class Feedback(context: Context) {
         else -> HapticFeedbackConstants.VIRTUAL_KEY
     }
 
-    /**
-     * Rumble motor fallback: pulses long enough for the motor to spin up. Tested on the Odin:
-     * 40 ms at 70 % cannot be felt, 60 ms at 86 % barely, 80 ms at full strength clearly;
-     * 70 / 100 ms at full strength felt too strong, 60 / 80 ms still a bit too much.
-     */
+    /** The rumble motor fallback ([CueHaptics.buzzFor]) on the device's vibrator. */
     private fun pulse(cue: Cue) {
         val v = vibrator ?: return
-        val full = if (v.hasAmplitudeControl()) 255 else VibrationEffect.DEFAULT_AMPLITUDE
-        val effect = when (cue) {
-            Cue.MOVE, Cue.BACK, Cue.STEP, Cue.TAB, Cue.MENU_OPEN, Cue.MENU_CLOSE -> VibrationEffect.createOneShot(50, full)
-            Cue.SELECT, Cue.OPEN, Cue.TOGGLE, Cue.COMPLETE, Cue.SCREENSHOT, Cue.STREAM_START -> VibrationEffect.createOneShot(70, full)
-            Cue.ERROR -> VibrationEffect.createWaveform(longArrayOf(0, 60, 80, 60), intArrayOf(0, full, 0, full), -1)
-            else -> return
-        }
+        val effect = CueHaptics.buzzFor(cue)?.effect(v.hasAmplitudeControl()) ?: return
         // Touch usage: follows the system's touch feedback intensity, like the regular haptics
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH))
@@ -398,6 +393,50 @@ class Feedback(context: Context) {
             v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).build())
         }
     }
+
+    private val haptics = CueHaptics(
+        device = { cue -> if (rumbleMotorOnly) pulse(cue) else view?.performHapticFeedback(hapticFor(cue)) },
+        controllers = ::controllerRumblers,
+    )
+
+    /**
+     * The connected game controllers with a vibrator (Android 12+, where an input device exposes its vibrators), found once and
+     * found again when a device comes, goes or changes. Built-in controls (a handheld's own pad) are left out: the device's
+     * vibration already covers them. A USB controller run by DELOS's own driver is not an input device and is not reached
+     * (see [CueHaptics]).
+     */
+    @Volatile private var padRumblers: List<Rumbler>? = null
+    private val inputManager = appContext.getSystemService(InputManager::class.java)
+    private val pads = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(deviceId: Int) { padRumblers = null }
+        override fun onInputDeviceRemoved(deviceId: Int) { padRumblers = null }
+        override fun onInputDeviceChanged(deviceId: Int) { padRumblers = null }
+    }
+    init { inputManager?.registerInputDeviceListener(pads, main) }
+
+    private fun controllerRumblers(): List<Rumbler> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return emptyList()
+        return padRumblers ?: findControllerRumblers().also { padRumblers = it }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun findControllerRumblers(): List<Rumbler> = InputDevice.getDeviceIds().mapNotNull { id ->
+        val device = InputDevice.getDevice(id) ?: return@mapNotNull null
+        val pad = device.supportsSource(InputDevice.SOURCE_GAMEPAD) || device.supportsSource(InputDevice.SOURCE_JOYSTICK)
+        if (!pad || device.isVirtual || !device.isExternal) return@mapNotNull null
+        val manager = device.vibratorManager
+        val ids = manager.vibratorIds
+        if (ids.isEmpty()) return@mapNotNull null
+        val amplitudeControl = ids.all { manager.getVibrator(it).hasAmplitudeControl() }
+        Rumbler { buzz -> runCatching { manager.vibrate(CombinedVibration.createParallel(buzz.effect(amplitudeControl))) } }
+    }
+
+    /** The buzz as a one-time waveform; without amplitude control "on" is the vibrator's default strength. */
+    private fun Buzz.effect(amplitudeControl: Boolean): VibrationEffect = VibrationEffect.createWaveform(
+        timings,
+        if (amplitudeControl) amplitudes else IntArray(amplitudes.size) { if (amplitudes[it] == 0) 0 else VibrationEffect.DEFAULT_AMPLITUDE },
+        -1,
+    )
 
     private companion object {
         /** How long after a device comes or goes the sounds are rerouted: the audio policy switches its routes first. */
@@ -410,11 +449,6 @@ class Feedback(context: Context) {
         val PREWARM = listOf(Cue.MOVE, Cue.SELECT, Cue.BACK, Cue.MENU_OPEN, Cue.MENU_CLOSE, Cue.STEP)
         /** Takes per cue the generator writes (ui_<cue>.wav … ui_<cue>_v4.wav); fewer files are fine. */
         const val MAX_TAKES = 4
-        /**
-         * Cues without a buzz: undo (the toast's action), and what the app announces on its own (toasts, a controller coming
-         * or going, the end of a stream): a vibration there would feel like a press that did not happen.
-         */
-        val NO_HAPTICS = setOf(Cue.UNDO, Cue.TOAST_INFO, Cue.TOAST_WARNING, Cue.TOAST_SUCCESS, Cue.PAD_CONNECT, Cue.PAD_DISCONNECT, Cue.STREAM_END)
     }
 }
 
