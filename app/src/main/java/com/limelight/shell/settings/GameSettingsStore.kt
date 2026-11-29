@@ -111,12 +111,15 @@ class GameSettingsStore(private val base: SharedPreferences, pc: String, appId: 
         /**
          * Rows that stay app-wide (owner, 2026-11-29): interface sounds and haptics, how the stream menu opens (its buttons, the
          * swipe and Back opens the game bar, whose help depends on the buttons), the second screen of this device, actions and
-         * links, and the hidden key-layout settings. The on-screen controls' opacity is hidden in the catalog only because
-         * Controls shows it as its own row, so it stays per game.
+         * links, and the hidden key-layout settings. "Use external display" and "Claim all USB devices" describe the device, not a
+         * game, and are read where no game is known (the launch choosing a screen, the USB driver service), so they stay app-wide
+         * too. The on-screen controls' opacity is hidden in the catalog only because Controls shows it as its own row, so it stays
+         * per game.
          */
         val APP_WIDE: Set<String> = setOf(
             "ui_sounds", "ui_haptics", "ui_stream_menu_buttons", "ui_stream_menu_swipe", PreferenceConfiguration.BACK_GAME_BAR_PREF_STRING,
             "display_second_role", "display_main_screen", "display_companion_dim", "display_companion_dim_minutes",
+            "checkbox_enable_fullexdisplay", "checkbox_usb_bind_all",
             "link_test", "link_use_recommended", "import_special_button_file", "option_help_custom_keys", "option_reset_osc_preference",
         ) + (PhoneOnlySettings.KEYS - OscOpacity.KEY)
 

@@ -2161,11 +2161,19 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
             }
             statsPanel.setCompact(prefConfig.enablePerfOverlayLite);
             performanceOverlayView.setVisibility(prefConfig.enablePerfOverlay ? View.VISIBLE : View.GONE);
-            // Kept for the next streams as this game's own value; the profile only without a game (MenuSaveRule)
-            java.util.Map<String, Object> overlay = new java.util.LinkedHashMap<>();
-            overlay.put("checkbox_enable_perf_overlay", prefConfig.enablePerfOverlay);
-            overlay.put("checkbox_enable_perf_overlay_lite", prefConfig.enablePerfOverlayLite);
-            com.limelight.shell.settings.MenuSaveRule.save(this, overlay);
+            // Kept for the next streams: a console stream in the PlayStation settings, which its next stream reads; a PC
+            // stream as this game's own value, the profile only without a game (MenuSaveRule)
+            if (psConsoleId != null) {
+                PsPrefs.INSTANCE.prefs(this).edit()
+                        .putBoolean("checkbox_enable_perf_overlay", prefConfig.enablePerfOverlay)
+                        .putBoolean("checkbox_enable_perf_overlay_lite", prefConfig.enablePerfOverlayLite)
+                        .apply();
+            } else {
+                java.util.Map<String, Object> overlay = new java.util.LinkedHashMap<>();
+                overlay.put("checkbox_enable_perf_overlay", prefConfig.enablePerfOverlay);
+                overlay.put("checkbox_enable_perf_overlay_lite", prefConfig.enablePerfOverlayLite);
+                com.limelight.shell.settings.MenuSaveRule.save(this, overlay);
+            }
             return;
         }
         prefConfig.enablePerfOverlay = !prefConfig.enablePerfOverlay;

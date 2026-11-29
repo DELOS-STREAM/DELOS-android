@@ -165,7 +165,7 @@ internal interface StreamMenuHost {
     fun setVideoScaleMode(mode: com.limelight.preferences.PreferenceConfiguration.ScaleMode) {}
 
     // Gyro smoothing (More page): applies at once and is kept automatically like the upscaler (MenuAutoSave): as this game's
-    // own value when it has one, else in the profile (MenuSaveRule)
+    // own value, the profile only without a game (MenuSaveRule), the PlayStation settings on a console
     /** False where the Settings row is hidden too (no gyroscope source on this device). */
     val gyroSmoothingAvailable: Boolean get() = false
 

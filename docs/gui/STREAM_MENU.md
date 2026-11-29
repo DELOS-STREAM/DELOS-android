@@ -18,7 +18,7 @@ context menu and the stream menu without a stream.
 | Stream menu preview (debug builds) | Stream exits and the `DelosStreamActivity` structure: [SHELL_ARCHITECTURE.md](SHELL_ARCHITECTURE.md) |
 | | Index of the GUI documents and design principles: [GUI.md](../GUI.md) |
 
-PlayStation streams offer **Video scale mode** on **More**, immediately after **Zoom** in **Display**:
+PlayStation streams offer **Video scale mode** on **More**, immediately before **Zoom** in **Display**:
 one standard choice row (`list_video_scale_mode`), ordered **Fit**, **Fill**, **Stretch**.
 Left/right steps wrap around like the other choice rows; touch uses the existing choice picker. Each change rescales the
 running picture immediately and saves the same value in the PlayStation settings for the next stream.
@@ -421,9 +421,9 @@ Frame generation opens from its dock tile, not from More. `MoreRow.FRAME_GEN` is
 
 - A 0 to 100 % slider in steps of 5, the same value (`seekbar_osc_opacity`) as the row in Settings → Controls
   ([MENUS_AND_SETTINGS.md](MENUS_AND_SETTINGS.md#15-on-screen-controls-opacity)).
-- It applies at once to the running on-screen controls (`DelosStreamActivity.setVirtualControllerOpacity`, which also
-  keeps it for every later layout of them in this stream) and is saved at every change: as this game's value when the game
-  has its own, else in the profile (`MenuSaveRule`).
+- It applies at once to the running on-screen controls (`DelosStreamActivity.setVirtualControllerOpacity`) and every later
+  layout of them in this stream keeps it (`VirtualControllerConfigurationLoader.layoutPreferences` takes the stream's live
+  value). It is saved at every change as this game's value, the profile only without a game (`MenuSaveRule`).
 - It shows whether the on-screen controls are on or off.
 
 **Key layout** and **Rotate** are not offered: the key-layout overlay is hidden (its code and preferences stay) and a

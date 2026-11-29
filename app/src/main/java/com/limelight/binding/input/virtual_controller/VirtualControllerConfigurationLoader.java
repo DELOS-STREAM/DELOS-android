@@ -155,7 +155,22 @@ public class VirtualControllerConfigurationLoader {
      * (docs/GUI.md, "Screen shapes"): the 16:9 layout of the prototype from 3:2 up, shrunk to fit on squarer screens.
      */
     public static void createDefaultLayout(final VirtualController controller, final Context context, int width, int height) {
-        createDefaultLayout(controller, context, width, height, PreferenceConfiguration.readPreferences(context));
+        createDefaultLayout(controller, context, width, height, layoutPreferences(context));
+    }
+
+    /**
+     * The settings a layout of the controls is built from: the launch's, but in a stream the opacity the stream has now. The stream
+     * menu's slider changes it live, and a later layout (the controls switched on, a rotation, leaving picture-in-picture) keeps it.
+     */
+    public static PreferenceConfiguration layoutPreferences(final Context context) {
+        PreferenceConfiguration config = PreferenceConfiguration.readPreferences(context);
+        if (context instanceof com.limelight.DelosStreamActivity) {
+            PreferenceConfiguration live = ((com.limelight.DelosStreamActivity) context).getPrefConfig();
+            if (live != null) {
+                config.oscOpacity = live.oscOpacity;
+            }
+        }
+        return config;
     }
 
     /** The same with the settings given (the debug previews cannot read them: that loads the native library, which the emulator cannot). */

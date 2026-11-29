@@ -157,8 +157,10 @@ intensity and the statistics corner.
 App-wide, never per app (`GameSettingsStore.APP_WIDE`): `ui_sounds`, `ui_haptics`, `ui_stream_menu_buttons`,
 `ui_stream_menu_swipe`, `checkbox_back_game_bar` (how the menu opens; its help depends on the menu buttons), the second
 screen rows (`display_second_role`, `display_main_screen`, `display_companion_dim`, `display_companion_dim_minutes`), the
-actions and links (`link_test`, `link_use_recommended`, `import_special_button_file`, `option_help_custom_keys`,
-`option_reset_osc_preference`) and the hidden key-layout keys (`PhoneOnlySettings.KEYS`, except `seekbar_osc_opacity`).
+device's screens and USB (`checkbox_enable_fullexdisplay`, `checkbox_usb_bind_all`: the launch picks the screen and the USB
+driver service claims devices where no game is known), the actions and links (`link_test`, `link_use_recommended`,
+`import_special_button_file`, `option_help_custom_keys`, `option_reset_osc_preference`) and the hidden key-layout keys
+(`PhoneOnlySettings.KEYS`, except `seekbar_osc_opacity`).
 
 | Tab | Section | Keys |
 |---|---|---|
@@ -168,10 +170,10 @@ actions and links (`link_test`, `link_use_recommended`, `import_special_button_f
 | Display | Picture | `list_video_scale_mode`, `seekbar_resolution_scale_factor`, `checkbox_auto_orientation`, `checkbox_auto_invert_video_resolution`, `checkbox_enable_view_top_center`, `checkbox_enable_hdr`, `checkbox_full_range` |
 | Display | Enhancement | `checkbox_sgsr`, `list_sgsr_quality`, `seekbar_sgsr_sharpness`, `list_sgsr_supersampling_level`, `list_frame_generation` |
 | Display | Refresh | `list_vrr`, `checkbox_reduce_refresh_rate`, `checkbox_enforce_display_mode` |
-| Display | Displays | `checkbox_use_virtual_display`, `checkbox_enable_fullexdisplay`, `checkbox_enable_pip` |
+| Display | Displays | `checkbox_use_virtual_display`, `checkbox_enable_pip` |
 | Display | Statistics | `checkbox_enable_perf_overlay`, `checkbox_enable_perf_overlay_lite`, `ui_stats_position` |
 | Audio | Stream audio | `list_audio_config`, `checkbox_enable_audiofx`, `checkbox_sound_on_device`, `checkbox_host_audio` |
-| Controls | Controllers | `checkbox_multi_controller`, `seekbar_deadzone`, `checkbox_flip_face_buttons`, `checkbox_usb_driver`, `checkbox_usb_bind_all`, `checkbox_dualsense_usb`, `checkbox_enable_joyconfix`, `checkbox_gamepad_enable_battery_report` |
+| Controls | Controllers | `checkbox_multi_controller`, `seekbar_deadzone`, `checkbox_flip_face_buttons`, `checkbox_usb_driver`, `checkbox_dualsense_usb`, `checkbox_enable_joyconfix`, `checkbox_gamepad_enable_battery_report` |
 | Controls | Rumble | `checkbox_enable_rumble`, `list_rumble_feel` (stored as `RUMBLE_FEEL_KEYS`), `controller_rumble_intensity`, `checkbox_vibrate_fallback`, `checkbox_enable_device_rumble`, `seekbar_vibrate_fallback_strength` |
 | Controls | Motion | `checkbox_gamepad_motion_sensors`, `checkbox_gamepad_motion_fallback`, `checkbox_force_device_motion`, `seekbar_gyro_smoothing` |
 | Controls | Mouse and touch | `checkbox_mouse_emulation`, `analog_scrolling`, `mouse_mode_list`, `checkbox_absolute_mouse_mode`, `seekbar_trackpad_sensitivity_x`, `seekbar_trackpad_sensitivity_y`, `checkbox_trackpad_swap_axis`, `checkbox_trackpad_drag_drop_vibration`, `seekbar_trackpad_drag_drop_threshold`, `checkbox_enable_touch_sensitivity`, `checkbox_enable_global_touch_sensitivity`, `checkbox_enable_touch_sensitivity_rotation_auto`, `seekbar_touch_sensitivity_opacity_x`, `seekbar_touch_sensitivity_opacity_y`, `seekbar_touchpad_sensitivity_opacity`, `seekbar_touchpad_sensitivity_y_opacity`, `checkbox_remember_zoom_pan`, `checkbox_gamepad_touchpad_as_mouse`, `checkbox_mouse_local_cursor`, `checkbox_mouse_nav_buttons`, `checkbox_multi_touch_gestures` |

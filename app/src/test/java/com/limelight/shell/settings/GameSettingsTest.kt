@@ -7,6 +7,7 @@ import android.content.Intent
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ApplicationProvider
 import com.limelight.DelosStreamActivity
+import com.limelight.binding.input.virtual_controller.VirtualControllerConfigurationLoader
 import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.preferences.UpscalerMode
 import com.limelight.preferences.PyroWaveBitrate
@@ -462,7 +463,9 @@ class GameSettingsTest {
         val appWide = listOf("ui_sounds", "ui_haptics", "ui_stream_menu_buttons", "ui_stream_menu_swipe", "checkbox_back_game_bar",
             "display_second_role", "display_main_screen", "display_companion_dim", "display_companion_dim_minutes", "link_test", "link_use_recommended",
             "import_special_button_file", "option_help_custom_keys", "option_reset_osc_preference", "keyboard_axi_list", "checkbox_enable_keyboard",
-            "ui_dark", "ui_default_pc", "about_diag_logs")
+            "ui_dark", "ui_default_pc", "about_diag_logs",
+            // The device's screens and USB (read by the launch and by the USB driver service, where no game is known)
+            "checkbox_enable_fullexdisplay", "checkbox_usb_bind_all")
         appWide.forEach { key -> assertFalse(key, key in GameSettingsStore.ROW_KEYS || key in GameSettingsStore.KEYS) }
         // Rumble feel has no value of its own: its stored preset keys are the per-game keys
         assertFalse("list_rumble_feel" in GameSettingsStore.KEYS)
@@ -524,6 +527,34 @@ class GameSettingsTest {
         assertSame(selected.preferences, MenuSaveRule.target(profile, selected, "controller_rumble_intensity"))
         assertSame(profile, MenuSaveRule.target(profile, null, "controller_rumble_intensity"))
         assertSame(profile, MenuSaveRule.target(profile, selected, "ui_haptics"))
+    }
+
+    @Test fun aRumbleFeelPickedInTheStreamMenuGoesToTheRunningGame() {
+        val profile = profiles.settings()
+        val selected = game()
+        // The menu asks with the row key; it is resolved to the stored preset keys, which are per game
+        val target = MenuSaveRule.target(profile, selected, com.limelight.utils.RumblePreferences.FEEL)
+        assertSame(selected.preferences, target)
+        val preset = com.limelight.utils.RumblePresets.values().last()
+        com.limelight.utils.RumblePreferences.applyPreset(target, preset)
+        assertTrue(selected.isCustom(com.limelight.utils.RumblePreferences.FEEL))
+        assertEquals(preset, com.limelight.utils.RumblePreferences.activePreset(selected.preferences))
+        assertTrue(GameSettingsStore.RUMBLE_FEEL_KEYS.none { it in profile.all })
+        assertSame(profile, MenuSaveRule.target(profile, null, com.limelight.utils.RumblePreferences.FEEL))
+    }
+
+    @Test fun aLaterLayoutOfTheControlsKeepsTheOpacitySetInTheStreamMenu() {
+        game().preferences.edit().putInt(OscOpacity.KEY, 70).commit()
+        val intent = Intent(context, DelosStreamActivity::class.java)
+        GameSettingsStore.attach(intent, game().snapshot())
+        val stream = Robolectric.buildActivity(DelosStreamActivity::class.java, intent).get()
+        // Before the stream has its settings, the launch snapshot's value
+        assertEquals(70, VirtualControllerConfigurationLoader.layoutPreferences(stream).oscOpacity)
+        // The menu's slider set 40 % live: a re-layout (rotation, controls switched on) takes the live value, not the snapshot's
+        val live = PreferenceConfiguration.readPreferences(stream).apply { oscOpacity = 40 }
+        DelosStreamActivity::class.java.getDeclaredField("prefConfig").apply { isAccessible = true }.set(stream, live)
+        assertEquals(40, VirtualControllerConfigurationLoader.layoutPreferences(stream).oscOpacity)
+        assertEquals(70, game().preferences.getInt(OscOpacity.KEY, -1))
     }
 
     @Test fun temporalVideoModeIsScopedToTheGameAndUnknownModesFallBackToStandard() {

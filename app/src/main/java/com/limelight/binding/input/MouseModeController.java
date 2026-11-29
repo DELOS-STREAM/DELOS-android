@@ -15,7 +15,7 @@ import com.limelight.ui.StreamContainer;
 /**
  * The touchscreen's mouse mode (0 multi-touch, 1 mouse, 2 trackpad natural, 3 trackpad gaming, 4 touch disabled,
  * 5 mouse with swapped buttons): the starting mode from the profile, the external display's trackpad override, the
- * stream menu's live switch with its optional persistence, and the touch contexts of {@link StreamPointerHandler}
+ * stream menu's live switch, kept for the running game, and the touch contexts of {@link StreamPointerHandler}
  * each mode installs.
  */
 public final class MouseModeController {
@@ -143,7 +143,7 @@ public final class MouseModeController {
 
     /**
      * Delos: a mode chosen in the stream menu applies at once and is kept as the touchscreen mode for later streams, as
-     * this game's own value when it has one, else in the profile ({@link com.limelight.shell.settings.MenuSaveRule}).
+     * this game's own value; the profile only without a game ({@link com.limelight.shell.settings.MenuSaveRule}).
      */
     public void setStreamMouseMode(int mode) {
         if (!isKnownMode(mode) || (host.isOnExternalDisplay() && mode != 2 && mode != 3 && mode != 4)) return;

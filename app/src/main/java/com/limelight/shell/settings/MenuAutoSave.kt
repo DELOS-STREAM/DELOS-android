@@ -23,9 +23,12 @@ object MenuSaveRule {
         if (rest.isNotEmpty()) profile.edit().apply { rest.forEach { (key, value) -> putSetting(key, value) } }.apply()
     }
 
-    /** The preferences a change of [key] goes to, for writers that save several keys in one edit (a rumble preset). */
+    /**
+     * The preferences a change of [key] goes to, for writers that save several keys in one edit (a rumble preset). [key] is a
+     * stored key or a row: a row is resolved to its stored keys (Rumble feel to the rumble preset keys), so it goes where they go.
+     */
     @JvmStatic fun target(profile: SharedPreferences, game: GameSettingsStore?, key: String): SharedPreferences =
-        if (game != null && key in GameSettingsStore.KEYS) game.preferences else profile
+        if (game != null && GameSettingsStore.storedKeys(key).all { it in GameSettingsStore.KEYS }) game.preferences else profile
 
     /** [save] for the running stream [context] (the stream Activity): its user's profile and its game's store. */
     @JvmStatic fun save(context: Context, values: Map<String, Any>) =
