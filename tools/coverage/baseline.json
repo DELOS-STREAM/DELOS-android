@@ -113,7 +113,7 @@
       "branch": 53
     },
     "com.limelight.shell": {
-      "line": 14,
+      "line": 15,
       "branch": 9
     },
     "com.limelight.shell.companion": {
@@ -133,7 +133,7 @@
       "branch": 65
     },
     "com.limelight.shell.ps": {
-      "line": 6,
+      "line": 11,
       "branch": 5
     },
     "com.limelight.shell.screens": {
@@ -141,7 +141,7 @@
       "branch": 6
     },
     "com.limelight.shell.settings": {
-      "line": 89,
+      "line": 90,
       "branch": 76
     },
     "com.limelight.shell.system": {
