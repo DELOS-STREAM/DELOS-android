@@ -43,7 +43,7 @@
     <string name="ps_settings_note">Estos ajustes se aplican a cada transmisión de PlayStation. Los ajustes de tus PC no cambian.</string>
     <string name="ps_settings_tab_picture">Imagen</string>
     <string name="ps_settings_tab_network">Red</string>
-    <string name="ps_settings_keyframe_title">Fotograma clave tras una pérdida</string>
+    <string name="ps_settings_keyframe_title">Fotograma completo tras una pérdida</string>
     <string name="ps_settings_keyframe_description">Pide a la consola un fotograma completo nuevo cada vez que se pierde uno. La imagen se recupera antes, a cambio de un breve pico de datos.</string>
     <string name="ps_menu_create">Crear</string>
     <string name="ps_menu_rest">Modo de reposo</string>
@@ -79,7 +79,7 @@
     </string-array>
     <string name="ps_settings_microphone_title">Micrófono</string>
     <string name="ps_settings_microphone_description">Envía el micrófono del dispositivo a la consola para el chat de voz. Pide acceso la primera vez; se silencia en el menú del stream.</string>
-    <string name="ps_settings_visible_loss_title">Ignorar pérdidas que no se ven</string>
+    <string name="ps_settings_visible_loss_title">Ignorar pérdidas reparadas</string>
     <string name="ps_settings_visible_loss_description">La tasa automática baja solo por pérdidas que la corrección de errores no pudo reparar, así unos pocos paquetes perdidos en Wi-Fi no restan calidad.</string>
     <string name="stream_stats_console_bitrate">Tasa de la consola</string>
     <string name="stream_stats_console_frames">Fotogramas reparados / perdidos</string>

@@ -43,7 +43,7 @@
     <string name="ps_settings_note">Estas configurações valem para toda transmissão do PlayStation. As configurações dos seus PCs não mudam.</string>
     <string name="ps_settings_tab_picture">Imagem</string>
     <string name="ps_settings_tab_network">Rede</string>
-    <string name="ps_settings_keyframe_title">Quadro-chave após perda</string>
+    <string name="ps_settings_keyframe_title">Quadro completo após perda</string>
     <string name="ps_settings_keyframe_description">Pede ao console um quadro completo novo sempre que um quadro se perde. A imagem se recupera mais rápido, ao custo de um breve pico de dados.</string>
     <string name="ps_menu_create">Criar</string>
     <string name="ps_menu_rest">Modo de descanso</string>
@@ -79,7 +79,7 @@
     </string-array>
     <string name="ps_settings_microphone_title">Microfone</string>
     <string name="ps_settings_microphone_description">Envia o microfone do dispositivo ao console para o chat de voz. Pede acesso na primeira vez; silencie no menu do stream.</string>
-    <string name="ps_settings_visible_loss_title">Ignorar perdas que não aparecem</string>
+    <string name="ps_settings_visible_loss_title">Ignorar perda de pacotes reparada</string>
     <string name="ps_settings_visible_loss_description">A taxa automática só cai por perdas que a correção de erros não reparou, então poucos pacotes perdidos no Wi-Fi não custam qualidade.</string>
     <string name="stream_stats_console_bitrate">Taxa do console</string>
     <string name="stream_stats_console_frames">Quadros reparados / perdidos</string>
