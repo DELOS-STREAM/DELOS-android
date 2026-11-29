@@ -143,7 +143,7 @@ dependencies {
 
     // Native shell (docs/GUI.md): Compose foundation only, no Material components -
     // Delos has its own design system
-    implementation platform('androidx.compose:compose-bom:2026.09.00')
+    implementation platform('androidx.compose:compose-bom:2026.11.01')
     implementation 'androidx.compose.foundation:foundation'
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.animation:animation'
