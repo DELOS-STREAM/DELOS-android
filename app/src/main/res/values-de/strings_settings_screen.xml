@@ -259,7 +259,11 @@
     <string name="settings_section_rumble">Vibration</string>
     <string name="settings_section_motion">Bewegungssensoren</string>
     <string name="settings_section_mouse">Maus und Touch</string>
-    <string name="settings_section_keyboard">Tastatur und Tasten</string>
+    <string name="settings_section_physical_keyboard">Physische Tastatur</string>
+    <string name="settings_section_onscreen_keyboard">Bildschirmtastatur</string>
+    <string name="settings_section_send_keys">Tasten senden</string>
+    <string name="settings_section_controllers">Controller</string>
+    <string name="settings_section_stream_audio">Stream-Audio</string>
     <string name="settings_section_clipboard">Zwischenablage</string>
     <string name="settings_section_colors">Design und Farben</string>
     <string name="settings_section_backgrounds">Hintergründe</string>

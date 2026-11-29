@@ -376,7 +376,7 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun SectionHeading(label: String) {
+internal fun SectionHeading(label: String) {
     BasicText(label.uppercase(Locale.ROOT), style = TextStyle(color = LocalDelosColors.current.text3, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 16.tpx, letterSpacing = .08.em),
         modifier = Modifier.padding(start = 26.px, top = SettingsLayout.SECTION_TOP.px, bottom = 2.px))
 }

@@ -229,7 +229,11 @@
     <string name="settings_section_rumble">震动</string>
     <string name="settings_section_motion">运动传感器</string>
     <string name="settings_section_mouse">鼠标与触控</string>
-    <string name="settings_section_keyboard">键盘与按键</string>
+    <string name="settings_section_physical_keyboard">实体键盘</string>
+    <string name="settings_section_onscreen_keyboard">屏幕键盘</string>
+    <string name="settings_section_send_keys">发送按键</string>
+    <string name="settings_section_controllers">手柄</string>
+    <string name="settings_section_stream_audio">串流音频</string>
     <string name="settings_section_clipboard">剪贴板</string>
     <string name="settings_section_colors">主题与颜色</string>
     <string name="settings_section_backgrounds">背景</string>

@@ -77,11 +77,12 @@ class ShellSettingsTest {
             SettingsTab.STREAM to listOf(R.string.settings_section_video, R.string.settings_section_timing, R.string.settings_section_network),
             SettingsTab.DISPLAY to listOf(R.string.settings_section_picture, R.string.settings_section_enhancement,
                 R.string.settings_section_refresh, R.string.settings_native_section_displays, R.string.settings_native_section_statistics),
-            SettingsTab.AUDIO to listOf(R.string.category_audio_settings, R.string.settings_native_section_interface),
-            SettingsTab.CONTROLS to listOf(R.string.category_gamepad_settings, R.string.settings_section_rumble,
-                R.string.settings_section_motion, R.string.settings_section_mouse, R.string.settings_section_keyboard,
+            SettingsTab.AUDIO to listOf(R.string.settings_section_stream_audio, R.string.settings_native_section_interface),
+            SettingsTab.CONTROLS to listOf(R.string.settings_section_controllers, R.string.settings_section_rumble,
+                R.string.settings_section_motion, R.string.settings_section_mouse, R.string.settings_section_physical_keyboard,
+                R.string.settings_section_onscreen_keyboard, R.string.settings_section_send_keys,
                 R.string.settings_section_clipboard, R.string.settings_native_section_stream_menu,
-                R.string.category_on_screen_controls_settings, R.string.settings_native_section_interface),
+                R.string.settings_native_section_interface),
             SettingsTab.APPEARANCE to listOf(R.string.settings_section_colors, R.string.settings_section_backgrounds, R.string.settings_native_section_interface),
             SettingsTab.COVERS to listOf(R.string.settings_native_section_steamgriddb),
             SettingsTab.DEVICES to listOf(R.string.settings_native_section_paired_pcs, R.string.settings_native_section_startup),
@@ -118,8 +119,14 @@ class ShellSettingsTest {
         assertTrue(SettingsLayout.order("checkbox_enable_perf_overlay_lite") < SettingsLayout.order("ui_stats_position"))
         assertTrue(SettingsLayout.order("display_companion_dim") < SettingsLayout.order("display_companion_dim_minutes"))
         assertEquals(R.string.settings_native_section_diagnostics, spec("pref_debug_info").let { SettingsLayout.section(it.key)!!.title })
-        assertEquals(R.string.settings_section_keyboard, SettingsLayout.section("import_special_button_file")!!.title)
+        assertEquals(R.string.settings_section_send_keys, SettingsLayout.section("import_special_button_file")!!.title)
         assertEquals(R.string.settings_section_rumble, spec("list_rumble_feel").let { SettingsLayout.section(it.key)!!.title })
+        assertEquals(R.string.settings_native_section_displays, SettingsLayout.section("checkbox_enable_pip")!!.title)
+        assertEquals(R.string.settings_section_mouse, SettingsLayout.section("seekbar_osc_opacity")!!.title)
+        val singletonSections = SettingsLayout.sections.filter { it.keys.size == 1 }.map { it.tab to it.title }.toSet()
+        assertEquals(setOf(SettingsTab.STREAM to R.string.settings_section_network,
+            SettingsTab.AUDIO to R.string.settings_native_section_interface,
+            SettingsTab.CONTROLS to R.string.settings_native_section_interface), singletonSections)
     }
 
     @Test fun everyCatalogSettingAndChoiceHasSpecificHelp() {

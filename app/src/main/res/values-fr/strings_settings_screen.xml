@@ -224,7 +224,11 @@
     <string name="settings_section_rumble">Vibrations</string>
     <string name="settings_section_motion">Capteurs de mouvement</string>
     <string name="settings_section_mouse">Souris et tactile</string>
-    <string name="settings_section_keyboard">Clavier et touches</string>
+    <string name="settings_section_physical_keyboard">Clavier physique</string>
+    <string name="settings_section_onscreen_keyboard">Clavier à l’écran</string>
+    <string name="settings_section_send_keys">Envoyer des touches</string>
+    <string name="settings_section_controllers">Manettes</string>
+    <string name="settings_section_stream_audio">Audio du stream</string>
     <string name="settings_section_clipboard">Presse-papiers</string>
     <string name="settings_section_colors">Thème et couleurs</string>
     <string name="settings_section_backgrounds">Arrière-plans</string>

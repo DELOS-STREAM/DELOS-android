@@ -279,8 +279,8 @@ The order is implemented in `FocusedListNavigation.kt` / `FocusedListPolicy.kt`.
 
 | Row count of the largest global tab | Value |
 |---|---|
-| Visible rows | 41 |
-| With all hidden phone rows restored | 71 |
+| Visible rows | 47 |
+| With all hidden phone rows restored | 79 |
 
 ## 7. Settings row focus
 
@@ -440,6 +440,9 @@ rules; a dependent row stays after its parent. Apple must port this grouping 1:1
 
 `shell/ps/PsSettingsScreen.kt` reuses `TabPill`, the shared gliding plate and the help panel.
 Its tabs are Stream, Picture, Network, Controls and Audio; L1/R1 switch them.
+Its rows use the same localized, non-focusable section heading as global Settings; the ordered sections are in
+[Settings](../SETTINGS.md#playstation-settings). `PsSettingsLayout.kt` gives every classic, automatic-bitrate and
+console-only row exactly one section. Hidden and unavailable rows keep their existing rules.
 Storage and console-specific rows: [PS_REMOTE_PLAY.md](../PS_REMOTE_PLAY.md).
 
 ### 9.1 Tabs are touch only
@@ -686,7 +689,7 @@ Gesture navigation: Android reserves both side edges for Back. While the drag ca
 
 ## 15. On-screen controls opacity
 
-The opacity of the on-screen controls (`seekbar_osc_opacity`, `PreferenceConfiguration.oscOpacity`, default 90 %) is a native slider row: Settings → Controls, section "On-screen Controls Settings", 0 to 100 % in steps of 5, only on a device with a touchscreen. It writes the current profile's value through `OscOpacity`; the other on-screen gamepad settings stay hidden (`PhoneOnlySettings`). A tap on the focused row opens the slider popup ([7.3](#73-slider-popup)). The stream menu's More page has the same slider, applied live ([STREAM_MENU.md](STREAM_MENU.md#27-popover)).
+The opacity of the on-screen controls (`seekbar_osc_opacity`, `PreferenceConfiguration.oscOpacity`, default 90 %) is a native slider row: Settings → Controls, section "Mouse and touch", 0 to 100 % in steps of 5, only on a device with a touchscreen. It writes the current profile's value through `OscOpacity`; the other on-screen gamepad settings stay hidden (`PhoneOnlySettings`). A tap on the focused row opens the slider popup ([7.3](#73-slider-popup)). The stream menu's More page has the same slider, applied live ([STREAM_MENU.md](STREAM_MENU.md#27-popover)).
 
 ## 16. Network signal
 

@@ -274,7 +274,11 @@
     <string name="settings_section_rumble">Rumble</string>
     <string name="settings_section_motion">Motion sensors</string>
     <string name="settings_section_mouse">Mouse and touch</string>
-    <string name="settings_section_keyboard">Keyboard and keys</string>
+    <string name="settings_section_physical_keyboard">Physical keyboard</string>
+    <string name="settings_section_onscreen_keyboard">On-screen keyboard</string>
+    <string name="settings_section_send_keys">Send keys</string>
+    <string name="settings_section_controllers">Controllers</string>
+    <string name="settings_section_stream_audio">Stream audio</string>
     <string name="settings_section_clipboard">Clipboard</string>
     <string name="settings_section_colors">Theme and colors</string>
     <string name="settings_section_backgrounds">Backgrounds</string>

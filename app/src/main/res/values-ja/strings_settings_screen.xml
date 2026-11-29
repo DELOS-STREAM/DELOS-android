@@ -229,7 +229,11 @@
     <string name="settings_section_rumble">振動</string>
     <string name="settings_section_motion">モーションセンサー</string>
     <string name="settings_section_mouse">マウスとタッチ</string>
-    <string name="settings_section_keyboard">キーボードとキー</string>
+    <string name="settings_section_physical_keyboard">物理キーボード</string>
+    <string name="settings_section_onscreen_keyboard">画面上キーボード</string>
+    <string name="settings_section_send_keys">キー送信</string>
+    <string name="settings_section_controllers">コントローラー</string>
+    <string name="settings_section_stream_audio">ストリーム音声</string>
     <string name="settings_section_clipboard">クリップボード</string>
     <string name="settings_section_colors">テーマと色</string>
     <string name="settings_section_backgrounds">背景</string>

@@ -250,7 +250,11 @@
     <string name="settings_section_rumble">Vibrace</string>
     <string name="settings_section_motion">Pohybové senzory</string>
     <string name="settings_section_mouse">Myš a dotyk</string>
-    <string name="settings_section_keyboard">Klávesnice a klávesy</string>
+    <string name="settings_section_physical_keyboard">Fyzická klávesnice</string>
+    <string name="settings_section_onscreen_keyboard">Klávesnice na obrazovce</string>
+    <string name="settings_section_send_keys">Odeslat klávesy</string>
+    <string name="settings_section_controllers">Gamepady</string>
+    <string name="settings_section_stream_audio">Zvuk streamu</string>
     <string name="settings_section_clipboard">Schránka</string>
     <string name="settings_section_colors">Motiv a barvy</string>
     <string name="settings_section_backgrounds">Pozadí</string>

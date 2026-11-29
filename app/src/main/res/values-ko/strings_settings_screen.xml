@@ -229,7 +229,11 @@
     <string name="settings_section_rumble">진동</string>
     <string name="settings_section_motion">모션 센서</string>
     <string name="settings_section_mouse">마우스와 터치</string>
-    <string name="settings_section_keyboard">키보드와 키</string>
+    <string name="settings_section_physical_keyboard">물리 키보드</string>
+    <string name="settings_section_onscreen_keyboard">화면 키보드</string>
+    <string name="settings_section_send_keys">키 전송</string>
+    <string name="settings_section_controllers">컨트롤러</string>
+    <string name="settings_section_stream_audio">스트림 오디오</string>
     <string name="settings_section_clipboard">클립보드</string>
     <string name="settings_section_colors">테마와 색상</string>
     <string name="settings_section_backgrounds">배경</string>

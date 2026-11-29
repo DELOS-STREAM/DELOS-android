@@ -19,7 +19,7 @@ XML, the impact chips, the help texts, the hidden settings and how settings belo
 
 The eight tabs stay fixed. `SettingsLayout.kt` defines the following section order for both XML-backed and native
 rows; Android is the reference for the subsequent Apple port. Empty sections disappear with their last visible row.
-Only Picture-in-Picture changes tabs (Appearance → Display); no preference key, label, default, value, dependency or
+Only Picture-in-Picture changes the global tab (Appearance → Display, in Displays); no preference key, label, default, value, dependency or
 visibility rule changes.
 
 | Tab | Contents |
@@ -37,8 +37,8 @@ visibility rule changes.
 |---|---|
 | Stream | Video quality; Timing and decoding; Network |
 | Display | Picture; Image enhancement; Refresh rate; Displays; Statistics |
-| Audio | Audio Settings; Interface |
-| Controls | Gamepad Settings; Rumble; Motion sensors; Mouse and touch; Keyboard and keys; Clipboard; Stream menu; On-screen Controls Settings; Interface |
+| Audio | Stream audio; Interface |
+| Controls | Controllers; Rumble; Motion sensors; Mouse and touch; Physical keyboard; On-screen keyboard; Send keys; Clipboard; Stream menu; Interface |
 | Appearance | Theme and colors; Backgrounds; Interface |
 | Covers | SteamGridDB |
 | Devices | Paired PCs; Startup |
@@ -46,7 +46,7 @@ visibility rule changes.
 
 Video quality keeps custom resolution/FPS/bitrate editors beside their standard choices, with link guidance directly
 after bitrate. Display joins statistics position to visibility and compact mode. Controls keeps USB compatibility,
-rumble, gyro, mouse, full keyboard and clipboard in distinct groups, with dependencies after their parent.
+rumble, gyro, mouse, physical keyboard, on-screen keyboard, Send keys and clipboard in distinct groups, with dependencies after their parent.
 Appearance separates colors, backgrounds and interface options. Devices places management/pairing before startup;
 About places Debug Info and debug-only tools beside diagnostic logs rather than update controls.
 
@@ -86,6 +86,27 @@ preset keys through `RumblePreferences` (see [RUMBLE.md](RUMBLE.md)) and reads C
 `shell/ps/PsSettingsScreen.kt` uses separate Stream, Picture, Network, Controls and Audio tabs.
 The screen reuses `TabPill`, the row focus plate and help panel; L1/R1 switch tabs.
 Values are stored in `PsPrefs`, separately from PC profiles. See [PS_REMOTE_PLAY.md](PS_REMOTE_PLAY.md).
+
+The same localized heading component groups every console row without adding focus targets:
+
+| PlayStation tab | Sections, in order |
+|---|---|
+| Stream | Video quality |
+| Picture | Picture; Image enhancement; Displays; Statistics |
+| Network | Network |
+| Controls | Controllers; Rumble; Motion sensors |
+| Audio | Stream audio |
+
+`PsSettingsLayout.kt` is the console row/section reference. Automatic bitrate precedes fixed bitrate and its unlock;
+rumble and gyro dependents follow their parents. HDR moves from Stream to Picture and observer PiP from Network to
+Picture → Displays; keys, values, permissions and capability gates remain unchanged.
+
+The complete, unfiltered layout has only these intentional single-row sections: global Network (Wi-Fi keep-alive),
+global Audio → Interface (shell sounds), global Controls → Interface (shell haptics), and console Picture → Displays
+(observer PiP, its only window-mode setting). Conditional hardware filtering can leave a section with one row;
+that never removes or hides the surviving setting. Native OSC opacity shares Mouse and touch, not a standalone section.
+Covers keeps one complete SteamGridDB group; Devices keeps Paired PCs then Startup; About keeps app information,
+updates, diagnostic tools and provider credits separate. Every declared row occurs in exactly one section.
 
 ## Frame generation and Windows Back
 

@@ -42,7 +42,6 @@ internal object SettingsLayout {
             "checkbox_enable_view_top_center",
             "checkbox_enable_hdr",
             "checkbox_full_range",
-            "checkbox_enable_pip",
         )),
         Section(SettingsTab.DISPLAY, R.string.settings_section_enhancement, listOf(
             "checkbox_sgsr",
@@ -59,6 +58,7 @@ internal object SettingsLayout {
         Section(SettingsTab.DISPLAY, R.string.settings_native_section_displays, listOf(
             "checkbox_use_virtual_display",
             "checkbox_enable_fullexdisplay",
+            "checkbox_enable_pip",
             "display_second_role",
             "display_main_screen",
             "display_companion_dim",
@@ -69,7 +69,7 @@ internal object SettingsLayout {
             "checkbox_enable_perf_overlay_lite",
             "ui_stats_position",
         )),
-        Section(SettingsTab.AUDIO, R.string.category_audio_settings, listOf(
+        Section(SettingsTab.AUDIO, R.string.settings_section_stream_audio, listOf(
             "list_audio_config",
             "checkbox_enable_audiofx",
             "checkbox_sound_on_device",
@@ -78,7 +78,7 @@ internal object SettingsLayout {
         Section(SettingsTab.AUDIO, R.string.settings_native_section_interface, listOf(
             "ui_sounds",
         )),
-        Section(SettingsTab.CONTROLS, R.string.category_gamepad_settings, listOf(
+        Section(SettingsTab.CONTROLS, R.string.settings_section_controllers, listOf(
             "checkbox_multi_controller",
             "seekbar_deadzone",
             "checkbox_flip_face_buttons",
@@ -111,12 +111,15 @@ internal object SettingsLayout {
             "checkbox_mouse_local_cursor",
             "checkbox_mouse_nav_buttons",
             "checkbox_multi_touch_gestures",
+            "seekbar_osc_opacity",
         )),
-        Section(SettingsTab.CONTROLS, R.string.settings_section_keyboard, listOf(
+        Section(SettingsTab.CONTROLS, R.string.settings_section_physical_keyboard, listOf(
             "checkbox_force_qwerty",
             "checkbox_right_alt_as_meta",
             "checkbox_ignore_synth_events",
             "checkbox_enable_commit_text",
+        )),
+        Section(SettingsTab.CONTROLS, R.string.settings_section_onscreen_keyboard, listOf(
             "onscreen_keyboard_autofit",
             "seekbar_onscreen_keyboard_height",
             "seekbar_onscreen_keyboard_width",
@@ -124,6 +127,8 @@ internal object SettingsLayout {
             "seekbar_keyboard_axi_opacity",
             "checkbox_vibrate_keyboard",
             "checkbox_enable_sticky_modifier_key_virtual_keyboard",
+        )),
+        Section(SettingsTab.CONTROLS, R.string.settings_section_send_keys, listOf(
             "checkbox_enable_clear_default_special_button",
             "import_special_button_file",
             "option_help_custom_keys",
@@ -137,9 +142,6 @@ internal object SettingsLayout {
             "checkbox_back_game_bar",
             "ui_stream_menu_buttons",
             "ui_stream_menu_swipe",
-        )),
-        Section(SettingsTab.CONTROLS, R.string.category_on_screen_controls_settings, listOf(
-            "seekbar_osc_opacity",
         )),
         Section(SettingsTab.CONTROLS, R.string.settings_native_section_interface, listOf(
             "ui_haptics",

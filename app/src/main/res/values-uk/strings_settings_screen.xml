@@ -237,7 +237,11 @@
     <string name="settings_section_rumble">Вібрація</string>
     <string name="settings_section_motion">Датчики руху</string>
     <string name="settings_section_mouse">Миша й дотик</string>
-    <string name="settings_section_keyboard">Клавіатура й клавіші</string>
+    <string name="settings_section_physical_keyboard">Фізична клавіатура</string>
+    <string name="settings_section_onscreen_keyboard">Екранна клавіатура</string>
+    <string name="settings_section_send_keys">Надіслати клавіші</string>
+    <string name="settings_section_controllers">Контролери</string>
+    <string name="settings_section_stream_audio">Звук стриму</string>
     <string name="settings_section_clipboard">Буфер обміну</string>
     <string name="settings_section_colors">Тема й кольори</string>
     <string name="settings_section_backgrounds">Тло</string>

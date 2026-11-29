@@ -34,6 +34,7 @@ import com.limelight.shell.companion.helpShort
 import com.limelight.shell.companion.hidesDescription
 import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.screens.HelpDock
+import com.limelight.shell.screens.SectionHeading
 import com.limelight.shell.screens.HelpDockLayout
 import com.limelight.shell.screens.SettingsLayout
 import com.limelight.shell.screens.SettingsPanelFrame
@@ -46,23 +47,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
-/**
- * The tabs of the PlayStation settings. Each lists the classic stream keys it shows ([classic], stored in [PsPrefs.FILE] under their
- * usual names) followed by its PlayStation-only rows.
- */
-private enum class PsSettingsTab(@StringRes val label: Int, val icon: String, val classic: List<String>) {
-    STREAM(R.string.settings_tab_stream, Symbols.CAST,
-        listOf("list_resolution", "list_fps", "seekbar_bitrate_kbps", "video_format", "checkbox_enable_hdr", "frame_pacing")),
-    PICTURE(R.string.ps_settings_tab_picture, Symbols.MONITOR,
-        listOf("checkbox_sgsr", "list_sgsr_quality", "seekbar_sgsr_sharpness", "list_sgsr_supersampling_level", "list_frame_generation", "list_video_scale_mode",
-            "checkbox_enable_perf_overlay", "checkbox_enable_perf_overlay_lite")),
-    NETWORK(R.string.ps_settings_tab_network, Symbols.NETWORK_CHECK,
-        listOf("checkbox_prevent_packet_loss", "checkbox_enable_pip")),
-    CONTROLLER(R.string.settings_tab_controls, Symbols.SPORTS_ESPORTS,
-        listOf("checkbox_enable_rumble", "list_rumble_feel", "controller_rumble_intensity", "checkbox_vibrate_fallback", "seekbar_deadzone", "checkbox_gamepad_motion_fallback",
-            "checkbox_force_device_motion", "seekbar_gyro_smoothing", "checkbox_flip_face_buttons")),
-    AUDIO(R.string.settings_tab_audio, Symbols.GRAPHIC_EQ, emptyList()),
-}
 
 /** One row of the screen: a classic setting from the catalog or a PlayStation-only one. */
 private class PsRow(
@@ -173,7 +157,13 @@ fun PsSettingsScreen(profiles: ProfileStore, appearance: Appearance) {
                     Column(Modifier.fillMaxSize().focusedListBoundary(navigation).verticalScroll(scroll)
                         .padding(start = (18f + SETTING_LIST_ROOM).px, end = (18f + SETTING_LIST_ROOM).px, top = 14.px, bottom = 140.px),
                         verticalArrangement = Arrangement.spacedBy(SETTING_ROWS.gap.px)) {
+                        var previousSection: Int? = null
                         rows.forEach { row ->
+                            val section = tab.section(row.key)
+                            if (section != previousSection) {
+                                key("section-$section") { SectionHeading(res.getString(section)) }
+                                previousSection = section
+                            }
                             key(row.key) {
                                 SettingRow(row.icon, row.label, row.value, Modifier.focusedListRow(navigation, row.key),
                                     enabled = row.enabled, impact = row.impact, beta = isBetaSetting(row.key),
@@ -257,7 +247,7 @@ private fun psRows(
             // Automatic bitrate sits right above the bitrate it replaces, the unlock right below it
             if (bitrate) listOf(autoBitrateRow(res, auto, prefs), row, unlockBitrateRow(res, unlocked, !auto, prefs)) else listOf(row)
         }
-    return classic + psOnlyRows(tab, values, prefs)
+    return (classic + psOnlyRows(tab, values, prefs)).sortedBy { tab.order(it.key) }
 }
 
 private const val BITRATE_KEY = "seekbar_bitrate_kbps"
