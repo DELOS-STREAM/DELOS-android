@@ -325,8 +325,9 @@ fun CircleItem(
     Column(
         Modifier.staggerEntrance().then(if (fixed != null) Modifier.width(fixed.px) else Modifier.widthIn(min = side.px)),
         horizontalAlignment = Alignment.CenterHorizontally,
-        // A compact stage keeps the focused circle's ring off its own label (the growth, the ring and the label's own air above its letters)
-        verticalArrangement = Arrangement.spacedBy((if (compact) CircleRowLayout.labelGap(side) else (if (side < 176f) 14f else 22f) * cs).px),
+        // The focused circle's ring stays off its own label on every stage (the growth, the ring and the label's own air above
+        // its letters; owner, 2026-11-29: the fixed 22 px let the ring almost touch the label); small circles keep 14 px
+        verticalArrangement = Arrangement.spacedBy((if (compact || side >= CircleRowLayout.CIRCLE) CircleRowLayout.labelGap(side) else 14f * cs).px),
     ) {
         Box {
             Box(
