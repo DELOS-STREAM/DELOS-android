@@ -23,7 +23,7 @@ import java.lang.reflect.Proxy
 import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], qualifiers = "en")
+@Config(sdk = [33], qualifiers = "en", shadows = [com.limelight.shadows.ShadowMoonBridge::class])
 class StreamMenuScaleModeTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 

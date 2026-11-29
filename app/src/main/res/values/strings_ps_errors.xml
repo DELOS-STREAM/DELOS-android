@@ -4,4 +4,6 @@
     <string name="ps_error_in_use">Stop Remote Play on the other device (PS Portal, the PS app or another DELOS) or wait a minute, then try again.</string>
     <string name="ps_error_crashed">The console\'s Remote Play stopped; restart the console.</string>
     <string name="ps_error_rp_version">Update the console\'s system software.</string>
+    <!-- Technical detail of a refused console session, shown under Details; not translated -->
+    <string name="stream_result_rp_reason" translatable="false">RP-Application-Reason: 0x%1$s</string>
 </resources>

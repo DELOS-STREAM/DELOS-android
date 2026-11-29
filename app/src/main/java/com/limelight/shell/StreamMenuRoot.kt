@@ -656,7 +656,7 @@ private fun PageRows(
                 val at = modes.indexOf(host.videoScaleMode)
                 KeyedRow(Symbols.SCALE_MODE, R.string.title_video_scale_mode, MoreRow.VIDEO_SCALE_MODE,
                     RowValue.Choice(labels[at], { direction ->
-                        host.setVideoScaleMode(modes[(at + direction).coerceIn(modes.indices)])
+                        host.setVideoScaleMode(modes[Math.floorMod(at + direction, modes.size)])
                         changesTick()
                     }, options = labels, selected = at, onPick = { i ->
                         host.setVideoScaleMode(modes[i])

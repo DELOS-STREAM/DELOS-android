@@ -13,8 +13,8 @@
       "branch": null
     },
     "com.limelight.binding.audio": {
-      "line": 12,
-      "branch": 8
+      "line": 17,
+      "branch": 14
     },
     "com.limelight.binding.crypto": {
       "line": 86,
@@ -101,8 +101,8 @@
       "branch": 33
     },
     "com.limelight.preferences": {
-      "line": 87,
-      "branch": 83
+      "line": 88,
+      "branch": 84
     },
     "com.limelight.profiles": {
       "line": 82,
@@ -113,8 +113,8 @@
       "branch": 53
     },
     "com.limelight.shell": {
-      "line": 13,
-      "branch": 8
+      "line": 14,
+      "branch": 9
     },
     "com.limelight.shell.companion": {
       "line": 23,
@@ -153,8 +153,8 @@
       "branch": 12
     },
     "com.limelight.ui": {
-      "line": 27,
-      "branch": 28
+      "line": 31,
+      "branch": 29
     },
     "com.limelight.update": {
       "line": 82,

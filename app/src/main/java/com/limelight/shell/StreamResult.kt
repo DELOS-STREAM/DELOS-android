@@ -190,7 +190,7 @@ fun describePlayStationStreamFailure(res: Resources, stage: String, errorCode: I
         else -> {
             val generic = describeStreamFailure(res, stage, errorCode, null, false, decoderFailed)
             return if (errorCode == -1) generic else generic.copy(
-                details = generic.details + "\nRP-Application-Reason: 0x${Integer.toHexString(errorCode)}",
+                details = generic.details + "\n" + res.getString(R.string.stream_result_rp_reason, Integer.toHexString(errorCode)),
             )
         }
     }
@@ -198,7 +198,7 @@ fun describePlayStationStreamFailure(res: Resources, stage: String, errorCode: I
         res.getString(R.string.ps_error_in_use_title, consoleName)
     else res.getString(R.string.stream_result_start_title)
     val details = res.getString(R.string.stream_result_failed_stage, stage, errorCode) +
-        "\nRP-Application-Reason: 0x${Integer.toHexString(errorCode)}"
+        "\n" + res.getString(R.string.stream_result_rp_reason, Integer.toHexString(errorCode))
     return ResultText(title, res.getString(sentenceId), details)
 }
 
