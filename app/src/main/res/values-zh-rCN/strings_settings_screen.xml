@@ -220,4 +220,17 @@
     <string name="settings_back_game_bar_title">返回键打开 Game Bar 和任务视图</string>
     <string name="settings_back_game_bar_description">短按返回发送 Guide，长按打开 Windows 任务视图。Guide 仍打开串流菜单。</string>
     <string name="settings_menu_buttons_guide_only_description">按 Guide 打开串流菜单，也可录制按键组合。返回键使用 Windows 快捷键。</string>
+    <string name="settings_section_video">视频质量</string>
+    <string name="settings_section_timing">时序与解码</string>
+    <string name="settings_section_network">网络</string>
+    <string name="settings_section_picture">画面</string>
+    <string name="settings_section_enhancement">画质增强</string>
+    <string name="settings_section_refresh">刷新率</string>
+    <string name="settings_section_rumble">震动</string>
+    <string name="settings_section_motion">运动传感器</string>
+    <string name="settings_section_mouse">鼠标与触控</string>
+    <string name="settings_section_keyboard">键盘与按键</string>
+    <string name="settings_section_clipboard">剪贴板</string>
+    <string name="settings_section_colors">主题与颜色</string>
+    <string name="settings_section_backgrounds">背景</string>
 </resources>

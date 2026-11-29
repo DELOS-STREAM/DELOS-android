@@ -228,4 +228,17 @@
     <string name="settings_back_game_bar_title">Назад для Game Bar і подання завдань</string>
     <string name="settings_back_game_bar_description">Натисни Назад для Guide, утримуй для подання завдань Windows. Guide і далі відкриває меню стриму.</string>
     <string name="settings_menu_buttons_guide_only_description">Натисни Guide для меню стриму. Також можна записати комбінацію кнопок. Назад використовує сполучення Windows.</string>
+    <string name="settings_section_video">Якість відео</string>
+    <string name="settings_section_timing">Синхронізація й декодування</string>
+    <string name="settings_section_network">Мережа</string>
+    <string name="settings_section_picture">Зображення</string>
+    <string name="settings_section_enhancement">Покращення зображення</string>
+    <string name="settings_section_refresh">Частота оновлення</string>
+    <string name="settings_section_rumble">Вібрація</string>
+    <string name="settings_section_motion">Датчики руху</string>
+    <string name="settings_section_mouse">Миша й дотик</string>
+    <string name="settings_section_keyboard">Клавіатура й клавіші</string>
+    <string name="settings_section_clipboard">Буфер обміну</string>
+    <string name="settings_section_colors">Тема й кольори</string>
+    <string name="settings_section_backgrounds">Тло</string>
 </resources>

@@ -116,7 +116,8 @@ internal fun nativeSettings(
             tab: SettingsTab = SettingsTab.APPEARANCE, section: String = interfaceSection, choiceHelp: String = "") {
         val help = if (key == "ui_stream_menu_buttons" && settings.getBoolean(PreferenceConfiguration.BACK_GAME_BAR_PREF_STRING, false))
             description else SettingsHelp.description(res, key, description)
-        list += SettingsItem(key, tab, section, icon, title, help, value, enabled,
+        val group = com.limelight.shell.settings.SettingsLayout.section(key)
+        list += SettingsItem(key, group?.tab ?: tab, group?.let { res.getString(it.title) } ?: section, icon, title, help, value, enabled,
             NativeSettingsHelp.details(help, value, choiceHelp))
     }
     row("ui_dark", Symbols.DARK_MODE, res.getString(R.string.settings_native_theme_title),

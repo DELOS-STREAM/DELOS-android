@@ -220,4 +220,17 @@
     <string name="settings_back_game_bar_title">뒤로 버튼으로 Game Bar와 작업 보기</string>
     <string name="settings_back_game_bar_description">뒤로를 짧게 누르면 Guide, 길게 누르면 Windows 작업 보기를 열어요. Guide는 계속 스트림 메뉴를 열어요.</string>
     <string name="settings_menu_buttons_guide_only_description">Guide로 스트림 메뉴를 열어요. 버튼 조합도 등록할 수 있어요. 뒤로는 Windows 단축키로 사용돼요.</string>
+    <string name="settings_section_video">영상 품질</string>
+    <string name="settings_section_timing">타이밍 및 디코딩</string>
+    <string name="settings_section_network">네트워크</string>
+    <string name="settings_section_picture">화면</string>
+    <string name="settings_section_enhancement">화질 개선</string>
+    <string name="settings_section_refresh">주사율</string>
+    <string name="settings_section_rumble">진동</string>
+    <string name="settings_section_motion">모션 센서</string>
+    <string name="settings_section_mouse">마우스와 터치</string>
+    <string name="settings_section_keyboard">키보드와 키</string>
+    <string name="settings_section_clipboard">클립보드</string>
+    <string name="settings_section_colors">테마와 색상</string>
+    <string name="settings_section_backgrounds">배경</string>
 </resources>

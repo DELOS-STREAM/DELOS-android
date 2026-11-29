@@ -250,4 +250,17 @@
     <string name="settings_back_game_bar_title">Zurück für Game Bar und Task View</string>
     <string name="settings_back_game_bar_description">Tippe Zurück für Guide; halte es für Task View unter Windows. Guide öffnet weiter das Stream-Menü.</string>
     <string name="settings_menu_buttons_guide_only_description">Tippe Guide für das Stream-Menü. Du kannst auch eine Tastenkombination festlegen. Zurück nutzt Windows-Kürzel.</string>
+    <string name="settings_section_video">Videoqualität</string>
+    <string name="settings_section_timing">Timing und Dekodierung</string>
+    <string name="settings_section_network">Netzwerk</string>
+    <string name="settings_section_picture">Bild</string>
+    <string name="settings_section_enhancement">Bildverbesserung</string>
+    <string name="settings_section_refresh">Bildwiederholrate</string>
+    <string name="settings_section_rumble">Vibration</string>
+    <string name="settings_section_motion">Bewegungssensoren</string>
+    <string name="settings_section_mouse">Maus und Touch</string>
+    <string name="settings_section_keyboard">Tastatur und Tasten</string>
+    <string name="settings_section_clipboard">Zwischenablage</string>
+    <string name="settings_section_colors">Design und Farben</string>
+    <string name="settings_section_backgrounds">Hintergründe</string>
 </resources>

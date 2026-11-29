@@ -1,0 +1,210 @@
+package com.limelight.shell.settings
+
+import androidx.annotation.StringRes
+import com.limelight.R
+
+/** Android's presentation order, shared by XML, native and injected settings rows.
+ * Legacy XML categories remain intact because capability filtering also uses their identities.
+ * This table never defines values, defaults, dependencies or visibility.
+ */
+internal object SettingsLayout {
+    data class Section(val tab: SettingsTab, @StringRes val title: Int, val keys: List<String>)
+
+    val sections: List<Section> = listOf(
+        Section(SettingsTab.STREAM, R.string.settings_section_video, listOf(
+            "list_resolution",
+            "edit_diy_w_h",
+            "list_fps",
+            "checkbox_unlock_fps",
+            "custom_refresh_rate",
+            "video_format",
+            "list_pyrowave_chroma",
+            "seekbar_bitrate_kbps",
+            "link_test",
+            "link_use_recommended",
+            "seekbar_metered_bitrate_kbps",
+            "edit_diy_bitrate",
+        )),
+        Section(SettingsTab.STREAM, R.string.settings_section_timing, listOf(
+            "frame_pacing",
+            "pref_low_latency_frame_balance",
+            "checkbox_ultra_low_latency",
+            "checkbox_async_decode",
+        )),
+        Section(SettingsTab.STREAM, R.string.settings_section_network, listOf(
+            "checkbox_prevent_packet_loss",
+        )),
+        Section(SettingsTab.DISPLAY, R.string.settings_section_picture, listOf(
+            "list_video_scale_mode",
+            "seekbar_resolution_scale_factor",
+            "checkbox_auto_orientation",
+            "checkbox_auto_invert_video_resolution",
+            "checkbox_enable_view_top_center",
+            "checkbox_enable_hdr",
+            "checkbox_full_range",
+            "checkbox_enable_pip",
+        )),
+        Section(SettingsTab.DISPLAY, R.string.settings_section_enhancement, listOf(
+            "checkbox_sgsr",
+            "list_sgsr_quality",
+            "seekbar_sgsr_sharpness",
+            "list_sgsr_supersampling_level",
+            "list_frame_generation",
+        )),
+        Section(SettingsTab.DISPLAY, R.string.settings_section_refresh, listOf(
+            "list_vrr",
+            "checkbox_reduce_refresh_rate",
+            "checkbox_enforce_display_mode",
+        )),
+        Section(SettingsTab.DISPLAY, R.string.settings_native_section_displays, listOf(
+            "checkbox_use_virtual_display",
+            "checkbox_enable_fullexdisplay",
+            "display_second_role",
+            "display_main_screen",
+            "display_companion_dim",
+            "display_companion_dim_minutes",
+        )),
+        Section(SettingsTab.DISPLAY, R.string.settings_native_section_statistics, listOf(
+            "checkbox_enable_perf_overlay",
+            "checkbox_enable_perf_overlay_lite",
+            "ui_stats_position",
+        )),
+        Section(SettingsTab.AUDIO, R.string.category_audio_settings, listOf(
+            "list_audio_config",
+            "checkbox_enable_audiofx",
+            "checkbox_sound_on_device",
+            "checkbox_host_audio",
+        )),
+        Section(SettingsTab.AUDIO, R.string.settings_native_section_interface, listOf(
+            "ui_sounds",
+        )),
+        Section(SettingsTab.CONTROLS, R.string.category_gamepad_settings, listOf(
+            "checkbox_multi_controller",
+            "seekbar_deadzone",
+            "checkbox_flip_face_buttons",
+            "checkbox_usb_driver",
+            "checkbox_usb_bind_all",
+            "checkbox_dualsense_usb",
+            "checkbox_enable_joyconfix",
+            "checkbox_gamepad_enable_battery_report",
+        )),
+        Section(SettingsTab.CONTROLS, R.string.settings_section_rumble, listOf(
+            "checkbox_enable_rumble",
+            "list_rumble_feel",
+            "controller_rumble_intensity",
+            "checkbox_vibrate_fallback",
+            "checkbox_enable_device_rumble",
+            "seekbar_vibrate_fallback_strength",
+        )),
+        Section(SettingsTab.CONTROLS, R.string.settings_section_motion, listOf(
+            "checkbox_gamepad_motion_sensors",
+            "checkbox_gamepad_motion_fallback",
+            "checkbox_force_device_motion",
+            "seekbar_gyro_smoothing",
+        )),
+        Section(SettingsTab.CONTROLS, R.string.settings_section_mouse, listOf(
+            "checkbox_mouse_emulation",
+            "analog_scrolling",
+            "mouse_mode_list",
+            "checkbox_remember_mouse_mode",
+            "checkbox_gamepad_touchpad_as_mouse",
+            "checkbox_mouse_local_cursor",
+            "checkbox_mouse_nav_buttons",
+            "checkbox_multi_touch_gestures",
+        )),
+        Section(SettingsTab.CONTROLS, R.string.settings_section_keyboard, listOf(
+            "checkbox_force_qwerty",
+            "checkbox_right_alt_as_meta",
+            "checkbox_ignore_synth_events",
+            "checkbox_enable_commit_text",
+            "onscreen_keyboard_autofit",
+            "seekbar_onscreen_keyboard_height",
+            "seekbar_onscreen_keyboard_width",
+            "list_onscreen_keyboard_align_mode",
+            "seekbar_keyboard_axi_opacity",
+            "checkbox_vibrate_keyboard",
+            "checkbox_enable_sticky_modifier_key_virtual_keyboard",
+            "checkbox_enable_clear_default_special_button",
+            "import_special_button_file",
+            "option_help_custom_keys",
+        )),
+        Section(SettingsTab.CONTROLS, R.string.settings_section_clipboard, listOf(
+            "checkbox_smart_clipboard_sync",
+            "checkbox_smart_clipboard_sync_toast",
+            "checkbox_hide_clipboard_content",
+        )),
+        Section(SettingsTab.CONTROLS, R.string.settings_native_section_stream_menu, listOf(
+            "checkbox_back_game_bar",
+            "ui_stream_menu_buttons",
+            "ui_stream_menu_swipe",
+        )),
+        Section(SettingsTab.CONTROLS, R.string.category_on_screen_controls_settings, listOf(
+            "seekbar_osc_opacity",
+        )),
+        Section(SettingsTab.CONTROLS, R.string.settings_native_section_interface, listOf(
+            "ui_haptics",
+        )),
+        Section(SettingsTab.APPEARANCE, R.string.settings_section_colors, listOf(
+            "ui_dark",
+            "ui_material_you",
+            "ui_palette",
+            "ui_match_game_colors",
+        )),
+        Section(SettingsTab.APPEARANCE, R.string.settings_section_backgrounds, listOf(
+            "ui_background",
+            "ui_hero_background",
+            "ui_hero_blur",
+            "ui_hero_opacity",
+        )),
+        Section(SettingsTab.APPEARANCE, R.string.settings_native_section_interface, listOf(
+            "ui_scale",
+            "ui_reduced_motion",
+            "ui_clock",
+            "checkbox_disable_warnings",
+        )),
+        Section(SettingsTab.COVERS, R.string.settings_native_section_steamgriddb, listOf(
+            "covers_sgdb_key",
+            "covers_sgdb_auto",
+            "covers_sgdb_missing",
+            "covers_sgdb_refresh",
+            "covers_sgdb_choose",
+        )),
+        Section(SettingsTab.DEVICES, R.string.settings_native_section_paired_pcs, listOf(
+            "devices_manage",
+            "devices_pair",
+        )),
+        Section(SettingsTab.DEVICES, R.string.settings_native_section_startup, listOf(
+            "ui_default_pc",
+            "ui_skip_start",
+        )),
+        Section(SettingsTab.ABOUT, R.string.settings_native_section_delos, listOf(
+            "about_version",
+            "about_based",
+            "list_languages",
+            "about_welcome",
+        )),
+        Section(SettingsTab.ABOUT, R.string.settings_native_section_updates, listOf(
+            "about_update_check",
+            "about_update_now",
+            "about_update_debug_server",
+        )),
+        Section(SettingsTab.ABOUT, R.string.settings_native_section_diagnostics, listOf(
+            "about_diag_logs",
+            "pref_debug_info",
+            "about_ps_remote_play_debug",
+            "about_network_preview_debug",
+        )),
+        Section(SettingsTab.ABOUT, R.string.settings_native_section_game_data, listOf(
+            "about_igdb",
+            "about_pcgw",
+            "about_steam",
+            "about_hltb",
+        )),
+    )
+
+    private val byKey = sections.flatMap { section -> section.keys.map { it to section } }.toMap()
+    private val positions = sections.flatMap { it.keys }.withIndex().associate { it.value to it.index }
+
+    fun section(key: String): Section? = byKey[key]
+    fun order(key: String): Int = positions[key] ?: Int.MAX_VALUE
+}

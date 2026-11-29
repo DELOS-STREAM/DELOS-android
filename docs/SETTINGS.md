@@ -17,18 +17,38 @@ XML, the impact chips, the help texts, the hidden settings and how settings belo
 
 ## Tabs
 
-Categories that cover several subjects are split by setting.
+The eight tabs stay fixed. `SettingsLayout.kt` defines the following section order for both XML-backed and native
+rows; Android is the reference for the subsequent Apple port. Empty sections disappear with their last visible row.
+Only Picture-in-Picture changes tabs (Appearance → Display); no preference key, label, default, value, dependency or
+visibility rule changes.
 
 | Tab | Contents |
 | --- | --- |
 | Stream | Resolution, frame rate, bitrate, frame pacing, latency, codec, Wi-Fi keep-alive |
-| Display | Scaling, orientation, display modes, variable refresh rate, virtual display, HDR, color range, DELOS Tide frame generation and performance overlay |
+| Display | Scaling, orientation, display modes, variable refresh rate, virtual display, HDR, color range, DELOS Tide frame generation, Picture-in-Picture and performance overlay |
 | Audio | Channels, audio effects, playback on the PC and interface sounds |
 | Controls | Gamepad, mouse, touch, keyboard, clipboard, virtual controls, editable layouts and interface haptics |
 | Appearance | Theme, wallpaper colors, backgrounds, interface scale, animation and the remaining interface options |
 | Covers | PC and SteamGridDB artwork, API key, automatic and bulk downloads, per-app artwork selection |
 | Devices | Default PC, skipping the start screen, device management and pairing |
 | About | Version, project information, welcome screen, language, diagnostics and project links |
+
+| Tab | Sections, in order |
+|---|---|
+| Stream | Video quality; Timing and decoding; Network |
+| Display | Picture; Image enhancement; Refresh rate; Displays; Statistics |
+| Audio | Audio Settings; Interface |
+| Controls | Gamepad Settings; Rumble; Motion sensors; Mouse and touch; Keyboard and keys; Clipboard; Stream menu; On-screen Controls Settings; Interface |
+| Appearance | Theme and colors; Backgrounds; Interface |
+| Covers | SteamGridDB |
+| Devices | Paired PCs; Startup |
+| About | Delos; Updates; Diagnostics; Game data |
+
+Video quality keeps custom resolution/FPS/bitrate editors beside their standard choices, with link guidance directly
+after bitrate. Display joins statistics position to visibility and compact mode. Controls keeps USB compatibility,
+rumble, gyro, mouse, full keyboard and clipboard in distinct groups, with dependencies after their parent.
+Appearance separates colors, backgrounds and interface options. Devices places management/pairing before startup;
+About places Debug Info and debug-only tools beside diagnostic logs rather than update controls.
 
 L1/R1 switch tabs. Left/right adjust a choice or slider; A toggles, cycles or opens an editor/action.
 Sliders also support tapping and dragging, and commit a drag when the finger is released.
@@ -54,7 +74,7 @@ The Debug info screen has the matching Diagnostics section (preview, Share, Copy
 The **About → Debug info** screen also contains an opt-in [rumble laboratory](RUMBLE.md)
 with profile-scoped translation parameters, fixed test patterns and a live amplitude readout.
 Translation is off by default. The four presets chosen there are offered in the normal Controls tab as the
-**Rumble feel** row (Original, Soft, Kick-start, Pulsing; Controls → Gamepad, below *Enable Rumble*, hidden
+**Rumble feel** row (Original, Soft, Kick-start, Pulsing; Controls → Rumble, below *Enable Rumble*, hidden
 without a vibration motor, no per-app override). The row is not stored: it shows and applies the rumble
 preset keys through `RumblePreferences` (see [RUMBLE.md](RUMBLE.md)) and reads Custom after Advanced edits.
 
@@ -82,9 +102,14 @@ Values are stored in `PsPrefs`, separately from PC profiles. See [PS_REMOTE_PLAY
 
 - `shell/settings/SettingsCatalog.kt` reads titles, summaries, defaults, dependencies, choices, types,
   ranges, units and action URLs directly from the existing XML, in the language of the resources it is
-  given (it is rebuilt when the app language changes). The `list_languages` row (Misc) switches the
+  given (it is rebuilt when the app language changes). The `list_languages` row (About → Delos) switches the
   language of the whole app, see `shell/settings/AppLanguage.kt`. How the catalog and the help texts are
   locale-aware: [LOCALIZATION.md](LOCALIZATION.md).
+- `SettingsLayout.kt` is presentation metadata only: ordered tab/section/key lists shared by the catalog, native
+  rows and injected link rows. The original XML category identities remain intact because capability filtering
+  also uses them; XML controls are reordered within those identities without changing their attributes.
+  `SettingsCatalog.all` keeps XML order, while `visible` uses presentation order. The screen merges native and
+  catalog rows in the same presentation order before search and section grouping.
 - `SettingsCapabilities.kt` contains the display, codec, HDR, sensors, USB, vibration, PiP and
   touchscreen rules ported from `StreamSettings`. Native and custom resolutions/frame rates are
   added to the original choices. Explicitly unavailable codec choices are omitted.
@@ -161,7 +186,7 @@ its on/off, mode, sharpness and supersampling rows return all-`NONE` (dimmed chi
 
 ## Motion rows and Gyro smoothing (#77)
 
-The motion rows of Controls → Gamepad keep their preference keys (stored values, profiles) and have these names:
+The motion rows of Controls → Motion sensors keep their preference keys (stored values, profiles) and have these names:
 
 | Key | Row |
 |---|---|
@@ -237,6 +262,7 @@ page. Search includes choice descriptions. Preference keys and stored values are
 | Path (under `app/src/main/java/com/limelight/shell/`) | Role |
 |---|---|
 | `settings/SettingsCatalog.kt` | Reads rows, defaults, dependencies and choices from `preferences.xml` |
+| `settings/SettingsLayout.kt` | Android reference for tab, section and row presentation order (including native and link rows) |
 | `settings/SettingsCapabilities.kt` | Which rows and choices the device offers |
 | `settings/StreamSettingsStore.kt` | Writes typed preferences; codec bitrate slots |
 | `settings/SettingsImpact.kt`, `ui/ImpactChips.kt` | The impact levels and their chips |
@@ -248,7 +274,8 @@ page. Search includes choice descriptions. Preference keys and stored values are
 
 ## Verification
 
-`ShellSettingsTest` checks XML coverage, category assignment, numeric validation, nested dependencies,
+`ShellSettingsTest` pins section order in all eight tabs, visible-row layout coverage, parent-before-child order,
+XML coverage, category assignment, numeric validation, nested dependencies,
 device choices, copying/isolation/persistence of users, layout copying/reset and the actual
 `PreferenceConfiguration` reader. Run the unit tests, the debug build and lint as described in
 [BUILDING.md](BUILDING.md):

@@ -220,4 +220,17 @@
     <string name="settings_back_game_bar_title">戻るでGame Barとタスクビュー</string>
     <string name="settings_back_game_bar_description">戻るを短く押すとGuide、長押しでWindowsのタスクビューを開きます。Guideは引き続きストリームメニューを開きます。</string>
     <string name="settings_menu_buttons_guide_only_description">Guideでストリームメニューを開きます。ボタンの組み合わせも登録できます。戻るはWindowsのショートカットに使います。</string>
+    <string name="settings_section_video">映像品質</string>
+    <string name="settings_section_timing">タイミングとデコード</string>
+    <string name="settings_section_network">ネットワーク</string>
+    <string name="settings_section_picture">映像</string>
+    <string name="settings_section_enhancement">画質改善</string>
+    <string name="settings_section_refresh">リフレッシュレート</string>
+    <string name="settings_section_rumble">振動</string>
+    <string name="settings_section_motion">モーションセンサー</string>
+    <string name="settings_section_mouse">マウスとタッチ</string>
+    <string name="settings_section_keyboard">キーボードとキー</string>
+    <string name="settings_section_clipboard">クリップボード</string>
+    <string name="settings_section_colors">テーマと色</string>
+    <string name="settings_section_backgrounds">背景</string>
 </resources>

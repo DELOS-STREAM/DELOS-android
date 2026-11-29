@@ -430,6 +430,12 @@ area. The legend holds the three glyphs with their names and "Cost of the curren
 
 The tabs of settings, per-app settings and artwork are `TabPill` in `screens/SettingsScreen.kt`.
 
+The global list follows the Android section order in [Settings](../SETTINGS.md#tabs), shared by native and
+XML-backed rows through `SettingsLayout.kt`. Section headings are read-only, omitted from focus order and hidden
+when their last applicable row is absent. Search uses the same section titles and ordered rows; Japanese and
+Chinese letter pickers include readings for the localized headings. Grouping never changes dependency or visibility
+rules; a dependent row stays after its parent. Apple must port this grouping 1:1, not infer groups from legacy XML categories.
+
 ### PlayStation settings tabs
 
 `shell/ps/PsSettingsScreen.kt` reuses `TabPill`, the shared gliding plate and the help panel.

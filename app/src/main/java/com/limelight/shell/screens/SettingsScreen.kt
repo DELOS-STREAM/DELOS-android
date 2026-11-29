@@ -235,7 +235,8 @@ fun SettingsScreen(
             searchTerms = searchTerms.getOrPut(spec.key) { settingSearchTerms(res, spec) }, impact = impact(spec.key, values))
     }
     val withLink = withLinkRows(classic, guidance, pc, values, profiles.catalog.all.firstOrNull { it.key == "seekbar_bitrate_kbps" }) { spec, kbps -> stream.write(spec, kbps) }
-    val all = nativeSettings(appearance, update, startup, updateStartup, pcs, profiles.settings()) + withLink
+    val all = (nativeSettings(appearance, update, startup, updateStartup, pcs, profiles.settings()) + withLink)
+        .sortedBy { com.limelight.shell.settings.SettingsLayout.order(it.key) }
     if (search) {
         SettingsSearch(all, appearance.uiScale / 100f)
         return

@@ -67,8 +67,59 @@ class ShellSettingsTest {
         assertEquals(SettingsTab.CONTROLS, spec("keyboard_axi_list").tab)
         assertEquals(SettingsTab.DISPLAY, spec("checkbox_enable_hdr").tab)
         assertEquals(SettingsTab.DISPLAY, spec("checkbox_use_virtual_display").tab)
+        assertEquals(SettingsTab.DISPLAY, spec("checkbox_enable_pip").tab)
         assertEquals(SettingsTab.STREAM, spec("video_format").tab)
         assertEquals(SettingsTab.ABOUT, spec("list_languages").tab)
+    }
+
+    @Test fun sectionOrderPerTabMatchesAndroidReference() {
+        val expected = mapOf(
+            SettingsTab.STREAM to listOf(R.string.settings_section_video, R.string.settings_section_timing, R.string.settings_section_network),
+            SettingsTab.DISPLAY to listOf(R.string.settings_section_picture, R.string.settings_section_enhancement,
+                R.string.settings_section_refresh, R.string.settings_native_section_displays, R.string.settings_native_section_statistics),
+            SettingsTab.AUDIO to listOf(R.string.category_audio_settings, R.string.settings_native_section_interface),
+            SettingsTab.CONTROLS to listOf(R.string.category_gamepad_settings, R.string.settings_section_rumble,
+                R.string.settings_section_motion, R.string.settings_section_mouse, R.string.settings_section_keyboard,
+                R.string.settings_section_clipboard, R.string.settings_native_section_stream_menu,
+                R.string.category_on_screen_controls_settings, R.string.settings_native_section_interface),
+            SettingsTab.APPEARANCE to listOf(R.string.settings_section_colors, R.string.settings_section_backgrounds, R.string.settings_native_section_interface),
+            SettingsTab.COVERS to listOf(R.string.settings_native_section_steamgriddb),
+            SettingsTab.DEVICES to listOf(R.string.settings_native_section_paired_pcs, R.string.settings_native_section_startup),
+            SettingsTab.ABOUT to listOf(R.string.settings_native_section_delos, R.string.settings_native_section_updates,
+                R.string.settings_native_section_diagnostics, R.string.settings_native_section_game_data),
+        )
+        assertEquals(SettingsTab.entries.toSet(), expected.keys)
+        expected.forEach { (tab, titles) ->
+            assertEquals(tab.name, titles, SettingsLayout.sections.filter { it.tab == tab }.map { it.title })
+            val actual = catalog.visible.filter { it.tab == tab }.map { it.section }.distinct()
+            val localized = titles.map(context.resources::getString)
+            assertEquals("Catalog section order for $tab", localized.filter { it in actual }, actual)
+        }
+    }
+
+    @Test fun everyVisibleRowHasOnePresentationPositionAndDependenciesFollowParents() {
+        val keys = SettingsLayout.sections.flatMap { it.keys }
+        assertEquals(keys.size, keys.toSet().size)
+        catalog.visible.forEach { row ->
+            assertNotNull("No presentation section for ${row.key}", SettingsLayout.section(row.key))
+            assertEquals(context.getString(SettingsLayout.section(row.key)!!.title), row.section)
+            row.dependency?.let { parent ->
+                assertTrue("${row.key} must follow $parent",
+                    SettingsLayout.order(parent) < SettingsLayout.order(row.key))
+            }
+        }
+        val positions = catalog.all.withIndex().associate { it.value.key to it.index }
+        catalog.all.forEach { row ->
+            row.dependency?.let { parent ->
+                assertTrue("XML ${row.key} must follow $parent", positions.getValue(parent) < positions.getValue(row.key))
+            }
+        }
+        assertEquals(R.string.settings_native_section_statistics, SettingsLayout.section("ui_stats_position")!!.title)
+        assertTrue(SettingsLayout.order("checkbox_enable_perf_overlay_lite") < SettingsLayout.order("ui_stats_position"))
+        assertTrue(SettingsLayout.order("display_companion_dim") < SettingsLayout.order("display_companion_dim_minutes"))
+        assertEquals(R.string.settings_native_section_diagnostics, spec("pref_debug_info").let { SettingsLayout.section(it.key)!!.title })
+        assertEquals(R.string.settings_section_keyboard, SettingsLayout.section("import_special_button_file")!!.title)
+        assertEquals(R.string.settings_section_rumble, spec("list_rumble_feel").let { SettingsLayout.section(it.key)!!.title })
     }
 
     @Test fun everyCatalogSettingAndChoiceHasSpecificHelp() {

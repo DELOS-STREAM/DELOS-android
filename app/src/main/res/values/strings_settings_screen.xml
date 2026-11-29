@@ -265,4 +265,17 @@
     <string name="settings_back_game_bar_title">Back for Game Bar and Task View</string>
     <string name="settings_back_game_bar_description">Tap Back for Guide; hold for Task View on Windows. Guide still opens the stream menu.</string>
     <string name="settings_menu_buttons_guide_only_description">Tap Guide for the stream menu. You can also record a button combination. Back uses the Windows mapping.</string>
+    <string name="settings_section_video">Video quality</string>
+    <string name="settings_section_timing">Timing and decoding</string>
+    <string name="settings_section_network">Network</string>
+    <string name="settings_section_picture">Picture</string>
+    <string name="settings_section_enhancement">Image enhancement</string>
+    <string name="settings_section_refresh">Refresh rate</string>
+    <string name="settings_section_rumble">Rumble</string>
+    <string name="settings_section_motion">Motion sensors</string>
+    <string name="settings_section_mouse">Mouse and touch</string>
+    <string name="settings_section_keyboard">Keyboard and keys</string>
+    <string name="settings_section_clipboard">Clipboard</string>
+    <string name="settings_section_colors">Theme and colors</string>
+    <string name="settings_section_backgrounds">Backgrounds</string>
 </resources>

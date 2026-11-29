@@ -215,4 +215,17 @@
     <string name="settings_back_game_bar_title">Retour pour Game Bar et Vue des tâches</string>
     <string name="settings_back_game_bar_description">Touche Retour pour Guide ; maintiens pour Vue des tâches sous Windows. Guide ouvre toujours le menu du stream.</string>
     <string name="settings_menu_buttons_guide_only_description">Touche Guide pour le menu du stream. Tu peux aussi enregistrer une combinaison de boutons. Retour utilise les raccourcis Windows.</string>
+    <string name="settings_section_video">Qualité vidéo</string>
+    <string name="settings_section_timing">Synchronisation et décodage</string>
+    <string name="settings_section_network">Réseau</string>
+    <string name="settings_section_picture">Image</string>
+    <string name="settings_section_enhancement">Amélioration de l’image</string>
+    <string name="settings_section_refresh">Fréquence de rafraîchissement</string>
+    <string name="settings_section_rumble">Vibrations</string>
+    <string name="settings_section_motion">Capteurs de mouvement</string>
+    <string name="settings_section_mouse">Souris et tactile</string>
+    <string name="settings_section_keyboard">Clavier et touches</string>
+    <string name="settings_section_clipboard">Presse-papiers</string>
+    <string name="settings_section_colors">Thème et couleurs</string>
+    <string name="settings_section_backgrounds">Arrière-plans</string>
 </resources>

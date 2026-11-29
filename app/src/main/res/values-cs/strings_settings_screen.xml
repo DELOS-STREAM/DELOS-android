@@ -241,4 +241,17 @@
     <string name="settings_back_game_bar_title">Zpět pro Game Bar a Task View</string>
     <string name="settings_back_game_bar_description">Klepnutím na Zpět pošli Guide, podržením otevři Task View ve Windows. Guide dál otevírá nabídku streamu.</string>
     <string name="settings_menu_buttons_guide_only_description">Nabídku streamu otevři tlačítkem Guide. Můžeš přidat vlastní kombinaci tlačítek. Zpět používá zkratky Windows.</string>
+    <string name="settings_section_video">Kvalita videa</string>
+    <string name="settings_section_timing">Časování a dekódování</string>
+    <string name="settings_section_network">Síť</string>
+    <string name="settings_section_picture">Obraz</string>
+    <string name="settings_section_enhancement">Vylepšení obrazu</string>
+    <string name="settings_section_refresh">Obnovovací frekvence</string>
+    <string name="settings_section_rumble">Vibrace</string>
+    <string name="settings_section_motion">Pohybové senzory</string>
+    <string name="settings_section_mouse">Myš a dotyk</string>
+    <string name="settings_section_keyboard">Klávesnice a klávesy</string>
+    <string name="settings_section_clipboard">Schránka</string>
+    <string name="settings_section_colors">Motiv a barvy</string>
+    <string name="settings_section_backgrounds">Pozadí</string>
 </resources>

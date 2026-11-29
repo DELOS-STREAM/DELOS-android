@@ -203,7 +203,7 @@ class SettingsCatalog(context: Context) {
     /** Every row of the XML catalogue, in the language of the last build. */
     val all: List<SettingSpec> get() = rows.all
 
-    /** What the settings list and search show: [all] without the [PhoneOnlySettings] items. */
+    /** Presentation-ordered rows for settings and search, without the [PhoneOnlySettings] items. */
     val visible: List<SettingSpec> get() = rows.visible
 
     /** Rebuilds the rows for the language of [resources] when it differs from the one they were built for. */
@@ -213,7 +213,8 @@ class SettingsCatalog(context: Context) {
 
     private fun build(resources: Resources): Rows {
         val all = read(resources)
-        return Rows(resources.configuration.locales, all, all.filterNot { PhoneOnlySettings.isHidden(it.key) })
+        return Rows(resources.configuration.locales, all,
+            all.filterNot { PhoneOnlySettings.isHidden(it.key) }.sortedBy { SettingsLayout.order(it.key) })
     }
 
     private fun read(resources: Resources): List<SettingSpec> {
@@ -261,7 +262,7 @@ class SettingsCatalog(context: Context) {
                 val tab = tabFor(category, key)
                 specs += SettingSpec(
                     key, text(attrs, "title"), SettingsHelp.description(resources, key, text(attrs, "summary").ifEmpty { text(attrs, "dialogMessage") }),
-                    category, section, tab, kind, default,
+                    category, SettingsLayout.section(key)?.let { resources.getString(it.title) } ?: section, tab, kind, default,
                     values.mapIndexed { i, value -> SettingChoice(labels.getOrElse(i) { value }, value) },
                     attrs.getAttributeIntValue(SEEKBAR, "min", 1), attrs.getAttributeIntValue(ANDROID, "max", 100),
                     attrs.getAttributeIntValue(SEEKBAR, "step", 1),
@@ -281,7 +282,7 @@ class SettingsCatalog(context: Context) {
         private const val ANDROID = "http://schemas.android.com/apk/res/android"
         private const val SEEKBAR = "http://schemas.moonlight-stream.com/apk/res/seekbar"
 
-        fun tabFor(category: String, key: String): SettingsTab = when {
+        fun tabFor(category: String, key: String): SettingsTab = SettingsLayout.section(key)?.tab ?: when {
             key == "checkbox_host_audio" || category == "category_audio_settings" -> SettingsTab.AUDIO
             key == "checkbox_enable_hdr" || key == "checkbox_use_virtual_display" -> SettingsTab.DISPLAY
             category == "category_video_settings" -> if (key in setOf(

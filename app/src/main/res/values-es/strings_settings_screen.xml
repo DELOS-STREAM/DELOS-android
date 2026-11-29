@@ -225,4 +225,17 @@
     <string name="settings_back_game_bar_title">Atrás para Game Bar y Vista de tareas</string>
     <string name="settings_back_game_bar_description">Toca Atrás para Guide; mantenlo para Vista de tareas en Windows. Guide sigue abriendo el menú del stream.</string>
     <string name="settings_menu_buttons_guide_only_description">Toca Guide para el menú del stream. También puedes grabar una combinación de botones. Atrás usa los atajos de Windows.</string>
+    <string name="settings_section_video">Calidad de vídeo</string>
+    <string name="settings_section_timing">Temporización y decodificación</string>
+    <string name="settings_section_network">Red</string>
+    <string name="settings_section_picture">Imagen</string>
+    <string name="settings_section_enhancement">Mejora de imagen</string>
+    <string name="settings_section_refresh">Frecuencia de actualización</string>
+    <string name="settings_section_rumble">Vibración</string>
+    <string name="settings_section_motion">Sensores de movimiento</string>
+    <string name="settings_section_mouse">Ratón y táctil</string>
+    <string name="settings_section_keyboard">Teclado y teclas</string>
+    <string name="settings_section_clipboard">Portapapeles</string>
+    <string name="settings_section_colors">Tema y colores</string>
+    <string name="settings_section_backgrounds">Fondos</string>
 </resources>

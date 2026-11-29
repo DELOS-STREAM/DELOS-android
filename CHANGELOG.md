@@ -17,6 +17,9 @@ Not verified on real hardware yet: variable refresh rate (no VRR display was ava
 - **Picture scale on PlayStation streams**: the PlayStation stream menu's More page has a Video scale mode row (Fit, Fill, Stretch), now under Display after Zoom. A change rescales the running picture at once and is saved for the next console stream.
 - **Touchscreen mode in Settings**: Settings → Controls shows Touchscreen mode and Remember mouse mode again, so trackpad mode (double tap to drag) can apply to every stream instead of being chosen in the stream menu each time.
 
+### Changed
+- **Settings grouping**: all eight tabs now keep related settings together under localized sections, with rumble, motion, mouse, keyboard and clipboard separated in Controls and colors, backgrounds and interface options separated in Appearance. Picture-in-Picture moves from Appearance to Display, statistics controls share one section, and diagnostic tools sit together in About. Every setting keeps its name, key, default, stored value, dependency and visibility rules; Android is the grouping reference for the subsequent Apple port.
+
 ### Fixed
 - **Focus rings enter with their controls**: the shared ring on PC and PlayStation start pages, settings lists, menus, profile choices and the full keyboard now follows the focused item's own entrance delay, fade and rise instead of appearing early. Settings rows bring in the whole control, including its focus plate; reduced motion adds no separate ring animation.
 - **Circle labels**: the label under a focused circle on the start screen (PC and PlayStation), Devices and pairing sits further down, so the enlarged circle's ring no longer almost touches the text.
