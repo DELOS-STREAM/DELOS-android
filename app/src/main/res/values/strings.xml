@@ -175,7 +175,7 @@
     <string name="summary_checkbox_host_audio">Play audio from the computer and this device</string>
 
     <string name="category_advanced_settings">Advanced Settings</string>
-    <string name="title_unlock_fps">Higher frame rates</string>
+    <string name="title_unlock_fps">Show all frame rates</string>
     <string name="summary_unlock_fps">Streaming at 90 or 120 FPS may reduce latency on high-end devices but can cause lag or instability on devices that can\'t support it</string>
     <string name="title_checkbox_reduce_refresh_rate">Power-saving refresh rate</string>
     <string name="summary_checkbox_reduce_refresh_rate">Lower display refresh rates can save power at the expense of some additional video latency</string>
@@ -212,6 +212,10 @@
     <string name="fps_60">60 FPS</string>
     <string name="fps_90">90 FPS</string>
     <string name="fps_120">120 FPS</string>
+    <!-- Only offered with "Show all frame rates" above the screen's own rate; the same in every language -->
+    <string name="fps_144" translatable="false">144 FPS</string>
+    <string name="fps_165" translatable="false">165 FPS</string>
+    <string name="fps_240" translatable="false">240 FPS</string>
 
     <string name="audioconf_stereo">Stereo</string>
     <string name="audioconf_51surround">5.1 surround</string>

@@ -101,7 +101,7 @@
     <string name="help_checkbox_enable_perf_overlay">FPS, 하위 1%% FPS, 비트레이트, 패킷 손실, 지연을 표시해요. 전체 지연은 버튼에서 화면까지의 시간이 아니에요. 스트림 메뉴에서 전체, 간단, 끄기를 순환해요.</string>
     <string name="help_checkbox_enable_perf_overlay_lite">전체 패널 대신 상단 가운데에 간단한 통계 한 줄을 표시해요. 스트림 메뉴에서 전체, 간단, 끄기를 순환해요.</string>
     <string name="help_video_format">PC가 영상을 압축하는 방식이에요. PC와 디코더가 지원해야 해요.</string>
-    <string name="help_checkbox_unlock_fps">화면이 알려 주는 것보다 높은 프레임 레이트도 고를 수 있어요. PC 부하가 커지지만 주사율은 그대로예요.</string>
+    <string name="help_checkbox_unlock_fps">‘비디오 프레임 레이트’에 화면보다 높은 프레임 레이트를 추가합니다. PC 부담이 커지며 화면 주사율은 그대로입니다.</string>
     <string name="help_checkbox_reduce_refresh_rate">전력을 아끼도록 Android가 화면 주사율을 낮출 수 있게 해요. 지연이 조금 늘 수 있어요.</string>
     <string name="help_checkbox_full_range">영상 표준(16-235) 대신 밝기 전체 범위(0-255)를 써요. PC와 화면이 맞을 때만 켜세요. 아니면 어둡고 밝은 부분의 디테일이 사라져요.</string>
     <string name="help_checkbox_prevent_packet_loss">약 20 ms마다 아주 작은 패킷을 보내 Wi-Fi가 잠들지 않게 해요. 이유 없이 패킷이 손실될 때 써 보세요.</string>

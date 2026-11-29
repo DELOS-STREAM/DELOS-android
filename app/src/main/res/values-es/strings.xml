@@ -151,7 +151,7 @@
     <string name="summary_checkbox_host_audio">Reproduce el audio en el ordenador y en este dispositivo</string>
 
     <string name="category_advanced_settings">Ajustes avanzados</string>
-    <string name="title_unlock_fps">Tasas de fotogramas más altas</string>
+    <string name="title_unlock_fps">Mostrar todas las tasas de fotogramas</string>
     <string name="summary_unlock_fps">El streaming a 90 o 120 FPS puede reducir la latencia en dispositivos de gama alta, pero puede causar lag o inestabilidad en los que no lo soportan</string>
     <string name="title_checkbox_reduce_refresh_rate">Frecuencia de ahorro de energía</string>
     <string name="summary_checkbox_reduce_refresh_rate">Las frecuencias de actualización más bajas pueden ahorrar batería a costa de algo más de latencia de vídeo</string>

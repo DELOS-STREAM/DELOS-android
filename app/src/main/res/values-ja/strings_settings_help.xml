@@ -101,7 +101,7 @@
     <string name="help_checkbox_enable_perf_overlay">FPS、下位1%%のFPS、ビットレート、パケットロス、遅延を表示します。合計遅延は、ボタン操作から画面表示までの時間ではありません。ストリームメニューで、フル、コンパクト、オフを順に切り替えられます。</string>
     <string name="help_checkbox_enable_perf_overlay_lite">フルパネルの代わりに、上部中央に1行のコンパクトな統計を表示します。ストリームメニューで、フル、コンパクト、オフを順に切り替えられます。</string>
     <string name="help_video_format">PCが映像を圧縮する方式です。PCとデコーダーが対応している必要があります。</string>
-    <string name="help_checkbox_unlock_fps">画面が報告する値を超えるフレームレートも選べます。PCの負荷は上がりますが、リフレッシュレートは変わりません。</string>
+    <string name="help_checkbox_unlock_fps">「ビデオフレームレート」に画面を超えるフレームレートを追加します。PCの負荷は増えますが、画面のリフレッシュレートは変わりません。</string>
     <string name="help_checkbox_reduce_refresh_rate">省電力のため、Androidが画面のリフレッシュレートを下げられるようにします。わずかに遅延が増えることがあります。</string>
     <string name="help_checkbox_full_range">映像規格（16-235）ではなく、明るさの全範囲（0-255）を使います。PCと画面が一致する場合のみ。そうでないと暗部と明部のディテールが失われます。</string>
     <string name="help_checkbox_prevent_packet_loss">約20msごとに小さなパケットを送り、Wi-Fiが省電力で休まないようにします。原因不明のパケットロスがあるときに試してください。</string>

@@ -12,18 +12,20 @@ internal object SettingsLayout {
 
     val sections: List<Section> = listOf(
         Section(SettingsTab.STREAM, R.string.settings_section_video, listOf(
+            // Owner's order (2026-11-29): the four basics, the link test and its advice, then the custom
+            // values in the same order, then the rest
             "list_resolution",
-            "edit_diy_w_h",
             "list_fps",
-            "checkbox_unlock_fps",
-            "custom_refresh_rate",
+            "seekbar_bitrate_kbps",
             "video_format",
             "list_pyrowave_chroma",
-            "seekbar_bitrate_kbps",
             "link_test",
             "link_use_recommended",
-            "seekbar_metered_bitrate_kbps",
+            "edit_diy_w_h",
+            "custom_refresh_rate",
             "edit_diy_bitrate",
+            "seekbar_metered_bitrate_kbps",
+            "checkbox_unlock_fps",
         )),
         Section(SettingsTab.STREAM, R.string.settings_section_timing, listOf(
             "frame_pacing",

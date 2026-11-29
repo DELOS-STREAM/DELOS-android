@@ -109,7 +109,7 @@
     <string name="help_checkbox_enable_perf_overlay">Zeigt FPS, 1%% Low FPS, Bitrate, Paketverlust und Latenz. Die Gesamtlatenz ist nicht Taste-bis-Bildschirm. Das Stream-Menü wechselt zwischen voll, kompakt, aus.</string>
     <string name="help_checkbox_enable_perf_overlay_lite">Zeigt statt des vollen Panels eine kompakte Statistikzeile oben mittig. Das Stream-Menü wechselt zwischen voll, kompakt, aus.</string>
     <string name="help_video_format">Wie der PC das Video komprimiert; PC und Decoder müssen es unterstützen.</string>
-    <string name="help_checkbox_unlock_fps">Bietet Bildraten über dem an, was der Bildschirm meldet. Der PC arbeitet mehr; die Bildwiederholrate bleibt gleich.</string>
+    <string name="help_checkbox_unlock_fps">Fügt „Video-Bildrate“ Bildraten über der Bildschirmfrequenz hinzu. Der PC arbeitet mehr; die Bildwiederholrate bleibt gleich.</string>
     <string name="help_checkbox_reduce_refresh_rate">Lässt Android die Bildwiederholrate senken, um Strom zu sparen. Kann etwas Verzögerung bringen.</string>
     <string name="help_checkbox_full_range">Nutzt den vollen Helligkeitsbereich (0-255) statt Videostandard (16-235). Nur wenn PC und Bildschirm passen, sonst fehlen dunkle und helle Details.</string>
     <string name="help_checkbox_prevent_packet_loss">Sendet etwa alle 20 ms ein winziges Paket, damit das WLAN nicht einschläft. Probier es, wenn Pakete ohne klaren Grund verloren gehen.</string>

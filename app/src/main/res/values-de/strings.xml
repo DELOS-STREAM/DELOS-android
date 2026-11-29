@@ -171,7 +171,7 @@
     <string name="summary_checkbox_host_audio">Gibt Audio vom Computer und von diesem Gerät wieder</string>
 
     <string name="category_advanced_settings">Erweiterte Einstellungen</string>
-    <string name="title_unlock_fps">Höhere Bildraten</string>
+    <string name="title_unlock_fps">Alle Bildraten anzeigen</string>
     <string name="summary_unlock_fps">Streaming mit 90 oder 120 FPS kann auf High-End-Geräten die Latenz senken, aber auf nicht geeigneten Geräten Ruckler oder Instabilität verursachen</string>
     <string name="title_checkbox_reduce_refresh_rate">Stromsparende Bildwiederholrate</string>
     <string name="summary_checkbox_reduce_refresh_rate">Niedrigere Bildwiederholraten können Strom sparen, auf Kosten etwas höherer Videolatenz</string>

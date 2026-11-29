@@ -109,7 +109,7 @@
     <string name="help_checkbox_enable_perf_overlay">Shows FPS, 1%% low FPS, bitrate, packet loss and latency. Total latency is not button-to-screen. The stream menu cycles full, compact, off.</string>
     <string name="help_checkbox_enable_perf_overlay_lite">Shows one compact statistics line at the top center instead of the full panel. The stream menu cycles full, compact, off.</string>
     <string name="help_video_format">How the PC compresses video; PC and decoder must support it.</string>
-    <string name="help_checkbox_unlock_fps">Offers frame rates above what the screen reports. The PC works harder; the refresh rate is unchanged.</string>
+    <string name="help_checkbox_unlock_fps">Adds frame rates above what the screen shows to “Video frame rate”. The PC works harder; the screen\'s refresh rate stays the same.</string>
     <string name="help_checkbox_reduce_refresh_rate">Lets Android lower the screen\'s refresh rate to save power. Can add a little delay.</string>
     <string name="help_checkbox_full_range">Uses the full brightness range (0-255) instead of the video standard (16-235). Only if PC and screen agree, or dark and bright detail is lost.</string>
     <string name="help_checkbox_prevent_packet_loss">Sends a tiny packet about every 20 ms so Wi-Fi does not doze off. Try it if packets get lost for no clear reason.</string>

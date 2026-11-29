@@ -151,7 +151,7 @@
     <string name="summary_checkbox_host_audio">Reproduz o áudio no computador e neste dispositivo</string>
 
     <string name="category_advanced_settings">Configurações avançadas</string>
-    <string name="title_unlock_fps">Taxas de quadros mais altas</string>
+    <string name="title_unlock_fps">Mostrar todas as taxas de quadros</string>
     <string name="summary_unlock_fps">Transmitir a 90 ou 120 FPS pode reduzir a latência em dispositivos de ponta, mas pode causar lentidão ou instabilidade em dispositivos sem suporte</string>
     <string name="title_checkbox_reduce_refresh_rate">Taxa de atualização econômica</string>
     <string name="summary_checkbox_reduce_refresh_rate">Taxas de atualização menores da tela podem economizar energia, ao custo de um pouco mais de latência no vídeo</string>

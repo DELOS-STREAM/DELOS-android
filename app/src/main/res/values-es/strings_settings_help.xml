@@ -101,7 +101,7 @@
     <string name="help_checkbox_enable_perf_overlay">Muestra FPS, FPS del 1%% más bajo, bitrate, pérdida de paquetes y latencia. La latencia total no es de botón a pantalla. El menú del stream alterna entre completa, compacta y desactivada.</string>
     <string name="help_checkbox_enable_perf_overlay_lite">Muestra una línea compacta de estadísticas arriba en el centro en lugar del panel completo. El menú del stream alterna entre completa, compacta y desactivada.</string>
     <string name="help_video_format">Cómo comprime el vídeo el PC; el PC y el decodificador deben admitirlo.</string>
-    <string name="help_checkbox_unlock_fps">Ofrece tasas de fotogramas por encima de lo que indica la pantalla. El PC trabaja más; la frecuencia de actualización no cambia.</string>
+    <string name="help_checkbox_unlock_fps">Añade a «Tasa de fotogramas del vídeo» tasas por encima de la pantalla. El PC trabaja más; la frecuencia de la pantalla no cambia.</string>
     <string name="help_checkbox_reduce_refresh_rate">Permite que Android baje la frecuencia de actualización de la pantalla para ahorrar batería. Puede añadir un poco de retraso.</string>
     <string name="help_checkbox_full_range">Usa todo el rango de brillo (0-255) en lugar del estándar de vídeo (16-235). Solo si el PC y la pantalla coinciden, o se pierde detalle en oscuros y claros.</string>
     <string name="help_checkbox_prevent_packet_loss">Envía un paquete diminuto cada 20 ms aproximadamente para que el Wi-Fi no se duerma. Pruébalo si se pierden paquetes sin motivo claro.</string>

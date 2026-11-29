@@ -151,7 +151,7 @@
     <string name="summary_checkbox_host_audio">Відтворювати звук і на комп’ютері, і на цьому пристрої</string>
 
     <string name="category_advanced_settings">Розширені налаштування</string>
-    <string name="title_unlock_fps">Вищі частоти кадрів</string>
+    <string name="title_unlock_fps">Усі частоти кадрів</string>
     <string name="summary_unlock_fps">Стрім на 90 або 120 FPS може зменшити затримку на потужних пристроях, але спричинити лаги або нестабільність на тих, що його не тягнуть</string>
     <string name="title_checkbox_reduce_refresh_rate">Енергоощадна частота оновлення</string>
     <string name="summary_checkbox_reduce_refresh_rate">Нижча частота оновлення екрана заощаджує заряд коштом трохи більшої затримки відео</string>

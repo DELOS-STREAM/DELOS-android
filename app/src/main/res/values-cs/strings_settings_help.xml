@@ -102,7 +102,7 @@
     <string name="help_checkbox_enable_perf_overlay">Zobrazí FPS, FPS dolního 1 %% snímků, bitrate, ztrátu paketů a latenci. Celková latence není od stisku tlačítka po obraz. Menu streamu přepíná plné, kompaktní, vypnuto.</string>
     <string name="help_checkbox_enable_perf_overlay_lite">Zobrazí jeden kompaktní řádek statistik nahoře uprostřed místo plného panelu. Menu streamu přepíná plné, kompaktní, vypnuto.</string>
     <string name="help_video_format">Jak PC komprimuje video; PC i dekodér to musí podporovat.</string>
-    <string name="help_checkbox_unlock_fps">Nabídne snímkové frekvence nad rámec toho, co displej hlásí. PC se víc zapotí; obnovovací frekvence se nemění.</string>
+    <string name="help_checkbox_unlock_fps">Přidá do volby „Snímková frekvence videa“ i frekvence nad možnosti displeje. PC se víc zapotí; obnovovací frekvence displeje se nemění.</string>
     <string name="help_checkbox_reduce_refresh_rate">Umožní Androidu snížit obnovovací frekvenci displeje kvůli úspoře energie. Může přidat malé zpoždění.</string>
     <string name="help_checkbox_full_range">Použije plný rozsah jasu (0-255) místo video standardu (16-235). Jen když se PC i displej shodnou, jinak se ztratí detaily ve tmě i světle.</string>
     <string name="help_checkbox_prevent_packet_loss">Posílá drobný paket zhruba každých 20 ms, aby Wi-Fi neusnula. Zkus to, když se pakety ztrácejí bez jasného důvodu.</string>

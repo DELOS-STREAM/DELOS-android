@@ -103,7 +103,7 @@
     <string name="help_checkbox_enable_perf_overlay">显示 FPS、1%% Low FPS、码率、丢包和延迟。总延迟不是从按键到屏幕的延迟。串流菜单可在完整、精简、关闭之间循环切换。</string>
     <string name="help_checkbox_enable_perf_overlay_lite">在顶部居中显示一行精简统计信息，而不是完整面板。串流菜单可在完整、精简、关闭之间循环切换。</string>
     <string name="help_video_format">PC 压缩视频的方式；PC 和解码器都必须支持。</string>
-    <string name="help_checkbox_unlock_fps">提供高于屏幕报告值的帧率。PC 负载更高；刷新率不变。</string>
+    <string name="help_checkbox_unlock_fps">在“视频帧率”中加入高于屏幕的帧率。PC 负载更高；屏幕刷新率不变。</string>
     <string name="help_checkbox_reduce_refresh_rate">允许 Android 降低屏幕刷新率以省电。可能略微增加延迟。</string>
     <string name="help_checkbox_full_range">使用完整亮度范围（0-255）而非视频标准（16-235）。仅在 PC 和屏幕一致时使用，否则暗部和亮部细节会丢失。</string>
     <string name="help_checkbox_prevent_packet_loss">大约每 20 ms 发送一个小数据包，防止 Wi-Fi 休眠。如果莫名丢包，可以试试。</string>
