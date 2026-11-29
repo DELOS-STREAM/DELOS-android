@@ -31,7 +31,7 @@
     <string name="help_checkbox_host_audio">アプリの音声を、こちらに加えてPCでも再生します。PCのスピーカーを静かにしたい場合はオフにしてください。</string>
     <string name="help_seekbar_deadzone">中央付近のスティックの小さな動きを無視して、ドリフトを防ぎます。負の値は、コントローラー自体のデッドゾーンを打ち消します。</string>
     <string name="help_checkbox_multi_controller">コントローラーの接続と切断をPCに伝えます。オフの場合、起動時にコントローラーが必要なゲームのために、1台が常に接続されたままになります。</string>
-    <string name="help_checkbox_usb_driver">Androidが対応していない有線のXboxやNintendo Switch ProコントローラーをDelosで動かします。USBの許可を求められる場合があります。</string>
+    <string name="help_checkbox_usb_driver">Androidが対応していない有線のXboxやNintendo Switch Proコントローラーを Delos で動かします。USBの許可を求められる場合があります。</string>
     <string name="help_checkbox_usb_bind_all">Androidがすでに対応しているコントローラーも、USBコントローラードライバーで扱います。回避策です。USBコントローラードライバーが必要です。</string>
     <string name="help_checkbox_mouse_emulation">ストリーム中にStartを長押しすると、コントローラーをゲーム入力とマウスエミュレートで切り替えます。</string>
     <string name="help_analog_scrolling">「コントローラーをマウスに」で、スクロールに使うスティックです。</string>

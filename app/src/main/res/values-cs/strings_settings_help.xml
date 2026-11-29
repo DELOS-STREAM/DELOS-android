@@ -32,11 +32,11 @@
     <string name="help_checkbox_host_audio">Přehrává zvuk aplikace i na PC, nejen tady. Vypni, aby reproduktory PC mlčely.</string>
     <string name="help_seekbar_deadzone">Ignoruje malé pohyby sticku u středu, proti driftu. Záporné hodnoty ruší vlastní mrtvou zónu gamepadu.</string>
     <string name="help_checkbox_multi_controller">Dá PC vědět, když se gamepady připojí nebo odpojí. Když je vypnuto, jeden gamepad zůstává vždy připojený, pro hry, které ho chtějí při startu.</string>
-    <string name="help_checkbox_usb_driver">Umožní ovládat drátové gamepady Xbox a Nintendo Switch Pro, které Android nepodporuje. Může požádat o oprávnění USB.</string>
+    <string name="help_checkbox_usb_driver">Aplikace Delos pak ovládá drátové gamepady Xbox a Nintendo Switch Pro, které Android nepodporuje. Může požádat o oprávnění USB.</string>
     <string name="help_checkbox_usb_bind_all">USB ovladač gamepadů převezme i gamepady, které Android už podporuje. Náhradní řešení; vyžaduje USB ovladač gamepadů.</string>
     <string name="help_checkbox_mouse_emulation">Podržením Start během streamu přepneš gamepad mezi herním vstupem a emulací myši.</string>
     <string name="help_analog_scrolling">Který stick posouvá v režimu „Gamepad jako myš“.</string>
-    <string name="help_checkbox_flip_face_buttons">Prohodí A/B a X/Y ve hrách i v ovládání na obrazovce (rozložení Nintendo). Menu aplikace zůstanou beze změny.</string>
+    <string name="help_checkbox_flip_face_buttons">Prohodí A/B a X/Y ve hrách i v ovládání na obrazovce (rozložení Nintendo). Menu aplikace Delos zůstanou beze změny.</string>
     <string name="help_checkbox_gamepad_touchpad_as_mouse">Touchpad gamepadu vždy slouží jako myš v PC. Když je vypnuto, posílá se jako skutečný touchpad, pokud to PC podporuje.</string>
     <string name="help_checkbox_gamepad_motion_sensors">Umožní PC číst gyroskop a akcelerometr externího gamepadu. Vyžaduje Android 12 nebo novější. Pokud žádná aplikace pohyb nepoužívá, vypni – ušetříš trochu energie a provozu.</string>
     <string name="help_checkbox_gamepad_motion_fallback">Použije vlastní gyroskop a akcelerometr zařízení, když je gamepad nemá nebo je Android neumí číst. PC pak může vidět gamepad PlayStation.</string>
