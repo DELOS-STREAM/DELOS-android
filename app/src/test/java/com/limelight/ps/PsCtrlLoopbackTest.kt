@@ -94,6 +94,28 @@ class PsCtrlLoopbackTest {
         assertTrue(refused(okInit, "HTTP/1.1 200 OK\r\nRP-Prohibit: 1\r\n\r\n").message!!.contains("cannot be streamed"))
     }
 
+    @Test fun sessionAndCtrlRefusalsPreserveEveryKnownReasonForTheResultScreen() {
+        for (reason in listOf(PsRegistError.IN_USE, PsRegistError.CRASHED, PsRegistError.RP_VERSION)) {
+            val response = "HTTP/1.1 403 Forbidden\r\nRP-Application-Reason: 0x${reason.code.toString(16)}\r\n\r\n"
+            for (error in listOf(refused(response), refused(okInit, response))) {
+                assertEquals(reason.code, error.reason)
+                assertEquals(reason.code.toInt(), error.stageErrorCode)
+                assertEquals(403, error.httpStatus)
+                assertTrue(error.sessionRefused)
+            }
+        }
+    }
+
+    @Test fun unknownRefusalsAndUnrelatedFailuresKeepTheirTechnicalCodes() {
+        val unknown = refused(okInit, "HTTP/1.1 403 Forbidden\r\nRP-Application-Reason: 0x80108b99\r\n\r\n")
+        assertEquals(0x80108b99.toInt(), unknown.stageErrorCode)
+        assertTrue(unknown.sessionRefused)
+        val transient = refused("HTTP/1.1 503 Unavailable\r\n\r\n")
+        assertEquals(-1, transient.stageErrorCode)
+        assertTrue(!transient.sessionRefused)
+        assertEquals(-1, PsException("no nonce").stageErrorCode)
+    }
+
     @Test fun httpResponsesAreReadExactly() {
         val r = PsHttp.readResponse(ByteArrayInputStream("HTTP/1.0 200 OK\r\nContent-Length: 3\r\nX:  y \r\n\r\nabc".toByteArray()))
         assertEquals(200, r.status)

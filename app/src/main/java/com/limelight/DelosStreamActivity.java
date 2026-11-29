@@ -1742,7 +1742,9 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
 
                     // Delos: the shell shows what happened (docs/GUI.md, "Stream exits")
                     StreamOutcome.failed(DelosStreamActivity.this, StreamResultKind.FAILED_TO_START,
-                            StreamResultKt.describeStreamFailure(getResources(), stage, errorCode, ports, portsBlocked, decoderFailed));
+                            conn instanceof PsConnection
+                                    ? StreamResultKt.describePlayStationStreamFailure(getResources(), stage, errorCode, launch.pcName, decoderFailed)
+                                    : StreamResultKt.describeStreamFailure(getResources(), stage, errorCode, ports, portsBlocked, decoderFailed));
                 }
             }
         });

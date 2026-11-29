@@ -180,6 +180,28 @@ fun describeStreamFailure(res: Resources, stage: String?, errorCode: Int, ports:
     return ResultText(title, sentence, details)
 }
 
+/** Console refusal reasons are protocol codes, not MoonBridge errors; keep them in Details, not in the instructions. */
+fun describePlayStationStreamFailure(res: Resources, stage: String, errorCode: Int, consoleName: String, decoderFailed: Boolean = false): ResultText {
+    val reason = com.limelight.ps.PsRegistError.of(errorCode.toLong() and 0xffffffffL)
+    val sentenceId = when (reason) {
+        com.limelight.ps.PsRegistError.IN_USE -> R.string.ps_error_in_use
+        com.limelight.ps.PsRegistError.CRASHED -> R.string.ps_error_crashed
+        com.limelight.ps.PsRegistError.RP_VERSION -> R.string.ps_error_rp_version
+        else -> {
+            val generic = describeStreamFailure(res, stage, errorCode, null, false, decoderFailed)
+            return if (errorCode == -1) generic else generic.copy(
+                details = generic.details + "\nRP-Application-Reason: 0x${Integer.toHexString(errorCode)}",
+            )
+        }
+    }
+    val title = if (reason == com.limelight.ps.PsRegistError.IN_USE)
+        res.getString(R.string.ps_error_in_use_title, consoleName)
+    else res.getString(R.string.stream_result_start_title)
+    val details = res.getString(R.string.stream_result_failed_stage, stage, errorCode) +
+        "\nRP-Application-Reason: 0x${Integer.toHexString(errorCode)}"
+    return ResultText(title, res.getString(sentenceId), details)
+}
+
 /** A device that cannot decode H.264 in hardware cannot stream at all. */
 fun describeNoH264Decoder(res: Resources): ResultText = ResultText(
     res.getString(R.string.stream_result_start_title), res.getString(R.string.stream_result_no_h264),

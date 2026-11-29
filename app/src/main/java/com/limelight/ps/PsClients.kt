@@ -43,7 +43,13 @@ internal object PsHttp {
     }
 }
 
-class PsException(message: String, val reason: Long? = null) : Exception(message)
+class PsException(message: String, val reason: Long? = null, val httpStatus: Int? = null) : Exception(message) {
+    /** Preserve the console's unsigned 32-bit reason across NvConnectionListener's signed Int API. */
+    val stageErrorCode: Int get() = reason?.toInt() ?: -1
+
+    /** A refused session will not be fixed by repeatedly waking the console. */
+    val sessionRefused: Boolean get() = httpStatus == 403
+}
 
 /** Registration (3.3–3.5). Blocking; run it off the main thread while the console shows its pairing screen. */
 object PsRegistrationClient {
@@ -106,7 +112,7 @@ class PsCtrl(private val host: InetAddress, private val port: Int, val console: 
                 "RP-Registkey: ${PsSession.registKeyHeader(console.registKey)}\r\nRp-Version: ${target.rpVersion}\r\n\r\n"
             s.getOutputStream().apply { write(head.toByteArray(Charsets.US_ASCII)); flush() }
             val r = PsHttp.readResponse(s.getInputStream())
-            if (r.status != 200) throw PsException("session refused (${r.status}, reason ${r.reason?.toString(16)}, version ${r.header("RP-Version")})", r.reason)
+            if (r.status != 200) throw PsException("session refused (${r.status}, reason ${r.reason?.toString(16)}, version ${r.header("RP-Version")})", r.reason, r.status)
             Base64.getDecoder().decode(r.header("RP-Nonce") ?: throw PsException("no nonce")).also { if (it.size != 16) throw PsException("nonce size ${it.size}") }
         }
         crypt = RpCrypt.session(target, nonce, console.morning)
@@ -130,7 +136,7 @@ class PsCtrl(private val host: InetAddress, private val port: Int, val console: 
         s.tcpNoDelay = true
         s.getOutputStream().apply { write(head.toByteArray(Charsets.US_ASCII)); flush() }
         val r = PsHttp.readResponse(s.getInputStream())
-        if (r.status != 200) { s.close(); throw PsException("ctrl refused (${r.status}, reason ${r.reason?.toString(16)})", r.reason) }
+        if (r.status != 200) { s.close(); throw PsException("ctrl refused (${r.status}, reason ${r.reason?.toString(16)})", r.reason, r.status) }
         r.header("RP-Server-Type")?.let { serverType = u(crypt.decrypt(0, Base64.getDecoder().decode(it))[0]); remoteCounter = 1 }
         if (r.header("RP-Prohibit") == "1") { s.close(); throw PsException("this content cannot be streamed") }
         socket = s

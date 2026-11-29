@@ -101,8 +101,9 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             }
         } catch (e: Exception) {
             PsLog.w(TAG, "connect", e)
+            val failedStage = if (stream == null) STAGE_WAKE else STAGE_STREAM
             abandonSession()
-            if (running) listener.stageFailed(if (stream == null) STAGE_WAKE else STAGE_STREAM, 0, -1)
+            if (running) listener.stageFailed(failedStage, 0, (e as? PsException)?.stageErrorCode ?: -1)
         }
     }
 
@@ -145,7 +146,12 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             try { PsDiscovery.wake(address, c.console.target.ps5, c.console.registKey) }
             catch (e: Exception) { PsLog.w(TAG, "wake ${address.hostAddress}", e) }
             try { opened = PsCtrl(address, PS_PORT, c.console, request.codec).also { it.open() }; break }
-            catch (e: Exception) { lastError = e; PsLog.i(TAG, "ctrl ${address.hostAddress}, try ${attempt + 1}/$ctrlTries: ${e.message}"); Thread.sleep(2000) }
+            catch (e: Exception) {
+                if (e is PsException && e.sessionRefused) throw e
+                lastError = e
+                PsLog.i(TAG, "ctrl ${address.hostAddress}, try ${attempt + 1}/$ctrlTries: ${e.message}")
+                Thread.sleep(2000)
+            }
         }
         val session = opened ?: throw lastError ?: PsException("no session")
         ctrl = session
