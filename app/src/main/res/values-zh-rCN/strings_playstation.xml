@@ -43,7 +43,7 @@
     <string name="ps_settings_note">这些设置适用于每次 PlayStation 串流。电脑的设置保持不变。</string>
     <string name="ps_settings_tab_picture">画面</string>
     <string name="ps_settings_tab_network">网络</string>
-    <string name="ps_settings_keyframe_title">丢帧后请求关键帧</string>
+    <string name="ps_settings_keyframe_title">丢包后请求完整帧</string>
     <string name="ps_settings_keyframe_description">每当丢失一帧时，向主机请求一个完整的新帧。画面恢复更快，但会短暂增加数据量。</string>
     <string name="ps_menu_create">创建</string>
     <string name="ps_menu_rest">待机模式</string>
@@ -79,7 +79,7 @@
     </string-array>
     <string name="ps_settings_microphone_title">麦克风</string>
     <string name="ps_settings_microphone_description">将设备麦克风发送到主机用于语音聊天。首次会请求麦克风权限；可在串流菜单中静音。</string>
-    <string name="ps_settings_visible_loss_title">忽略看不到的丢包</string>
+    <string name="ps_settings_visible_loss_title">忽略已修复的丢包</string>
     <string name="ps_settings_visible_loss_description">自动码率只在纠错无法修复的丢包时降低，因此 Wi-Fi 上少量丢包不会降低画质。</string>
     <string name="stream_stats_console_bitrate">主机码率</string>
     <string name="stream_stats_console_frames">修复 / 丢失帧</string>

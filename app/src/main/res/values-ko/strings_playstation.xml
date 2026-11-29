@@ -43,7 +43,7 @@
     <string name="ps_settings_note">이 설정은 모든 PlayStation 스트림에 적용됩니다. PC 설정은 그대로입니다.</string>
     <string name="ps_settings_tab_picture">화면</string>
     <string name="ps_settings_tab_network">네트워크</string>
-    <string name="ps_settings_keyframe_title">프레임 손실 시 키프레임</string>
+    <string name="ps_settings_keyframe_title">손실 후 전체 프레임</string>
     <string name="ps_settings_keyframe_description">프레임이 손실될 때마다 본체에 완전한 새 프레임을 요청합니다. 화면이 더 빨리 회복되지만 잠시 데이터가 늘어납니다.</string>
     <string name="ps_menu_create">만들기</string>
     <string name="ps_menu_rest">휴식 모드</string>
@@ -79,7 +79,7 @@
     </string-array>
     <string name="ps_settings_microphone_title">마이크</string>
     <string name="ps_settings_microphone_description">기기 마이크를 음성 채팅용으로 콘솔에 보냅니다. 처음에 마이크 권한을 요청하며, 음소거는 스트림 메뉴에서 합니다.</string>
-    <string name="ps_settings_visible_loss_title">보이지 않는 손실 무시</string>
+    <string name="ps_settings_visible_loss_title">복구된 패킷 손실 무시</string>
     <string name="ps_settings_visible_loss_description">자동 비트레이트는 오류 정정으로 복구하지 못한 손실에서만 낮아집니다. Wi-Fi에서 패킷이 조금 손실되어도 화질이 떨어지지 않습니다.</string>
     <string name="stream_stats_console_bitrate">콘솔 비트레이트</string>
     <string name="stream_stats_console_frames">복구 / 손실 프레임</string>

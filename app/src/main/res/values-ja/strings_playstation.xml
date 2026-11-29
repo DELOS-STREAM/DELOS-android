@@ -43,7 +43,7 @@
     <string name="ps_settings_note">この設定はすべての PlayStation ストリームに適用されます。PC の設定は変わりません。</string>
     <string name="ps_settings_tab_picture">映像</string>
     <string name="ps_settings_tab_network">ネットワーク</string>
-    <string name="ps_settings_keyframe_title">フレーム欠落時にキーフレーム</string>
+    <string name="ps_settings_keyframe_title">損失後にフルフレーム</string>
     <string name="ps_settings_keyframe_description">フレームが欠けるたびに、本体へ完全な新しいフレームを要求します。映像の回復が速くなる代わりに、一時的にデータが増えます。</string>
     <string name="ps_menu_create">クリエイト</string>
     <string name="ps_menu_rest">レストモード</string>
@@ -79,7 +79,7 @@
     </string-array>
     <string name="ps_settings_microphone_title">マイク</string>
     <string name="ps_settings_microphone_description">端末のマイクをボイスチャット用にコンソールへ送ります。初回はマイクへのアクセスを求めます。ミュートはストリームメニューで。</string>
-    <string name="ps_settings_visible_loss_title">見えない損失を無視</string>
+    <string name="ps_settings_visible_loss_title">修復済みのパケットロスを無視</string>
     <string name="ps_settings_visible_loss_description">自動ビットレートは、誤り訂正で修復できなかった損失のときだけ下がります。Wi-Fi で少しパケットが失われても画質は落ちません。</string>
     <string name="stream_stats_console_bitrate">本体のビットレート</string>
     <string name="stream_stats_console_frames">修復 / 損失フレーム</string>
