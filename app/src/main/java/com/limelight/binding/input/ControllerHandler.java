@@ -2403,14 +2403,21 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return;
         }
 
+        boolean joyConPair = isJoyConPair(controllerNumber);
         for (int i = 0; i < inputDeviceContexts.size(); i++) {
             InputDeviceContext deviceContext = inputDeviceContexts.valueAt(i);
 
             if (deviceContext.controllerNumber == controllerNumber) {
                 foundMatchingDevice = true;
 
-                deviceContext.lowFreqMotor = lowFreqMotor;
-                deviceContext.highFreqMotor = highFreqMotor;
+                if (joyConPair && JoyConRumble.isHalf(deviceContext.vendorId, deviceContext.productId)) {
+                    short both = JoyConRumble.stronger(lowFreqMotor, highFreqMotor);
+                    deviceContext.lowFreqMotor = both;
+                    deviceContext.highFreqMotor = both;
+                } else {
+                    deviceContext.lowFreqMotor = lowFreqMotor;
+                    deviceContext.highFreqMotor = highFreqMotor;
+                }
 
                 // Prefer the documented Android 12 rumble API which can handle dual vibrators on PS/Xbox controllers
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && deviceContext.vibratorManager != null) {
@@ -2483,6 +2490,19 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                     + controllerNumber + " drove no output: matching context " + foundMatchingDevice + ", input contexts "
                     + inputDeviceContexts.size() + ", USB contexts " + usbDeviceContexts.size());
         }
+    }
+
+    /** A left and a right Joy-Con share this controller number, so they play as one controller ({@link JoyConRumble}). */
+    private boolean isJoyConPair(short controllerNumber) {
+        boolean left = false;
+        boolean right = false;
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            InputDeviceContext context = inputDeviceContexts.valueAt(i);
+            if (!context.assignedControllerNumber || context.controllerNumber != controllerNumber) continue;
+            left |= JoyConRumble.isLeft(context.vendorId, context.productId);
+            right |= JoyConRumble.isRight(context.vendorId, context.productId);
+        }
+        return left && right;
     }
 
     private void rumbleDeviceFallback(short low, short high) {
