@@ -585,12 +585,11 @@ presentation parameters without restarting either decoder. Live changes are sess
 defaults remain in Display settings and may be overridden per game. Initialization/runtime failures
 fall back to direct rendering and are exposed in the menu/logs; HDR is not silently converted to SDR.
 
-Every change on this page is also kept for the running app, automatically: it applies live and, about 500 ms after the
-last change (a slider drag or held D-pad writes once; the menu closing or the stream ending writes at once), the current
-upscaler on/off, mode, sharpness and supersampling level are written as that app's per-app overrides (see
-[PER_APP_SETTINGS.md](PER_APP_SETTINGS.md#the-menu-keeps-the-live-upscaler-and-gyro-smoothing-for-the-app)) and apply from its next
-launch. Nothing else is written (no bitrate, no other display setting) and neither the profile nor other apps change; the
-running stream keeps its live values. A stream started without its launch identity stays session-only.
+Every change on this page is also kept, automatically: it applies live and, about 500 ms after the last change (a slider
+drag or held D-pad writes once; the menu closing or the stream ending writes at once), the current upscaler on/off, mode,
+sharpness and supersampling level are saved where the value comes from: the running app's own override when it has one,
+otherwise the profile (see [PER_APP_SETTINGS.md](PER_APP_SETTINGS.md#the-stream-menu-saves-where-the-value-comes-from)).
+Bitrate changes are not written. A stream started without its launch identity writes to the profile.
 
 Both renderers implement SGSR 1 (Normal), SGSR 1 (Quality), SGSR2-DV and SGSR2-DV (Quality), and
 the [Sharpen only mode](#sharpen-only-mode).

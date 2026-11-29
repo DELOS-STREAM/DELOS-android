@@ -66,10 +66,9 @@ class GyroSmoothingSettingTest {
         assertEquals(100, PreferenceConfiguration.readPreferences(context).gyroSmoothing)
     }
 
-    @Test fun itAndTheMotionRowsArePerGameSettingsOnTheStreamTabWithoutImpactChips() {
+    @Test fun itAndTheMotionRowsArePerGameSettingsOnTheControlsTabWithoutImpactChips() {
         assertTrue(motionKeys.all { it in GameSettingsStore.KEYS })
-        assertEquals(motionKeys, GameSettingsStore.GYRO_KEYS)
-        assertTrue(motionKeys.all { it in GameSettingsStore.STREAM_KEYS })
+        assertTrue(motionKeys.all { it in GameSettingsStore.CONTROLS_KEYS })
         assertNull(impact(key, mapOf(key to 50)))
     }
 
