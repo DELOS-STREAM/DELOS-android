@@ -730,13 +730,12 @@ internal fun streamMenuHelp(
     upscalerStatus: UpscalerStatus,
     upscalerMode: Int,
     mouseMode: Int,
-    rememberMouseMode: Boolean,
     bitrateFailure: String? = null,
 ): String = when (key) {
     // A failed Apply explains itself where the help is
     MenuKey.APPLY_BITRATE -> bitrateFailure ?: StreamMenuHelp.description(res, key)
     MenuKey.TOUCHSCREEN_MODE -> SettingsHelp.choice(res, "mouse_mode_list", mouseMode.toString()) +
-        "\n\n" + res.getString(if (rememberMouseMode) R.string.stream_menu_mouse_applies_saved else R.string.stream_menu_mouse_applies_stream)
+        "\n\n" + res.getString(R.string.stream_menu_mouse_applies_saved)
     MenuKey.MODE -> SettingsHelp.choice(res, "list_sgsr_quality", UpscalerMode.fromIndex(upscalerMode).value()) +
         "\n\n" + StreamMenuHelp.description(res, key)
     MenuKey.UPSCALER, MenuKey.UPSCALING, MenuKey.SUPERSAMPLING, MenuKey.SUPERSAMPLING_ON -> "${upscalerStatus.statusText(res)}\n\n${StreamMenuHelp.description(res, key)}"

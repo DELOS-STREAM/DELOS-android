@@ -100,8 +100,6 @@
     <string name="summary_checkbox_usb_bind_all">Usa el controlador USB de Delos para todos los mandos compatibles, aunque exista compatibilidad nativa con mandos Xbox/Nintendo Pro</string>
     <string name="title_checkbox_mouse_emulation">Emulación de ratón con el mando</string>
     <string name="summary_checkbox_mouse_emulation">Mantén pulsado el botón Start para alternar entre el modo mando y el modo ratón</string>
-    <string name="title_checkbox_remember_mouse_mode">Recordar el modo de ratón</string>
-    <string name="summary_checkbox_remember_mouse_mode">Recuerda el modo de ratón elegido durante el stream. Si está desactivado, el modo de ratón cambiado durante el stream será temporal.</string>
     <string name="title_checkbox_flip_face_buttons">Invertir botones frontales</string>
     <string name="summary_checkbox_flip_face_buttons">Intercambia los botones frontales A/B y X/Y en los mandos y en los controles en pantalla</string>
     <string name="title_checkbox_gamepad_touchpad_as_mouse">Controlar siempre el ratón con el panel táctil</string>

@@ -70,7 +70,6 @@
     <string name="stream_menu_button_home">Головна</string>
 
     <string name="stream_menu_mouse_applies_saved">Застосовується одразу й зберігається.</string>
-    <string name="stream_menu_mouse_applies_stream">Застосовується одразу; лише для цього стріму.</string>
 
     <string name="stream_menu_bitrate_fill">Вставити</string>
     <string name="stream_menu_bitrate_applying">Застосовуємо…</string>

@@ -12,7 +12,7 @@ XML, the impact chips, the help texts, the hidden settings and how settings belo
 |---|---|
 | Tabs, rows, search, help texts, impact chips | The look and motion of the screen: [GUI.md](GUI.md) |
 | The settings catalog and the stores that write preferences | Overrides of one app: [PER_APP_SETTINGS.md](PER_APP_SETTINGS.md) |
-| Hidden phone-oriented settings | What the stream settings do: [STREAM_QUALITY.md](STREAM_QUALITY.md) |
+| Hidden key-layout settings | What the stream settings do: [STREAM_QUALITY.md](STREAM_QUALITY.md) |
 | User profiles and their storage | Languages and translated texts: [LOCALIZATION.md](LOCALIZATION.md) |
 
 ## Tabs
@@ -224,24 +224,20 @@ built-in source are off (`gyroSourceEnabled`). The Settings screen is not open d
 More page has the same slider and applies at once (`PreferenceConfiguration.gyroSmoothing` is volatile and read by the
 sensor threads) for this stream and keeps it as this app's `seekbar_gyro_smoothing` override automatically (`MenuAutoSave`, like the upscaler: about 500 ms after the last change, or when the menu closes or the stream ends). The menu never writes the profile; the Settings slider is the way to change the profile default. How it works and what it costs: [STREAM_QUALITY.md](STREAM_QUALITY.md#gyro-smoothing-77).
 
-## Hidden phone-oriented and key-layout settings
+## Hidden key-layout settings
 
-Delos is handheld-first, so the touch-mouse and on-screen gamepad settings are hidden from the settings
-list and search (issue #65): trackpad/touch sensitivity, drag-and-drop options,
-absolute mouse mode, remembered zoom and pan, and the on-screen controls (show, opacity, free
-stick, L3/R3 only, Guide button, hide with a gamepad, vibration, reset). The settings that exist only for
-the key-layout overlay (`KeyBoardController`, no longer offered in the stream menu) are hidden too: show
-at start (`checkbox_enable_keyboard`), the layout list, square buttons, reset, import and export of that
-layout. Only the UI is affected: the XML
-entries, defaults and stored values stay, so hidden settings keep applying and the stream menu still
-works. `shell/settings/PhoneOnlySettings.kt` is the single switch: set `HIDDEN` to `false` (or remove
-single keys from `KEYS`) to show them again. `SettingsCatalog.all` still lists every key; the screens
-use `SettingsCatalog.visible`, and section headings disappear with their last item. The full-keyboard
-settings (size, alignment, opacity, vibration, sticky modifiers), the custom keys import and the
-built-in key combinations switch (they feed Send keys), multi-touch gestures, clipboard, PiP and device
-rumble stay visible.
-The default touchscreen mode (`mouse_mode_list`) and "Remember mouse mode" (`checkbox_remember_mouse_mode`)
-stay visible in Controls, so a mode chosen once can apply to every stream (issue #143).
+The touch-mouse and on-screen gamepad settings that issue #65 hid are visible again (handhelds have touchscreens):
+Controls → Mouse and touch lists the touchscreen mode, absolute mouse mode, trackpad and touch sensitivity, drag and drop,
+axis swap and remembered zoom and pan; Controls → On-screen controls lists show, opacity, hide with a gamepad, vibration,
+L3/R3 only, Guide button, free stick and reset. A touchscreen mode chosen in the stream menu applies at once and becomes the
+saved touchscreen mode (there is no separate "Remember mouse mode" switch any more).
+
+Still hidden: the settings that exist only for the key-layout overlay (`KeyBoardController`, no longer offered in the
+stream menu): show at start (`checkbox_enable_keyboard`), the layout list, square buttons, reset, import and export of that
+layout, and the catalog copy of the on-screen controls opacity, which Controls shows as its own row (`OscOpacity`). Only
+the UI is affected: the XML entries, defaults and stored values stay. `shell/settings/PhoneOnlySettings.kt` is the single
+switch. `SettingsCatalog.all` still lists every key; the screens use `SettingsCatalog.visible`, and section headings
+disappear with their last item.
 
 The full-keyboard settings keep their keys, defaults and texts; how the redesigned keyboard applies them (automatic fit, width and
 height of the bar, alignment, opacity) is described in [gui/FULL_KEYBOARD.md](gui/FULL_KEYBOARD.md).

@@ -89,8 +89,6 @@
     <string name="summary_checkbox_usb_bind_all">기본 Xbox/Nintendo Pro 컨트롤러 지원이 있어도 지원되는 모든 게임패드에 Delos USB 드라이버를 사용해요</string>
     <string name="title_checkbox_mouse_emulation">게임패드로 마우스 에뮬레이션</string>
     <string name="summary_checkbox_mouse_emulation">Start 버튼을 길게 누르면 게임패드 모드와 마우스 모드가 전환돼요</string>
-    <string name="title_checkbox_remember_mouse_mode">마우스 모드 기억</string>
-    <string name="summary_checkbox_remember_mouse_mode">스트림 중 선택한 마우스 모드를 기억해요. 끄면 스트림 중에 바꾼 마우스 모드는 임시로만 적용돼요.</string>
     <string name="title_checkbox_flip_face_buttons">페이스 버튼 교체</string>
     <string name="summary_checkbox_flip_face_buttons">게임패드와 화면 컨트롤의 페이스 버튼 A/B와 X/Y를 서로 바꿔요</string>
     <string name="title_checkbox_gamepad_touchpad_as_mouse">항상 터치패드로 마우스 제어</string>

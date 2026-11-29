@@ -49,7 +49,6 @@
     <string name="help_checkbox_enable_device_rumble">コントローラーが振動に対応していても、携帯機の振動モーターを使います。内蔵USBドライバーでは使えません。</string>
     <string name="help_seekbar_vibrate_fallback_strength">ゲームの振動に使う、この端末の振動の強さです。振幅の制御が必要です。インターフェースのハプティクスには影響しません。</string>
     <string name="help_mouse_mode_list">タッチをPCの入力に変換する方法です。ストリームメニューでの変更：このセッションのみ。</string>
-    <string name="help_checkbox_remember_mouse_mode">ストリーム中に変更したマウスモードを保存します。オフの場合、そのストリームの間だけ有効です。</string>
     <string name="help_checkbox_mouse_local_cursor">物理マウスのAndroidのポインターを、隠さずに表示します。PCが映像内に描画するカーソルではありません。</string>
     <string name="help_checkbox_multi_touch_gestures">マルチタッチモードで、3本指でシステムキーボード、4本指でフルキーボード、5本指でストリームメニューを開きます。</string>
     <string name="help_checkbox_mouse_nav_buttons">物理マウスの「戻る」と「進む」ボタンをPCに転送します。右クリックやナビゲーションの動作がおかしい場合は、オフにしてください。</string>

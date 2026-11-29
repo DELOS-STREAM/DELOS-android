@@ -141,14 +141,12 @@ public final class MouseModeController {
         return mode >= 0 && mode <= LAST_MOUSE_MODE;
     }
 
-    /** Delos: the native stream menu reuses the same mode and persistence rules as the old chooser. */
+    /** Delos: a mode chosen in the stream menu applies at once and becomes the saved touchscreen mode for later streams. */
     public void setStreamMouseMode(int mode) {
         if (!isKnownMode(mode) || (host.isOnExternalDisplay() && mode != 2 && mode != 3 && mode != 4)) return;
         applyMouseMode(mode);
-        if (prefConfig.rememberMouseMode) {
-            ProfilesManager.getInstance().getOverlayingSharedPreferences(context).edit()
-                    .putString("mouse_mode_list", String.valueOf(mode)).apply();
-        }
+        ProfilesManager.getInstance().getOverlayingSharedPreferences(context).edit()
+                .putString("mouse_mode_list", String.valueOf(mode)).apply();
     }
 
     void applyMouseMode(int mode) {

@@ -81,7 +81,6 @@
 
     <!-- Help line of the Touchscreen mode row, after the description of the selected mode -->
     <string name="stream_menu_mouse_applies_saved">Gilt sofort und wird gespeichert.</string>
-    <string name="stream_menu_mouse_applies_stream">Gilt sofort, nur für diesen Stream.</string>
 
     <!-- Bitrate page -->
     <!-- Button on the right of the recommended bitrate row: copy the recommendation into the slider -->

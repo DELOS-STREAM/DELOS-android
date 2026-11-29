@@ -49,7 +49,6 @@
     <string name="help_checkbox_enable_device_rumble">Utilise le moteur de vibration de la console portable même quand une manette gère la vibration. Pas pour le pilote USB intégré.</string>
     <string name="help_seekbar_vibrate_fallback_strength">Intensité de la vibration de cet appareil pour les vibrations du jeu. Nécessite le contrôle d’amplitude. Pas le retour haptique de l’interface.</string>
     <string name="help_mouse_mode_list">Comment le toucher devient une entrée du PC. Menu du stream : cette session seulement.</string>
-    <string name="help_checkbox_remember_mouse_mode">Enregistre les changements de mode souris faits pendant un stream. Désactivé, ils ne durent que pour ce stream.</string>
     <string name="help_checkbox_mouse_local_cursor">Affiche le pointeur d’Android pour une souris physique au lieu de le masquer. Pas le curseur que le PC dessine dans la vidéo.</string>
     <string name="help_checkbox_multi_touch_gestures">En mode multitouch : trois doigts ouvrent le clavier système, quatre le clavier complet, cinq le menu du stream.</string>
     <string name="help_checkbox_mouse_nav_buttons">Transmet au PC les boutons Précédent et Suivant d’une souris physique. Désactive si le clic droit ou la navigation se comportent mal.</string>

@@ -212,7 +212,6 @@ internal class FakeStreamMenuHost(initialUpscalerMode: Int = 2, private val long
     override val allowChangeMouseMode = true
     private var mode = 0
     override val mouseMode get() = mode
-    override val rememberMouseMode = false
     override fun mouseModes() = listOf(
         SettingChoice("Multi-touch", "0"), SettingChoice("Trackpad", "1"), SettingChoice("Relative", "2"),
         SettingChoice("Classic mouse", "3"), SettingChoice("Disabled", "4"), SettingChoice("Multi-touch, buttons swapped", "5"),

@@ -120,8 +120,6 @@
     <string name="summary_checkbox_usb_bind_all">Nutzt den Delos-USB-Treiber für alle unterstützten Gamepads, auch wenn native Xbox-/Nintendo-Pro-Unterstützung vorhanden ist</string>
     <string name="title_checkbox_mouse_emulation">Mausemulation per Gamepad</string>
     <string name="summary_checkbox_mouse_emulation">Halte die Start-Taste gedrückt, um zwischen Gamepad- und Mausmodus zu wechseln</string>
-    <string name="title_checkbox_remember_mouse_mode">Mausmodus merken</string>
-    <string name="summary_checkbox_remember_mouse_mode">Merkt sich den im Stream gewählten Mausmodus. Ist die Option aus, gilt ein im Stream geänderter Mausmodus nur vorübergehend.</string>
     <string name="title_checkbox_flip_face_buttons">Aktionstasten tauschen</string>
     <string name="summary_checkbox_flip_face_buttons">Vertauscht die Aktionstasten A/B und X/Y bei Gamepads und der Bildschirmsteuerung</string>
     <string name="title_checkbox_gamepad_touchpad_as_mouse">Maus immer per Touchpad steuern</string>

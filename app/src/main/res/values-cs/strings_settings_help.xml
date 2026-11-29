@@ -50,7 +50,6 @@
     <string name="help_checkbox_enable_device_rumble">Použije vibrační motor handheldu, i když gamepad vibrace podporuje. Ne pro vestavěný USB ovladač.</string>
     <string name="help_seekbar_vibrate_fallback_strength">Síla vibrací tohoto zařízení pro vibrace ze hry. Vyžaduje řízení amplitudy. Netýká se haptiky rozhraní.</string>
     <string name="help_mouse_mode_list">Jak se dotyk mění na vstup do PC. Menu streamu: jen pro tuto relaci.</string>
-    <string name="help_checkbox_remember_mouse_mode">Ukládá změny režimu myši provedené ve streamu. Když je vypnuto, platí jen pro daný stream.</string>
     <string name="help_checkbox_mouse_local_cursor">Zobrazí ukazatel Androidu pro fyzickou myš místo jeho skrytí. Nejde o kurzor, který PC kreslí do videa.</string>
     <string name="help_checkbox_multi_touch_gestures">V režimu multitouch: tři prsty otevřou systémovou klávesnici, čtyři plnou klávesnici, pět menu streamu.</string>
     <string name="help_checkbox_mouse_nav_buttons">Přeposílá tlačítka Zpět a Vpřed fyzické myši do PC. Vypni, pokud se chybně chová pravé tlačítko nebo navigace.</string>

@@ -49,7 +49,6 @@
     <string name="help_checkbox_enable_device_rumble">Використовує вібромотор портативного пристрою, навіть якщо контролер підтримує вібрацію. Не для вбудованого USB-драйвера.</string>
     <string name="help_seekbar_vibrate_fallback_strength">Сила вібрації цього пристрою для ігрової вібрації. Потрібне керування амплітудою. Не стосується тактильного відгуку інтерфейсу.</string>
     <string name="help_mouse_mode_list">Як дотики стають введенням на ПК. Меню стріму: лише ця сесія.</string>
-    <string name="help_checkbox_remember_mouse_mode">Зберігає зміни режиму миші, зроблені під час стріму. Якщо вимкнено, вони діють лише в тому стрімі.</string>
     <string name="help_checkbox_mouse_local_cursor">Показує вказівник Android для фізичної миші замість того, щоб ховати його. Не курсор, який ПК малює у відео.</string>
     <string name="help_checkbox_multi_touch_gestures">У мультитач-режимі: три пальці відкривають системну клавіатуру, чотири — повну клавіатуру, п’ять — меню стріму.</string>
     <string name="help_checkbox_mouse_nav_buttons">Передає кнопки «Назад» і «Вперед» фізичної миші на ПК. Вимкни, якщо правий клік або навігація працюють неправильно.</string>

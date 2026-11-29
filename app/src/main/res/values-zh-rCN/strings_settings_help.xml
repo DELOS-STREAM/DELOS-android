@@ -51,7 +51,6 @@
     <string name="help_checkbox_enable_device_rumble">即使手柄支持震动，也使用掌机的震动马达。不适用于内置 USB 驱动。</string>
     <string name="help_seekbar_vibrate_fallback_strength">本设备模拟游戏震动的强度。需要支持振幅控制。不影响界面触感反馈。</string>
     <string name="help_mouse_mode_list">触摸操作如何转换为 PC 输入。串流菜单：仅对本次会话生效。</string>
-    <string name="help_checkbox_remember_mouse_mode">保存在串流中对鼠标模式的更改。关闭后，更改仅对当次串流有效。</string>
     <string name="help_checkbox_mouse_local_cursor">为实体鼠标显示 Android 指针，而不是隐藏。不是 PC 绘制在视频中的光标。</string>
     <string name="help_checkbox_multi_touch_gestures">在多点触控模式下：三指打开系统键盘，四指打开完整键盘，五指打开串流菜单。</string>
     <string name="help_checkbox_mouse_nav_buttons">将实体鼠标的后退和前进键转发给 PC。如果右键或导航异常，请关闭。</string>

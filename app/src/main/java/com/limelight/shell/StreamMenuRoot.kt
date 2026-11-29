@@ -363,7 +363,7 @@ internal fun StreamMenuRoot(
     } else if (host.playStation && key in PS_HELP) {
         helpLineText(res.getString(PS_HELP.getValue(key)))
     } else helpLineText(
-        streamMenuHelp(res, key, upscalerStatus, host.upscalerMode, host.mouseMode, host.rememberMouseMode, (host.bitrateResult as? BitrateResult.Failed)?.reason?.text(res)) +
+        streamMenuHelp(res, key, upscalerStatus, host.upscalerMode, host.mouseMode, (host.bitrateResult as? BitrateResult.Failed)?.reason?.text(res)) +
             (StreamMenuHelp.rumblePreset(key)?.let { host.rumbleProblemText(res, it) }?.let { "\n" + res.getString(R.string.stream_menu_rumble_problem, it) }.orEmpty())
     )
     val barHelpKey = circleHelpKey(barHelpItem, supersamplingMode, ps)

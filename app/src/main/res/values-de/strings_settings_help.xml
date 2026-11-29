@@ -57,7 +57,6 @@
     <string name="help_checkbox_enable_device_rumble">Nutzt den Vibrationsmotor des Handhelds auch dann, wenn ein Controller Rumble unterstützt. Nicht für den eingebauten USB-Treiber.</string>
     <string name="help_seekbar_vibrate_fallback_strength">Stärke der Vibration dieses Geräts für Spiel-Rumble. Erfordert Amplitudensteuerung. Nicht die Haptik der Oberfläche.</string>
     <string name="help_mouse_mode_list">Wie Touch zur PC-Eingabe wird. Stream-Menü: nur für diese Sitzung.</string>
-    <string name="help_checkbox_remember_mouse_mode">Speichert im Stream vorgenommene Mausmodus-Änderungen. Ist es aus, gelten sie nur für diesen Stream.</string>
     <string name="help_checkbox_mouse_local_cursor">Zeigt den Android-Zeiger für eine physische Maus an, statt ihn auszublenden. Nicht der Cursor, den der PC ins Video zeichnet.</string>
     <string name="help_checkbox_multi_touch_gestures">Im Multitouch-Modus: drei Finger öffnen die Systemtastatur, vier die Volltastatur, fünf das Stream-Menü.</string>
     <string name="help_checkbox_mouse_nav_buttons">Leitet die Zurück- und Vor-Tasten einer physischen Maus an den PC weiter. Ausschalten, wenn Rechtsklick oder Navigation Probleme machen.</string>

@@ -177,7 +177,6 @@ internal interface StreamMenuHost {
     // Mouse mode
     val allowChangeMouseMode: Boolean
     val mouseMode: Int
-    val rememberMouseMode: Boolean
     fun mouseModes(): List<SettingChoice>
     fun setMouseMode(mode: Int)
     val localMouseCursorVisible: Boolean

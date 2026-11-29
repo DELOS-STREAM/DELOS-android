@@ -57,7 +57,6 @@
     <string name="help_checkbox_enable_device_rumble">Uses the handheld\'s vibration motor even when a controller supports rumble. Not for the built-in USB driver.</string>
     <string name="help_seekbar_vibrate_fallback_strength">Strength of this device\'s vibration for game rumble. Needs amplitude control. Not interface haptics.</string>
     <string name="help_mouse_mode_list">How touch becomes PC input. Stream menu: this session only.</string>
-    <string name="help_checkbox_remember_mouse_mode">Saves mouse-mode changes made in a stream. When off, they last only that stream.</string>
     <string name="help_checkbox_mouse_local_cursor">Shows Android\'s pointer for a physical mouse instead of hiding it. Not the cursor the PC draws in the video.</string>
     <string name="help_checkbox_multi_touch_gestures">In multi-touch mode: three fingers open the system keyboard, four the full keyboard, five the stream menu.</string>
     <string name="help_checkbox_mouse_nav_buttons">Forwards a physical mouse\'s Back and Forward buttons to the PC. Turn off if right-click or navigation misbehaves.</string>

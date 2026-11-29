@@ -49,7 +49,6 @@
     <string name="help_checkbox_enable_device_rumble">Usa el motor de vibración de la consola portátil aunque un mando admita vibración. No sirve con el controlador USB integrado.</string>
     <string name="help_seekbar_vibrate_fallback_strength">Intensidad de la vibración de este dispositivo para la vibración del juego. Requiere control de amplitud. No afecta a la vibración háptica de la interfaz.</string>
     <string name="help_mouse_mode_list">Cómo se convierte el toque en entrada del PC. Menú del stream: solo esta sesión.</string>
-    <string name="help_checkbox_remember_mouse_mode">Guarda los cambios de modo de ratón hechos en un stream. Si está desactivado, solo duran ese stream.</string>
     <string name="help_checkbox_mouse_local_cursor">Muestra el puntero de Android para un ratón físico en lugar de ocultarlo. No es el cursor que el PC dibuja en el vídeo.</string>
     <string name="help_checkbox_multi_touch_gestures">En modo multitáctil: tres dedos abren el teclado del sistema, cuatro el teclado completo y cinco el menú del stream.</string>
     <string name="help_checkbox_mouse_nav_buttons">Reenvía al PC los botones Atrás y Adelante de un ratón físico. Desactívalo si el clic derecho o la navegación fallan.</string>

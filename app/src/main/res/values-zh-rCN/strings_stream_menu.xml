@@ -70,7 +70,6 @@
     <string name="stream_menu_button_home">主页</string>
 
     <string name="stream_menu_mouse_applies_saved">立即生效并保存。</string>
-    <string name="stream_menu_mouse_applies_stream">立即生效，仅限本次串流。</string>
 
     <string name="stream_menu_bitrate_fill">填入</string>
     <string name="stream_menu_bitrate_applying">正在应用…</string>

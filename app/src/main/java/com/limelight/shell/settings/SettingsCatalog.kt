@@ -137,7 +137,7 @@ fun settingIcon(key: String): String? = when (key) {
     "seekbar_vibrate_fallback_strength" -> Symbols.STRENGTH
     "mouse_mode_list" -> Symbols.TOUCH_APP
     "checkbox_enable_touch_sensitivity" -> Symbols.TOUCH_SENSITIVITY
-    "checkbox_remember_mouse_mode", "checkbox_remember_zoom_pan" -> Symbols.REMEMBER
+    "checkbox_remember_zoom_pan" -> Symbols.REMEMBER
     "checkbox_mouse_local_cursor" -> Symbols.CURSOR
     "checkbox_absolute_mouse_mode" -> Symbols.ABSOLUTE_MOUSE
     "checkbox_multi_touch_gestures" -> Symbols.TOUCH_GESTURES

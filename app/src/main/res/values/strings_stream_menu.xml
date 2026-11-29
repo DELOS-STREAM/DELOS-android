@@ -85,7 +85,6 @@
 
     <!-- Help line of the Touchscreen mode row, after the description of the selected mode -->
     <string name="stream_menu_mouse_applies_saved">Applies now and is saved.</string>
-    <string name="stream_menu_mouse_applies_stream">Applies now; this stream only.</string>
 
     <!-- Bitrate page -->
     <!-- Button on the right of the recommended bitrate row: copy the recommendation into the slider -->

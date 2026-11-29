@@ -293,7 +293,7 @@ class StreamMenuLayoutTest {
             val chars = captionLineChars(scale)
             for (item in BarItem.entries) for (supersampling in listOf(false, true)) for (status in statuses) {
                 val key = circleHelpKey(item, supersampling)
-                assertFits("tile $key ($status) at $scale", streamMenuHelp(res, key, status, 0, 0, false), chars, c.CAPTION_LINES)
+                assertFits("tile $key ($status) at $scale", streamMenuHelp(res, key, status, 0, 0), chars, c.CAPTION_LINES)
             }
         }
     }
@@ -324,10 +324,10 @@ class StreamMenuLayoutTest {
         for (scale in listOf(1f, 1.15f, c.MAX_TEXT_SCALE)) for ((page, keys) in footerKeys) {
             val chars = popoverHelpLineChars(page, scale)
             val lines = helpLines(scale)
-            for (key in keys) for (status in statuses) for (mode in 0..4) for (mouse in 0..5) for (remember in listOf(false, true)) {
-                assertFits("$page/$key ($status, mode $mode, mouse $mouse) at $scale", streamMenuHelp(res, key, status, mode, mouse, remember), chars, lines)
+            for (key in keys) for (status in statuses) for (mode in 0..4) for (mouse in 0..5) {
+                assertFits("$page/$key ($status, mode $mode, mouse $mouse) at $scale", streamMenuHelp(res, key, status, mode, mouse), chars, lines)
             }
-            assertFits("$page default at $scale", streamMenuHelp(res, pageHelpKey(page), statuses.last(), 0, 0, false), chars, lines)
+            assertFits("$page default at $scale", streamMenuHelp(res, pageHelpKey(page), statuses.last(), 0, 0), chars, lines)
         }
     }
 
@@ -338,12 +338,12 @@ class StreamMenuLayoutTest {
             BitrateFailure.rejected(null), BitrateFailure.rejected("x".repeat(500)),
         ).map { it.text(res) }
         for (scale in listOf(1f, 1.15f, c.MAX_TEXT_SCALE)) for (reason in reasons) {
-            assertEquals(reason, streamMenuHelp(res, "Apply bitrate", UpscalerStatus.ON, 0, 0, false, reason))
+            assertEquals(reason, streamMenuHelp(res, "Apply bitrate", UpscalerStatus.ON, 0, 0, reason))
             assertFits("bitrate failure at $scale", reason, popoverHelpLineChars(MenuPage.BITRATE, scale), helpLines(scale))
         }
         assertTrue(BitrateFailure.rejected("x".repeat(500)).text(res).length < 100)
         // Without a failure the row has its own help
-        assertEquals(StreamMenuHelp.description(res, "Apply bitrate"), streamMenuHelp(res, "Apply bitrate", UpscalerStatus.ON, 0, 0, false))
+        assertEquals(StreamMenuHelp.description(res, "Apply bitrate"), streamMenuHelp(res, "Apply bitrate", UpscalerStatus.ON, 0, 0))
     }
 
     @Test
