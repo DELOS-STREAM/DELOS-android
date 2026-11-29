@@ -43,6 +43,8 @@ class PhoneOnlySettingsTest {
             "checkbox_multi_controller", "seekbar_deadzone", "checkbox_enable_rumble", "checkbox_enable_device_rumble",
             "checkbox_multi_touch_gestures", "checkbox_mouse_local_cursor", "import_special_button_file",
             "checkbox_smart_clipboard_sync", "checkbox_enable_pip",
+            // Issue #143: the touchscreen mode can be kept between streams.
+            "mouse_mode_list", "checkbox_remember_mouse_mode",
         ).forEach { assertTrue("$it must stay visible", it in visible) }
     }
 

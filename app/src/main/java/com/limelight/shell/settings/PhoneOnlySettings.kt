@@ -17,9 +17,8 @@ object PhoneOnlySettings {
     const val HIDDEN = true
 
     val KEYS: Set<String> = setOf(
-        // Touch mouse
-        "mouse_mode_list",
-        "checkbox_remember_mouse_mode",
+        // Touch mouse. The default touchscreen mode (mouse_mode_list) and "remember the stream menu's
+        // mode" stay visible so a mode can be kept between streams (issue #143).
         "checkbox_remember_zoom_pan",
         "checkbox_absolute_mouse_mode",
         "seekbar_trackpad_sensitivity_x",

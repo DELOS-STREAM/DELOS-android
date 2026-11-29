@@ -13,10 +13,14 @@ Not verified on real hardware yet: variable refresh rate (no VRR display was ava
 ### Added
 - **USB DualSense rumble as haptics**: on PC streams without native haptic waveforms, the Haptic rumble feel turns classic low/high motor rumble into left/right voice-coil waveforms on a wired DualSense, respecting rumble intensity and the USB haptics switch. Native PC haptics take over for the rest of the stream as soon as they arrive; PlayStation haptics, Bluetooth and other controllers keep their existing paths.
 - **Swipe between PC and PlayStation**: on the start screen a finger can drag the PC and PlayStation pages sideways like the game info gallery. The pages follow the finger, the PlayStation background fades in with the drag and the colors and tab switch halfway; letting go settles on the nearer page, or on the one a quick flick points to. L1, R1 and a tap on a tab work as before.
+- **Picture scale on PlayStation streams**: the PlayStation stream menu's More page has a Video scale mode row (Fit, Fill, Stretch) right after Rumble intensity. A change rescales the running picture at once and is saved for the next console stream.
+- **Touchscreen mode in Settings**: Settings → Controls shows Touchscreen mode and Remember mouse mode again, so trackpad mode (double tap to drag) can apply to every stream instead of being chosen in the stream menu each time.
 
 ### Fixed
 - **Focus rings enter with their controls**: the shared ring on PC and PlayStation start pages, settings lists, menus, profile choices and the full keyboard now follows the focused item's own entrance delay, fade and rise instead of appearing early. Settings rows bring in the whole control, including its focus plate; reduced motion adds no separate ring animation.
 - **Circle labels**: the label under a focused circle on the start screen (PC and PlayStation), Devices and pairing sits further down, so the enlarged circle's ring no longer almost touches the text.
+- **Console in use**: when the console refuses a stream because another device (PS Portal, the PS app or another DELOS) is using Remote Play, the error now says so and how to fix it. A crashed Remote Play and outdated console software get their own explanation too.
+- **Rumble intensity range**: rumble intensity now goes from 0 to 100 %; stronger settings could clip the motors and made the scale misleading.
 
 ## [1.4.1] - 2026-11-28
 _Problem reports now include PlayStation streams, with the console's and the PSN account's details removed; broken pairing answers are refused; the second-screen stream page matches the stream menu._

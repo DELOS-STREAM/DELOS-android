@@ -181,8 +181,8 @@ sensor threads) for this stream and keeps it as this app's `seekbar_gyro_smoothi
 ## Hidden phone-oriented and key-layout settings
 
 Delos is handheld-first, so the touch-mouse and on-screen gamepad settings are hidden from the settings
-list and search (issue #65): the mouse mode list, trackpad/touch sensitivity, drag-and-drop options,
-absolute mouse mode, remembered mouse mode/zoom and pan, and the on-screen controls (show, opacity, free
+list and search (issue #65): trackpad/touch sensitivity, drag-and-drop options,
+absolute mouse mode, remembered zoom and pan, and the on-screen controls (show, opacity, free
 stick, L3/R3 only, Guide button, hide with a gamepad, vibration, reset). The settings that exist only for
 the key-layout overlay (`KeyBoardController`, no longer offered in the stream menu) are hidden too: show
 at start (`checkbox_enable_keyboard`), the layout list, square buttons, reset, import and export of that
@@ -194,6 +194,8 @@ use `SettingsCatalog.visible`, and section headings disappear with their last it
 settings (size, alignment, opacity, vibration, sticky modifiers), the custom keys import and the
 built-in key combinations switch (they feed Send keys), multi-touch gestures, clipboard, PiP and device
 rumble stay visible.
+The default touchscreen mode (`mouse_mode_list`) and "Remember mouse mode" (`checkbox_remember_mouse_mode`)
+stay visible in Controls, so a mode chosen once can apply to every stream (issue #143).
 
 The full-keyboard settings keep their keys, defaults and texts; how the redesigned keyboard applies them (automatic fit, width and
 height of the bar, alignment, opacity) is described in [gui/FULL_KEYBOARD.md](gui/FULL_KEYBOARD.md).
