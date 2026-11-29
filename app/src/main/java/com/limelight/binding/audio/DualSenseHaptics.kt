@@ -42,6 +42,18 @@ class DualSenseHaptics private constructor(private val track: AudioTrack) {
         track.write(out, 0, frames * 4, AudioTrack.WRITE_NON_BLOCKING)
     }
 
+    /** Four-channel 48 kHz rumble synthesis, already interleaved with silent speaker channels. */
+    fun playSynthesized(pcm: ShortArray) {
+        track.write(pcm, 0, pcm.size, AudioTrack.WRITE_NON_BLOCKING)
+    }
+
+    /** Discard queued synthesis before handing the same output to native haptics. */
+    fun clearSynthesized() {
+        track.pause()
+        track.flush()
+        track.play()
+    }
+
     fun close() {
         runCatching { track.stop() }
         track.release()

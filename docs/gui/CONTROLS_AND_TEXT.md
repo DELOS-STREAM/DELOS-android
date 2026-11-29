@@ -39,6 +39,10 @@ During a stream ([STREAM_MENU.md](STREAM_MENU.md#22-ownership-and-entry-points))
 | **Back for Game Bar and Task View** (Settings → Controls, off by default) | On PC streams, Back tap sends an 80 ms Guide pulse; Back hold sends Win+Tab after 300 ms, while still held. Guide/Home keeps its default mapping. PlayStation streams ignore this switch. |
 | **Own stream menu buttons** (Settings → Controls → Stream menu, none by default) | Pressed together, open or close the stream menu. L3 + R3 is no longer the default. |
 
+### Wired DualSense rumble
+
+On a PC stream, a USB DualSense with USB haptics enabled and the **Haptic** rumble feel (`haptic`) synthesizes classic rumble into its voice coils when no native waveform has arrived. The existing Haptic envelope (including its 40 ms transient boost) and controller rumble intensity shape the amplitude: the strong/low motor drives the left actuator with an 80 Hz sine carrier, the weak/high motor drives the right at 160 Hz. A dedicated thread writes non-blocking 5 ms chunks of four-channel 48 kHz PCM, with silent speaker channels 1–2, phase-continuous actuator channels 3–4 and 1 ms amplitude ramps; zero motors leave it silent and idle. Native PC waveform haptics (`0x5601`) stop synthesis and take priority for the rest of that stream; PlayStation PCM, Bluetooth, other controllers and other feels keep their existing paths. Diagnostics log synthesis start/stop and the peak every 10 seconds.
+
 ### Context menu button
 
 1. Only elements with something to offer have a context menu. There is no generic fallback menu.

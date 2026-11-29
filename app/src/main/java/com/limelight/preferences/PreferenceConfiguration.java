@@ -372,6 +372,8 @@ public class PreferenceConfiguration {
     // reads these on the native rumble thread. Remove with the live preset page once a preset is chosen.
     public volatile boolean rumbleTranslatorEnabled;
     public volatile RumbleTranslator.Profile rumbleProfile;
+    /** Named feel identity; null for Custom, even if its technique was copied from Haptic. */
+    public volatile com.limelight.utils.RumblePresets rumblePreset;
     public volatile int controllerRumbleIntensity = RumblePreferences.INTENSITY_DEFAULT;
     public boolean preventPacketLoss;
 
@@ -997,6 +999,7 @@ public class PreferenceConfiguration {
         config.enableRumble = prefs.getBoolean(ENABLE_RUMBLE_PREF_STRING, DEFAULT_ENABLE_RUMBLE);
         config.rumbleTranslatorEnabled = RumblePreferences.isEnabled(prefs);
         config.rumbleProfile = RumblePreferences.readProfile(prefs);
+        config.rumblePreset = RumblePreferences.activePreset(prefs);
         config.controllerRumbleIntensity = RumblePreferences.intensity(
                 com.limelight.shell.data.ProfileStore.Companion.currentSettings(context));
         config.preventPacketLoss = prefs.getBoolean(PREVENT_PACKET_LOSS_PREF_STRING, DEFAULT_PREVENT_PACKET_LOSS);

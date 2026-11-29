@@ -556,6 +556,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
             if (rumbleUnavailable(preset) != null) return
             RumblePreferences.applyPreset(rumbleSettings, preset)
             prefs.rumbleProfile = preset.profile
+            prefs.rumblePreset = preset
             prefs.rumbleTranslatorEnabled = preset.enabled
         }
         override val controllerRumbleIntensity get() = prefs.controllerRumbleIntensity

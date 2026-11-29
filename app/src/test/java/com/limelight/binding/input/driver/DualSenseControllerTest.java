@@ -53,6 +53,20 @@ public class DualSenseControllerTest {
         assertEquals(0, u(latest(), 4)); assertEquals(0, u(latest(), 3));
     }
 
+    @Test public void audioHapticsClearsCompatibilityRumbleWithoutChangingTriggers() {
+        controller.rumble((short) 0xffff, (short) 0x8000);
+        controller.setAdaptiveTriggers((byte) 12, (byte) 1, (byte) 2, new byte[10], new byte[10]);
+        controller.selectAudioHaptics();
+        assertEquals(0, latest()[1]);
+        assertEquals(0, latest()[3]);
+        assertEquals(0, latest()[4]);
+        assertEquals(2, latest()[11]);
+        assertEquals(1, latest()[22]);
+        controller.rumble((short) 0xffff, (short) 0);
+        assertEquals(3, latest()[1]);
+        assertEquals(255, u(latest(), 4));
+    }
+
     @Test public void adaptiveTriggerModesAndTenParametersUseIndependentElevenByteBlocks() {
         byte[] left = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 99};
         byte[] right = {(byte) 0xff, 12, 13, 14, 15, 16, 17, 18, 19, 20};

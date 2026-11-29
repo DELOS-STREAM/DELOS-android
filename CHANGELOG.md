@@ -11,6 +11,7 @@ Not verified on real hardware yet: variable refresh rate (no VRR display was ava
 ## [Unreleased]
 
 ### Added
+- **USB DualSense rumble as haptics**: on PC streams without native haptic waveforms, the Haptic rumble feel turns classic low/high motor rumble into left/right voice-coil waveforms on a wired DualSense, respecting rumble intensity and the USB haptics switch. Native PC haptics take over for the rest of the stream as soon as they arrive; PlayStation haptics, Bluetooth and other controllers keep their existing paths.
 - **Swipe between PC and PlayStation**: on the start screen a finger can drag the PC and PlayStation pages sideways like the game info gallery. The pages follow the finger, the PlayStation background fades in with the drag and the colors and tab switch halfway; letting go settles on the nearer page, or on the one a quick flick points to. L1, R1 and a tap on a tab work as before.
 
 ### Fixed

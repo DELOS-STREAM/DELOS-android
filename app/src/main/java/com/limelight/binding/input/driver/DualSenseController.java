@@ -192,6 +192,14 @@ public class DualSenseController extends AbstractController {
         }
     }
 
+    /** Leave compatibility rumble mode so the USB audio actuator channels can drive the voice coils. */
+    public void selectAudioHaptics() {
+        synchronized (outputLock) {
+            motorLeft = motorRight = 0;
+            writeOutput(0, 0, 0);
+        }
+    }
+
     @Override
     public void rumbleTriggers(short leftTrigger, short rightTrigger) {
         // A DualSense has no trigger motors: its triggers take effects (setAdaptiveTriggers)

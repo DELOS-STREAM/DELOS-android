@@ -506,6 +506,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         backgroundThreadHandler.removeCallbacks(motionRateRunnable);
         stopRumblePlayback();
         synchronized (hapticsLock) {
+            stopVoiceCoils();
             if (waveformHaptics != null) {
                 waveformHaptics.close();
                 waveformHaptics = null;
@@ -2543,6 +2544,52 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     private final Object hapticsLock = new Object();
     private com.limelight.binding.audio.DualSenseHaptics waveformHaptics;
     private boolean waveformHapticsTried;
+    private boolean nativeHapticsReceived;
+    private com.limelight.binding.audio.RumbleVoiceCoils voiceCoils;
+    private UsbDeviceContext voiceCoilsOwner;
+
+    // Caller holds hapticsLock. Never acquire a RumblePlayback lock here: dispatch takes those in the opposite order.
+    private void stopVoiceCoils() {
+        if (voiceCoils != null) {
+            voiceCoils.close();
+            voiceCoils = null;
+            voiceCoilsOwner = null;
+            if (waveformHaptics != null) waveformHaptics.clearSynthesized();
+        }
+    }
+
+    private boolean synthesizeRumble(UsbDeviceContext context, short low, short high) {
+        synchronized (hapticsLock) {
+            if (stopped) return false;
+            boolean eligible = com.limelight.binding.audio.RumbleVoiceCoils.shouldSynthesize(
+                    context.device instanceof DualSenseController,
+                    !(conn instanceof com.limelight.ps.PsConnection),
+                    prefConfig.rumbleTranslatorEnabled
+                            && prefConfig.rumblePreset == com.limelight.utils.RumblePresets.HAPTIC,
+                    prefConfig.dualSenseUsb, nativeHapticsReceived, true);
+            if (eligible) {
+                eligible = com.limelight.binding.audio.DualSenseHaptics.Companion.device(activityContext) != null;
+            }
+            if (!eligible) {
+                if (voiceCoilsOwner == context) stopVoiceCoils();
+                return false;
+            }
+            // Reuse the USB driver's permission/claim flow; an unavailable audio output keeps normal rumble.
+            if (waveformHaptics == null && !waveformHapticsTried) {
+                waveformHapticsTried = true;
+                waveformHaptics = com.limelight.binding.audio.DualSenseHaptics.Companion.open(activityContext);
+            }
+            if (waveformHaptics == null) return false;
+            if (voiceCoilsOwner != context) {
+                stopVoiceCoils();
+                voiceCoils = new com.limelight.binding.audio.RumbleVoiceCoils(waveformHaptics);
+                voiceCoilsOwner = context;
+                ((DualSenseController) context.device).selectAudioHaptics();
+            }
+            voiceCoils.setLevels(low, high);
+            return true;
+        }
+    }
 
     /** Native DualSense haptics from the host (0x5601), for the wired DualSense DELOS drives as [controllerNumber]. */
     public void handleControllerHaptics(short controllerNumber, byte[] pcm, int frames) {
@@ -2561,6 +2608,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             if (stopped) {
                 return;
             }
+            if (frames <= 0) return;
+            nativeHapticsReceived = true;
+            stopVoiceCoils();
             if (waveformHaptics == null && !waveformHapticsTried) {
                 waveformHapticsTried = true;
                 waveformHaptics = com.limelight.binding.audio.DualSenseHaptics.Companion.open(activityContext);
@@ -4022,17 +4072,18 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         @Override
         boolean rumbleTransport(short low, short high, short left, short right) {
-            device.rumble(low, high);
+            if (!synthesizeRumble(this, low, high)) device.rumble(low, high);
             device.rumbleTriggers(left, right);
             return true;
         }
 
-//        @Override
-//        public void destroy() {
-//            super.destroy();
-//
-//            // Nothing for now
-//        }
+        @Override
+        public void destroy() {
+            super.destroy();
+            synchronized (hapticsLock) {
+                if (voiceCoilsOwner == this) stopVoiceCoils();
+            }
+        }
 
         @Override
         public void sendControllerArrival() {

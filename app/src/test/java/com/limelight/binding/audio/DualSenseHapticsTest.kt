@@ -29,6 +29,21 @@ class DualSenseHapticsTest {
         assertArrayEquals(shortArrayOf(0, 0, 1, -1), writes[1])
     }
 
+    @Test fun `synthesis writes four channel PCM without blocking and clears before native takeover`() {
+        val track = mock(AudioTrack::class.java)
+        val haptics = output(track)
+        val samples = shortArrayOf(0, 0, 123, -456)
+        haptics.playSynthesized(samples)
+        haptics.clearSynthesized()
+        haptics.playNative(byteArrayOf(1, 0, 2, 0), 1)
+        val order = inOrder(track)
+        order.verify(track).write(samples, 0, 4, AudioTrack.WRITE_NON_BLOCKING)
+        order.verify(track).pause()
+        order.verify(track).flush()
+        order.verify(track).play()
+        order.verify(track).write(any(ShortArray::class.java), eq(0), eq(4), eq(AudioTrack.WRITE_NON_BLOCKING))
+    }
+
     @Test fun `empty units never write and close stops and releases the audio track`() {
         val track = mock(AudioTrack::class.java)
         val haptics = output(track)
