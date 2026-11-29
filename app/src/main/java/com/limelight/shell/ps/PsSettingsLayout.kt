@@ -9,14 +9,18 @@ internal data class PsSettingsSection(@StringRes val title: Int, val keys: List<
 /** Presentation only: console settings retain their own stores, capabilities and dependencies. */
 internal enum class PsSettingsTab(@StringRes val label: Int, val icon: String, val sections: List<PsSettingsSection>) {
     STREAM(R.string.settings_tab_stream, Symbols.CAST, listOf(
+        // As on PC (SettingsLayout.kt, owner's order): resolution, frame rate, bitrate with its automatic switch right
+        // after it, codec, HDR, then the bitrate extra; timing in its own section
         PsSettingsSection(R.string.settings_section_video, listOf(
             "list_resolution",
             "list_fps",
+            "seekbar_bitrate_kbps",
+            "ps_auto_bitrate",
             "video_format",
             "checkbox_enable_hdr",
-            "ps_auto_bitrate",
-            "seekbar_bitrate_kbps",
             "ps_unlock_bitrate",
+        )),
+        PsSettingsSection(R.string.settings_section_timing, listOf(
             "frame_pacing",
         )),
     )),

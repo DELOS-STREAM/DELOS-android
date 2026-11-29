@@ -55,7 +55,7 @@ class PsSettingsLogicTest {
 
     @Test fun `console tabs pin localized section order and every visible key occurs once`() {
         val expected = mapOf(
-            PsSettingsTab.STREAM to listOf(R.string.settings_section_video),
+            PsSettingsTab.STREAM to listOf(R.string.settings_section_video, R.string.settings_section_timing),
             PsSettingsTab.PICTURE to listOf(R.string.settings_section_picture, R.string.settings_section_enhancement,
                 R.string.settings_native_section_displays, R.string.settings_native_section_statistics),
             PsSettingsTab.NETWORK to listOf(R.string.settings_section_network),
@@ -84,12 +84,14 @@ class PsSettingsLogicTest {
             }
         }
         val singleton = PsSettingsTab.entries.flatMap { tab -> tab.sections.filter { it.keys.size == 1 }.map { tab to it.title } }
-        assertEquals(listOf(PsSettingsTab.PICTURE to R.string.settings_section_picture, PsSettingsTab.PICTURE to R.string.settings_native_section_displays), singleton)
+        assertEquals(listOf(PsSettingsTab.STREAM to R.string.settings_section_timing, PsSettingsTab.PICTURE to R.string.settings_section_picture,
+            PsSettingsTab.PICTURE to R.string.settings_native_section_displays), singleton)
     }
 
     @Test fun `console dependent rows follow their parent and window modes share Displays`() {
         val stream = PsSettingsTab.STREAM
-        assertTrue(stream.order("ps_auto_bitrate") < stream.order("seekbar_bitrate_kbps"))
+        // Owner's order: the automatic bitrate switch sits right under the bitrate slider it controls
+        assertEquals(stream.order("seekbar_bitrate_kbps") + 1, stream.order("ps_auto_bitrate"))
         assertTrue(stream.order("seekbar_bitrate_kbps") < stream.order("ps_unlock_bitrate"))
         val picture = PsSettingsTab.PICTURE
         assertEquals(R.string.settings_native_section_displays, picture.section("checkbox_enable_pip"))

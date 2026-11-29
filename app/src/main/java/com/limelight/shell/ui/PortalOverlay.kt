@@ -153,6 +153,9 @@ fun PortalOverlay(portal: Portal?, burst: Boolean, haze: HazeState?, reducedMoti
                     scaleX = coreScale
                     scaleY = coreScale
                     alpha = coreAlpha
+                    // Fading through an offscreen layer would cut the orb's glow, which reaches 80 dp past the column,
+                    // at the layer's square bounds during the burst; modulating each draw's alpha keeps it round
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                 },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
