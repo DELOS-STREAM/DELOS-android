@@ -286,7 +286,7 @@ class SettingsCatalog(context: Context) {
 
         fun tabFor(category: String, key: String): SettingsTab = SettingsLayout.section(key)?.tab ?: when {
             key == "checkbox_host_audio" || category == "category_audio_settings" -> SettingsTab.AUDIO
-            key == "checkbox_enable_hdr" || key == "checkbox_use_virtual_display" -> SettingsTab.DISPLAY
+            key == "checkbox_use_virtual_display" -> SettingsTab.DISPLAY
             category == "category_video_settings" -> if (key in setOf(
                     "checkbox_sgsr", "list_sgsr_quality", "seekbar_sgsr_sharpness", "list_sgsr_supersampling_level", "list_frame_generation", "checkbox_auto_orientation", "checkbox_auto_invert_video_resolution", "checkbox_enable_view_top_center",
                     "seekbar_resolution_scale_factor", "list_video_scale_mode", "list_vrr", "checkbox_enforce_display_mode", "checkbox_enable_fullexdisplay",

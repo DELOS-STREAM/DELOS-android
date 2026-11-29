@@ -24,8 +24,8 @@ visibility rule changes.
 
 | Tab | Contents |
 | --- | --- |
-| Stream | Resolution, frame rate, bitrate, frame pacing, latency, codec, Wi-Fi keep-alive |
-| Display | Scaling, orientation, display modes, variable refresh rate, virtual display, HDR, color range, DELOS Tide frame generation, Picture-in-Picture and performance overlay |
+| Stream | Resolution, frame rate, bitrate, codec, HDR (under the codec), frame pacing, latency, Wi-Fi keep-alive |
+| Display | Scaling, orientation, display modes, variable refresh rate, virtual display, color range, DELOS Tide frame generation, Picture-in-Picture and performance overlay |
 | Audio | Channels, audio effects, playback on the PC and interface sounds |
 | Controls | Gamepad, mouse, touch, keyboard, clipboard, virtual controls, editable layouts and interface haptics |
 | Appearance | Theme, wallpaper colors, backgrounds, interface scale, animation and the remaining interface options |
@@ -98,8 +98,8 @@ The same localized heading component groups every console row without adding foc
 | Audio | Stream audio |
 
 `PsSettingsLayout.kt` is the console row/section reference. Automatic bitrate precedes fixed bitrate and its unlock;
-rumble and gyro dependents follow their parents. HDR moves from Stream to Picture and observer PiP from Network to
-Picture → Displays; keys, values, permissions and capability gates remain unchanged.
+rumble and gyro dependents follow their parents. HDR sits in Stream → Video right under the codec, as on PC, and observer
+PiP moves from Network to Picture → Displays; keys, values, permissions and capability gates remain unchanged.
 
 The complete, unfiltered layout has only these intentional single-row sections: global Network (Wi-Fi keep-alive),
 global Audio → Interface (shell sounds), global Controls → Interface (shell haptics), and console Picture → Displays

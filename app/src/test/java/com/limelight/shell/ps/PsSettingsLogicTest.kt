@@ -84,7 +84,7 @@ class PsSettingsLogicTest {
             }
         }
         val singleton = PsSettingsTab.entries.flatMap { tab -> tab.sections.filter { it.keys.size == 1 }.map { tab to it.title } }
-        assertEquals(listOf(PsSettingsTab.PICTURE to R.string.settings_native_section_displays), singleton)
+        assertEquals(listOf(PsSettingsTab.PICTURE to R.string.settings_section_picture, PsSettingsTab.PICTURE to R.string.settings_native_section_displays), singleton)
     }
 
     @Test fun `console dependent rows follow their parent and window modes share Displays`() {

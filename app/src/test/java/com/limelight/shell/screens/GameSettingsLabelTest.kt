@@ -29,7 +29,7 @@ class GameSettingsLabelTest {
     }
 
     @Test fun tabBadgesCountOnlyThatTabsOverrides() {
-        val custom = setOf("list_resolution", "video_format", "checkbox_enable_hdr", "list_audio_config", "mouse_mode_list", "seekbar_gyro_smoothing")
+        val custom = setOf("list_resolution", "video_format", "checkbox_full_range", "list_audio_config", "mouse_mode_list", "seekbar_gyro_smoothing")
         assertEquals(2, customCount(custom, GameSettingsStore.STREAM_KEYS))
         assertEquals(1, customCount(custom, GameSettingsStore.DISPLAY_KEYS))
         assertEquals(0, customCount(emptySet(), GameSettingsStore.STREAM_KEYS))

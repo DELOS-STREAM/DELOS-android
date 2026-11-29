@@ -65,7 +65,13 @@ class ShellSettingsTest {
         assertEquals(SettingsTab.CONTROLS, spec("checkbox_smart_clipboard_sync").tab)
         assertEquals(SettingsTab.CONTROLS, spec("seekbar_touch_sensitivity_opacity_x").tab)
         assertEquals(SettingsTab.CONTROLS, spec("keyboard_axi_list").tab)
-        assertEquals(SettingsTab.DISPLAY, spec("checkbox_enable_hdr").tab)
+        assertEquals(SettingsTab.STREAM, spec("checkbox_enable_hdr").tab)
+        // HDR is part of the stream's format: right under the codec and its PyroWave color detail (owner, 2026-11-29)
+        val video = SettingsLayout.sections.first { "video_format" in it.keys }.keys
+        assertEquals(listOf("video_format", "list_pyrowave_chroma", "checkbox_enable_hdr"),
+            video.subList(video.indexOf("video_format"), video.indexOf("video_format") + 3))
+        val psStream = com.limelight.shell.ps.PsSettingsTab.STREAM.sections.flatMap { it.keys }
+        assertEquals(psStream.indexOf("video_format") + 1, psStream.indexOf("checkbox_enable_hdr"))
         assertEquals(SettingsTab.DISPLAY, spec("checkbox_use_virtual_display").tab)
         assertEquals(SettingsTab.DISPLAY, spec("checkbox_enable_pip").tab)
         assertEquals(SettingsTab.STREAM, spec("video_format").tab)

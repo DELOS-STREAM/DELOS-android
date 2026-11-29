@@ -13,6 +13,7 @@ internal enum class PsSettingsTab(@StringRes val label: Int, val icon: String, v
             "list_resolution",
             "list_fps",
             "video_format",
+            "checkbox_enable_hdr",
             "ps_auto_bitrate",
             "seekbar_bitrate_kbps",
             "ps_unlock_bitrate",
@@ -22,7 +23,6 @@ internal enum class PsSettingsTab(@StringRes val label: Int, val icon: String, v
     PICTURE(R.string.ps_settings_tab_picture, Symbols.MONITOR, listOf(
         PsSettingsSection(R.string.settings_section_picture, listOf(
             "list_video_scale_mode",
-            "checkbox_enable_hdr",
         )),
         PsSettingsSection(R.string.settings_section_enhancement, listOf(
             "checkbox_sgsr",

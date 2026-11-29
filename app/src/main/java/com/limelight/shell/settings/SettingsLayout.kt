@@ -19,6 +19,8 @@ internal object SettingsLayout {
             "seekbar_bitrate_kbps",
             "video_format",
             "list_pyrowave_chroma",
+            // HDR is part of the stream's format (owner, 2026-11-29): under the codec and its PyroWave color detail
+            "checkbox_enable_hdr",
             "link_test",
             "link_use_recommended",
             "edit_diy_w_h",
@@ -42,7 +44,6 @@ internal object SettingsLayout {
             "checkbox_auto_orientation",
             "checkbox_auto_invert_video_resolution",
             "checkbox_enable_view_top_center",
-            "checkbox_enable_hdr",
             "checkbox_full_range",
         )),
         Section(SettingsTab.DISPLAY, R.string.settings_section_enhancement, listOf(
