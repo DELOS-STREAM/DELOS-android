@@ -53,6 +53,14 @@ class SettingsCapabilitiesChoicesTest {
         assertFalse(values(caps(), "list_fps", "custom_refresh_rate" to "NaN").contains("NaN"))
     }
 
+    @Test fun aScreenAbove120HzKeepsItsNativeEntryInPlace() {
+        val native = res.getString(com.limelight.R.string.settings_fps_native, 144)
+        val fast = caps(maxFps = 144f).choices(res, spec("list_fps"), emptyMap<String, Any>())
+        assertEquals(native, fast.single { it.value == "144" }.label)
+        val at120 = caps(maxFps = 120f).choices(res, spec("list_fps"), emptyMap<String, Any>())
+        assertFalse(at120.single { it.value == "120" }.label == res.getString(com.limelight.R.string.settings_fps_native, 120))
+    }
+
     @Test fun codecsAreOnlyThoseTheDeviceDecodes() {
         val none = values(caps(hevc = false, av1 = false, pyro = false), "video_format")
         assertFalse("forceh265" in none)

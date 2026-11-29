@@ -57,8 +57,11 @@ data class SettingsCapabilities(
                 listOfNotNull(custom?.let { SettingChoice(res.getString(R.string.settings_resolution_custom, it), it) })).distinctBy { it.value }
         }
         "list_fps" -> {
-            val base = spec.choices.filter { values["checkbox_unlock_fps"] == true || (it.value.toFloatOrNull() ?: 0f) <= max(60f, maxFps + 2f) }
+            val filtered = spec.choices.filter { values["checkbox_unlock_fps"] == true || (it.value.toFloatOrNull() ?: 0f) <= max(60f, maxFps + 2f) }
             val native = SettingChoice(res.getString(R.string.settings_fps_native, maxFps.roundToInt()), maxFps.roundToInt().toString())
+            // A screen above 120 Hz (144, 165, 240) keeps its "native" label in place of the preset with the same rate; 60 and
+            // 120 keep their plain preset labels (the same rule as DELOS for Apple)
+            val base = if (maxFps.roundToInt() > 120) filtered.map { if (it.value == native.value) native else it } else filtered
             val custom = (values["custom_refresh_rate"] as? String)?.takeIf { it.toFloatOrNull()?.let { f -> f.isFinite() && f > 0 } == true }
             (base + native + listOfNotNull(custom?.let { SettingChoice(res.getString(R.string.settings_fps_custom, it), it) })).distinctBy { it.value }
         }
