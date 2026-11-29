@@ -38,6 +38,8 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.modifier.modifierLocalConsumer
+import androidx.compose.runtime.mutableStateOf
 import com.limelight.shell.shadowRadius
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -82,6 +84,17 @@ class RowGlide internal constructor(private val scope: CoroutineScope) {
     private var glideJob: Job? = null
     private var fadeJob: Job? = null
 
+    internal var entrance by mutableStateOf<EntranceVisibility?>(null)
+        private set
+    internal var entranceBoundary by mutableStateOf<EntranceVisibility?>(null)
+    internal val entranceAlpha: Float get() = entrance?.alphaSince(entranceBoundary) ?: 1f
+
+    internal fun entering(key: Any, visibility: EntranceVisibility?) {
+        if (holder == key) entrance = visibility
+    }
+
+    internal fun refresh() { update() }
+
     private var glowClip: Path? = null
     private var glowPaint: android.graphics.Paint? = null
     private var shadowBlur = Float.NaN
@@ -96,9 +109,10 @@ class RowGlide internal constructor(private val scope: CoroutineScope) {
     }
 
     /** The row [key], now at [coordinates], has the focus: the ring glides to it from where it is, or appears on it. */
-    internal fun focus(key: Any, coordinates: LayoutCoordinates) {
+    internal fun focus(key: Any, coordinates: LayoutCoordinates, visibility: EntranceVisibility?) {
         // Where the ring is drawn right now, before anything changes
-        val glide = placed && RowGlideMotion.glides(alpha.value, reduced)
+        val glide = placed && RowGlideMotion.glides(alpha.value, reduced) && entranceAlpha == 1f &&
+            (visibility?.alphaSince(entranceBoundary) ?: 1f) == 1f
         val eased = Motion.Glide.transform(progress)
         val l = RowGlideMotion.edge(bounds[0], carry[0], eased)
         val t = RowGlideMotion.edge(bounds[1], carry[1], eased)
@@ -106,6 +120,7 @@ class RowGlide internal constructor(private val scope: CoroutineScope) {
         val b = RowGlideMotion.edge(bounds[3], carry[3], eased)
         holder = key
         holderCoordinates = coordinates
+        entrance = visibility
         fadeJob?.cancel()
         glideJob?.cancel()
         val found = update()
@@ -127,7 +142,10 @@ class RowGlide internal constructor(private val scope: CoroutineScope) {
             progress = 1f
         }
         tick++
-        fadeJob = scope.launch { alpha.animateTo(1f, tween(120, easing = Motion.Ease)) }
+        fadeJob = scope.launch {
+            if (reduced || entranceAlpha < 1f) alpha.snapTo(1f)
+            else alpha.animateTo(1f, tween(120, easing = Motion.Ease))
+        }
     }
 
     /** The focused row moved (scrolled, resized) or was laid out again: the ring follows. */
@@ -154,6 +172,9 @@ class RowGlide internal constructor(private val scope: CoroutineScope) {
         if (holder != key) return
         holder = null
         holderCoordinates = null
+        entrance = null
+        placed = false
+        tick++
         glideJob?.cancel()
         fadeJob?.cancel()
         fadeJob = scope.launch { alpha.snapTo(0f) }
@@ -191,7 +212,8 @@ class RowGlide internal constructor(private val scope: CoroutineScope) {
     ) {
         // Reading the tick is what redraws the ring when the row's bounds or the carry change
         if (tick == Int.MIN_VALUE) return
-        val a = alpha.value
+        if (!placed) return
+        val a = alpha.value * entranceAlpha
         if (a <= 0f) return
         val eased = Motion.Glide.transform(progress)
         val l = RowGlideMotion.edge(bounds[0], carry[0], eased)
@@ -227,7 +249,8 @@ class RowGlide internal constructor(private val scope: CoroutineScope) {
     /** The plate's current rectangle in the host and its visibility, for the frosted-glass plate; null while hidden. */
     internal fun plate(focusScale: Float): Pair<androidx.compose.ui.geometry.Rect, Float>? {
         if (tick == Int.MIN_VALUE) return null
-        val a = alpha.value
+        if (!placed) return null
+        val a = alpha.value * entranceAlpha
         if (a <= 0f) return null
         val eased = Motion.Glide.transform(progress)
         val l = RowGlideMotion.edge(bounds[0], carry[0], eased)
@@ -304,6 +327,13 @@ fun RowGlideHost(
     val scope = rememberCoroutineScope()
     val state = remember { RowGlide(scope) }
     SideEffect { state.reduced = reduced }
+    LaunchedEffect(state.entrance) {
+        // Entrance translation changes a graphics layer, not layout. Follow the row on every frame.
+        while (state.entranceAlpha < 1f) {
+            withFrameNanos { }
+            state.refresh()
+        }
+    }
     // Frosted glass under the focused row (owner, 2026-11-23): the plate's tint blurs the background behind it, like the top
     // bar, wherever the shell's background is there to blur; inside an overlay (no backdrop source) the tint is drawn as before.
     // The glass is a child placed at the plate's moving rectangle; the glow under it and the ring over it stay drawn.
@@ -312,6 +342,7 @@ fun RowGlideHost(
     CompositionLocalProvider(LocalRowGlide provides state) {
         Box(
             modifier
+                .modifierLocalConsumer { state.entranceBoundary = ModifierLocalEntrance.current }
                 .onGloballyPositioned { state.attach(it) }
                 .drawBehind { state.draw(this, ring, corner, focusScale, colors, stage, if (glassy) null else fill, glow, decoration, over = false) },
         ) {
@@ -348,11 +379,15 @@ fun Modifier.rowGlideTarget(focused: Boolean): Modifier {
     val ring = LocalRowGlide.current ?: return this
     val key = remember { Any() }
     val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val entrance = remember { arrayOfNulls<EntranceVisibility>(1) }
     LaunchedEffect(focused) {
-        if (focused) coordinates[0]?.let { ring.focus(key, it) } else ring.blur(key)
+        if (focused) coordinates[0]?.let { ring.focus(key, it, entrance[0]) } else ring.blur(key)
     }
     DisposableEffect(ring) { onDispose { ring.release(key) } }
-    return onGloballyPositioned {
+    return modifierLocalConsumer {
+        entrance[0] = ModifierLocalEntrance.current
+        ring.entering(key, entrance[0])
+    }.onGloballyPositioned {
         coordinates[0] = it
         if (focused) ring.moved(key, it)
     }

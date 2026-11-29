@@ -14,6 +14,7 @@ Not verified on real hardware yet: variable refresh rate (no VRR display was ava
 - **Swipe between PC and PlayStation**: on the start screen a finger can drag the PC and PlayStation pages sideways like the game info gallery. The pages follow the finger, the PlayStation background fades in with the drag and the colors and tab switch halfway; letting go settles on the nearer page, or on the one a quick flick points to. L1, R1 and a tap on a tab work as before.
 
 ### Fixed
+- **Focus rings enter with their controls**: the shared ring on PC and PlayStation start pages, settings lists, menus, profile choices and the full keyboard now follows the focused item's own entrance delay, fade and rise instead of appearing early. Settings rows bring in the whole control, including its focus plate; reduced motion adds no separate ring animation.
 - **Circle labels**: the label under a focused circle on the start screen (PC and PlayStation), Devices and pairing sits further down, so the enlarged circle's ring no longer almost touches the text.
 
 ## [1.4.1] - 2026-11-28

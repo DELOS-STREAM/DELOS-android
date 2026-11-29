@@ -465,14 +465,26 @@ class StreamMenuLayoutTest {
     // ---- Motion: the delays and durations of the prototype's variables ----
 
     @Test
-    fun theEntranceStaggersTheTilesBy42AndTheRingArrivesAfterItsTile() {
+    fun theEntranceStaggersTheTilesBy42AndTheRingEntersWithItsTile() {
         assertEquals(100, StreamMenuMotion.tileDelay(0))
         assertEquals(100 + 8 * 42, StreamMenuMotion.tileDelay(8))
         assertEquals(StreamMenuMotion.tileDelay(3) + 140, StreamMenuMotion.labelDelay(3))
-        assertEquals(StreamMenuMotion.tileDelay(5) + 260, StreamMenuMotion.ringDelay(5))
         assertEquals(496, StreamMenuMotion.LABEL_DURATION)
-        // The ring on the last tile is the last to arrive
-        assertEquals(100 + 8 * 42 + 260 + 620, StreamMenuMotion.ENTER_TOTAL)
+        // The caption is now last; the ring no longer extends the entrance with its own delay.
+        assertEquals(520 + 620, StreamMenuMotion.ENTER_TOTAL)
+    }
+
+    @Test
+    fun theDockRingAndEveryTargetTileUseTheSameEntranceDelayDurationAndCurve() {
+        for (index in BarItem.entries.indices) {
+            val delay = StreamMenuMotion.tileDelay(index)
+            for (time in 0..StreamMenuMotion.ENTER_TOTAL) {
+                val expected = Motion.progress(time.toFloat(), delay, Motion.ENTER, com.limelight.shell.ui.EaseSpring)
+                assertEquals(expected, StreamMenuMotion.tileProgress(time.toFloat(), index), 0f)
+                if (time <= delay) assertEquals(0f, StreamMenuMotion.tileProgress(time.toFloat(), index), 0f)
+                if (time >= delay + Motion.ENTER) assertEquals(1f, StreamMenuMotion.tileProgress(time.toFloat(), index), 0f)
+            }
+        }
     }
 
     @Test

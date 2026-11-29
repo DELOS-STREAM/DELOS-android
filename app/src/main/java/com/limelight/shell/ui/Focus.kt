@@ -6,12 +6,14 @@ import kotlinx.coroutines.launch
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +54,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -159,7 +162,10 @@ fun Modifier.focusEffects(
     val stage = LocalStage.current
     val feedback = LocalFeedback.current
     val tracker = LocalFocusTracker.current
+    val reduced = LocalReducedMotion.current
     val plate = if (glide) LocalRowGlide.current else null
+    var entrance by remember { mutableStateOf<EntranceVisibility?>(null) }
+    val entering by remember { derivedStateOf { (entrance?.alphaSince(null) ?: 1f) < 1f } }
     var focused by remember { mutableStateOf(false) }
     val ownRequester = remember { FocusRequester() }
     val requester = focusRequester ?: ownRequester
@@ -173,7 +179,8 @@ fun Modifier.focusEffects(
     val scale by animateFocusScale(look, press && pulse.pressed, focusScale, focusMillis = if (plate != null) Motion.ROW_FOCUS else focusMillis)
     // Hosted rows never draw an independent ring or glow.
     val ringAlpha by animateFloatAsState(
-        if (look) 1f else 0f, tween(if (look) 140 else 110, easing = EaseOut), label = "focusRing",
+        if (look) 1f else 0f,
+        if (reduced || entering) snap() else tween(if (look) 140 else 110, easing = EaseOut), label = "focusRing",
     )
     val k = stage.dpPerPx * LocalDensity.current.density
     val shape = RoundedCornerShape(corner.px)
@@ -229,6 +236,7 @@ fun Modifier.focusEffects(
     // The animated values (scale, glow and ring alpha) are only read while drawing, never while composing:
     // a focus change would otherwise rebuild both affected elements on every frame of the animation
     this
+        .modifierLocalConsumer { entrance = ModifierLocalEntrance.current }
         .then(if (plate != null) Modifier.rowGlideTarget(look) else Modifier)
         // The focused element is drawn above its neighbours, so its ring and scale are never covered
         .zIndex(if (look) 1f else 0f)
@@ -275,6 +283,7 @@ fun Modifier.focusEffects(
             drawContent()
             val r = min(stagePx(corner, stage), size.minDimension / 2f)
             if (sweep && look) drawSweep(sweepPos.value, r)
+            // Local rings live inside the item's entrance layer; hosted rings read that same layer.
             if (plate == null && ring != null && ringAlpha > 0f) drawFocusRing(ring, r, ringAlpha, colors, stage)
         }
         .onGloballyPositioned {

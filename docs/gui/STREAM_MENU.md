@@ -473,14 +473,14 @@ rotation re-lays out the overlays.
 Every number is a `--d-*` / `--ease-*` variable of `b.html`, copied to the shared `Motion`
 ([MOTION_AND_COLORS.md](MOTION_AND_COLORS.md)) and `StreamMenuMotion`.
 
-The **entrance** runs on one clock (about 1.3 s):
+The **entrance** runs on one clock (about 1.14 s):
 
 | Element | Motion |
 |---|---|
 | Tile | Rises 90 px from a 0.8 scale with the overshooting spring (620 ms), 42 ms after the one before, starting 100 ms in |
 | Labels | Fade in 140 ms after their tile |
 | Head | Rises 24 px from 60 ms |
-| Ring | Scales in from 0.7, 260 ms after the first focused tile |
+| Ring | Uses the focused tile's same delay, 620 ms spring, fade, 90 px rise and 0.8 entrance scale; no separate ring entrance |
 | Caption | Rises 20 px from 520 ms |
 
 The **exit**:

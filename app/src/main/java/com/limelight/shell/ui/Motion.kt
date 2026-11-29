@@ -214,6 +214,24 @@ class EntranceStagger(
 }
 
 /**
+ * The live entrance layers around a focus target. A shared ring reads only the layers below its
+ * host: layers above the host already fade both its content and its ring. No second clock or fade.
+ */
+internal class EntranceVisibility(private val progress: () -> Float) {
+    var parent: EntranceVisibility? = null
+
+    fun alphaSince(host: EntranceVisibility?): Float {
+        var alpha = 1f
+        var layer: EntranceVisibility? = this
+        while (layer != null && layer !== host) {
+            alpha *= layer.progress().coerceIn(0f, 1f)
+            layer = layer.parent
+        }
+        return alpha
+    }
+}
+
+/**
  * The bring-into-view scroll of the focus-driven lists ([MarginBringIntoView]): a critically damped spring whose rate
  * follows the distance still to go, so a one-row step settles in about [SETTLE_NEAR_MS] and a long jump in
  * [SETTLE_FAR_MS] (Compose's own default is a spring with stiffness 1500, which settles in ~150 ms and reads as a jump).

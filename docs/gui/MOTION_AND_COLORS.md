@@ -44,6 +44,13 @@ One motion language serves the whole UI. Every screen animates with the motion l
 
 Reduced motion drops every transform (rise, scale, slide, glide) and keeps the fades. Springs snap.
 
+Focus decoration belongs to the entering control, never to a separate entrance: its ring, glow and
+focus plate have the same delay, duration, easing and rise as the item. A shared host reads the
+focused target's live entrance opacity below that host; enclosing screen, world-swipe and popover
+layers already transform both, so their opacity is not applied twice. Settings rows enter as whole
+controls (including glass), rather than animating only their labels. Reduced motion keeps the
+item's existing fade, drops the rise and snaps focus changes without a separate ring animation.
+
 Nothing ever delays a control:
 
 1. Elements are focusable and usable while they enter. An entrance is only how they appear.
@@ -74,6 +81,8 @@ The gliding ring of `GlideRingHost` follows these rules:
    that scrolls carries its ring along.
 2. A changed place of the element drops the carry at once.
 3. A new focus starts from where the ring is drawn right then. Nothing queues.
+4. A staggered target lends its actual entrance progress to the host. Its ring stays hidden during
+   the target's delay, follows the same fade and rise, and disappears when that target is disposed.
 
 ### 1.4 Where each screen uses it
 

@@ -244,13 +244,11 @@ fun SettingRow(
         adjust(direction * if (value is RowValue.Slider) sliderAcceleration(value, repeatCount) else 1)
     }
     val shape = RoundedCornerShape(ROW_CORNER.px)
-    // The entrance is the content's (icon, label, value), not the row's: the focus ring and the glass of the row stay put
-    // and fully visible from the first frame (the glass is a blur that would not fade with the row)
-    val stagger = LocalEntranceStagger.current
-    val entrance = remember { stagger.take() }
+    // The whole control enters once: content, local glass and its local or hosted focus plate.
     Box(
         modifier
             .fillMaxWidth()
+            .staggerEntrance()
             .onPreviewKeyEvent { event ->
                 val dir = when (event.key) {
                     Key.DirectionLeft -> -1
@@ -288,8 +286,7 @@ fun SettingRow(
             )
             .clip(shape),
     ) {
-        // Hosted rows never create a glass layer, including while their content animates out of focus.
-        // Outside a host the glass still appears/disappears immediately, without a blur-layer alpha fade.
+        // Hosted rows never create a glass layer; an isolated row's glass enters with its content.
         if (glide == null && focused) {
             Box(
                 Modifier.matchParentSize()
@@ -319,10 +316,10 @@ fun SettingRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(22.cpx),
         ) {
-            Box(Modifier.width((if (compact) 44 else 52).cpx).staggerEntrance(entrance), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.width((if (compact) 44 else 52).cpx), contentAlignment = Alignment.CenterStart) {
                 RowIcon(icon, focused, calm)
             }
-            Column(Modifier.weight(1f).staggerEntrance(entrance)) {
+            Column(Modifier.weight(1f)) {
                 // Cost-bearing rows: the chips on their own line above the title, on the same left edge; the title keeps the full width
                 if (impact != null) ImpactChips(impact, focused, Modifier.padding(bottom = 2.px))
                 MarqueeText(label, active = focused, style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 26.tpx))
@@ -348,7 +345,7 @@ fun SettingRow(
                     )
                 }
             }
-            Row(Modifier.staggerEntrance(entrance), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.cpx)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.cpx)) {
                 // Touch: a round button that is always there and always takes its room (52 px + the gap)
                 if (override != null && override.touch) RowResetButton(override, focused && enabled)
                 Box {

@@ -164,7 +164,7 @@ internal fun StreamMenuBackdrop(gradientAlpha: () -> Float, scrimAlpha: () -> Fl
  * gold ring that glides between them, and under them the caption with the complete help of the focused tile. All of it
  * is placed on the 1920-pixel-wide dock box (anchored to the stage's bottom edge) with the tiles' top at [StreamMenuLayout.DOCK_TOP]; the popover sinks it by
  * [dockShift] stage pixels. [enter] and [exit] are the clocks (milliseconds) of the entrance and the exit, read while
- * drawing; [firstItem] is the tile the focus starts on (the ring arrives after it).
+ * drawing; [firstItem] is the tile the focus starts on (its ring enters with it).
  *
  * On a compact stage the nine tiles do not fit: they keep their size and the row scrolls sideways ([scroll], [DockScroller]), the ring,
  * the pills and the labels with it. [headHidden] fades the name and the hints out (an open card covers them there); [onHeadWidth]
@@ -202,7 +202,7 @@ internal fun StreamMenuDock(
             hidden = headHidden, onWidth = onHeadWidth,
         )
         val tiles: @Composable () -> Unit = {
-            TileRing(focusItem ?: firstItem, firstItem, enter, exit)
+            TileRing(focusItem ?: firstItem, enter, exit)
             // The bar wraps: Right on the last tile that can take the focus goes to the first one and Left on the first goes
             // to the last. Both ends come from the list (a hidden tile or the dimmed ones of an open popover are skipped).
             val reachable = circles.filter { tileFocusable(it, popOpen) }
@@ -382,11 +382,11 @@ private fun DockCaption(text: String, popOpen: Boolean, enter: () -> Float, exit
 /**
  * The dock's one focus ring: a gold 186 box (radius 56, 4 px) with an outer glow and a soft glow inside that breathes
  * (2.6 s) and glides to whichever tile is [target] with the prototype's `--ease-glide` (560 ms, overshoots). While the
- * focus is in a popover it rests on the tile that opened it. It arrives after the first tile
- * ([firstItem]): from a 0.7 scale, 260 ms after that tile. Behind the tiles, so only what reaches outside them shows.
+ * focus is in a popover it rests on the tile that opened it. It shares the focused tile's entrance
+ * clock, fade, scale and rise. Behind the tiles, so only what reaches outside them shows.
  */
 @Composable
-private fun TileRing(target: BarItem, firstItem: BarItem, enter: () -> Float, exit: () -> Float) {
+private fun TileRing(target: BarItem, enter: () -> Float, exit: () -> Float) {
     val colors = LocalDelosColors.current
     val rm = LocalReducedMotion.current
     val k = stageScale()
@@ -394,7 +394,8 @@ private fun TileRing(target: BarItem, firstItem: BarItem, enter: () -> Float, ex
     val x = remember { Animatable(ringLeft(target, g)) }
     LaunchedEffect(target) {
         val goal = ringLeft(target, g)
-        if (rm) x.snapTo(goal) else x.animateTo(goal, tween(Motion.RING, easing = Motion.Glide))
+        if (rm || enter() < M.tileDelay(target.ordinal) + Motion.ENTER) x.snapTo(goal)
+        else x.animateTo(goal, tween(Motion.RING, easing = Motion.Glide))
     }
     val breathe = if (rm) null else rememberInfiniteTransition(label = "breathe").animateFloat(
         0f, 1f,
@@ -440,9 +441,10 @@ private fun TileRing(target: BarItem, firstItem: BarItem, enter: () -> Float, ex
             Modifier
                 .requiredSize((g.ring + 2 * room).px)
                 .graphicsLayer {
-                    val p = Motion.progress(enter(), M.ringDelay(firstItem.ordinal), Motion.ENTER, EaseSpring)
+                    val p = M.tileProgress(enter(), target.ordinal)
                     alpha = p.coerceIn(0f, 1f) * (1f - Motion.linear(exit(), 0, Motion.EXIT))
-                    val s = if (rm) 1f else Motion.lerp(.7f, 1f, p)
+                    val s = if (rm) 1f else Motion.lerp(.8f, 1f, p)
+                    translationY = if (rm) 0f else 90f * (1f - p) * k
                     scaleX = s
                     scaleY = s
                 }
@@ -535,7 +537,7 @@ private fun TileCell(
             Modifier
                 .requiredSize((g.tile + 2 * SHADOW_ROOM).px)
                 .graphicsLayer {
-                    val p = Motion.progress(enter(), M.tileDelay(index), Motion.ENTER, EaseSpring)
+                    val p = M.tileProgress(enter(), index)
                     val q = Motion.progress(exit(), M.exitDelay(index), Motion.EXIT, Motion.In)
                     var s = scale
                     var dy = 0f

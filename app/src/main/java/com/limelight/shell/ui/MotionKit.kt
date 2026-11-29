@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -56,6 +57,9 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.modifier.modifierLocalConsumer
+import androidx.compose.ui.modifier.modifierLocalOf
+import androidx.compose.ui.modifier.modifierLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -129,9 +133,7 @@ fun Modifier.staggerEntrance(
     rise: Float = Motion.RISE,
     duration: Int = Motion.ROW_IN,
 ): Modifier {
-    val reduced = LocalReducedMotion.current
     val appear = remember { Animatable(if (index < 0) 1f else 0f) }
-    val distance = rise * stageUnit()
     LaunchedEffect(Unit) {
         if (index >= 0) {
             delay(Motion.staggerDelay(index, baseDelay, step).toLong())
@@ -139,12 +141,28 @@ fun Modifier.staggerEntrance(
         }
     }
     if (index < 0) return this
-    return graphicsLayer {
-        alpha = appear.value
-        translationY = Motion.rise(distance, appear.value, reduced)
-        // Each draw call fades by itself: an offscreen layer would cut off what lies outside the element (the glow and the ring of a focused circle)
-        compositingStrategy = CompositingStrategy.ModulateAlpha
-    }
+    // Enclose the entire existing chain, even when a caller put focusEffects before the entrance.
+    return Modifier.entranceLayer(progress = { appear.value }, rise = rise).then(this)
+}
+
+/** Entrance opacity travels down the modifier tree, including through non-focusable containers. */
+internal val ModifierLocalEntrance = modifierLocalOf<EntranceVisibility?> { null }
+
+/** Uses an existing entrance clock, so custom entrances (the keyboard) share the same ring rule. */
+@Composable
+internal fun Modifier.entranceLayer(progress: () -> Float, rise: Float = Motion.RISE): Modifier {
+    val reduced = LocalReducedMotion.current
+    val distance = rise * stageUnit()
+    val currentProgress by rememberUpdatedState(progress)
+    val entrance = remember { EntranceVisibility { currentProgress() } }
+    return modifierLocalConsumer { entrance.parent = ModifierLocalEntrance.current }
+        .modifierLocalProvider(ModifierLocalEntrance) { entrance }
+        .graphicsLayer {
+            alpha = currentProgress()
+            translationY = Motion.rise(distance, currentProgress(), reduced)
+            // Keep focus glow and rings outside the element's bounds, without an offscreen clip.
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }
 }
 
 // ---- Press and focus ----
@@ -397,6 +415,15 @@ class GlideRing internal constructor(private val scope: CoroutineScope) {
     private var carry by mutableStateOf(Rect.Zero)
     private var progress by mutableFloatStateOf(1f)
 
+    internal var entrance by mutableStateOf<EntranceVisibility?>(null)
+        private set
+    internal var entranceBoundary by mutableStateOf<EntranceVisibility?>(null)
+    internal val entranceAlpha: Float get() = entrance?.alphaSince(entranceBoundary) ?: 1f
+
+    internal fun entering(key: Any, visibility: EntranceVisibility?) {
+        if (holder == key) entrance = visibility
+    }
+
     /** Where the ring is drawn now (before growing by the focus scale), null before it has ever been placed. */
     internal fun shown(): Rect? {
         val base = target ?: last ?: return null
@@ -417,12 +444,13 @@ class GlideRing internal constructor(private val scope: CoroutineScope) {
         update()
     }
 
-    internal fun focus(key: Any, coordinates: LayoutCoordinates) {
+    internal fun focus(key: Any, coordinates: LayoutCoordinates, visibility: EntranceVisibility?) {
         // Where the ring is drawn right now: the old element's bounds as they are on screen this moment, plus what is left of the carry
         val from = (holderCoordinates?.let { bounds(it) } ?: last)?.let { trail(it) }
-        val glide = from != null && canGlide()
+        val glide = from != null && canGlide() && (visibility?.alphaSince(entranceBoundary) ?: 1f) == 1f
         holder = key
         holderCoordinates = coordinates
+        entrance = visibility
         job?.cancel()
         val now = bounds(coordinates) ?: return
         last = now
@@ -444,6 +472,15 @@ class GlideRing internal constructor(private val scope: CoroutineScope) {
         holder = null
         holderCoordinates = null
         target = null
+    }
+
+    /** A disposed target must not leave its ring behind during a page or world replacement. */
+    internal fun release(key: Any) {
+        if (holder != key) return
+        blur(key)
+        last = null
+        entrance = null
+        job?.cancel()
     }
 
     internal fun moved(key: Any, coordinates: LayoutCoordinates) {
@@ -505,26 +542,28 @@ fun GlideRingHost(
     // While the screen is still entering (its elements rise and fade in) the ring follows the element exactly instead of
     // gliding to where it was measured: the first frames after the ring appears
     var followUntil by remember { mutableLongStateOf(0L) }
-    SideEffect { state.canGlide = { alpha.value > 0f && !reduced && System.nanoTime() >= followUntil } }
-    LaunchedEffect(placed) {
+    SideEffect { state.canGlide = { alpha.value > 0f && state.entranceAlpha == 1f && !reduced && System.nanoTime() >= followUntil } }
+    LaunchedEffect(placed, state.entrance) {
         if (!placed) return@LaunchedEffect
         val until = System.nanoTime() + Motion.RING_FOLLOW_MS * 1_000_000L
         followUntil = until
-        while (System.nanoTime() < until) {
+        while (System.nanoTime() < until || state.entranceAlpha < 1f) {
             withFrameNanos { }
             state.refresh()
         }
     }
-    LaunchedEffect(placed) {
-        if (placed) alpha.animateTo(1f, tween(120, easing = Motion.Ease))
-        else {
+    LaunchedEffect(placed, state.entrance) {
+        if (placed) {
+            if (reduced || state.entranceAlpha < 1f) alpha.snapTo(1f)
+            else alpha.animateTo(1f, tween(120, easing = Motion.Ease))
+        } else {
             // A moment of grace: focus moving from one element to the next passes through "nothing focused" for a frame
             delay(70)
             alpha.animateTo(0f, tween(Motion.FADE, easing = Motion.Ease))
         }
     }
     val drawRing: DrawScope.() -> Unit = {
-        val a = alpha.value
+        val a = alpha.value * state.entranceAlpha
         val r = state.shown()?.grownBy(focusScale)
         if (a > 0f && r != null && r.width > 0f) {
             val o = offset()
@@ -542,6 +581,7 @@ fun GlideRingHost(
     CompositionLocalProvider(LocalGlideRing provides state) {
         Box(
             modifier
+                .modifierLocalConsumer { state.entranceBoundary = ModifierLocalEntrance.current }
                 .onGloballyPositioned { state.attach(it) }
                 .then(if (inFront) Modifier.drawWithContent { drawContent(); drawRing() } else Modifier.drawBehind(drawRing)),
             content = { content() },
@@ -564,11 +604,15 @@ fun Modifier.glideTarget(focused: Boolean): Modifier {
     val ring = LocalGlideRing.current ?: return this
     val key = remember { Any() }
     val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val entrance = remember { arrayOfNulls<EntranceVisibility>(1) }
     LaunchedEffect(focused) {
-        if (focused) coordinates[0]?.let { ring.focus(key, it) } else ring.blur(key)
+        if (focused) coordinates[0]?.let { ring.focus(key, it, entrance[0]) } else ring.blur(key)
     }
-    DisposableEffect(ring) { onDispose { ring.blur(key) } }
-    return onGloballyPositioned {
+    DisposableEffect(ring) { onDispose { ring.release(key) } }
+    return modifierLocalConsumer {
+        entrance[0] = ModifierLocalEntrance.current
+        ring.entering(key, entrance[0])
+    }.onGloballyPositioned {
         coordinates[0] = it
         if (focused) ring.moved(key, it)
     }
