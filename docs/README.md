@@ -30,6 +30,7 @@ Each describes how a part of Delos behaves now and must match the code. Dated re
 | Document | Area |
 |---|---|
 | [GUI.md](GUI.md) | The interface: design principles and the index of the documents in `gui/` |
+| [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | The design system: tokens, the component catalog, behavior, effects, rules for UI changes, the Android-to-Apple code map |
 | [gui/START_AND_HOME.md](gui/START_AND_HOME.md) | The launcher icon, first launch, profile avatars, the start screen, home, the launch of a game, streaming time |
 | [gui/ARTWORK.md](gui/ARTWORK.md) | SteamGridDB artwork: covers, hero, logo, the artwork screen |
 | [gui/GAME_INFO.md](gui/GAME_INFO.md) | Game information and the library filters |
