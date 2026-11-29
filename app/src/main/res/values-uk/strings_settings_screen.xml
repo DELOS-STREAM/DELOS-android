@@ -191,7 +191,7 @@
         <item quantity="other">%d власного параметра</item>
     </plurals>
     <string name="settings_game_summary_none">Зміни рядок, і він стане власним для цього застосунку.</string>
-    <string name="settings_game_summary">%1$d у Стрімі · %2$d в Екрані</string>
+    <string name="settings_game_summary">%1$d у Стрімі · %2$d в Екрані · %3$d у Звуці · %4$d у Керуванні</string>
     <string name="settings_game_value_on">Увімкнено</string>
     <string name="settings_game_value_off">Вимкнено</string>
     <string name="settings_game_undo">Скасувати дію</string>

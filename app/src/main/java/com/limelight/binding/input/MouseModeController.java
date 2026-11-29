@@ -141,12 +141,15 @@ public final class MouseModeController {
         return mode >= 0 && mode <= LAST_MOUSE_MODE;
     }
 
-    /** Delos: a mode chosen in the stream menu applies at once and becomes the saved touchscreen mode for later streams. */
+    /**
+     * Delos: a mode chosen in the stream menu applies at once and is kept as the touchscreen mode for later streams, as
+     * this game's own value when it has one, else in the profile ({@link com.limelight.shell.settings.MenuSaveRule}).
+     */
     public void setStreamMouseMode(int mode) {
         if (!isKnownMode(mode) || (host.isOnExternalDisplay() && mode != 2 && mode != 3 && mode != 4)) return;
         applyMouseMode(mode);
-        ProfilesManager.getInstance().getOverlayingSharedPreferences(context).edit()
-                .putString("mouse_mode_list", String.valueOf(mode)).apply();
+        com.limelight.shell.settings.MenuSaveRule.save(context,
+                java.util.Collections.singletonMap("mouse_mode_list", (Object) String.valueOf(mode)));
     }
 
     void applyMouseMode(int mode) {

@@ -41,6 +41,7 @@ import com.limelight.shell.settings.AppearanceStore
 import com.limelight.shell.settings.GameSettingsStore
 import com.limelight.shell.settings.StreamMenuSettings
 import com.limelight.shell.settings.MenuAutoSave
+import com.limelight.shell.settings.MenuSaveRule
 import com.limelight.shell.settings.MenuSavedSetting
 import com.limelight.shell.settings.OscOpacity
 import com.limelight.shell.settings.gyroSmoothingSaveValues
@@ -353,13 +354,27 @@ class StreamMenu(private val game: DelosStreamActivity) {
     }
 
     /**
-     * The game's per-game store, from the launch identity in its intent. A stream started without one (no snapshot, PC or
-     * app ID) has no game to keep settings for: menu changes stay session-only there, as before.
+     * The game's per-game store, from the launch identity in its intent; null on a console and for a stream started without
+     * one (no snapshot, PC or app ID), whose menu changes then go to the profile.
      */
-    private val saveTarget: ((Map<String, Any>) -> Unit)? by lazy {
-        // A PlayStation stream has no per-game settings: what the menu changes is kept in the PlayStation settings, so the next
-        // console stream starts with it (owner, 2026-11-25). A PC stream keeps it for the running game.
-        if (game.conn is com.limelight.ps.PsConnection) ::savePlayStation else GameSettingsStore.forLaunch(game)?.let { it::save }
+    private val gameStore: GameSettingsStore? by lazy {
+        if (game.conn is com.limelight.ps.PsConnection) null else GameSettingsStore.forLaunch(game)
+    }
+
+    /** Keeps a menu change of a setting where its value comes from: this game's own value, else the profile (MenuSaveRule). */
+    private fun keepSetting(values: Map<String, Any>) = MenuSaveRule.save(ProfileStore.currentSettings(game), gameStore, values)
+
+    /** The same for a setting a console stream reads from the PlayStation settings and the menu did not keep there: a PC stream only. */
+    private fun keepPcSetting(key: String, value: Any) {
+        if (game.conn !is com.limelight.ps.PsConnection) keepSetting(mapOf(key to value))
+    }
+
+    /**
+     * Where the debounced menu settings go. A PlayStation stream has no per-game settings: what the menu changes is kept in the
+     * PlayStation settings, so the next console stream starts with it (owner, 2026-11-25). A PC stream follows MenuSaveRule.
+     */
+    private fun saveTarget(values: Map<String, Any>) {
+        if (game.conn is com.limelight.ps.PsConnection) savePlayStation(values) else keepSetting(values)
     }
 
     private fun savePlayStation(values: Map<String, Any>) {
@@ -375,7 +390,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
     }
     private val autoSaveHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val autoSaveTick = Runnable { autoSave.tick(); scheduleAutoSave() }
-    private val autoSave = MenuAutoSave(MenuAutoSave.DELAY_MS, android.os.SystemClock::uptimeMillis, ::liveValues) { saveTarget?.invoke(it) }
+    private val autoSave = MenuAutoSave(MenuAutoSave.DELAY_MS, android.os.SystemClock::uptimeMillis, ::liveValues, ::saveTarget)
 
     /** The live upscaler and supersampling controls of the running stream. */
     private val upscaler get() = game.surfaceController
@@ -389,7 +404,6 @@ class StreamMenu(private val game: DelosStreamActivity) {
 
     /** Called only by a user's change of a menu row (never while the menu opens). */
     private fun menuSettingChanged(setting: MenuSavedSetting) {
-        if (saveTarget == null) return
         autoSave.changed(setting)
         scheduleAutoSave()
     }
@@ -506,15 +520,14 @@ class StreamMenu(private val game: DelosStreamActivity) {
         override val supersamplingLevel get() = upscaler.supersamplingLevel
         override val upscalerMode get() = prefs.sgsrMode.index()
         override val upscalerSharpness get() = prefs.sgsrSharpness
-        // Every change applies live and is kept for this game (MenuAutoSave); the profile is never written from the menu
+        // Every change applies live and is kept where the value comes from (MenuAutoSave, MenuSaveRule)
         override fun setUpscalingEnabled(on: Boolean) { upscaler.setUpscalingEnabled(on); upscalerChanged() }
         override fun setUpscalingMode(mode: Int) { upscaler.setUpscalingMode(mode); upscalerChanged() }
         override fun setUpscalingSharpness(percent: Int) { upscaler.setUpscalingSharpness(percent); upscalerChanged() }
         override fun setSupersamplingLevel(level: Int) { upscaler.setSupersamplingLevel(level); upscalerChanged() }
         private fun upscalerChanged() = this@StreamMenu.menuSettingChanged(MenuSavedSetting.UPSCALER)
 
-        // Frame generation: live, for this stream (a PC's stored setting stays the next stream's); a PlayStation stream keeps
-        // the change in the PlayStation settings like the upscaler
+        // Frame generation: live, and kept like the upscaler (in the PlayStation settings on a console)
         override val frameGenAvailable get() = upscaler.isFrameGenAvailable
         override val frameGenMultiplier get() = upscaler.frameGenMultiplier
         private var frameGenLastChoice = if (prefs.frameGenMultiplier > 1) prefs.frameGenMultiplier else 2
@@ -522,7 +535,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
         override fun setFrameGenMultiplier(multiplier: Int) {
             if (multiplier > 1) frameGenLastChoice = multiplier
             upscaler.setFrameGenMultiplier(multiplier)
-            if (playStation) this@StreamMenu.menuSettingChanged(MenuSavedSetting.FRAME_GEN)
+            this@StreamMenu.menuSettingChanged(MenuSavedSetting.FRAME_GEN)
         }
         override fun setFrameGenChoice(multiplier: Int) { frameGenLastChoice = multiplier.coerceIn(2, 4) }
 
@@ -532,37 +545,45 @@ class StreamMenu(private val game: DelosStreamActivity) {
         override val zoomOn get() = game.pointerHandler.isZoomModeEnabled
         override fun toggleZoom() { game.pointerHandler.toggleZoomMode() }
         override val onscreenControlsOn get() = game.isVirtualControllerShown
-        override fun toggleOnscreenControls() { game.toggleVirtualController() }
+        override fun toggleOnscreenControls() {
+            game.toggleVirtualController()
+            keepPcSetting("checkbox_show_onscreen_controls", prefs.onscreenController)
+        }
         override val oscOpacity get() = prefs.oscOpacity
-        // The profile value, like the Settings row: the next layout of the controls (a rotation, the next stream) reads it from there
+        // Kept like the Settings row: the next layout of the controls (a rotation, the next stream) reads it from there
         override fun setOscOpacity(percent: Int) {
-            game.setVirtualControllerOpacity(OscOpacity.write(ProfileStore.currentSettings(game), percent))
+            game.setVirtualControllerOpacity(OscOpacity.write(savedIn(OscOpacity.KEY), percent))
         }
         override val fullKeyboardOn get() = game.isFullKeyboardShown
         override fun toggleFullKeyboard() { game.toggleFullKeyboard() }
         override val touchSensitivityOn get() = prefs.enableTouchSensitivity
-        override fun toggleTouchSensitivity() { game.pointerHandler.switchTouchSensitivity() }
+        override fun toggleTouchSensitivity() {
+            game.pointerHandler.switchTouchSensitivity()
+            keepPcSetting("checkbox_enable_touch_sensitivity", prefs.enableTouchSensitivity)
+        }
+
+        /** The preferences a change of [key] is kept in (MenuSaveRule): this game's own value, else the profile. */
+        private fun savedIn(key: String) = MenuSaveRule.target(ProfileStore.currentSettings(game), gameStore, key)
 
         // The laboratory's preset logic, live. RumblePreferences saves the whole preset in one edit; the
         // stream's ControllerHandler reads prefConfig at every rumble event, so the next event uses the new preset.
-        private val rumbleSettings by lazy {
-            if (playStation) com.limelight.ps.PsPrefs.prefs(game) else ProfileStore.currentSettings(game)
-        }
+        // A console keeps it in the PlayStation settings; a PC where the value comes from (the game's or the profile's)
+        private val rumbleSettings get() =
+            if (playStation) com.limelight.ps.PsPrefs.prefs(game) else gameStore?.preferences ?: ProfileStore.currentSettings(game)
         override val rumblePreset get() = RumblePreferences.activePreset(rumbleSettings)
         override fun rumbleUnavailable(preset: RumblePresets) =
             RumbleCapabilities.get(game).unavailableReason(preset.profile.technique)
         override val rumbleRuntimeProblem get() = game.rumbleProblem
         override fun selectRumblePreset(preset: RumblePresets) {
             if (rumbleUnavailable(preset) != null) return
-            RumblePreferences.applyPreset(rumbleSettings, preset)
+            RumblePreferences.applyPreset(if (playStation) rumbleSettings else savedIn(RumblePreferences.FEEL), preset)
             prefs.rumbleProfile = preset.profile
             prefs.rumblePreset = preset
             prefs.rumbleTranslatorEnabled = preset.enabled
         }
         override val controllerRumbleIntensity get() = prefs.controllerRumbleIntensity
         override fun setControllerRumbleIntensity(percent: Int) {
-            game.setControllerRumbleIntensity(
-                RumblePreferences.saveIntensity(ProfileStore.currentSettings(game), percent))
+            game.setControllerRumbleIntensity(RumblePreferences.saveIntensity(savedIn(RumblePreferences.INTENSITY), percent))
         }
         override val videoScaleMode get() = prefs.videoScaleMode
         override fun setVideoScaleMode(mode: com.limelight.preferences.PreferenceConfiguration.ScaleMode) {
@@ -579,7 +600,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
             mapOf("checkbox_gamepad_motion_sensors" to prefs.gamepadMotionSensors,
                 "checkbox_gamepad_motion_fallback" to prefs.gamepadMotionSensorsFallbackToDevice))
         override val gyroSmoothing get() = prefs.gyroSmoothing
-        // Applies live and is kept for this game like the upscaler (MenuAutoSave); the profile value is the Settings slider's
+        // Applies live and is kept like the upscaler (MenuAutoSave): this game's own value, else the profile
         override fun setGyroSmoothing(percent: Int) {
             prefs.gyroSmoothing = percent.coerceIn(0, 100)
             this@StreamMenu.menuSettingChanged(MenuSavedSetting.GYRO_SMOOTHING)
@@ -591,7 +612,10 @@ class StreamMenu(private val game: DelosStreamActivity) {
             .filter { !game.isOnExternalDisplay || it.value in setOf("2", "3", "4") }
         override fun setMouseMode(mode: Int) { game.mouseModeController.setStreamMouseMode(mode) }
         override val localMouseCursorVisible get() = game.isLocalMouseCursorVisible
-        override fun toggleLocalMouseCursor() { game.toggleMouseLocalCursor() }
+        override fun toggleLocalMouseCursor() {
+            game.toggleMouseLocalCursor()
+            keepPcSetting("checkbox_mouse_local_cursor", game.isLocalMouseCursorVisible)
+        }
 
         override val specialKeys get() = classic?.specialKeyOptions().orEmpty().map { it.label }
         override fun sendSpecialKey(index: Int) {

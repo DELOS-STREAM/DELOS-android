@@ -164,8 +164,8 @@ internal interface StreamMenuHost {
         get() = com.limelight.preferences.PreferenceConfiguration.ScaleMode.FIT
     fun setVideoScaleMode(mode: com.limelight.preferences.PreferenceConfiguration.ScaleMode) {}
 
-    // Gyro smoothing (More page): applies at once and is kept for this game automatically like the upscaler (MenuAutoSave);
-    // the profile value is the Settings slider's
+    // Gyro smoothing (More page): applies at once and is kept automatically like the upscaler (MenuAutoSave): as this game's
+    // own value when it has one, else in the profile (MenuSaveRule)
     /** False where the Settings row is hidden too (no gyroscope source on this device). */
     val gyroSmoothingAvailable: Boolean get() = false
 

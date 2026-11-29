@@ -116,16 +116,16 @@ this frame rate: lower the supersampling or the frame rate". No setting changes 
 
 ### 1.6 Automatic saving
 
-- There is no save button. Every change on the Upscaler page applies live and is kept for this game automatically, as
-  that game's overrides of the four upscaler settings (`MenuAutoSave`).
+- There is no save button. Every change on the Upscaler page applies live and is kept automatically where the value comes
+  from: this game's override when the game has its own value for that setting, else the profile (`MenuAutoSave`,
+  `MenuSaveRule`, [PER_APP_SETTINGS.md](../PER_APP_SETTINGS.md#the-stream-menu-saves-where-the-value-comes-from)).
 - The save happens about 500 ms after the last change, or when the menu closes or the stream ends.
 - A PlayStation stream has no per-game settings: the same changes, and the frame generation switch and multiplier, are
   written to the PlayStation settings (`PsPrefs`), so the next console stream starts with them. On a PC stream frame
-  generation set in the menu lasts for that stream only.
-- The profile is never written from the menu.
+  generation follows the same rule as the upscaler.
 - Nothing is written while the menu merely opens.
 - There is no toast.
-- A stream without its launch identity stays session-only.
+- A stream without its launch identity writes the profile.
 
 ### 1.7 Volume dial
 
@@ -420,10 +420,11 @@ Frame generation opens from its dock tile, not from More. `MoreRow.FRAME_GEN` is
 
 **On-screen controls opacity**:
 
-- A 0 to 100 % slider in steps of 5, the same profile value (`seekbar_osc_opacity`) as the row in Settings → Controls
+- A 0 to 100 % slider in steps of 5, the same value (`seekbar_osc_opacity`) as the row in Settings → Controls
   ([MENUS_AND_SETTINGS.md](MENUS_AND_SETTINGS.md#15-on-screen-controls-opacity)).
 - It applies at once to the running on-screen controls (`DelosStreamActivity.setVirtualControllerOpacity`, which also
-  keeps it for every later layout of them in this stream) and is saved in the profile at every change, not per game.
+  keeps it for every later layout of them in this stream) and is saved at every change: as this game's value when the game
+  has its own, else in the profile (`MenuSaveRule`).
 - It shows whether the on-screen controls are on or off.
 
 **Key layout** and **Rotate** are not offered: the key-layout overlay is hidden (its code and preferences stay) and a
@@ -600,7 +601,7 @@ adb shell am start -n io.github.meitoncz.delos.debug/com.limelight.shell.ShellAc
 | `StreamMenu` | Implements `StreamMenuHost` with the live `DelosStreamActivity`; owns every stream-menu entry point. |
 | `StreamMenuHelp` | The help texts of the caption. |
 | `RowGlideHost` | Carries the focus plate between the popover's rows. |
-| `MenuAutoSave` | Keeps the menu's changes for this game. |
+| `MenuAutoSave` | Keeps the menu's debounced changes; `MenuSaveRule` decides game or profile. |
 | `GameMenu` | The special-key action helper and storage constants used by the stream menu and keyboard layouts. |
 | `ActiveKeyboardInput` | The input target the custom and full on-screen keyboards resolve for each event. |
 | `FakeStreamMenuHost` (`src/debug`) | Implements `StreamMenuHost` for the debug preview with fake state. |

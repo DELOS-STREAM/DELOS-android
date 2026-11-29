@@ -2,9 +2,15 @@ package com.limelight.shell.screens
 
 import android.content.res.Resources
 import com.limelight.R
+import com.limelight.shell.StatsPosition
+import com.limelight.shell.settings.GameSettingsStore
+import com.limelight.shell.settings.OscOpacity
 import com.limelight.shell.settings.SettingChoice
 import com.limelight.shell.settings.SettingKind
 import com.limelight.shell.settings.SettingSpec
+import com.limelight.shell.settings.SettingsCatalog
+import com.limelight.shell.settings.SettingsHelp
+import com.limelight.shell.settings.SettingsTab
 import com.limelight.shell.settings.choiceLabel
 import java.util.Locale
 
@@ -14,12 +20,45 @@ import java.util.Locale
 internal fun customSettingsLabel(res: Resources, count: Int): String =
     if (count <= 0) res.getString(R.string.settings_game_follows_profile) else res.getQuantityString(R.plurals.settings_game_custom_count, count, count)
 
-/** How many of [keys] (a tab's settings) the game overrides; [custom] is the game's stored overrides. */
+/** How many of [keys] (a tab's settings) the game overrides; [custom] is the game's custom rows. */
 internal fun customCount(custom: Set<String>, keys: Collection<String>): Int = keys.count { it in custom }
 
-/** The panel's summary while no row is focused: where the custom settings are, or what makes a setting custom. */
-internal fun customSummary(res: Resources, stream: Int, display: Int): String =
-    if (stream + display == 0) res.getString(R.string.settings_game_summary_none) else res.getString(R.string.settings_game_summary, stream, display)
+/** How many custom rows each of [GameSettingsStore.TABS] has, in that order. */
+internal fun customCounts(custom: Set<String>): List<Int> = GameSettingsStore.TABS.map { customCount(custom, GameSettingsStore.rowKeys(it)) }
+
+/** The panel's summary while no row is focused: where the custom settings are ([counts] per tab, Stream, Display, Audio, Controls), or what makes a setting custom. */
+internal fun customSummary(res: Resources, counts: List<Int>): String =
+    if (counts.sum() == 0) res.getString(R.string.settings_game_summary_none)
+    else res.getString(R.string.settings_game_summary, counts[0], counts[1], counts[2], counts[3])
+
+/**
+ * The rows of [tab] as the global settings show them: the same sections, order and kinds ([GameSettingsStore.rowKeys]), without the
+ * rows this device hides ([hidden], the capability rules) and, without a touchscreen, the on-screen controls. Two rows are the global
+ * screen's own rows rather than catalog rows: the on-screen controls' opacity (its native row's title and range) and the statistics corner.
+ */
+internal fun gameSettingRows(res: Resources, catalog: SettingsCatalog, tab: SettingsTab, hidden: Set<String>, touchscreen: Boolean): List<SettingSpec> =
+    GameSettingsStore.rowKeys(tab).mapNotNull { key ->
+        when (key) {
+            StatsPosition.KEY -> SettingSpec(key, res.getString(R.string.settings_native_stats_position_title),
+                SettingsHelp.description(res, key, res.getString(R.string.settings_native_stats_position_description)), "",
+                res.getString(R.string.settings_native_section_statistics), SettingsTab.DISPLAY, SettingKind.CHOICE, StatsPosition.TOP_LEFT.name,
+                StatsPosition.entries.map { SettingChoice(res.getString(it.labelRes), it.name) })
+            else -> catalog.all.firstOrNull { it.key == key }?.let { spec ->
+                if (key == OscOpacity.KEY) spec.copy(label = res.getString(R.string.settings_native_osc_opacity_title),
+                    min = OscOpacity.MIN, max = OscOpacity.MAX, step = OscOpacity.STEP, divisor = 1, unit = " %") else spec
+            }
+        }
+    }.filter { spec ->
+        spec.key !in hidden && (touchscreen || spec.category !in setOf("category_onscreen_controls", "category_special_key_layout"))
+    }
+
+/** The focused row's help: the global settings' details; the statistics corner explains its choice like its native row. */
+internal fun gameSettingDetails(res: Resources, spec: SettingSpec, values: Map<String, *>, choices: List<SettingChoice>): String {
+    if (spec.key != StatsPosition.KEY) return SettingsHelp.details(res, spec, values, choices)
+    val value = values[spec.key] as? String ?: StatsPosition.TOP_LEFT.name
+    val head = "${spec.choiceLabel(res, value, choices)}\n${NativeSettingsHelp.choice(res, spec.key, value)}".trim()
+    return listOf(head, spec.description).filter { it.isNotBlank() }.joinToString("\n\n")
+}
 
 /** The parts that are present, joined with the middle dot ("From profile · Recommended: 225 Mbps"). */
 internal fun dotJoin(res: Resources, vararg parts: String?): String =

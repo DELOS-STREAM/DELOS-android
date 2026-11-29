@@ -923,8 +923,8 @@ public class PreferenceConfiguration {
         config.enableKeyboard = prefs.getBoolean(CHECKBOX_ENABLE_KEYBOARD,false);
 
         config.enableKeyboardVibrate = prefs.getBoolean(CHECKBOX_ENABLE_KEYBOARD_VIBRATE,false);
-        // Joy-Con compatibility
-        config.enableJoyConFix = prefs.getBoolean("checkbox_joycon_fix",false);
+        // Joy-Con compatibility (the key of the Settings row; an older reader asked for "checkbox_joycon_fix", which nothing writes)
+        config.enableJoyConFix = prefs.getBoolean("checkbox_enable_joyconfix",false);
         // Full keyboard opacity
         config.oscKeyboardOpacity = prefs.getInt("seekbar_keyboard_axi_opacity",DEFAULT_OPACITY);
 
@@ -996,8 +996,9 @@ public class PreferenceConfiguration {
         config.rumbleTranslatorEnabled = RumblePreferences.isEnabled(prefs);
         config.rumbleProfile = RumblePreferences.readProfile(prefs);
         config.rumblePreset = RumblePreferences.activePreset(prefs);
-        config.controllerRumbleIntensity = RumblePreferences.intensity(
-                com.limelight.shell.data.ProfileStore.Companion.currentSettings(context));
+        // The user profile's own settings with this game's launch values over them (a PlayStation stream has none)
+        config.controllerRumbleIntensity = RumblePreferences.intensity(com.limelight.shell.settings.GameSettingsStore.overlay(
+                context, com.limelight.shell.data.ProfileStore.Companion.currentSettings(context)));
         config.preventPacketLoss = prefs.getBoolean(PREVENT_PACKET_LOSS_PREF_STRING, DEFAULT_PREVENT_PACKET_LOSS);
 
         // Read custom values

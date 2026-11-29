@@ -183,7 +183,7 @@
         <item quantity="other">%d 个自定义设置项</item>
     </plurals>
     <string name="settings_game_summary_none">修改任一设置项后，它将成为此应用的自定义设置。</string>
-    <string name="settings_game_summary">串流 %1$d 项 · 显示 %2$d 项</string>
+    <string name="settings_game_summary">串流 %1$d 项 · 显示 %2$d 项 · 音频 %3$d 项 · 控制 %4$d 项</string>
     <string name="settings_game_value_on">开启</string>
     <string name="settings_game_value_off">关闭</string>
     <string name="settings_game_undo">撤销</string>

@@ -222,7 +222,7 @@ enabling rules evaluated on the app's effective values. Gyro smoothing is hidden
 accelerometer or gyroscope feature; `SettingsCapabilities.motionHiddenKeys`) and disabled while both the external and the
 built-in source are off (`gyroSourceEnabled`). The Settings screen is not open during a stream, so a change made there applies to the next stream. The stream menu's
 More page has the same slider and applies at once (`PreferenceConfiguration.gyroSmoothing` is volatile and read by the
-sensor threads) for this stream and keeps it as this app's `seekbar_gyro_smoothing` override automatically (`MenuAutoSave`, like the upscaler: about 500 ms after the last change, or when the menu closes or the stream ends). The menu never writes the profile; the Settings slider is the way to change the profile default. How it works and what it costs: [STREAM_QUALITY.md](STREAM_QUALITY.md#gyro-smoothing-77).
+sensor threads) for this stream and keeps it automatically (`MenuAutoSave`, like the upscaler: about 500 ms after the last change, or when the menu closes or the stream ends) where the value comes from: as this app's `seekbar_gyro_smoothing` override when the app has one, else in the profile (`MenuSaveRule`, [PER_APP_SETTINGS.md](PER_APP_SETTINGS.md#the-stream-menu-saves-where-the-value-comes-from)). How it works and what it costs: [STREAM_QUALITY.md](STREAM_QUALITY.md#gyro-smoothing-77).
 
 ## Hidden key-layout settings
 

@@ -183,7 +183,7 @@
         <item quantity="other">사용자 지정 설정 %d개</item>
     </plurals>
     <string name="settings_game_summary_none">항목을 바꾸면 이 앱에만 적용되는 설정이 돼요.</string>
-    <string name="settings_game_summary">스트림 %1$d개 · 디스플레이 %2$d개</string>
+    <string name="settings_game_summary">스트림 %1$d개 · 디스플레이 %2$d개 · 오디오 %3$d개 · 컨트롤 %4$d개</string>
     <string name="settings_game_value_on">켜짐</string>
     <string name="settings_game_value_off">꺼짐</string>
     <string name="settings_game_undo">실행 취소</string>

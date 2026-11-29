@@ -188,7 +188,7 @@
         <item quantity="other">%d configurações personalizadas</item>
     </plurals>
     <string name="settings_game_summary_none">Altere uma linha e ela passa a ser personalizada para este app.</string>
-    <string name="settings_game_summary">%1$d em Stream · %2$d em Tela</string>
+    <string name="settings_game_summary">%1$d em Stream · %2$d em Tela · %3$d em Áudio · %4$d em Controles</string>
     <string name="settings_game_value_on">Ativado</string>
     <string name="settings_game_value_off">Desativado</string>
     <string name="settings_game_undo">Desfazer</string>

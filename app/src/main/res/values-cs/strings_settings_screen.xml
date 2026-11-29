@@ -204,7 +204,7 @@
         <item quantity="other">%d vlastní nastavení</item>
     </plurals>
     <string name="settings_game_summary_none">Změň řádek a pro tuto aplikaci bude vlastní.</string>
-    <string name="settings_game_summary">Stream: %1$d · Obraz: %2$d</string>
+    <string name="settings_game_summary">Stream: %1$d · Obraz: %2$d · Zvuk: %3$d · Ovládání: %4$d</string>
     <string name="settings_game_value_on">Zapnuto</string>
     <string name="settings_game_value_off">Vypnuto</string>
     <string name="settings_game_undo">Vrátit zpět</string>

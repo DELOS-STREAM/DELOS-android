@@ -206,7 +206,7 @@
     </plurals>
     <string name="settings_game_summary_none">Ändere eine Zeile, und sie gilt nur für diese App.</string>
     <!-- %1$d and %2$d: how many custom settings are on the Stream and on the Display tab -->
-    <string name="settings_game_summary">%1$d bei Stream · %2$d bei Anzeige</string>
+    <string name="settings_game_summary">%1$d bei Stream · %2$d bei Anzeige · %3$d bei Audio · %4$d bei Steuerung</string>
     <string name="settings_game_value_on">An</string>
     <string name="settings_game_value_off">Aus</string>
     <string name="settings_game_undo">Rückgängig</string>

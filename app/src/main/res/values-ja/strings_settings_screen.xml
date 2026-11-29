@@ -183,7 +183,7 @@
         <item quantity="other">カスタム設定%d件</item>
     </plurals>
     <string name="settings_game_summary_none">項目を変更すると、このアプリ専用のカスタム設定になります。</string>
-    <string name="settings_game_summary">ストリーム%1$d件 · 表示%2$d件</string>
+    <string name="settings_game_summary">ストリーム%1$d件 · 表示%2$d件 · オーディオ%3$d件 · 操作%4$d件</string>
     <string name="settings_game_value_on">オン</string>
     <string name="settings_game_value_off">オフ</string>
     <string name="settings_game_undo">元に戻す</string>

@@ -218,8 +218,8 @@
         <item quantity="other">%d custom settings</item>
     </plurals>
     <string name="settings_game_summary_none">Change a row and it becomes custom for this app.</string>
-    <!-- %1$d and %2$d: how many custom settings are on the Stream and on the Display tab -->
-    <string name="settings_game_summary">%1$d on Stream · %2$d on Display</string>
+    <!-- %1$d to %4$d: how many custom settings are on the Stream, Display, Audio and Controls tabs -->
+    <string name="settings_game_summary">%1$d on Stream · %2$d on Display · %3$d on Audio · %4$d on Controls</string>
     <string name="settings_game_value_on">On</string>
     <string name="settings_game_value_off">Off</string>
     <string name="settings_game_undo">Undo</string>

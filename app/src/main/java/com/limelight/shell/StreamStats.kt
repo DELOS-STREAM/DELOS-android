@@ -355,7 +355,8 @@ class StreamStatsPanel internal constructor(
             val view = ComposeView(activity)
             val settings = ProfileStore.currentSettings(activity)
             val appearance = AppearanceStore { settings }.appearance.value
-            val panel = StreamStatsPanel(view, container, StatsPosition.read(settings), compact)
+            // The corner is a per-game setting: this game's launch values over the profile
+            val panel = StreamStatsPanel(view, container, StatsPosition.read(com.limelight.shell.settings.GameSettingsStore.overlay(activity, settings)), compact)
             panel.applyGravity()
             val metrics = activity.resources.displayMetrics
             // The stage the rest of the new UI is laid out on (the stream menu's Stage plans it the same way), so the panel keeps its

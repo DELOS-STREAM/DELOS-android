@@ -2161,11 +2161,11 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
             }
             statsPanel.setCompact(prefConfig.enablePerfOverlayLite);
             performanceOverlayView.setVisibility(prefConfig.enablePerfOverlay ? View.VISIBLE : View.GONE);
-            // Kept for the next streams: the new UI passes the profile's settings on to them
-            com.limelight.shell.data.ProfileStore.Companion.currentSettings(this).edit()
-                    .putBoolean("checkbox_enable_perf_overlay", prefConfig.enablePerfOverlay)
-                    .putBoolean("checkbox_enable_perf_overlay_lite", prefConfig.enablePerfOverlayLite)
-                    .apply();
+            // Kept for the next streams, where the value comes from: this game's own value, else the profile (MenuSaveRule)
+            java.util.Map<String, Object> overlay = new java.util.LinkedHashMap<>();
+            overlay.put("checkbox_enable_perf_overlay", prefConfig.enablePerfOverlay);
+            overlay.put("checkbox_enable_perf_overlay_lite", prefConfig.enablePerfOverlayLite);
+            com.limelight.shell.settings.MenuSaveRule.save(this, overlay);
             return;
         }
         prefConfig.enablePerfOverlay = !prefConfig.enablePerfOverlay;

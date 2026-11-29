@@ -181,6 +181,8 @@ fun settingIcon(key: String): String? = when (key) {
     "checkbox_enable_touch_sensitivity_rotation_auto" -> Symbols.AUTO_SENSITIVITY
     "checkbox_enable_perf_overlay" -> Symbols.OVERLAY
     "checkbox_enable_perf_overlay_lite" -> Symbols.OVERLAY_COMPACT
+    // The native statistics corner, also a per-game row (GameSettingsScreen builds its spec)
+    "ui_stats_position" -> Symbols.STATS_POSITION
     "list_languages" -> Symbols.LANGUAGE
     "option_help_custom_keys" -> Symbols.HELP
     "pref_debug_info" -> Symbols.DEBUG
