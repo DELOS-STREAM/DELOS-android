@@ -9,12 +9,10 @@ internal fun interface Rumbler {
 }
 
 /**
- * Where the interface haptics of a cue go: the device (its own effect, [device]) and every connected game controller with a
- * vibrator ([controllers], asked on each cue). Cues in [NO_HAPTICS] and the haptics switch off play nothing anywhere.
- *
- * Controllers Android does not know as input devices are not reached: a USB controller run by DELOS's own driver
- * (`binding/input/driver`) belongs to the stream's `UsbDriverService`, which the shell does not bind, so it gets no interface
- * haptics.
+ * Where the interface haptics of a cue go: every connected game controller that can vibrate ([controllers], asked on each
+ * cue: input devices with a vibrator, and a wired DualSense's voice coils), and the device itself ([device]) only when no
+ * such controller is there (owner, 2026-11-29: with a controller in hand the player feels the controller, not the
+ * handheld). Cues in [NO_HAPTICS] and the haptics switch off play nothing anywhere.
  */
 internal class CueHaptics(
     private val device: (Cue) -> Unit,
@@ -24,9 +22,10 @@ internal class CueHaptics(
 
     fun play(cue: Cue) {
         if (!enabled || cue in NO_HAPTICS) return
-        device(cue)
+        val pads = controllers()
+        if (pads.isEmpty()) { device(cue); return }
         val buzz = buzzFor(cue) ?: return
-        controllers().forEach { it.play(buzz) }
+        pads.forEach { it.play(buzz) }
     }
 
     companion object {
@@ -50,4 +49,32 @@ internal class CueHaptics(
 
         const val FULL = 255
     }
+}
+
+/**
+ * A [Buzz] as four-channel 48 kHz PCM for a DualSense's voice coils ([com.limelight.binding.audio.DualSenseHaptics]): each
+ * "on" segment is a 150 Hz sine on both actuators (channels 3-4) with 4 ms fades, so it lands as a crisp click and not a
+ * pop; "off" segments and the speaker channels (1-2) are silent.
+ */
+internal fun voiceCoilBurst(buzz: Buzz): ShortArray {
+    val rate = 48_000
+    val totalFrames = buzz.timings.sumOf { it }.toInt() * rate / 1000
+    val out = ShortArray(totalFrames * 4)
+    var frame = 0
+    for (i in buzz.timings.indices) {
+        val frames = (buzz.timings[i] * rate / 1000).toInt()
+        val amplitude = buzz.amplitudes.getOrElse(i) { 0 }
+        if (amplitude > 0) {
+            val fade = minOf(rate * 4 / 1000, frames / 2)
+            for (f in 0 until frames) {
+                val envelope = minOf(1f, minOf(f, frames - 1 - f) / fade.toFloat().coerceAtLeast(1f))
+                val sample = (kotlin.math.sin(2 * Math.PI * 150 * f / rate) * 0.8 * 32767 * amplitude / 255 * envelope).toInt().toShort()
+                val base = (frame + f) * 4
+                out[base + 2] = sample
+                out[base + 3] = sample
+            }
+        }
+        frame += frames
+    }
+    return out
 }

@@ -13,19 +13,29 @@ class CueHapticsTest {
     private var pads = listOf(Rumbler { padA += it }, Rumbler { padB += it })
     private val haptics = CueHaptics(device = { deviceCues += it }, controllers = { pads })
 
-    @Test fun `a cue buzzes the device and every controller`() {
+    @Test fun `with controllers a cue buzzes every controller and not the device`() {
         haptics.play(Cue.SELECT)
-        assertEquals(listOf(Cue.SELECT), deviceCues)
+        assertTrue(deviceCues.isEmpty())
         assertEquals(1, padA.size)
         assertEquals(1, padB.size)
         assertArrayEquals(longArrayOf(0, 70), padA[0].timings)
         assertArrayEquals(intArrayOf(0, CueHaptics.FULL), padB[0].amplitudes)
     }
 
-    @Test fun `no controller still buzzes the device`() {
+    @Test fun `no controller buzzes the device`() {
         pads = emptyList()
         haptics.play(Cue.MOVE)
         assertEquals(listOf(Cue.MOVE), deviceCues)
+    }
+
+    @Test fun `a voice-coil burst plays only on the actuator channels and only while on`() {
+        val pcm = voiceCoilBurst(Buzz(longArrayOf(10, 20), intArrayOf(0, CueHaptics.FULL)))
+        assertEquals(30 * 48 * 4, pcm.size)
+        // Speaker channels silent everywhere; actuators silent during the first 10 ms, then a burst that reaches near full
+        assertTrue((pcm.indices step 4).all { pcm[it] == 0.toShort() && pcm[it + 1] == 0.toShort() })
+        assertTrue((0 until 480).all { pcm[it * 4 + 2] == 0.toShort() })
+        assertTrue((480 until 1440).maxOf { pcm[it * 4 + 2].toInt() } > 20_000)
+        assertTrue((480 until 1440).all { pcm[it * 4 + 2] == pcm[it * 4 + 3] })
     }
 
     @Test fun `haptics off buzz nothing`() {

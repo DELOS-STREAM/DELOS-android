@@ -21,6 +21,7 @@ import android.view.View
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.limelight.R
+import com.limelight.binding.audio.DualSenseHaptics
 import com.limelight.binding.audio.PcmPlayback
 import com.limelight.binding.audio.VolumeController
 import java.util.concurrent.Executors
@@ -70,8 +71,8 @@ class Feedback(context: Context) {
     // A track re-pointed after a device change kept playing on the controller (restored by the system on the old route), so the
     // tracks are built anew instead, once the audio policy has settled
     private val devices = object : AudioDeviceCallback() {
-        override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = scheduleReroute()
-        override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = scheduleReroute()
+        override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) { scheduleReroute(); closePadHaptics() }
+        override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) { scheduleReroute(); closePadHaptics() }
     }
     init { audioManager?.registerAudioDeviceCallback(devices, main) }
 
@@ -365,6 +366,7 @@ class Feedback(context: Context) {
         main.removeCallbacks(rerouteLater)
         audioManager?.unregisterAudioDeviceCallback(devices)
         inputManager?.unregisterInputDeviceListener(pads)
+        closePadHaptics()
         runCatching { cuePlayer.execute { releaseTracks() } }
         releaseHold()
         audioWorkers.shutdown()
@@ -415,8 +417,33 @@ class Feedback(context: Context) {
     init { inputManager?.registerInputDeviceListener(pads, main) }
 
     private fun controllerRumblers(): List<Rumbler> {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return emptyList()
-        return padRumblers ?: findControllerRumblers().also { padRumblers = it }
+        val pads = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) emptyList()
+            else padRumblers ?: findControllerRumblers().also { padRumblers = it }
+        return pads + listOfNotNull(dualSenseVoiceCoils())
+    }
+
+    /**
+     * A DualSense on USB is no input device with a vibrator (DELOS's driver or the kernel's HID driver owns it), but its USB
+     * audio interface carries the voice coils (channels 3-4, [DualSenseHaptics]): a cue plays there as a short 150 Hz burst,
+     * the crisp click its actuators are made for. The output is opened on the first cue and closed when audio devices change.
+     */
+    private var padHaptics: DualSenseHaptics? = null
+    private var padHapticsTried = false
+
+    private fun dualSenseVoiceCoils(): Rumbler? {
+        if (DualSenseHaptics.device(appContext) == null) return null
+        return Rumbler { buzz ->
+            synchronized(this) {
+                if (!padHapticsTried) { padHapticsTried = true; padHaptics = DualSenseHaptics.open(appContext) }
+                padHaptics?.playSynthesized(voiceCoilBurst(buzz))
+            }
+        }
+    }
+
+    private fun closePadHaptics() = synchronized(this) {
+        padHaptics?.close()
+        padHaptics = null
+        padHapticsTried = false
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
