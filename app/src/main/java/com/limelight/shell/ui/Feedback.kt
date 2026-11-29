@@ -420,7 +420,7 @@ class Feedback(context: Context) {
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
-    private fun findControllerRumblers(): List<Rumbler> = InputDevice.getDeviceIds().mapNotNull { id ->
+    private fun findControllerRumblers(): List<Rumbler> = InputDevice.getDeviceIds().toList().mapNotNull { id ->
         val device = InputDevice.getDevice(id) ?: return@mapNotNull null
         val pad = device.supportsSource(InputDevice.SOURCE_GAMEPAD) || device.supportsSource(InputDevice.SOURCE_JOYSTICK)
         if (!pad || device.isVirtual || !device.isExternal) return@mapNotNull null
