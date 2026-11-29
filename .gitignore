@@ -51,6 +51,8 @@ app/.externalNativeBuild/
 
 # agent files
 AGENTS.md
+# Discord bot credentials for the server setup: never committed (owner, 2026-11-29)
+/delos-discord-token.md
 # the Delos website: kept local, never pushed (user, 2026-11-13)
 /site/
 # internal working notes and agent context: kept local, not published (user, 2026-11-14)
