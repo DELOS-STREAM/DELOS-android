@@ -181,13 +181,13 @@
     <string name="stream_help_screen_brightness">Change tout de suite la luminosité de l’écran de cet appareil ; le réglage système revient ensuite. Pas celle du PC ni d’un moniteur.</string>
     <string name="stream_help_bitrate">Demande un nouveau débit vidéo sans se reconnecter. Nécessite Vibepollo ; le PC peut le plafonner. Dure le temps de ce stream.</string>
     <string name="stream_help_apply_bitrate">Envoie le débit demandé à Vibepollo. La valeur acceptée peut être plus basse. Les valeurs par défaut enregistrées ne changent pas.</string>
-    <string name="stream_help_upscaler">Upscale un stream en basse résolution, ou fait du supersampling sur un stream natif. Coûte du GPU ; s’applique en direct et est gardé pour cette appli.</string>
-    <string name="stream_help_upscaling">Active ou désactive l’upscaler, ou Netteté seule ; gardé pour cette appli. Peut clignoter.</string>
-    <string name="stream_help_supersampling">Rend un stream en résolution native à une taille plus grande, puis le réduit. Coûte du GPU ; gardé pour cette appli.</string>
+    <string name="stream_help_upscaler">Upscale un stream en basse résolution, ou fait du supersampling sur un stream natif. Coûte du GPU ; s’applique en direct et est gardé.</string>
+    <string name="stream_help_upscaling">Active ou désactive l’upscaler, ou Netteté seule ; gardé pour la suite. Peut clignoter.</string>
+    <string name="stream_help_supersampling">Rend un stream en résolution native à une taille plus grande, puis le réduit. Coûte du GPU ; gardé.</string>
     <string name="stream_help_supersampling_on">Rend à une taille interne plus grande. Coûte du GPU.</string>
     <string name="stream_help_supersampling_quality">Pour le 1080p : 1,33× rend en 2560 × 1440, 2× en 3840 × 2160 et coûte plus de GPU et de mémoire.</string>
     <string name="stream_help_mode">S’applique en direct. Passer à Netteté seule ou la quitter peut faire clignoter l’image.</string>
-    <string name="stream_help_sharpness">Accentuation en plus après l’agrandissement ; 0 la désactive. Avec Netteté seule, c’est tout l’effet. Gardé pour cette appli.</string>
+    <string name="stream_help_sharpness">Accentuation en plus après l’agrandissement ; 0 la désactive. Avec Netteté seule, c’est tout l’effet. Gardé.</string>
     <string name="stream_help_more">Autres commandes du stream : presse-papiers, commandes du PC, combinaisons de touches, zoom, tactile et commandes à l’écran. Les actions s’exécutent aussitôt.</string>
     <string name="stream_help_disconnect">Arrête le streaming et revient à la bibliothèque Delos. L’appli continue sur le PC.</string>
     <string name="stream_help_quit_game">Demande au PC de fermer l’application en cours, puis se déconnecte. S’exécute aussitôt, alors sauvegarde d’abord.</string>
@@ -198,13 +198,13 @@
     <string name="stream_help_task_manager">Envoie Ctrl + Shift + Esc au PC, ce qui ouvre le Gestionnaire des tâches sous Windows.</string>
     <string name="stream_help_zoom">Active ou désactive le zoom et le panoramique. Seule ta vue change ; Mémoriser zoom et panoramique le garde.</string>
     <string name="stream_help_mouse_mode">Choisit comment le toucher contrôle le PC : toucher direct, trackpad ou désactivé. S’applique tout de suite et reste enregistré.</string>
-    <string name="stream_help_local_mouse_cursor">Affiche ou masque le pointeur d’Android pour une souris physique pendant ce stream. Pas le curseur du PC dans la vidéo.</string>
-    <string name="stream_help_on_screen_controls">Affiche ou masque la manette virtuelle pendant ce stream. L’opacité et la disposition se règlent dans Commandes.</string>
+    <string name="stream_help_local_mouse_cursor">Affiche ou masque le pointeur d’Android pour une souris physique ; gardé. Pas le curseur du PC dans la vidéo.</string>
+    <string name="stream_help_on_screen_controls">Affiche ou masque la manette virtuelle ; gardé. L’opacité et la disposition se règlent dans Commandes.</string>
     <string name="stream_help_open_android_keyboard">Ouvre ou ferme le clavier système d’Android, après fermeture de ce menu. Pas le clavier Delos (la tuile Clavier).</string>
-    <string name="stream_help_touch_sensitivity">Active ou désactive Sensibilité tactile personnalisée ; règle-la dans les réglages.</string>
-    <string name="stream_help_gyro_smoothing">Stabilise aussitôt la visée au gyroscope, conservé pour cette appli. 0 = désactivé. Plus de lissage ajoute un léger retard aux mouvements lents.</string>
+    <string name="stream_help_touch_sensitivity">Active ou désactive Sensibilité tactile personnalisée ; gardé. Voir Réglages.</string>
+    <string name="stream_help_gyro_smoothing">Stabilise aussitôt la visée au gyroscope ; conservé. 0 = désactivé. Plus de lissage ajoute un léger retard aux mouvements lents.</string>
     <string name="stream_help_gyro_smoothing_disabled">Nécessite d’activer Gyroscope de manette externe ou Gyroscope intégré de l’appareil dans les Réglages ; s’applique dès le prochain stream.</string>
-    <string name="stream_help_on_screen_controls_opacity">Opacité des commandes à l’écran. S’applique aussitôt et est enregistrée dans le profil, la même valeur que dans les Réglages.</string>
+    <string name="stream_help_on_screen_controls_opacity">Opacité des commandes à l’écran. S’applique aussitôt et est enregistrée, la même valeur que dans les Réglages.</string>
     <string name="stream_help_rumble_feel">Choisit le ressenti des vibrations du PC, aussitôt et enregistré. Reste ouvert : choisis à nouveau pour comparer. %1$s revient en arrière.</string>
     <string name="stream_help_format_keys">Envoie %1$s une fois au PC, puis revient au stream.</string>
     <string name="stream_help_format_command">Exécute aussitôt sur le PC la commande %1$s définie par le PC. À configurer dans Vibepollo ou Apollo.</string>
