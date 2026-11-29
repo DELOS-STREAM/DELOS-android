@@ -39,10 +39,10 @@ class StreamMenuLayoutTest {
 
     @Test
     fun pagesOpenedFromMoreGoBackToTheirRowAndATapOutsideClosesEverything() {
-        assertEquals(PageExit(MenuPage.MORE, null, "Send keys"), pageAfterBack(MenuPage.KEYS))
-        assertEquals(PageExit(MenuPage.MORE, null, "Commands"), pageAfterBack(MenuPage.COMMANDS))
-        assertEquals(PageExit(MenuPage.MORE, null, "Mouse mode"), pageAfterBack(MenuPage.MOUSE))
-        assertEquals(PageExit(MenuPage.MORE, null, "Rumble feel"), pageAfterBack(MenuPage.RUMBLE))
+        assertEquals(PageExit(MenuPage.INPUT, null, "Send keys"), pageAfterBack(MenuPage.KEYS))
+        assertEquals(PageExit(MenuPage.PC, null, "Commands"), pageAfterBack(MenuPage.COMMANDS))
+        assertEquals(PageExit(MenuPage.INPUT, null, "Mouse mode"), pageAfterBack(MenuPage.MOUSE))
+        assertEquals(PageExit(MenuPage.CONTROLLER, null, "Rumble feel"), pageAfterBack(MenuPage.RUMBLE))
         for (page in listOf(MenuPage.KEYS, MenuPage.COMMANDS, MenuPage.MOUSE, MenuPage.RUMBLE)) {
             assertEquals(PageExit(MenuPage.MAIN, BarItem.MORE, null), pageAfterDismiss(page))
         }
@@ -300,9 +300,14 @@ class StreamMenuLayoutTest {
     @Test
     fun everyHelpAPopoverCanShowFitsItsReservedLines() {
         val footerKeys = mapOf(
-            MenuPage.MORE to listOf(MoreRow.KEYS, "Send clipboard", "Get clipboard", MoreRow.COMMANDS, "Task manager", "Zoom", MoreRow.MOUSE,
-                "On-screen controls", MoreRow.OSC_OPACITY, MoreRow.ANDROID_KEYBOARD, "Touch sensitivity", MoreRow.RUMBLE, MoreRow.FRAME_GEN,
+            MenuPage.MORE to listOf("More", "Zoom", MoreRow.RUMBLE, MoreRow.MOUSE, "Send clipboard", MoreRow.CREATE),
+            MenuPage.DISPLAY to listOf("Zoom", "Screen brightness", MoreRow.VIDEO_SCALE_MODE),
+            MenuPage.CONTROLLER to listOf(MoreRow.RUMBLE, MoreRow.RUMBLE_INTENSITY,
                 MoreRow.GYRO, MoreRow.GYRO_DISABLED, MoreRow.GYRO_AIM, MoreRow.GYRO_AIM_H, MoreRow.GYRO_AIM_V),
+            MenuPage.INPUT to listOf(MoreRow.MOUSE, "Touch sensitivity", "On-screen controls",
+                MoreRow.OSC_OPACITY, MoreRow.ANDROID_KEYBOARD, MoreRow.KEYS),
+            MenuPage.PC to listOf("Send clipboard", "Get clipboard", MoreRow.COMMANDS, "Task manager"),
+            MenuPage.CONSOLE to listOf(MoreRow.CREATE, MoreRow.MICROPHONE),
             // The labels of key combinations and commands come from the user and the host
             MenuPage.KEYS to listOf("Send keys", "Keys: Ctrl + Alt + Delete", "Keys: " + "K".repeat(40)),
             MenuPage.COMMANDS to listOf("Commands", "Command: Restart the game", "Command: " + "C".repeat(80)),

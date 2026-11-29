@@ -1,8 +1,6 @@
 package com.limelight.shell
 
-import android.content.Context
 import androidx.compose.ui.focus.FocusRequester
-import androidx.test.core.app.ApplicationProvider
 import com.limelight.shell.ui.FocusedListNavigation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,41 +39,43 @@ class StreamMenuCategoriesTest {
     } as StreamMenuHost
 
     private val pc = listOf(
-        MoreMenuSection(MoreSection.INPUT, listOf(MoreRow.KEYS, MoreRow.MOUSE, MenuKey.ONSCREEN_CONTROLS,
-            MoreRow.OSC_OPACITY, MoreRow.ANDROID_KEYBOARD, MenuKey.TOUCH_SENSITIVITY)),
-        MoreMenuSection(MoreSection.CONTROLLER, listOf(MoreRow.RUMBLE, MoreRow.RUMBLE_INTENSITY, MoreRow.GYRO)),
         MoreMenuSection(MoreSection.DISPLAY, listOf(MenuKey.ZOOM, MenuKey.SCREEN_BRIGHTNESS)),
+        MoreMenuSection(MoreSection.CONTROLLER, listOf(MoreRow.RUMBLE, MoreRow.RUMBLE_INTENSITY, MoreRow.GYRO)),
+        MoreMenuSection(MoreSection.INPUT, listOf(MoreRow.MOUSE, MenuKey.TOUCH_SENSITIVITY,
+            MenuKey.ONSCREEN_CONTROLS, MoreRow.OSC_OPACITY, MoreRow.ANDROID_KEYBOARD, MoreRow.KEYS)),
         MoreMenuSection(MoreSection.PC, listOf(MenuKey.SEND_CLIPBOARD, MenuKey.GET_CLIPBOARD, MoreRow.COMMANDS, MenuKey.TASK_MANAGER)),
     )
     private val console = listOf(
         MoreMenuSection(MoreSection.CONSOLE, listOf(MoreRow.CREATE, MoreRow.MICROPHONE)),
+        MoreMenuSection(MoreSection.DISPLAY, listOf(MoreRow.VIDEO_SCALE_MODE, MenuKey.ZOOM)),
         MoreMenuSection(MoreSection.CONTROLLER, listOf(MoreRow.RUMBLE, MoreRow.RUMBLE_INTENSITY,
             MoreRow.GYRO_AIM, MoreRow.GYRO_AIM_H, MoreRow.GYRO_AIM_V, MoreRow.GYRO)),
-        MoreMenuSection(MoreSection.DISPLAY, listOf(MenuKey.ZOOM, MoreRow.VIDEO_SCALE_MODE)),
-        MoreMenuSection(MoreSection.INPUT, listOf(MenuKey.ONSCREEN_CONTROLS, MoreRow.OSC_OPACITY, MenuKey.TOUCH_SENSITIVITY)),
+        MoreMenuSection(MoreSection.INPUT, listOf(MenuKey.TOUCH_SENSITIVITY, MenuKey.ONSCREEN_CONTROLS, MoreRow.OSC_OPACITY)),
     )
 
     @Test fun pcHasTheApprovedSectionsAndStableRowOrder() {
         assertEquals(pc, moreMenuSections(host(false)))
-        assertEquals(pc.flatMap { it.rows }, pageFocusKeys(host(false), MenuPage.MORE, false))
+        assertEquals(pc.map { it.section.key }, pageFocusKeys(host(false), MenuPage.MORE, false))
+        pc.forEach { assertEquals(it.rows, pageFocusKeys(host(false), it.section.page, false)) }
     }
 
     @Test fun consoleHasTheApprovedSectionsAndStableRowOrder() {
         assertEquals(console, moreMenuSections(host(true)))
-        assertEquals(console.flatMap { it.rows }, pageFocusKeys(host(true), MenuPage.MORE, false))
+        assertEquals(console.map { it.section.key }, pageFocusKeys(host(true), MenuPage.MORE, false))
+        console.forEach { assertEquals(it.rows, pageFocusKeys(host(true), it.section.page, false)) }
     }
 
     @Test fun pcAvailabilityStillHidesMouseAndSmoothingIndependently() {
         val sections = moreMenuSections(host(false, mouse = false, smoothing = false))
         assertEquals(pc.map { group -> group.copy(rows = group.rows - setOf(MoreRow.MOUSE, MoreRow.GYRO)) }, sections)
-        assertEquals(MoreRow.KEYS, sections.first().rows.first())
+        assertEquals(MenuKey.ZOOM, sections.first().rows.first())
     }
 
     @Test fun losingKeyboardCapabilityHidesItsRowsAndTheEmptyPcSection() {
         val sections = moreMenuSections(host(false, keyboard = false))
-        assertEquals(listOf(MoreSection.INPUT, MoreSection.CONTROLLER, MoreSection.DISPLAY), sections.map { it.section })
-        assertEquals(listOf(MenuKey.ONSCREEN_CONTROLS, MoreRow.OSC_OPACITY, MenuKey.TOUCH_SENSITIVITY), sections.first().rows)
-        assertEquals(sections.flatMap { it.rows }, pageFocusKeys(host(false, keyboard = false), MenuPage.MORE, false))
+        assertEquals(listOf(MoreSection.DISPLAY, MoreSection.CONTROLLER, MoreSection.INPUT), sections.map { it.section })
+        assertEquals(listOf(MenuKey.TOUCH_SENSITIVITY, MenuKey.ONSCREEN_CONTROLS, MoreRow.OSC_OPACITY), sections.last().rows)
+        assertEquals(sections.map { it.section.key }, pageFocusKeys(host(false, keyboard = false), MenuPage.MORE, false))
     }
 
     @Test fun consoleAvailabilityHidesMicrophoneAimingAndSensorsWithoutRemovingOtherRows() {
@@ -92,7 +92,7 @@ class StreamMenuCategoriesTest {
         assertFalse(MoreRow.GYRO_AIM_V in rows)
     }
 
-    @Test fun everyEmptySectionLosesItsHeadingAndFilteringPreservesOrder() {
+    @Test fun everyEmptyCategoryIsHiddenAndFilteringPreservesOrder() {
         for (groups in listOf(pc, console)) {
             val isConsole = groups == console
             assertTrue(moreMenuSections(isConsole, emptySet()).isEmpty())
@@ -104,8 +104,7 @@ class StreamMenuCategoriesTest {
         }
     }
 
-    @Test fun orderedFocusSkipsEveryHeaderInBothDirectionsAndStopsAtTheEnds() {
-        val res = ApplicationProvider.getApplicationContext<Context>().resources
+    @Test fun categoryFocusMovesInBothDirectionsAndStopsAtTheEnds() {
         for (isConsole in listOf(false, true)) {
             val groups = if (isConsole) console else pc
             val keys = pageFocusKeys(host(isConsole), MenuPage.MORE, false)!!
@@ -113,7 +112,7 @@ class StreamMenuCategoriesTest {
             navigation.allowUpExit = false
             navigation.update(keys)
             assertEquals(keys.size, keys.toSet().size)
-            for (group in groups) assertFalse(res.getString(group.section.title) in navigation.keys)
+            assertEquals(groups.map { it.section.key }, navigation.keys)
             for ((before, after) in keys.zipWithNext()) {
                 assertSame(navigation.requester(after), navigation.neighbour(before, 1))
                 assertSame(navigation.requester(before), navigation.neighbour(after, -1))
@@ -123,12 +122,18 @@ class StreamMenuCategoriesTest {
         }
     }
 
-    @Test fun existingSubpagesStillReturnDirectlyToTheirRows() {
-        val keys = pageFocusKeys(host(false), MenuPage.MORE, false)!!
+    @Test fun categoryBackRestoresItsRowAndNestedPagesRestoreTheirControl() {
+        for (isConsole in listOf(false, true)) {
+            val keys = pageFocusKeys(host(isConsole), MenuPage.MORE, false)!!
+            for (group in moreMenuSections(host(isConsole))) {
+                assertEquals(PageExit(MenuPage.MORE, null, group.section.key), pageAfterBack(group.section.page))
+                assertTrue(group.section.key in keys)
+            }
+        }
         for (page in listOf(MenuPage.KEYS, MenuPage.MOUSE, MenuPage.COMMANDS, MenuPage.RUMBLE)) {
             val exit = pageAfterBack(page)!!
-            assertEquals(MenuPage.MORE, exit.page)
-            assertTrue(exit.focusRow in keys)
+            assertTrue(exit.focusRow in pageFocusKeys(host(false), exit.page, false)!!)
+            assertEquals(MenuPage.MORE, exit.page.parent())
         }
     }
 }

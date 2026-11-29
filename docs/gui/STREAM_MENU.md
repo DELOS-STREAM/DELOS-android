@@ -379,26 +379,29 @@ Margin and height:
   points at its tile: the card is clamped, the caret stays inside its corners.
 - The pages opened from More (Send keys, Commands, Mouse mode) are anchored over the More tile.
 
-Rows of the More page (approved variant A): one scrolling list with read-only category headings, not another menu level.
-The headers use the Settings style: uppercase Figtree SemiBold 16, line height 20, `text3`, tracking 0.08 em,
-padding 26 left and 2 above/below, with 18 extra stage pixels above later groups. They have no focus, press or touch action.
+Rows of the More page (approved variant B): a short list of category rows, each opening its own popover page.
+Categories reuse the existing action-row chevron, controller navigation and page transition, without read-only headers.
 
 | Stream | Section | Rows, in order |
 |---|---|---|
-| PC | Input | Send keys; Mouse mode (when allowed); On-screen controls; On-screen controls opacity; Open Android keyboard; Touch sensitivity |
-| PC | Controller | Rumble feel; Controller rumble intensity; Gyro smoothing (when available) |
 | PC | Display | Zoom; Screen brightness |
+| PC | Controller | Rumble feel; Controller rumble intensity; Gyro smoothing (when available) |
+| PC | Input | Mouse mode (when allowed); Touch sensitivity; On-screen controls; On-screen controls opacity; Open Android keyboard; Send keys |
 | PC | PC | Send clipboard; Get clipboard; Commands; Task manager |
 | PlayStation | Console | Create; Microphone (when input is available) |
+| PlayStation | Display | Video scale mode; Zoom |
 | PlayStation | Controller | Rumble feel; Controller rumble intensity; Gyro aiming (when available); Gyro aiming left and right; Gyro aiming up and down (both sensitivities only while aiming is available); Gyro smoothing (when available) |
-| PlayStation | Display | Zoom; Video scale mode |
-| PlayStation | Input | On-screen controls; On-screen controls opacity; Touch sensitivity |
+| PlayStation | Input | Touch sensitivity; On-screen controls; On-screen controls opacity |
 
-Existing row availability and one-press actions are unchanged. A section with no visible rows has no header.
-`moreMenuSections` is shared by rendering and focus order: D-pad and keyboard navigation skip every heading,
-start at the first visible actionable row (Send keys on PC, Create on PlayStation), and return from a subpage directly
-to its originating row. Headers scroll with the list; the popover title and focused-row help remain fixed.
-Send keys, Mouse mode, Commands and Rumble feel still open their existing pages directly.
+Category and row order follow Settings: Display precedes Controls, and controller/rumble/motion controls precede
+mouse/touch, keyboard and clipboard controls. Console-specific actions remain first on PlayStation.
+
+Existing row availability and one-press actions are unchanged. A category with no visible rows is hidden.
+`moreMenuSections` supplies the category list and each sub-page's ordered rows. Focus starts on the first category
+(Display on PC, Console on PlayStation), then on the category's first visible control when opened.
+Back returns from a category to More with focus on that category; nested Send keys, Mouse mode, Commands and
+Rumble feel pages return to their originating control within its category. Outside dismissal still closes the
+whole popover and restores the More dock tile. The popover title and focused-row help remain fixed.
 Open Android keyboard still closes the menu and toggles Android's keyboard.
 
 Frame generation opens from its dock tile, not from More. `MoreRow.FRAME_GEN` is defined in

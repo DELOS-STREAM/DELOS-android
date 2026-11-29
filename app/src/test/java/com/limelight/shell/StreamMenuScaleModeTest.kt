@@ -37,12 +37,12 @@ class StreamMenuScaleModeTest {
         }
     } as StreamMenuHost
 
-    @Test fun onlyConsoleMoreHasScaleModeImmediatelyAfterZoomInDisplay() {
-        val consoleRows = pageFocusKeys(host(true), MenuPage.MORE, false)!!
+    @Test fun onlyConsoleDisplayHasScaleModeImmediatelyBeforeZoom() {
+        val consoleRows = pageFocusKeys(host(true), MenuPage.DISPLAY, false)!!
         assertEquals("list_video_scale_mode", MoreRow.VIDEO_SCALE_MODE)
-        assertEquals(MoreRow.VIDEO_SCALE_MODE, consoleRows[consoleRows.indexOf(MenuKey.ZOOM) + 1])
+        assertEquals(listOf(MoreRow.VIDEO_SCALE_MODE, MenuKey.ZOOM), consoleRows)
         assertEquals(MoreSection.DISPLAY, moreMenuSections(host(true)).single { MoreRow.VIDEO_SCALE_MODE in it.rows }.section)
-        assertFalse(pageFocusKeys(host(false), MenuPage.MORE, false)!!.contains(MoreRow.VIDEO_SCALE_MODE))
+        assertFalse(pageFocusKeys(host(false), MenuPage.DISPLAY, false)!!.contains(MoreRow.VIDEO_SCALE_MODE))
     }
 
     @Test fun everyScaleModeReusesTheExistingSettingsHelp() {

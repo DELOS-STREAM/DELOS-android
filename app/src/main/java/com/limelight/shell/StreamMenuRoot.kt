@@ -553,7 +553,9 @@ private fun PreviewRow(start: StreamMenuStart, current: MenuPage) {
 internal fun pageFocusKeys(host: StreamMenuHost, page: MenuPage, supersamplingMode: Boolean): List<String>? =
     when (page) {
         MenuPage.MAIN, MenuPage.KEYS, MenuPage.COMMANDS -> null
-        MenuPage.MORE -> moreMenuSections(host).flatMap { it.rows }
+        MenuPage.MORE -> moreMenuSections(host).map { it.section.key }
+        MenuPage.INPUT, MenuPage.CONTROLLER, MenuPage.DISPLAY, MenuPage.PC, MenuPage.CONSOLE ->
+            moreMenuSections(host).firstOrNull { it.section.page == page }?.rows.orEmpty()
         MenuPage.BRIGHTNESS -> listOf(MenuKey.SCREEN_BRIGHTNESS)
         MenuPage.BITRATE -> listOfNotNull(MenuKey.BITRATE, RECOMMENDED_ROW.takeIf { host.linkGuidance != null }, MenuKey.APPLY)
         MenuPage.UPSCALER -> buildList {
@@ -602,13 +604,23 @@ private fun PageRows(
     when (page) {
         MenuPage.MAIN -> Unit
         MenuPage.MORE -> {
-            val sections = moreMenuSections(host)
-            val initialRow = entryRow ?: sections.firstOrNull()?.rows?.firstOrNull()
+            val categories = moreMenuSections(host)
+            val initialRow = entryRow ?: categories.firstOrNull()?.section?.key
+            categories.forEach { group ->
+                val category = group.section
+                key(category) {
+                    KeyedRow(category.icon, category.title, category.key,
+                        RowValue.Action { openPage(category.page) },
+                        if (category.key == initialRow) Modifier.focusRequester(first) else Modifier,
+                        help = group.rows.first())
+                }
+            }
+        }
+        MenuPage.INPUT, MenuPage.CONTROLLER, MenuPage.DISPLAY, MenuPage.PC, MenuPage.CONSOLE -> {
+            val rows = moreMenuSections(host).firstOrNull { it.section.page == page }?.rows.orEmpty()
+            val initialRow = entryRow ?: rows.firstOrNull()
             fun entry(row: String) = if (row == initialRow) Modifier.focusRequester(first) else Modifier
-            sections.forEachIndexed { index, group ->
-                key(group.section) {
-                    MenuSectionHeader(stringResource(group.section.title), first = index == 0)
-                    group.rows.forEach { row ->
+            rows.forEach { row ->
                         key(row) {
                             when (row) {
                                 MoreRow.KEYS -> KeyedRow(Symbols.KEYBOARD_COMMAND_KEY, R.string.stream_menu_row_send_keys, row, RowValue.Action { openPage(MenuPage.KEYS) }, entry(row))
@@ -680,8 +692,6 @@ private fun PageRows(
                             }
                         }
                     }
-                }
-            }
         }
         MenuPage.BRIGHTNESS -> KeyedRow(
             Symbols.BRIGHTNESS_MEDIUM, R.string.stream_menu_row_screen_brightness, MenuKey.SCREEN_BRIGHTNESS,

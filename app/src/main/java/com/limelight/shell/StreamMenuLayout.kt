@@ -23,14 +23,17 @@ internal enum class BarItem { RESUME, KEYBOARD, OVERLAY, BRIGHTNESS, BITRATE, UP
 
 /**
  * What the popover above the dock shows; [MAIN] is no popover (the dock alone).
- * [RUMBLE] is the live rumble feel selection and [FRAME_GEN] frame generation, opened from the More page.
+ * Categories open from More; their nested controls reuse the same page navigation.
  */
-internal enum class MenuPage { MAIN, MORE, KEYS, COMMANDS, BRIGHTNESS, BITRATE, UPSCALER, FRAME_GEN, MOUSE, RUMBLE }
+internal enum class MenuPage { MAIN, MORE, INPUT, CONTROLLER, DISPLAY, PC, CONSOLE, KEYS, COMMANDS, BRIGHTNESS, BITRATE, UPSCALER, FRAME_GEN, MOUSE, RUMBLE }
 
-/** The page B goes back to: the dock for the pages of a tile, More for the pages that More opens. */
+/** B returns to the immediate parent: dock, More category list, or category controls. */
 internal fun MenuPage.parent(): MenuPage? = when (this) {
     MenuPage.MAIN -> null
-    MenuPage.KEYS, MenuPage.COMMANDS, MenuPage.MOUSE, MenuPage.RUMBLE -> MenuPage.MORE
+    MenuPage.KEYS, MenuPage.MOUSE -> MenuPage.INPUT
+    MenuPage.COMMANDS -> MenuPage.PC
+    MenuPage.RUMBLE -> MenuPage.CONTROLLER
+    MenuPage.INPUT, MenuPage.CONTROLLER, MenuPage.DISPLAY, MenuPage.PC, MenuPage.CONSOLE -> MenuPage.MORE
     else -> MenuPage.MAIN
 }
 
@@ -41,7 +44,8 @@ internal fun MenuPage.parent(): MenuPage? = when (this) {
  */
 internal fun MenuPage.barItem(): BarItem? = when (this) {
     MenuPage.MAIN -> null
-    MenuPage.MORE, MenuPage.KEYS, MenuPage.COMMANDS, MenuPage.MOUSE, MenuPage.RUMBLE -> BarItem.MORE
+    MenuPage.MORE, MenuPage.INPUT, MenuPage.CONTROLLER, MenuPage.DISPLAY, MenuPage.PC, MenuPage.CONSOLE,
+    MenuPage.KEYS, MenuPage.COMMANDS, MenuPage.MOUSE, MenuPage.RUMBLE -> BarItem.MORE
     MenuPage.FRAME_GEN -> BarItem.UPSCALER
     MenuPage.BRIGHTNESS -> BarItem.BRIGHTNESS
     MenuPage.BITRATE -> BarItem.BRIGHTNESS
@@ -88,34 +92,40 @@ internal object MoreRow {
     const val OSC_OPACITY = "On-screen controls opacity"
 }
 
-/** Read-only More headings; never registered as controller or keyboard focus targets. */
-internal enum class MoreSection(@androidx.annotation.StringRes val title: Int) {
-    INPUT(R.string.stream_menu_section_input),
-    CONTROLLER(R.string.stream_menu_section_controller),
-    DISPLAY(R.string.stream_menu_section_display),
-    PC(R.string.stream_menu_section_pc),
-    CONSOLE(R.string.stream_menu_section_console),
+/** More's category rows and their existing popover sub-pages. Keys are stable, never localized. */
+internal enum class MoreSection(
+    @androidx.annotation.StringRes val title: Int,
+    val page: MenuPage,
+    val icon: String,
+) {
+    INPUT(R.string.stream_menu_section_input, MenuPage.INPUT, com.limelight.shell.ui.Symbols.KEYBOARD_COMMAND_KEY),
+    CONTROLLER(R.string.stream_menu_section_controller, MenuPage.CONTROLLER, com.limelight.shell.ui.Symbols.JOYSTICK),
+    DISPLAY(R.string.settings_tab_display, MenuPage.DISPLAY, com.limelight.shell.ui.Symbols.ZOOM_IN),
+    PC(R.string.stream_menu_section_pc, MenuPage.PC, com.limelight.shell.ui.Symbols.TERMINAL),
+    CONSOLE(R.string.stream_menu_section_console, MenuPage.CONSOLE, com.limelight.shell.ui.Symbols.CONSOLE_CREATE);
+
+    val key: String = "category:${page.name}"
 }
 
 internal data class MoreMenuSection(val section: MoreSection, val rows: List<String>)
 
 private val PcMoreSections = listOf(
-    MoreMenuSection(MoreSection.INPUT, listOf(MoreRow.KEYS, MoreRow.MOUSE, MenuKey.ONSCREEN_CONTROLS,
-        MoreRow.OSC_OPACITY, MoreRow.ANDROID_KEYBOARD, MenuKey.TOUCH_SENSITIVITY)),
-    MoreMenuSection(MoreSection.CONTROLLER, listOf(MoreRow.RUMBLE, MoreRow.RUMBLE_INTENSITY, MoreRow.GYRO)),
     MoreMenuSection(MoreSection.DISPLAY, listOf(MenuKey.ZOOM, MenuKey.SCREEN_BRIGHTNESS)),
+    MoreMenuSection(MoreSection.CONTROLLER, listOf(MoreRow.RUMBLE, MoreRow.RUMBLE_INTENSITY, MoreRow.GYRO)),
+    MoreMenuSection(MoreSection.INPUT, listOf(MoreRow.MOUSE, MenuKey.TOUCH_SENSITIVITY,
+        MenuKey.ONSCREEN_CONTROLS, MoreRow.OSC_OPACITY, MoreRow.ANDROID_KEYBOARD, MoreRow.KEYS)),
     MoreMenuSection(MoreSection.PC, listOf(MenuKey.SEND_CLIPBOARD, MenuKey.GET_CLIPBOARD, MoreRow.COMMANDS, MenuKey.TASK_MANAGER)),
 )
 
 private val ConsoleMoreSections = listOf(
     MoreMenuSection(MoreSection.CONSOLE, listOf(MoreRow.CREATE, MoreRow.MICROPHONE)),
+    MoreMenuSection(MoreSection.DISPLAY, listOf(MoreRow.VIDEO_SCALE_MODE, MenuKey.ZOOM)),
     MoreMenuSection(MoreSection.CONTROLLER, listOf(MoreRow.RUMBLE, MoreRow.RUMBLE_INTENSITY,
         MoreRow.GYRO_AIM, MoreRow.GYRO_AIM_H, MoreRow.GYRO_AIM_V, MoreRow.GYRO)),
-    MoreMenuSection(MoreSection.DISPLAY, listOf(MenuKey.ZOOM, MoreRow.VIDEO_SCALE_MODE)),
-    MoreMenuSection(MoreSection.INPUT, listOf(MenuKey.ONSCREEN_CONTROLS, MoreRow.OSC_OPACITY, MenuKey.TOUCH_SENSITIVITY)),
+    MoreMenuSection(MoreSection.INPUT, listOf(MenuKey.TOUCH_SENSITIVITY, MenuKey.ONSCREEN_CONTROLS, MoreRow.OSC_OPACITY)),
 )
 
-/** The same visible rows drive rendering, entry focus and ordered navigation; empty groups have no heading. */
+/** The same visible rows drive category visibility, rendering, entry focus and ordered navigation. */
 internal fun moreMenuSections(playStation: Boolean, visibleRows: Set<String>): List<MoreMenuSection> =
     (if (playStation) ConsoleMoreSections else PcMoreSections).mapNotNull { group ->
         val rows = group.rows.filter { it in visibleRows }
@@ -194,6 +204,11 @@ internal fun gyroSmoothingHelpKey(enabled: Boolean): String = if (enabled) MoreR
 
 /** The row of the parent page that opened this page (by its label), or null when the dock's tile did. */
 internal fun MenuPage.openedByRow(): String? = when (this) {
+    MenuPage.INPUT -> MoreSection.INPUT.key
+    MenuPage.CONTROLLER -> MoreSection.CONTROLLER.key
+    MenuPage.DISPLAY -> MoreSection.DISPLAY.key
+    MenuPage.PC -> MoreSection.PC.key
+    MenuPage.CONSOLE -> MoreSection.CONSOLE.key
     MenuPage.KEYS -> MoreRow.KEYS
     MenuPage.COMMANDS -> MoreRow.COMMANDS
     MenuPage.MOUSE -> MoreRow.MOUSE
@@ -530,7 +545,8 @@ internal fun popoverWidth(page: MenuPage, g: DockGeometry = DockGeometry.Standar
         MenuPage.BRIGHTNESS -> 780f
         MenuPage.BITRATE -> 860f
         MenuPage.UPSCALER -> 980f
-        MenuPage.MORE, MenuPage.KEYS, MenuPage.COMMANDS, MenuPage.MOUSE, MenuPage.RUMBLE -> 920f
+        MenuPage.MORE, MenuPage.INPUT, MenuPage.CONTROLLER, MenuPage.DISPLAY, MenuPage.PC, MenuPage.CONSOLE,
+        MenuPage.KEYS, MenuPage.COMMANDS, MenuPage.MOUSE, MenuPage.RUMBLE -> 920f
         MenuPage.FRAME_GEN -> 860f
     }
     // A stage narrower than the card keeps its margins and the card gets what is left
@@ -646,6 +662,11 @@ internal fun wrappedLineCount(text: String, lineChars: Int): Int {
 internal fun pageTitle(res: Resources, page: MenuPage, supersampling: Boolean): String = when (page) {
     MenuPage.MAIN -> ""
     MenuPage.MORE -> res.getString(R.string.stream_menu_title_more)
+    MenuPage.INPUT -> res.getString(MoreSection.INPUT.title)
+    MenuPage.CONTROLLER -> res.getString(MoreSection.CONTROLLER.title)
+    MenuPage.DISPLAY -> res.getString(MoreSection.DISPLAY.title)
+    MenuPage.PC -> res.getString(MoreSection.PC.title)
+    MenuPage.CONSOLE -> res.getString(MoreSection.CONSOLE.title)
     MenuPage.KEYS -> res.getString(R.string.stream_menu_title_keys)
     MenuPage.COMMANDS -> res.getString(R.string.stream_menu_title_commands)
     MenuPage.BRIGHTNESS -> res.getString(R.string.stream_menu_title_brightness)
@@ -659,7 +680,12 @@ internal fun pageTitle(res: Resources, page: MenuPage, supersampling: Boolean): 
 /** The help key of the tile (or the page's first row) that shows before anything inside a page is focused. */
 internal fun pageHelpKey(page: MenuPage): String = when (page) {
     MenuPage.MAIN -> MenuKey.RESUME
-    MenuPage.MORE -> MoreRow.KEYS
+    MenuPage.MORE -> MenuKey.MORE
+    MenuPage.INPUT -> MoreRow.KEYS
+    MenuPage.CONTROLLER -> MoreRow.RUMBLE
+    MenuPage.DISPLAY -> MenuKey.ZOOM
+    MenuPage.PC -> MenuKey.SEND_CLIPBOARD
+    MenuPage.CONSOLE -> MoreRow.CREATE
     MenuPage.KEYS -> MoreRow.KEYS
     MenuPage.COMMANDS -> MoreRow.COMMANDS
     MenuPage.BRIGHTNESS -> MenuKey.SCREEN_BRIGHTNESS
