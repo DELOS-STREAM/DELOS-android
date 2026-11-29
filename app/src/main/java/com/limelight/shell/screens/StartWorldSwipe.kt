@@ -76,8 +76,10 @@ internal fun StartWorldPager(
     }
     Box(Modifier.fillMaxSize().clipToBounds().onSizeChanged { width = it.width.coerceAtLeast(1) }
         .pointerInput(Unit) {
+            // Read after the pages (Final pass): a row that scrolls sideways (more PCs than fit) consumes the drag first and
+            // keeps it; only a drag no child took slides between PC and PlayStation.
             awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
                 if (down.type != PointerType.Touch) return@awaitEachGesture
                 val tracker = VelocityTracker()
                 tracker.addPosition(down.uptimeMillis, down.position)
@@ -87,7 +89,7 @@ internal fun StartWorldPager(
                 var claimed = false
                 var cancelled = false
                 while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val event = awaitPointerEvent(PointerEventPass.Final)
                     val change = event.changes.firstOrNull { it.id == down.id } ?: break
                     tracker.addPosition(change.uptimeMillis, change.position)
                     if (change.isConsumed) { cancelled = true; break }
