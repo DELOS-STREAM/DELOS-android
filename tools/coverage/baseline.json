@@ -21,8 +21,8 @@
       "branch": 79
     },
     "com.limelight.binding.input": {
-      "line": 37,
-      "branch": 25
+      "line": 39,
+      "branch": 26
     },
     "com.limelight.binding.input.capture": {
       "line": 0,
@@ -161,8 +161,8 @@
       "branch": 77
     },
     "com.limelight.utils": {
-      "line": 63,
-      "branch": 50
+      "line": 64,
+      "branch": 51
     }
   }
 }
