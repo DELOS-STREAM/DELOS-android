@@ -161,7 +161,7 @@
 
     <string name="category_advanced_settings">詳細設定</string>
     <string name="title_unlock_fps">すべてのフレームレートを表示</string>
-    <string name="summary_unlock_fps">90または120 FPSでのストリーミングは、高性能な端末では遅延を減らせますが、非対応の端末ではラグや不安定になる場合があります</string>
+    <string name="summary_unlock_fps">画面のリフレッシュレートを超えるストリーミングは、高性能な端末では遅延を減らせますが、非対応の端末ではラグや不安定になる場合があります</string>
     <string name="title_checkbox_reduce_refresh_rate">省電力リフレッシュレート</string>
     <string name="summary_checkbox_reduce_refresh_rate">ディスプレイのリフレッシュレートを下げると省電力になりますが、映像の遅延が少し増えます</string>
     <string name="title_checkbox_disable_warnings">接続の警告を隠す</string>

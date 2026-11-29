@@ -137,7 +137,7 @@
     <string name="summary_checkbox_host_audio">컴퓨터와 이 기기에서 모두 오디오를 재생해요</string>
     <string name="category_advanced_settings">고급 설정</string>
     <string name="title_unlock_fps">모든 프레임 레이트 표시</string>
-    <string name="summary_unlock_fps">90 또는 120 FPS 스트리밍은 고성능 기기에서 지연을 줄일 수 있지만, 지원하지 못하는 기기에서는 끊김이나 불안정이 생길 수 있어요</string>
+    <string name="summary_unlock_fps">화면 주사율보다 높은 프레임 레이트로 스트리밍하면 고성능 기기에서 지연을 줄일 수 있지만, 지원하지 못하는 기기에서는 끊김이나 불안정이 생길 수 있어요</string>
     <string name="title_checkbox_reduce_refresh_rate">절전 주사율</string>
     <string name="summary_checkbox_reduce_refresh_rate">디스플레이 주사율을 낮추면 전력을 아낄 수 있지만 영상 지연이 조금 늘어나요</string>
     <string name="title_checkbox_disable_warnings">연결 경고 숨기기</string>

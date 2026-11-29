@@ -172,7 +172,7 @@
 
     <string name="category_advanced_settings">Erweiterte Einstellungen</string>
     <string name="title_unlock_fps">Alle Bildraten anzeigen</string>
-    <string name="summary_unlock_fps">Streaming mit 90 oder 120 FPS kann auf High-End-Geräten die Latenz senken, aber auf nicht geeigneten Geräten Ruckler oder Instabilität verursachen</string>
+    <string name="summary_unlock_fps">Streaming über der Bildwiederholrate des Bildschirms kann auf High-End-Geräten die Latenz senken, aber auf nicht geeigneten Geräten Ruckler oder Instabilität verursachen</string>
     <string name="title_checkbox_reduce_refresh_rate">Stromsparende Bildwiederholrate</string>
     <string name="summary_checkbox_reduce_refresh_rate">Niedrigere Bildwiederholraten können Strom sparen, auf Kosten etwas höherer Videolatenz</string>
     <string name="title_checkbox_disable_warnings">Verbindungswarnungen ausblenden</string>

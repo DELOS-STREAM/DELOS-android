@@ -154,7 +154,7 @@
 
     <string name="category_advanced_settings">Réglages avancés</string>
     <string name="title_unlock_fps">Afficher toutes les fréquences d’images</string>
-    <string name="summary_unlock_fps">Streamer à 90 ou 120 FPS peut réduire la latence sur les appareils haut de gamme, mais causer des saccades ou de l’instabilité sur ceux qui ne le gèrent pas</string>
+    <string name="summary_unlock_fps">Streamer au-delà de la fréquence de l’écran peut réduire la latence sur les appareils haut de gamme, mais causer des saccades ou de l’instabilité sur ceux qui ne le gèrent pas</string>
     <string name="title_checkbox_reduce_refresh_rate">Fréquence d’écran économe</string>
     <string name="summary_checkbox_reduce_refresh_rate">Une fréquence d’écran plus basse économise de l’énergie, au prix d’un peu de latence vidéo</string>
     <string name="title_checkbox_disable_warnings">Masquer les avertissements de connexion</string>

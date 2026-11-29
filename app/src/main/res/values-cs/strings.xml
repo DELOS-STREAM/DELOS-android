@@ -161,7 +161,7 @@
 
     <string name="category_advanced_settings">Pokročilé nastavení</string>
     <string name="title_unlock_fps">Všechny snímkové frekvence</string>
-    <string name="summary_unlock_fps">Streamování při 90 nebo 120 FPS může na výkonných zařízeních snížit latenci, ale na zařízeních, která to nezvládají, může způsobit sekání nebo nestabilitu</string>
+    <string name="summary_unlock_fps">Streamování nad obnovovací frekvencí obrazovky může na výkonných zařízeních snížit latenci, ale na zařízeních, která to nezvládají, může způsobit sekání nebo nestabilitu</string>
     <string name="title_checkbox_reduce_refresh_rate">Úsporná obnovovací frekvence</string>
     <string name="summary_checkbox_reduce_refresh_rate">Nižší obnovovací frekvence displeje může ušetřit energii za cenu mírně vyšší latence videa</string>
     <string name="title_checkbox_disable_warnings">Skrýt varování o připojení</string>

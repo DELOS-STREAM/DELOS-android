@@ -164,7 +164,7 @@ driver service claims devices where no game is known), the actions and links (`l
 
 | Tab | Section | Keys |
 |---|---|---|
-| Stream | Video | `list_resolution`, `edit_diy_w_h`, `list_fps`, `checkbox_unlock_fps`, `custom_refresh_rate`, `video_format`, `list_pyrowave_chroma`, `checkbox_enable_hdr`, `seekbar_bitrate_kbps`, `seekbar_metered_bitrate_kbps`, `edit_diy_bitrate` |
+| Stream | Video | `list_resolution`, `list_fps`, `seekbar_bitrate_kbps`, `video_format`, `list_pyrowave_chroma`, `checkbox_enable_hdr`, `edit_diy_w_h`, `custom_refresh_rate`, `edit_diy_bitrate`, `seekbar_metered_bitrate_kbps`, `checkbox_unlock_fps` |
 | Stream | Timing | `frame_pacing`, `pref_low_latency_frame_balance`, `checkbox_ultra_low_latency`, `checkbox_async_decode` |
 | Stream | Network | `checkbox_prevent_packet_loss` |
 | Display | Picture | `list_video_scale_mode`, `seekbar_resolution_scale_factor`, `checkbox_auto_orientation`, `checkbox_auto_invert_video_resolution`, `checkbox_enable_view_top_center`, `checkbox_full_range` |

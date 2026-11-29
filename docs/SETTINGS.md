@@ -44,8 +44,12 @@ visibility rule changes.
 | Devices | Paired PCs; Startup |
 | About | Delos; Updates; Diagnostics; Game data |
 
-Video quality keeps custom resolution/FPS/bitrate editors beside their standard choices, with link guidance directly
-after bitrate. Display joins statistics position to visibility and compact mode. Controls keeps USB compatibility,
+Video quality starts with resolution, frame rate, bitrate and codec; PyroWave's color detail follows the codec only while
+PyroWave is selected, then HDR, **Test link** and **Use recommended bitrate**, then the custom resolution, frame rate and
+bitrate editors in the same order, the metered bitrate and **Show all frame rates** (`checkbox_unlock_fps`, formerly
+*Higher frame rates*). That switch adds the rates above the screen's own to Video frame rate, including 144, 165 and
+240 FPS, so it adds choices on 120 Hz screens too; a 144, 165 or 240 Hz screen's own rate keeps its Native entry in place
+of the preset with the same rate. Display joins statistics position to visibility and compact mode. Controls keeps USB compatibility,
 rumble, gyro, mouse, physical keyboard, on-screen keyboard, Send keys and clipboard in distinct groups, with dependencies after their parent.
 Appearance separates colors, backgrounds and interface options. Devices places management/pairing before startup;
 About places Debug Info and debug-only tools beside diagnostic logs rather than update controls.
@@ -161,8 +165,8 @@ updates, diagnostic tools and provider credits separate. Every declared row occu
   the PC cannot test) and **Use recommended bitrate** (fills the bitrate on the user's press; nothing else ever
   changes it). The PC is the one whose library is open, else the first paired one. The per-app bitrate row carries
   the same hint but no Test link. Method, thresholds and storage: [STREAM_QUALITY.md](STREAM_QUALITY.md#pyrowave-link-guidance-18).
-- `list_pyrowave_chroma` (4:2:0 default / 4:4:4, Stream tab, also a per-app override) is only enabled with the
-  PyroWave codec and no HDR. 4:4:4 adds `VIDEO_FORMAT_PYROWAVE_444` to the offer next to the 4:2:0 flag
+- `list_pyrowave_chroma` (4:2:0 default / 4:4:4, Stream tab, also a per-app override) is shown only while the codec is
+  PyroWave (hidden otherwise, in Settings and App settings); with HDR on its help notes that 4:2:0 is used. 4:4:4 adds `VIDEO_FORMAT_PYROWAVE_444` to the offer next to the 4:2:0 flag
   (`PyroWaveFormats`); the host picks, and the renderer follows the negotiated format. With HDR on, 4:4:4 is
   never offered (the P010 output is 4:2:0 only) and the stream uses 4:2:0.
 - `list_sgsr_quality` (Display tab, also a per-app override, depends on `checkbox_sgsr`) has five modes; the stored
