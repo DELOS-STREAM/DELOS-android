@@ -85,7 +85,7 @@ fun StartScreen(profiles: Profiles, store: ProfileStore, pcs: List<Pc>, startup:
     val first = remember { FocusRequester() }
     val playStation by com.limelight.shell.ps.PsMode.active.collectAsStateWithLifecycle()
     // Coming back from the PlayStation tab the PC circles are new: the focus goes to the first PC again, not the profile chip
-    InitialFocus(first, focusPc?.uuid to playStation)
+    if (!com.limelight.shell.ps.PsMode.swiping && !playStation) InitialFocus(first, focusPc?.uuid)
     // The PC the focus is on, for the companion screen's card of it (null on the "Pair a new PC" circle: the welcome or fallback card shows)
     var focusedUuid by remember { mutableStateOf<String?>(null) }
     PublishCompanionPc(paired.firstOrNull { it.uuid == focusedUuid }, PcContext.START, startup.defaultPc)
@@ -97,55 +97,62 @@ fun StartScreen(profiles: Profiles, store: ProfileStore, pcs: List<Pc>, startup:
             com.limelight.shell.ps.PsMode.set(on)
         }
     }
+    val directSwitch: (Boolean) -> Unit = { on ->
+        com.limelight.shell.ps.PsMode.endSwipe()
+        switchMode(on)
+        // Even selecting the current tab cancels an unfinished swipe.
+        com.limelight.shell.ps.PsMode.set(on)
+    }
     androidx.compose.runtime.DisposableEffect(shell) {
-        val handler: (Int) -> Unit = { dir -> switchMode(dir > 0) }
+        val handler: (Int) -> Unit = { dir -> directSwitch(dir > 0) }
         shell.onShoulder = handler
         onDispose { if (shell.onShoulder === handler) shell.onShoulder = null }
     }
-    Box(Modifier.fillMaxSize()) {
-        val stage = LocalStage.current
-        val compact = stage.compact
-        // The profile sits in the bottom-left corner, on the hint bar's line: the top-left keeps the DELOS logo, the top centre the mode switch
-        profiles.current?.let {
-            ProfileChip(profiles, store, Modifier.align(Alignment.BottomStart)
-                .padding(start = ((if (compact) Compact.SIDE else 72f) + stage.safe.left).px, bottom = ((if (compact) 12f else 22f) + stage.safe.bottom).px), shrink = compact)
+    val stage = LocalStage.current
+    StartWorldPager(switchMode, overlay = {
+        Box(Modifier.fillMaxSize()) {
+            val compact = stage.compact
+            // The profile stays on the hint bar's line; the mode switch stays on the status bar's line (below it on compact stages).
+            profiles.current?.let {
+                ProfileChip(profiles, store, Modifier.align(Alignment.BottomStart)
+                    .padding(start = ((if (compact) Compact.SIDE else 72f) + stage.safe.left).px, bottom = ((if (compact) 12f else 22f) + stage.safe.bottom).px), shrink = compact)
+            }
+            com.limelight.shell.ps.PsModeSwitch(com.limelight.shell.ps.PsMode.preview, directSwitch,
+                y = stage.safe.top + if (compact) Compact.STATUS_BAR + 12f else (104f - SettingsLayout.TABS_HEIGHT) / 2f)
         }
-        // PC | PlayStation as a tab row with its L1 / R1 badges at the sides, the same component and motion as the Settings tabs; on a full
-        // stage it is centred on the status bar's line (the bar is 104 px, the row 66), on a compact one under the bar
-        com.limelight.shell.ps.PsModeSwitch(playStation, switchMode,
-            y = stage.safe.top + if (compact) Compact.STATUS_BAR + 12f else (104f - SettingsLayout.TABS_HEIGHT) / 2f)
-        if (playStation) {
-            com.limelight.shell.ps.PsStartContent(profiles.current?.name)
-            return@Box
-        }
-        CenterColumn(gap = 48f) {
-            val name = profiles.current?.name
-            Heading(
-                if (name != null) stringResource(R.string.devices_start_greeting, name) else stringResource(R.string.devices_start_welcome),
-                stringResource(if (paired.isEmpty()) R.string.devices_start_pair_note else R.string.devices_start_choose_note),
-            )
-            Circles {
-                // Every paired PC: the row scrolls when they do not fit (it used to stop at five)
-                paired.forEach { pc ->
-                    val default = pc.uuid == startup.defaultPc
+    }) { ps ->
+        if (ps) {
+            com.limelight.shell.ps.PsStartContent(profiles.current?.name, requestFocus = !com.limelight.shell.ps.PsMode.swiping)
+        } else {
+            CenterColumn(gap = 48f) {
+                val name = profiles.current?.name
+                Heading(
+                    if (name != null) stringResource(R.string.devices_start_greeting, name) else stringResource(R.string.devices_start_welcome),
+                    stringResource(if (paired.isEmpty()) R.string.devices_start_pair_note else R.string.devices_start_choose_note),
+                )
+                Circles {
+                    // Every paired PC: the row scrolls when they do not fit.
+                    paired.forEach { pc ->
+                        val default = pc.uuid == startup.defaultPc
+                        CircleItem(
+                            Symbols.DESKTOP_WINDOWS, pc.name,
+                            onClick = { actions.connect(pc) },
+                            modifier = if (pc == focusPc) Modifier.focusRequester(first) else Modifier,
+                            meta = pcStatus(pc, default),
+                            metaDot = if (pc.online) OnlineGreen else null,
+                            big = true,
+                            selected = default,
+                            contextMenu = startMenu(res, pc, default, actions),
+                            onFocused = { focusedUuid = pc.uuid },
+                        )
+                    }
                     CircleItem(
-                        Symbols.DESKTOP_WINDOWS, pc.name,
-                        onClick = { actions.connect(pc) },
-                        modifier = if (pc == focusPc) Modifier.focusRequester(first) else Modifier,
-                        meta = pcStatus(pc, default),
-                        metaDot = if (pc.online) OnlineGreen else null,
-                        big = true,
-                        selected = default,
-                        contextMenu = startMenu(res, pc, default, actions),
-                        onFocused = { focusedUuid = pc.uuid },
+                        Symbols.ADD_DEVICE, stringResource(R.string.devices_pair_new), { shell.navigate(Screen.PairPc(back = Screen.Start)) },
+                        modifier = if (focusPc == null) Modifier.focusRequester(first) else Modifier,
+                        meta = stringResource(R.string.devices_pair_new_meta), big = true,
+                        onFocused = { focusedUuid = null },
                     )
                 }
-                CircleItem(
-                    Symbols.ADD_DEVICE, stringResource(R.string.devices_pair_new), { shell.navigate(Screen.PairPc(back = Screen.Start)) },
-                    modifier = if (focusPc == null) Modifier.focusRequester(first) else Modifier,
-                    meta = stringResource(R.string.devices_pair_new_meta), big = true,
-                    onFocused = { focusedUuid = null },
-                )
             }
         }
     }

@@ -103,7 +103,7 @@ fun PsModeSwitch(playStation: Boolean, onPick: (Boolean) -> Unit, y: Float) {
 
 /** The PlayStation world of the start screen: the paired consoles in circles and "Pair a PlayStation". */
 @Composable
-fun PsStartContent(profileName: String?) {
+fun PsStartContent(profileName: String?, requestFocus: Boolean = true) {
     val context = LocalContext.current
     val shell = LocalShell.current
     val res = textResources()
@@ -131,7 +131,7 @@ fun PsStartContent(profileName: String?) {
         withContext(Dispatchers.IO) { for (c in consoles) com.limelight.ps.PsConnection.prefetch(context, c.id) }
     }
     val first = remember { FocusRequester() }
-    InitialFocus(first, consoles.size)
+    if (requestFocus) InitialFocus(first, consoles.size)
     CenterColumn(gap = 48f) {
         Heading(
             if (profileName != null) stringResource(R.string.devices_start_greeting, profileName) else stringResource(R.string.devices_start_welcome),

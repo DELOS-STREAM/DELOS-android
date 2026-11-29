@@ -133,15 +133,24 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
         // The PlayStation mode has its own background in place of the user's kind. It fades in over the user's (kept at full
         // opacity underneath) and out again: two half-transparent layers over each other would show the dark base between them
         val playStation by com.limelight.shell.ps.PsMode.active.collectAsState()
-        val psAlpha by animateFloatAsState(if (playStation) 1f else 0f, tween(if (appearance.reducedMotion) 0 else 700), label = "psBackground")
-        if (psAlpha < 1f) {
+        val swiping = com.limelight.shell.ps.PsMode.swiping
+        val swipeTransition = com.limelight.shell.ps.PsMode.swipeTransition
+        val psAlpha by animateFloatAsState(if (playStation) 1f else 0f, tween(if (appearance.reducedMotion || swipeTransition) 0 else 700), label = "psBackground")
+        val backgroundOn = if (swipeTransition) playStation else psAlpha > 0f
+        if (swiping || if (swipeTransition) !playStation else psAlpha < 1f) {
             AnimatedBackground(
                 appearance, colors, gameHues = gameHues,
                 // A game whose colors are not worked out yet keeps the previous game's, so nothing flashes in between
                 gamePending = matching && !known, heroActive = heroOn,
             )
         }
-        if (psAlpha > 0f) com.limelight.shell.ps.PlayStationBackground(appearance.reducedMotion, Modifier.graphicsLayer { alpha = psAlpha })
+        if (swiping || backgroundOn) com.limelight.shell.ps.PlayStationBackground(appearance.reducedMotion, Modifier.graphicsLayer {
+            alpha = when {
+                com.limelight.shell.ps.PsMode.swiping -> com.limelight.shell.ps.PsMode.swipePosition.coerceIn(0f, 1f)
+                swipeTransition -> if (playStation) 1f else 0f
+                else -> psAlpha
+            }
+        })
         // The PlayStation background's dust is made ahead, off the main thread, so switching to it does not jerk
         var backdropSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
         LaunchedEffect(backdropSize) { com.limelight.shell.ps.PsDustCache.prewarm(backdropSize) }

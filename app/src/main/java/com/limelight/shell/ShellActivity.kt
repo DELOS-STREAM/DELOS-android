@@ -407,7 +407,7 @@ private fun ShellTheme(store: AppearanceStore, feedback: Feedback, content: @Com
     val systemHue = remember { systemAccentHue(context) }
     // The PlayStation mode turns DELOS blue. That switch happens at once: a cross-fade of the palette recomposed the whole
     // interface every frame for 0.6 s and jerked the PC <-> PS switch (owner, 2026-11-24); the backgrounds still cross-fade
-    val playStation by com.limelight.shell.ps.PsMode.active.collectAsStateWithLifecycle()
+    val playStation = com.limelight.shell.ps.PsMode.preview
     var lastPlayStation by remember { mutableStateOf(playStation) }
     val modeSwitch = playStation != lastPlayStation
     SideEffect { lastPlayStation = playStation }
