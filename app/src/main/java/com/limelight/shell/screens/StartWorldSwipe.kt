@@ -1,6 +1,5 @@
 package com.limelight.shell.screens
 
-import android.view.ViewConfiguration
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.AnimationSpec
@@ -28,7 +27,6 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import com.limelight.shell.ps.PsMode
 import com.limelight.shell.ui.EaseOut
 import com.limelight.shell.ui.LocalReducedMotion
@@ -46,6 +44,11 @@ internal object StartWorldSwipe {
 
     fun playStation(position: Float): Boolean = position >= .5f
 
+    /**
+     * The page a let-go swipe settles on: the nearer one, or where a fling carries it. A fling is a finger still fast enough to
+     * cover half a page more in the half second the motion would coast ([flingThreshold] is the page width, in the velocity's
+     * units per second), the same prediction as DELOS for Apple's `predictedEndTranslation`; slower drags settle by position.
+     */
     fun target(position: Float, velocity: Float, flingThreshold: Float): Boolean =
         if (abs(velocity) > flingThreshold) velocity < 0f else playStation(position)
 }
@@ -60,8 +63,6 @@ internal fun StartWorldPager(
     val scope = rememberCoroutineScope()
     val commit by rememberUpdatedState(onCommit)
     val reduced by rememberUpdatedState(LocalReducedMotion.current)
-    val context = LocalContext.current
-    val fling = remember(context) { ViewConfiguration.get(context).scaledMinimumFlingVelocity.toFloat() }
     var width by remember { mutableIntStateOf(1) }
     val settling = remember { arrayOfNulls<Job>(1) }
     LaunchedEffect(PsMode.swiping) {
@@ -74,7 +75,7 @@ internal fun StartWorldPager(
         }
     }
     Box(Modifier.fillMaxSize().clipToBounds().onSizeChanged { width = it.width.coerceAtLeast(1) }
-        .pointerInput(fling) {
+        .pointerInput(Unit) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 if (down.type != PointerType.Touch) return@awaitEachGesture
@@ -108,7 +109,7 @@ internal fun StartWorldPager(
                 }
                 if (claimed) {
                     val target = if (cancelled) PsMode.active.value else
-                        StartWorldSwipe.target(PsMode.swipePosition, tracker.calculateVelocity().x, fling)
+                        StartWorldSwipe.target(PsMode.swipePosition, tracker.calculateVelocity().x, width.toFloat())
                     settling[0] = scope.launch {
                         val from = PsMode.swipePosition
                         val to = if (target) 1f else 0f

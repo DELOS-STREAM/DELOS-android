@@ -217,7 +217,8 @@ The start screen is shown on every launch.
    end, travel is reduced to a quarter. Pairing screens do not have this gesture.
 6. PlayStation background opacity follows page position during dragging and settling. The palette and selected tab
    switch immediately at halfway, without interpolating colors. Release selects the nearest page (halfway selects
-   PlayStation), or the fling direction above Android's minimum fling velocity.
+   PlayStation), or the direction of a fling: a finger still fast enough to cover half a page in the half second the
+   motion would coast (a speed above one page width per second).
 7. A changed page settles with the media viewer's 260 ms EaseOut curve; a return uses its settle spring. Reduced
    motion still follows the finger and settles in 100 ms without overshoot. Mode and TAB feedback commit once at
    settlement, then focus returns to the world's initial circle. Only the active world remains composed at rest.
