@@ -151,13 +151,13 @@ class ShellSettingsTest {
         val warp = SettingsHelp.details(context.resources, pacing, values)
         assertTrue(warp.startsWith("Warp 2\n"))
         assertTrue(warp.contains("four times"))
-        assertTrue(warp.contains("LFR is enabled"))
+        assertTrue(warp.contains("Frame balance is on"))
         values["frame_pacing"] = "fast-vsync"
         val nano = SettingsHelp.details(context.resources, pacing, values)
         assertTrue(nano.startsWith("Fast V-Sync"))
         assertFalse(nano.contains("four times"))
-        assertFalse(nano.contains("LFR is enabled"))
-        assertTrue(nano.contains("LFR"))
+        assertFalse(nano.contains("Frame balance is on"))
+        assertTrue(nano.contains("Fast V-Sync overrides balance"))
     }
 
     @Test fun pyroWaveExposesItsNativeUpscalerButNotMediaCodecOnlyControls() {

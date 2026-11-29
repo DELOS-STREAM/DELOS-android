@@ -44,7 +44,7 @@
     <string name="ps_settings_note">These settings apply to every PlayStation stream. Your PC settings stay as they are.</string>
     <string name="ps_settings_tab_picture">Picture</string>
     <string name="ps_settings_tab_network">Network</string>
-    <string name="ps_settings_keyframe_title">Keyframe after a lost frame</string>
+    <string name="ps_settings_keyframe_title">Full frame after a loss</string>
     <string name="ps_settings_keyframe_description">Asks the console for a complete new frame whenever a frame is lost. The picture recovers faster, at the cost of a short burst of data.</string>
     <string name="ps_menu_create">Create</string>
     <string name="ps_menu_rest">Rest mode</string>
@@ -80,8 +80,8 @@
     </string-array>
     <string name="ps_settings_microphone_title">Microphone</string>
     <string name="ps_settings_microphone_description">Sends the device microphone to the console for voice chat. Asks for microphone access the first time; mute it in the stream menu.</string>
-    <string name="ps_settings_visible_loss_title">Ignore loss the picture never shows</string>
-    <string name="ps_settings_visible_loss_description">Automatic bitrate lowers the bitrate only for loss error correction could not repair, so a few lost packets on Wi-Fi do not cost picture quality.</string>
+    <string name="ps_settings_visible_loss_title">Ignore repaired packet loss</string>
+    <string name="ps_settings_visible_loss_description">Automatic bitrate drops only for loss that error correction could not repair, so a few lost packets on Wi-Fi do not cost picture quality.</string>
     <string name="stream_stats_console_bitrate">Console bitrate</string>
     <string name="stream_stats_console_frames">Frames repaired / lost</string>
     <string name="stream_stats_console_keyframes">Keyframe waits</string>

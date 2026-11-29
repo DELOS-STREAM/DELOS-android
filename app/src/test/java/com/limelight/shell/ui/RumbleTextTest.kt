@@ -30,7 +30,7 @@ class RumbleTextTest {
         assertEquals("A weaker, rounded rumble.", RumblePresets.GENTLE.description(res))
         assertEquals("A strong short kick at the start of each rumble, then the normal level.", RumblePresets.KICK_ONLY.description(res))
         assertEquals("A slow pulsed rumble that feels deeper.", RumblePresets.PULSE_25.description(res))
-        assertEquals("Lifts quiet detail and preserves short transients for a crisp, DualSense-like feel.", RumblePresets.HAPTIC.description(res))
+        assertEquals("Lifts faint rumble and keeps short taps crisp, like a DualSense.", RumblePresets.HAPTIC.description(res))
     }
 
     @Test fun everyFeelHasItsOwnNameAndATranslatedDescriptionInEveryLanguage() {
