@@ -249,6 +249,17 @@ setting is `checkbox_dualsense_usb`. See [PS_REMOTE_PLAY.md](PS_REMOTE_PLAY.md).
 Hardware behavior across USB controllers, host waveform sources and trigger effects is not verified
 by this document; these statements describe the routing in code.
 
+## Known limit: Xbox controller over Bluetooth on the AYN Odin
+
+On the Odin 2 Portal Max (Android 13, checked 2026-11-29) an Xbox Series controller connected by Bluetooth LE does not
+vibrate, neither in a stream nor for the interface haptics; the handheld vibrates instead. The kernel drives the
+controller with `hid-generic` (`/dev/hidraw0`, Microsoft 045E:0B13), which has no rumble support, and AYN's
+`com.odin.mapping` (system user) reads it and exposes a copy named "Xbox Wireless Controller" (vendor 0x2020) without a
+vibrator. An app cannot reach the real controller: `hidraw0` belongs to the `system` group and Android blocks the HID
+service over Bluetooth LE for apps. Only a firmware change by AYN can fix it. Workaround: connect the controller by USB
+cable; DELOS's USB driver then owns it and rumble works (verified on the Odin). Devices whose kernel has an Xbox driver
+report the controller's vibrator, and DELOS uses it.
+
 ## Code map
 
 | Path (under `app/src/main/java/com/limelight/`) | Role |
