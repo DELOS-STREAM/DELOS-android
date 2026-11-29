@@ -2,7 +2,6 @@
 <resources>
     <string name="stream_menu_section_input">Введення</string>
     <string name="stream_menu_section_controller">Контролер</string>
-    <string name="stream_menu_section_display">Екран</string>
     <string name="stream_menu_section_pc">ПК</string>
     <string name="stream_menu_section_console">Консоль</string>
     <string name="stream_menu_hint_select">Вибрати</string>

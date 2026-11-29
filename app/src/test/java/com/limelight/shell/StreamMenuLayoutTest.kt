@@ -55,7 +55,7 @@ class StreamMenuLayoutTest {
     }
 
     @Test
-    fun everyPageWalksBackToTheDockInAtMostTwoSteps() {
+    fun everyPageWalksBackToTheDockInAtMostThreeSteps() {
         for (page in MenuPage.entries.filter { it != MenuPage.MAIN }) {
             var at = page
             var steps = 0
@@ -63,7 +63,8 @@ class StreamMenuLayoutTest {
                 at = pageAfterBack(at)!!.page
                 steps++
             }
-            assertTrue("$page needs $steps steps", steps <= 2)
+            // A page opened from a More category (e.g. Send keys) goes back through its category and More
+            assertTrue("$page needs $steps steps", steps <= 3)
         }
     }
 

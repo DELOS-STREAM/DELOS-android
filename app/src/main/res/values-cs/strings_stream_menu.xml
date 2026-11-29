@@ -2,7 +2,6 @@
 <resources>
     <string name="stream_menu_section_input">Vstup</string>
     <string name="stream_menu_section_controller">Ovladač</string>
-    <string name="stream_menu_section_display">Obraz</string>
     <string name="stream_menu_section_pc">PC</string>
     <string name="stream_menu_section_console">Konzole</string>
     <!-- The in-stream menu: dock tiles, popover pages and rows, bitrate messages -->
