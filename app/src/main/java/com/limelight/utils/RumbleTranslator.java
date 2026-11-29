@@ -7,10 +7,10 @@ public final class RumbleTranslator {
     private RumbleTranslator() {
     }
 
-    /** Final output gain, after the feel envelope, including trigger channels. */
+    /** Final output gain, after the feel envelope, including trigger channels: 0 to 100 % of the feel's level. */
     public static int intensity(int amplitude, int percent) {
         return Math.min(255, Math.max(0, amplitude) *
-                Math.max(0, Math.min(200, percent)) / 100);
+                Math.max(0, Math.min(RumblePreferences.INTENSITY_MAX, percent)) / 100);
     }
 
     /** Immutable settings; constructing profiles is not part of the rumble hot path. */

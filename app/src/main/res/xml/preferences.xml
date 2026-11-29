@@ -381,7 +381,7 @@
             android:defaultValue="100"
             android:dependency="checkbox_enable_rumble"
             android:key="controller_rumble_intensity"
-            android:max="200"
+            android:max="100"
             android:title="@string/title_controller_rumble_intensity"
             android:summary="@string/help_controller_rumble_intensity"
             android:text="@string/suffix_seekbar_vibrate_fallback_strength"

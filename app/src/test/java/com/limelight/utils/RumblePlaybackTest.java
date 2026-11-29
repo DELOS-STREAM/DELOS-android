@@ -602,9 +602,9 @@ public class RumblePlaybackTest {
         assertEquals(0x20 * 257, motors.last()[1]);
         assertEquals(0, motors.last()[2]);
         assertEquals(0x40 * 257, motors.last()[3]);
-        playback.setIntensity(200);
-        assertEquals(255 * 257, motors.last()[0]);
-        assertEquals(0x80 * 257, motors.last()[1]);
+        playback.setIntensity(100);
+        assertEquals(0x80 * 257, motors.last()[0]);
+        assertEquals(0x40 * 257, motors.last()[1]);
         playback.setIntensity(0);
         assertEquals(0, motors.last()[0]);
         assertEquals(0, motors.last()[1]);

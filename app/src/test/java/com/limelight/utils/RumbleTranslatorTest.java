@@ -224,8 +224,8 @@ public class RumbleTranslatorTest {
         assertEquals(100, RumbleTranslator.intensity(100, 100));
         assertEquals(50, RumbleTranslator.intensity(100, 50));
         assertEquals(0, RumbleTranslator.intensity(100, 0));
-        assertEquals(255, RumbleTranslator.intensity(200, 200));
-        assertEquals(200, RumbleTranslator.intensity(100, 500));
+        assertEquals(255, RumbleTranslator.intensity(300, 100));
+        assertEquals(100, RumbleTranslator.intensity(100, 500));
         assertEquals(0, RumbleTranslator.intensity(-5, 100));
     }
 

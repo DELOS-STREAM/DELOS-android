@@ -26,7 +26,7 @@ public final class RumblePreferences {
     public static final String INTENSITY = "controller_rumble_intensity";
     public static final int INTENSITY_DEFAULT = 100;
     public static final int INTENSITY_MIN = 0;
-    public static final int INTENSITY_MAX = 200;
+    public static final int INTENSITY_MAX = 100;
     public static final int INTENSITY_STEP = 5;
 
     public static int intensity(SharedPreferences prefs) {

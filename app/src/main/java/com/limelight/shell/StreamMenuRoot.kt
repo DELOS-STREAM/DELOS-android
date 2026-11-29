@@ -642,7 +642,7 @@ private fun PageRows(
             KeyedRow(Symbols.TOUCH_SENSITIVITY, R.string.stream_menu_row_touch_sensitivity, MenuKey.TOUCH_SENSITIVITY, RowValue.Toggle(host.touchSensitivityOn) { toggle { host.toggleTouchSensitivity() } })
             KeyedRow(Symbols.VIBRATION, R.string.stream_menu_row_rumble_feel, MoreRow.RUMBLE, RowValue.Text(host.rumblePreset?.label(res) ?: stringResource(R.string.stream_menu_rumble_custom)) { openPage(MenuPage.RUMBLE) }, entry(MoreRow.RUMBLE))
             KeyedRow(Symbols.STRENGTH, R.string.title_controller_rumble_intensity, MoreRow.RUMBLE_INTENSITY,
-                RowValue.Slider(host.controllerRumbleIntensity, 0, 200, 5, " %") {
+                RowValue.Slider(host.controllerRumbleIntensity, 0, com.limelight.utils.RumblePreferences.INTENSITY_MAX, 5, " %") {
                     host.setControllerRumbleIntensity(it)
                     changesTick()
                 }, entry(MoreRow.RUMBLE_INTENSITY))
