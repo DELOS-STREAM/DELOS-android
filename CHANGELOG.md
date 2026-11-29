@@ -6,9 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 The 0.x versions are development versions, not published releases; 0.1.0 to 0.15.0 are reconstructed or tagged milestones of the history. 1.0.0 is the first public release.
 
-Not verified on real hardware yet: variable refresh rate (no VRR display was available), dual-screen handhelds such as the AYN Thor (tested only on emulators and the shape simulator), the effect of Phase lock frame pacing (not measured yet), the cellular part of the network warning (no device with a SIM), Android TV remotes (reported working by a contributor on one device), and PlayStation streams from a PS4 or over the internet. Delos is developed and tested with one handheld (AYN Odin 2 Portal Max, Android 13), Vibepollo on Windows and one PS5; there is no recorded test with Apollo, Sunshine or a Linux host.
+Not verified on real hardware yet: variable refresh rate (no VRR display was available), dual-screen handhelds such as the AYN Thor (tested only on emulators and the shape simulator), the effect of Phase lock frame pacing (not measured yet), the cellular part of the network warning (no device with a SIM), Android TV remotes (reported working by a contributor on one device), PlayStation streams from a PS4 or over the internet, Joy-Con rumble and interface haptics (no Joy-Cons available), and two wired DualSense controllers at once. Delos is developed and tested with one handheld (AYN Odin 2 Portal Max, Android 13), Vibepollo on Windows and one PS5; there is no recorded test with Apollo, Sunshine or a Linux host.
 
 ## [Unreleased]
+
+## [1.5.0] - 2026-11-29
+_Per-app settings for every stream setting, clearer and regrouped Settings, a tidier stream menu, interface haptics on controllers, and many fixes from community feedback._
 
 ### Added
 - **Per-app settings for everything**: App settings now offer every setting of the Stream, Display, Audio and Controls tabs, with the same sections, order and rows as Settings; interface sounds and haptics, how the stream menu opens, the second-screen rows, "Use external display" and "Claim all USB devices" (they describe the device, not a game) stay app-wide. A stream-menu change (touch mode, on-screen controls, touch sensitivity, local cursor, statistics overlay, upscaler, frame generation, gyro smoothing, rumble feel and intensity) is now kept for the app that is running and shows as custom in its settings; main Settings stay as they were. On a PlayStation stream the statistics overlay is kept in the PlayStation settings. The Joy-Con fix switch now reaches the stream.
@@ -473,7 +476,8 @@ _Fork baseline: Moonlight 12.2 merge, Android 10 minimum, dead-code removal, Del
 ### Removed
 - **Dead-code removal**: SBS 3D, performance logging and other dead code.
 
-[Unreleased]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.3.3...v1.4.0
 [1.3.3]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.3.2...v1.3.3
