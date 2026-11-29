@@ -9,14 +9,15 @@ import com.limelight.shell.data.ProfileStore
 enum class MenuSavedSetting { UPSCALER, GYRO_SMOOTHING, FRAME_GEN }
 
 /**
- * Where the stream menu keeps a change (owner, 2026-11-29): "a change in the stream menu is saved where the value comes
- * from". A key this game already has its own value for is written as the game's override; any other key goes to the
- * profile, so Settings shows it. A stream without its launch identity (no [GameSettingsStore]) writes the profile only.
+ * Where the stream menu keeps a change (owner, 2026-11-29, variant A): the stream menu tunes the running game, so every
+ * per-game key it changes is written as this game's override and shows as custom in the game's settings; the profile
+ * (main Settings) is left as it was. A key that is not per-game (app-wide) and a stream without its launch identity
+ * (no [GameSettingsStore]) write the profile.
  */
 object MenuSaveRule {
     /** Writes each of [values] where the rule says, in at most one write per store. */
     @JvmStatic fun save(profile: SharedPreferences, game: GameSettingsStore?, values: Map<String, Any>) {
-        val own = if (game == null) emptyMap() else values.filterKeys { it in GameSettingsStore.KEYS && game.isCustom(it) }
+        val own = if (game == null) emptyMap() else values.filterKeys { it in GameSettingsStore.KEYS }
         if (own.isNotEmpty()) game?.save(own)
         val rest = values - own.keys
         if (rest.isNotEmpty()) profile.edit().apply { rest.forEach { (key, value) -> putSetting(key, value) } }.apply()
@@ -24,7 +25,7 @@ object MenuSaveRule {
 
     /** The preferences a change of [key] goes to, for writers that save several keys in one edit (a rumble preset). */
     @JvmStatic fun target(profile: SharedPreferences, game: GameSettingsStore?, key: String): SharedPreferences =
-        if (game != null && game.isCustom(key)) game.preferences else profile
+        if (game != null && key in GameSettingsStore.KEYS) game.preferences else profile
 
     /** [save] for the running stream [context] (the stream Activity): its user's profile and its game's store. */
     @JvmStatic fun save(context: Context, values: Map<String, Any>) =

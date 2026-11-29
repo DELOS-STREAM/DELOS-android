@@ -500,34 +500,30 @@ class GameSettingsTest {
         assertTrue(GameSettingsStore.RUMBLE_FEEL_KEYS.none { selected.isCustom(it) })
     }
 
-    @Test fun theStreamMenuSavesToTheGameOnlyWhereTheGameHasItsOwnValue() {
+    @Test fun theStreamMenuSavesEveryPerGameChangeToTheRunningGame() {
         val profile = profiles.settings()
         val selected = game()
-        // Nothing of the game's own: touch mode, on-screen controls opacity, the upscaler and the overlay go to the profile
+        val before = profile.all.toMap()
+        // Touch mode, on-screen controls opacity, the upscaler and the overlay become this game's own values
         MenuSaveRule.save(profile, selected, mapOf("mouse_mode_list" to "2", "seekbar_osc_opacity" to 55,
             "checkbox_enable_perf_overlay" to true) + upscalerSaveValues(true, 1, 70, 2))
-        assertEquals("2", profile.getString("mouse_mode_list", null))
-        assertEquals(55, profile.getInt("seekbar_osc_opacity", -1))
-        assertTrue(profile.getBoolean("checkbox_enable_perf_overlay", false))
-        assertTrue(profile.getBoolean("checkbox_sgsr", false))
-        assertTrue(selected.customRows().isEmpty())
-        // The game owns some of them: those go to the game, the profile keeps its values; the rest still goes to the profile
-        selected.save(mapOf("mouse_mode_list" to "0", "seekbar_osc_opacity" to 30, "checkbox_enable_perf_overlay" to false, "checkbox_sgsr" to false))
-        MenuSaveRule.save(profile, selected, mapOf("mouse_mode_list" to "3", "seekbar_osc_opacity" to 80,
-            "checkbox_enable_perf_overlay" to true) + upscalerSaveValues(true, 0, 20, 1))
-        assertEquals("3", selected.preferences.getString("mouse_mode_list", null))
-        assertEquals(80, selected.preferences.getInt("seekbar_osc_opacity", -1))
+        assertEquals("2", selected.preferences.getString("mouse_mode_list", null))
+        assertEquals(55, selected.preferences.getInt("seekbar_osc_opacity", -1))
         assertTrue(selected.preferences.getBoolean("checkbox_enable_perf_overlay", false))
         assertTrue(selected.preferences.getBoolean("checkbox_sgsr", false))
-        assertEquals("2", profile.getString("mouse_mode_list", null))
-        assertEquals(55, profile.getInt("seekbar_osc_opacity", -1))
-        assertEquals(20, profile.getInt("seekbar_sgsr_sharpness", -1))
-        assertFalse(selected.isCustom("seekbar_sgsr_sharpness"))
+        assertTrue(selected.isCustom("seekbar_sgsr_sharpness") && selected.isCustom("mouse_mode_list"))
+        // The profile (main Settings) keeps its values
+        for (key in listOf("mouse_mode_list", "seekbar_osc_opacity", "checkbox_enable_perf_overlay", "checkbox_sgsr", "seekbar_sgsr_sharpness"))
+            assertEquals(key, before[key], profile.all[key])
+        // Another game is untouched
+        assertFalse(game(id = 2).isCustom("mouse_mode_list"))
         // Without a game store (no launch identity) everything goes to the profile; target() picks the same way
         MenuSaveRule.save(profile, null, mapOf("mouse_mode_list" to "4"))
         assertEquals("4", profile.getString("mouse_mode_list", null))
         assertSame(selected.preferences, MenuSaveRule.target(profile, selected, "seekbar_osc_opacity"))
-        assertSame(profile, MenuSaveRule.target(profile, selected, "controller_rumble_intensity"))
+        assertSame(selected.preferences, MenuSaveRule.target(profile, selected, "controller_rumble_intensity"))
+        assertSame(profile, MenuSaveRule.target(profile, null, "controller_rumble_intensity"))
+        assertSame(profile, MenuSaveRule.target(profile, selected, "ui_haptics"))
     }
 
     @Test fun temporalVideoModeIsScopedToTheGameAndUnknownModesFallBackToStandard() {

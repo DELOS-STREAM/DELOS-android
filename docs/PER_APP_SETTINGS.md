@@ -101,11 +101,11 @@ DELOS Tide (`list_frame_generation`) is a Display override set in App settings a
 in the stream menu applies live and is kept by the save rule below (a PlayStation stream keeps it in `PsPrefs` through
 `frameGenSaveValues`). See [FRAME_GENERATION.md](FRAME_GENERATION.md) and [PS_REMOTE_PLAY.md](PS_REMOTE_PLAY.md).
 
-### The stream menu saves where the value comes from
+### The stream menu saves to the running app
 
-There is no save button. Every stream-menu change of a setting applies live and is written by `MenuSaveRule`: a key this
-app already has its own value for is written as this app's override; any other key is written to the profile, so it shows
-in Settings (owner, 2026-11-29: "a change in the stream menu is saved where the value comes from"). The rule is per key.
+There is no save button. Every stream-menu change of a setting applies live and is written by `MenuSaveRule` as this
+app's own value (owner, 2026-11-29: the stream menu tunes the game that is running, so the change shows as custom in this
+app's settings and the profile, main Settings, stays as it was). A key that is not per-app is written to the profile.
 It covers the touchscreen mode (`MouseModeController.setStreamMouseMode`), on-screen controls show/hide and opacity, touch
 sensitivity, the local mouse cursor, the statistics overlay (`toggleHUD`: `checkbox_enable_perf_overlay` and
 `_lite`), the upscaler (on/off, mode, sharpness, supersampling), frame generation, gyro smoothing, rumble feel (the whole

@@ -116,9 +116,8 @@ this frame rate: lower the supersampling or the frame rate". No setting changes 
 
 ### 1.6 Automatic saving
 
-- There is no save button. Every change on the Upscaler page applies live and is kept automatically where the value comes
-  from: this game's override when the game has its own value for that setting, else the profile (`MenuAutoSave`,
-  `MenuSaveRule`, [PER_APP_SETTINGS.md](../PER_APP_SETTINGS.md#the-stream-menu-saves-where-the-value-comes-from)).
+- There is no save button. Every change on the Upscaler page applies live and is kept automatically as this game's own
+  value (`MenuAutoSave`, `MenuSaveRule`, [PER_APP_SETTINGS.md](../PER_APP_SETTINGS.md#the-stream-menu-saves-to-the-running-app)).
 - The save happens about 500 ms after the last change, or when the menu closes or the stream ends.
 - A PlayStation stream has no per-game settings: the same changes, and the frame generation switch and multiplier, are
   written to the PlayStation settings (`PsPrefs`), so the next console stream starts with them. On a PC stream frame
