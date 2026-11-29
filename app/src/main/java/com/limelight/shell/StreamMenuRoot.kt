@@ -553,29 +553,7 @@ private fun PreviewRow(start: StreamMenuStart, current: MenuPage) {
 internal fun pageFocusKeys(host: StreamMenuHost, page: MenuPage, supersamplingMode: Boolean): List<String>? =
     when (page) {
         MenuPage.MAIN, MenuPage.KEYS, MenuPage.COMMANDS -> null
-        MenuPage.MORE -> buildList {
-            if (host.keyboardAndMouse) {
-                add(MoreRow.KEYS)
-                add(MenuKey.SEND_CLIPBOARD)
-                add(MenuKey.GET_CLIPBOARD)
-                add(MoreRow.COMMANDS)
-                add(MenuKey.TASK_MANAGER)
-            }
-            add(MenuKey.ZOOM)
-            if (host.allowChangeMouseMode && host.keyboardAndMouse) add(MoreRow.MOUSE)
-            add(MenuKey.ONSCREEN_CONTROLS)
-            add(MoreRow.OSC_OPACITY)
-            if (host.keyboardAndMouse) add(MoreRow.ANDROID_KEYBOARD)
-            add(MenuKey.TOUCH_SENSITIVITY)
-            add(MoreRow.RUMBLE)
-            add(MoreRow.RUMBLE_INTENSITY)
-            if (host.playStation) add(MoreRow.VIDEO_SCALE_MODE)
-            add(if (host.playStation) MoreRow.CREATE else MenuKey.SCREEN_BRIGHTNESS)
-            if (host.microphoneAvailable) add(MoreRow.MICROPHONE)
-            if (host.gyroAimMode != null) add(MoreRow.GYRO_AIM)
-            if (host.gyroAimAvailable) { add(MoreRow.GYRO_AIM_H); add(MoreRow.GYRO_AIM_V) }
-            if (host.gyroSmoothingAvailable) add(MoreRow.GYRO)
-        }
+        MenuPage.MORE -> moreMenuSections(host).flatMap { it.rows }
         MenuPage.BRIGHTNESS -> listOf(MenuKey.SCREEN_BRIGHTNESS)
         MenuPage.BITRATE -> listOfNotNull(MenuKey.BITRATE, RECOMMENDED_ROW.takeIf { host.linkGuidance != null }, MenuKey.APPLY)
         MenuPage.UPSCALER -> buildList {
@@ -624,83 +602,85 @@ private fun PageRows(
     when (page) {
         MenuPage.MAIN -> Unit
         MenuPage.MORE -> {
-            // A PlayStation takes no keys, clipboard, commands or mouse: the page starts at the zoom
-            fun entry(label: String) = if (label == (entryRow ?: if (host.keyboardAndMouse) MoreRow.KEYS else MenuKey.ZOOM)) Modifier.focusRequester(first) else Modifier
-            if (host.keyboardAndMouse) {
-                KeyedRow(Symbols.KEYBOARD_COMMAND_KEY, R.string.stream_menu_row_send_keys, MoreRow.KEYS, RowValue.Action { openPage(MenuPage.KEYS) }, entry(MoreRow.KEYS))
-                KeyedRow(Symbols.SEND, R.string.stream_menu_row_send_clipboard, MenuKey.SEND_CLIPBOARD, RowValue.Action { close { host.sendClipboard() } })
-                KeyedRow(Symbols.RECEIVE, R.string.stream_menu_row_get_clipboard, MenuKey.GET_CLIPBOARD, RowValue.Action { close { host.getClipboard() } })
-                KeyedRow(Symbols.TERMINAL, R.string.stream_menu_row_commands, MoreRow.COMMANDS, RowValue.Action { openPage(MenuPage.COMMANDS) }, entry(MoreRow.COMMANDS))
-                KeyedRow(Symbols.TASK_MANAGER, R.string.stream_menu_row_task_manager, MenuKey.TASK_MANAGER, RowValue.Action { close { host.sendTaskManager() } })
-            }
-            KeyedRow(Symbols.ZOOM_IN, R.string.stream_menu_row_zoom, MenuKey.ZOOM, RowValue.Toggle(host.zoomOn) { toggle { host.toggleZoom() } }, entry(MenuKey.ZOOM))
-            if (host.allowChangeMouseMode && host.keyboardAndMouse) KeyedRow(Symbols.MOUSE, R.string.stream_menu_row_mouse_mode, MoreRow.MOUSE, RowValue.Action { openPage(MenuPage.MOUSE) }, entry(MoreRow.MOUSE))
-            KeyedRow(Symbols.JOYSTICK, R.string.stream_menu_row_onscreen_controls, MenuKey.ONSCREEN_CONTROLS, RowValue.Toggle(host.onscreenControlsOn) { toggle { host.toggleOnscreenControls() } })
-            // Applies to the running controls at once and is the profile's value, the same as the Settings row; changesTick recomposes the value
-            KeyedRow(Symbols.OPACITY, R.string.settings_native_osc_opacity_title, MoreRow.OSC_OPACITY,
-                RowValue.Slider(host.oscOpacity, OscOpacity.MIN, OscOpacity.MAX, OscOpacity.STEP, " %") {
-                    host.setOscOpacity(it)
-                    changesTick()
-                })
-            if (host.keyboardAndMouse) KeyedRow(Symbols.ANDROID_KEYBOARD, R.string.stream_menu_row_android_keyboard, MoreRow.ANDROID_KEYBOARD, RowValue.Action { close { host.toggleSystemKeyboard() } })
-            KeyedRow(Symbols.TOUCH_SENSITIVITY, R.string.stream_menu_row_touch_sensitivity, MenuKey.TOUCH_SENSITIVITY, RowValue.Toggle(host.touchSensitivityOn) { toggle { host.toggleTouchSensitivity() } })
-            KeyedRow(Symbols.VIBRATION, R.string.stream_menu_row_rumble_feel, MoreRow.RUMBLE, RowValue.Text(host.rumblePreset?.label(res) ?: stringResource(R.string.stream_menu_rumble_custom)) { openPage(MenuPage.RUMBLE) }, entry(MoreRow.RUMBLE))
-            KeyedRow(Symbols.STRENGTH, R.string.title_controller_rumble_intensity, MoreRow.RUMBLE_INTENSITY,
-                RowValue.Slider(host.controllerRumbleIntensity, 0, com.limelight.utils.RumblePreferences.INTENSITY_MAX, 5, " %") {
-                    host.setControllerRumbleIntensity(it)
-                    changesTick()
-                }, entry(MoreRow.RUMBLE_INTENSITY))
-            if (host.playStation) {
-                val modes = com.limelight.preferences.PreferenceConfiguration.ScaleMode.values()
-                val labels = listOf(R.string.video_scale_mode_fit, R.string.video_scale_mode_fill, R.string.video_scale_mode_stretch).map { res.getString(it) }
-                val at = modes.indexOf(host.videoScaleMode)
-                KeyedRow(Symbols.SCALE_MODE, R.string.title_video_scale_mode, MoreRow.VIDEO_SCALE_MODE,
-                    RowValue.Choice(labels[at], { direction ->
-                        host.setVideoScaleMode(modes[Math.floorMod(at + direction, modes.size)])
-                        changesTick()
-                    }, options = labels, selected = at, onPick = { i ->
-                        host.setVideoScaleMode(modes[i])
-                        changesTick()
-                    }), entry(MoreRow.VIDEO_SCALE_MODE))
-            }
-            // A console: its Create button (Brightness is a dock tile there); a PC: the screen brightness
-            if (host.playStation) KeyedRow(Symbols.CONSOLE_CREATE, R.string.ps_menu_create, MoreRow.CREATE, RowValue.Action { close { host.pressCreateButton() } })
-            else KeyedRow(Symbols.BRIGHTNESS_MEDIUM, R.string.stream_menu_row_screen_brightness, MenuKey.SCREEN_BRIGHTNESS,
-                RowValue.Slider(host.brightnessPercent, 5, 100, 5, " %") { toggle { host.setBrightness(it) } })
-            if (host.microphoneAvailable) KeyedRow(Symbols.MICROPHONE, R.string.stream_menu_row_microphone, MoreRow.MICROPHONE,
-                RowValue.Toggle(!host.microphoneMuted) { toggle { host.setMicrophoneMuted(!it) } })
-            host.gyroAimMode?.let { mode ->
-                // Applies at once and is stored: the same value as the PlayStation settings' row; the sensitivities show while it is on
-                val modes = listOf("off", "aim", "always")
-                val labels = listOf(R.string.ps_settings_gyro_aim_off, R.string.ps_settings_gyro_aim_l2, R.string.ps_settings_gyro_aim_always).map { res.getString(it) }
-                val at = modes.indexOf(mode).coerceAtLeast(0)
-                KeyedRow(Symbols.GYRO_AIM, R.string.ps_settings_gyro_aim_title, MoreRow.GYRO_AIM, RowValue.Choice(labels[at], { direction ->
-                    host.setGyroAimMode(modes[Math.floorMod(at + direction, modes.size)])
-                    changesTick()
-                }, options = labels, selected = at, onPick = { i ->
-                    host.setGyroAimMode(modes[i])
-                    changesTick()
-                }))
-            }
-            if (host.gyroAimAvailable) {
-                // Apply at once and are stored: the same values as the PlayStation settings' rows; changesTick recomposes the value
-                KeyedRow(Symbols.GYRO_AIM_SENSITIVITY, R.string.ps_settings_gyro_aim_h_title, MoreRow.GYRO_AIM_H,
-                    RowValue.Slider(host.gyroAimSensitivity(true), PsPrefs.GYRO_AIM_MIN, PsPrefs.GYRO_AIM_MAX, PsPrefs.GYRO_AIM_STEP, " %") {
-                        host.setGyroAimSensitivity(true, it)
-                        changesTick()
-                    })
-                KeyedRow(Symbols.GYRO_AIM_SENSITIVITY, R.string.ps_settings_gyro_aim_v_title, MoreRow.GYRO_AIM_V,
-                    RowValue.Slider(host.gyroAimSensitivity(false), PsPrefs.GYRO_AIM_MIN, PsPrefs.GYRO_AIM_MAX, PsPrefs.GYRO_AIM_STEP, " %") {
-                        host.setGyroAimSensitivity(false, it)
-                        changesTick()
-                    })
-            }
-            if (host.gyroSmoothingAvailable) {
-                // Applies at once and is kept for this game (never the profile, which is the Settings slider's); changesTick recomposes the value
-                KeyedRow(Symbols.SMOOTHING, R.string.stream_menu_row_gyro_smoothing, MoreRow.GYRO, RowValue.Slider(host.gyroSmoothing, 0, 100, 5, " %", minText = stringResource(R.string.stream_menu_gyro_off, 0)) {
-                    host.setGyroSmoothing(it)
-                    changesTick()
-                }, enabled = host.gyroSmoothingEnabled, help = gyroSmoothingHelpKey(host.gyroSmoothingEnabled))
+            val sections = moreMenuSections(host)
+            val initialRow = entryRow ?: sections.firstOrNull()?.rows?.firstOrNull()
+            fun entry(row: String) = if (row == initialRow) Modifier.focusRequester(first) else Modifier
+            sections.forEachIndexed { index, group ->
+                key(group.section) {
+                    MenuSectionHeader(stringResource(group.section.title), first = index == 0)
+                    group.rows.forEach { row ->
+                        key(row) {
+                            when (row) {
+                                MoreRow.KEYS -> KeyedRow(Symbols.KEYBOARD_COMMAND_KEY, R.string.stream_menu_row_send_keys, row, RowValue.Action { openPage(MenuPage.KEYS) }, entry(row))
+                                MoreRow.MOUSE -> KeyedRow(Symbols.MOUSE, R.string.stream_menu_row_mouse_mode, row, RowValue.Action { openPage(MenuPage.MOUSE) }, entry(row))
+                                MenuKey.ONSCREEN_CONTROLS -> KeyedRow(Symbols.JOYSTICK, R.string.stream_menu_row_onscreen_controls, row, RowValue.Toggle(host.onscreenControlsOn) { toggle { host.toggleOnscreenControls() } }, entry(row))
+                                MoreRow.OSC_OPACITY -> KeyedRow(Symbols.OPACITY, R.string.settings_native_osc_opacity_title, row,
+                                    RowValue.Slider(host.oscOpacity, OscOpacity.MIN, OscOpacity.MAX, OscOpacity.STEP, " %") {
+                                        host.setOscOpacity(it)
+                                        changesTick()
+                                    }, entry(row))
+                                MoreRow.ANDROID_KEYBOARD -> KeyedRow(Symbols.ANDROID_KEYBOARD, R.string.stream_menu_row_android_keyboard, row, RowValue.Action { close { host.toggleSystemKeyboard() } }, entry(row))
+                                MenuKey.TOUCH_SENSITIVITY -> KeyedRow(Symbols.TOUCH_SENSITIVITY, R.string.stream_menu_row_touch_sensitivity, row, RowValue.Toggle(host.touchSensitivityOn) { toggle { host.toggleTouchSensitivity() } }, entry(row))
+                                MoreRow.RUMBLE -> KeyedRow(Symbols.VIBRATION, R.string.stream_menu_row_rumble_feel, row, RowValue.Text(host.rumblePreset?.label(res) ?: stringResource(R.string.stream_menu_rumble_custom)) { openPage(MenuPage.RUMBLE) }, entry(row))
+                                MoreRow.RUMBLE_INTENSITY -> KeyedRow(Symbols.STRENGTH, R.string.title_controller_rumble_intensity, row,
+                                    RowValue.Slider(host.controllerRumbleIntensity, 0, com.limelight.utils.RumblePreferences.INTENSITY_MAX, 5, " %") {
+                                        host.setControllerRumbleIntensity(it)
+                                        changesTick()
+                                    }, entry(row))
+                                MoreRow.GYRO_AIM -> {
+                                    val modes = listOf("off", "aim", "always")
+                                    val labels = listOf(R.string.ps_settings_gyro_aim_off, R.string.ps_settings_gyro_aim_l2, R.string.ps_settings_gyro_aim_always).map { res.getString(it) }
+                                    val at = modes.indexOf(host.gyroAimMode).coerceAtLeast(0)
+                                    KeyedRow(Symbols.GYRO_AIM, R.string.ps_settings_gyro_aim_title, row, RowValue.Choice(labels[at], { direction ->
+                                        host.setGyroAimMode(modes[Math.floorMod(at + direction, modes.size)])
+                                        changesTick()
+                                    }, options = labels, selected = at, onPick = { i ->
+                                        host.setGyroAimMode(modes[i])
+                                        changesTick()
+                                    }), entry(row))
+                                }
+                                MoreRow.GYRO_AIM_H -> KeyedRow(Symbols.GYRO_AIM_SENSITIVITY, R.string.ps_settings_gyro_aim_h_title, row,
+                                    RowValue.Slider(host.gyroAimSensitivity(true), PsPrefs.GYRO_AIM_MIN, PsPrefs.GYRO_AIM_MAX, PsPrefs.GYRO_AIM_STEP, " %") {
+                                        host.setGyroAimSensitivity(true, it)
+                                        changesTick()
+                                    }, entry(row))
+                                MoreRow.GYRO_AIM_V -> KeyedRow(Symbols.GYRO_AIM_SENSITIVITY, R.string.ps_settings_gyro_aim_v_title, row,
+                                    RowValue.Slider(host.gyroAimSensitivity(false), PsPrefs.GYRO_AIM_MIN, PsPrefs.GYRO_AIM_MAX, PsPrefs.GYRO_AIM_STEP, " %") {
+                                        host.setGyroAimSensitivity(false, it)
+                                        changesTick()
+                                    }, entry(row))
+                                MoreRow.GYRO -> KeyedRow(Symbols.SMOOTHING, R.string.stream_menu_row_gyro_smoothing, row,
+                                    RowValue.Slider(host.gyroSmoothing, 0, 100, 5, " %", minText = stringResource(R.string.stream_menu_gyro_off, 0)) {
+                                        host.setGyroSmoothing(it)
+                                        changesTick()
+                                    }, entry(row), enabled = host.gyroSmoothingEnabled, help = gyroSmoothingHelpKey(host.gyroSmoothingEnabled))
+                                MenuKey.ZOOM -> KeyedRow(Symbols.ZOOM_IN, R.string.stream_menu_row_zoom, row, RowValue.Toggle(host.zoomOn) { toggle { host.toggleZoom() } }, entry(row))
+                                MenuKey.SCREEN_BRIGHTNESS -> KeyedRow(Symbols.BRIGHTNESS_MEDIUM, R.string.stream_menu_row_screen_brightness, row,
+                                    RowValue.Slider(host.brightnessPercent, 5, 100, 5, " %") { toggle { host.setBrightness(it) } }, entry(row))
+                                MoreRow.VIDEO_SCALE_MODE -> {
+                                    val modes = com.limelight.preferences.PreferenceConfiguration.ScaleMode.values()
+                                    val labels = listOf(R.string.video_scale_mode_fit, R.string.video_scale_mode_fill, R.string.video_scale_mode_stretch).map { res.getString(it) }
+                                    val at = modes.indexOf(host.videoScaleMode)
+                                    KeyedRow(Symbols.SCALE_MODE, R.string.title_video_scale_mode, row,
+                                        RowValue.Choice(labels[at], { direction ->
+                                            host.setVideoScaleMode(modes[Math.floorMod(at + direction, modes.size)])
+                                            changesTick()
+                                        }, options = labels, selected = at, onPick = { i ->
+                                            host.setVideoScaleMode(modes[i])
+                                            changesTick()
+                                        }), entry(row))
+                                }
+                                MoreRow.CREATE -> KeyedRow(Symbols.CONSOLE_CREATE, R.string.ps_menu_create, row, RowValue.Action { close { host.pressCreateButton() } }, entry(row))
+                                MoreRow.MICROPHONE -> KeyedRow(Symbols.MICROPHONE, R.string.stream_menu_row_microphone, row, RowValue.Toggle(!host.microphoneMuted) { toggle { host.setMicrophoneMuted(!it) } }, entry(row))
+                                MenuKey.SEND_CLIPBOARD -> KeyedRow(Symbols.SEND, R.string.stream_menu_row_send_clipboard, row, RowValue.Action { close { host.sendClipboard() } }, entry(row))
+                                MenuKey.GET_CLIPBOARD -> KeyedRow(Symbols.RECEIVE, R.string.stream_menu_row_get_clipboard, row, RowValue.Action { close { host.getClipboard() } }, entry(row))
+                                MoreRow.COMMANDS -> KeyedRow(Symbols.TERMINAL, R.string.stream_menu_row_commands, row, RowValue.Action { openPage(MenuPage.COMMANDS) }, entry(row))
+                                MenuKey.TASK_MANAGER -> KeyedRow(Symbols.TASK_MANAGER, R.string.stream_menu_row_task_manager, row, RowValue.Action { close { host.sendTaskManager() } }, entry(row))
+                                else -> error("Unknown More row: $row")
+                            }
+                        }
+                    }
+                }
             }
         }
         MenuPage.BRIGHTNESS -> KeyedRow(

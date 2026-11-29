@@ -37,11 +37,11 @@ class StreamMenuScaleModeTest {
         }
     } as StreamMenuHost
 
-    @Test fun onlyConsoleMoreHasScaleModeImmediatelyAfterRumbleIntensity() {
+    @Test fun onlyConsoleMoreHasScaleModeImmediatelyAfterZoomInDisplay() {
         val consoleRows = pageFocusKeys(host(true), MenuPage.MORE, false)!!
         assertEquals("list_video_scale_mode", MoreRow.VIDEO_SCALE_MODE)
-        assertEquals(MoreRow.VIDEO_SCALE_MODE, consoleRows[consoleRows.indexOf(MoreRow.RUMBLE_INTENSITY) + 1])
-        assertEquals(MoreRow.CREATE, consoleRows[consoleRows.indexOf(MoreRow.VIDEO_SCALE_MODE) + 1])
+        assertEquals(MoreRow.VIDEO_SCALE_MODE, consoleRows[consoleRows.indexOf(MenuKey.ZOOM) + 1])
+        assertEquals(MoreSection.DISPLAY, moreMenuSections(host(true)).single { MoreRow.VIDEO_SCALE_MODE in it.rows }.section)
         assertFalse(pageFocusKeys(host(false), MenuPage.MORE, false)!!.contains(MoreRow.VIDEO_SCALE_MODE))
     }
 

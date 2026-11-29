@@ -88,6 +88,67 @@ internal object MoreRow {
     const val OSC_OPACITY = "On-screen controls opacity"
 }
 
+/** Read-only More headings; never registered as controller or keyboard focus targets. */
+internal enum class MoreSection(@androidx.annotation.StringRes val title: Int) {
+    INPUT(R.string.stream_menu_section_input),
+    CONTROLLER(R.string.stream_menu_section_controller),
+    DISPLAY(R.string.stream_menu_section_display),
+    PC(R.string.stream_menu_section_pc),
+    CONSOLE(R.string.stream_menu_section_console),
+}
+
+internal data class MoreMenuSection(val section: MoreSection, val rows: List<String>)
+
+private val PcMoreSections = listOf(
+    MoreMenuSection(MoreSection.INPUT, listOf(MoreRow.KEYS, MoreRow.MOUSE, MenuKey.ONSCREEN_CONTROLS,
+        MoreRow.OSC_OPACITY, MoreRow.ANDROID_KEYBOARD, MenuKey.TOUCH_SENSITIVITY)),
+    MoreMenuSection(MoreSection.CONTROLLER, listOf(MoreRow.RUMBLE, MoreRow.RUMBLE_INTENSITY, MoreRow.GYRO)),
+    MoreMenuSection(MoreSection.DISPLAY, listOf(MenuKey.ZOOM, MenuKey.SCREEN_BRIGHTNESS)),
+    MoreMenuSection(MoreSection.PC, listOf(MenuKey.SEND_CLIPBOARD, MenuKey.GET_CLIPBOARD, MoreRow.COMMANDS, MenuKey.TASK_MANAGER)),
+)
+
+private val ConsoleMoreSections = listOf(
+    MoreMenuSection(MoreSection.CONSOLE, listOf(MoreRow.CREATE, MoreRow.MICROPHONE)),
+    MoreMenuSection(MoreSection.CONTROLLER, listOf(MoreRow.RUMBLE, MoreRow.RUMBLE_INTENSITY,
+        MoreRow.GYRO_AIM, MoreRow.GYRO_AIM_H, MoreRow.GYRO_AIM_V, MoreRow.GYRO)),
+    MoreMenuSection(MoreSection.DISPLAY, listOf(MenuKey.ZOOM, MoreRow.VIDEO_SCALE_MODE)),
+    MoreMenuSection(MoreSection.INPUT, listOf(MenuKey.ONSCREEN_CONTROLS, MoreRow.OSC_OPACITY, MenuKey.TOUCH_SENSITIVITY)),
+)
+
+/** The same visible rows drive rendering, entry focus and ordered navigation; empty groups have no heading. */
+internal fun moreMenuSections(playStation: Boolean, visibleRows: Set<String>): List<MoreMenuSection> =
+    (if (playStation) ConsoleMoreSections else PcMoreSections).mapNotNull { group ->
+        val rows = group.rows.filter { it in visibleRows }
+        if (rows.isEmpty()) null else MoreMenuSection(group.section, rows)
+    }
+
+internal fun moreMenuSections(host: StreamMenuHost): List<MoreMenuSection> =
+    moreMenuSections(host.playStation, buildSet {
+        if (host.keyboardAndMouse) {
+            add(MoreRow.KEYS)
+            if (host.allowChangeMouseMode) add(MoreRow.MOUSE)
+            add(MoreRow.ANDROID_KEYBOARD)
+            add(MenuKey.SEND_CLIPBOARD)
+            add(MenuKey.GET_CLIPBOARD)
+            add(MoreRow.COMMANDS)
+            add(MenuKey.TASK_MANAGER)
+        }
+        add(MenuKey.ONSCREEN_CONTROLS)
+        add(MoreRow.OSC_OPACITY)
+        add(MenuKey.TOUCH_SENSITIVITY)
+        add(MoreRow.RUMBLE)
+        add(MoreRow.RUMBLE_INTENSITY)
+        add(MenuKey.ZOOM)
+        if (host.playStation) {
+            add(MoreRow.CREATE)
+            add(MoreRow.VIDEO_SCALE_MODE)
+        } else add(MenuKey.SCREEN_BRIGHTNESS)
+        if (host.microphoneAvailable) add(MoreRow.MICROPHONE)
+        if (host.gyroAimMode != null) add(MoreRow.GYRO_AIM)
+        if (host.gyroAimAvailable) { add(MoreRow.GYRO_AIM_H); add(MoreRow.GYRO_AIM_V) }
+        if (host.gyroSmoothingAvailable) add(MoreRow.GYRO)
+    })
+
 /**
  * The names the stream menu's tiles and rows are known by: the focus order, the help lookup ([StreamMenuHelp]) and the tests
  * use them. They are identifiers, not text: the words on screen come from the string resources.

@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="stream_menu_section_input">Eingabe</string>
+    <string name="stream_menu_section_controller">Controller</string>
+    <string name="stream_menu_section_display">Anzeige</string>
+    <string name="stream_menu_section_pc">PC</string>
+    <string name="stream_menu_section_console">Konsole</string>
     <!-- The in-stream menu: dock tiles, popover pages and rows, bitrate messages -->
     <string name="stream_menu_hint_select">Auswählen</string>
     <string name="stream_menu_hint_back">Zurück</string>

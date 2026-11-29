@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Read-only category headings on More; not searchable settings titles -->
+    <string name="stream_menu_section_input">Input</string>
+    <string name="stream_menu_section_controller">Controller</string>
+    <string name="stream_menu_section_display">Display</string>
+    <string name="stream_menu_section_pc">PC</string>
+    <string name="stream_menu_section_console">Console</string>
     <!-- The in-stream menu: dock tiles, popover pages and rows, bitrate messages -->
     <string name="stream_menu_hint_select">Select</string>
     <string name="stream_menu_hint_back">Back</string>

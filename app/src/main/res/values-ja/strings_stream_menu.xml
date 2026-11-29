@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="stream_menu_section_input">入力</string>
+    <string name="stream_menu_section_controller">コントローラー</string>
+    <string name="stream_menu_section_display">画面</string>
+    <string name="stream_menu_section_pc">PC</string>
+    <string name="stream_menu_section_console">ゲーム機</string>
     <string name="stream_menu_hint_select">選択</string>
     <string name="stream_menu_hint_back">戻る</string>
 

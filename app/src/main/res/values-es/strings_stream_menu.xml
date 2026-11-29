@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="stream_menu_section_input">Entrada</string>
+    <string name="stream_menu_section_controller">Mando</string>
+    <string name="stream_menu_section_display">Pantalla</string>
+    <string name="stream_menu_section_pc">PC</string>
+    <string name="stream_menu_section_console">Consola</string>
     <string name="stream_menu_hint_select">Seleccionar</string>
     <string name="stream_menu_hint_back">Atrás</string>
 

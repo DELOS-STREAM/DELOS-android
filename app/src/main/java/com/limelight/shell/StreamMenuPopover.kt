@@ -78,6 +78,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.em
+import java.util.Locale
 import com.limelight.shell.StreamMenuLayout as L
 import com.limelight.shell.StreamMenuMotion as M
 import com.limelight.shell.ui.CaretSide
@@ -470,6 +471,19 @@ private fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Symbol(Symbols.CHEVRON_LEFT, 36.fsp, colors.accent2)
     }
+}
+
+/** Variant A: the Settings heading style, with 18 px extra separation before subsequent groups. No input target. */
+@Composable
+internal fun MenuSectionHeader(label: String, first: Boolean) {
+    BasicText(
+        label.uppercase(Locale.ROOT),
+        style = TextStyle(color = LocalDelosColors.current.text3, fontFamily = Figtree,
+            fontWeight = FontWeight.SemiBold, fontSize = 16.tpx, lineHeight = 20.tpx, letterSpacing = .08.em),
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier.fillMaxWidth().padding(start = 26.px, top = (if (first) 2 else 20).px, bottom = 2.px),
+    )
 }
 
 /**

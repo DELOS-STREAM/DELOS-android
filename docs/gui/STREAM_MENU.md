@@ -18,7 +18,7 @@ context menu and the stream menu without a stream.
 | Stream menu preview (debug builds) | Stream exits and the `DelosStreamActivity` structure: [SHELL_ARCHITECTURE.md](SHELL_ARCHITECTURE.md) |
 | | Index of the GUI documents and design principles: [GUI.md](../GUI.md) |
 
-PlayStation streams offer **Video scale mode** on **More**, immediately after **Rumble intensity**:
+PlayStation streams offer **Video scale mode** on **More**, immediately after **Zoom** in **Display**:
 one standard choice row (`list_video_scale_mode`), ordered **Fit**, **Fill**, **Stretch**.
 Left/right steps wrap around like the other choice rows; touch uses the existing choice picker. Each change rescales the
 running picture immediately and saves the same value in the PlayStation settings for the next stream.
@@ -379,28 +379,27 @@ Margin and height:
   points at its tile: the card is clamped, the caret stays inside its corners.
 - The pages opened from More (Send keys, Commands, Mouse mode) are anchored over the More tile.
 
-Rows of the More page:
+Rows of the More page (approved variant A): one scrolling list with read-only category headings, not another menu level.
+The headers use the Settings style: uppercase Figtree SemiBold 16, line height 20, `text3`, tracking 0.08 em,
+padding 26 left and 2 above/below, with 18 extra stage pixels above later groups. They have no focus, press or touch action.
 
-| Row | Notes |
-|---|---|
-| Send keys | PC only. Opens a page. |
-| Send clipboard | PC only. |
-| Get clipboard | PC only. |
-| Commands | PC only. Opens a page. |
-| Task manager | PC only. |
-| Zoom | Both stream types. |
-| Mouse mode | PC only, when allowed. Opens a page. |
-| On-screen controls | Both stream types. |
-| On-screen controls opacity | Both stream types. See below. |
-| Open Android keyboard | PC only. Closes the menu and toggles Android's keyboard. |
-| Touch sensitivity | Both stream types. |
-| Rumble feel | Opens a page. |
-| Brightness | PC only; console streams use the dock tile. |
-| Create | PlayStation only; presses Create. |
-| Microphone | PlayStation only, while microphone input is available. |
-| Gyro aiming | PlayStation only; Off, while L2 is held, or Always. |
-| Gyro aiming left and right / up and down | PlayStation only, while gyro aiming is available. |
-| Gyro smoothing | When available. See below. |
+| Stream | Section | Rows, in order |
+|---|---|---|
+| PC | Input | Send keys; Mouse mode (when allowed); On-screen controls; On-screen controls opacity; Open Android keyboard; Touch sensitivity |
+| PC | Controller | Rumble feel; Controller rumble intensity; Gyro smoothing (when available) |
+| PC | Display | Zoom; Screen brightness |
+| PC | PC | Send clipboard; Get clipboard; Commands; Task manager |
+| PlayStation | Console | Create; Microphone (when input is available) |
+| PlayStation | Controller | Rumble feel; Controller rumble intensity; Gyro aiming (when available); Gyro aiming left and right; Gyro aiming up and down (both sensitivities only while aiming is available); Gyro smoothing (when available) |
+| PlayStation | Display | Zoom; Video scale mode |
+| PlayStation | Input | On-screen controls; On-screen controls opacity; Touch sensitivity |
+
+Existing row availability and one-press actions are unchanged. A section with no visible rows has no header.
+`moreMenuSections` is shared by rendering and focus order: D-pad and keyboard navigation skip every heading,
+start at the first visible actionable row (Send keys on PC, Create on PlayStation), and return from a subpage directly
+to its originating row. Headers scroll with the list; the popover title and focused-row help remain fixed.
+Send keys, Mouse mode, Commands and Rumble feel still open their existing pages directly.
+Open Android keyboard still closes the menu and toggles Android's keyboard.
 
 Frame generation opens from its dock tile, not from More. `MoreRow.FRAME_GEN` is defined in
 `StreamMenuLayout.kt`, but `StreamMenuRoot.PageRows` does not render it as a More row.
