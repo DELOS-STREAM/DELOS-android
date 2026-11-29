@@ -192,10 +192,15 @@ public class DualSenseController extends AbstractController {
         }
     }
 
-    /** Leave compatibility rumble mode so the USB audio actuator channels can drive the voice coils. */
+    /**
+     * Leave compatibility rumble mode so the USB audio actuator channels can drive the voice coils. The motors are stopped
+     * first: a report without the rumble flags leaves them as they were, so motor rumble still running when Haptic takes
+     * over (its final zero now goes to the voice coils) would otherwise never stop.
+     */
     public void selectAudioHaptics() {
         synchronized (outputLock) {
             motorLeft = motorRight = 0;
+            writeOutput(FLAG0_RUMBLE | FLAG0_HAPTICS_SELECT, 0, 0);
             writeOutput(0, 0, 0);
         }
     }

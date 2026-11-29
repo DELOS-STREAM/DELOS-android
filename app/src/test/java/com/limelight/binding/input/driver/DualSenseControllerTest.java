@@ -67,6 +67,19 @@ public class DualSenseControllerTest {
         assertEquals(255, u(latest(), 4));
     }
 
+    @Test public void audioHapticsFirstStopsMotorsThatAreStillRunning() {
+        controller.rumble((short) 0xffff, (short) 0x8000);
+        int before = reports.size();
+        controller.selectAudioHaptics();
+        assertEquals(before + 2, reports.size());
+        // The motors get an explicit zero with the rumble flags, then the report without them hands over to the voice coils
+        byte[] stop = reports.get(before);
+        assertEquals(3, stop[1]);
+        assertEquals(0, stop[3]);
+        assertEquals(0, stop[4]);
+        assertEquals(0, latest()[1]);
+    }
+
     @Test public void adaptiveTriggerModesAndTenParametersUseIndependentElevenByteBlocks() {
         byte[] left = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 99};
         byte[] right = {(byte) 0xff, 12, 13, 14, 15, 16, 17, 18, 19, 20};

@@ -2574,6 +2574,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 if (voiceCoilsOwner == context) stopVoiceCoils();
                 return false;
             }
+            // One audio track drives the voice coils of one DualSense: while another controller has them, this one keeps
+            // its motor rumble instead of taking the synthesis over at every event.
+            if (voiceCoilsOwner != null && voiceCoilsOwner != context) return false;
             // Reuse the USB driver's permission/claim flow; an unavailable audio output keeps normal rumble.
             if (waveformHaptics == null && !waveformHapticsTried) {
                 waveformHapticsTried = true;
@@ -4082,6 +4085,13 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             super.destroy();
             synchronized (hapticsLock) {
                 if (voiceCoilsOwner == this) stopVoiceCoils();
+                // The audio track belongs to the unplugged DualSense's USB audio device: reopen it for the next one
+                // (plugged back in or another), instead of reusing a stale track that plays nowhere.
+                if (device instanceof DualSenseController) {
+                    if (waveformHaptics != null) waveformHaptics.close();
+                    waveformHaptics = null;
+                    waveformHapticsTried = false;
+                }
             }
         }
 

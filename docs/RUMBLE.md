@@ -228,7 +228,15 @@ the handheld vibration translator. `binding/audio/DualSenseHaptics.kt` plays wav
 controller voice coils through its four-channel USB audio output.
 
 Vibepollo waveform packets (`0x5601`) enter `ControllerHandler.handleControllerHaptics`, which opens
-the audio haptics output on the first supported packet and closes it with the stream.
+the audio haptics output on the first supported packet and closes it with the stream. Unplugging a wired
+DualSense closes it too, so the controller plugged in next opens a fresh output.
+
+The Haptic rumble feel on a PC stream without native packets synthesizes voice-coil waveforms from motor
+rumble (`binding/audio/RumbleVoiceCoils.kt`). One wired DualSense owns that synthesis at a time: a second
+one keeps its motor rumble until the first stops (feel changed, unplugged, native haptics arrived). Taking
+the voice coils over first sends a motor stop (`DualSenseController.selectAudioHaptics`), so motor rumble
+still running at the switch does not keep going.
+
 `binding/audio/VolumeController.kt` keeps the controller media volume at maximum when Android 13+
 reports that route, so the voice coils are not attenuated; app sound remains on the selected device output.
 
