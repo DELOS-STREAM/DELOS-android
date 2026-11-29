@@ -12,6 +12,7 @@ import com.limelight.shell.settings.SettingsCatalog
 import com.limelight.shell.settings.SettingsHelp
 import com.limelight.shell.settings.SettingsTab
 import com.limelight.shell.settings.choiceLabel
+import com.limelight.shell.settings.TouchOnlySettings
 import java.util.Locale
 
 /** Pure rules of the per-game settings screen (the composables only draw them). */
@@ -33,7 +34,7 @@ internal fun customSummary(res: Resources, counts: List<Int>): String =
 
 /**
  * The rows of [tab] as the global settings show them: the same sections, order and kinds ([GameSettingsStore.rowKeys]), without the
- * rows this device hides ([hidden], the capability rules) and, without a touchscreen, the on-screen controls. Two rows are the global
+ * rows this device hides ([hidden], the capability rules) and, without a touchscreen, the touch-only rows ([TouchOnlySettings]). Two rows are the global
  * screen's own rows rather than catalog rows: the on-screen controls' opacity (its native row's title and range) and the statistics corner.
  */
 internal fun gameSettingRows(res: Resources, catalog: SettingsCatalog, tab: SettingsTab, hidden: Set<String>, touchscreen: Boolean): List<SettingSpec> =
@@ -49,7 +50,7 @@ internal fun gameSettingRows(res: Resources, catalog: SettingsCatalog, tab: Sett
             }
         }
     }.filter { spec ->
-        spec.key !in hidden && (touchscreen || spec.category !in setOf("category_onscreen_controls", "category_special_key_layout"))
+        spec.key !in hidden && TouchOnlySettings.shown(spec, touchscreen)
     }
 
 /** The focused row's help: the global settings' details; the statistics corner explains its choice like its native row. */

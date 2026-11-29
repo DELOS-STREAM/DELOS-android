@@ -232,6 +232,11 @@ axis swap and remembered zoom and pan; Controls → On-screen controls lists sho
 L3/R3 only, Guide button, free stick and reset. A touchscreen mode chosen in the stream menu applies at once and becomes the
 saved touchscreen mode (there is no separate "Remember mouse mode" switch any more).
 
+On a device without a touchscreen (Android TV; `PackageManager.FEATURE_TOUCHSCREEN`) the touch-only rows are hidden in
+Settings, its search and App settings: the touchscreen mode, trackpad and touch sensitivity, axis swap, drag and drop,
+multi-touch gestures, remembered zoom and pan, and every on-screen controls row (`shell/settings/TouchOnlySettings.kt`, one
+key set for both screens). Absolute mouse mode also steers a physical mouse and stays.
+
 Still hidden: the settings that exist only for the key-layout overlay (`KeyBoardController`, no longer offered in the
 stream menu): show at start (`checkbox_enable_keyboard`), the layout list, square buttons, reset, import and export of that
 layout, and the catalog copy of the on-screen controls opacity, which Controls shows as its own row (`OscOpacity`). Only
@@ -285,6 +290,7 @@ page. Search includes choice descriptions. Preference keys and stored values are
 | `settings/SettingsImpact.kt`, `ui/ImpactChips.kt` | The impact levels and their chips |
 | `settings/SettingsHelp.kt` | Help texts and their notes |
 | `settings/PhoneOnlySettings.kt` | The switch that hides phone-oriented settings |
+| `settings/TouchOnlySettings.kt` | The rows hidden on a device without a touchscreen |
 | `data/Profiles.kt` (`ProfileStore`), `settings/StreamProfileStore.kt`, `settings/ProfileLayouts.kt` | Profiles, their projection into a stream profile, their private control layouts |
 | `screens/SettingsScreen.kt`, `screens/NativeSettings.kt`, `screens/SettingsActions.kt` | The screen, the native rows, actions |
 | `screens/SettingsSearchAliases.kt` | Search synonyms |
