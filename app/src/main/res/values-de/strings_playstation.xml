@@ -43,7 +43,7 @@
     <string name="ps_settings_note">Diese Einstellungen gelten für jeden PlayStation-Stream. Deine PC-Einstellungen bleiben unverändert.</string>
     <string name="ps_settings_tab_picture">Bild</string>
     <string name="ps_settings_tab_network">Netzwerk</string>
-    <string name="ps_settings_keyframe_title">Keyframe nach verlorenem Bild</string>
+    <string name="ps_settings_keyframe_title">Ganzes Bild nach Verlust</string>
     <string name="ps_settings_keyframe_description">Fordert bei jedem verlorenen Bild ein vollständiges neues Bild von der Konsole an. Das Bild erholt sich schneller, kostet aber kurz mehr Daten.</string>
     <string name="ps_menu_create">Erstellen</string>
     <string name="ps_menu_rest">Ruhemodus</string>
@@ -79,7 +79,7 @@
     </string-array>
     <string name="ps_settings_microphone_title">Mikrofon</string>
     <string name="ps_settings_microphone_description">Sendet das Mikrofon des Geräts für den Sprachchat an die Konsole. Fragt beim ersten Mal nach Mikrofonzugriff; stummschalten im Stream-Menü.</string>
-    <string name="ps_settings_visible_loss_title">Unsichtbare Verluste ignorieren</string>
+    <string name="ps_settings_visible_loss_title">Reparierte Paketverluste ignorieren</string>
     <string name="ps_settings_visible_loss_description">Die automatische Bitrate sinkt nur bei Verlusten, die die Fehlerkorrektur nicht beheben konnte; ein paar verlorene Pakete im WLAN kosten keine Bildqualität.</string>
     <string name="stream_stats_console_bitrate">Bitrate der Konsole</string>
     <string name="stream_stats_console_frames">Bilder repariert / verloren</string>

@@ -43,7 +43,7 @@
     <string name="ps_settings_note">Ці налаштування діють для кожної трансляції з PlayStation. Налаштування ПК не змінюються.</string>
     <string name="ps_settings_tab_picture">Зображення</string>
     <string name="ps_settings_tab_network">Мережа</string>
-    <string name="ps_settings_keyframe_title">Ключовий кадр після втрати</string>
+    <string name="ps_settings_keyframe_title">Повний кадр після втрати</string>
     <string name="ps_settings_keyframe_description">Щоразу, коли кадр втрачено, просить консоль надіслати повний новий кадр. Зображення відновлюється швидше ціною короткого сплеску даних.</string>
     <string name="ps_menu_create">Створити</string>
     <string name="ps_menu_rest">Режим спокою</string>
@@ -79,7 +79,7 @@
     </string-array>
     <string name="ps_settings_microphone_title">Мікрофон</string>
     <string name="ps_settings_microphone_description">Надсилає мікрофон пристрою на консоль для голосового чату. Уперше просить доступ до мікрофона; вимкнути звук можна в меню трансляції.</string>
-    <string name="ps_settings_visible_loss_title">Ігнорувати невидимі втрати</string>
+    <string name="ps_settings_visible_loss_title">Ігнорувати виправлені втрати пакетів</string>
     <string name="ps_settings_visible_loss_description">Автоматичний бітрейт знижується лише через втрати, які корекція помилок не змогла виправити, тож кілька втрачених пакетів у Wi-Fi не погіршують якість.</string>
     <string name="stream_stats_console_bitrate">Бітрейт консолі</string>
     <string name="stream_stats_console_frames">Кадри відновлені / втрачені</string>

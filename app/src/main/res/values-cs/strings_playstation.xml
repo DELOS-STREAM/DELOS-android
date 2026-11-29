@@ -43,7 +43,7 @@
     <string name="ps_settings_note">Tato nastavení platí pro každý stream z PlayStation. Nastavení pro PC zůstávají beze změny.</string>
     <string name="ps_settings_tab_picture">Obraz</string>
     <string name="ps_settings_tab_network">Síť</string>
-    <string name="ps_settings_keyframe_title">Klíčový snímek po ztrátě</string>
+    <string name="ps_settings_keyframe_title">Celý snímek po ztrátě</string>
     <string name="ps_settings_keyframe_description">Při každém ztraceném snímku požádá konzoli o celý nový snímek. Obraz se zotaví rychleji za cenu krátké dávky dat navíc.</string>
     <string name="ps_menu_create">Vytvořit</string>
     <string name="ps_menu_rest">Klidový režim</string>
@@ -79,7 +79,7 @@
     </string-array>
     <string name="ps_settings_microphone_title">Mikrofon</string>
     <string name="ps_settings_microphone_description">Posílá mikrofon zařízení do konzole pro hlasový chat. Poprvé požádá o přístup k mikrofonu; ztlumit jde ve stream menu.</string>
-    <string name="ps_settings_visible_loss_title">Ignorovat ztráty, které nejsou vidět</string>
+    <string name="ps_settings_visible_loss_title">Ignorovat opravené ztráty paketů</string>
     <string name="ps_settings_visible_loss_description">Automatický bitrate se sníží jen kvůli ztrátám, které oprava chyb nedokázala opravit, takže pár ztracených paketů na Wi-Fi nesníží kvalitu obrazu.</string>
     <string name="stream_stats_console_bitrate">Bitrate konzole</string>
     <string name="stream_stats_console_frames">Snímky opravené / ztracené</string>
