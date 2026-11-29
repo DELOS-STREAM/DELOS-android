@@ -545,7 +545,9 @@ class StreamMenu(private val game: DelosStreamActivity) {
 
         // The laboratory's preset logic, live. RumblePreferences saves the whole preset in one edit; the
         // stream's ControllerHandler reads prefConfig at every rumble event, so the next event uses the new preset.
-        private val rumbleSettings by lazy { ProfileStore.currentSettings(game) }
+        private val rumbleSettings by lazy {
+            if (playStation) com.limelight.ps.PsPrefs.prefs(game) else ProfileStore.currentSettings(game)
+        }
         override val rumblePreset get() = RumblePreferences.activePreset(rumbleSettings)
         override fun rumbleUnavailable(preset: RumblePresets) =
             RumbleCapabilities.get(game).unavailableReason(preset.profile.technique)
@@ -555,6 +557,11 @@ class StreamMenu(private val game: DelosStreamActivity) {
             RumblePreferences.applyPreset(rumbleSettings, preset)
             prefs.rumbleProfile = preset.profile
             prefs.rumbleTranslatorEnabled = preset.enabled
+        }
+        override val controllerRumbleIntensity get() = prefs.controllerRumbleIntensity
+        override fun setControllerRumbleIntensity(percent: Int) {
+            game.setControllerRumbleIntensity(
+                RumblePreferences.saveIntensity(ProfileStore.currentSettings(game), percent))
         }
 
         // Gyro smoothing: the sensor threads read the volatile prefs.gyroSmoothing at every sample, so the new strength

@@ -66,6 +66,10 @@ class StreamSettingsStore(val catalog: SettingsCatalog, private val settings: ()
             RumblePreferences.applyFeel(prefs, value as String)
             return
         }
+        if (spec.key == RumblePreferences.INTENSITY) {
+            RumblePreferences.saveIntensity(prefs, (value as Number).toInt())
+            return
+        }
         val editor = prefs.edit().putSetting(spec.key, value)
         val before = prefs.getString("video_format", "auto")!!
         val format = if (spec.key == "video_format") value as String else before

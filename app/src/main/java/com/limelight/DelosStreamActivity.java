@@ -2125,6 +2125,11 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     /** Why the running rumble preset could not use its technique, or null. */
     public com.limelight.utils.RumbleProblem getRumbleProblem() { return controllerHandler == null ? null : controllerHandler.getRumbleProblem(); }
 
+    public void setControllerRumbleIntensity(int percent) {
+        prefConfig.controllerRumbleIntensity = percent;
+        if (controllerHandler != null) controllerHandler.refreshRumbleIntensity();
+    }
+
     /** Delos: the statistics overlay container, which the stream menu lifts above its blurred backdrop while it is open. */
     public android.view.ViewGroup getPerformanceOverlayContainer() {
         return (android.view.ViewGroup) performanceOverlayView;

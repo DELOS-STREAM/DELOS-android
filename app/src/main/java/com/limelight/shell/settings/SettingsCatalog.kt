@@ -129,6 +129,7 @@ fun settingIcon(key: String): String? = when (key) {
     "checkbox_gamepad_enable_battery_report" -> Symbols.BATTERY_FULL
     "checkbox_enable_rumble" -> Symbols.VIBRATION
     "list_rumble_feel" -> Symbols.PRESET
+    "controller_rumble_intensity" -> Symbols.EQUALIZER
     "checkbox_vibrate_fallback" -> Symbols.DEVICE_VIBRATION
     "checkbox_vibrate_osc" -> Symbols.OSC_HAPTICS
     "checkbox_vibrate_keyboard" -> Symbols.KEYBOARD_HAPTICS

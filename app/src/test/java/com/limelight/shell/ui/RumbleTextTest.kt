@@ -25,11 +25,12 @@ class RumbleTextTest {
         context.createConfigurationContext(Configuration(res.configuration).apply { setLocale(locale) }).resources
 
     @Test fun theFeelsAreNamedAsTheyAlwaysWere() {
-        assertEquals(listOf("Original", "Soft", "Kick-start", "Pulsing"), RumblePresets.values().map { it.label(res) })
+        assertEquals(listOf("Original", "Soft", "Kick-start", "Pulsing", "Haptic"), RumblePresets.values().map { it.label(res) })
         assertEquals("The game's rumble exactly as it sends it.", RumblePresets.ORIGINAL.description(res))
         assertEquals("A weaker, rounded rumble.", RumblePresets.GENTLE.description(res))
         assertEquals("A strong short kick at the start of each rumble, then the normal level.", RumblePresets.KICK_ONLY.description(res))
         assertEquals("A slow pulsed rumble that feels deeper.", RumblePresets.PULSE_25.description(res))
+        assertEquals("Lifts quiet detail and preserves short transients for a crisp, DualSense-like feel.", RumblePresets.HAPTIC.description(res))
     }
 
     @Test fun everyFeelHasItsOwnNameAndATranslatedDescriptionInEveryLanguage() {

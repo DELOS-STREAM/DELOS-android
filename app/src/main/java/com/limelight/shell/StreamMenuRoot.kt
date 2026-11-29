@@ -565,6 +565,7 @@ private fun pageFocusKeys(host: StreamMenuHost, page: MenuPage, supersamplingMod
             if (host.keyboardAndMouse) add(MoreRow.ANDROID_KEYBOARD)
             add(MenuKey.TOUCH_SENSITIVITY)
             add(MoreRow.RUMBLE)
+            add(MoreRow.RUMBLE_INTENSITY)
             add(if (host.playStation) MoreRow.CREATE else MenuKey.SCREEN_BRIGHTNESS)
             if (host.microphoneAvailable) add(MoreRow.MICROPHONE)
             if (host.gyroAimMode != null) add(MoreRow.GYRO_AIM)
@@ -640,6 +641,11 @@ private fun PageRows(
             if (host.keyboardAndMouse) KeyedRow(Symbols.ANDROID_KEYBOARD, R.string.stream_menu_row_android_keyboard, MoreRow.ANDROID_KEYBOARD, RowValue.Action { close { host.toggleSystemKeyboard() } })
             KeyedRow(Symbols.TOUCH_SENSITIVITY, R.string.stream_menu_row_touch_sensitivity, MenuKey.TOUCH_SENSITIVITY, RowValue.Toggle(host.touchSensitivityOn) { toggle { host.toggleTouchSensitivity() } })
             KeyedRow(Symbols.VIBRATION, R.string.stream_menu_row_rumble_feel, MoreRow.RUMBLE, RowValue.Text(host.rumblePreset?.label(res) ?: stringResource(R.string.stream_menu_rumble_custom)) { openPage(MenuPage.RUMBLE) }, entry(MoreRow.RUMBLE))
+            KeyedRow(Symbols.STRENGTH, R.string.title_controller_rumble_intensity, MoreRow.RUMBLE_INTENSITY,
+                RowValue.Slider(host.controllerRumbleIntensity, 0, 200, 5, " %") {
+                    host.setControllerRumbleIntensity(it)
+                    changesTick()
+                }, entry(MoreRow.RUMBLE_INTENSITY))
             // A console: its Create button (Brightness is a dock tile there); a PC: the screen brightness
             if (host.playStation) KeyedRow(Symbols.CONSOLE_CREATE, R.string.ps_menu_create, MoreRow.CREATE, RowValue.Action { close { host.pressCreateButton() } })
             else KeyedRow(Symbols.BRIGHTNESS_MEDIUM, R.string.stream_menu_row_screen_brightness, MenuKey.SCREEN_BRIGHTNESS,

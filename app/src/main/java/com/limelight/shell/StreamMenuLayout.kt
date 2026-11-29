@@ -59,6 +59,7 @@ internal object MoreRow {
 
     /** The More row that opens the live rumble feel page. */
     const val RUMBLE = "Rumble feel"
+    const val RUMBLE_INTENSITY = "Controller rumble intensity"
 
     /** The More row that opens the frame generation page (its switch and multiplier). */
     const val FRAME_GEN = "Frame generation"

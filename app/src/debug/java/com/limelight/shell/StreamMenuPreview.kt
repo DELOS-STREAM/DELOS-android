@@ -205,6 +205,9 @@ internal class FakeStreamMenuHost(initialUpscalerMode: Int = 2, private val long
     // Live rumble feel selection state
     override var rumblePreset by mutableStateOf<RumblePresets?>(RumblePresets.ORIGINAL)
     override fun selectRumblePreset(preset: RumblePresets) { rumblePreset = preset }
+    private var rumbleIntensity by mutableIntStateOf(100)
+    override val controllerRumbleIntensity get() = rumbleIntensity
+    override fun setControllerRumbleIntensity(percent: Int) { rumbleIntensity = percent }
 
     override val allowChangeMouseMode = true
     private var mode = 0

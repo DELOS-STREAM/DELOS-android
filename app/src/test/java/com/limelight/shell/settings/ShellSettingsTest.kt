@@ -540,7 +540,7 @@ class ShellSettingsTest {
         prefs.edit().clear().commit()
         val stream = StreamSettingsStore(catalog) { prefs }
         val feel = spec("list_rumble_feel")
-        assertEquals(listOf("ORIGINAL", "GENTLE", "KICK_ONLY", "PULSE_25"), feel.choices.map { it.value })
+        assertEquals(listOf("ORIGINAL", "GENTLE", "KICK_ONLY", "PULSE_25", "haptic"), feel.choices.map { it.value })
         assertEquals("ORIGINAL", stream.value(feel))
         stream.write(feel, "KICK_ONLY")
         assertEquals("KICK_ONLY", stream.value(feel))
@@ -553,7 +553,7 @@ class ShellSettingsTest {
         assertEquals("CUSTOM", stream.value(feel))
         val caps = SettingsCapabilities(emptyList(), 1920, 60f, false, false, false, false, emptySet())
         assertEquals("CUSTOM", caps.choices(context.resources, feel, stream.values.value).last().value)
-        assertEquals(4, caps.choices(context.resources, feel, mapOf("list_rumble_feel" to "GENTLE")).size)
+        assertEquals(5, caps.choices(context.resources, feel, mapOf("list_rumble_feel" to "GENTLE")).size)
         stream.write(feel, "CUSTOM")
         assertEquals("CUSTOM", stream.value(feel))
         stream.close()

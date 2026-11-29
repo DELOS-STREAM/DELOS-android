@@ -377,6 +377,17 @@
             android:summary="@string/summary_rumble_feel"
             android:title="@string/title_rumble_feel"
             app:iconSpaceReserved="false" />
+        <com.limelight.preferences.SeekBarPreference
+            android:defaultValue="100"
+            android:dependency="checkbox_enable_rumble"
+            android:key="controller_rumble_intensity"
+            android:max="200"
+            android:title="@string/title_controller_rumble_intensity"
+            android:summary="@string/help_controller_rumble_intensity"
+            android:text="@string/suffix_seekbar_vibrate_fallback_strength"
+            seekbar:min="0"
+            seekbar:step="5"
+            app:iconSpaceReserved="false" />
         <CheckBoxPreference
             android:defaultValue="false"
             android:dependency="checkbox_enable_rumble"

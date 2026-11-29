@@ -59,7 +59,7 @@ private enum class PsSettingsTab(@StringRes val label: Int, val icon: String, va
     NETWORK(R.string.ps_settings_tab_network, Symbols.NETWORK_CHECK,
         listOf("checkbox_prevent_packet_loss", "checkbox_enable_pip")),
     CONTROLLER(R.string.settings_tab_controls, Symbols.SPORTS_ESPORTS,
-        listOf("checkbox_enable_rumble", "list_rumble_feel", "checkbox_vibrate_fallback", "seekbar_deadzone", "checkbox_gamepad_motion_fallback",
+        listOf("checkbox_enable_rumble", "list_rumble_feel", "controller_rumble_intensity", "checkbox_vibrate_fallback", "seekbar_deadzone", "checkbox_gamepad_motion_fallback",
             "checkbox_force_device_motion", "seekbar_gyro_smoothing", "checkbox_flip_face_buttons")),
     AUDIO(R.string.settings_tab_audio, Symbols.GRAPHIC_EQ, emptyList()),
 }
@@ -93,15 +93,19 @@ fun PsSettingsScreen(profiles: ProfileStore, appearance: Appearance) {
     val activity = LocalActivity.current
     val prefs = remember { PsPrefs.prefs(context) }
     val stream = remember { StreamSettingsStore(profiles.catalog) { prefs } }
+    val controllerSettings = remember { StreamSettingsStore(profiles.catalog) { ProfileStore.currentSettings(context) } }
+    DisposableEffect(controllerSettings) { onDispose { controllerSettings.close() } }
+    val controllerValues by controllerSettings.values.collectAsStateWithLifecycle()
     DisposableEffect(stream) { onDispose { stream.close() } }
-    val values by stream.values.collectAsStateWithLifecycle()
+    val consoleValues by stream.values.collectAsStateWithLifecycle()
+    val values = consoleValues + ("controller_rumble_intensity" to (controllerValues["controller_rumble_intensity"] ?: 100))
     var caps by remember(activity) { mutableStateOf<SettingsCapabilities?>(null) }
     LaunchedEffect(activity) {
         if (activity != null) caps = withContext(Dispatchers.Default) { SettingsCapabilities.read(activity) }
     }
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
     val tab = PsSettingsTab.entries[tabIndex]
-    val rows = psRows(tab, profiles.catalog, stream, values, caps, prefs)
+    val rows = psRows(tab, profiles.catalog, stream, controllerSettings, values, caps, prefs)
     var focusedKey by remember(tab) { mutableStateOf<String?>(null) }
     val focused = rows.firstOrNull { it.key == focusedKey }
     val transfer = rememberFocusTransfer()
@@ -210,7 +214,8 @@ fun PsSettingsScreen(profiles: ProfileStore, appearance: Appearance) {
 /** The rows of [tab]: its classic settings (device-hidden ones left out, choices narrowed to what the console streams), then its own. */
 @Composable
 private fun psRows(
-    tab: PsSettingsTab, catalog: SettingsCatalog, stream: StreamSettingsStore, values: Map<String, *>, caps: SettingsCapabilities?,
+    tab: PsSettingsTab, catalog: SettingsCatalog, stream: StreamSettingsStore, controllerSettings: StreamSettingsStore,
+    values: Map<String, *>, caps: SettingsCapabilities?,
     prefs: SharedPreferences,
 ): List<PsRow> {
     val res = textResources()
@@ -224,6 +229,7 @@ private fun psRows(
             // The catalog's help speaks of the PC; the console's own wording replaces it where it matters
             val spec = PsSettingsLogic.help[pcSpec.key]?.let { pcSpec.copy(description = res.getString(it)) } ?: pcSpec
             val current = values[spec.key] ?: spec.default
+            val writer = if (spec.key == "controller_rumble_intensity") controllerSettings else stream
             val device = if (spec.kind == SettingKind.CHOICE) caps?.choices(res, spec, values) ?: spec.choices else spec.choices
             val choices = PsSettingsLogic.allowed[spec.key]?.let { allowed -> device.filter { it.value in allowed } } ?: device
             val bitrate = spec.key == BITRATE_KEY
@@ -241,7 +247,7 @@ private fun psRows(
                         SliderZone(PsPrefs.autoCeilingKbps(height), WarnOrange),
                         SliderZone(PsPrefs.UNLOCKED_MAX_BITRATE_KBPS, LowRed),
                     )) { stream.write(spec, it) }
-                    else RowValue.Slider((current as? Number)?.toInt() ?: spec.min, spec.min, spec.max, spec.step, spec.unit, spec.divisor) { stream.write(spec, it) }
+                    else RowValue.Slider((current as? Number)?.toInt() ?: spec.min, spec.min, spec.max, spec.step, spec.unit, spec.divisor) { writer.write(spec, it) }
                 else -> RowValue.Info(current?.toString().orEmpty())
             }
             // The bitrate's help is its zones (the PC text points at the stream menu's bitrate, which a console stream lacks)

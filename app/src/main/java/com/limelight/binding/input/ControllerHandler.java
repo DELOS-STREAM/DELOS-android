@@ -306,13 +306,15 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     }
 
     // One playback per effective rumble profile; see activeRumble.
-    private static final class ActiveRumble {
+    private final class ActiveRumble {
         final com.limelight.utils.RumbleTranslator.Profile profile;
         final com.limelight.utils.RumblePlayback playback;
+        final com.limelight.utils.RumblePlayback devicePlayback;
 
         ActiveRumble(com.limelight.utils.RumbleTranslator.Profile profile) {
             this.profile = profile;
-            this.playback = new com.limelight.utils.RumblePlayback(profile);
+            this.playback = new com.limelight.utils.RumblePlayback(profile, prefConfig.controllerRumbleIntensity);
+            this.devicePlayback = new com.limelight.utils.RumblePlayback(profile);
         }
     }
 
@@ -348,6 +350,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             }
             if (active != null) {
                 active.playback.stop("rumble preset changed");
+                active.devicePlayback.stop("rumble preset changed");
             }
             active = new ActiveRumble(profile);
             activeRumble = active;
@@ -363,11 +366,18 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         return active == null ? null : active.playback.getProblem();
     }
 
+    /** The stream menu's live gain applies to held controller rumble, not emulated device vibration. */
+    public void refreshRumbleIntensity() {
+        ActiveRumble active = activeRumble;
+        if (active != null) active.playback.setIntensity(prefConfig.controllerRumbleIntensity);
+    }
+
     private void stopRumblePlayback() {
         synchronized (rumbleLock) {
             ActiveRumble active = activeRumble;
             if (active != null) {
                 active.playback.stop("stream teardown (ControllerHandler.stop)");
+                active.devicePlayback.stop("stream teardown (ControllerHandler.stop)");
             }
         }
     }
@@ -2415,7 +2425,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                     }
                 }
                 // On Shield devices, we can use their special API to rumble Shield controllers
-                else if (sceManager.rumble(deviceContext.inputDevice, deviceContext.lowFreqMotor, deviceContext.highFreqMotor)) {
+                else if (rumblePlayback() != null && rumblePlayback().motors(deviceContext.transportRumble,
+                        deviceContext.lowFreqMotor, deviceContext.highFreqMotor, (short) 0, (short) 0)) {
                     vibrated = true;
                 }
                 // If all else fails, we have to try the old Vibrator API
@@ -2431,7 +2442,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
             if (deviceContext.controllerNumber == controllerNumber) {
                 foundMatchingDevice = vibrated = true;
-                deviceContext.device.rumble(lowFreqMotor, highFreqMotor);
+                deviceContext.lowFreqMotor = lowFreqMotor;
+                deviceContext.highFreqMotor = highFreqMotor;
+                com.limelight.utils.RumblePlayback playback = rumblePlayback();
+                if (playback != null) playback.motors(deviceContext.transportRumble,
+                        lowFreqMotor, highFreqMotor, deviceContext.leftTriggerMotor, deviceContext.rightTriggerMotor);
             }
         }
 
@@ -2441,7 +2456,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             // controls that triggered the rumble. Vibrate the device if
             // the user has requested that behavior.
             if (!foundMatchingDevice && prefConfig.onscreenController && !prefConfig.onlyL3R3 && prefConfig.vibrateOsc) {
-                rumbleSingleVibrator(deviceVibrator, lowFreqMotor, highFreqMotor);
+                rumbleDeviceFallback(lowFreqMotor, highFreqMotor);
                 fallbackVibrated = true;
             }
             else if (foundMatchingDevice && !vibrated && prefConfig.vibrateFallbackToDevice) {
@@ -2456,7 +2471,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 short highFreqMotorAdjusted = (short)(Math.min((((highFreqMotor & 0xffff)
                         * prefConfig.vibrateFallbackToDeviceStrength) / 100), Short.MAX_VALUE*2));
 
-                rumbleSingleVibrator(deviceVibrator, lowFreqMotorAdjusted, highFreqMotorAdjusted);
+                rumbleDeviceFallback(lowFreqMotorAdjusted, highFreqMotorAdjusted);
                 fallbackVibrated = true;
             }
         }
@@ -2466,6 +2481,13 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             LimeLog.info("RumblePlayback host " + hex4(lowFreqMotor) + " " + hex4(highFreqMotor) + " for controller "
                     + controllerNumber + " drove no output: matching context " + foundMatchingDevice + ", input contexts "
                     + inputDeviceContexts.size() + ", USB contexts " + usbDeviceContexts.size());
+        }
+    }
+
+    private void rumbleDeviceFallback(short low, short high) {
+        if (rumblePlayback() != null) {
+            ActiveRumble active = activeRumble;
+            if (active != null) active.devicePlayback.single(deviceVibrator, low, high);
         }
     }
 
@@ -2495,7 +2517,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             UsbDeviceContext deviceContext = usbDeviceContexts.valueAt(i);
 
             if (deviceContext.controllerNumber == controllerNumber) {
-                deviceContext.device.rumbleTriggers(leftTrigger, rightTrigger);
+                deviceContext.leftTriggerMotor = leftTrigger;
+                deviceContext.rightTriggerMotor = rightTrigger;
+                com.limelight.utils.RumblePlayback playback = rumblePlayback();
+                if (playback != null) playback.motors(deviceContext.transportRumble,
+                        deviceContext.lowFreqMotor, deviceContext.highFreqMotor, leftTrigger, rightTrigger);
             }
         }
     }
@@ -3587,6 +3613,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public boolean quadVibrators;
         public short lowFreqMotor, highFreqMotor;
         public short leftTriggerMotor, rightTriggerMotor;
+        final com.limelight.utils.RumblePlayback.Motors transportRumble = this::rumbleTransport;
+
+        boolean rumbleTransport(short low, short high, short left, short right) {
+            return sceManager.rumble(inputDevice, low, high);
+        }
 
         public SensorManager sensorManager;
         public volatile SensorEventListener gyroListener;
@@ -3732,6 +3763,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             }
             ActiveRumble active = activeRumble;
             if (active != null) {
+                active.playback.cancel(transportRumble);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && vibratorManager != null) {
                     active.playback.cancel(vibratorManager);
                 } else if (vibrator != null) {
@@ -3987,6 +4019,13 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     class UsbDeviceContext extends InputDeviceContext {
         public AbstractController device;
+
+        @Override
+        boolean rumbleTransport(short low, short high, short left, short right) {
+            device.rumble(low, high);
+            device.rumbleTriggers(left, right);
+            return true;
+        }
 
 //        @Override
 //        public void destroy() {
