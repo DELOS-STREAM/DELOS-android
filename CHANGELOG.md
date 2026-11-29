@@ -10,6 +10,12 @@ Not verified on real hardware yet: variable refresh rate (no VRR display was ava
 
 ## [Unreleased]
 
+### Added
+- **Swipe between PC and PlayStation**: on the start screen a finger can drag the PC and PlayStation pages sideways like the game info gallery. The pages follow the finger, the PlayStation background fades in with the drag and the colors and tab switch halfway; letting go settles on the nearer page, or on the one a quick flick points to. L1, R1 and a tap on a tab work as before.
+
+### Fixed
+- **Circle labels**: the label under a focused circle on the start screen (PC and PlayStation), Devices and pairing sits further down, so the enlarged circle's ring no longer almost touches the text.
+
 ## [1.4.1] - 2026-11-28
 _Problem reports now include PlayStation streams, with the console's and the PSN account's details removed; broken pairing answers are refused; the second-screen stream page matches the stream menu._
 
