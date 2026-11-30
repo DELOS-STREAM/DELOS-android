@@ -1818,7 +1818,9 @@ private fun OverviewBackdrop(controller: OverviewController, hero: GameArt?, scr
                     scaleX = d.zoom
                     scaleY = d.zoom
                 }
-                .drawBackdropMirror(mirror) { anchor[0] },
+                // A TV does not draw the dashboard's background a second time: without the scroll depth the copy is the same picture
+                // as the shell's own below the page, which hides the dashboard already (a full-screen pass less; docs/gui/PERFORMANCE.md)
+                .drawBackdropMirror(if (tv) null else mirror) { anchor[0] },
         ) {
             Crossfade(hero, animationSpec = tween(800, easing = Motion.Ease), label = "overviewBackdrop") { art ->
                 val bitmap = art?.image
