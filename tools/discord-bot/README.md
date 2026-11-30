@@ -6,7 +6,7 @@ The bot of the DELOS Discord server. It runs 24/7 as a container (linux/arm64 or
 |---|---|---|
 | Release announcement | `📣・announcements` | A new published release of a watched repository: an embed with the summary line of its changelog section, download links (release page, APKs, Obtainium, website, in-app update for Android), published to followers of the news channel |
 | Full changelog | `📝・changelog` | The `## [X.Y.Z]` section of the repository's `CHANGELOG.md` at the tag (else the release text), one embed per heading, split at list items to fit Discord's limits |
-| Release candidate | `🧪・beta-testing` | A prerelease (`vX.Y.Z-rc.N` or marked prerelease) goes only there, mentioning the Tester role; skipped when the bot cannot see that channel |
+| Beta | `🧪・beta-testing` | A beta (`vX.Y.Z-beta.N`) goes only there, mentioning the Tester role; skipped when the bot cannot see that channel. A release candidate (`vX.Y.Z-rc.N`) only checks that the release build passes and is not announced anywhere |
 | GitHub issues and pull requests | `🐙・github-issues` | Every new one in a watched repository. The bot creates the channel in the DEVELOPMENT category when it is missing: everyone reads, only the bot writes |
 | Help forums | every `*-help` forum | One checklist reply in each new post (device, DELOS version, host, steps, diagnostic log) |
 | DELOS enjoyer | `👋・welcome` | The bot creates the self-assigned role `🎮 DELOS enjoyer` and posts one button that gives or drops it |

@@ -61,7 +61,7 @@ Not exercised: no pre-release and no build with metadata was made yet.
 
 | # | Rule | SemVer rule |
 |---|---|---|
-| 1 | A pre-release is `X.Y.Z-<identifiers>`, for example `1.0.0-rc.1`. Delos uses `rc.N` with N from 1. Identifiers hold only `0-9A-Za-z-`, are not empty, and numeric ones have no leading zero. | 9 |
+| 1 | A pre-release is `X.Y.Z-<identifiers>`, for example `1.0.0-rc.1`. Delos uses two kinds, N from 1: `rc.N`, a release candidate that only checks that the release build passes and is not announced, and `beta.N`, a test build for testers, announced in the Discord `#beta-testing` channel (owner, 2026-11-30). Identifiers hold only `0-9A-Za-z-`, are not empty, and numeric ones have no leading zero. | 9 |
 | 2 | A pre-release precedes its normal version: `1.0.0-rc.1 < 1.0.0-rc.2 < 1.0.0`. It may not meet the compatibility promise of its normal version. | 9, 11 |
 | 3 | Build metadata is `+<identifiers>` after the version, for example `1.0.0+g912bc0d`. It is ignored for precedence. Delos release builds carry none. | 10 |
 | 4 | `versionName` is the complete SemVer string, with the pre-release part and the build metadata when present. | |

@@ -94,6 +94,11 @@ def chunks(text: str, limit: int = EMBED_LIMIT) -> list[str]:
     return out
 
 
-def is_prerelease(tag: str, flagged: bool = False) -> bool:
-    """A release candidate or any SemVer prerelease (vX.Y.Z-rc.N), or a release GitHub marks as prerelease."""
-    return flagged or bool(re.match(r'^v?\d+\.\d+\.\d+-', tag))
+def kind(tag: str, flagged: bool = False) -> str:
+    """'release' for vX.Y.Z, 'beta' for a test build for testers (vX.Y.Z-beta.N), 'skip' for every other prerelease:
+    a release candidate (vX.Y.Z-rc.N) only checks that the release build passes and is not announced."""
+    if re.match(r'^v?\d+\.\d+\.\d+-beta(\.|$)', tag):
+        return 'beta'
+    if flagged or re.match(r'^v?\d+\.\d+\.\d+-', tag):
+        return 'skip'
+    return 'release'

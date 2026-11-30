@@ -72,10 +72,12 @@ def test_single_item_longer_than_limit_is_cut():
     assert len(parts) > 1 and all(len(p) <= 1000 for p in parts)
 
 
-def test_prerelease_classification():
-    assert cl.is_prerelease('v1.5.0-rc.1')
-    assert not cl.is_prerelease('v1.5.0')
-    assert cl.is_prerelease('v1.5.0', flagged=True)
+def test_release_kinds():
+    assert cl.kind('v1.6.0-beta.1') == 'beta'
+    assert cl.kind('v1.6.0-beta.1', flagged=True) == 'beta'
+    assert cl.kind('v1.5.0-rc.1') == 'skip'          # only checks that the release build passes
+    assert cl.kind('v1.5.0-rc.1', flagged=True) == 'skip'
+    assert cl.kind('v1.5.0') == 'release'
 
 
 def test_first_run_seeds_and_later_runs_report_only_new():

@@ -215,15 +215,19 @@ class DelosBot(discord.Client):
         body = await self.gh.changelog_section(repo, tag, version) or (release.get('body') or '').strip()
         summary = cl.summary_line(body) if body else ''
         apks = [a for a in release.get('assets', []) if a['name'].endswith('.apk')]
-        if cl.is_prerelease(tag, release.get('prerelease', False)):
+        release_kind = cl.kind(tag, release.get('prerelease', False))
+        if release_kind == 'skip':
+            log.info('%s %s: a release candidate, not announced', repo, tag)
+            return
+        if release_kind == 'beta':
             channel = self.channel('beta-testing')
             if channel is None:
-                log.warning('prerelease %s %s: no #beta-testing visible', repo, tag)
+                log.warning('beta %s %s: no #beta-testing visible', repo, tag)
                 return
             tester = self.role('Tester')
-            embed = discord.Embed(title=f'{name} {version} (test build)', url=release['html_url'], color=CYAN,
+            embed = discord.Embed(title=f'{name} {version} (beta)', url=release['html_url'], color=CYAN,
                                   description=(summary + '\n\n' if summary else '') +
-                                  'A release candidate to test before the public release. '
+                                  'A beta for testers, before the public release. '
                                   'Please report anything odd here.')
             for a in apks:
                 embed.add_field(name=a['name'], value=f'[Download]({a["browser_download_url"]})', inline=False)
