@@ -172,7 +172,16 @@ fun Modifier.focusEffects(
     // While its context menu is open the focus is in the menu, but the element keeps its focus look (ring, scale, glow, plate)
     val look = focused || tracker.holds(requester)
     val currentLookChange by rememberUpdatedState(onLookChange)
-    LaunchedEffect(look) { currentLookChange?.invoke(look) }
+    // The look is reported at once in the focus callback below, so the caller recomposes in the same frame as this element; the
+    // effect only catches what the callback cannot see (a context menu holding the look) and never repeats a report
+    val reported = remember { BooleanArray(2) } // [0]: a look was reported, [1]: that look
+    fun reportLook(value: Boolean) {
+        if (reported[0] && reported[1] == value) return
+        reported[0] = true
+        reported[1] = value
+        currentLookChange?.invoke(value)
+    }
+    LaunchedEffect(look) { reportLook(look) }
     // A press drops the focus lift and pressLook below squeezes the rest: pressed, the element stands at Motion.PRESS_SCALE of its size at rest
     val ownPulse = rememberPressPulse()
     val pulse = pressPulse ?: ownPulse
@@ -310,6 +319,7 @@ fun Modifier.focusEffects(
                     )
                 }
                 onFocusChange?.invoke(focused)
+                reportLook(focused || tracker.holds(requester))
             }
         }
         .onKeyEvent {
