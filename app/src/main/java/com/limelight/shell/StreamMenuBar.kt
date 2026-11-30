@@ -217,10 +217,11 @@ internal fun StreamMenuDock(
             val firstReachable = reachable.firstOrNull()
             val lastReachable = reachable.lastOrNull()
             // The tiles' shadows, blurred once for all of them: drawn blurred anew they cost the render thread most of a frame
-            // whenever a tile near the focus was redrawn (every frame of a focus move, and of the ring's breath)
+            // whenever a tile near the focus was redrawn (every frame of a focus move, and of the ring's breath). A TV has none
+            // (no soft shadows there): two empty full-tile pictures per tile were still blended in every frame
             val density = androidx.compose.ui.platform.LocalDensity.current
             val accent = LocalDelosColors.current.accent
-            val shadows = remember(k, g, accent, density) {
+            val shadows = if (com.limelight.shell.ui.TvLook.on) null else remember(k, g, accent, density) {
                 val side = ((g.tile + 2 * SHADOW_ROOM) * k).roundToInt().coerceAtLeast(1)
                 val m = SHADOW_ROOM * k
                 val box = Rect(m, m, m + g.tile * k, m + g.tile * k)
@@ -425,7 +426,8 @@ private fun TileRing(target: BarItem, enter: () -> Float, exit: () -> Float) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val glowColor = colors.glow
     val accent = colors.accent
-    val glows = remember(k, g, glowColor, accent, rm, density) {
+    // A TV has no glow (no soft shadows there): its empty picture was still blended around the ring in every frame
+    val glows = if (com.limelight.shell.ui.TvLook.on) null else remember(k, g, glowColor, accent, rm, density) {
         val side = ((g.ring + 2 * room) * k).roundToInt().coerceAtLeast(1)
         fun glow(b: Float) = renderOnce(side, density) {
             val m = room * k
@@ -462,9 +464,10 @@ private fun TileRing(target: BarItem, enter: () -> Float, exit: () -> Float) {
                     val m = room * k
                     val box = Rect(m, m, m + g.ring * k, m + g.ring * k)
                     val corner = g.ringRadius * k
-                    val peak = glows.second
-                    drawImage(glows.first, alpha = if (peak == null) 1f else 1f - b)
-                    if (peak != null && b > 0f) drawImage(peak, alpha = b)
+                    glows?.let { (rest, peak) ->
+                        drawImage(rest, alpha = if (peak == null) 1f else 1f - b)
+                        if (peak != null && b > 0f) drawImage(peak, alpha = b)
+                    }
                     val stroke = L.RING_WIDTH * k
                     drawRoundRect(
                         colors.accent,
@@ -490,7 +493,7 @@ private fun TileRing(target: BarItem, enter: () -> Float, exit: () -> Float) {
 private fun TileCell(
     spec: BarCircleSpec,
     onClick: () -> Unit,
-    shadows: TileShadows,
+    shadows: TileShadows?,
     focused: Boolean,
     popOpen: Boolean,
     requester: FocusRequester,
@@ -565,8 +568,10 @@ private fun TileCell(
                     val m = SHADOW_ROOM * k
                     val corner = g.tileRadius * k
                     // The shadow at rest fades into the focused tile's shadow and glow ([TileShadows])
-                    if (lift < 1f) drawImage(shadows.rest, alpha = 1f - lift)
-                    if (lift > 0f) drawImage(shadows.focused, alpha = lift)
+                    if (shadows != null) {
+                        if (lift < 1f) drawImage(shadows.rest, alpha = 1f - lift)
+                        if (lift > 0f) drawImage(shadows.focused, alpha = lift)
+                    }
                     inset(m) {
                         drawRoundRect(Backing.copy(alpha = L.tileBackingAlpha()), cornerRadius = CornerRadius(corner))
                         drawTileFill(corner)

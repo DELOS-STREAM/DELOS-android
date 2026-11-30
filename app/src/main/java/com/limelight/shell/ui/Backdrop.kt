@@ -148,11 +148,13 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
         val known = matching && (HeroBitmaps.coverKnown(hero.id) || HeroBitmaps.huesKnown(hero.id))
         val gameHues = if (matching) HeroBitmaps.gameColors(hero.id) else null
         // The PlayStation mode has its own background in place of the user's kind. It fades in over the user's (kept at full
-        // opacity underneath) and out again: two half-transparent layers over each other would show the dark base between them
+        // opacity underneath) and out again: two half-transparent layers over each other would show the dark base between them.
+        // A TV switches it at once, as it switches screens: the fade re-rendered the backdrop's cached texture in every frame of the
+        // 700 ms (docs/gui/PERFORMANCE.md)
         val playStation by com.limelight.shell.ps.PsMode.active.collectAsState()
         val swiping = com.limelight.shell.ps.PsMode.swiping
         val swipeTransition = com.limelight.shell.ps.PsMode.swipeTransition
-        val psAlpha by animateFloatAsState(if (playStation) 1f else 0f, tween(if (appearance.reducedMotion || swipeTransition) 0 else 700), label = "psBackground")
+        val psAlpha by animateFloatAsState(if (playStation) 1f else 0f, tween(if (appearance.reducedMotion || swipeTransition || tv) 0 else 700), label = "psBackground")
         val backgroundOn = if (swipeTransition) playStation else psAlpha > 0f
         if (swiping || if (swipeTransition) !playStation else psAlpha < 1f) {
             // A TV leaves the background out under a game background (TvHeroOverlay draws its lines there): one full-screen pass less
