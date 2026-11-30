@@ -106,8 +106,9 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
     val tv = remember(context) { isTvDevice(context) }
     val tiltReduced = appearance.reducedMotion || tv || remember(context) { HeroMotion.animatorsOff(context) }
     val heroAlpha by animateFloatAsState(if (heroOn) appearance.heroOpacity / 100f else 0f, tween(800), label = "hero")
-    // A TV under a still game background, outside the PlayStation mode: fade and vignette are one baked bitmap (below)
-    val tvMerged = tv && heroOn && appearance.background == BackgroundKind.STILL && !com.limelight.shell.ps.PsMode.active.collectAsState().value && !com.limelight.shell.ps.PsMode.swiping
+    // A TV under a game background, outside the PlayStation mode: the background below is left out (it shows at 12 % there; a
+    // full-screen pass each frame) and fade and vignette are one baked bitmap (below)
+    val tvMerged = tv && heroOn && !com.limelight.shell.ps.PsMode.active.collectAsState().value && !com.limelight.shell.ps.PsMode.swiping
     Box(modifier.fillMaxSize().background(colors.bg)) {
         if (heroAlpha > 0f || heroOn) {
             // The game background's opacity multiplies each draw of the hero (ModulateAlpha) instead of putting the whole hero into
@@ -131,11 +132,11 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
                 )
             }
             // A TV draws the composed shader into a quarter-size bitmap once and scales it up: the shader per pixel took its Mali GPU
-            // about 40 ms a frame (measured on the TCL TV; docs/gui/PERFORMANCE.md). Under a game background, with nothing in between
-            // (the still base is left out there), the vignette goes into the same bitmap: one full-screen pass instead of two
-            Box(Modifier.fillMaxSize().then(
-                if (tvMerged) Modifier.smallBaked({ 1f }) { drawRect(fade, alpha = .9f); drawVignette(colors.scrim) }
-                else if (tv) Modifier.smallBaked({ .9f }) { drawRect(fade) }
+            // about 40 ms a frame (measured on the TCL TV; docs/gui/PERFORMANCE.md). Under a game background, with nothing in between,
+            // the fade, the still Contour lines and the vignette are one layer the GPU renders once and then only composites
+            if (tvMerged) TvHeroOverlay(colors, fade, if (appearance.matchGameColors && hero != null) HeroBitmaps.gameColors(hero.id) else null)
+            else Box(Modifier.fillMaxSize().then(
+                if (tv) Modifier.smallBaked({ .9f }) { drawRect(fade) }
                 else Modifier.drawBehind { drawRect(fade, alpha = .9f) },
             ))
         }
@@ -152,13 +153,18 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
         val psAlpha by animateFloatAsState(if (playStation) 1f else 0f, tween(if (appearance.reducedMotion || swipeTransition) 0 else 700), label = "psBackground")
         val backgroundOn = if (swipeTransition) playStation else psAlpha > 0f
         if (swiping || if (swipeTransition) !playStation else psAlpha < 1f) {
-            // A TV leaves the still base out under a game background, where it is a 12 % Screen-blended gradient: one full-screen pass less
-            if (appearance.background == BackgroundKind.STILL) { if (!(tv && heroOn)) StillBackground(colors, heroActive = heroOn) }
-            else AnimatedBackground(
-                appearance, colors, gameHues = gameHues,
-                // A game whose colors are not worked out yet keeps the previous game's, so nothing flashes in between
-                gamePending = matching && !known, heroActive = heroOn,
-            )
+            // A TV leaves the background out under a game background (TvHeroOverlay draws its lines there): one full-screen pass less
+            if (!(tv && heroOn)) {
+                if (appearance.background == BackgroundKind.STILL) {
+                    StillBackground(colors, heroActive = heroOn)
+                } else {
+                    AnimatedBackground(
+                        appearance, colors, gameHues = gameHues,
+                        // A game whose colors are not worked out yet keeps the previous game's, so nothing flashes in between
+                        gamePending = matching && !known, heroActive = heroOn,
+                    )
+                }
+            }
         }
         if (swiping || backgroundOn) com.limelight.shell.ps.PlayStationBackground(appearance.reducedMotion, Modifier.graphicsLayer {
             alpha = when {
@@ -172,6 +178,34 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
         LaunchedEffect(backdropSize) { com.limelight.shell.ps.PsDustCache.prewarm(backdropSize) }
         if (!tvMerged) Box(Modifier.fillMaxSize().onSizeChanged { backdropSize = it }.then(if (tv) Modifier.smallBaked({ 1f }) { drawVignette(colors.scrim) } else Modifier.drawBehind { drawVignette(colors.scrim) }))
         else Box(Modifier.fillMaxSize().onSizeChanged { backdropSize = it })
+    }
+}
+
+/**
+ * A TV's layer over the game background (owner, 2026-11-30): the fade into the theme color, the still Contour lines (in the game's
+ * colors when they are matched) and the vignette, drawn into one offscreen layer. Nothing in it moves, so HWUI renders it once and
+ * keeps it as a texture; each frame composites only that one texture (docs/gui/PERFORMANCE.md).
+ */
+@Composable
+private fun TvHeroOverlay(colors: DelosColors, fade: Brush, gameHues: GameColors?) {
+    val paths = remember { BackgroundPaths() }
+    Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+        drawRect(fade, alpha = .9f)
+        val unitX = size.width / W
+        val unitY = size.height / H
+        val unit = min(unitX, unitY)
+        val canvasW = if (unitX <= unitY) W else size.width / unit
+        val canvasH = if (unitY <= unitX) H else size.height / unit
+        val game = !colors.materialYou && gameHues != null && gameHues.hues.size >= 3
+        val tint = if (game) gameHues.hues[1] else colors.accent2Hue
+        val p = BgParams(
+            canvasW, canvasH, STILL_BACKGROUND_T, colors.dark, colors.materialYou, tint, colors.baseHue,
+            acc = if (game) gameHues.hues[0] else colors.accentHue, acc2 = tint, acc3 = if (game) gameHues.hues[2] else colors.accent3Hue,
+            sat1 = if (game) gameHues.saturations.getOrElse(0) { 1f } else 1f, sat2 = if (game) gameHues.saturations.getOrElse(1) { 1f } else 1f,
+            sat3 = if (game) gameHues.saturations.getOrElse(2) { 1f } else 1f,
+        )
+        scale(unit, unit, pivot = Offset.Zero) { drawContour(p, paths) }
+        drawVignette(colors.scrim)
     }
 }
 
@@ -519,6 +553,9 @@ private class BackgroundClock {
     var tick by mutableIntStateOf(0)
 }
 
+/** The moment of the animated backgrounds a TV shows as its still frame. */
+private const val STILL_BACKGROUND_T = 14f
+
 private const val MIN_REDRAW_NANOS = 15_000_000L
 
 /** With a game background over it the animated background is a faint light under the hero: it repaints at 30 Hz at most (a 4th of the 120 Hz frames). */
@@ -556,7 +593,22 @@ private fun AnimatedBackground(appearance: Appearance, colors: DelosColors, game
     val tintTarget by rememberUpdatedState(gameHues)
     val baseTarget by rememberUpdatedState(if (heroActive) .12f else 1f)
     val redrawNanos by rememberUpdatedState(if (heroActive) MIN_REDRAW_NANOS_UNDER_HERO else MIN_REDRAW_NANOS)
-    LaunchedEffect(Unit) {
+    // A TV shows the chosen background as one still frame (owner, 2026-11-30): no frame loop, it is drawn again only when the game
+    // background comes or goes or the game's colors change. Its offscreen layer keeps that frame as a texture (docs/gui/PERFORMANCE.md)
+    val tv = rememberTv()
+    LaunchedEffect(tv, if (tv) baseTarget else 0f, if (tv) gameHues else null) {
+        if (tv) {
+            clock.t = STILL_BACKGROUND_T
+            gameHues?.let { target ->
+                for (i in 0 until 3) {
+                    clock.tints[i] = target.hues.getOrNull(i) ?: continue
+                    clock.sats[i] = target.saturations.getOrNull(i) ?: 1f
+                }
+            }
+            clock.baseAlpha = baseTarget
+            clock.tick++
+            return@LaunchedEffect
+        }
         var last = 0L
         var lastDrawn = 0L
         while (true) {

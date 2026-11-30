@@ -162,6 +162,15 @@ fun LaunchScene(
     onCancel: (() -> Unit)? = null,
 ) {
     val colors = LocalDelosColors.current
+    // A TV shows its one loader (TvLoader): the game's title, the connection line and the stream parameters, without the tunnel, the
+    // ring and the percentage (owner, 2026-11-30; docs/gui/PERFORMANCE.md). It fades out as the stream arrives
+    if (rememberTv()) {
+        TvLoader(
+            if (card.playStation) Symbols.PLAYSTATION_MARK else Symbols.SPORTS_ESPORTS, card.title, stage ?: card.subtitle, card.streamParameters,
+            reducedMotion = LocalReducedMotion.current, modifier = modifier.graphicsLayer { alpha = 1f - opening().coerceIn(0f, 1f) }, onCancel = onCancel,
+        )
+        return
+    }
     val calm = remember(colors) {
         Brush.radialGradient(listOf(colors.accent3.copy(alpha = .16f), colors.bg))
     }

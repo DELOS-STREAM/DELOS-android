@@ -85,15 +85,21 @@ fun PortalOverlay(portal: Portal?, burst: Boolean, haze: HazeState?, reducedMoti
         LaunchedEffect(p.id) { runCatching { trap.requestFocus() } }
         val cancel by rememberUpdatedState(onCancel)
         val canCancel = p.cancellable && onCancel != null
+        // A TV shows its one loader (TvLoader) instead of the orb, the rings and the burst (owner, 2026-11-30; docs/gui/PERFORMANCE.md)
+        if (rememberTv()) {
+            TvLoader(
+                p.icon, p.label, p.sub, detail = null, reducedMotion = reducedMotion,
+                modifier = Modifier.focusRequester(trap).focusable().onPreviewKeyEvent { it.key != Key.Back && it.key != Key.ButtonB }.consumeAllTouches(),
+                onCancel = if (canCancel) { { cancel?.invoke() } } else null,
+            )
+            return@AnimatedVisibility
+        }
         Box(
             Modifier
                 .fillMaxSize()
-                // A TV covers the screen behind with a solid near-black (owner, 2026-11-30): it has no blur to quiet what lies under
-                // the loader
-                .then(if (rememberTv()) Modifier.background(Color(0xFF05070D)) else if (haze != null) Modifier.backdropBlur(haze, 22f, Color.Transparent) else Modifier)
+                .then(if (haze != null) Modifier.backdropBlur(haze, 22f, Color.Transparent) else Modifier)
                 .then(if (dim) Modifier.background(colors.bg.copy(alpha = .45f)) else Modifier)
-                // A TV draws no theme-colored full-screen gradient over it
-                .then(if (rememberTv()) Modifier else Modifier.drawBehind {
+                .drawBehind {
                     // radial-gradient(bg 25 % at the center → bg 70 % at 75 %)
                     drawRect(
                         Brush.radialGradient(
@@ -101,7 +107,7 @@ fun PortalOverlay(portal: Portal?, burst: Boolean, haze: HazeState?, reducedMoti
                             center = center, radius = size.maxDimension / 2f,
                         )
                     )
-                })
+                }
                 .focusRequester(trap)
                 .focusable()
                 .onPreviewKeyEvent { it.key != Key.Back && it.key != Key.ButtonB }
@@ -117,8 +123,7 @@ fun PortalOverlay(portal: Portal?, burst: Boolean, haze: HazeState?, reducedMoti
                 },
             contentAlignment = Alignment.Center,
         ) {
-            // A TV draws no rings or flash: up to five full-screen radial gradients on every frame stalled its GPU (docs/gui/PERFORMANCE.md)
-            if (!reducedMotion && !rememberTv()) {
+            if (!reducedMotion) {
                 Canvas(Modifier.fillMaxSize()) {
                     val k = stage.dpPerPx * density
                     val t = clock()
