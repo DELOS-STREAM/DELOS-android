@@ -88,7 +88,8 @@ fun PortalOverlay(portal: Portal?, burst: Boolean, haze: HazeState?, reducedMoti
         Box(
             Modifier
                 .fillMaxSize()
-                .then(if (haze != null) Modifier.backdropBlur(haze, 22f, Color.Transparent) else Modifier)
+                // A TV dims the screen behind more (owner, 2026-11-30): it has no blur to quiet it
+                .then(if (rememberTv()) Modifier.background(colors.bg.copy(alpha = .85f)) else if (haze != null) Modifier.backdropBlur(haze, 22f, Color.Transparent) else Modifier)
                 .then(if (dim) Modifier.background(colors.bg.copy(alpha = .45f)) else Modifier)
                 .drawBehind {
                     // radial-gradient(bg 25 % at the center → bg 70 % at 75 %)

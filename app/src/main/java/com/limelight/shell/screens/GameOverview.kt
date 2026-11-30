@@ -1787,6 +1787,7 @@ private fun OverviewBackdrop(controller: OverviewController, hero: GameArt?, scr
     val anchor = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val area = remember(stage.stageWidth, stage.stageHeight) { HeroArea.of(stage) }
     val bg = colors.bg
+    val tv = com.limelight.shell.ui.rememberTv()
     val shadeBottom = remember(bg) { Brush.verticalGradient(0f to Color.Transparent, .42f to Color.Transparent, 1f to bg) }
     val depth = { BackdropDepth.at(scroll() / k, reduced) }
     val enter = {
@@ -1836,7 +1837,9 @@ private fun OverviewBackdrop(controller: OverviewController, hero: GameArt?, scr
                                 modifier = Modifier.requiredSize(area.width.px, area.height.px).align(Alignment.Center).graphicsLayer { alpha = depth().sharp },
                             )
                         }
-                        deep?.let {
+                        // A TV draws no deep layer: a second full-screen picture through a color matrix on every scroll frame (the
+                        // shade still deepens as the page scrolls)
+                        if (!tv) deep?.let {
                             Image(
                                 it, null, contentScale = ContentScale.Crop, colorFilter = DeepFilter,
                                 modifier = Modifier.requiredSize(area.width.px, area.height.px).align(Alignment.Center).graphicsLayer { alpha = depth().deep },
@@ -1849,7 +1852,6 @@ private fun OverviewBackdrop(controller: OverviewController, hero: GameArt?, scr
         // The shades under the page's text: the bottom one, and the left one under the header, which only begins below the top bar
         // (the bar, the brand and the PC keep the backdrop as it is: no band and no vignette behind them, owner 2026-11-20)
         // A TV draws both shades from one small bitmap ([smallBaked]): their shaders per pixel cost its GPU most of a frame
-        val tv = com.limelight.shell.ui.rememberTv()
         if (tv) Box(Modifier.fillMaxSize().smallBaked({ depth().shade * .7f }) {
             // Drawn at a quarter of the size: the stage offsets scale with it
             drawRect(shadeBottom)

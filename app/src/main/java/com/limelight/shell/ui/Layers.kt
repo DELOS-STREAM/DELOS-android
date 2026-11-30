@@ -123,7 +123,7 @@ fun Modifier.drawBackdropMirror(mirror: BackdropMirror?, anchor: () -> LayoutCoo
 fun Modifier.backdropBlur(haze: HazeState, radius: Float, tint: Color): Modifier {
     val context = androidx.compose.ui.platform.LocalContext.current
     // A dark plate under the overlay: at least 60 %, the tint 35 points denser, at most 92 % (a transparent tint becomes black)
-    if (androidx.compose.runtime.remember(context) { isTvDevice(context) }) return background(tint.copy(alpha = (tint.alpha + .35f).coerceIn(.6f, .92f)))
+    if (androidx.compose.runtime.remember(context) { isTvDevice(context) }) return background(tvPlate(tint))
     val r = radius.px
     return hazeBlur(
         HazeInput.Sources(haze),
@@ -144,8 +144,18 @@ fun Modifier.backdropBlur(haze: HazeState, radius: Float, tint: Color): Modifier
 @Composable
 fun Modifier.glass(tint: Color): Modifier {
     val context = androidx.compose.ui.platform.LocalContext.current
-    if (androidx.compose.runtime.remember(context) { isTvDevice(context) }) return background(tint.copy(alpha = (tint.alpha + .35f).coerceIn(.6f, .92f)))
+    if (androidx.compose.runtime.remember(context) { isTvDevice(context) }) return background(tvPlate(tint))
     return LocalBackdropHaze.current?.let { backdropBlur(it, 8f, tint) } ?: background(tint)
+}
+
+/**
+ * The plate a TV draws in place of glass: [tint] laid over the theme's background color, at 60–92 % (the tint 35 points denser).
+ * A light, thin tint (a white glass chip) thus stays a dark plate with a lighter cast instead of turning white.
+ */
+@Composable
+internal fun tvPlate(tint: Color): Color {
+    val bg = LocalDelosColors.current.bg
+    return androidx.compose.ui.graphics.lerp(bg, tint.copy(alpha = 1f), tint.alpha).copy(alpha = (tint.alpha + .35f).coerceIn(.6f, .92f))
 }
 
 /**
