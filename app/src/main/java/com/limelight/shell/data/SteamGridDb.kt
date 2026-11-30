@@ -371,7 +371,7 @@ open class ArtworkStore(context: Context) {
     /** Built-ins ignore old local choices; ordinary apps retain their existing local-image precedence. */
     suspend fun load(pc: Pc, app: App, kind: ArtKind): ImageBitmap? = loadResult(pc, app, kind).image
 
-    internal suspend fun loadResult(pc: Pc, app: App, kind: ArtKind): ArtworkResult = withContext(ArtDecode.dispatcher) {
+    internal suspend fun loadResult(pc: Pc, app: App, kind: ArtKind): ArtworkResult = withContext(if (kind == ArtKind.HERO) ArtDecode.hero else ArtDecode.dispatcher) {
         val builtin = BundledArtwork.kind(app)
         if (builtin != null) {
             val asset = builtin.assetPath(kind) ?: return@withContext ArtworkResult(null, true)

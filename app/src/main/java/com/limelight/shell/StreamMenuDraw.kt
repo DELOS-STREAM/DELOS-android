@@ -58,7 +58,7 @@ internal fun menuTextShadow(k: Float, offsetY: Float, blur: Float, alpha: Float)
  * would draw the shape itself outside the box, so it must be zero or negative.
  */
 internal fun DrawScope.drawBoxShadow(box: Rect, corner: Float, offsetY: Float, blur: Float, spread: Float, color: Color) {
-    if (color.alpha <= 0f) return
+    if (color.alpha <= 0f || com.limelight.shell.ui.TvLook.on) return
     val s = spread.coerceAtMost(0f)
     val hole = Path().apply { addRoundRect(RoundRect(box, CornerRadius(corner))) }
     val shape = Path().apply {

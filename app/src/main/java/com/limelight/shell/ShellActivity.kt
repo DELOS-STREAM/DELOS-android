@@ -137,6 +137,7 @@ class ShellActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         ControllerGlyphs.start(this)
+        com.limelight.shell.ui.TvLook.on = com.limelight.shell.ui.isTvDevice(this)
         placement = ShellPlacement(this)
         if (savedInstanceState == null && placement?.moveOnCreate() == true) {
             movedToMain = true

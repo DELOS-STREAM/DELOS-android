@@ -20,4 +20,12 @@ object ArtDecode {
             task.run()
         }, "delos-art").apply { isDaemon = true }
     }.asCoroutineDispatcher()
+
+    /**
+     * The focused game's background: one thread of its own at normal priority, so its decode and blur never queue behind the covers
+     * entering the row (the background showed up late after every focus move on a TV).
+     */
+    val hero: CoroutineDispatcher = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "delos-hero").apply { isDaemon = true }
+    }.asCoroutineDispatcher()
 }

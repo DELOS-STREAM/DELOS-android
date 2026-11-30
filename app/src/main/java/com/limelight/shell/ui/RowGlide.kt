@@ -267,6 +267,7 @@ class RowGlide internal constructor(private val scope: CoroutineScope) {
 
     /** The existing CSS-style shadow, clipped outside the plate so its translucent tint is not darkened. */
     private fun DrawScope.drawGlow(glow: FocusGlow, radius: Float, alpha: Float, colors: DelosColors, stage: StageMetrics, focusScale: Float) {
+        if (TvLook.on) return
         val paint = glowPaint ?: android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.BLACK
             glowPaint = this

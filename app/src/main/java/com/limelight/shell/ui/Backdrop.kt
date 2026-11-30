@@ -38,6 +38,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -127,7 +128,9 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
                     BlendMode.SrcOver,
                 )
             }
-            Box(Modifier.fillMaxSize().drawBehind { drawRect(fade, alpha = .9f) })
+            // A TV draws the composed shader into a quarter-size bitmap once and scales it up: the shader per pixel took its Mali GPU
+            // about 40 ms a frame (measured on the TCL TV; docs/gui/PERFORMANCE.md)
+            Box(Modifier.fillMaxSize().then(if (tv) Modifier.smallBaked({ .9f }) { drawRect(fade) } else Modifier.drawBehind { drawRect(fade, alpha = .9f) }))
         }
         // The animated background takes on the main color of the game's background image (with the setting on)
         val matching = heroOn && appearance.matchGameColors
@@ -159,8 +162,22 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
         // The PlayStation background's dust is made ahead, off the main thread, so switching to it does not jerk
         var backdropSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
         LaunchedEffect(backdropSize) { com.limelight.shell.ps.PsDustCache.prewarm(backdropSize) }
-        Box(Modifier.fillMaxSize().onSizeChanged { backdropSize = it }.drawBehind { drawVignette(colors.scrim) })
+        Box(Modifier.fillMaxSize().onSizeChanged { backdropSize = it }.then(if (tv) Modifier.smallBaked({ 1f }) { drawVignette(colors.scrim) } else Modifier.drawBehind { drawVignette(colors.scrim) }))
     }
+}
+
+/**
+ * Draws [content] (a smooth full-screen gradient) once into a quarter-size bitmap and then only that bitmap, scaled up, at [alpha]
+ * with [blendMode]: a TV's Mali GPU paid for gradient shaders per pixel on every frame, about 40 ms a frame for the game background's
+ * fades alone (measured on the TCL TV; docs/gui/PERFORMANCE.md). Gradients this soft lose nothing at a quarter of the size.
+ */
+internal fun Modifier.smallBaked(alpha: () -> Float, blendMode: BlendMode = BlendMode.SrcOver, content: DrawScope.() -> Unit): Modifier = drawWithCache {
+    val w = (size.width / 4f).roundToInt().coerceAtLeast(1)
+    val h = (size.height / 4f).roundToInt().coerceAtLeast(1)
+    val small = androidx.compose.ui.graphics.ImageBitmap(w, h)
+    androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(small), Size(w.toFloat(), h.toFloat()), content)
+    val target = IntSize(size.width.roundToInt(), size.height.roundToInt())
+    onDrawBehind { drawImage(small, dstSize = target, alpha = alpha(), blendMode = blendMode, filterQuality = FilterQuality.Low) }
 }
 
 /**
@@ -284,7 +301,7 @@ private fun HeroStill(art: GameArt, blurPx: Int, reducedMotion: Boolean, active:
         // The blurred bitmap is cached per game and strength (HeroBitmaps.render: three box blurs, a Gaussian). The orbit scales it
         // like an ordinary image, with no shader work, bitmap allocations or recomposition on motion frames.
         val hero by produceState(HeroBitmaps.cached(art.id, image, blurPx, area), art.id, image, blurPx, area) {
-            value = HeroBitmaps.cached(art.id, image, blurPx, area) ?: withContext(com.limelight.shell.data.ArtDecode.dispatcher) { HeroBitmaps.render(art.id, image, blurPx, area) }
+            value = HeroBitmaps.cached(art.id, image, blurPx, area) ?: withContext(com.limelight.shell.data.ArtDecode.hero) { HeroBitmaps.render(art.id, image, blurPx, area) }
         }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             hero?.let {
@@ -321,7 +338,7 @@ private fun HeroStill(art: GameArt, blurPx: Int, reducedMotion: Boolean, active:
 @Composable
 private fun rememberHeroExtension(id: String, image: ImageBitmap, area: HeroArea): ImageBitmap? {
     val extension by produceState(HeroBitmaps.cachedExtension(id, image, area), id, image, area) {
-        value = HeroBitmaps.cachedExtension(id, image, area) ?: withContext(com.limelight.shell.data.ArtDecode.dispatcher) { HeroBitmaps.extension(id, image, area) }
+        value = HeroBitmaps.cachedExtension(id, image, area) ?: withContext(com.limelight.shell.data.ArtDecode.hero) { HeroBitmaps.extension(id, image, area) }
     }
     return extension
 }
@@ -514,10 +531,13 @@ private fun StillBackground(colors: DelosColors, heroActive: Boolean) {
         if (dark) Brush.verticalGradient(0f to hsl(colors.baseHue, 40f, 8f), 1f to hsl(colors.baseHue, 38f, 5f))
         else Brush.verticalGradient(0f to hsl(colors.baseHue, 45f, 96f), 1f to hsl(colors.baseHue, 38f, 90f))
     }
-    // One rectangle blended straight onto the backdrop: the same picture as a Screen-blended layer, without the layer
-    Canvas(Modifier.fillMaxSize()) {
-        drawRect(base, alpha = baseAlpha, blendMode = if (dark) BlendMode.Screen else BlendMode.SrcOver)
-    }
+    // One rectangle blended straight onto the backdrop: the same picture as a Screen-blended layer, without the layer. A TV draws
+    // it from a small bitmap ([smallBaked])
+    val tv = rememberTv()
+    Box(Modifier.fillMaxSize().then(
+        if (tv) Modifier.smallBaked({ baseAlpha }, if (dark) BlendMode.Screen else BlendMode.SrcOver) { drawRect(base) }
+        else Modifier.drawBehind { drawRect(base, alpha = baseAlpha, blendMode = if (dark) BlendMode.Screen else BlendMode.SrcOver) },
+    ))
 }
 
 @Composable

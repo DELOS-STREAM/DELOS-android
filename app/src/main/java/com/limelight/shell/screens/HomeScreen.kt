@@ -272,10 +272,21 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
     val boxImage by rememberBoxArt(boxArt, pc, focused, load = boxSource)
     val image = heroImage ?: coverImage ?: boxImage.takeIf { boxSource }
     // The game background follows the focus with a short delay, so it does not flicker while scrolling fast (a TV switches it without
-    // a cross-fade, Backdrop)
+    // a cross-fade, Backdrop). While the new game's picture is still decoding the previous background stays, so the bare theme color
+    // does not flash in between; a game with no picture gets its placeholder once none has come
     LaunchedEffect(homeKey(pc, focused), image, heroAnimation) {
-        delay(140L)
-        shell.hero = appArt(pc, focused, image, heroAnimation.takeIf { heroImage != null })
+        delay(if (image == null) 140L + HERO_PICTURE_WAIT_MS else 140L)
+        val art = appArt(pc, focused, image, heroAnimation.takeIf { heroImage != null })
+        // A TV switches without a cross-fade: its blurred picture is made before the switch, so the bare theme color never shows
+        // between two games while it is being blurred
+        val picture = art.image
+        if (tv && picture != null) {
+            val area = com.limelight.shell.ui.HeroArea.of(stage)
+            if (com.limelight.shell.ui.HeroBitmaps.cached(art.id, picture, com.limelight.shell.ui.TV_HERO_BLUR, area) == null) {
+                kotlinx.coroutines.withContext(com.limelight.shell.data.ArtDecode.hero) { com.limelight.shell.ui.HeroBitmaps.render(art.id, picture, com.limelight.shell.ui.TV_HERO_BLUR, area) }
+            }
+        }
+        shell.hero = art
     }
 
     val requesters = remember(pc.uuid) { HashMap<Int, FocusRequester>() }
@@ -759,6 +770,9 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
 private fun OverviewLayer(overview: OverviewController, content: @Composable (App) -> Unit) {
     overview.app?.let { content(it) }
 }
+
+/** How long the previous game background stays while the focused game's picture is still decoding (HeroBitmaps, ArtDecode.hero). */
+private const val HERO_PICTURE_WAIT_MS = 600L
 
 /** A compact stage: the room above the row's covers for the focus scale, the ring, the pulse and the glow (the scroll area would cut them). */
 private const val COMPACT_ROW_PAD = 48f

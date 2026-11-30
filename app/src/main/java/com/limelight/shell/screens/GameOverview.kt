@@ -160,6 +160,7 @@ import com.limelight.shell.ui.genreIcon
 import com.limelight.shell.ui.genreName
 import com.limelight.shell.ui.hsl
 import com.limelight.shell.ui.px
+import com.limelight.shell.ui.smallBaked
 import com.limelight.shell.ui.stageUnit
 import com.limelight.shell.ui.textResources
 import com.limelight.shell.ui.themeIcon
@@ -1847,7 +1848,16 @@ private fun OverviewBackdrop(controller: OverviewController, hero: GameArt?, scr
         }
         // The shades under the page's text: the bottom one, and the left one under the header, which only begins below the top bar
         // (the bar, the brand and the PC keep the backdrop as it is: no band and no vignette behind them, owner 2026-11-20)
-        Box(Modifier.fillMaxSize().drawWithCache {
+        // A TV draws both shades from one small bitmap ([smallBaked]): their shaders per pixel cost its GPU most of a frame
+        val tv = com.limelight.shell.ui.rememberTv()
+        if (tv) Box(Modifier.fillMaxSize().smallBaked({ depth().shade * .7f }) {
+            // Drawn at a quarter of the size: the stage offsets scale with it
+            drawRect(shadeBottom)
+            val left = android.graphics.LinearGradient(0f, 0f, size.width * .38f, 0f, bg.toArgb(), 0, android.graphics.Shader.TileMode.CLAMP)
+            val below = android.graphics.LinearGradient(0f, SHADE_TOP * k / 4f, 0f, SHADE_SOLID * k / 4f, 0, android.graphics.Color.BLACK, android.graphics.Shader.TileMode.CLAMP)
+            drawContext.canvas.nativeCanvas.drawRect(0f, 0f, size.width, size.height, android.graphics.Paint().apply { shader = android.graphics.ComposeShader(left, below, android.graphics.PorterDuff.Mode.DST_IN) })
+        })
+        else Box(Modifier.fillMaxSize().drawWithCache {
             val left = android.graphics.LinearGradient(0f, 0f, size.width * .38f, 0f, bg.toArgb(), 0, android.graphics.Shader.TileMode.CLAMP)
             val below = android.graphics.LinearGradient(0f, SHADE_TOP * k, 0f, SHADE_SOLID * k, 0, android.graphics.Color.BLACK, android.graphics.Shader.TileMode.CLAMP)
             val paint = android.graphics.Paint().apply { shader = android.graphics.ComposeShader(left, below, android.graphics.PorterDuff.Mode.DST_IN) }

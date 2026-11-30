@@ -546,7 +546,7 @@ private class MenuPlate(private val k: Float) {
             rewind()
             addRoundRect(0f, 0f, size.width, size.height, radius, radius, android.graphics.Path.Direction.CW)
         }
-        clipPath(clip, androidx.compose.ui.graphics.ClipOp.Difference) {
+        if (!TvLook.on) clipPath(clip, androidx.compose.ui.graphics.ClipOp.Difference) {
             drawIntoCanvas {
                 it.nativeCanvas.drawRoundRect(spread, spread, size.width - spread, size.height - spread, (radius - spread).coerceAtLeast(0f), (radius - spread).coerceAtLeast(0f), paint)
             }

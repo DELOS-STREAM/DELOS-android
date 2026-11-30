@@ -114,7 +114,8 @@ fun PortalOverlay(portal: Portal?, burst: Boolean, haze: HazeState?, reducedMoti
                 },
             contentAlignment = Alignment.Center,
         ) {
-            if (!reducedMotion) {
+            // A TV draws no rings or flash: up to five full-screen radial gradients on every frame stalled its GPU (docs/gui/PERFORMANCE.md)
+            if (!reducedMotion && !rememberTv()) {
                 Canvas(Modifier.fillMaxSize()) {
                     val k = stage.dpPerPx * density
                     val t = clock()

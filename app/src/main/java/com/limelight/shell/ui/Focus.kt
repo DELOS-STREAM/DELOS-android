@@ -186,7 +186,7 @@ fun Modifier.focusEffects(
     val shape = RoundedCornerShape(corner.px)
     // The glow of a rounded box: CSS box-shadow 0 offsetY blur spread in the glow color (a round element and a row on a plate draw theirs differently)
     val shadows = LocalGraphicsContext.current.shadowContext
-    val glowPainter = if (plate != null || glow == null || corner >= 500f) null else {
+    val glowPainter = if (plate != null || glow == null || corner >= 500f || TvLook.on) null else {
         val shadow = Shadow(radius = glow.blur.px, color = colors.glow, spread = glow.spread.px, offset = DpOffset(0.dp, glow.offsetY.px))
         remember(shadows, shape, shadow) { shadows.createDropShadowPainter(shape, shadow) }
     }
@@ -247,7 +247,7 @@ fun Modifier.focusEffects(
             transformOrigin = origin
         }
         .then(
-            if (plate != null || glow == null) Modifier
+            if (plate != null || glow == null || TvLook.on) Modifier
             // A round element draws its glow itself, centered on it: the blurred shadow of dropShadow is cut off at the element's square
             else if (corner >= 500f) Modifier.drawBehind {
                 val a = ringAlpha
