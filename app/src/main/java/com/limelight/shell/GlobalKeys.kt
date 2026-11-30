@@ -74,12 +74,14 @@ class GlobalKeys {
         /**
          * The shell's TV remote map (docs/gui/CONTROLS_AND_TEXT.md, "TV remote control"): the pad button a remote's [keyCode] stands
          * for, or null for a key the shell leaves alone. Menu, Info and the blue key are X (the context menu, a screen's X action),
-         * as the menu key of a keyboard is; Play/Pause is the right menu button; Channel and Page Up / Down are R1 / L1 (the tabs);
-         * the yellow key is Y. The activity applies it only to a TV remote on an Android TV.
+         * as the menu key of a keyboard is; the red key is Select (the left menu button, the side menu); the green key and Play/Pause
+         * are Start (the right menu button); Channel and Page Up / Down are R1 / L1 (the tabs); the yellow key is Y. The activity
+         * applies it only to a TV remote on an Android TV. TCL's ≡ key (vendor code 4514) never reaches apps: the TV opens its own menu.
          */
         fun remoteButton(keyCode: Int): Int? = when (keyCode) {
             KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_INFO -> KeyEvent.KEYCODE_BUTTON_X
-            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> KeyEvent.KEYCODE_BUTTON_START
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_PROG_GREEN -> KeyEvent.KEYCODE_BUTTON_START
+            KeyEvent.KEYCODE_PROG_RED -> KeyEvent.KEYCODE_BUTTON_SELECT
             KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> KeyEvent.KEYCODE_BUTTON_R1
             KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> KeyEvent.KEYCODE_BUTTON_L1
             KeyEvent.KEYCODE_PROG_YELLOW -> KeyEvent.KEYCODE_BUTTON_Y

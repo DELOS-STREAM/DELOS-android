@@ -27,6 +27,8 @@ class GlobalKeysRemoteTest {
         assertEquals(KeyEvent.KEYCODE_BUTTON_L1, key(KeyEvent.KEYCODE_PAGE_DOWN))
         assertEquals(KeyEvent.KEYCODE_BUTTON_Y, key(KeyEvent.KEYCODE_PROG_YELLOW))
         assertEquals(KeyEvent.KEYCODE_BUTTON_X, key(KeyEvent.KEYCODE_PROG_BLUE))
+        assertEquals(KeyEvent.KEYCODE_BUTTON_SELECT, key(KeyEvent.KEYCODE_PROG_RED))
+        assertEquals(KeyEvent.KEYCODE_BUTTON_START, key(KeyEvent.KEYCODE_PROG_GREEN))
     }
 
     @Test

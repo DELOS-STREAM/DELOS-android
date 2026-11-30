@@ -185,8 +185,9 @@ of a virtual device (injected keys, a remote-control app), nothing below applies
 
   | Remote key | Acts as |
   |---|---|
-  | Menu, Info, Blue | X (the context menu, a screen's own X action); the same as a keyboard's menu key |
-  | Play/Pause | Start (the right menu button) |
+  | Menu, Info, Blue | X (the context menu, a screen's own X action); the same as a keyboard's menu key. TCL's ≡ key never reaches apps (the TV opens its own menu): on such a remote use Blue or hold OK |
+  | Red | Select (the left menu button: the side menu) |
+  | Play/Pause, Green | Start (the right menu button) |
   | Channel Up, Page Up | R1 (next tab) |
   | Channel Down, Page Down | L1 (previous tab) |
   | Yellow | Y (filter, search, Undo) |
