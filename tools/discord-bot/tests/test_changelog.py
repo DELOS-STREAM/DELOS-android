@@ -88,3 +88,15 @@ def test_first_run_seeds_and_later_runs_report_only_new():
         state.mark('release', 'r@v1.6.0')
         reopened = State(os.path.join(d, 's.db'))   # survives a restart
         assert reopened.new_items('releases:r', 'release', ['r@v1.6.0']) == []
+
+
+def test_idea_links_follow_issue_until_closed():
+    with tempfile.TemporaryDirectory() as d:
+        state = State(os.path.join(d, 's.db'))
+        state.link('o/android#12', '111')
+        state.link('o/apple#3', '222')
+        assert state.thread_for('o/android#12') == '111' and state.issue_for('222') == 'o/apple#3'
+        assert state.open_links('o/android') == [('o/android#12', '111')]   # per repository
+        state.close_link('o/android#12')
+        assert state.open_links('o/android') == []          # closed: Done is posted only once
+        assert state.issue_for('111') == 'o/android#12'     # a second reaction does not open a duplicate

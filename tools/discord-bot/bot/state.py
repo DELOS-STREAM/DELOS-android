@@ -8,6 +8,27 @@ class State:
         self.db = sqlite3.connect(path)
         self.db.execute('CREATE TABLE IF NOT EXISTS seen (kind TEXT, key TEXT, at REAL, PRIMARY KEY (kind, key))')
         self.db.execute('CREATE TABLE IF NOT EXISTS seeded (source TEXT PRIMARY KEY, at REAL)')
+        # an #ideas post and its GitHub issue ("owner/repo#12"); open = 1 until the issue closes
+        self.db.execute('CREATE TABLE IF NOT EXISTS links (issue TEXT PRIMARY KEY, thread TEXT UNIQUE, open INTEGER)')
+        self.db.commit()
+
+    def link(self, issue: str, thread: str) -> None:
+        self.db.execute('INSERT OR REPLACE INTO links VALUES (?, ?, 1)', (issue, thread))
+        self.db.commit()
+
+    def thread_for(self, issue: str) -> str | None:
+        row = self.db.execute('SELECT thread FROM links WHERE issue=?', (issue,)).fetchone()
+        return row[0] if row else None
+
+    def issue_for(self, thread: str) -> str | None:
+        row = self.db.execute('SELECT issue FROM links WHERE thread=?', (thread,)).fetchone()
+        return row[0] if row else None
+
+    def open_links(self, repo: str) -> list[tuple[str, str]]:
+        return self.db.execute('SELECT issue, thread FROM links WHERE open=1 AND issue LIKE ?', (f'{repo}#%',)).fetchall()
+
+    def close_link(self, issue: str) -> None:
+        self.db.execute('UPDATE links SET open=0 WHERE issue=?', (issue,))
         self.db.commit()
 
     def is_seen(self, kind: str, key: str) -> bool:

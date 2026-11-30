@@ -22,6 +22,8 @@ DISCORD_INVITE = 'https://discord.gg/XabhKyw4w6'
 LOGO = 'https://raw.githubusercontent.com/DELOS-STREAM/DELOS-android/main/docs/readme/logo-dark.png'
 OBTAINIUM = 'https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/{repo}'
 ANDROID_REPO = 'DELOS-STREAM/DELOS-android'
+APPLE_REPO = 'DELOS-STREAM/DELOS-apple'
+IDEA_EMOJI = '🐙'   # a moderator's reaction on an #ideas post sends it to GitHub
 
 HELP_CHECKLIST = (
     "Thanks for posting! To help us help you faster, please add what's missing:\n"
@@ -57,6 +59,7 @@ class GitHub:
         if token:
             self.headers['Authorization'] = f'Bearer {token}'
         self.session: aiohttp.ClientSession | None = None
+        self.can_write = bool(token)
 
     async def start(self):
         self.session = aiohttp.ClientSession(headers=self.headers, timeout=aiohttp.ClientTimeout(total=30))
@@ -70,6 +73,16 @@ class GitHub:
         async with self.session.get(url) as r:
             return await r.text() if r.status == 200 else None
 
+    async def create_issue(self, repo: str, title: str, body: str, labels: list[str], milestone: str) -> dict:
+        milestones = await self.json(f'repos/{repo}/milestones', state='open', per_page=100)
+        payload = {'title': title, 'body': body, 'labels': labels}
+        number = next((m['number'] for m in milestones if m['title'] == milestone), None)
+        if number is not None:
+            payload['milestone'] = number
+        async with self.session.post(f'https://api.github.com/repos/{repo}/issues', json=payload) as r:
+            r.raise_for_status()
+            return await r.json()
+
     async def changelog_section(self, repo: str, ref: str, version: str) -> str | None:
         text = await self.text(f'https://raw.githubusercontent.com/{repo}/{ref}/CHANGELOG.md')
         return cl.section(text, version) if text else None
@@ -77,7 +90,10 @@ class GitHub:
 
 class DelosBot(discord.Client):
     def __init__(self):
-        super().__init__(intents=discord.Intents(guilds=True))
+        # message_content: the text of an idea post goes into its GitHub issue (enabled as a limited intent,
+        # application flag GATEWAY_MESSAGE_CONTENT_LIMITED); guild_reactions: the 🐙 reaction that sends it
+        super().__init__(intents=discord.Intents(guilds=True, guild_reactions=True, guild_messages=True,
+                                                 message_content=True))
         self.tree = app_commands.CommandTree(self)
         self.guild_id = int(env('GUILD_ID'))
         self.repos = [r.strip() for r in env('REPOS', f'{ANDROID_REPO},DELOS-STREAM/DELOS-apple,'
@@ -145,11 +161,21 @@ class DelosBot(discord.Client):
                 log.info('created #github-issues')
             except discord.HTTPException as e:
                 self.problems['github-issues'] = f'cannot create #github-issues: {e}'
-        for name in ('announcements', 'changelog', 'beta-testing', 'github-issues'):
-            if self.channel(name) is None:
+        for name in ('announcements', 'changelog', 'beta-testing', 'github-issues', 'welcome', 'ideas'):
+            channel = self.channel(name)
+            if channel is None:
                 self.problems[name] = f'#{name} is missing or not visible to the bot'
-            else:
-                self.problems.pop(name, None)
+                continue
+            self.problems.pop(name, None)
+            mine = channel.permissions_for(guild.me)
+            if not (mine.send_messages and mine.embed_links):
+                # read-only channels deny Send to everyone; the bot gives itself write access there
+                try:
+                    await channel.set_permissions(guild.me, view_channel=True, send_messages=True, embed_links=True,
+                                                  send_messages_in_threads=True, reason='DELOS bot posts here')
+                    log.info('gave the bot write access in #%s', name)
+                except discord.HTTPException as e:
+                    self.problems[name] = f'cannot write in #{name}: {e}'
 
     # ---------- self-assigned role ----------
 
@@ -297,12 +323,87 @@ class DelosBot(discord.Client):
                     item = next(i for i in items if f'{repo}#{i["number"]}' == key)
                     if channel is not None:
                         await channel.send(embed=issue_embed(repo, item))
+                    if is_idea(item) and self.state.thread_for(key) is None:
+                        await self.idea_from_github(repo, item)
                     self.state.mark('issue', key)
+                await self.sync_idea_states(repo)
                 self.problems.pop(f'issues:{repo}', None)
             except Exception as e:
                 log.exception('issue poll %s', repo)
                 self.problems[f'issues:{repo}'] = str(e)
         self.last_poll['issues'] = time.time()
+
+    # ---------- ideas <-> GitHub ----------
+
+    def is_moderator(self, member: discord.Member | None) -> bool:
+        if member is None:
+            return False
+        names = {r.name.lower() for r in member.roles}
+        return member.guild_permissions.manage_messages or any(n.endswith(('owner', 'moderator')) for n in names)
+
+    def forum_tags(self, forum: discord.ForumChannel, *names: str) -> list[discord.ForumTag]:
+        wanted = {n.lower() for n in names}
+        return [t for t in forum.available_tags if t.name.lower() in wanted][:5]
+
+    async def on_raw_reaction_add(self, payload: discord.RawReactionActionEvent):
+        """A moderator's 🐙 on the first message of an #ideas post opens a GitHub issue for it."""
+        if payload.guild_id != self.guild_id or str(payload.emoji) != IDEA_EMOJI:
+            return
+        thread = self.get_channel(payload.channel_id)
+        if not isinstance(thread, discord.Thread) or thread.parent is None or plain_name(thread.parent.name) != 'ideas':
+            return
+        if payload.message_id != thread.id or not self.is_moderator(payload.member):
+            return
+        if self.state.issue_for(str(thread.id)):
+            return
+        if not self.gh.can_write:
+            self.problems['ideas'] = 'GITHUB_TOKEN with Issues write access is missing: ideas cannot become issues'
+            await thread.send('⚠️ This idea could not be sent to GitHub yet (the bot has no GitHub access).')
+            return
+        starter = thread.starter_message or await thread.fetch_message(thread.id)
+        tags = {t.name for t in thread.applied_tags}
+        repo = APPLE_REPO if 'Apple' in tags and 'Android' not in tags else ANDROID_REPO
+        body = (f'{starter.content.strip()}\n\n---\nIdea from the DELOS Discord by {starter.author.display_name}: '
+                f'{thread.jump_url}\nTags: {", ".join(sorted(tags)) or "none"}\n\nCreated by DELOS bot from Discord')
+        issue = await self.gh.create_issue(repo, thread.name, body, labels=['idea'], milestone='Research and ideas')
+        key = f'{repo}#{issue["number"]}'
+        self.state.link(key, str(thread.id))
+        self.state.mark('issue', key)   # already known: not posted again as "new" or mirrored back
+        await thread.edit(applied_tags=self.forum_tags(thread.parent, *(tags | {'Planned'})))
+        await thread.send(f'📌 Planned: this idea is now on GitHub as [#{issue["number"]}](<{issue["html_url"]}>). '
+                          'This post gets **Done** when it ships.')
+        log.info('idea %s -> %s', thread.name, key)
+
+    async def idea_from_github(self, repo: str, item: dict):
+        """An idea issue opened on GitHub gets its own #ideas post, so people can discuss and follow it."""
+        forum = self.channel('ideas')
+        if not isinstance(forum, discord.ForumChannel):
+            return
+        platform = 'Apple' if repo == APPLE_REPO else 'Android' if repo == ANDROID_REPO else None
+        text = (item.get('body') or '').split('\n---\n')[0].strip()
+        content = (cl.chunks(text, 1500)[0] + '…' if len(text) > 1500 else text) or item['title']
+        content += f'\n\n📌 Planned on GitHub: [#{item["number"]}](<{item["html_url"]}>)'
+        created = await forum.create_thread(name=item['title'][:100], content=content,
+                                            applied_tags=self.forum_tags(forum, 'Planned', *(p for p in [platform] if p)))
+        self.state.link(f'{repo}#{item["number"]}', str(created.thread.id))
+
+    async def sync_idea_states(self, repo: str):
+        """A linked idea whose issue was closed as completed gets the Done tag and a reply."""
+        for key, thread_id in self.state.open_links(repo):
+            issue = await self.gh.json(f'repos/{repo}/issues/{key.split("#")[1]}')
+            if issue['state'] != 'closed':
+                continue
+            self.state.close_link(key)
+            thread = self.get_channel(int(thread_id)) or await self.fetch_channel(int(thread_id))
+            if not isinstance(thread, discord.Thread):
+                continue
+            if issue.get('state_reason') == 'completed':
+                tags = {t.name for t in thread.applied_tags} - {'Planned'} | {'Done'}
+                await thread.edit(applied_tags=self.forum_tags(thread.parent, *tags), archived=False)
+                await thread.send(f'✅ Done: [#{issue["number"]}](<{issue["html_url"]}>) is closed as completed. '
+                                  'It ships in the next release.')
+            else:
+                await thread.send(f'This idea was closed on GitHub as not planned: <{issue["html_url"]}>')
 
     # ---------- help forums ----------
 
@@ -319,6 +420,11 @@ class DelosBot(discord.Client):
             await thread.send(HELP_CHECKLIST)
         except discord.HTTPException as e:
             log.warning('help reply in %s failed: %s', thread.name, e)
+
+
+def is_idea(item: dict) -> bool:
+    return 'pull_request' not in item and item.get('state') == 'open' and any(
+        l['name'] == 'idea' for l in item.get('labels', []))
 
 
 ENJOYER = 'DELOS enjoyer'
