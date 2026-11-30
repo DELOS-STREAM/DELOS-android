@@ -119,7 +119,16 @@ object InputKinds {
      */
     fun isTvRemote(device: InputDevice?): Boolean =
         device != null && !device.isVirtual && (has(device.sources, InputDevice.SOURCE_DPAD) || has(device.sources, InputDevice.SOURCE_KEYBOARD)) &&
-            !fromPad(device.sources) && device.keyboardType != InputDevice.KEYBOARD_TYPE_ALPHABETIC
+            !isPad(device) && device.keyboardType != InputDevice.KEYBOARD_TYPE_ALPHABETIC
+
+    /**
+     * A pad: gamepad buttons, or a joystick with a stick or a hat. Bluetooth TV remotes often report the joystick source for a
+     * consumer-control axis alone (the TCL RC833 remote: only GENERIC_1); that is not a pad, so the remote map applies to them.
+     */
+    private fun isPad(device: InputDevice): Boolean =
+        has(device.sources, InputDevice.SOURCE_GAMEPAD) || (has(device.sources, InputDevice.SOURCE_JOYSTICK) &&
+            listOf(MotionEvent.AXIS_X, MotionEvent.AXIS_Y, MotionEvent.AXIS_HAT_X, MotionEvent.AXIS_HAT_Y)
+                .any { device.getMotionRange(it, InputDevice.SOURCE_JOYSTICK) != null })
 
     private fun mouseLike(source: Int): Boolean =
         has(source, InputDevice.SOURCE_MOUSE) || has(source, InputDevice.SOURCE_MOUSE_RELATIVE) || has(source, InputDevice.SOURCE_TOUCHPAD)

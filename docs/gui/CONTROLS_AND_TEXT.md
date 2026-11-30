@@ -177,8 +177,9 @@ Apple.
 
 On an Android TV or Google TV device (`isTvDevice`: the leanback feature) a TV remote operates the shell without a controller or
 touch. A TV remote is a physical device with D-pad or keyboard keys that is neither a pad nor a keyboard with letters
-(`InputKinds.isTvRemote`). On every other device, and for keys of a virtual device (injected keys, a remote-control app), nothing
-below applies: those keys pass through untouched.
+(`InputKinds.isTvRemote`). A pad has gamepad buttons, or a joystick with a stick or a hat: a Bluetooth remote that reports the
+joystick source for a consumer-control axis alone (TCL RC833: only `GENERIC_1`) is a remote. On every other device, and for keys
+of a virtual device (injected keys, a remote-control app), nothing below applies: those keys pass through untouched.
 
 - **Key map** (`GlobalKeys.remoteButton`, applied in `ShellActivity.dispatchKeyEvent`):
 

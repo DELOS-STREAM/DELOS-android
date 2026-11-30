@@ -2,6 +2,7 @@ package com.limelight.shell
 
 import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import com.limelight.shell.ui.InputKinds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -91,6 +92,23 @@ class GlobalKeysRemoteTest {
             `when`(keyboardType).thenReturn(InputDevice.KEYBOARD_TYPE_NON_ALPHABETIC)
         }
         assertFalse(InputKinds.isTvRemote(injected))
+
+        // A Bluetooth remote that reports the joystick source for a consumer-control axis alone (TCL RC833) is a remote...
+        val joystickRemote = mock(InputDevice::class.java).apply {
+            `when`(isVirtual).thenReturn(false)
+            `when`(sources).thenReturn(InputDevice.SOURCE_DPAD or InputDevice.SOURCE_KEYBOARD or InputDevice.SOURCE_JOYSTICK)
+            `when`(keyboardType).thenReturn(InputDevice.KEYBOARD_TYPE_NON_ALPHABETIC)
+        }
+        assertTrue(InputKinds.isTvRemote(joystickRemote))
+
+        // ...while a joystick with a stick is a pad
+        val stickPad = mock(InputDevice::class.java).apply {
+            `when`(isVirtual).thenReturn(false)
+            `when`(sources).thenReturn(InputDevice.SOURCE_DPAD or InputDevice.SOURCE_KEYBOARD or InputDevice.SOURCE_JOYSTICK)
+            `when`(keyboardType).thenReturn(InputDevice.KEYBOARD_TYPE_NON_ALPHABETIC)
+            `when`(getMotionRange(MotionEvent.AXIS_X, InputDevice.SOURCE_JOYSTICK)).thenReturn(mock(InputDevice.MotionRange::class.java))
+        }
+        assertFalse(InputKinds.isTvRemote(stickPad))
     }
 
     @Test

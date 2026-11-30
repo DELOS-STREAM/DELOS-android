@@ -10,8 +10,12 @@ Not verified on real hardware yet: variable refresh rate (no VRR display was ava
 
 ## [Unreleased]
 
+### Added
+- **Game mode on TVs**: while a stream runs, DELOS asks the display for minimal picture processing. A TV that supports it switches to its game mode (low input lag), and a TV box asks the connected TV for it over HDMI (ALLM). Displays without it are unchanged.
+
 ### Fixed
 - **Joy-Con rumble on Switchroot**: on a Nintendo Switch running Switchroot (LineageOS), the system merges both Joy-Cons into one controller, which the 1.5.0 pair rule did not recognise, so a game that used mostly one motor still shook only one half. The merged controller now gets the stronger motor value on both halves too. Found, fixed and checked in games by [u/Ok_Sheepherder6658](https://www.reddit.com/user/Ok_Sheepherder6658/).
+- **TV remotes that look like a joystick**: some Bluetooth TV remotes (for example TCL's) report a joystick for a single extra axis, so DELOS took them for a controller and ignored the TV remote keys: the remote could not open menus or finish the tutorial. A remote is now recognised by the missing stick, and its Menu, Play/Pause, Channel and colour keys work as on other remotes.
 
 ## [1.5.0] - 2026-11-29
 _Per-app settings for every stream setting, clearer and regrouped Settings, a tidier stream menu, interface haptics on controllers, and many fixes from community feedback._
