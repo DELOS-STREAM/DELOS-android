@@ -114,9 +114,16 @@ fun Modifier.drawBackdropMirror(mirror: BackdropMirror?, anchor: () -> LayoutCoo
         translate(at.x, at.y) { drawLayer(mirror.layer) }
     }
 
-/** Blur of the content behind an overlay, with a tint; the tint alone below Android 12. */
+/**
+ * Blur of the content behind an overlay, with a tint; the tint alone below Android 12. On a TV the stronger tint alone too (owner,
+ * 2026-11-30): what lies behind a menu or a loader stays put under the tint instead of being blurred on every frame
+ * (docs/gui/PERFORMANCE.md).
+ */
 @Composable
 fun Modifier.backdropBlur(haze: HazeState, radius: Float, tint: Color): Modifier {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // A dark plate under the overlay: at least 60 %, the tint 35 points denser, at most 92 % (a transparent tint becomes black)
+    if (androidx.compose.runtime.remember(context) { isTvDevice(context) }) return background(tint.copy(alpha = (tint.alpha + .35f).coerceIn(.6f, .92f)))
     val r = radius.px
     return hazeBlur(
         HazeInput.Sources(haze),
@@ -131,11 +138,15 @@ fun Modifier.backdropBlur(haze: HazeState, radius: Float, tint: Color): Modifier
 
 /**
  * Frosted glass over the animated background with [tint], like the top bar and the focused settings row;
- * just [tint] inside overlays, which turn the background source off ([LocalBackdropHaze] is null there).
+ * just [tint] inside overlays, which turn the background source off ([LocalBackdropHaze] is null there). A TV has no source at
+ * all: its glass is the dense plate of [backdropBlur]'s TV path.
  */
 @Composable
-fun Modifier.glass(tint: Color): Modifier =
-    LocalBackdropHaze.current?.let { backdropBlur(it, 8f, tint) } ?: background(tint)
+fun Modifier.glass(tint: Color): Modifier {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    if (androidx.compose.runtime.remember(context) { isTvDevice(context) }) return background(tint.copy(alpha = (tint.alpha + .35f).coerceIn(.6f, .92f)))
+    return LocalBackdropHaze.current?.let { backdropBlur(it, 8f, tint) } ?: background(tint)
+}
 
 /**
  * Dims and slightly blurs the screen under a menu (`#scrim`); a tap outside closes the menu. The [light] scrim of the

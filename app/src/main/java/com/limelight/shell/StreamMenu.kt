@@ -211,7 +211,8 @@ class StreamMenu(private val game: DelosStreamActivity) {
                     withFrameNanos { }
                     menuReady = true
                 }
-                CompositionLocalProvider(LocalDelosColors provides colors, LocalFeedback provides feedback, LocalFocusTracker provides remember { FocusTracker() }, LocalReducedMotion provides appearance.reducedMotion) {
+                CompositionLocalProvider(LocalDelosColors provides colors, LocalFeedback provides feedback, LocalFocusTracker provides remember { FocusTracker() }, LocalReducedMotion provides appearance.reducedMotion,
+                    com.limelight.shell.ui.LocalAmbientMotion provides (!appearance.reducedMotion && !com.limelight.shell.ui.isTvDevice(d.context))) {
                     Stage(textScale = appearance.uiScale / 100f) { StreamMenuRoot(host, externalActions, closeRequests) }
                 }
             }
@@ -513,7 +514,8 @@ class StreamMenu(private val game: DelosStreamActivity) {
             return linkGuidance(format, PyroWaveHostInfo.NONE, tested, if (codec == LinkCodec.PYROWAVE) upscaler.linkMonitor?.hint() else null)
         }
 
-        override val upscalerAvailable get() = upscaler.isPyroWave || com.limelight.binding.video.SgsrRenderer.isSupported(game)
+        // A TV offers neither the upscaler nor frame generation (SettingsCapabilities hides them in Settings as well)
+        override val upscalerAvailable get() = !com.limelight.shell.ui.isTvDevice(game) && (upscaler.isPyroWave || com.limelight.binding.video.SgsrRenderer.isSupported(game))
         override val upscalerRequested get() = upscaler.isUpscalingRequested
         override val upscalerStatus get() = upscaler.upscalingStatus
         override val supersamplingMode get() = upscaler.isSupersamplingMode
@@ -528,7 +530,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
         private fun upscalerChanged() = this@StreamMenu.menuSettingChanged(MenuSavedSetting.UPSCALER)
 
         // Frame generation: live, and kept like the upscaler (in the PlayStation settings on a console)
-        override val frameGenAvailable get() = upscaler.isFrameGenAvailable
+        override val frameGenAvailable get() = !com.limelight.shell.ui.isTvDevice(game) && upscaler.isFrameGenAvailable
         override val frameGenMultiplier get() = upscaler.frameGenMultiplier
         private var frameGenLastChoice = if (prefs.frameGenMultiplier > 1) prefs.frameGenMultiplier else 2
         override val frameGenChoice get() = frameGenLastChoice

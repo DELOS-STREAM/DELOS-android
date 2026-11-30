@@ -417,7 +417,9 @@ private fun ShellTheme(store: AppearanceStore, feedback: Feedback, content: @Com
         feedback.soundsEnabled = appearance.sounds
         feedback.hapticsEnabled = appearance.haptics
     }
-    CompositionLocalProvider(LocalDelosColors provides colors, LocalFeedback provides feedback, LocalReducedMotion provides appearance.reducedMotion) {
+    val tv = LocalContext.current.let { context -> remember(context) { isTvDevice(context) } }
+    CompositionLocalProvider(LocalDelosColors provides colors, LocalFeedback provides feedback, LocalReducedMotion provides appearance.reducedMotion,
+        com.limelight.shell.ui.LocalAmbientMotion provides (!appearance.reducedMotion && !tv)) {
         Stage(textScale = appearance.uiScale / 100f) { content(appearance) }
     }
 }

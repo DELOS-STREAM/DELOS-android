@@ -168,3 +168,20 @@ object InputKinds {
 /** Whether the device is an Android TV or Google TV one (the leanback feature). */
 fun isTvDevice(context: android.content.Context): Boolean =
     context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+
+/** [isTvDevice] for the current window, once per composition: what gates the TV optimisations (docs/gui/PERFORMANCE.md). */
+@androidx.compose.runtime.Composable
+fun rememberTv(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return androidx.compose.runtime.remember(context) { isTvDevice(context) }
+}
+
+/** The game background's blur on a TV, fixed (owner, 2026-11-30): blurred it is one small cached picture; sharp it is a full-size draw. */
+const val TV_HERO_BLUR = 10
+
+/** The game background's blur in effect: the setting, or [TV_HERO_BLUR] on a TV, which has no setting for it. */
+@androidx.compose.runtime.Composable
+fun heroBlur(setting: Int): Int {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return if (androidx.compose.runtime.remember(context) { isTvDevice(context) }) TV_HERO_BLUR else setting
+}

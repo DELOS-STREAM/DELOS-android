@@ -10,7 +10,12 @@ Not verified on real hardware yet: variable refresh rate (no VRR display was ava
 
 ## [Unreleased]
 
+### Changed
+- **Smooth interface on TVs and TV boxes**: on a TV the library ran at a few frames per second. It now runs at 60 fps on the test TV. On Android TV and Google TV devices, glass surfaces are tinted without a live blur, the library row's covers clip at the screen edge, the game background changes without a cross-fade once the selection rests and keeps a fixed blur, and decorative looping animations stay still. Everywhere, a screen where nothing moves no longer redraws, and artwork decodes at background priority.
+- **TV remote Info key**: the Info key is left to the TV again (its picture and signal info) instead of opening the context menu.
+
 ### Fixed
+- **No battery on TVs**: devices without a battery (TVs, TV boxes) showed an empty battery at 0 %. The indicator is now hidden there.
 - **Joy-Con rumble on Switchroot**: on a Nintendo Switch running Switchroot (LineageOS), the system merges both Joy-Cons into one controller, which the 1.5.0 pair rule did not recognise, so a game that used mostly one motor still shook only one half. The merged controller now gets the stronger motor value on both halves too. Found, fixed and checked in games by [u/Ok_Sheepherder6658](https://www.reddit.com/user/Ok_Sheepherder6658/).
 - **TV remotes that look like a joystick**: some Bluetooth TV remotes (for example TCL's) report a joystick for a single extra axis, so DELOS took them for a controller and ignored the TV remote keys: the remote could not open menus or finish the tutorial. A remote is now recognised by the missing stick. The red key now opens the side menu and the green key the right menu; on remotes whose menu key opens the TV's own menu (TCL), the blue key or holding OK opens the context menu.
 - **TV remote in the tutorial**: the tutorial read a remote's keys before they became pad buttons, so the colour keys and holding OK did nothing in its lessons. It now gets them like the rest of the app.

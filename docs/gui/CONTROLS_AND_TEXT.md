@@ -185,7 +185,7 @@ of a virtual device (injected keys, a remote-control app), nothing below applies
 
   | Remote key | Acts as |
   |---|---|
-  | Menu, Info, Blue | X (the context menu, a screen's own X action); the same as a keyboard's menu key. TCL's ≡ key never reaches apps (the TV opens its own menu): on such a remote use Blue or hold OK |
+  | Menu, Blue | X (the context menu, a screen's own X action); the same as a keyboard's menu key. TCL's ≡ key never reaches apps (the TV opens its own menu): on such a remote use Blue or hold OK. Info is left to the TV (its picture and signal info) |
   | Red | Select (the left menu button: the side menu) |
   | Play/Pause, Green | Start (the right menu button) |
   | Channel Up, Page Up | R1 (next tab) |
@@ -199,8 +199,10 @@ of a virtual device (injected keys, a remote-control app), nothing below applies
 - **Tabs**: the tabs of settings, per-game settings and artwork take the focus on an Android TV
   ([MENUS_AND_SETTINGS.md](MENUS_AND_SETTINGS.md), 9.1 rule 8).
 - **Look of a new profile** (`AppearanceStore.applyTvDefaults`, called by `ProfileStore.create`): the first profile made on an
-  Android TV starts with the still background, hero blur 0 and reduced motion on. The values are stored in the profile, so
-  later profiles copy them and the user can change each in Settings → Appearance. Profiles that already exist keep their look.
+  Android TV starts with the still background and reduced motion on. The values are stored in the profile, so later profiles
+  copy them and the user can change each in Settings → Appearance. Profiles that already exist keep their look. The game
+  background's blur is fixed on a TV (`TV_HERO_BLUR`, 10 px; no Blur row there): the TV optimisations are in
+  [PERFORMANCE.md](PERFORMANCE.md).
 
 ### Navigation
 

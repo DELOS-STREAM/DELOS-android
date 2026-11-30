@@ -261,7 +261,7 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
     }
     Box(Modifier.fillMaxSize()) {
         FocusTransferTarget(transfer)
-        GameBanner(art, heroImage ?: coverImage ?: boxImage, appearance.heroBlur)
+        GameBanner(art, heroImage ?: coverImage ?: boxImage, com.limelight.shell.ui.heroBlur(appearance.heroBlur))
         if (compact) {
             // The eyebrow and the game's name, the tabs (centred on the stage while the name leaves them the room, else flush against the
             // circle) and Reset all, which is flush with the content's right edge like the global settings' search

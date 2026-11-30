@@ -106,6 +106,26 @@ android {
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+        // Measurement only: release speed (R8, not debuggable), profileable by the shell (src/bench/AndroidManifest.xml). It has
+        // the debug build's package; tools/perf/install-bench.sh signs it with the local debug key, so it installs over the debug
+        // app and keeps its pairings and settings: a device measures the screens it already shows. For frame-time profiling on
+        // TVs, where the interpreted debug build is several times slower (docs/gui/PERFORMANCE.md). Never published.
+        bench {
+            initWith release
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-bench"
+            resValue "string", "app_label", "Delos Bench"
+            matchingFallbacks = ['release']
+            // -Pdelos.readableProfile: names kept and no R8 optimisation, for attributing a profile (slower than release)
+            if (project.hasProperty('delos.readableProfile')) proguardFile 'proguard-bench.pro'
+        }
+    }
+    // The bench build has the release build's code (the stubs in place of the debug-only previews)
+    sourceSets {
+        bench {
+            java.srcDir 'src/release/java'
+            kotlin.srcDir 'src/release/java'
+        }
     }
 
     externalNativeBuild {

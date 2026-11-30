@@ -19,7 +19,7 @@ class GlobalKeysRemoteTest {
     @Test
     fun `every remote action has its key`() {
         assertEquals(KeyEvent.KEYCODE_BUTTON_X, key(KeyEvent.KEYCODE_MENU))
-        assertEquals(KeyEvent.KEYCODE_BUTTON_X, key(KeyEvent.KEYCODE_INFO))
+        assertNull(key(KeyEvent.KEYCODE_INFO)) // the TV's own info
         assertEquals(KeyEvent.KEYCODE_BUTTON_START, key(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE))
         assertEquals(KeyEvent.KEYCODE_BUTTON_R1, key(KeyEvent.KEYCODE_CHANNEL_UP))
         assertEquals(KeyEvent.KEYCODE_BUTTON_R1, key(KeyEvent.KEYCODE_PAGE_UP))
@@ -117,7 +117,7 @@ class GlobalKeysRemoteTest {
     fun `mapped context menu right menu and tabs dispatch once on release`() {
         val actions = mutableListOf<Int>()
         val keys = GlobalKeys().apply { listener = actions::add }
-        val remotes = listOf(KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_PROG_BLUE,
+        val remotes = listOf(KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_PROG_BLUE,
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP,
             KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN)
         for (remote in remotes) {

@@ -561,8 +561,9 @@ private fun DescriptionPanel(tab: SettingsTab, focused: SettingsItem?, modifier:
 @Composable
 private fun rememberBackgroundPreview(appearance: Appearance): ImageBitmap? {
     val hero = LocalShell.current.hero
-    val image by produceState<ImageBitmap?>(null, hero?.id, appearance.heroBlur) {
-        value = hero?.image?.let { source -> withContext(Dispatchers.Default) { HeroBitmaps.render(hero.id, source, appearance.heroBlur) } }
+    val blur = com.limelight.shell.ui.heroBlur(appearance.heroBlur)
+    val image by produceState<ImageBitmap?>(null, hero?.id, blur) {
+        value = hero?.image?.let { source -> withContext(Dispatchers.Default) { HeroBitmaps.render(hero.id, source, blur) } }
     }
     return image
 }

@@ -41,6 +41,8 @@ fun rememberBatteryStatus(): State<BatteryStatus?> {
     DisposableEffect(context) {
         fun update(intent: Intent?) {
             intent ?: return
+            // A TV or a TV box has no battery (EXTRA_PRESENT false, level 0): no battery indicator at all
+            if (!intent.getBooleanExtra(BatteryManager.EXTRA_PRESENT, true)) { state.value = null; return }
             val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
             val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
             if (level < 0 || scale <= 0) return

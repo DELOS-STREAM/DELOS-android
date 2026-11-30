@@ -25,6 +25,13 @@ import kotlin.math.roundToInt
 val LocalReducedMotion = staticCompositionLocalOf { false }
 
 /**
+ * Whether decorative motion that loops while nothing happens may run (the focused cover's pulse, bobbing chevrons, the play
+ * sweep, a breathing ring, a beating dot): off with the Animations setting and on Android TV devices, where each loop keeps a
+ * static screen redrawing on slow cores and a Mali GPU (docs/gui/PERFORMANCE.md). Transitions are not affected.
+ */
+val LocalAmbientMotion = staticCompositionLocalOf { true }
+
+/**
  * Passive help: pause at either end, travel at a constant reading speed, and restart on selection. A finger can scroll it at
  * any time; when it lets go the text rests a moment and then travels on from where it was (owner, 2026-11-23). With reduced
  * motion it stays still and is scrolled by touch only.

@@ -39,6 +39,7 @@ Each document is a complete living specification of one area.
 | [gui/FULL_KEYBOARD.md](gui/FULL_KEYBOARD.md) | The Full keyboard over the stream and its preview |
 | [gui/SCREEN_SHAPES.md](gui/SCREEN_SHAPES.md) | Layouts for other screen shapes, the screen previews, the shape simulator, the layout tools |
 | [gui/SHELL_ARCHITECTURE.md](gui/SHELL_ARCHITECTURE.md) | The code map of the shell, design constraints, stream exits, actions without confirmation |
+| [gui/PERFORMANCE.md](gui/PERFORMANCE.md) | Steady 60 fps on TVs and TV boxes: the TV optimisations, the bench build, how to measure |
 
 ## Design principles
 

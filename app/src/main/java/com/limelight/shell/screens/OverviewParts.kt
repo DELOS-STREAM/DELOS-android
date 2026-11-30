@@ -123,7 +123,8 @@ internal fun TrailerPlayBadge(haze: HazeState, focused: Boolean) {
     }) {
         Box(Modifier.fillMaxSize().clip(CircleShape).backdropBlur(haze, 24f, Color.Black.copy(alpha = .20f))
             .border(1.px, Color.White.copy(alpha = .18f), CircleShape))
-        CenteredGlyph(com.limelight.shell.ui.Symbols.PLAYER_PLAY, 32f, colors.accent, filled = true, centroid = true,
+        // The glow behind the glyph is a live blur: none on a TV
+        if (!com.limelight.shell.ui.rememberTv()) CenteredGlyph(com.limelight.shell.ui.Symbols.PLAYER_PLAY, 32f, colors.accent, filled = true, centroid = true,
             modifier = Modifier.fillMaxSize().graphicsLayer { alpha = .35f + .3f * focus.value.coerceIn(0f, 1f) }.blur(8.px))
         CenteredGlyph(com.limelight.shell.ui.Symbols.PLAYER_PLAY, 32f, colors.accent, filled = true, centroid = true,
             modifier = Modifier.fillMaxSize())
@@ -286,6 +287,8 @@ internal fun Modifier.overviewGlass(haze: HazeState?, corner: Float): Modifier {
     val shape = RoundedCornerShape(corner.px)
     val k = stageUnit()
     val tint = if (colors.dark) Color(22, 32, 60).copy(alpha = .46f) else colors.surface
+    // A TV: a dense plate with its hairline, no blurred shadow (a 90 px blur per panel on every frame; docs/gui/PERFORMANCE.md)
+    if (com.limelight.shell.ui.rememberTv()) return this.clip(shape).background(tint.copy(alpha = .88f)).border(1.px, Color.White.copy(alpha = .1f), shape)
     return this
         .dropShadow(shape) {
             radius = 90f * k

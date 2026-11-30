@@ -175,7 +175,7 @@ private fun PcLine(pc: SidePc?) {
 @Composable
 private fun SidePcDot(state: SidePcState) {
     val colors = LocalDelosColors.current
-    val moving = !LocalReducedMotion.current && (state == SidePcState.STREAMING || state == SidePcState.CONNECTING)
+    val moving = com.limelight.shell.ui.LocalAmbientMotion.current && (state == SidePcState.STREAMING || state == SidePcState.CONNECTING)
     val beat = if (moving) {
         val transition = rememberInfiniteTransition(label = "sidePcDot")
         val half = if (state == SidePcState.STREAMING) 800 else 500

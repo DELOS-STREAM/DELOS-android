@@ -75,14 +75,24 @@ internal fun WelcomeIntro(onBegin: () -> Unit, onSkip: (() -> Unit)?) {
     val colors = LocalDelosColors.current
     val stage = LocalStage.current
     val reduced = LocalReducedMotion.current
+    // A TV shows the end state, faded in from black, without the film and its sound (owner, 2026-11-30): the dust, the shockwave
+    // and the animated background it opens are more than a TV draws at 60 fps (docs/gui/PERFORMANCE.md)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val tv = remember(context) { com.limelight.shell.ui.isTvDevice(context) }
+    val still = reduced || tv
     val feedback = com.limelight.shell.ui.LocalFeedback.current
-    // Milliseconds of the film; starts past the end with reduced motion
-    var time by remember { mutableFloatStateOf(if (reduced) IntroTimeline.END else 0f) }
+    // Milliseconds of the film; starts past the end with reduced motion and on a TV
+    var time by remember { mutableFloatStateOf(if (still) IntroTimeline.END else 0f) }
+    val blackout = remember { androidx.compose.animation.core.Animatable(if (tv && !reduced) 1f else 0f) }
     LaunchedEffect(Unit) {
+        if (still) {
+            blackout.animateTo(0f, androidx.compose.animation.core.tween(TV_FADE_MS, easing = Motion.Ease))
+            return@LaunchedEffect
+        }
         // The owner's sound track is timed to the film, so while it plays it is the film's clock (locked: the film holds at
         // its start until the sound is heard). Without it, or once it has ended, frames move the clock on, a start-up stall
         // counting as one frame at most so nothing is skipped
-        val sound = !reduced && feedback.playIntro()
+        val sound = feedback.playIntro()
         var last = -1L
         while (true) {
             androidx.compose.runtime.withFrameNanos { now ->
@@ -94,7 +104,7 @@ internal fun WelcomeIntro(onBegin: () -> Unit, onSkip: (() -> Unit)?) {
                 }
                 // The warp of the background follows the pulse (Shockwave): 0 to 1 over its run, off before and after
                 val wave = (time - IntroTimeline.SHOCK) / Shockwave.DURATION_MS
-                Shockwave.progress = if (!reduced && wave in 0f..1f) wave else -1f
+                Shockwave.progress = if (wave in 0f..1f) wave else -1f
                 last = now
             }
         }
@@ -162,6 +172,8 @@ internal fun WelcomeIntro(onBegin: () -> Unit, onSkip: (() -> Unit)?) {
                 PillButton(stringResource(R.string.firstrun_boot_skip), Symbols.FAST_FORWARD, onSkip, compact = true)
             }
         }
+        // A TV's opening: black fading away from the end state, one rectangle whose opacity is read while drawing
+        if (tv && !reduced) Canvas(Modifier.fillMaxSize()) { if (blackout.value > 0f) drawRect(Color.Black, alpha = blackout.value) }
     }
 }
 
@@ -313,6 +325,9 @@ private fun AnimatedLogo(time: () -> Float, scale: Float) {
 
 /** The longest step one frame moves the film's clock when the sound does not drive it. */
 private const val MAX_FRAME_MS = 50f
+
+/** A TV's opening: how long the black takes to fade from the end state. */
+private const val TV_FADE_MS = 900
 
 /**
  * Where the film stands against the heard sound, in milliseconds: the owner's track is timed so that its burst lands this

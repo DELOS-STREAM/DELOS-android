@@ -244,8 +244,9 @@ class StreamLoader private constructor(
             val view = ComposeView(activity)
             val appearance = AppearanceStore { ProfileStore.currentSettings(activity) }.appearance.value
             val quiet = intent.getBooleanExtra(DelosStreamActivity.EXTRA_RESUMED, false)
-            // A quiet loader has no opening, so the decoder prepares none (reduced motion's path)
-            val calm = appearance.reducedMotion || quiet
+            // A quiet loader has no opening, so the decoder prepares none (reduced motion's path). A TV takes the same calm path: the
+            // hyperspace tunnel (an AGSL shader every frame) and the warped video arrival are beyond its GPU (docs/gui/PERFORMANCE.md)
+            val calm = appearance.reducedMotion || quiet || com.limelight.shell.ui.isTvDevice(activity)
             val loader = StreamLoader(activity, view, pcName, info, calm, quiet)
             val colors = if (playStation) com.limelight.shell.ps.playStationColors() else delosColors(appearance, systemAccentHue(activity))
             view.setContent {

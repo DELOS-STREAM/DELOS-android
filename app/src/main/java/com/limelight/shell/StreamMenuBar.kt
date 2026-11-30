@@ -397,7 +397,7 @@ private fun TileRing(target: BarItem, enter: () -> Float, exit: () -> Float) {
         if (rm || enter() < M.tileDelay(target.ordinal) + Motion.ENTER) x.snapTo(goal)
         else x.animateTo(goal, tween(Motion.RING, easing = Motion.Glide))
     }
-    val breathe = if (rm) null else rememberInfiniteTransition(label = "breathe").animateFloat(
+    val breathe = if (!com.limelight.shell.ui.LocalAmbientMotion.current) null else rememberInfiniteTransition(label = "breathe").animateFloat(
         0f, 1f,
         infiniteRepeatable(
             keyframes {

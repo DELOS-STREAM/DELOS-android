@@ -99,9 +99,11 @@ data class GameArt(val id: String, val hue: Float, val hue2: Float, val icon: St
 @Composable
 fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifier: Modifier = Modifier, animate: Boolean = true) {
     val heroOn = appearance.heroBackground && hero != null && appearance.heroOpacity > 0
-    // The tilt is the still background's only motion; it also stops when the system removes animations.
+    // The tilt is the still background's only motion; it also stops when the system removes animations, and on a TV (a TV
+    // optimisation, docs/gui/PERFORMANCE.md: the tilt redraws the full-screen game background on every frame)
     val context = LocalContext.current
-    val tiltReduced = appearance.reducedMotion || remember(context) { HeroMotion.animatorsOff(context) }
+    val tv = remember(context) { isTvDevice(context) }
+    val tiltReduced = appearance.reducedMotion || tv || remember(context) { HeroMotion.animatorsOff(context) }
     val heroAlpha by animateFloatAsState(if (heroOn) appearance.heroOpacity / 100f else 0f, tween(800), label = "hero")
     Box(modifier.fillMaxSize().background(colors.bg)) {
         if (heroAlpha > 0f || heroOn) {
@@ -109,8 +111,10 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
             // an offscreen layer, which the tilt would render again on every display frame. The fade into the theme color below is
             // drawn over it at its own opacity: the theme color is also what lies under the hero, so this is the same picture.
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = heroAlpha; compositingStrategy = CompositingStrategy.ModulateAlpha }) {
-                HeroCrossfade(hero) { art ->
-                    if (art != null) HeroArt(art, appearance.heroBlur, tiltReduced, heroOn && art == hero, animate && heroOn && art == hero)
+                // A TV switches the game background at once (owner, 2026-11-30): two full-screen pictures blending on every frame
+                // of a fade are more than a TV's GPU draws within a frame
+                HeroCrossfade(hero, fadeMillis = if (tv) 0 else 900) { art ->
+                    if (art != null) HeroArt(art, if (tv) TV_HERO_BLUR else appearance.heroBlur, tiltReduced, heroOn && art == hero, animate && heroOn && art == hero)
                 }
             }
             // Fade the game background into the theme color at the bottom and on the left (behind the texts), at 90 %. The two
@@ -138,7 +142,8 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
         val psAlpha by animateFloatAsState(if (playStation) 1f else 0f, tween(if (appearance.reducedMotion || swipeTransition) 0 else 700), label = "psBackground")
         val backgroundOn = if (swipeTransition) playStation else psAlpha > 0f
         if (swiping || if (swipeTransition) !playStation else psAlpha < 1f) {
-            AnimatedBackground(
+            if (appearance.background == BackgroundKind.STILL) StillBackground(colors, heroActive = heroOn)
+            else AnimatedBackground(
                 appearance, colors, gameHues = gameHues,
                 // A game whose colors are not worked out yet keeps the previous game's, so nothing flashes in between
                 gamePending = matching && !known, heroActive = heroOn,
@@ -167,7 +172,7 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
  * keeps the layer.
  */
 @Composable
-private fun HeroCrossfade(hero: GameArt?, content: @Composable (GameArt?) -> Unit) {
+private fun HeroCrossfade(hero: GameArt?, fadeMillis: Int, content: @Composable (GameArt?) -> Unit) {
     val transition = updateTransition(hero, "heroArt")
     val visible = remember { mutableStateListOf<GameArt?>().apply { add(transition.currentState) } }
     val contents = remember { HashMap<GameArt?, @Composable () -> Unit>() }
@@ -183,7 +188,7 @@ private fun HeroCrossfade(hero: GameArt?, content: @Composable (GameArt?) -> Uni
         contents.clear()
         visible.forEach { art ->
             contents[art] = {
-                val alpha by transition.animateFloat(transitionSpec = { tween(900) }, label = "heroArtAlpha") { if (it == art) 1f else 0f }
+                val alpha by transition.animateFloat(transitionSpec = { tween(fadeMillis) }, label = "heroArtAlpha") { if (it == art) 1f else 0f }
                 Box(
                     Modifier.graphicsLayer {
                         this.alpha = alpha
@@ -279,7 +284,7 @@ private fun HeroStill(art: GameArt, blurPx: Int, reducedMotion: Boolean, active:
         // The blurred bitmap is cached per game and strength (HeroBitmaps.render: three box blurs, a Gaussian). The orbit scales it
         // like an ordinary image, with no shader work, bitmap allocations or recomposition on motion frames.
         val hero by produceState(HeroBitmaps.cached(art.id, image, blurPx, area), art.id, image, blurPx, area) {
-            value = HeroBitmaps.cached(art.id, image, blurPx, area) ?: withContext(Dispatchers.Default) { HeroBitmaps.render(art.id, image, blurPx, area) }
+            value = HeroBitmaps.cached(art.id, image, blurPx, area) ?: withContext(com.limelight.shell.data.ArtDecode.dispatcher) { HeroBitmaps.render(art.id, image, blurPx, area) }
         }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             hero?.let {
@@ -316,7 +321,7 @@ private fun HeroStill(art: GameArt, blurPx: Int, reducedMotion: Boolean, active:
 @Composable
 private fun rememberHeroExtension(id: String, image: ImageBitmap, area: HeroArea): ImageBitmap? {
     val extension by produceState(HeroBitmaps.cachedExtension(id, image, area), id, image, area) {
-        value = HeroBitmaps.cachedExtension(id, image, area) ?: withContext(Dispatchers.Default) { HeroBitmaps.extension(id, image, area) }
+        value = HeroBitmaps.cachedExtension(id, image, area) ?: withContext(com.limelight.shell.data.ArtDecode.dispatcher) { HeroBitmaps.extension(id, image, area) }
     }
     return extension
 }
@@ -495,6 +500,25 @@ private const val MIN_REDRAW_NANOS_UNDER_HERO = 31_000_000L
 
 /** Per-frame smoothing factor k (the prototype's per-frame lerps at 60 fps) converted to elapsed time. */
 private fun smoothing(k: Float, dt: Float) = 1f - (1f - k).pow(dt * 60f)
+
+/**
+ * The Still background: only the base gradient of [AnimatedBackground], drawn once. It has no frame loop: the animated one
+ * ticks on every display frame into a full-screen layer, which on a TV's Mali GPU and slow cores alone kept a static screen
+ * redrawing (docs/gui/PERFORMANCE.md). The base fades as the animated one's does when a game background comes or goes.
+ */
+@Composable
+private fun StillBackground(colors: DelosColors, heroActive: Boolean) {
+    val baseAlpha by animateFloatAsState(if (heroActive) .12f else 1f, tween(800), label = "stillBase")
+    val dark = colors.dark
+    val base = remember(colors.baseHue, dark) {
+        if (dark) Brush.verticalGradient(0f to hsl(colors.baseHue, 40f, 8f), 1f to hsl(colors.baseHue, 38f, 5f))
+        else Brush.verticalGradient(0f to hsl(colors.baseHue, 45f, 96f), 1f to hsl(colors.baseHue, 38f, 90f))
+    }
+    // One rectangle blended straight onto the backdrop: the same picture as a Screen-blended layer, without the layer
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(base, alpha = baseAlpha, blendMode = if (dark) BlendMode.Screen else BlendMode.SrcOver)
+    }
+}
 
 @Composable
 private fun AnimatedBackground(appearance: Appearance, colors: DelosColors, gameHues: GameColors?, gamePending: Boolean, heroActive: Boolean) {

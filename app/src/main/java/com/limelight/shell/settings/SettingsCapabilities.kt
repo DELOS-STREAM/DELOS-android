@@ -113,9 +113,12 @@ data class SettingsCapabilities(
             val pyroWave = PyroWaveRenderer.isAvailable()
             val sgsr = SgsrRenderer.isSupported(activity)
             val hidden = mutableSetOf<String>()
-            if (!sgsr && !pyroWave) {
+            // A TV hides the upscaler and frame generation (owner, 2026-11-30): its GPU has no room for them at a TV's resolution
+            val tv = com.limelight.shell.ui.isTvDevice(activity)
+            if (!sgsr && !pyroWave || tv) {
                 hidden += UPSCALER_KEYS
             }
+            if (tv) hidden += "list_frame_generation"
             if (pm.hasSystemFeature("com.nvidia.feature.shield")) hidden += "checkbox_absolute_mouse_mode"
             hidden += motionHiddenKeys(Build.VERSION.SDK_INT,
                 pm.hasSystemFeature(PackageManager.FEATURE_SENSOR_ACCELEROMETER) || pm.hasSystemFeature(PackageManager.FEATURE_SENSOR_GYROSCOPE))

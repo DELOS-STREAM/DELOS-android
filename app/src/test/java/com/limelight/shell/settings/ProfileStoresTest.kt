@@ -59,7 +59,7 @@ class ProfileStoresTest {
         AppearanceStore.applyTvDefaults(prefs)
         val tv = AppearanceStore { prefs }.appearance.value
         assertEquals(BackgroundKind.STILL, tv.background)
-        assertEquals(0, tv.heroBlur)
+        assertEquals(Appearance().heroBlur, tv.heroBlur) // fixed on a TV (TV_HERO_BLUR), the stored value is left alone
         assertTrue(tv.reducedMotion)
 
         prefs.edit().clear().putString("ui_background", BackgroundKind.CONTOUR.name).putInt("ui_hero_blur", 7).commit()

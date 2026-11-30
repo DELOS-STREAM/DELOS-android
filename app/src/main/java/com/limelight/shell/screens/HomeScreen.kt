@@ -254,6 +254,7 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
     val boxArt = LocalBoxArt.current
     val pc = library.pc
     val uiScale = appearance.uiScale / 100f
+    val tv = androidx.compose.ui.platform.LocalContext.current.let { context -> remember(context) { com.limelight.shell.ui.isTvDevice(context) } }
 
     val focusedIndex = apps.indexOfFirst { homeKey(pc, it) == shell.homeGame }.takeIf { it >= 0 } ?: 0
     val focused = apps[focusedIndex]
@@ -270,9 +271,10 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
     val boxSource = tileArtSource(artwork.lookupExpected(focused), focusedResolved, coverImage != null) == TileArtSource.BOX_ART
     val boxImage by rememberBoxArt(boxArt, pc, focused, load = boxSource)
     val image = heroImage ?: coverImage ?: boxImage.takeIf { boxSource }
-    // The game background follows the focus with a short delay, so it does not flicker while scrolling fast
+    // The game background follows the focus with a short delay, so it does not flicker while scrolling fast (a TV switches it without
+    // a cross-fade, Backdrop)
     LaunchedEffect(homeKey(pc, focused), image, heroAnimation) {
-        delay(140)
+        delay(140L)
         shell.hero = appArt(pc, focused, image, heroAnimation.takeIf { heroImage != null })
     }
 
@@ -702,8 +704,9 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
                                 } else Modifier
                             ),
                     ) {
-                        // The cover's picture is the blur source of the glass on it: its badges and the "Game info" chip
-                        CompositionLocalProvider(LocalCoverArt provides remember { HazeState() }) {
+                        // The cover's picture is the blur source of the glass on it: its badges and the "Game info" chip. None on a TV:
+                        // the glass is its tint there (a blur per cover cost the TV's GPU every frame of a move, docs/gui/PERFORMANCE.md)
+                        CompositionLocalProvider(LocalCoverArt provides (if (tv) null else remember { HazeState() })) {
                             tile(i, app)
                             // "Game info" on the focused cover's lower edge: it never covers the hint bar's library note below the row
                             if (isFocused) GameInfoHint(
@@ -723,7 +726,7 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
             GameOverview(
                 overview, pc, shown, library.apps, cover, appArt(pc, shown), cardLayer,
                 playtime = rememberPlaytime(profileStore, pc.uuid, shown.id, resumes), resumes = resumes, reducedMotion = appearance.reducedMotion,
-                dashboardBlur = appearance.heroBlur,
+                dashboardBlur = com.limelight.shell.ui.heroBlur(appearance.heroBlur),
                 onPlay = {
                     // As A on the card: another game running on the PC offers the choices (quit it, go back to it) first
                     if (running != null && running.id != shown.id) {
@@ -1121,7 +1124,7 @@ internal fun GameInfoHint(visible: Boolean, progress: () -> Float, onOpen: () ->
  */
 @Composable
 private fun SwipeUpCue(visible: Boolean, progress: () -> Float) {
-    val reduced = com.limelight.shell.ui.LocalReducedMotion.current
+    val reduced = !com.limelight.shell.ui.LocalAmbientMotion.current
     val k = LocalStage.current.dpPerPx * LocalDensity.current.density
     val accent = LocalDelosColors.current.accent
     val clock = remember { Animatable(0f) }
@@ -1265,7 +1268,7 @@ private fun GameTile(
     // game has no artwork. The animated background and the info block read the same colors
     val key = homeKey(pc, app)
     LaunchedEffect(key, image) {
-        image?.let { withContext(Dispatchers.Default) { HeroBitmaps.analyzeCover(key, it) } }
+        image?.let { withContext(com.limelight.shell.data.ArtDecode.dispatcher) { HeroBitmaps.analyzeCover(key, it) } }
     }
     val menu = remember(pc, app, hidden, running, image, pending, onMetadata, badge, custom, matchGameColors, locales) {
         gameMenu(

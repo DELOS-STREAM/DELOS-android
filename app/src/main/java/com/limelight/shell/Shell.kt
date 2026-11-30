@@ -201,7 +201,10 @@ fun Shell(
     val feedback = LocalFeedback.current
     val tracker = remember { FocusTracker() }
     val haze = rememberHazeState()
-    // Only the animated background, for glass that is always on (the focused row, the top bar)
+    // Only the animated background, for glass that is always on (the focused row, the top bar). None on a TV: the glass is
+    // its tint alone there, because blurring the game background under every pill on every frame of a focus move cost the
+    // Mali GPU of a TV more than the rest of the frame (docs/gui/PERFORMANCE.md)
+    val tv = androidx.compose.ui.platform.LocalContext.current.let { context -> remember(context) { com.limelight.shell.ui.isTvDevice(context) } }
     val backdropHaze = rememberHazeState()
     // The same background, recorded for a page that continues it over the dashboard (the game overview)
     val backdropMirror = rememberBackdropMirror()
@@ -803,7 +806,7 @@ fun Shell(
     val windowHintBar: @Composable () -> Unit = remember(shell, uiScale) { { WindowHintBar(shell, uiScale) } }
     CompositionLocalProvider(
         LocalShell provides shell, LocalFocusTracker provides tracker, LocalGameActions provides actions, LocalDeviceActions provides devices,
-        LocalBackdropHaze provides backdropHaze, LocalBackdropMirror provides backdropMirror, LocalLibrary provides library, LocalImeAvoidance provides imeAvoidance,
+        LocalBackdropHaze provides backdropHaze.takeUnless { tv }, LocalBackdropMirror provides backdropMirror, LocalLibrary provides library, LocalImeAvoidance provides imeAvoidance,
         com.limelight.shell.screens.LocalLinkTests provides linkTests, com.limelight.shell.ui.LocalStatusBarEdges provides statusEdges,
         // Touch: a focused choice or slider row's tap opens its popup at the row (issue #92)
         LocalRowPicker provides { popup -> shell.openPicker(popup, tracker) },
@@ -843,10 +846,16 @@ fun Shell(
             // The blur source re-records the whole screen every frame, so it is only active while an overlay
             // is shown (and while it fades out)
             // On in the very frame an overlay appears (its blur would otherwise start empty and clipped)
-            Box(Modifier.fillMaxSize().then(if (blurSource || screenGlass || shell.result != null) Modifier.hazeSource(haze) else Modifier)) {
+            // A TV has no blur (backdropBlur draws its tint there), so it records no blur source either
+            Box(Modifier.fillMaxSize().then(if (!tv && (blurSource || screenGlass || shell.result != null)) Modifier.hazeSource(haze) else Modifier)) {
                 // The intro's shockwave warps the animated background while it runs (ui/Shockwave.kt)
-                Box(Modifier.fillMaxSize().hazeSource(backdropHaze).backdropMirrorSource(backdropMirror).then(with(com.limelight.shell.ui.Shockwave) { Modifier.shockwave() })) {
-                    ShellBackdrop(shell, appearance, colors, heroShown = shell.screen == Screen.Home, animate = shell.launch == null && shell.portal == null)
+                // On a TV the backdrop (theme color, game background, fades, vignette) renders into one offscreen layer, redrawn only
+                // when it changes: otherwise the Mali GPU re-blends its five full-screen passes under every frame of a focus move
+                // (docs/gui/PERFORMANCE.md)
+                Box(Modifier.fillMaxSize().then(if (tv) Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen } else Modifier.hazeSource(backdropHaze)).backdropMirrorSource(backdropMirror).then(with(com.limelight.shell.ui.Shockwave) { Modifier.shockwave() })) {
+                    // The intro on a TV stands on the still background: the first profile, which brings the TV look, is made after it
+                    val backdropLook = if (tv && shell.screen is Screen.Boot) appearance.copy(background = com.limelight.shell.settings.BackgroundKind.STILL) else appearance
+                    ShellBackdrop(shell, backdropLook, colors, heroShown = shell.screen == Screen.Home, animate = shell.launch == null && shell.portal == null)
                 }
                 AnimatedContent(
                     shell.screen,
@@ -1028,7 +1037,8 @@ fun Shell(
             LaunchOverlay(
                 launch?.let { LaunchCard(it.id, it.app.name, launchLine.value ?: StreamLoader.greeting(res, it.pc.name),
                     appArt(it.pc, it.app, it.image), it.background, launchLogo, launchParameters) },
-                appearance.reducedMotion,
+                // A TV shows the calm launch scene in place of the hyperspace tunnel (as StreamLoader does)
+                appearance.reducedMotion || tv,
                 instantExit = launchExitInstant.value,
                 onCancel = ::cancelLaunch,
             )
