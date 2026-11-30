@@ -48,13 +48,17 @@ import kotlinx.coroutines.withContext
  * in the prototype's picture px, two to a canvas unit. Repainted at about 60 Hz at most; reduced motion slows it like the
  * others. The dust is made off the main thread when the size is known; until then only the base shows. A debug build logs
  * once a minute how many motes exist, how many elements a frame drew and the drawing's CPU time (average and worst).
+ *
+ * A TV draws it still and without the dust (owner, 2026-11-30): the gradient, the glows and the two lines, rendered once
+ * (docs/gui/PERFORMANCE.md).
  */
 @Composable
 fun PlayStationBackground(reducedMotion: Boolean, modifier: Modifier = Modifier) {
+    val still = com.limelight.shell.ui.TvLook.on
     val clock = remember { DoubleArray(1) }
     var tick by remember { mutableIntStateOf(0) }
     val speed by rememberUpdatedState(if (reducedMotion) .15 else 1.0)
-    LaunchedEffect(Unit) {
+    if (!still) LaunchedEffect(Unit) {
         var last = 0L
         var drawn = 0L
         while (true) {
@@ -70,7 +74,7 @@ fun PlayStationBackground(reducedMotion: Boolean, modifier: Modifier = Modifier)
     var viewSize by remember { mutableStateOf(IntSize.Zero) }
     var dust by remember { mutableStateOf(PsDustCache.ready(viewSize)) }
     LaunchedEffect(viewSize) {
-        if (viewSize.width == 0 || viewSize.height == 0) return@LaunchedEffect
+        if (still || viewSize.width == 0 || viewSize.height == 0) return@LaunchedEffect
         dust = PsDustCache.get(viewSize)
     }
     val path = remember { Path() }
@@ -88,7 +92,7 @@ fun PlayStationBackground(reducedMotion: Boolean, modifier: Modifier = Modifier)
             drawRect(Brush.verticalGradient(0f to NAVY_TOP, 1f to NAVY_BOTTOM, endY = h), size = Size(w, h))
             drawGlow(w, h, t)
             drawRibbons(w, h, t, path)
-            val motes = dust ?: return@scale
+            val motes = (if (still) null else dust) ?: return@scale
             val began = System.nanoTime()
             drawIntoCanvas { canvas ->
                 val native = canvas.nativeCanvas

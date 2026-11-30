@@ -177,7 +177,7 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
         })
         // The PlayStation background's dust is made ahead, off the main thread, so switching to it does not jerk
         var backdropSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-        LaunchedEffect(backdropSize) { com.limelight.shell.ps.PsDustCache.prewarm(backdropSize) }
+        LaunchedEffect(backdropSize) { if (!tv) com.limelight.shell.ps.PsDustCache.prewarm(backdropSize) }
         if (!tvMerged) Box(Modifier.fillMaxSize().onSizeChanged { backdropSize = it }.then(if (tv) Modifier.smallBaked({ 1f }) { drawVignette(colors.scrim) } else Modifier.drawBehind { drawVignette(colors.scrim) }))
         else Box(Modifier.fillMaxSize().onSizeChanged { backdropSize = it })
     }
