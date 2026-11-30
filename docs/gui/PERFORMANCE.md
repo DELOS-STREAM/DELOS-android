@@ -90,4 +90,5 @@ change the frame interval, which the GPU set. A baseline profile was therefore n
 ## Unverified
 
 - The floor of the class (Mali-G31 MP2, PowerVR GE9215): not measured.
-- The intro, a game's launch and the stream menu: not measured on a TV.
+- A game's launch and the stream menu: not measured on a TV. The intro (its fade from black) ran at 16.7 ms p50 with 7 of 60 frames
+  late.
