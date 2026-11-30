@@ -120,37 +120,38 @@ internal fun nativeSettings(
         list += SettingsItem(key, group?.tab ?: tab, group?.let { res.getString(it.title) } ?: section, icon, title, help, value, enabled,
             NativeSettingsHelp.details(help, value, choiceHelp))
     }
-    row("ui_dark", Symbols.DARK_MODE, res.getString(R.string.settings_native_theme_title),
+    // A TV's look is fixed but for the palette (owner, 2026-11-30; docs/gui/PERFORMANCE.md): dark theme, no Material You, the game's
+    // colors matched, the game background shown and full animations, without rows; the interface size and the clock stay
+    val tv = com.limelight.shell.ui.isTvDevice(context)
+    if (!tv) row("ui_dark", Symbols.DARK_MODE, res.getString(R.string.settings_native_theme_title),
         RowValue.Choice(res.getString(if (a.dark) R.string.settings_native_theme_dark else R.string.settings_native_theme_light), { update { it.copy(dark = !it.dark) } },
             options = listOf(res.getString(R.string.settings_native_theme_dark), res.getString(R.string.settings_native_theme_light)),
             selected = if (a.dark) 0 else 1, onPick = { i -> update { it.copy(dark = i == 0) } }),
         res.getString(R.string.settings_native_theme_description), choiceHelp = NativeSettingsHelp.choice(res, "ui_dark", if (a.dark) "dark" else "light"))
-    row("ui_material_you", Symbols.SYSTEM_COLORS, res.getString(R.string.settings_native_material_you_title), RowValue.Toggle(a.materialYou) { on -> update { it.copy(materialYou = on) } },
+    if (!tv) row("ui_material_you", Symbols.SYSTEM_COLORS, res.getString(R.string.settings_native_material_you_title), RowValue.Toggle(a.materialYou) { on -> update { it.copy(materialYou = on) } },
         if (systemHue != null) res.getString(R.string.settings_native_material_you_description)
         else res.getString(R.string.settings_native_material_you_fallback_description, Palette.MINT.label(res)))
     row("ui_palette", Symbols.PALETTE, res.getString(R.string.settings_native_palette_title), RowValue.Choice(a.palette.label(res), { dir -> update { it.copy(palette = it.palette.step(dir)) } }, hsl(a.palette.accent, 90f, 60f),
         options = Palette.entries.map { it.label(res) }, selected = a.palette.ordinal, onPick = { i -> update { it.copy(palette = Palette.entries[i]) } }),
         if (a.materialYou) res.getString(R.string.settings_native_needs_material_you_off) else res.getString(R.string.settings_native_palette_description), !a.materialYou)
-    row("ui_match_game_colors", Symbols.MATCH_COLORS, res.getString(R.string.settings_native_match_colors_title), RowValue.Toggle(a.matchGameColors) { on -> update { it.copy(matchGameColors = on) } },
+    if (!tv) row("ui_match_game_colors", Symbols.MATCH_COLORS, res.getString(R.string.settings_native_match_colors_title), RowValue.Toggle(a.matchGameColors) { on -> update { it.copy(matchGameColors = on) } },
         if (a.materialYou) res.getString(R.string.settings_native_needs_material_you_off) else res.getString(R.string.settings_native_match_colors_description), !a.materialYou)
     row("ui_clock", Symbols.SCHEDULE, res.getString(R.string.settings_native_clock_title), RowValue.Choice(a.clock.label(res), { dir -> update { it.copy(clock = it.clock.step(dir)) } },
         options = ClockFormat.entries.map { it.label(res) }, selected = a.clock.ordinal, onPick = { i -> update { it.copy(clock = ClockFormat.entries[i]) } }),
         res.getString(R.string.settings_native_clock_description), choiceHelp = NativeSettingsHelp.choice(res, "ui_clock", a.clock.name))
-    // A TV has a fixed background and game background opacity (the still Contour frame; docs/gui/PERFORMANCE.md): no rows for them there
-    val tv = com.limelight.shell.ui.isTvDevice(context)
+    // A TV has a fixed background, game background blur and opacity (the still Contour frame): no rows for them there
     if (!tv) row("ui_background", Symbols.ANIMATION, res.getString(R.string.settings_native_background_title), RowValue.Choice(a.background.label(res), { dir -> update { it.copy(background = it.background.step(dir)) } },
         options = BackgroundKind.entries.map { it.label(res) }, selected = a.background.ordinal, onPick = { i -> update { it.copy(background = BackgroundKind.entries[i]) } }),
         res.getString(R.string.settings_native_background_description), choiceHelp = NativeSettingsHelp.choice(res, "ui_background", a.background.name))
-    row("ui_hero_background", Symbols.WALLPAPER, res.getString(R.string.settings_native_hero_background_title), RowValue.Toggle(a.heroBackground) { on -> update { it.copy(heroBackground = on) } },
+    if (!tv) row("ui_hero_background", Symbols.WALLPAPER, res.getString(R.string.settings_native_hero_background_title), RowValue.Toggle(a.heroBackground) { on -> update { it.copy(heroBackground = on) } },
         res.getString(R.string.settings_native_hero_background_description))
-    // A TV has a fixed blur (TV_HERO_BLUR): no row for it there
     if (!tv) row("ui_hero_blur", Symbols.BLUR_ON, res.getString(R.string.settings_native_hero_blur_title), RowValue.Slider(a.heroBlur, 0, 40, 5, " px") { v -> update { it.copy(heroBlur = v) } },
         res.getString(R.string.settings_native_hero_blur_description), a.heroBackground)
     if (!tv) row("ui_hero_opacity", Symbols.OPACITY, res.getString(R.string.settings_native_hero_opacity_title), RowValue.Slider(a.heroOpacity, 0, 100, 5, " %") { v -> update { it.copy(heroOpacity = v) } },
         res.getString(R.string.settings_native_hero_opacity_description), a.heroBackground)
     row("ui_scale", Symbols.FORMAT_SIZE, res.getString(R.string.settings_native_scale_title), RowValue.Slider(a.uiScale, 100, 130, 5, " %") { v -> update { it.copy(uiScale = v) } },
         res.getString(R.string.settings_native_scale_description))
-    row("ui_reduced_motion", Symbols.REDUCED_MOTION, res.getString(R.string.settings_native_animations_title),
+    if (!tv) row("ui_reduced_motion", Symbols.REDUCED_MOTION, res.getString(R.string.settings_native_animations_title),
         RowValue.Choice(res.getString(if (a.reducedMotion) R.string.settings_native_animations_reduced else R.string.settings_native_animations_full), { update { it.copy(reducedMotion = !it.reducedMotion) } },
             options = listOf(res.getString(R.string.settings_native_animations_full), res.getString(R.string.settings_native_animations_reduced)),
             selected = if (a.reducedMotion) 1 else 0, onPick = { i -> update { it.copy(reducedMotion = i == 1) } }),

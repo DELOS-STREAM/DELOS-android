@@ -412,10 +412,14 @@ private fun ShellRoot(
 private fun ShellTheme(store: AppearanceStore, feedback: Feedback, content: @Composable (Appearance) -> Unit) {
     val stored by store.appearance.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    // A TV changes only the palette of the look (owner, 2026-11-30, for performance): the background is the still Contour frame and the
-    // game background's opacity and blur are fixed (docs/gui/PERFORMANCE.md)
+    // A TV changes only the palette of the look (owner, 2026-11-30, for performance): dark, no Material You, the game's colors matched,
+    // the game background shown, full animations, the still Contour frame, the game background's opacity and blur fixed
+    // (docs/gui/PERFORMANCE.md); the interface size and the clock stay the user's
     val tv = remember(context) { com.limelight.shell.ui.isTvDevice(context) }
-    val appearance = if (tv) stored.copy(background = com.limelight.shell.settings.BackgroundKind.CONTOUR, heroOpacity = Appearance().heroOpacity) else stored
+    val appearance = if (tv) stored.copy(
+        dark = true, materialYou = false, matchGameColors = true, heroBackground = true, reducedMotion = false,
+        background = com.limelight.shell.settings.BackgroundKind.CONTOUR, heroOpacity = Appearance().heroOpacity,
+    ) else stored
     val systemHue = remember { systemAccentHue(context) }
     // The PlayStation mode turns DELOS blue. That switch happens at once: a cross-fade of the palette recomposed the whole
     // interface every frame for 0.6 s and jerked the PC <-> PS switch (owner, 2026-11-24); the backgrounds still cross-fade
@@ -423,7 +427,8 @@ private fun ShellTheme(store: AppearanceStore, feedback: Feedback, content: @Com
     var lastPlayStation by remember { mutableStateOf(playStation) }
     val modeSwitch = playStation != lastPlayStation
     SideEffect { lastPlayStation = playStation }
-    val colors = animateDelosColors(if (playStation) com.limelight.shell.ps.playStationColors() else delosColors(appearance, systemHue), animate = !modeSwitch)
+    // A TV switches a palette at once (owner, 2026-11-30): the cross-fade recomposed the whole interface every frame and stuttered there
+    val colors = animateDelosColors(if (playStation) com.limelight.shell.ps.playStationColors() else delosColors(appearance, systemHue), animate = !modeSwitch && !tv)
     SideEffect {
         feedback.soundsEnabled = appearance.sounds
         feedback.hapticsEnabled = appearance.haptics

@@ -969,13 +969,14 @@ fun Shell(
                 ) { first ->
                     val hiddenCount = (library as? Library.Ready)?.hiddenCount ?: 0
                     val hiddenRow = hiddenCount > 0 || showHidden
-                    val rowKeys = remember(hiddenRow) {
-                        listOf("theme", "material-you", "background", "sounds", "haptics", "settings") +
+                    val rowKeys = remember(hiddenRow, tv) {
+                        // A TV has no look rows here: its look is fixed but for the palette (docs/gui/PERFORMANCE.md)
+                        (if (tv) emptyList() else listOf("theme", "material-you", "background")) + listOf("sounds", "haptics", "settings") +
                             if (hiddenRow) listOf("show-hidden") else emptyList()
                     }
                     val navigation = rememberFocusedListNavigation(rowKeys, allowUpExit = false)
                     SideMenuScroll(navigation) {
-                        SideMenuRows(appearance, update, navigation, Modifier.focusRequester(first)) { shell.navigate(Screen.Settings) }
+                        SideMenuRows(appearance, update, navigation, Modifier.focusRequester(first), tv) { shell.navigate(Screen.Settings) }
                         if (hiddenRow) {
                             SettingRow(
                                 Symbols.VISIBILITY, res.getString(R.string.shell_side_show_hidden), RowValue.Toggle(showHidden) { repo.setShowHidden(it) },
@@ -1060,19 +1061,24 @@ private fun SideMenuRows(
     update: ((Appearance) -> Appearance) -> Unit,
     navigation: FocusedListNavigation<String>,
     firstModifier: Modifier,
+    tv: Boolean,
     openSettings: () -> Unit,
 ) {
     val res = textResources()
     val themeDark = stringResource(R.string.shell_side_theme_dark)
     val themeLight = stringResource(R.string.shell_side_theme_light)
-    SettingRow(Symbols.DARK_MODE, stringResource(R.string.shell_side_theme), RowValue.Choice(if (appearance.dark) themeDark else themeLight, { update { it.copy(dark = !it.dark) } },
-        options = listOf(themeDark, themeLight), selected = if (appearance.dark) 0 else 1, onPick = { i -> update { it.copy(dark = i == 0) } }),
-        firstModifier.focusedListRow(navigation, "theme"), compact = true)
-    SettingRow(Symbols.SYSTEM_COLORS, stringResource(R.string.shell_side_material_you), RowValue.Toggle(appearance.materialYou) { on -> update { it.copy(materialYou = on) } }, Modifier.focusedListRow(navigation, "material-you"), compact = true)
-    SettingRow(Symbols.ANIMATION, stringResource(R.string.shell_side_background), RowValue.Choice(appearance.background.label(res), { dir -> update { it.copy(background = it.background.step(dir)) } },
-        options = BackgroundKind.entries.map { it.label(res) }, selected = appearance.background.ordinal, onPick = { i -> update { it.copy(background = BackgroundKind.entries[i]) } }),
-        Modifier.focusedListRow(navigation, "background"), compact = true)
-    SettingRow(Symbols.MUSIC_NOTE, stringResource(R.string.shell_side_sounds), RowValue.Toggle(appearance.sounds) { on -> update { it.copy(sounds = on) } }, Modifier.focusedListRow(navigation, "sounds"), compact = true)
+    // A TV's look is fixed but for the palette: no theme, Material You or background rows; the first row takes the opening focus
+    if (!tv) {
+        SettingRow(Symbols.DARK_MODE, stringResource(R.string.shell_side_theme), RowValue.Choice(if (appearance.dark) themeDark else themeLight, { update { it.copy(dark = !it.dark) } },
+            options = listOf(themeDark, themeLight), selected = if (appearance.dark) 0 else 1, onPick = { i -> update { it.copy(dark = i == 0) } }),
+            firstModifier.focusedListRow(navigation, "theme"), compact = true)
+        SettingRow(Symbols.SYSTEM_COLORS, stringResource(R.string.shell_side_material_you), RowValue.Toggle(appearance.materialYou) { on -> update { it.copy(materialYou = on) } }, Modifier.focusedListRow(navigation, "material-you"), compact = true)
+        SettingRow(Symbols.ANIMATION, stringResource(R.string.shell_side_background), RowValue.Choice(appearance.background.label(res), { dir -> update { it.copy(background = it.background.step(dir)) } },
+            options = BackgroundKind.entries.map { it.label(res) }, selected = appearance.background.ordinal, onPick = { i -> update { it.copy(background = BackgroundKind.entries[i]) } }),
+            Modifier.focusedListRow(navigation, "background"), compact = true)
+    }
+    SettingRow(Symbols.MUSIC_NOTE, stringResource(R.string.shell_side_sounds), RowValue.Toggle(appearance.sounds) { on -> update { it.copy(sounds = on) } },
+        (if (tv) firstModifier else Modifier).focusedListRow(navigation, "sounds"), compact = true)
     SettingRow(Symbols.HAPTICS, stringResource(R.string.shell_side_haptics), RowValue.Toggle(appearance.haptics) { on -> update { it.copy(haptics = on) } }, Modifier.focusedListRow(navigation, "haptics"), compact = true)
     SettingRow(Symbols.SETTINGS, stringResource(R.string.shell_side_all_settings), RowValue.Action(openSettings), Modifier.focusedListRow(navigation, "settings"), compact = true)
 }

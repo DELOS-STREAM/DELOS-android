@@ -134,7 +134,7 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
             // A TV draws the composed shader into a quarter-size bitmap once and scales it up: the shader per pixel took its Mali GPU
             // about 40 ms a frame (measured on the TCL TV; docs/gui/PERFORMANCE.md). Under a game background, with nothing in between,
             // the fade, the still Contour lines and the vignette are one layer the GPU renders once and then only composites
-            if (tvMerged) TvHeroOverlay(colors, fade)
+            if (tvMerged) TvHeroOverlay(colors, fade, HeroBitmaps.gameColors(hero.id))
             else Box(Modifier.fillMaxSize().then(
                 if (tv) Modifier.smallBaked({ .9f }) { drawRect(fade) }
                 else Modifier.drawBehind { drawRect(fade, alpha = .9f) },
@@ -182,26 +182,54 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
 }
 
 /**
- * A TV's layer over the game background (owner, 2026-11-30): the fade into the theme color, the still Contour lines in the palette's
- * colors and the vignette, drawn into one offscreen layer. Nothing in it changes with the focused game (the game's colors would
- * re-render the whole layer, shader included, on every focus move), so HWUI renders it once and keeps it as a texture; each frame
- * composites only that one texture (docs/gui/PERFORMANCE.md).
+ * A TV's layer over the game background (owner, 2026-11-30): the fade into the theme color, the still Contour lines and the vignette
+ * in one offscreen layer, rendered once and kept by HWUI as a texture. The lines are drawn in code colors, pure red for the main color
+ * and pure green for the second, and a color matrix on the composite turns them into the game's (or the palette's) two colors while it
+ * leaves the theme color of the fade as it is ([contourMatrix]). A focus move changes only that matrix, so the GPU never re-renders the
+ * layer and composites one texture as before. The colors follow a game once they are known and ease over (docs/gui/PERFORMANCE.md).
  */
 @Composable
-private fun TvHeroOverlay(colors: DelosColors, fade: Brush) {
+private fun TvHeroOverlay(colors: DelosColors, fade: Brush, gameHues: GameColors?) {
     val paths = remember { BackgroundPaths() }
-    Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
+    val light = if (colors.dark) 68f else 40f
+    // The live background's two line colors: the main one and the second (the palette's, or the game's once its colors are known)
+    var targets by remember(colors) { mutableStateOf(hsl(colors.accentHue, 80f, light) to hsl(colors.accent2Hue, 80f, light)) }
+    val game = gameHues?.takeIf { it.hues.size >= 2 }
+    if (game != null) targets = hsl(game.hues[0], 80f * (game.saturations.getOrNull(0) ?: 1f), light) to
+        hsl(game.hues[1], 80f * (game.saturations.getOrNull(1) ?: 1f), light)
+    val main by androidx.compose.animation.animateColorAsState(targets.first, tween(Motion.FADE), label = "contourMain")
+    val second by androidx.compose.animation.animateColorAsState(targets.second, tween(Motion.FADE), label = "contourSecond")
+    Canvas(Modifier.fillMaxSize().graphicsLayer {
+        compositingStrategy = CompositingStrategy.Offscreen
+        colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(contourMatrix(colors.bg, main, second))
+    }) {
         drawRect(fade, alpha = .9f)
         val unitX = size.width / W
         val unitY = size.height / H
         val unit = min(unitX, unitY)
         val canvasW = if (unitX <= unitY) W else size.width / unit
         val canvasH = if (unitY <= unitX) H else size.height / unit
-        val p = BgParams(canvasW, canvasH, STILL_BACKGROUND_T, colors.dark, colors.materialYou, colors.accent2Hue, colors.baseHue,
+        val p = BgParams(canvasW, canvasH, STILL_BACKGROUND_T, colors.dark, false, colors.accent2Hue, colors.baseHue,
             colors.accentHue, colors.accent2Hue, colors.accent3Hue)
-        scale(unit, unit, pivot = Offset.Zero) { drawContour(p, paths) }
+        scale(unit, unit, pivot = Offset.Zero) { drawContour(p, paths, coded = true) }
         drawVignette(colors.scrim)
     }
+}
+
+/**
+ * The linear map that keeps [bg] (and black) and turns pure red into [main] and pure green into [second]: out = R·main + G·second +
+ * B·(bg − bg.r·main − bg.g·second) / bg.b, so any mix of the fade, a code-colored line and transparency maps to the same mix of the
+ * real colors. [bg] needs some blue (every theme background has it); without, the code colors pass through.
+ */
+internal fun contourMatrix(bg: Color, main: Color, second: Color): androidx.compose.ui.graphics.ColorMatrix {
+    if (bg.blue < .004f) return androidx.compose.ui.graphics.ColorMatrix()
+    fun third(b: Float, m: Float, s: Float) = (b - bg.red * m - bg.green * s) / bg.blue
+    return androidx.compose.ui.graphics.ColorMatrix(floatArrayOf(
+        main.red, second.red, third(bg.red, main.red, second.red), 0f, 0f,
+        main.green, second.green, third(bg.green, main.green, second.green), 0f, 0f,
+        main.blue, second.blue, third(bg.blue, main.blue, second.blue), 0f, 0f,
+        0f, 0f, 0f, 1f, 0f,
+    ))
 }
 
 /**
@@ -830,23 +858,31 @@ private fun DrawScope.drawSilk(p: BgParams, paths: BackgroundPaths) {
 private const val CONTOUR_STEP = 20f
 private const val CONTOUR_LEVELS = 17
 
-private fun DrawScope.drawContour(p: BgParams, paths: BackgroundPaths) {
+/**
+ * [coded]: lines and glow in code colors for a layer whose color matrix gives them their real colors ([TvHeroOverlay],
+ * [contourMatrix]): the main color as pure red, the second as pure green, drawn over the layer's content without adding light (the
+ * map is linear only for plain mixes).
+ */
+private fun DrawScope.drawContour(p: BgParams, paths: BackgroundPaths, coded: Boolean = false) {
     // Topographic contour lines over slowly shifting terrain; every fourth line is stronger, like on a map
     val t = p.t
-    val lineBlend = if (p.dark) BlendMode.Plus else BlendMode.SrcOver
+    val lineBlend = if (p.dark && !coded) BlendMode.Plus else BlendMode.SrcOver
     val r0 = if (p.my) p.acc2 else p.acc
     val r1 = if (p.my) p.acc else p.tint
     // Android 13+: the shader draws the same lines smoothly (see BackgroundShaders); the glow stays here
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val glow = if (coded) Color.Red.copy(alpha = if (p.dark) .14f else .2f) else hsl(p.acc, 80f * p.sat1, if (p.dark) 50f else 70f, if (p.dark) .14f else .2f)
         drawRect(
             Brush.radialGradient(
-                0f to hsl(p.acc, 80f * p.sat1, if (p.dark) 50f else 70f, if (p.dark) .14f else .2f), 1f to hsl(p.acc, 80f, 50f, 0f),
+                0f to glow, 1f to if (coded) glow.copy(alpha = 0f) else hsl(p.acc, 80f, 50f, 0f),
                 center = Offset(p.w * .66f, p.h * .5f), radius = p.w * .55f,
             ),
             size = Size(p.w, p.h), blendMode = lineBlend,
         )
         val l = if (p.dark) 68f else 40f
-        if (BackgroundShaders.draw(this, BackgroundKind.CONTOUR, p.w, p.h, t, hsl(r0, 80f * p.s(r0), l), hsl(r1, 80f * p.s(r1), l), Color.Black, 1f, lineBlend, p.dark)) return
+        val c0 = if (coded) Color.Red else hsl(r0, 80f * p.s(r0), l)
+        val c1 = if (coded) Color.Green else hsl(r1, 80f * p.s(r1), l)
+        if (BackgroundShaders.draw(this, BackgroundKind.CONTOUR, p.w, p.h, t, c0, c1, Color.Black, 1f, lineBlend, p.dark)) return
     }
     val nx = contourColumns(p.w)
     val ny = contourRows(p.h)
