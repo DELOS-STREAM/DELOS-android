@@ -209,8 +209,6 @@ class ShellActivity : ComponentActivity() {
             if (simulator != null) simulator.Host(shell, appearance.appearance, screen) else screen()
         }
         feedback.view = window.decorView
-        // Debug and bench builds: the interface's frame rate in the corner (owner, 2026-11-30; docs/gui/PERFORMANCE.md)
-        if (com.limelight.BuildConfig.DEBUG || com.limelight.BuildConfig.BUILD_TYPE == "bench") com.limelight.shell.ui.FpsMeter.attach(this)
         // After the first frame, when the render thread exists: higher clocks for the frames a key press causes (docs/gui/PERFORMANCE.md)
         window.decorView.post {
             inputBoost = com.limelight.shell.ui.InputBoost.attach(this)

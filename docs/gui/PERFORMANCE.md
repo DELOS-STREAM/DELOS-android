@@ -60,9 +60,6 @@ only for its HDMI inputs.
   scales 1920×1080 to the 4K panel; the GPU time in the frame stats is the app's own.
 - **Input**: drive scenarios with key events only. A tap switches the shell to pointer input, after which D-pad keys move nothing
   (game info did not scroll). Close the TV's own screensaver with Back before a run.
-- **On screen**: debug and bench builds show `GUI <frames> fps · worst <ms> · late <n>` in the top-left corner (`FpsMeter`): the
-  frames the window drew in the last second, the longest interval between two of them while it was drawing, and the late ones. A
-  still screen draws nothing and shows 0–2 fps.
 
 ## Measured
 
