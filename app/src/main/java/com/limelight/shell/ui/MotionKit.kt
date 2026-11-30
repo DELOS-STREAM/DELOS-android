@@ -30,7 +30,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -447,7 +446,7 @@ class GlideRing internal constructor(private val scope: CoroutineScope) {
     internal fun focus(key: Any, coordinates: LayoutCoordinates, visibility: EntranceVisibility?) {
         // Where the ring is drawn right now: the old element's bounds as they are on screen this moment, plus what is left of the carry
         val from = (holderCoordinates?.let { bounds(it) } ?: last)?.let { trail(it) }
-        val glide = from != null && canGlide() && (visibility?.alphaSince(entranceBoundary) ?: 1f) == 1f
+        val glide = from != null && canGlide()
         holder = key
         holderCoordinates = coordinates
         entrance = visibility
@@ -496,15 +495,17 @@ class GlideRing internal constructor(private val scope: CoroutineScope) {
         return h.localBoundingBoxOf(c, clipBounds = false)
     }
 
-    private fun update() {
-        val now = holderCoordinates?.let { bounds(it) } ?: return
-        if (now == target) return
-        // The focused element is somewhere else than it was (scrolled, laid out again): the ring is on it, with nothing left to catch up
+    /**
+     * Puts the ring on the focused element where it is now; returns whether that moved it. A glide under way keeps going: its carry
+     * is relative to the element, so the ring glides to where the element is in every frame (it scrolls, rises with its entrance or
+     * moves with the screen's transition), not to where it was measured when the focus came.
+     */
+    private fun update(): Boolean {
+        val now = holderCoordinates?.let { bounds(it) } ?: return false
+        if (now == target) return false
         target = now
         last = now
-        job?.cancel()
-        carry = Rect.Zero
-        progress = 1f
+        return true
     }
 }
 
@@ -539,15 +540,24 @@ fun GlideRingHost(
     val alpha = remember { Animatable(0f) }
     // Read in a derived state: the bounds move with every scrolled frame, whether there is a target is all the composition needs
     val placed by remember(state) { derivedStateOf { state.target != null } }
-    // While the screen is still entering (its elements rise and fade in) the ring follows the element exactly instead of
-    // gliding to where it was measured: the first frames after the ring appears
-    var followUntil by remember { mutableLongStateOf(0L) }
-    SideEffect { state.canGlide = { alpha.value > 0f && state.entranceAlpha == 1f && !reduced && System.nanoTime() >= followUntil } }
-    LaunchedEffect(placed, state.entrance) {
+    // A new focus glides whenever the ring is visible (owner, 2026-11-30: it jumped after a tab switch, when the circles were still
+    // entering, and on quick moves); the glide follows the element as it moves ([GlideRing.update])
+    SideEffect { state.canGlide = { alpha.value > 0f && !reduced } }
+    // An element moved by its layer (the screen's transition, an entrance rising) reports no new layout: while the ring appears,
+    // and while the focused element enters, its bounds are read every frame. The first stops once the element has stood still for
+    // FOLLOW_STILL_FRAMES frames, at the latest after RING_FOLLOW_MS
+    LaunchedEffect(placed) {
         if (!placed) return@LaunchedEffect
         val until = System.nanoTime() + Motion.RING_FOLLOW_MS * 1_000_000L
-        followUntil = until
-        while (System.nanoTime() < until || state.entranceAlpha < 1f) {
+        var still = 0
+        while (System.nanoTime() < until && still < FOLLOW_STILL_FRAMES) {
+            withFrameNanos { }
+            still = if (state.refresh()) 0 else still + 1
+        }
+    }
+    LaunchedEffect(placed, state.entrance) {
+        if (!placed) return@LaunchedEffect
+        while (state.entranceAlpha < 1f) {
             withFrameNanos { }
             state.refresh()
         }
@@ -588,6 +598,9 @@ fun GlideRingHost(
         )
     }
 }
+
+/** Frames the element the ring appeared on stands still before its bounds are no longer read every frame (the screen's transition is over). */
+private const val FOLLOW_STILL_FRAMES = 4
 
 private fun Rect.grownBy(scale: Float): Rect {
     val halfWidth = width / 2f * scale

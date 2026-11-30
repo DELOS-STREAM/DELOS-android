@@ -74,7 +74,7 @@ object Motion {
      */
     const val ROW_FOCUS = 520
 
-    /** For this long after a gliding ring first appears it follows its element exactly (the screen is still entering). */
+    /** At most this long after a gliding ring appears it reads its element's bounds every frame (the screen may still be moving it). */
     const val RING_FOLLOW_MS = 900
 
     /** A popover or menu growing out of its anchor, and shrinking back into it. */
