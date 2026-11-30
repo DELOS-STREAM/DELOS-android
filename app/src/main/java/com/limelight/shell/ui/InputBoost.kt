@@ -20,7 +20,7 @@ import java.io.File
 class InputBoost private constructor(private val session: PerformanceHintManager.Session) {
     /** A key or a pad button went down: the frames it causes are about to come. */
     fun onInput() {
-        runCatching { session.reportActualWorkDuration(TARGET_NANOS * 2) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) runCatching { session.reportActualWorkDuration(TARGET_NANOS * 2) }
     }
 
     companion object {
