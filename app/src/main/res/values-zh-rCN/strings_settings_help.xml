@@ -204,6 +204,7 @@
     <string name="stream_help_mode">实时生效。切换到或离开仅锐化模式时可能闪烁。</string>
     <string name="stream_help_sharpness">超分后的额外锐化；0 为关闭。在仅锐化模式下，它就是全部效果。设置会保留。</string>
     <string name="stream_help_more">更多串流控制：剪贴板、电脑端命令、组合键、缩放、触摸和屏幕按键。操作会立即执行。</string>
+    <string name="stream_help_more_no_touch">更多串流控制：剪贴板、电脑端命令和组合键。操作会立即执行。</string>
     <string name="stream_help_disconnect">停止串流并返回 Delos 应用库。应用会继续在 PC 上运行。</string>
     <string name="stream_help_quit_game">请求电脑端结束正在运行的应用，然后断开连接。会立即执行，请先保存。</string>
     <string name="stream_help_send_keys">向 PC 发送一次内置或已导入的组合键；菜单随即关闭。可在控制中导入自定义组合键。</string>

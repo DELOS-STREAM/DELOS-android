@@ -366,6 +366,9 @@ internal fun StreamMenuRoot(
             com.limelight.shell.settings.SettingsHelp.choice(res, key, host.videoScaleMode.name.lowercase(java.util.Locale.ROOT)))
     } else if (host.playStation && key in PS_HELP) {
         helpLineText(res.getString(PS_HELP.getValue(key)))
+    } else if (key == MenuKey.MORE && !host.touchscreen) {
+        // A device without a touchscreen has no zoom, touch or on-screen control rows in More (moreMenuSections)
+        helpLineText(res.getString(R.string.stream_help_more_no_touch))
     } else helpLineText(
         streamMenuHelp(res, key, upscalerStatus, host.upscalerMode, host.mouseMode, (host.bitrateResult as? BitrateResult.Failed)?.reason?.text(res)) +
             (StreamMenuHelp.rumblePreset(key)?.let { host.rumbleProblemText(res, it) }?.let { "\n" + res.getString(R.string.stream_menu_rumble_problem, it) }.orEmpty())

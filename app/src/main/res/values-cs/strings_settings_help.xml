@@ -198,6 +198,7 @@
     <string name="stream_help_mode">Projeví se hned. Přepnutí na Jen zostření nebo z něj může způsobit blikání.</string>
     <string name="stream_help_sharpness">Doostření po zvětšení; 0 ho vypne. V režimu Jen zostření je to celý efekt. Uloží se.</string>
     <string name="stream_help_more">Další ovládání streamu: schránka, příkazy PC, kombinace kláves, přiblížení, dotyk a ovládání na obrazovce. Akce se provedou hned.</string>
+    <string name="stream_help_more_no_touch">Další ovládání streamu: schránka, příkazy PC a kombinace kláves. Akce se provedou hned.</string>
     <string name="stream_help_disconnect">Zastaví streamování a vrátí se do knihovny aplikace Delos. Aplikace na PC dál běží.</string>
     <string name="stream_help_quit_game">Požádá PC o ukončení běžící aplikace a pak se odpojí. Provede se hned, takže nejdřív ulož.</string>
     <string name="stream_help_send_keys">Jednou pošle do PC vestavěnou nebo importovanou kombinaci kláves; menu se zavře. Vlastní naimportuješ na záložce Ovládání.</string>

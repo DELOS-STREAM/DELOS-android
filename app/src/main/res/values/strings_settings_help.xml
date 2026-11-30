@@ -210,6 +210,7 @@
     <string name="stream_help_mode">Applies live. Switching to or from Sharpen only may flicker.</string>
     <string name="stream_help_sharpness">Extra sharpening after upscaling; 0 turns it off. In Sharpen only it is the whole effect. Kept.</string>
     <string name="stream_help_more">More stream controls: clipboard, host commands, key combinations, zoom, touch and on-screen controls. Actions run at once.</string>
+    <string name="stream_help_more_no_touch">More stream controls: clipboard, host commands and key combinations. Actions run at once.</string>
     <string name="stream_help_disconnect">Stops streaming and returns to the Delos library. The app keeps running on the PC.</string>
     <string name="stream_help_quit_game">Asks the host to end the running application, then disconnects. Runs at once, so save first.</string>
     <string name="stream_help_send_keys">Sends a built-in or imported key combination to the PC once; the menu closes. Import custom ones under Controls.</string>

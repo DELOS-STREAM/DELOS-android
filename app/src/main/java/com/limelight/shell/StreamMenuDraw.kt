@@ -48,9 +48,13 @@ internal val Number.fsp: TextUnit
  */
 internal fun shadowRadius(cssBlur: Float): Float = ((cssBlur / 2f - .5f) / .57735f).coerceAtLeast(.5f)
 
-/** A text shadow of the prototype (`text-shadow: 0 [offsetY]px [blur]px rgba(0,0,0,[alpha])`) at [k] pixels per stage pixel. */
+/**
+ * A text shadow of the prototype (`text-shadow: 0 [offsetY]px [blur]px rgba(0,0,0,[alpha])`) at [k] pixels per stage pixel. A TV
+ * draws it sharp (no blur): a blurred text shadow is blurred again for every glyph in every frame, and the whole menu redraws on each
+ * focus move (docs/gui/PERFORMANCE.md).
+ */
 internal fun menuTextShadow(k: Float, offsetY: Float, blur: Float, alpha: Float): Shadow =
-    Shadow(Color.Black.copy(alpha = alpha), Offset(0f, offsetY * k), shadowRadius(blur * k))
+    Shadow(Color.Black.copy(alpha = alpha), Offset(0f, offsetY * k), if (com.limelight.shell.ui.TvLook.on) 0f else shadowRadius(blur * k))
 
 /**
  * CSS `box-shadow: 0 [offsetY] [blur] [spread] [color]` of a rounded box, outside the box only (as CSS clips it, so a
@@ -80,7 +84,7 @@ internal fun DrawScope.drawBoxShadow(box: Rect, corner: Float, offsetY: Float, b
  * [spread] must be zero or negative (a negative one makes the glow thinner).
  */
 internal fun DrawScope.drawInsetShadow(box: Rect, corner: Float, blur: Float, spread: Float, color: Color) {
-    if (color.alpha <= 0f) return
+    if (color.alpha <= 0f || com.limelight.shell.ui.TvLook.on) return
     val s = -spread.coerceAtMost(0f)
     val m = blur * 2f + 8f
     val inner = Path().apply { addRoundRect(RoundRect(box, CornerRadius(corner))) }

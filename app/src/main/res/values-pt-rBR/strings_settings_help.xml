@@ -193,6 +193,7 @@
     <string name="stream_help_mode">Vale na hora. Mudar de ou para Só nitidez pode piscar.</string>
     <string name="stream_help_sharpness">Nitidez extra após ampliar; 0 a desativa. Em Apenas nitidez, é o efeito inteiro. Fica salvo.</string>
     <string name="stream_help_more">Mais controles do stream: área de transferência, comandos do PC, combinações de teclas, zoom, toque e controles na tela. As ações rodam na hora.</string>
+    <string name="stream_help_more_no_touch">Mais controles do stream: área de transferência, comandos do PC e combinações de teclas. As ações rodam na hora.</string>
     <string name="stream_help_disconnect">Para a transmissão e volta à biblioteca do Delos. O app continua rodando no PC.</string>
     <string name="stream_help_quit_game">Pede ao PC que encerre o aplicativo em execução e depois desconecta. Roda na hora, então salve antes.</string>
     <string name="stream_help_send_keys">Envia uma vez ao PC uma combinação de teclas integrada ou importada; o menu fecha. Importe as personalizadas em Controles.</string>

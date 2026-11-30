@@ -189,6 +189,7 @@
     <string name="stream_help_mode">S’applique en direct. Passer à Netteté seule ou la quitter peut faire clignoter l’image.</string>
     <string name="stream_help_sharpness">Accentuation en plus après l’agrandissement ; 0 la désactive. Avec Netteté seule, c’est tout l’effet. Gardé.</string>
     <string name="stream_help_more">Autres commandes du stream : presse-papiers, commandes du PC, combinaisons de touches, zoom, tactile et commandes à l’écran. Les actions s’exécutent aussitôt.</string>
+    <string name="stream_help_more_no_touch">Autres commandes du stream : presse-papiers, commandes du PC et combinaisons de touches. Les actions s’exécutent aussitôt.</string>
     <string name="stream_help_disconnect">Arrête le streaming et revient à la bibliothèque Delos. L’appli continue sur le PC.</string>
     <string name="stream_help_quit_game">Demande au PC de fermer l’application en cours, puis se déconnecte. S’exécute aussitôt, alors sauvegarde d’abord.</string>
     <string name="stream_help_send_keys">Envoie une fois au PC une combinaison de touches intégrée ou importée ; le menu se ferme. Importe les tiennes dans Commandes.</string>

@@ -412,8 +412,10 @@ Frame generation opens from its dock tile, not from More. `MoreRow.FRAME_GEN` is
 The dock leaves out the tiles the device cannot use (`DockGeometry.items`): the Upscaler tile (the Bitrate slot) where
 `upscalerAvailable` is false and the Frame generation tile (the Upscaler slot) where `frameGenAvailable` is false, both on a TV.
 The remaining tiles stay centred in order. On a TV the tiles' undercoat is 78 % instead of 28 % (`TILE_BACKING_ALPHA_TV`: no blur
-behind them), the gradient under the dock is drawn once into a quarter-size bitmap and scaled, and a new caption slides in
-without its blur.
+behind them), the gradient under the dock is drawn once into a quarter-size bitmap and scaled, a new caption slides in
+without its blur, texts have a sharp 2 px shadow instead of a blurred one, and the popover card is filled in its caret shape at 94 %
+(`TV_CARD_ALPHA`) with a 1 px rim, its rows not clipped and the focused row without its inset glow. Without a touchscreen the More
+tile's help names only what More holds there (`stream_help_more_no_touch`).
 
 **Gyro smoothing**:
 

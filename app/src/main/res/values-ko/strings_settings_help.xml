@@ -193,6 +193,7 @@
     <string name="stream_help_mode">실시간으로 적용돼요. 선명화만으로 또는 선명화만에서 전환할 때 깜빡일 수 있어요.</string>
     <string name="stream_help_sharpness">업스케일 후 추가로 선명하게 해요. 0이면 꺼져요. 선명화만 모드에서는 이것이 효과 전부예요. 저장돼요.</string>
     <string name="stream_help_more">더 많은 스트림 컨트롤: 클립보드, 호스트 명령, 키 조합, 확대, 터치, 화면 컨트롤. 동작은 바로 실행돼요.</string>
+    <string name="stream_help_more_no_touch">더 많은 스트림 컨트롤: 클립보드, 호스트 명령, 키 조합. 동작은 바로 실행돼요.</string>
     <string name="stream_help_disconnect">스트리밍을 중단하고 Delos 라이브러리로 돌아가요. 앱은 PC에서 계속 실행돼요.</string>
     <string name="stream_help_quit_game">호스트에 실행 중인 애플리케이션을 종료하라고 요청한 뒤 연결을 끊어요. 바로 실행되니 먼저 저장하세요.</string>
     <string name="stream_help_send_keys">기본 제공 또는 가져온 키 조합을 PC로 한 번 보내고 메뉴를 닫아요. 사용자 지정 키는 컨트롤에서 가져오세요.</string>

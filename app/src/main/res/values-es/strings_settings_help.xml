@@ -193,6 +193,7 @@
     <string name="stream_help_mode">Se aplica en directo. Cambiar a Solo nitidez o desde ella puede parpadear.</string>
     <string name="stream_help_sharpness">Nitidez extra tras el escalado; 0 la desactiva. En Solo nitidez es todo el efecto. Se guarda.</string>
     <string name="stream_help_more">Más controles del stream: portapapeles, comandos del host, combinaciones de teclas, zoom, táctil y controles en pantalla. Las acciones se ejecutan al instante.</string>
+    <string name="stream_help_more_no_touch">Más controles del stream: portapapeles, comandos del host y combinaciones de teclas. Las acciones se ejecutan al instante.</string>
     <string name="stream_help_disconnect">Detiene el streaming y vuelve a la biblioteca de Delos. La app sigue ejecutándose en el PC.</string>
     <string name="stream_help_quit_game">Pide al host que termine la aplicación en ejecución y luego se desconecta. Se ejecuta al instante, así que guarda antes.</string>
     <string name="stream_help_send_keys">Envía una vez al PC una combinación de teclas integrada o importada; el menú se cierra. Importa otras personalizadas en Controles.</string>

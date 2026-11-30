@@ -210,6 +210,7 @@
     <string name="stream_help_mode">Gilt live. Das Umschalten von oder zu „Nur schärfen“ kann flackern.</string>
     <string name="stream_help_sharpness">Extra-Schärfung nach dem Hochskalieren; 0 schaltet sie aus. Bei „Nur schärfen“ ist sie der ganze Effekt. Wird gemerkt.</string>
     <string name="stream_help_more">Weitere Stream-Steuerung: Zwischenablage, Host-Befehle, Tastenkombinationen, Zoom, Touch und Bildschirmsteuerung. Aktionen laufen sofort.</string>
+    <string name="stream_help_more_no_touch">Weitere Stream-Steuerung: Zwischenablage, Host-Befehle und Tastenkombinationen. Aktionen laufen sofort.</string>
     <string name="stream_help_disconnect">Beendet das Streamen und kehrt zur Delos-Bibliothek zurück. Die App läuft auf dem PC weiter.</string>
     <string name="stream_help_quit_game">Bittet den Host, die laufende Anwendung zu beenden, und trennt dann die Verbindung. Läuft sofort, speichere also vorher.</string>
     <string name="stream_help_send_keys">Sendet einmalig eine eingebaute oder importierte Tastenkombination an den PC; das Menü schließt sich. Eigene importierst du unter Steuerung.</string>

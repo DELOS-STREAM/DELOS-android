@@ -152,6 +152,8 @@ private class PopoverRowFocusDecoration(k: Float) {
             size = Size(size.width - stroke, size.height - stroke),
             cornerRadius = CornerRadius(corner - stroke / 2f), style = strokeStyle,
         )
+        // A TV draws only the ring: the inset glow is a shadow layer blurred again in every frame the plate moves (docs/gui/PERFORMANCE.md)
+        if (com.limelight.shell.ui.TvLook.on) return@with
         if (width != size.width || height != size.height) {
             width = size.width
             height = size.height
@@ -230,6 +232,23 @@ internal fun DrawScope.paintPopoverGlass(a: Float, sheen: Color, k: Float) {
     drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.White.copy(alpha = .20f * a), startY = size.height - 150f * k, endY = size.height))
 }
 
+/** A TV's popover card: as opaque as its context menu's (no blur behind it). */
+private const val TV_CARD_ALPHA = .94f
+
+/** The card's outline on a TV, made again only when its size or caret moves. */
+private class TvCardPath {
+    private var key = FloatArray(4) { Float.NaN }
+    private var path = Path()
+
+    fun of(w: Float, h: Float, cx: Float, k: Float): Path {
+        if (key[0] != w || key[1] != h || key[2] != cx || key[3] != k) {
+            key = floatArrayOf(w, h, cx, k)
+            path = caretCardPath(w, h, cx, k)
+        }
+        return path
+    }
+}
+
 /**
  * The popover's chrome (`#pop`): a frosted card with its caret, [geo] wide and high, bottom-anchored (the caller puts
  * its box [StreamMenuLayout.POPOVER_BOTTOM] above the stage's bottom edge). It grows from [scale] around the caret's
@@ -251,6 +270,7 @@ internal fun StreamMenuPopover(
     val k = stageScale()
     val sheen = LocalDelosColors.current.accent2
     val maxHeight = ((popoverMaxHeight(LocalStage.current.stageHeight, LocalDockGeometry.current) + L.CARET_HEIGHT) * k).roundToInt()
+    val tvCard = remember { TvCardPath() }
     Box(
         modifier
             .offset { IntOffset((geo.x.value * k).roundToInt(), 0) }
@@ -263,6 +283,15 @@ internal fun StreamMenuPopover(
             .drawWithContent {
                 val a = alpha()
                 val body = (size.height - L.CARET_HEIGHT * k).coerceAtLeast(0f)
+                if (com.limelight.shell.ui.TvLook.on) {
+                    // A TV draws the card in its shape, nearly solid, and its content unclipped: a clip to the caret path masked every
+                    // row in every frame the focus plate moved (docs/gui/PERFORMANCE.md); the path is kept while the card keeps its size
+                    val path = tvCard.of(size.width, maxOf(body, 120f * k), geo.cx.value * k, k)
+                    drawPath(path, CardTint.copy(alpha = TV_CARD_ALPHA * a))
+                    drawPath(path, Color.White.copy(alpha = .11f * a), style = Stroke(1f * k))
+                    drawContent()
+                    return@drawWithContent
+                }
                 // The shadow is a sibling of the card with its rounded rectangle (without the caret): 0 40px 90px -20px
                 drawBoxShadow(Rect(0f, 0f, size.width, body), L.POPOVER_RADIUS * k, 40f * k, 90f * k, -20f * k, Color.Black.copy(alpha = .62f * a))
                 clipPath(caretCardPath(size.width, maxOf(body, 120f * k), geo.cx.value * k, k)) {

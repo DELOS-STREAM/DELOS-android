@@ -193,6 +193,7 @@
     <string name="stream_help_mode">リアルタイムに適用されます。「シャープのみ」との切り替え時に、ちらつくことがあります。</string>
     <string name="stream_help_sharpness">アップスケール後の追加のシャープ化です。0でオフになります。「シャープのみ」では、これが効果のすべてです。保存されます。</string>
     <string name="stream_help_more">ストリームのその他の操作：クリップボード、ホストコマンド、キーの組み合わせ、ズーム、タッチ、画面上のコントロール。操作はすぐに実行されます。</string>
+    <string name="stream_help_more_no_touch">ストリームのその他の操作：クリップボード、ホストコマンド、キーの組み合わせ。操作はすぐに実行されます。</string>
     <string name="stream_help_disconnect">ストリーミングを停止して、Delosのライブラリに戻ります。アプリはPCで実行されたままです。</string>
     <string name="stream_help_quit_game">ホストに実行中のアプリの終了を要求し、その後に切断します。すぐに実行されるため、先に保存してください。</string>
     <string name="stream_help_send_keys">内蔵またはインポートしたキーの組み合わせを、PCに1回送信します。メニューは閉じます。カスタムのものは「操作」でインポートしてください。</string>
