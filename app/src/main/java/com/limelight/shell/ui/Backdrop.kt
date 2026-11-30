@@ -106,6 +106,8 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
     val tv = remember(context) { isTvDevice(context) }
     val tiltReduced = appearance.reducedMotion || tv || remember(context) { HeroMotion.animatorsOff(context) }
     val heroAlpha by animateFloatAsState(if (heroOn) appearance.heroOpacity / 100f else 0f, tween(800), label = "hero")
+    // A TV under a still game background, outside the PlayStation mode: fade and vignette are one baked bitmap (below)
+    val tvMerged = tv && heroOn && appearance.background == BackgroundKind.STILL && !com.limelight.shell.ps.PsMode.active.collectAsState().value && !com.limelight.shell.ps.PsMode.swiping
     Box(modifier.fillMaxSize().background(colors.bg)) {
         if (heroAlpha > 0f || heroOn) {
             // The game background's opacity multiplies each draw of the hero (ModulateAlpha) instead of putting the whole hero into
@@ -129,8 +131,13 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
                 )
             }
             // A TV draws the composed shader into a quarter-size bitmap once and scales it up: the shader per pixel took its Mali GPU
-            // about 40 ms a frame (measured on the TCL TV; docs/gui/PERFORMANCE.md)
-            Box(Modifier.fillMaxSize().then(if (tv) Modifier.smallBaked({ .9f }) { drawRect(fade) } else Modifier.drawBehind { drawRect(fade, alpha = .9f) }))
+            // about 40 ms a frame (measured on the TCL TV; docs/gui/PERFORMANCE.md). Under a game background, with nothing in between
+            // (the still base is left out there), the vignette goes into the same bitmap: one full-screen pass instead of two
+            Box(Modifier.fillMaxSize().then(
+                if (tvMerged) Modifier.smallBaked({ 1f }) { drawRect(fade, alpha = .9f); drawVignette(colors.scrim) }
+                else if (tv) Modifier.smallBaked({ .9f }) { drawRect(fade) }
+                else Modifier.drawBehind { drawRect(fade, alpha = .9f) },
+            ))
         }
         // The animated background takes on the main color of the game's background image (with the setting on)
         val matching = heroOn && appearance.matchGameColors
@@ -145,7 +152,8 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
         val psAlpha by animateFloatAsState(if (playStation) 1f else 0f, tween(if (appearance.reducedMotion || swipeTransition) 0 else 700), label = "psBackground")
         val backgroundOn = if (swipeTransition) playStation else psAlpha > 0f
         if (swiping || if (swipeTransition) !playStation else psAlpha < 1f) {
-            if (appearance.background == BackgroundKind.STILL) StillBackground(colors, heroActive = heroOn)
+            // A TV leaves the still base out under a game background, where it is a 12 % Screen-blended gradient: one full-screen pass less
+            if (appearance.background == BackgroundKind.STILL) { if (!(tv && heroOn)) StillBackground(colors, heroActive = heroOn) }
             else AnimatedBackground(
                 appearance, colors, gameHues = gameHues,
                 // A game whose colors are not worked out yet keeps the previous game's, so nothing flashes in between
@@ -162,7 +170,8 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
         // The PlayStation background's dust is made ahead, off the main thread, so switching to it does not jerk
         var backdropSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
         LaunchedEffect(backdropSize) { com.limelight.shell.ps.PsDustCache.prewarm(backdropSize) }
-        Box(Modifier.fillMaxSize().onSizeChanged { backdropSize = it }.then(if (tv) Modifier.smallBaked({ 1f }) { drawVignette(colors.scrim) } else Modifier.drawBehind { drawVignette(colors.scrim) }))
+        if (!tvMerged) Box(Modifier.fillMaxSize().onSizeChanged { backdropSize = it }.then(if (tv) Modifier.smallBaked({ 1f }) { drawVignette(colors.scrim) } else Modifier.drawBehind { drawVignette(colors.scrim) }))
+        else Box(Modifier.fillMaxSize().onSizeChanged { backdropSize = it })
     }
 }
 

@@ -1077,7 +1077,8 @@ internal fun BoxScope.PlayEffect(shown: Boolean, running: Boolean, reduced: Bool
     val fade by animateFloatAsState(if (shown) 1f else 0f, if (reduced) snap() else tween(280, easing = Motion.Ease), label = "playFx")
     if (fade <= 0f && !shown) return
     val phase = remember { Animatable(0f) }
-    val looping = com.limelight.shell.ui.LocalAmbientMotion.current
+    // The sweep runs on a TV too (owner, 2026-11-30): it covers only the Play pill, a small area
+    val looping = com.limelight.shell.ui.LocalAmbientMotion.current || (com.limelight.shell.ui.TvLook.on && !reduced)
     LaunchedEffect(running, looping) {
         if (!running || !looping) return@LaunchedEffect
         while (true) {
@@ -1094,6 +1095,8 @@ internal fun BoxScope.PlayEffect(shown: Boolean, running: Boolean, reduced: Bool
         } to spread
         val layers = listOf(halo((12f + 3f) * k, 13f * k, .27f), halo((12f + 4f) * k, 28f * k, .11f))
         onDrawBehind {
+            // A TV draws no blurred halo (docs/gui/PERFORMANCE.md)
+            if (com.limelight.shell.ui.TvLook.on) return@onDrawBehind
             val canvas = drawContext.canvas.nativeCanvas
             for ((paint, spread) in layers) {
                 val r = size.height / 2f + spread

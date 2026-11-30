@@ -88,10 +88,12 @@ fun PortalOverlay(portal: Portal?, burst: Boolean, haze: HazeState?, reducedMoti
         Box(
             Modifier
                 .fillMaxSize()
-                // A TV dims the screen behind more (owner, 2026-11-30): it has no blur to quiet it
-                .then(if (rememberTv()) Modifier.background(colors.bg.copy(alpha = .85f)) else if (haze != null) Modifier.backdropBlur(haze, 22f, Color.Transparent) else Modifier)
+                // A TV covers the screen behind with a solid near-black (owner, 2026-11-30): it has no blur to quiet what lies under
+                // the loader
+                .then(if (rememberTv()) Modifier.background(Color(0xFF05070D)) else if (haze != null) Modifier.backdropBlur(haze, 22f, Color.Transparent) else Modifier)
                 .then(if (dim) Modifier.background(colors.bg.copy(alpha = .45f)) else Modifier)
-                .drawBehind {
+                // A TV draws no theme-colored full-screen gradient over it
+                .then(if (rememberTv()) Modifier else Modifier.drawBehind {
                     // radial-gradient(bg 25 % at the center → bg 70 % at 75 %)
                     drawRect(
                         Brush.radialGradient(
@@ -99,7 +101,7 @@ fun PortalOverlay(portal: Portal?, burst: Boolean, haze: HazeState?, reducedMoti
                             center = center, radius = size.maxDimension / 2f,
                         )
                     )
-                }
+                })
                 .focusRequester(trap)
                 .focusable()
                 .onPreviewKeyEvent { it.key != Key.Back && it.key != Key.ButtonB }

@@ -22,10 +22,10 @@ only for its HDMI inputs.
 | # | Rule | Applies |
 |---|---|---|
 | 1 | A static screen draws no frames. Nothing loops while nothing happens: `StillBackground` draws once, a circle runs its pulse only while it shows one. | everywhere |
-| 2 | Decorative loops (the focused cover's pulse, bobbing chevrons, the play sweep, the stream menu's breathing ring, the PC dot) follow `LocalAmbientMotion`: off with the Animations setting and on a TV. Transitions and animated artwork are not affected. | TV |
-| 3 | No blur at all: `backdropBlur` and `glass` draw `tvPlate` (the tint laid over the theme's background color, 60–92 %), the context menu's `menuGlass` a 94 % tint, the PC loader an 85 % dim. No `hazeSource` records anything, covers have no blur under their badges. What lies behind a menu or a loader stays put under the plate. | TV |
+| 2 | Decorative loops (the focused cover's pulse, bobbing chevrons, the stream menu's breathing ring, the PC dot) follow `LocalAmbientMotion`: off with the Animations setting and on a TV. Transitions, animated artwork and the Play pill's sweep are not affected. | TV |
+| 3 | No blur at all: `backdropBlur` and `glass` draw `tvPlate` (the tint laid over the theme's background color, 60–92 %), the context menu's `menuGlass` a 94 % tint. The PC loader covers the screen with a solid near-black. No `hazeSource` records anything, covers have no blur under their badges. | TV |
 | 4 | No full-screen offscreen layer or blurred shadow: the library row has no edge fade (`anchorRowFade`); `TvLook.on` turns off every `setShadowLayer` glow and box shadow (`drawBoxShadow`, focus glows, row plates); game info has no page mask, no `dropShadow`, no glow blur, no deep blur layer and no scroll depth in its backdrop. | TV |
-| 5 | Full-screen gradients (the game background's fades, the vignette, the still base, game info's shades) are drawn once into a quarter-size bitmap and scaled up (`smallBaked`): Mali paid for each gradient shader per pixel on every frame. The PC loader draws no rings or flash. | TV |
+| 5 | Every full-screen pass counts. Full-screen gradients (the game background's fades, the vignette, the still base, game info's shades) are drawn once into a quarter-size bitmap and scaled up (`smallBaked`): Mali paid for each gradient shader per pixel on every frame. Under a still game background the fade and the vignette share one bitmap and the still base is left out. The PC loader draws no rings, flash or gradient. The Play pill keeps its sweep, without its blurred halo. | TV |
 | 6 | The game background does not tilt and switches without a cross-fade (140 ms after the focus, as everywhere), only once its blurred picture is ready, so the theme color never shows between two games. Its blur is fixed at `TV_HERO_BLUR` (10 px; no Blur row). The backdrop is not put into an offscreen layer: measured, it saved nothing. | TV |
 | 7 | Artwork is decoded, blurred and analysed on `ArtDecode.dispatcher` (half the cores, background priority); the focused game's background on `ArtDecode.hero` (one thread, normal priority), so it does not queue behind the covers. While the new picture decodes, the previous background stays. | everywhere |
 | 8 | No battery indicator where the battery broadcast says there is no battery (`EXTRA_PRESENT` false). | everywhere |
@@ -68,14 +68,15 @@ Every screen after rules 3–7, the same scenario (interval p50 / p90, GPU p50):
 
 | Screen | Before | After |
 |---|---|---|
-| a PC's library loading | 50 / 67 ms, GPU 74 | **16.7** / 33 ms, GPU 25 |
-| library moves | 50 / 67 ms, GPU 70 | **16.7** / 33 ms, GPU 26 |
-| opening game info | 100 ms, GPU 177 | 33 / 50 ms, GPU 30 |
-| scrolling game info | 67 / 83 ms, GPU 113 | 33 / 33 ms, GPU 37 |
-| context menu | 50 / 83 ms, GPU 83 | 33 / 33 ms, GPU 36 |
-| side menu | 50 / 83 ms, GPU 83 | 33 / 33 ms, GPU 36 |
+| a PC's library loading | 50 / 67 ms, GPU 74 | **16.7** / 33 ms, GPU 15 |
+| library moves | 50 / 67 ms, GPU 70 | **16.7 / 16.7** ms, GPU 23 |
+| opening game info | 100 ms, GPU 177 | **16.7** / 33 ms, GPU 22 |
+| scrolling game info | 67 / 83 ms, GPU 113 | **16.7** / 33 ms, GPU 21 |
+| context menu | 50 / 83 ms, GPU 83 | **16.7** / 33 ms, GPU 28 |
+| side menu | 50 / 83 ms, GPU 83 | **16.7** / 33 ms, GPU 26 |
 
-The baked gradients alone took the library's GPU time from 70 ms to 32 ms.
+The baked gradients alone took the library's GPU time from 70 ms to 32 ms; leaving out the still base and merging the vignette
+into the fade took the remaining screens from 33 ms to 16.7 ms.
 
 The installed public build ran `verify` (not compiled); compiling it (`speed-profile`) halved composition and recording but did not
 change the frame interval, which the GPU set. A baseline profile was therefore not added.
@@ -83,4 +84,4 @@ change the frame interval, which the GPU set. A baseline profile was therefore n
 ## Unverified
 
 - The floor of the class (Mali-G31 MP2, PowerVR GE9215): not measured.
-- Game info without its deep layer, the intro, the launch, settings and the stream menu: not yet measured on a TV.
+- The intro, the launch, settings and the stream menu: not measured on a TV.
