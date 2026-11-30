@@ -34,6 +34,9 @@ only for its HDMI inputs.
 | 11 | The upscaler (SGSR) and frame generation are hidden in Settings, per-game settings and the stream menu. | TV |
 | 12 | Every key press reports a late frame to an ADPF hint session for the main and render threads (`InputBoost`), and each frame reports its CPU time; it asks for higher clocks before a move's first frame. | everywhere (Android 12+) |
 | 13 | Artwork is still: SteamGridDB is asked for static covers, wide covers and backgrounds only (the artwork screen has no Animated filter), and an animated image chosen before shows its first frame (`ArtFilterRules.hasType`, `ArtworkStore.animatedFile`). | TV |
+| 14 | Nothing animates inside the backdrop's cached texture: the game background shows and hides at once, the contour colours change at once, screens switch without a cross-fade and nothing enters staggered (`EntranceStagger`); each re-rendered the texture or two full-screen layers in every frame. Menus and the side menu keep their fades: a fading layer is cached and only re-composited. | TV |
+| 15 | Plates and tags are drawn in their shape without a clip (game info's panels and tags, the context menu card): a rounded or path clip made the Mali GPU mask every element drawn inside. The window's own background is dropped after the first frame. | TV (window background: everywhere) |
+| 16 | A focus change reports the element's look from the focus callback (`focusEffects`), so a cover recomposes once, in the frame of the move. | everywhere |
 
 ## Measuring
 
@@ -47,8 +50,14 @@ only for its HDMI inputs.
   `GpuCompleted`).
 - **Profile**: simpleperf `app_profiler.py -p <package> -r "-e cpu-clock -f 2000 -g --duration 8"`, then
   `report_sample.py` and an inclusive count per method for the main thread and the background threads.
-- **Compiled state**: a sideloaded APK runs `verify` (interpreted and JIT) until background dexopt; measure both
-  (`adb shell cmd package compile -m speed-profile -f <package>`).
+- **Compiled state**: a sideloaded APK runs `run-from-apk` or `verify` (interpreted and JIT) until background dexopt compiles it
+  from the profile the app gathered while it ran (`speed-profile`, during the TV's idle maintenance, typically the first night).
+  Measure that state: use the app once (library, game info, menus), then `adb shell cmd package compile -m speed-profile -f
+  <package>`. Uncompiled, a move's first frame composed for 25–28 ms; compiled, for 8–12 ms. A packaged baseline profile was tried
+  and not kept: ProfileInstaller only writes it, the compilation waits for the same maintenance, and the profile did not match the
+  shrunk code.
+- **Composition on screen**: `dumpsys SurfaceFlinger` shows the shell's layer composed by the display hardware (`DEVICE`), which
+  scales 1920×1080 to the 4K panel; the GPU time in the frame stats is the app's own.
 - **Input**: drive scenarios with key events only. A tap switches the shell to pointer input, after which D-pad keys move nothing
   (game info did not scroll). Close the TV's own screensaver with Back before a run.
 - **On screen**: debug and bench builds show `GUI <frames> fps · worst <ms> · late <n>` in the top-left corner (`FpsMeter`): the
@@ -70,23 +79,23 @@ TCL Smart TV Pro, library with SteamGridDB artwork, eight focus moves to the rig
 The cost left at 50 ms was the game background's 900 ms cross-fade: with moves 0.45 s apart it never ended, and two full-screen
 pictures were blended on every frame. The game background now switches without one.
 
-Every screen after rules 3–8 and 12, the same scenario (interval p50 / p90, frames slower than 16.7 ms, GPU p50):
+Every screen after rules 3–16, the same scenario, compiled (`speed-profile`): interval p50 / p90, frames slower than 16.7 ms, GPU p50:
 
 | Screen | Before | After |
 |---|---|---|
 | a PC's library loading | 50 / 67 ms, GPU 74 | **16.7 / 16.7** ms, 9 of 120, GPU 15 |
-| library moves | 50 / 67 ms, GPU 70 | **16.7 / 16.7** ms, 7 of 120, GPU 18 |
-| opening game info | 100 ms, GPU 177 | **16.7 / 16.7** ms, 2 of 89, GPU 13 |
-| scrolling game info | 67 / 83 ms, GPU 113 | **16.7** / 33 ms, 16 of 120, GPU 16 |
-| context menu, moving | 50 / 83 ms, GPU 83 | **16.7 / 16.7** ms, 9 of 109, GPU 22 |
-| side menu, opening | 50 / 83 ms, GPU 83 | **16.7 / 16.7** ms, 4 of 48, GPU 20 |
+| library moves | 50 / 67 ms, GPU 70 | **16.7 / 16.7** ms, 0 of 120, GPU 18 |
+| library → settings | – | **16.7** / 33 ms, 4 of 38, GPU 15 |
+| opening game info | 100 ms, GPU 177 | **16.7 / 16.7** ms, 3 of 103, GPU 18 |
+| scrolling game info | 67 / 83 ms, GPU 113 | **16.7** / 33 ms, 12 of 120, GPU 17 |
+| context menu, opening | 50 / 83 ms, GPU 83 | **16.7** / 33 ms, 7 of 46, GPU 22 |
+| side menu, opening | 50 / 83 ms, GPU 83 | **16.7** / 33 ms, 5 of 33, GPU 23 |
 
 The baked gradients took the library's GPU time from 70 ms to 32 ms, the backdrop texture from 21 ms to 9 ms; game info without
-its second copy of the backdrop from 20.5 ms to 16.3 ms. A move's first frame still composes for about 25 ms (the info block, two
-covers); the ADPF hint did not shorten it measurably.
-
-The installed public build ran `verify` (not compiled); compiling it (`speed-profile`) halved composition and recording but did not
-change the frame interval, which the GPU set. A baseline profile was therefore not added.
+its second copy of the backdrop from 20.5 ms to 16.3 ms; no animation inside the backdrop texture took the library's slow frames
+from 7 to 0–1 and opening settings from 18 to 4. A palette change costs one hitch of about 0.2 s (the whole interface recomposes and
+the contour shader renders once at 1920×1080). Tried and not kept: hardware-bitmap covers (more slow frames), menus without fades
+(more slow frames), a constant ADPF "keep warm" (no effect).
 
 ## Unverified
 
