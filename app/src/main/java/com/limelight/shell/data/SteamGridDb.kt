@@ -347,7 +347,8 @@ open class ArtworkStore(context: Context) {
      * back in does not read the header again.
      */
     suspend fun animatedFile(pc: Pc, app: App, kind: ArtKind): File? = withContext(Dispatchers.IO) {
-        if (!eligible(app)) return@withContext null
+        // A TV plays no animated artwork: an animated image already chosen shows its first frame (owner, 2026-11-30; docs/gui/PERFORMANCE.md)
+        if (!eligible(app) || com.limelight.shell.ui.TvLook.on) return@withContext null
         val file = file(pc, app, kind)
         val length = file.length()
         val modified = file.lastModified()
@@ -362,7 +363,7 @@ open class ArtworkStore(context: Context) {
 
     /** What [animatedFile] answered last for [kind], null when unknown, so a tile can start with it instead of waiting for the lookup. */
     fun cachedAnimatedFile(pc: Pc, app: App, kind: ArtKind): File? =
-        if (!eligible(app)) null else animatedMemory[memoryKey(pc, app, kind)]?.file
+        if (!eligible(app) || com.limelight.shell.ui.TvLook.on) null else animatedMemory[memoryKey(pc, app, kind)]?.file
 
     private class AnimatedEntry(val length: Long, val modified: Long, val file: File?)
 

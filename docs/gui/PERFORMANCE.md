@@ -33,6 +33,7 @@ only for its HDMI inputs.
 | 10 | One loader (`TvLoader`, prototype A): a PC's library loading, a wake and a game's launch show a solid darker shade of the palette's background, a 220 px circle with the PC, console or game glyph and one accent arc orbiting inside it, and the title, status and stream parameters. The intro is its end state faded in from black. | TV |
 | 11 | The upscaler (SGSR) and frame generation are hidden in Settings, per-game settings and the stream menu. | TV |
 | 12 | Every key press reports a late frame to an ADPF hint session for the main and render threads (`InputBoost`), and each frame reports its CPU time; it asks for higher clocks before a move's first frame. | everywhere (Android 12+) |
+| 13 | Artwork is still: SteamGridDB is asked for static covers, wide covers and backgrounds only (the artwork screen has no Animated filter), and an animated image chosen before shows its first frame (`ArtFilterRules.hasType`, `ArtworkStore.animatedFile`). | TV |
 
 ## Measuring
 
