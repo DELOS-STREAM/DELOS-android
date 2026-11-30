@@ -134,7 +134,7 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
             // A TV draws the composed shader into a quarter-size bitmap once and scales it up: the shader per pixel took its Mali GPU
             // about 40 ms a frame (measured on the TCL TV; docs/gui/PERFORMANCE.md). Under a game background, with nothing in between,
             // the fade, the still Contour lines and the vignette are one layer the GPU renders once and then only composites
-            if (tvMerged) TvHeroOverlay(colors, fade, if (appearance.matchGameColors && hero != null) HeroBitmaps.gameColors(hero.id) else null)
+            if (tvMerged) TvHeroOverlay(colors, fade)
             else Box(Modifier.fillMaxSize().then(
                 if (tv) Modifier.smallBaked({ .9f }) { drawRect(fade) }
                 else Modifier.drawBehind { drawRect(fade, alpha = .9f) },
@@ -182,12 +182,13 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
 }
 
 /**
- * A TV's layer over the game background (owner, 2026-11-30): the fade into the theme color, the still Contour lines (in the game's
- * colors when they are matched) and the vignette, drawn into one offscreen layer. Nothing in it moves, so HWUI renders it once and
- * keeps it as a texture; each frame composites only that one texture (docs/gui/PERFORMANCE.md).
+ * A TV's layer over the game background (owner, 2026-11-30): the fade into the theme color, the still Contour lines in the palette's
+ * colors and the vignette, drawn into one offscreen layer. Nothing in it changes with the focused game (the game's colors would
+ * re-render the whole layer, shader included, on every focus move), so HWUI renders it once and keeps it as a texture; each frame
+ * composites only that one texture (docs/gui/PERFORMANCE.md).
  */
 @Composable
-private fun TvHeroOverlay(colors: DelosColors, fade: Brush, gameHues: GameColors?) {
+private fun TvHeroOverlay(colors: DelosColors, fade: Brush) {
     val paths = remember { BackgroundPaths() }
     Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         drawRect(fade, alpha = .9f)
@@ -196,14 +197,8 @@ private fun TvHeroOverlay(colors: DelosColors, fade: Brush, gameHues: GameColors
         val unit = min(unitX, unitY)
         val canvasW = if (unitX <= unitY) W else size.width / unit
         val canvasH = if (unitY <= unitX) H else size.height / unit
-        val game = !colors.materialYou && gameHues != null && gameHues.hues.size >= 3
-        val tint = if (game) gameHues.hues[1] else colors.accent2Hue
-        val p = BgParams(
-            canvasW, canvasH, STILL_BACKGROUND_T, colors.dark, colors.materialYou, tint, colors.baseHue,
-            acc = if (game) gameHues.hues[0] else colors.accentHue, acc2 = tint, acc3 = if (game) gameHues.hues[2] else colors.accent3Hue,
-            sat1 = if (game) gameHues.saturations.getOrElse(0) { 1f } else 1f, sat2 = if (game) gameHues.saturations.getOrElse(1) { 1f } else 1f,
-            sat3 = if (game) gameHues.saturations.getOrElse(2) { 1f } else 1f,
-        )
+        val p = BgParams(canvasW, canvasH, STILL_BACKGROUND_T, colors.dark, colors.materialYou, colors.accent2Hue, colors.baseHue,
+            colors.accentHue, colors.accent2Hue, colors.accent3Hue)
         scale(unit, unit, pivot = Offset.Zero) { drawContour(p, paths) }
         drawVignette(colors.scrim)
     }

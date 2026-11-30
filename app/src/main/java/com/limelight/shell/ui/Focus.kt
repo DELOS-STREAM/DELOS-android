@@ -196,8 +196,10 @@ fun Modifier.focusEffects(
         remember(shadows, shape, shadow) { shadows.createDropShadowPainter(shape, shadow) }
     }
     val sweepPos = remember { Animatable(0f) }
+    // A TV runs no sweep: 1.3 s of full-tile gradient redraws after every focus move kept its GPU busy into the next move
+    // (docs/gui/PERFORMANCE.md)
     LaunchedEffect(look) {
-        if (look && sweep) {
+        if (look && sweep && !TvLook.on) {
             sweepPos.snapTo(0f)
             sweepPos.animateTo(1f, tween(1250, delayMillis = 80, easing = EaseOut))
         }
@@ -282,7 +284,7 @@ fun Modifier.focusEffects(
         .drawWithContent {
             drawContent()
             val r = min(stagePx(corner, stage), size.minDimension / 2f)
-            if (sweep && look) drawSweep(sweepPos.value, r)
+            if (sweep && look && !TvLook.on) drawSweep(sweepPos.value, r)
             // Local rings live inside the item's entrance layer; hosted rings read that same layer.
             if (plate == null && ring != null && ringAlpha > 0f) drawFocusRing(ring, r, ringAlpha, colors, stage)
         }
