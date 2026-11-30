@@ -849,10 +849,7 @@ fun Shell(
             // A TV has no blur (backdropBlur draws its tint there), so it records no blur source either
             Box(Modifier.fillMaxSize().then(if (!tv && (blurSource || screenGlass || shell.result != null)) Modifier.hazeSource(haze) else Modifier)) {
                 // The intro's shockwave warps the animated background while it runs (ui/Shockwave.kt)
-                // On a TV the backdrop (theme color, game background, fades, vignette) renders into one offscreen layer, redrawn only
-                // when it changes: otherwise the Mali GPU re-blends its five full-screen passes under every frame of a focus move
-                // (docs/gui/PERFORMANCE.md)
-                Box(Modifier.fillMaxSize().then(if (tv) Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen } else Modifier.hazeSource(backdropHaze)).backdropMirrorSource(backdropMirror).then(with(com.limelight.shell.ui.Shockwave) { Modifier.shockwave() })) {
+                Box(Modifier.fillMaxSize().then(if (tv) Modifier else Modifier.hazeSource(backdropHaze)).backdropMirrorSource(backdropMirror).then(with(com.limelight.shell.ui.Shockwave) { Modifier.shockwave() })) {
                     // The intro on a TV stands on the still background: the first profile, which brings the TV look, is made after it
                     val backdropLook = if (tv && shell.screen is Screen.Boot) appearance.copy(background = com.limelight.shell.settings.BackgroundKind.STILL) else appearance
                     ShellBackdrop(shell, backdropLook, colors, heroShown = shell.screen == Screen.Home, animate = shell.launch == null && shell.portal == null)
