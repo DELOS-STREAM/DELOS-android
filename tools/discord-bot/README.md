@@ -25,7 +25,7 @@ Channels are found by the name after `・`, roles by the end of their name (`�
 2. Invite it with `bot` and `applications.commands` and permissions `328833690704` (view, send, embeds, files, reactions, history, manage messages, mention roles, manage channels, manage roles, manage threads, threads, slash commands):
    `https://discord.com/oauth2/authorize?client_id=<APPLICATION_ID>&scope=bot+applications.commands&permissions=328833690704&guild_id=<GUILD_ID>&disable_guild_select=true`
 3. Private channels (`🧪・beta-testing`, moderators) are invisible to the bot until its role is added to them.
-4. `cp .env.example .env`, fill in `DISCORD_TOKEN` and `GITHUB_TOKEN`, `chmod 600 .env`. `GITHUB_TOKEN` is a fine-grained token for DELOS-android and DELOS-apple with **Issues: Read and write** (needed for ideas → GitHub; without it everything else works).
+4. `cp .env.example .env`, fill in `DISCORD_TOKEN` and `GITHUB_TOKEN`, `chmod 600 .env`. `GITHUB_TOKEN` is a fine-grained token (resource owner DELOS-STREAM) for DELOS-android and DELOS-apple with **Issues: Read and write** (needed for ideas → GitHub; without it everything else works). The organisation allows at most 366 days: the current token expires on 2027-12-01; create a new one before then and replace it in `.env`.
 
 ## Run (Docker or colima)
 
