@@ -379,7 +379,15 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
     }
     // The focused game's streaming time (docs/GUI.md): the stat block is always there, an app never streamed shows 0 hours and Never
     val resumes = rememberResumes()
-    val playtime = rememberPlaytime(profileStore, pc.uuid, focused.id, resumes)
+    // The info block (title, pills, streaming time) follows the focus one frame later: a move's first frame then recomposes only the
+    // two covers and starts the row's glide, and the block's text and pills are laid out in the next (docs/gui/PERFORMANCE.md)
+    var infoGame by remember(pc.uuid) { mutableStateOf(focused) }
+    LaunchedEffect(focused) {
+        if (infoGame == focused) return@LaunchedEffect
+        withFrameNanos { }
+        infoGame = focused
+    }
+    val playtime = rememberPlaytime(profileStore, pc.uuid, infoGame.id, resumes)
     val standard = remember(uiScale, stage.safe.top) { HomeStandard.layout(uiScale, stage.safe.top) }
 
     // The game overview below the dashboard (docs/gui/GAME_INFO.md, "Game overview"): Down, a swipe up on the cover or the hint opens it
@@ -547,7 +555,7 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
         // A compact stage lays the block out between the status bar and the covers (HomeCompact)
         val infoStart = if (compact) Compact.SIDE else 150f
         val infoTop = home?.titleTop ?: standard.titleTop
-        GameInfo(pc, focused, home, standard, playtime, resumes,
+        GameInfo(pc, infoGame, home, standard, playtime, resumes,
             // The block (logo, GAME INFO label and pill row) sits high enough that the pills clear the focused cover
             modifier = Modifier.graphicsLayer { alpha = infoDim }.padding(start = infoStart.px, top = infoTop.px), reducedMotion = appearance.reducedMotion,
             // The same condition as the animated background's: the genre takes the game's colors only while it does

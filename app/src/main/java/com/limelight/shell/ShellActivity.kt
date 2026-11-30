@@ -82,6 +82,7 @@ class ShellActivity : ComponentActivity() {
     /** The second panel of a dual-screen device (docs/DUAL_SCREEN.md): shown from `onResume` to `onStop` while a companion display exists. */
     private var companion: CompanionHost? = null
     private var placement: ShellPlacement? = null
+    private var inputBoost: com.limelight.shell.ui.InputBoost? = null
 
     /** This instance started the shell again on the main panel and ends: nothing in `onCreate` after its first lines was set up. */
     private var movedToMain = false
@@ -208,6 +209,10 @@ class ShellActivity : ComponentActivity() {
             if (simulator != null) simulator.Host(shell, appearance.appearance, screen) else screen()
         }
         feedback.view = window.decorView
+        // Debug and bench builds: the interface's frame rate in the corner (owner, 2026-11-30; docs/gui/PERFORMANCE.md)
+        if (com.limelight.BuildConfig.DEBUG || com.limelight.BuildConfig.BUILD_TYPE == "bench") com.limelight.shell.ui.FpsMeter.attach(this)
+        // After the first frame, when the render thread exists: higher clocks for the frames a key press causes (docs/gui/PERFORMANCE.md)
+        window.decorView.post { inputBoost = com.limelight.shell.ui.InputBoost.attach(this) }
         val fakeCompanion = CompanionPreview.fakeState(intent) // debug builds only: made-up state for the real second display
         // The window follows the appearance of the screen it shows (a screen preview runs its own: debug builds only)
         companion = CompanionHost(this, { CompanionPreview.liveAppearance ?: appearance.appearance }) {
@@ -237,6 +242,7 @@ class ShellActivity : ComponentActivity() {
     // (GlobalKeys.remoteButton) and holding its OK key is X (RemoteHold); on every other device those keys pass through untouched
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) inputBoost?.onInput()
         if (volumeHud?.handle(event) == true) return true
         ControllerGlyphs.key(event)
         // Any key shows the fullscreen viewer's overlay again, before a global shortcut may consume it

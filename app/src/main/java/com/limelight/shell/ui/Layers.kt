@@ -94,10 +94,15 @@ fun rememberBackdropMirror(): BackdropMirror {
     return remember(layer) { BackdropMirror(layer) }
 }
 
-/** Records the background drawn by this element into [mirror] (and draws it as before). */
+/**
+ * Records the background drawn by this element into [mirror] (and draws it as before). On a TV the layer is an offscreen texture
+ * (`TvLook`): game info draws this background a second time over the first, and the texture makes both copies one blit each instead of
+ * the game background and its overlay twice; it is rendered again only when the background changes (docs/gui/PERFORMANCE.md).
+ */
 fun Modifier.backdropMirrorSource(mirror: BackdropMirror): Modifier = this
     .onGloballyPositioned { mirror.coordinates = it }
     .drawWithContent {
+        if (TvLook.on) mirror.layer.compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
         mirror.layer.record { this@drawWithContent.drawContent() }
         drawLayer(mirror.layer)
     }
