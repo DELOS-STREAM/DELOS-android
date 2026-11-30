@@ -23,8 +23,14 @@ class GlobalKeys {
     var canFilter: () -> Boolean = { false }
     var onFilter: (() -> Unit)? = null
 
-    /** While set, every key goes here first (recording the stream menu buttons); true consumes it. */
+    /** While set, every key goes here first (recording the stream menu buttons, the tutorial); true consumes it. */
     var capture: ((KeyEvent) -> Boolean)? = null
+
+    /**
+     * The [capture] gets keys after the activity's maps (a keyboard's and a TV remote's keys as pad buttons, holding a remote's OK as
+     * X), as the tutorial needs; false (recording a button) gets the raw key.
+     */
+    var captureMapped = false
 
     /** Returns whether the event was consumed: both edges are, so no fallback key is synthesized. */
     fun dispatch(event: KeyEvent): Boolean {

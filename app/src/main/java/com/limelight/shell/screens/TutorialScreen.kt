@@ -193,11 +193,13 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, onDone: () -> Unit
     DisposableEffect(keys, shell) {
         val listener = keys.listener
         val capture = keys.capture
+        val mapped = keys.captureMapped
         val shoulder = shell.onShoulder
         keys.capture = { handle(it) }
+        keys.captureMapped = true   // a TV remote's colour keys and OK hold reach the lessons as the pad buttons they stand for
         keys.listener = { }
         shell.onShoulder = null
-        onDispose { keys.listener = listener; keys.capture = capture; shell.onShoulder = shoulder }
+        onDispose { keys.listener = listener; keys.capture = capture; keys.captureMapped = mapped; shell.onShoulder = shoulder }
     }
     BackHandler {
         when {

@@ -240,7 +240,8 @@ class ShellActivity : ComponentActivity() {
         ControllerGlyphs.key(event)
         // Any key shows the fullscreen viewer's overlay again, before a global shortcut may consume it
         shellState?.overviewViewerInput?.invoke()
-        if (keys.capture != null) return keys.dispatch(event) || super.dispatchKeyEvent(event)
+        // Recording a button wants the raw key; the tutorial wants the keys as the shell sees them (a remote's keys as pad buttons)
+        if (keys.capture != null && !keys.captureMapped) return keys.dispatch(event) || super.dispatchKeyEvent(event)
         if (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER && tvRemote(event)) {
             when (remoteHold.step(event.action, event.repeatCount)) {
                 RemoteHold.Step.FIRE -> {
