@@ -44,6 +44,12 @@ internal interface StreamMenuHost {
     /** Whether the host takes keyboard, mouse, text and commands: a PlayStation does not, so their rows are not offered. */
     val keyboardAndMouse: Boolean get() = true
 
+    /** Whether the device has a touchscreen: the on-screen controls, touch sensitivity and zoom rows need one. */
+    val touchscreen: Boolean get() = true
+
+    /** Whether the stream window can set the screen's brightness: a TV's panel ignores a window's brightness. */
+    val screenBrightnessAvailable: Boolean get() = true
+
     /**
      * A PlayStation stream: the dock has no Keyboard tile, the More page presses the console's Create button ([pressCreateButton]),
      * and Quit puts the console in rest mode instead of quitting a game ([leave] with quit).

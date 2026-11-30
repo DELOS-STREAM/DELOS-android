@@ -143,16 +143,19 @@ internal fun moreMenuSections(host: StreamMenuHost): List<MoreMenuSection> =
             add(MoreRow.COMMANDS)
             add(MenuKey.TASK_MANAGER)
         }
-        add(MenuKey.ONSCREEN_CONTROLS)
-        add(MoreRow.OSC_OPACITY)
-        add(MenuKey.TOUCH_SENSITIVITY)
+        // A device without a touchscreen (a TV) has no use for the on-screen controls, touch sensitivity or the touch-driven zoom
+        if (host.touchscreen) {
+            add(MenuKey.ONSCREEN_CONTROLS)
+            add(MoreRow.OSC_OPACITY)
+            add(MenuKey.TOUCH_SENSITIVITY)
+        }
         add(MoreRow.RUMBLE)
         add(MoreRow.RUMBLE_INTENSITY)
-        add(MenuKey.ZOOM)
+        if (host.touchscreen) add(MenuKey.ZOOM)
         if (host.playStation) {
             add(MoreRow.CREATE)
             add(MoreRow.VIDEO_SCALE_MODE)
-        } else add(MenuKey.SCREEN_BRIGHTNESS)
+        } else if (host.screenBrightnessAvailable) add(MenuKey.SCREEN_BRIGHTNESS)
         if (host.microphoneAvailable) add(MoreRow.MICROPHONE)
         if (host.gyroAimMode != null) add(MoreRow.GYRO_AIM)
         if (host.gyroAimAvailable) { add(MoreRow.GYRO_AIM_H); add(MoreRow.GYRO_AIM_V) }
@@ -389,6 +392,15 @@ internal object StreamMenuLayout {
      */
     const val TILE_BACKING_ALPHA = .28f
     const val CARD_BACKING_ALPHA = .30f
+
+    /**
+     * A TV's undercoat of a tile (owner, 2026-11-30): a TV has no blur anywhere, so its tiles are nearly solid and stay readable
+     * on any picture.
+     */
+    const val TILE_BACKING_ALPHA_TV = .78f
+
+    /** The undercoat of a tile on this device. */
+    fun tileBackingAlpha(): Float = if (com.limelight.shell.ui.TvLook.on) TILE_BACKING_ALPHA_TV else TILE_BACKING_ALPHA
 }
 
 /**
@@ -473,12 +485,24 @@ internal class DockGeometry(
         /** The prototype's dock with a PlayStation stream's row. */
         val PlayStation = DockGeometry(StreamMenuLayout.STAGE_WIDTH, StreamMenuLayout.POPOVER_MARGIN, compact = false, items = PLAYSTATION_ITEMS)
 
-        /** The dock of this stage: the prototype's, or a compact stage's scrolling one; with a PlayStation stream's row for [playStation]. */
-        fun forStage(stage: com.limelight.shell.ui.StageMetrics, playStation: Boolean = false): DockGeometry {
-            if (stage.shape != com.limelight.shell.ui.StageShape.COMPACT) return if (playStation) PlayStation else Standard
+        /**
+         * The tiles of this stream's row: a console's has no Keyboard; a device that cannot run the upscaler (a TV) has no Upscaler tile
+         * (the Bitrate slot) and one without frame generation no Frame generation tile (the Upscaler slot).
+         */
+        fun items(playStation: Boolean, upscaler: Boolean = true, frameGen: Boolean = true): List<BarItem> =
+            BarItem.entries.filter {
+                !(playStation && it == BarItem.KEYBOARD) && (upscaler || it != BarItem.BITRATE) && (frameGen || it != BarItem.UPSCALER)
+            }
+
+        /** The dock of this stage for the row's [items]: the prototype's, or a compact stage's scrolling one. */
+        fun forStage(stage: com.limelight.shell.ui.StageMetrics, playStation: Boolean = false, items: List<BarItem> = items(playStation)): DockGeometry {
+            if (stage.shape != com.limelight.shell.ui.StageShape.COMPACT) return when (items) {
+                BarItem.entries -> Standard
+                PLAYSTATION_ITEMS -> PlayStation
+                else -> DockGeometry(StreamMenuLayout.STAGE_WIDTH, StreamMenuLayout.POPOVER_MARGIN, compact = false, items = items)
+            }
             return DockGeometry(
-                stage.stageWidth, COMPACT_MARGIN, compact = true, textScale = stage.textScale, height = stage.stageHeight,
-                items = if (playStation) PLAYSTATION_ITEMS else BarItem.entries,
+                stage.stageWidth, COMPACT_MARGIN, compact = true, textScale = stage.textScale, height = stage.stageHeight, items = items,
             )
         }
 

@@ -77,6 +77,11 @@ import java.io.FileNotFoundException
 class StreamMenu(private val game: DelosStreamActivity) {
     private val swipe = StreamMenuSettings.swipe(game)
 
+    init {
+        // A stream started without the shell (a shortcut, a link) still gets the TV look in its menu
+        com.limelight.shell.ui.TvLook.on = com.limelight.shell.ui.isTvDevice(game)
+    }
+
     /**
      * The shortcut is complete; the menu opens (or, when open, closes) once its buttons are let go (the
      * game sees them released).
@@ -437,6 +442,8 @@ class StreamMenu(private val game: DelosStreamActivity) {
         override val gameName: String = (if (game.conn is com.limelight.ps.PsConnection) game.intent.getStringExtra(DelosStreamActivity.EXTRA_PC_NAME) else null)
             ?: game.intent.getStringExtra(DelosStreamActivity.EXTRA_APP_NAME) ?: "Stream"
         override val playStation get() = game.conn is com.limelight.ps.PsConnection
+        override val touchscreen = game.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN)
+        override val screenBrightnessAvailable = !com.limelight.shell.ui.isTvDevice(game)
         override fun pressCreateButton() {
             (game.conn as? com.limelight.ps.PsConnection)?.tapButton(com.limelight.ps.PsButton.SHARE)
         }

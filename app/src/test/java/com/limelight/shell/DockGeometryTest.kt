@@ -92,6 +92,17 @@ class DockGeometryTest {
     }
 
     @Test
+    fun aRowWithoutUpscalerAndFrameGenerationClosesTheGapAndStaysCentred() {
+        val items = DockGeometry.items(playStation = false, upscaler = false, frameGen = false)
+        assertEquals(BarItem.entries - BarItem.BITRATE - BarItem.UPSCALER, items)
+        val g = DockGeometry.forStage(stage(1920f, 1080f, 369f), items = items)
+        // Bitrate (the Brightness slot) is followed directly by More; the seven tiles are centred on the stage
+        assertEquals(tileLeft(BarItem.BRIGHTNESS, g) + g.tile + g.gap, tileLeft(BarItem.MORE, g), 0f)
+        assertEquals(g.width - (tileLeft(BarItem.QUIT, g) + g.tile), tileLeft(BarItem.RESUME, g), .01f)
+        assertEquals(DockGeometry.PLAYSTATION_ITEMS - BarItem.BITRATE - BarItem.UPSCALER, DockGeometry.items(true, upscaler = false, frameGen = false))
+    }
+
+    @Test
     fun theFocusedTileIsWholeWithTheNextOnePeeking() {
         for ((name, s) in panels()) {
             val g = DockGeometry.forStage(s)

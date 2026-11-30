@@ -37,6 +37,8 @@ only for its HDMI inputs.
 | 14 | Nothing animates inside the backdrop's cached texture: the game background shows and hides at once, the contour colours change at once, screens switch without a cross-fade and nothing enters staggered (`EntranceStagger`); each re-rendered the texture or two full-screen layers in every frame. Menus and the side menu keep their fades: a fading layer is cached and only re-composited. | TV |
 | 15 | Plates and tags are drawn in their shape without a clip (game info's panels and tags, the context menu card): a rounded or path clip made the Mali GPU mask every element drawn inside. The window's own background is dropped after the first frame. | TV (window background: everywhere) |
 | 16 | A focus change reports the element's look from the focus callback (`focusEffects`), so a cover recomposes once, in the frame of the move. | everywhere |
+| 17 | The stream menu draws its gradient once into a quarter-size bitmap, its tiles have a 78 % undercoat, a new caption slides in without a blur, and the PlayStation background is still (gradient, glows and its two lines, no dust). The menu stays its own window: with it open the TV composes the stream's two UI layers on the GPU (`CLIENT` in `dumpsys SurfaceFlinger`). | TV |
+| 18 | A MediaTek decoder is asked for the stream's own frame rate as its operating rate, not the maximum: at the maximum a TV's 4K decoder refused every low-latency format. The configuration tries end after the last option set. | everywhere (MediaTek) |
 
 ## Measuring
 
@@ -97,5 +99,4 @@ the contour shader renders once at 1920×1080). Tried and not kept: hardware-bit
 ## Unverified
 
 - The floor of the class (Mali-G31 MP2, PowerVR GE9215): not measured.
-- A game's launch and the stream menu: not measured on a TV. The intro (its fade from black) ran at 16.7 ms p50 with 7 of 60 frames
-  late.
+- A game's launch: not measured on a TV. The intro (its fade from black) ran at 16.7 ms p50 with 7 of 60 frames late.

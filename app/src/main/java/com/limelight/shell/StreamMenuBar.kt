@@ -21,6 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import com.limelight.shell.ui.smallBaked
 import com.limelight.shell.ui.MarqueeText
 import com.limelight.shell.ui.fadeMask
 import com.limelight.shell.ui.rememberMarginBringIntoView
@@ -149,13 +150,20 @@ internal fun StreamMenuBackdrop(gradientAlpha: () -> Float, scrimAlpha: () -> Fl
             1f to Color(4, 6, 14).copy(alpha = .90f),
         )
     }
+    // A TV draws the gradient once into a quarter-size bitmap and then only scales it (as the shell's backdrop does): the
+    // gradient shader per pixel over the whole screen cost its Mali GPU most of a frame on top of the 4K decode (docs/gui/PERFORMANCE.md)
+    val tv = com.limelight.shell.ui.TvLook.on
     Box(
-        modifier.fillMaxSize().drawBehind {
-            val g = gradientAlpha()
-            if (g > 0f) drawRect(gradient, alpha = g)
-            val s = scrimAlpha()
-            if (s > 0f) drawRect(Color(4, 6, 14).copy(alpha = L.SCRIM_POPOVER_ALPHA), alpha = s)
-        }
+        modifier.fillMaxSize()
+            .then(if (tv) Modifier.smallBaked(gradientAlpha) { drawRect(gradient) } else Modifier)
+            .drawBehind {
+                if (!tv) {
+                    val g = gradientAlpha()
+                    if (g > 0f) drawRect(gradient, alpha = g)
+                }
+                val s = scrimAlpha()
+                if (s > 0f) drawRect(Color(4, 6, 14).copy(alpha = L.SCRIM_POPOVER_ALPHA), alpha = s)
+            }
     )
 }
 
@@ -364,7 +372,8 @@ private fun DockCaption(text: String, popOpen: Boolean, enter: () -> Float, exit
                 val c = change.value
                 alpha = p.coerceIn(0f, 1f) * (1f - Motion.linear(exit(), 0, Motion.EXIT)) * popAlpha * c.coerceIn(0f, 1f)
                 translationY = if (rm) 0f else (20f * (1f - p) + 18f * (1f - c)) * k
-                renderEffect = if (rm || c >= 1f) null else BlurEffect(6f * (1f - c) * k, 6f * (1f - c) * k)
+                // A TV slides the new caption in without the blur: a render effect is an offscreen pass and a blur in every frame
+                renderEffect = if (rm || c >= 1f || com.limelight.shell.ui.TvLook.on) null else BlurEffect(6f * (1f - c) * k, 6f * (1f - c) * k)
             },
     ) {
         BasicText(
@@ -559,7 +568,7 @@ private fun TileCell(
                     if (lift < 1f) drawImage(shadows.rest, alpha = 1f - lift)
                     if (lift > 0f) drawImage(shadows.focused, alpha = lift)
                     inset(m) {
-                        drawRoundRect(Backing.copy(alpha = L.TILE_BACKING_ALPHA), cornerRadius = CornerRadius(corner))
+                        drawRoundRect(Backing.copy(alpha = L.tileBackingAlpha()), cornerRadius = CornerRadius(corner))
                         drawTileFill(corner)
                         drawTileFocusFill(corner, focusFill)
                         drawTileOnFill(corner, colors.accent, onFill)

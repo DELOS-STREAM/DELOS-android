@@ -23,6 +23,8 @@ class StreamMenuCategoriesTest {
         aiming: Boolean = console,
         sensitivity: Boolean = console,
         smoothing: Boolean = true,
+        touch: Boolean = true,
+        brightness: Boolean = true,
     ): StreamMenuHost = Proxy.newProxyInstance(
         StreamMenuHost::class.java.classLoader, arrayOf(StreamMenuHost::class.java),
     ) { _, method, _ ->
@@ -34,6 +36,8 @@ class StreamMenuCategoriesTest {
             "getGyroAimMode" -> if (aiming) "aim" else null
             "getGyroAimAvailable" -> sensitivity
             "getGyroSmoothingAvailable" -> smoothing
+            "getTouchscreen" -> touch
+            "getScreenBrightnessAvailable" -> brightness
             else -> if (method.returnType == Boolean::class.javaPrimitiveType) false else null
         }
     } as StreamMenuHost
@@ -76,6 +80,15 @@ class StreamMenuCategoriesTest {
         assertEquals(listOf(MoreSection.DISPLAY, MoreSection.CONTROLLER, MoreSection.INPUT), sections.map { it.section })
         assertEquals(listOf(MenuKey.TOUCH_SENSITIVITY, MenuKey.ONSCREEN_CONTROLS, MoreRow.OSC_OPACITY), sections.last().rows)
         assertEquals(sections.map { it.section.key }, pageFocusKeys(host(false, keyboard = false), MenuPage.MORE, false))
+    }
+
+    @Test fun aTvWithoutTouchscreenOffersNoTouchRowsAndNoScreenBrightness() {
+        val pcRows = moreMenuSections(host(false, touch = false, brightness = false))
+        val touchRows = setOf(MenuKey.ZOOM, MenuKey.TOUCH_SENSITIVITY, MenuKey.ONSCREEN_CONTROLS, MoreRow.OSC_OPACITY)
+        assertEquals(pc.mapNotNull { g -> g.copy(rows = g.rows - touchRows - MenuKey.SCREEN_BRIGHTNESS).takeIf { it.rows.isNotEmpty() } }, pcRows)
+        assertEquals(listOf(MoreSection.CONTROLLER, MoreSection.INPUT, MoreSection.PC), pcRows.map { it.section })
+        val consoleRows = moreMenuSections(host(true, touch = false, brightness = false))
+        assertEquals(console.mapNotNull { g -> g.copy(rows = g.rows - touchRows).takeIf { it.rows.isNotEmpty() } }, consoleRows)
     }
 
     @Test fun consoleAvailabilityHidesMicrophoneAimingAndSensorsWithoutRemovingOtherRows() {

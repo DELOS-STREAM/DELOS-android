@@ -396,6 +396,9 @@ Category and row order follow Settings: Display precedes Controls, and controlle
 mouse/touch, keyboard and clipboard controls. Console-specific actions remain first on PlayStation.
 
 Existing row availability and one-press actions are unchanged. A category with no visible rows is hidden.
+A device without a touchscreen (`FEATURE_TOUCHSCREEN`, a TV) has no Zoom, Touch sensitivity, On-screen controls or On-screen
+controls opacity rows, and a TV no Screen brightness row (its panel ignores a window's brightness); on a PC stream there the
+Display category is hidden.
 `moreMenuSections` supplies the category list and each sub-page's ordered rows. Focus starts on the first category
 (Display on PC, Console on PlayStation), then on the category's first visible control when opened.
 Back returns from a category to More with focus on that category; nested Send keys, Mouse mode, Commands and
@@ -405,6 +408,12 @@ Open Android keyboard still closes the menu and toggles Android's keyboard.
 
 Frame generation opens from its dock tile, not from More. `MoreRow.FRAME_GEN` is defined in
 `StreamMenuLayout.kt`, but `StreamMenuRoot.PageRows` does not render it as a More row.
+
+The dock leaves out the tiles the device cannot use (`DockGeometry.items`): the Upscaler tile (the Bitrate slot) where
+`upscalerAvailable` is false and the Frame generation tile (the Upscaler slot) where `frameGenAvailable` is false, both on a TV.
+The remaining tiles stay centred in order. On a TV the tiles' undercoat is 78 % instead of 28 % (`TILE_BACKING_ALPHA_TV`: no blur
+behind them), the gradient under the dock is drawn once into a quarter-size bitmap and scaled, and a new caption slides in
+without its blur.
 
 **Gyro smoothing**:
 

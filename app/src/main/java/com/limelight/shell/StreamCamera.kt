@@ -142,7 +142,7 @@ internal fun StreamCamera(
                 .semantics { contentDescription = if (showSaved) savedLabel else label }
                 .drawBehind {
                     val corner = CornerRadius(size.height / 2f)
-                    drawRoundRect(androidx.compose.ui.graphics.Color(0xFF05070F).copy(alpha = StreamMenuLayout.TILE_BACKING_ALPHA), cornerRadius = corner)
+                    drawRoundRect(androidx.compose.ui.graphics.Color(0xFF05070F).copy(alpha = StreamMenuLayout.tileBackingAlpha()), cornerRadius = corner)
                     drawTileFill(size.height / 2f)
                     drawTileFocusFill(size.height / 2f, focusFill)
                 }

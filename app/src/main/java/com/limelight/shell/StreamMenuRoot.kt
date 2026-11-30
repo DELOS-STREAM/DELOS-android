@@ -111,12 +111,16 @@ internal fun StreamMenuRoot(
     // The dock of this stage: the prototype's, or a compact stage's row that scrolls and nearer margins
     val stageMetrics = LocalStage.current
     val ps = host.playStation
-    val dock = remember(stageMetrics.stageWidth, stageMetrics.stageHeight, stageMetrics.shape, stageMetrics.textScale, ps) { DockGeometry.forStage(stageMetrics, ps) }
+    val upscaler = host.upscalerAvailable
+    val frameGen = host.frameGenAvailable
+    val dock = remember(stageMetrics.stageWidth, stageMetrics.stageHeight, stageMetrics.shape, stageMetrics.textScale, ps, upscaler, frameGen) {
+        DockGeometry.forStage(stageMetrics, ps, DockGeometry.items(ps, upscaler, frameGen))
+    }
     val stagePixel = stageScale()
     // The tile the menu opens on: the first one where the row does not have the asked one
     val startFocus = if (start.focus in dock.items) start.focus else BarItem.RESUME
     // A compact stage's row of tiles scrolls: it starts where the tile the menu opens on (or whose page it opens on) is in view
-    val dockScroll = rememberScrollState((dockScrollFor(start.page.barItem() ?: startFocus, 0f, dock) * stagePixel).roundToInt())
+    val dockScroll = rememberScrollState((dockScrollFor(start.page.barItem()?.takeIf { it in dock.items } ?: startFocus, 0f, dock) * stagePixel).roundToInt())
     // Where the row is, stage pixels: the popover's caret follows its tile (read only where the row scrolls, so nothing else recomposes with it)
     val rowScroll = if (dock.scrolls) dockScroll.value / stagePixel else 0f
     var headWidth by remember { mutableFloatStateOf(0f) }
@@ -352,7 +356,7 @@ internal fun StreamMenuRoot(
         BarCircleSpec(BarItem.DISCONNECT, Symbols.LOGOUT, res.getString(R.string.stream_menu_tile_disconnect)) { close { host.leave(quit = false) } },
         BarCircleSpec(BarItem.QUIT, if (host.playStation) Symbols.DARK_MODE else Symbols.POWER_SETTINGS_NEW,
             res.getString(if (host.playStation) R.string.ps_menu_rest else R.string.stream_menu_tile_quit)) { close { host.leave(quit = true) } },
-    )
+    ).filter { it.item in dock.items }
     // A rumble preset the device cannot run, or whose technique failed in the stream, says so in its help line; a console's own tiles
     // say what they do on the console
     fun helpText(key: String): String = if (key == RECOMMENDED_ROW) {
