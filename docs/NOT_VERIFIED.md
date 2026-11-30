@@ -1,0 +1,31 @@
+# Not verified on real hardware
+
+## Purpose
+
+What Delos does that has not been tested on a real device, and the devices and hosts it is tested with. The changelog and the
+release pages link here instead of repeating it. Updated with every release ([VERSIONING.md](VERSIONING.md), release checklist line 3).
+
+## Test setup
+
+| Part | Tested with |
+|---|---|
+| Handheld | AYN Odin 2 Portal Max, Android 13 |
+| TV | TCL Smart TV Pro, MediaTek with Mali-G52 GPU, Android 14, 4K panel |
+| PC host | Vibepollo on Windows |
+| Console | One PS5 |
+
+There is no recorded test with Apollo, Sunshine or a Linux host.
+
+## Not verified
+
+| Feature | Why not | Tested instead |
+|---|---|---|
+| Variable refresh rate | No VRR display available | Not tested |
+| Dual-screen handhelds such as the AYN Thor | No device | Emulators and the shape simulator |
+| Phase lock frame pacing | Its effect is not measured yet | Not tested |
+| The cellular part of the network warning | No device with a SIM | Not tested |
+| Android TV and Google TV devices other than the TCL TV | No device; low-power TV boxes (Amlogic class) not tested | The TCL TV above |
+| Android TV remotes other than TCL's | No device | TCL remote; RayNeo Pocket TV Pro reported by a contributor |
+| PlayStation streams from a PS4 or over the internet | No PS4; no remote network test | PS5 on the local network |
+| Joy-Con rumble and interface haptics | No Joy-Cons | Not tested |
+| Two wired DualSense controllers at once | One controller | Not tested |

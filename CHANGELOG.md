@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 The 0.x versions are development versions, not published releases; 0.1.0 to 0.15.0 are reconstructed or tagged milestones of the history. 1.0.0 is the first public release.
 
-Not verified on real hardware yet: variable refresh rate (no VRR display was available), dual-screen handhelds such as the AYN Thor (tested only on emulators and the shape simulator), the effect of Phase lock frame pacing (not measured yet), the cellular part of the network warning (no device with a SIM), Android TV and Google TV devices other than one TCL Smart TV Pro (MediaTek, Mali-G52, Android 14; low-power TV boxes such as Amlogic ones are not tested), Android TV remotes other than TCL's, PlayStation streams from a PS4 or over the internet, Joy-Con rumble and interface haptics (no Joy-Cons available), and two wired DualSense controllers at once. Delos is developed and tested with one handheld (AYN Odin 2 Portal Max, Android 13), Vibepollo on Windows and one PS5; there is no recorded test with Apollo, Sunshine or a Linux host.
+What is not tested on real hardware, and the devices Delos is tested with: [docs/NOT_VERIFIED.md](docs/NOT_VERIFIED.md).
 
 ## [Unreleased]
 

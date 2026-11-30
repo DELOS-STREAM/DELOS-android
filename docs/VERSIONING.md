@@ -146,7 +146,7 @@ Every line holds before the tag of a release is pushed. The rules behind it: [EN
 |---|---|---|
 | 1 | The changelog section is complete. | Read `git log vPREVIOUS..HEAD --no-merges --format=%s` line by line against the new `## [X.Y.Z]` section: nothing a user can see is missing, and the new number is the one "Which number increases" gives for the `feat`, `fix` and `!` commits of the range. |
 | 2 | Every statement of a benefit is backed. | Each line of the section, of `README.md` and of the release text that says faster, smoother, sharper, lower latency or "works with" has its evidence in `docs/` (device, Android version, host, date, number or observation) or says "not tested". |
-| 3 | The "Not verified on real hardware yet" paragraph at the top of `CHANGELOG.md` is current. | It names every feature without a device test, the test device and the tested host. It is pasted under the changelog section on the release page. |
+| 3 | [NOT_VERIFIED.md](NOT_VERIFIED.md) is current (owner, 2026-11-30: not in the changelog). | It names every feature without a device test, the test devices and the tested host. The release page links to it under the changelog section. |
 | 4 | In-app texts of untested features say so. | Read the help texts of those features in `app/src/main/res/values/strings*.xml`. |
 | 5 | Comparisons with other apps are re-checked. | Repeat the check, update its date in the text. |
 | 6 | Public links work. | `python3 tools/docs/check_links.py`; open every external link of `README.md`. The website must show the Delos site, not a hosting placeholder. |
