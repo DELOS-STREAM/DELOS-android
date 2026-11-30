@@ -11,7 +11,8 @@ Not verified on real hardware yet: variable refresh rate (no VRR display was ava
 ## [Unreleased]
 
 ### Changed
-- **Smooth interface on TVs and TV boxes**: on a TV the library ran at a few frames per second. The library, game info, the menus and loading a PC's library now run at 60 fps on the test TV. On Android TV and Google TV devices, menus, panels and loaders use dark plates instead of a live blur, soft glows and shadows are left out, full-screen gradients are drawn once and reused, and the game background changes without a cross-fade, only once its picture is ready. Everywhere, a screen where nothing moves no longer redraws, and artwork decodes at background priority.
+- **Smooth interface on TVs and TV boxes**: on a TV the library ran at a few frames per second. The library, game info, the menus, settings and loading a PC's library now run at 60 fps on the test TV. On Android TV and Google TV devices, menus and panels use dark plates instead of a live blur, soft glows, shadows and the focus sweep are left out, full-screen gradients and the background are drawn once and reused, and the game background changes without a cross-fade, with the neighbouring games' backgrounds prepared ahead. Everywhere, a screen where nothing moves no longer redraws, a focus move redraws only the covers that change, a key press asks the system for full speed, and artwork decodes at background priority.
+- **TV look**: on a TV the background is a still Contour picture and only the palette can be changed; the background kind, the game background's blur and its opacity are fixed. Loading a PC's library and launching a game show one calm loader: a circle with an orbiting arc, the title and the connection status, on a dark shade of the palette.
 - **TV remote Info key**: the Info key is left to the TV again (its picture and signal info) instead of opening the context menu.
 
 ### Fixed

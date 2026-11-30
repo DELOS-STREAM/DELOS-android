@@ -22,15 +22,17 @@ only for its HDMI inputs.
 | # | Rule | Applies |
 |---|---|---|
 | 1 | A static screen draws no frames. Nothing loops while nothing happens: `StillBackground` draws once, a circle runs its pulse only while it shows one. | everywhere |
-| 2 | Decorative loops (the focused cover's pulse, bobbing chevrons, the stream menu's breathing ring, the PC dot) follow `LocalAmbientMotion`: off with the Animations setting and on a TV. Transitions, animated artwork and the Play pill's sweep are not affected. | TV |
-| 3 | No blur at all: `backdropBlur` and `glass` draw `tvPlate` (the tint laid over the theme's background color, 60–92 %), the context menu's `menuGlass` a 94 % tint. The PC loader covers the screen with a solid near-black. No `hazeSource` records anything, covers have no blur under their badges. | TV |
-| 4 | No full-screen offscreen layer or blurred shadow: the library row has no edge fade (`anchorRowFade`); `TvLook.on` turns off every `setShadowLayer` glow and box shadow (`drawBoxShadow`, focus glows, row plates); game info has no page mask, no `dropShadow`, no glow blur, no deep blur layer and no scroll depth in its backdrop. | TV |
-| 5 | Every full-screen pass counts. Full-screen gradients (the game background's fades, the vignette, the still base, game info's shades) are drawn once into a quarter-size bitmap and scaled up (`smallBaked`): Mali paid for each gradient shader per pixel on every frame. Under a still game background the fade and the vignette share one bitmap and the still base is left out. The PC loader draws no rings, flash or gradient. The Play pill keeps its sweep, without its blurred halo. | TV |
-| 6 | The game background does not tilt and switches without a cross-fade (140 ms after the focus, as everywhere), only once its blurred picture is ready, so the theme color never shows between two games. Its blur is fixed at `TV_HERO_BLUR` (10 px; no Blur row). The backdrop is not put into an offscreen layer: measured, it saved nothing. | TV |
+| 2 | Decorative loops (the focused cover's pulse, bobbing chevrons, the stream menu's breathing ring, the PC dot) follow `LocalAmbientMotion`: off with the Animations setting and on a TV. A TV also has no focus sweep over the focused cover. Transitions, animated artwork and the Play pill's sweep are not affected. | TV |
+| 3 | No blur at all: `backdropBlur` and `glass` draw `tvPlate` (the tint laid over the theme's background color, 60–92 %), the context menu's `menuGlass` a 94 % tint. No `hazeSource` records anything, covers have no blur under their badges. | TV |
+| 4 | No full-screen offscreen layer redrawn during motion and no blurred shadow: the library row has no edge fade (`anchorRowFade`); `TvLook.on` turns off every `setShadowLayer` glow and box shadow (`drawBoxShadow`, focus glows, row plates); game info has no page mask, no `dropShadow`, no glow blur, no deep blur layer and no scroll depth in its backdrop. | TV |
+| 5 | Every full-screen pass counts. Full-screen gradients are drawn once and reused: the still base and game info's shades from a quarter-size bitmap (`smallBaked`), and under a game background the fade, the still Contour lines (palette colors) and the vignette from one offscreen layer (`TvHeroOverlay`); the background kind itself is left out there. The shell's backdrop records into an offscreen texture (`backdropMirrorSource`), redrawn only when it changes, and game info does not draw its copy a second time. | TV |
+| 6 | The look is fixed except the palette (Settings shows no Background, Blur or Opacity rows): the background is one still frame of Contour (`STILL_BACKGROUND_T`), no frame loop; the game background's blur is `TV_HERO_BLUR` (10 px) and its opacity the default. It does not tilt and switches without a cross-fade 140 ms after the focus, only once its blurred picture is ready; that blur runs during the 140 ms, and the neighbours' pictures are decoded and blurred ahead. | TV |
 | 7 | Artwork is decoded, blurred and analysed on `ArtDecode.dispatcher` (half the cores, background priority); the focused game's background on `ArtDecode.hero` (one thread, normal priority), so it does not queue behind the covers. While the new picture decodes, the previous background stays. | everywhere |
-| 8 | No battery indicator where the battery broadcast says there is no battery (`EXTRA_PRESENT` false). | everywhere |
-| 9 | The intro is its end state faded in from black, without the film, its sound and the shockwave; it stands on the still background. A game's launch shows the calm scene of reduced motion in place of the hyperspace tunnel. | TV |
-| 10 | The upscaler (SGSR) and frame generation are hidden in Settings, per-game settings and the stream menu. | TV |
+| 8 | A focus move recomposes only the two covers whose focus changed (each reads the focused index through `derivedStateOf`); the library's info block follows one frame later. | everywhere |
+| 9 | No battery indicator where the battery broadcast says there is no battery (`EXTRA_PRESENT` false). | everywhere |
+| 10 | One loader (`TvLoader`, prototype A): a PC's library loading, a wake and a game's launch show a solid darker shade of the palette's background, a 220 px circle with the PC, console or game glyph and one accent arc orbiting inside it, and the title, status and stream parameters. The intro is its end state faded in from black. | TV |
+| 11 | The upscaler (SGSR) and frame generation are hidden in Settings, per-game settings and the stream menu. | TV |
+| 12 | Every key press reports a late frame to an ADPF hint session for the main and render threads (`InputBoost`), and each frame reports its CPU time; it asks for higher clocks before a move's first frame. | everywhere (Android 12+) |
 
 ## Measuring
 
@@ -48,6 +50,9 @@ only for its HDMI inputs.
   (`adb shell cmd package compile -m speed-profile -f <package>`).
 - **Input**: drive scenarios with key events only. A tap switches the shell to pointer input, after which D-pad keys move nothing
   (game info did not scroll). Close the TV's own screensaver with Back before a run.
+- **On screen**: debug and bench builds show `GUI <frames> fps · worst <ms> · late <n>` in the top-left corner (`FpsMeter`): the
+  frames the window drew in the last second, the longest interval between two of them while it was drawing, and the late ones. A
+  still screen draws nothing and shows 0–2 fps.
 
 ## Measured
 
@@ -64,19 +69,20 @@ TCL Smart TV Pro, library with SteamGridDB artwork, eight focus moves to the rig
 The cost left at 50 ms was the game background's 900 ms cross-fade: with moves 0.45 s apart it never ended, and two full-screen
 pictures were blended on every frame. The game background now switches without one.
 
-Every screen after rules 3–7, the same scenario (interval p50 / p90, GPU p50):
+Every screen after rules 3–8 and 12, the same scenario (interval p50 / p90, frames slower than 16.7 ms, GPU p50):
 
 | Screen | Before | After |
 |---|---|---|
-| a PC's library loading | 50 / 67 ms, GPU 74 | **16.7** / 33 ms, GPU 15 |
-| library moves | 50 / 67 ms, GPU 70 | **16.7 / 16.7** ms, GPU 23 |
-| opening game info | 100 ms, GPU 177 | **16.7** / 33 ms, GPU 22 |
-| scrolling game info | 67 / 83 ms, GPU 113 | **16.7** / 33 ms, GPU 21 |
-| context menu | 50 / 83 ms, GPU 83 | **16.7** / 33 ms, GPU 28 |
-| side menu | 50 / 83 ms, GPU 83 | **16.7** / 33 ms, GPU 26 |
+| a PC's library loading | 50 / 67 ms, GPU 74 | **16.7 / 16.7** ms, 9 of 120, GPU 15 |
+| library moves | 50 / 67 ms, GPU 70 | **16.7 / 16.7** ms, 7 of 120, GPU 18 |
+| opening game info | 100 ms, GPU 177 | **16.7 / 16.7** ms, 2 of 89, GPU 13 |
+| scrolling game info | 67 / 83 ms, GPU 113 | **16.7** / 33 ms, 16 of 120, GPU 16 |
+| context menu, moving | 50 / 83 ms, GPU 83 | **16.7 / 16.7** ms, 9 of 109, GPU 22 |
+| side menu, opening | 50 / 83 ms, GPU 83 | **16.7 / 16.7** ms, 4 of 48, GPU 20 |
 
-The baked gradients alone took the library's GPU time from 70 ms to 32 ms; leaving out the still base and merging the vignette
-into the fade took the remaining screens from 33 ms to 16.7 ms.
+The baked gradients took the library's GPU time from 70 ms to 32 ms, the backdrop texture from 21 ms to 9 ms; game info without
+its second copy of the backdrop from 20.5 ms to 16.3 ms. A move's first frame still composes for about 25 ms (the info block, two
+covers); the ADPF hint did not shorten it measurably.
 
 The installed public build ran `verify` (not compiled); compiling it (`speed-profile`) halved composition and recording but did not
 change the frame interval, which the GPU set. A baseline profile was therefore not added.
@@ -84,4 +90,4 @@ change the frame interval, which the GPU set. A baseline profile was therefore n
 ## Unverified
 
 - The floor of the class (Mali-G31 MP2, PowerVR GE9215): not measured.
-- The intro, the launch, settings and the stream menu: not measured on a TV.
+- The intro, a game's launch and the stream menu: not measured on a TV.
