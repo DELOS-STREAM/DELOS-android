@@ -333,12 +333,6 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         // Change volume button behavior
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
-        // Ask the display for its game mode while streaming: a TV switches to ALLM / game mode (low input lag, no picture
-        // processing) when it supports it, and an HDMI device (a TV box) asks the TV for ALLM. A no-op elsewhere.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            getWindow().setPreferMinimalPostProcessing(true);
-        }
-
         // Inflate the content
         setContentView(R.layout.activity_game);
 
