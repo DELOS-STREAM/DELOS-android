@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -336,7 +337,16 @@ private fun MenuCard(
         Box(Modifier.matchParentSize().graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha }.drawBehind { drawCardShadow(k) })
         // The glass (the prototype's `.cm-glass`): the screen under it blurred 46 and saturated 1.6, a tint (34, 44, 84 at 50 %),
         // a white sheen from the top (13 % fading out at 52 %), a 1 px rim (11 %) all around the card and its caret (the caret is just part of the glass, like the stream popover's) and a 1.5 px lit top edge (26 %)
-        Box(
+        // A TV draws the card's fill and rim in its outline, without clipping the card to it (a path clip made the Mali GPU mask every
+        // row drawn inside), and without the sheen and the lit top edge (docs/gui/PERFORMANCE.md)
+        if (TvLook.on) Box(
+            Modifier.matchParentSize().drawBehind {
+                val shape = state.outline(k, size)
+                drawOutline(shape.createOutline(size, layoutDirection, this), CardTint.copy(alpha = .94f))
+                if (shape is PathShape) drawPath(shape.path, Color.White.copy(alpha = .11f), style = Stroke(1f * k))
+            },
+        )
+        else Box(
             Modifier
                 .matchParentSize()
                 .graphicsLayer {
