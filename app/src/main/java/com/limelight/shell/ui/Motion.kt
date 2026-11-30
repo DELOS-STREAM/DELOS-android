@@ -206,9 +206,12 @@ class EntranceStagger(
     private val created = now()
     private var next = 0
 
-    /** The next place in the entrance, or -1 when this element does not take part in it. */
+    /**
+     * The next place in the entrance, or -1 when this element does not take part in it. A TV has no staggered entrance: rows and
+     * covers stepping in one after another re-recorded the whole screen in every frame of the first second (docs/gui/PERFORMANCE.md)
+     */
     fun take(): Int {
-        if (!enabled || now() - created > lateAfterMs) return -1
+        if (!enabled || TvLook.on || now() - created > lateAfterMs) return -1
         return minOf(next++, cap)
     }
 }

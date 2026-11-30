@@ -212,7 +212,12 @@ class ShellActivity : ComponentActivity() {
         // Debug and bench builds: the interface's frame rate in the corner (owner, 2026-11-30; docs/gui/PERFORMANCE.md)
         if (com.limelight.BuildConfig.DEBUG || com.limelight.BuildConfig.BUILD_TYPE == "bench") com.limelight.shell.ui.FpsMeter.attach(this)
         // After the first frame, when the render thread exists: higher clocks for the frames a key press causes (docs/gui/PERFORMANCE.md)
-        window.decorView.post { inputBoost = com.limelight.shell.ui.InputBoost.attach(this) }
+        window.decorView.post {
+            inputBoost = com.limelight.shell.ui.InputBoost.attach(this)
+            // Compose paints the whole window from here on: the window's own background would be one more full-screen pass under
+            // every frame. It stays until the first frame, so the start never flashes (docs/gui/PERFORMANCE.md)
+            window.setBackgroundDrawable(null)
+        }
         val fakeCompanion = CompanionPreview.fakeState(intent) // debug builds only: made-up state for the real second display
         // The window follows the appearance of the screen it shows (a screen preview runs its own: debug builds only)
         companion = CompanionHost(this, { CompanionPreview.liveAppearance ?: appearance.appearance }) {

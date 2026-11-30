@@ -79,7 +79,7 @@ class TranslucentSurfaceTest {
             // Over the stream's video (a SurfaceView): nothing can blur it, the documented fallback is the darker tint
             Allowed("StreamStats.kt", ".background(Color.Black.copy(alpha = .7f))", "over the stream's video: the darker tint"),
             // A TV draws no blur at all (docs/gui/PERFORMANCE.md): the overview's glass is a dense plate there
-            Allowed("screens/OverviewParts.kt", "background(tint.copy(alpha = .88f))", "TV: no blur, a dense plate"),
+            Allowed("screens/OverviewParts.kt", "background(tint.copy(alpha = .88f), shape)", "TV: no blur, a dense plate"),
             // Full-screen dims and veils (scrims)
             Allowed("ui/ButtonCapture.kt", ".background(colors.scrim)", "full-screen scrim under the card"),
             Allowed("ui/ProblemOfferCard.kt", "Color.Black.copy(alpha = OFFER_SCRIM)", "full-screen dim under the offer cards"),

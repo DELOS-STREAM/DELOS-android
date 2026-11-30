@@ -105,7 +105,9 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
     val context = LocalContext.current
     val tv = remember(context) { isTvDevice(context) }
     val tiltReduced = appearance.reducedMotion || tv || remember(context) { HeroMotion.animatorsOff(context) }
-    val heroAlpha by animateFloatAsState(if (heroOn) appearance.heroOpacity / 100f else 0f, tween(800), label = "hero")
+    // A TV shows and hides the game background at once: its backdrop is one cached texture (backdropMirrorSource), and an 800 ms
+    // fade re-rendered all of it in every frame while settings opened or the library came back (docs/gui/PERFORMANCE.md)
+    val heroAlpha by animateFloatAsState(if (heroOn) appearance.heroOpacity / 100f else 0f, tween(if (tv) 0 else 800), label = "hero")
     // A TV under a game background, outside the PlayStation mode: the background below is left out (it shows at 12 % there; a
     // full-screen pass each frame) and fade and vignette are one baked bitmap (below)
     val tvMerged = tv && heroOn && !com.limelight.shell.ps.PsMode.active.collectAsState().value && !com.limelight.shell.ps.PsMode.swiping
@@ -186,7 +188,7 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
  * in one offscreen layer, rendered once and kept by HWUI as a texture. The lines are drawn in code colors, pure red for the main color
  * and pure green for the second, and a color matrix on the composite turns them into the game's (or the palette's) two colors while it
  * leaves the theme color of the fade as it is ([contourMatrix]). A focus move changes only that matrix, so the GPU never re-renders the
- * layer and composites one texture as before. The colors follow a game once they are known and ease over (docs/gui/PERFORMANCE.md).
+ * layer and composites one texture as before. The colors follow a game once they are known (docs/gui/PERFORMANCE.md).
  */
 @Composable
 private fun TvHeroOverlay(colors: DelosColors, fade: Brush, gameHues: GameColors?) {
@@ -197,8 +199,10 @@ private fun TvHeroOverlay(colors: DelosColors, fade: Brush, gameHues: GameColors
     val game = gameHues?.takeIf { it.hues.size >= 2 }
     if (game != null) targets = hsl(game.hues[0], 80f * (game.saturations.getOrNull(0) ?: 1f), light) to
         hsl(game.hues[1], 80f * (game.saturations.getOrNull(1) ?: 1f), light)
-    val main by androidx.compose.animation.animateColorAsState(targets.first, tween(Motion.FADE), label = "contourMain")
-    val second by androidx.compose.animation.animateColorAsState(targets.second, tween(Motion.FADE), label = "contourSecond")
+    // At once: this layer lies inside the backdrop's cached texture, so an eased colour would re-render the whole texture in every
+    // frame of the ease; the texture is rendered once anyway when the game background changes
+    val main = targets.first
+    val second = targets.second
     Canvas(Modifier.fillMaxSize().graphicsLayer {
         compositingStrategy = CompositingStrategy.Offscreen
         colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(contourMatrix(colors.bg, main, second))

@@ -657,9 +657,11 @@ fun sideExit(reduced: Boolean): ExitTransition =
 
 /**
  * One screen replaced by another (`.screen`): the new one fades in while it settles from a slight zoom, the old one
- * leaves quickly. Reduced motion: only the fades.
+ * leaves quickly. Reduced motion: only the fades. A TV switches at once (owner, 2026-11-30): two full-screen screens fading through
+ * offscreen layers while the new one is built ran its Mali GPU at 30 fps (docs/gui/PERFORMANCE.md).
  */
 fun screenTransition(reduced: Boolean): ContentTransform {
+    if (TvLook.on) return androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
     val enter = if (reduced) fadeIn(tween(Motion.FADE, easing = Motion.Ease))
     else fadeIn(tween(Motion.FADE, easing = Motion.Ease)) + scaleIn(tween(Motion.SCREEN_IN, easing = EaseOut), Motion.SCREEN_FROM_SCALE)
     val exit = if (reduced) fadeOut(tween(Motion.EXIT, easing = Motion.Ease))
