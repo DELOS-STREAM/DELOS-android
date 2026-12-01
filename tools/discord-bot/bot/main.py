@@ -2,6 +2,7 @@
 import asyncio
 import logging
 import os
+import re
 import time
 from datetime import datetime, timezone
 
@@ -409,9 +410,37 @@ class DelosBot(discord.Client):
             elif thread.parent is not None and plain_name(thread.parent.name) == 'ideas':
                 await thread.send(f'This idea was closed on GitHub as not planned: <{issue["html_url"]}>')
             else:
-                # A help report closed without completing is usually split into smaller issues: its last comment says so
-                await thread.send(f'📋 [#{issue["number"]}](<{issue["html_url"]}>) was closed on GitHub; '
-                                  'the last comment there links the issues it continues in.')
+                # A help report closed without completing is usually split into smaller issues: its last comment names
+                # them, and the post follows them until every one is closed
+                comments = await self.gh.json(f'repos/{repo}/issues/{issue["number"]}/comments', per_page=100)
+                parts = split_parts(repo, issue['number'], comments[-1]['body'] if comments else '')
+                if parts:
+                    self.state.add_parts(thread_id, parts)
+                    await thread.send(f'📋 [#{issue["number"]}](<{issue["html_url"]}>) continues in '
+                                      + ', '.join(issue_link(p) for p in parts)
+                                      + '. This post gets **Done** once all of them are closed.')
+                else:
+                    await thread.send(f'📋 [#{issue["number"]}](<{issue["html_url"]}>) was closed on GitHub; '
+                                      'the last comment there links the issues it continues in.')
+        await self.sync_parts(repo)
+
+    async def sync_parts(self, repo: str):
+        """Each closed part of a split issue gets a line in its post; the last one gets the post its Done tag."""
+        for key, thread_id in self.state.open_parts(repo):
+            issue = await self.gh.json(f'repos/{repo}/issues/{key.split("#")[1]}')
+            if issue['state'] != 'closed':
+                continue
+            last = self.state.close_part(key, thread_id)
+            thread = self.get_channel(int(thread_id)) or await self.fetch_channel(int(thread_id))
+            if not isinstance(thread, discord.Thread):
+                continue
+            done = issue.get('state_reason') == 'completed'
+            await thread.send(f'{"✅" if done else "➖"} {issue_link(key)} {issue["title"]}: '
+                              + ('done, it ships in the next release.' if done else 'closed as not planned.'))
+            if last:
+                tags = {t.name for t in thread.applied_tags} - {'Planned'} | {'Done'}
+                await thread.edit(applied_tags=self.forum_tags(thread.parent, *tags), archived=False)
+                await thread.send('✅ Everything from this post is closed now.')
 
     # ---------- help forums ----------
 
@@ -446,6 +475,21 @@ class EnjoyerView(discord.ui.View):
                        custom_id='delos:enjoyer')
     async def toggle(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.client.toggle_enjoyer(interaction)
+
+
+def split_parts(repo: str, number: int, comment: str) -> list[str]:
+    """The issues a closing comment names ("#13", "owner/repo#13", or their GitHub URLs), in order, without the closed one."""
+    found: list[str] = []
+    for m in re.finditer(r'(?:https://github\.com/([\w.-]+/[\w.-]+)/issues/|([\w.-]+/[\w.-]+)#|(?<![\w/])#)(\d+)\b', comment):
+        key = f'{m.group(1) or m.group(2) or repo}#{m.group(3)}'
+        if key != f'{repo}#{number}' and key not in found:
+            found.append(key)
+    return found
+
+
+def issue_link(key: str) -> str:
+    repo, number = key.split('#')
+    return f'[#{number}](<https://github.com/{repo}/issues/{number}>)'
 
 
 def issue_embed(repo: str, item: dict) -> discord.Embed:

@@ -100,3 +100,24 @@ def test_idea_links_follow_issue_until_closed():
         state.close_link('o/android#12')
         assert state.open_links('o/android') == []          # closed: Done is posted only once
         assert state.issue_for('111') == 'o/android#12'     # a second reaction does not open a duplicate
+
+
+def test_split_parts_reads_the_closing_comment():
+    from bot.main import split_parts
+    text = ('Split into #153, #154 and DELOS-STREAM/DELOS-apple#7; see also '
+            'https://github.com/DELOS-STREAM/DELOS-android/issues/157 and #152 (this one), #153 again.')
+    assert split_parts('DELOS-STREAM/DELOS-android', 152, text) == [
+        'DELOS-STREAM/DELOS-android#153', 'DELOS-STREAM/DELOS-android#154', 'DELOS-STREAM/DELOS-apple#7',
+        'DELOS-STREAM/DELOS-android#157']
+    assert split_parts('o/r', 1, 'No issues here, color #fff.') == []
+
+
+def test_parts_close_one_by_one_until_the_last():
+    with tempfile.TemporaryDirectory() as d:
+        state = State(os.path.join(d, 's.db'))
+        state.add_parts('111', ['o/a#2', 'o/a#3', 'o/b#4'])
+        assert state.open_parts('o/a') == [('o/a#2', '111'), ('o/a#3', '111')]
+        assert state.close_part('o/a#2', '111') is False
+        assert state.close_part('o/a#3', '111') is False   # o/b#4 still open
+        assert state.close_part('o/b#4', '111') is True
+        assert state.open_parts('o/a') == []
