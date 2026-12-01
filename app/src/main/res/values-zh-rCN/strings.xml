@@ -56,6 +56,8 @@
     <string name="category_general_settings">常规设置</string>
     <string name="category_video_settings">视频设置</string>
     <string name="title_resolution_list">视频分辨率</string>
+    <string name="title_aspect_ratio">宽高比</string>
+    <string name="summary_aspect_ratio">串流画面的形状。视频分辨率会列出这种形状的尺寸。</string>
     <string name="summary_resolution_list">调高可提升画面清晰度；调低可在低端设备和较慢的网络上获得更好的性能。</string>
     <string name="title_fps_list">视频帧率</string>
     <string name="summary_fps_list">调高可使视频串流更流畅；调低可在低端设备上获得更好的性能。</string>

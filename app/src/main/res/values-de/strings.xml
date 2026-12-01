@@ -74,6 +74,8 @@
     <string name="category_general_settings">Allgemeine Einstellungen</string>
     <string name="category_video_settings">Videoeinstellungen</string>
     <string name="title_resolution_list">Videoauflösung</string>
+    <string name="title_aspect_ratio">Seitenverhältnis</string>
+    <string name="summary_aspect_ratio">Die Form des Streams. Videoauflösung listet Größen dieser Form.</string>
     <string name="summary_resolution_list">Erhöhen für ein schärferes Bild. Senken für bessere Leistung auf schwächeren Geräten und langsameren Netzwerken.</string>
     <string name="title_fps_list">Video-Bildrate</string>
     <string name="summary_fps_list">Erhöhen für einen flüssigeren Videostream. Senken für bessere Leistung auf schwächeren Geräten.</string>

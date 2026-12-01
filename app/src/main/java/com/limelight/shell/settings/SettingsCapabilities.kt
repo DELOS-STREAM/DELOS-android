@@ -48,13 +48,36 @@ data class SettingsCapabilities(
     val pyroWave: Boolean = false,
     // Delos: whether MediaCodec streams can use the SGSR upscaler (OpenGL ES 3.1)
     val sgsr: Boolean = true,
+    // The screen's largest mode in landscape: the shape of the Device native aspect ratio
+    val nativeWidth: Int = 0,
+    val nativeHeight: Int = 0,
 ) {
+    /**
+     * The resolutions the Video resolution row offers for the chosen aspect ratio ([AspectRatios]; [AspectRatios.ALL] for every
+     * ratio), within what the decoder handles: up to a quarter more pixels than the 16:9 class it supports (16:10 at the same width).
+     */
+    fun resolutionValues(values: Map<String, *>): List<String> {
+        val aspect = values[AspectRatios.KEY] as? String ?: AspectRatios.NATIVE
+        val limit = maxResolution.toLong() * (maxResolution * 9 / 16) * 5 / 4
+        return AspectRatios.resolutions(aspect, nativeWidth, nativeHeight).filter { AspectRatios.pixels(it) <= limit }
+    }
+
     fun choices(res: Resources, spec: SettingSpec, values: Map<String, *>): List<SettingChoice> = when (spec.key) {
         "list_resolution" -> {
-            val base = spec.choices.filter { (it.value.substringBefore('x').toIntOrNull() ?: 0) <= maxResolution }
+            val aspect = values[AspectRatios.KEY] as? String ?: AspectRatios.NATIVE
             val custom = (values["edit_diy_w_h"] as? String)?.takeIf { it.matches(Regex("[1-9][0-9]*x[1-9][0-9]*")) }
-            (base + resolutions.map { SettingChoice(it.label(res), it.value) } +
+            // The screen's own sizes keep their Native label; in a preset ratio only those of that shape stay
+            val native = resolutions.filter { aspect == AspectRatios.NATIVE || aspect == AspectRatios.ALL ||
+                it.value in AspectRatios.resolutions(aspect, nativeWidth, nativeHeight) }
+            // Every size by its exact numbers; the screen's own sizes keep their Native label
+            val listed = resolutionValues(values).map { value ->
+                native.firstOrNull { it.value == value }?.let { SettingChoice(it.label(res), it.value) } ?: SettingChoice(AspectRatios.name(value), value)
+            }
+            (listed + native.map { SettingChoice(it.label(res), it.value) } +
                 listOfNotNull(custom?.let { SettingChoice(res.getString(R.string.settings_resolution_custom, it), it) })).distinctBy { it.value }
+        }
+        AspectRatios.KEY -> spec.choices.map {
+            if (it.value == AspectRatios.NATIVE) it.copy(label = res.getString(R.string.settings_aspect_native, AspectRatios.label(nativeWidth, nativeHeight))) else it
         }
         "list_fps" -> {
             val filtered = spec.choices.filter { values["checkbox_unlock_fps"] == true || (it.value.toFloatOrNull() ?: 0f) <= max(60f, maxFps + 2f) }
@@ -131,10 +154,12 @@ data class SettingsCapabilities(
             val main10 = runCatching { hevc?.getCapabilitiesForType("video/hevc")?.profileLevels?.any { it.profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10 } == true }.getOrDefault(false)
             if (!hdr10 || !main10) hidden += "checkbox_enable_hdr"
             hidden += vrrHiddenKeys(Build.VERSION.SDK_INT)
+            val largest = modes.maxByOrNull { it.physicalWidth.toLong() * it.physicalHeight }
             return SettingsCapabilities(native.distinctBy { it.value }, maxWidth,
                 modes.maxOfOrNull { it.refreshRate } ?: display.refreshRate,
                 hdr10 && main10, PreferenceConfiguration.isShieldAtvFirmwareWithBrokenHdr(), hevc != null, av1 != null, hidden,
-                pyroWave, sgsr)
+                pyroWave, sgsr,
+                largest?.let { max(it.physicalWidth, it.physicalHeight) } ?: 0, largest?.let { min(it.physicalWidth, it.physicalHeight) } ?: 0)
         }
 
         /** Variable refresh rate drives {@code Surface.setFrameRate()}, which Android 11 introduced: no row below it. */

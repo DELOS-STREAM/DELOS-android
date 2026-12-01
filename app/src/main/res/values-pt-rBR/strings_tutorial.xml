@@ -56,6 +56,8 @@
     <string name="tutorial_stream_title">O menu do stream</string>
     <string name="tutorial_stream_body">Enquanto joga, pressione brevemente Voltar ou Guide para abrir o menu do stream: teclado, overlay de desempenho, bitrate, upscaler e mais. O jogo não recebe esse comando.</string>
     <string name="tutorial_stream_try">Pressione brevemente Voltar ou Guide</string>
+    <string name="tutorial_stream_tv_body">Enquanto joga, pressione %1$s juntos e solte os botões para abrir o menu do stream: teclado, overlay de desempenho, bitrate e mais. Guide/Home pertence ao Android na TV.</string>
+    <string name="tutorial_stream_tv_try">Pressionar %1$s juntos e soltar</string>
     <string name="tutorial_hold_title">Segure para enviar Guide</string>
     <string name="tutorial_hold_body">Segure Voltar ou Guide por meio segundo para enviar o botão Guide ao PC: o overlay do Steam ou a Game Bar.</string>
     <string name="tutorial_hold_try">Segure Voltar ou Guide</string>

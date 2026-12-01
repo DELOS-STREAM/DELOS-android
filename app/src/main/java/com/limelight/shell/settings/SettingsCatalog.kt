@@ -76,6 +76,7 @@ fun settingSubtitle(res: Resources, key: String): String? =
  * `SettingIconsTest`); a glyph is shared only by rows with the same meaning. See docs/ICON_AUDIT.md.
  */
 fun settingIcon(key: String): String? = when (key) {
+    AspectRatios.KEY -> Symbols.ASPECT_RATIO
     "list_resolution" -> Symbols.RESOLUTION
     "edit_diy_w_h" -> Symbols.CUSTOM_RESOLUTION
     "list_fps" -> Symbols.FRAME_RATE

@@ -173,7 +173,7 @@ private fun StatusBarBack(onBack: (() -> Unit)?) {
     }
 }
 
-/** Wi-Fi, the battery with its percentage and the clock, the same gap between them ([gap]; [batteryGap] between the battery and its [percent]). */
+/** The network (Wi-Fi bars or Ethernet), the battery with its percentage and the clock, the same gap between them ([gap]; [batteryGap] between the battery and its [percent]). */
 @Composable
 private fun StatusCluster(
     wifi: WifiStatus, battery: BatteryStatus?, clock: String, modifier: Modifier = Modifier,
@@ -285,7 +285,7 @@ private fun PcDot(name: String, online: Boolean) {
 }
 
 private fun wifiIcon(wifi: WifiStatus) = when (wifi.level) {
-    null -> Symbols.WIFI_OFF
+    null -> if (wifi.ethernet) Symbols.ETHERNET else Symbols.WIFI_OFF
     0, 1 -> Symbols.NETWORK_WIFI_1_BAR
     2 -> Symbols.NETWORK_WIFI_2_BAR
     3 -> Symbols.NETWORK_WIFI_3_BAR
@@ -819,10 +819,17 @@ private fun HintCell(hint: Hint, detail: HintDetail, onTap: ((Hint) -> Unit)?) {
 /** Native input caps occupy .75 em; their visible circular button remains [size] stage pixels. */
 internal const val BUTTON_INK_FRACTION = .75f
 
-/** Complete pad, key and mouse caps come from the shared font; the other cues retain their existing disc. */
+/** Complete pad, key and mouse caps come from the shared font; the other cues retain their existing disc. A TV remote's key ([ControllerGlyphs.remote]) is drawn as the remote's own key. */
 @Composable
 fun GlyphButton(glyph: Glyph, size: Int = 38) {
     val colors = LocalDelosColors.current
+    val remoteKey = (glyph as? Glyph.Pad)?.let { pad ->
+        ControllerGlyphs.remote?.takeIf { ControllerGlyphs.kind == InputKind.CONTROLLER }?.forRole(pad.role)
+    }
+    if (remoteKey != null) {
+        RemoteCap(remoteKey, size)
+        return
+    }
     when (glyph) {
         // The pressed D-pad reads better in the outline cut, where the pressed arm is the filled one
         is Glyph.Pad -> FontCap(ControllerGlyphs.family.fontSymbol(glyph.role), size, colors.text, filled = glyph != Glyph.DPAD_DOWN && glyph != Glyph.DPAD_HORIZONTAL)

@@ -57,6 +57,8 @@
     <string name="tutorial_stream_title">Меню стріму</string>
     <string name="tutorial_stream_body">Під час гри коротко натисни Назад або Guide, щоб відкрити меню стріму: клавіатуру, оверлей продуктивності, бітрейт, апскейлер тощо. Гра не отримає це натискання.</string>
     <string name="tutorial_stream_try">Коротко натисни Назад або Guide</string>
+    <string name="tutorial_stream_tv_body">Під час гри натисни %1$s разом, а потім відпусти кнопки, щоб відкрити меню стріму: клавіатуру, оверлей продуктивності, бітрейт тощо. На TV Guide/Home використовує Android.</string>
+    <string name="tutorial_stream_tv_try">Натисни %1$s разом і відпусти</string>
     <string name="tutorial_hold_title">Утримуй для Guide</string>
     <string name="tutorial_hold_body">Утримуй Назад або Guide пів секунди, щоб надіслати на ПК кнопку Guide: для оверлею Steam або Game Bar.</string>
     <string name="tutorial_hold_try">Утримуй Назад або Guide</string>

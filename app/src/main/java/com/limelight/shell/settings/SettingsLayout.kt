@@ -13,7 +13,8 @@ internal object SettingsLayout {
     val sections: List<Section> = listOf(
         Section(SettingsTab.STREAM, R.string.settings_section_video, listOf(
             // Owner's order (2026-11-29): the four basics, the link test and its advice, then the custom
-            // values in the same order, then the rest
+            // values in the same order, then the rest. The aspect ratio first (owner, 2026-12-01): it filters the resolutions
+            AspectRatios.KEY,
             "list_resolution",
             "list_fps",
             "seekbar_bitrate_kbps",

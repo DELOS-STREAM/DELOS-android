@@ -98,6 +98,7 @@ internal fun nativeSettings(
     val context = LocalContext.current
     val res = textResources()
     val shell = LocalShell.current
+    val tv = com.limelight.shell.ui.isTvDevice(context)
     fun providerWebsite(url: String) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
             .onFailure { shell.showToast(res.getString(R.string.settings_native_no_browser_toast), Symbols.ERROR) }
@@ -114,7 +115,7 @@ internal fun nativeSettings(
     /** [choiceHelp] explains the selected choice of a choice row (see [NativeSettingsHelp.choice]). */
     fun row(key: String, icon: String, title: String, value: RowValue, description: String, enabled: Boolean = true,
             tab: SettingsTab = SettingsTab.APPEARANCE, section: String = interfaceSection, choiceHelp: String = "") {
-        val help = if (key == "ui_stream_menu_buttons" && settings.getBoolean(PreferenceConfiguration.BACK_GAME_BAR_PREF_STRING, false))
+        val help = if (key == "ui_stream_menu_buttons" && (tv || settings.getBoolean(PreferenceConfiguration.BACK_GAME_BAR_PREF_STRING, false)))
             description else SettingsHelp.description(res, key, description)
         val group = com.limelight.shell.settings.SettingsLayout.section(key)
         list += SettingsItem(key, group?.tab ?: tab, group?.let { res.getString(it.title) } ?: section, icon, title, help, value, enabled,
@@ -122,7 +123,6 @@ internal fun nativeSettings(
     }
     // A TV's look is fixed but for the palette (owner, 2026-11-30; docs/gui/PERFORMANCE.md): dark theme, no Material You, the game's
     // colors matched, the game background shown and full animations, without rows; the interface size and the clock stay
-    val tv = com.limelight.shell.ui.isTvDevice(context)
     if (!tv) row("ui_dark", Symbols.DARK_MODE, res.getString(R.string.settings_native_theme_title),
         RowValue.Choice(res.getString(if (a.dark) R.string.settings_native_theme_dark else R.string.settings_native_theme_light), { update { it.copy(dark = !it.dark) } },
             options = listOf(res.getString(R.string.settings_native_theme_dark), res.getString(R.string.settings_native_theme_light)),
@@ -133,7 +133,8 @@ internal fun nativeSettings(
         else res.getString(R.string.settings_native_material_you_fallback_description, Palette.MINT.label(res)))
     row("ui_palette", Symbols.PALETTE, res.getString(R.string.settings_native_palette_title), RowValue.Choice(a.palette.label(res), { dir -> update { it.copy(palette = it.palette.step(dir)) } }, hsl(a.palette.accent, 90f, 60f),
         options = Palette.entries.map { it.label(res) }, selected = a.palette.ordinal, onPick = { i -> update { it.copy(palette = Palette.entries[i]) } }),
-        if (a.materialYou) res.getString(R.string.settings_native_needs_material_you_off) else res.getString(R.string.settings_native_palette_description), !a.materialYou)
+        if (a.materialYou) res.getString(R.string.settings_native_needs_material_you_off) else res.getString(R.string.settings_native_palette_description), !a.materialYou,
+        choiceHelp = if (a.materialYou) "" else NativeSettingsHelp.choice(res, "ui_palette", a.palette.name))
     if (!tv) row("ui_match_game_colors", Symbols.MATCH_COLORS, res.getString(R.string.settings_native_match_colors_title), RowValue.Toggle(a.matchGameColors) { on -> update { it.copy(matchGameColors = on) } },
         if (a.materialYou) res.getString(R.string.settings_native_needs_material_you_off) else res.getString(R.string.settings_native_match_colors_description), !a.materialYou)
     row("ui_clock", Symbols.SCHEDULE, res.getString(R.string.settings_native_clock_title), RowValue.Choice(a.clock.label(res), { dir -> update { it.copy(clock = it.clock.step(dir)) } },
@@ -164,15 +165,19 @@ internal fun nativeSettings(
     row(PreferenceConfiguration.BACK_GAME_BAR_PREF_STRING, Symbols.DESKTOP_WINDOWS,
         res.getString(R.string.settings_back_game_bar_title), backGameBar,
         res.getString(R.string.settings_back_game_bar_description), tab = SettingsTab.CONTROLS, section = streamMenuSection)
-    // None by default (a tap of Guide or Back opens the stream menu, issue #102); the list clears them or records new ones
-    val menuButtons = StreamMenuSettings.buttons(settings)
+    // TV defaults to Select + Start; an explicit Not set choice disables the shortcut on every device.
+    val menuButtons = StreamMenuSettings.buttons(settings, tv)
     val recordMenuButtons = { shell.buttonCapture = { buttons -> StreamMenuSettings.setButtons(settings, buttons) } }
     row("ui_stream_menu_buttons", Symbols.STREAM_MENU_BUTTONS, res.getString(R.string.settings_native_menu_buttons_title),
         RowValue.Choice(if (menuButtons.isEmpty()) res.getString(R.string.row_not_set) else StreamMenuSettings.label(res, menuButtons), { recordMenuButtons() },
             options = listOf(res.getString(R.string.row_not_set), res.getString(R.string.settings_native_menu_buttons_record)),
             selected = if (menuButtons.isEmpty()) 0 else -1,
             onPick = { i -> if (i == 0) StreamMenuSettings.clearButtons(settings) else recordMenuButtons() }),
-        res.getString(if (backGameBar.on) R.string.settings_menu_buttons_guide_only_description else R.string.settings_native_menu_buttons_description),
+        res.getString(when {
+            tv -> R.string.settings_tv_menu_buttons_description
+            backGameBar.on -> R.string.settings_menu_buttons_guide_only_description
+            else -> R.string.settings_native_menu_buttons_description
+        }),
         tab = SettingsTab.CONTROLS, section = streamMenuSection)
     row("ui_stream_menu_swipe", Symbols.SWIPE_UP, res.getString(R.string.settings_native_menu_swipe_title), RowValue.Toggle(StreamMenuSettings.swipe(settings)) { on ->
         settings.edit().putBoolean(StreamMenuSettings.KEY_SWIPE, on).apply()

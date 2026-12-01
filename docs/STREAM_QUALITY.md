@@ -57,6 +57,24 @@ on a local network. The state is information for the user, who can then change t
 not refuse a stream whose video or audio is in clear and has no setting that forces encryption. The security
 model as a whole is in [SECURITY.md](../SECURITY.md).
 
+## Choosing frame pacing
+
+The frame-pacing help describes each mode in all ten app languages.
+**Lowest latency** (`latency`) remains the default and is recommended for most people.
+
+| Choice | Behavior and selection guidance |
+|---|---|
+| Lowest latency | Shows the newest decoded frame immediately; may stutter. Start here. |
+| Balanced | Uses a small queue and display-refresh callbacks. Try it when Lowest latency stutters. |
+| Balanced with FPS limit | Requests fewer frames near display refresh. |
+| Smoothest video | Adds buffering and latency for steadier delivery. |
+| Warp Drive / Warp 2 | Request 2× / 4× FPS. Both need spare PC GPU capacity; device support varies. |
+| Phase lock | Experimental. Briefly waits for late frames; needs frame timing (a pacing timer) set up on the host as well. Not available for PyroWave. |
+| Fast V-Sync (Nano Pacer) | Paces at the lower of stream FPS and display refresh. Not available for PyroWave. |
+
+These are selection hints, not measured promises of smoother video or lower latency on a particular device.
+The timing modes and their verification limits are described below.
+
 ## Phase lock
 
 **Phase lock** (`frame_pacing=phase-lock`, persisted mode ID 5) precedes Fast V-Sync in the

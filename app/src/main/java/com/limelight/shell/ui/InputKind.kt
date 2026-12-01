@@ -89,7 +89,7 @@ object InputKinds {
     fun fromPad(source: Int): Boolean = has(source, InputDevice.SOURCE_GAMEPAD) || has(source, InputDevice.SOURCE_JOYSTICK)
 
     /** Keys that the system or the hardware sends on its own, or that change the device, not the interface: never an input kind. */
-    private fun systemKey(keyCode: Int): Boolean = when (keyCode) {
+    fun systemKey(keyCode: Int): Boolean = when (keyCode) {
         KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_POWER,
         KeyEvent.KEYCODE_SLEEP, KeyEvent.KEYCODE_WAKEUP, KeyEvent.KEYCODE_CAMERA, KeyEvent.KEYCODE_FOCUS,
         KeyEvent.KEYCODE_BRIGHTNESS_UP, KeyEvent.KEYCODE_BRIGHTNESS_DOWN, KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_UNKNOWN,

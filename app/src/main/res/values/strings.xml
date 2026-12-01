@@ -76,6 +76,8 @@
     <string name="category_general_settings">General Settings</string>
     <string name="category_video_settings">Video Settings</string>
     <string name="title_resolution_list">Video resolution</string>
+    <string name="title_aspect_ratio">Aspect ratio</string>
+    <string name="summary_aspect_ratio">The shape of the stream. Video resolution lists sizes of this shape.</string>
     <string name="summary_resolution_list">Increase to improve image clarity. Decrease for better performance on lower end devices and slower networks.</string>
     <string name="title_fps_list">Video frame rate</string>
     <string name="summary_fps_list">Increase for a smoother video stream. Decrease for better performance on lower end devices.</string>

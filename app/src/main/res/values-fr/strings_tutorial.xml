@@ -56,6 +56,8 @@
     <string name="tutorial_stream_title">Le menu du stream</string>
     <string name="tutorial_stream_body">Pendant le jeu, appuie brièvement sur Retour ou Guide pour ouvrir le menu du stream : clavier, overlay de performances, débit, upscaler et plus encore. Cet appui n’est pas transmis au jeu.</string>
     <string name="tutorial_stream_try">Appuie brièvement sur Retour ou Guide</string>
+    <string name="tutorial_stream_tv_body">Pendant le jeu, appuie sur %1$s ensemble, puis relâche les boutons pour ouvrir le menu du stream : clavier, overlay de performances, débit et plus encore. Guide/Home appartient à Android sur TV.</string>
+    <string name="tutorial_stream_tv_try">Appuyer sur %1$s ensemble, puis relâcher</string>
     <string name="tutorial_hold_title">Maintenir pour envoyer Guide</string>
     <string name="tutorial_hold_body">Maintiens Retour ou Guide une demi-seconde pour envoyer Guide au PC : l’overlay Steam ou la Game Bar.</string>
     <string name="tutorial_hold_try">Maintiens Retour ou Guide</string>

@@ -2243,6 +2243,17 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         }, onResult);
     }
 
+    /** A recognized menu swipe takes over the gesture from its current Android touch targets. */
+    public void cancelStreamTouch(MotionEvent event) {
+        int action = event.getAction();
+        event.setAction(MotionEvent.ACTION_CANCEL);
+        try {
+            super.dispatchTouchEvent(event);
+        } finally {
+            event.setAction(action);
+        }
+    }
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
         ControllerGlyphs.INSTANCE.touch(event);

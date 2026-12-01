@@ -112,7 +112,7 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
     val bitrateHint = guidance?.line(res) ?: pyroWaveRecommendedBitrateKbps(values)?.let { res.getString(R.string.link_recommended_plain, it / 1000) }
     var caps by remember(activity) { mutableStateOf<SettingsCapabilities?>(null) }
     LaunchedEffect(activity) {
-        if (activity != null) caps = withContext(Dispatchers.Default) { SettingsCapabilities.read(activity) }
+        if (activity != null) caps = withContext(Dispatchers.Default) { SettingsCapabilities.read(activity) }.also { stream.capabilities = it }
     }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // The global settings' rows of this tab, in their sections; without a touchscreen no on-screen controls, as there

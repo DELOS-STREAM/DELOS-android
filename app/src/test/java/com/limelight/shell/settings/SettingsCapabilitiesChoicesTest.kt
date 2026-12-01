@@ -42,6 +42,43 @@ class SettingsCapabilitiesChoicesTest {
         assertFalse(values(caps(), "list_resolution", "edit_diy_w_h" to "0x900").contains("0x900"))
     }
 
+    @Test fun theAspectRatioFiltersTheResolutionsAndNamesTheScreen() {
+        val phone = SettingsCapabilities(listOf(NativeResolution(2400, 1080)), 3840, 60f, hdr = false, brokenHdr = false, hevc = true,
+            av1 = false, hidden = emptySet(), nativeWidth = 2400, nativeHeight = 1080)
+        val native = values(phone, "list_resolution")
+        assertTrue("1600x720" in native && "2400x1080" in native && "1920x1080" !in native)
+        val ultrawide = values(phone, "list_resolution", AspectRatios.KEY to "21:9")
+        assertTrue("2560x1080" in ultrawide && "1920x1080" !in ultrawide && "2400x1080" !in ultrawide)
+        // The decoder's 4K class caps the list: 5120 x 2160 is more than a quarter above 3840 x 2160
+        assertFalse("5120x2160" in ultrawide)
+        assertEquals("2560 × 1080", phone.choices(res, spec("list_resolution"), mapOf(AspectRatios.KEY to "21:9")).first { it.value == "2560x1080" }.label)
+        assertEquals("1920 × 1200", phone.choices(res, spec("list_resolution"), mapOf(AspectRatios.KEY to "16:10")).first { it.value == "1920x1200" }.label)
+        assertEquals(res.getString(com.limelight.R.string.settings_aspect_native, "20:9"),
+            phone.choices(res, spec(AspectRatios.KEY), emptyMap<String, Any>()).first().label)
+        assertTrue(AspectRatios.ALL.let { all -> phone.resolutionValues(mapOf(AspectRatios.KEY to all)).containsAll(listOf("1920x1080", "2400x1080")) })
+    }
+
+    @Test fun aNewAspectRatioPicksTheResolutionOfNearestHeightAndLoadingKeepsASavedOne() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = context.getSharedPreferences("aspect_test", Context.MODE_PRIVATE)
+        prefs.edit().clear().putString("list_resolution", "1920x1080").commit()
+        val stream = StreamSettingsStore(catalog) { prefs }
+        val phone = SettingsCapabilities(listOf(NativeResolution(2400, 1080)), 3840, 60f, hdr = false, brokenHdr = false, hevc = true,
+            av1 = false, hidden = emptySet(), nativeWidth = 2400, nativeHeight = 1080)
+        // Device rules never drop a resolution of another shape on load
+        stream.normalize(res, phone)
+        assertEquals("1920x1080", prefs.getString("list_resolution", null))
+        stream.capabilities = phone
+        stream.write(spec(AspectRatios.KEY), "21:9")
+        assertEquals("2560x1080", prefs.getString("list_resolution", null))
+        // Same width first: an ultrawide 2560 x 1080 becomes 2560 x 1600 in 16:10
+        stream.write(spec(AspectRatios.KEY), "16:10")
+        assertEquals("2560x1600", prefs.getString("list_resolution", null))
+        stream.write(spec(AspectRatios.KEY), "16:9")
+        assertEquals("2560x1440", prefs.getString("list_resolution", null))
+        stream.close()
+    }
+
     @Test fun frameRatesFollowTheDisplayUnlessUnlocked() {
         val plain = values(caps(maxFps = 60f), "list_fps")
         assertTrue(plain.all { (it.toFloatOrNull() ?: 0f) <= 62f })

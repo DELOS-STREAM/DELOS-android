@@ -46,7 +46,7 @@
     <string name="tutorial_options_body">右のメニューボタンで、選択中のゲームのオプションを開きます。実行中のゲームの終了、アートワークの変更、個別設定、非表示ができます。</string>
     <string name="tutorial_options_try">右のメニューボタンを押す</string>
     <string name="tutorial_side_title">サイドメニュー</string>
-    <string name="tutorial_side_body">左のメニューボタンでサイドメニューを開きます。DELOSの外観、サウンド、すべての設定を変更できます。</string>
+    <string name="tutorial_side_body">左のメニューボタンでサイドメニューを開きます。 DELOS の外観、サウンド、すべての設定を変更できます。</string>
     <string name="tutorial_side_try">左のメニューボタンを押す</string>
     <string name="tutorial_switch_title">PCとPlayStation</string>
     <string name="tutorial_switch_body">スタート画面では、L1とR1でPCとPlayStationを切り替えられます。</string>
@@ -54,6 +54,8 @@
     <string name="tutorial_stream_title">ストリームメニュー</string>
     <string name="tutorial_stream_body">プレイ中に戻るかGuideを短く押すと、ストリームメニューが開きます。キーボード、パフォーマンス表示、ビットレート、アップスケーラーなどを使えます。この入力はゲームには送られません。</string>
     <string name="tutorial_stream_try">戻るかGuideを短く押す</string>
+    <string name="tutorial_stream_tv_body">プレイ中に%1$sを同時に押してから離すと、ストリームメニューが開きます。キーボード、パフォーマンス表示、ビットレートなどを使えます。TVではGuide/HomeはAndroidが使用します。</string>
+    <string name="tutorial_stream_tv_try">%1$sを同時に押してから離す</string>
     <string name="tutorial_hold_title">長押しでGuideを送信</string>
     <string name="tutorial_hold_body">戻るかGuideを0.5秒長押しすると、PCにGuideボタンが送信され、SteamオーバーレイやGame Barを開けます。</string>
     <string name="tutorial_hold_try">戻るかGuideを長押し</string>
@@ -80,7 +82,7 @@
     <string name="tutorial_pull_try">ゲームを上に引き上げる</string>
     <string name="tutorial_hold_touch_body">ゲームを長押しするとオプションが開きます。実行中のゲームの終了、アートワークの変更、個別設定、非表示ができます。</string>
     <string name="tutorial_hold_touch_try">ゲームを長押し</string>
-    <string name="tutorial_edge_body">画面の左端から内側にスワイプすると、サイドメニューが開きます。DELOSの外観、サウンド、すべての設定を変更できます。</string>
+    <string name="tutorial_edge_body">画面の左端から内側にスワイプすると、サイドメニューが開きます。 DELOS の外観、サウンド、すべての設定を変更できます。</string>
     <string name="tutorial_edge_try">左端から内側にスワイプ</string>
     <string name="tutorial_nav_title">上部バー</string>
     <string name="tutorial_nav_body">上部のボタンで設定、プロフィール、PCを開けます。</string>

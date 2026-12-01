@@ -56,6 +56,8 @@
     <string name="tutorial_stream_title">El menú del stream</string>
     <string name="tutorial_stream_body">Mientras juegas, pulsa brevemente Atrás o Guide para abrir el menú del stream: teclado, overlay de rendimiento, bitrate, escalador y más. El juego no recibe esa pulsación.</string>
     <string name="tutorial_stream_try">Pulsa brevemente Atrás o Guide</string>
+    <string name="tutorial_stream_tv_body">Mientras juegas, pulsa %1$s a la vez y suelta los botones para abrir el menú del stream: teclado, overlay de rendimiento, bitrate y más. Guide/Home pertenece a Android en TV.</string>
+    <string name="tutorial_stream_tv_try">Pulsar %1$s a la vez y soltar</string>
     <string name="tutorial_hold_title">Mantén pulsado para enviar Guide</string>
     <string name="tutorial_hold_body">Mantén pulsado Atrás o Guide durante medio segundo para enviar Guide al PC: el overlay de Steam o la Game Bar.</string>
     <string name="tutorial_hold_try">Mantén pulsado Atrás o Guide</string>

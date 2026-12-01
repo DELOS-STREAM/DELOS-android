@@ -20,6 +20,7 @@ object Symbols {
     const val NETWORK_WIFI_2_BAR = "\uE4EE"
     const val NETWORK_WIFI_3_BAR = "\uE4EA"
     const val SIGNAL_WIFI_0_BAR = "\uE4F0"
+    const val ETHERNET = "\uEDDE"
     const val ARROW_BACK = "\uE058"
     const val ARROW_FORWARD = "\uE06C"
     const val CHECK = "\uE182"

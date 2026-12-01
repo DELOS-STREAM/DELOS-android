@@ -114,7 +114,7 @@ QCOM GPU output. Paths are relative to `app/src/test/java/com/limelight/`.
 |---|---|
 | `binding/video/StreamSurfaceControllerTest.java` — `frameGenerationNeedsADecoder` | Unavailable/default-off before a decoder exists; forwards availability, multiplier and live changes to a decoder |
 | `shell/StreamMenuLayoutTest.kt` | Frame-generation page focus return, PlayStation dock caret placement and help-text layout |
-| `shell/settings/SettingsHelpFitTest.kt` | Frame-generation settings/help values; its longer help is allowed to scroll |
+| `shell/settings/SettingsHelpChoiceTest.kt` | Every frame-generation value has its own help text, shown without the shared description |
 | `binding/video/FrameGenerationDecisionsTest.java` | Repeat and refinement detection, interval smoothing and gap reset, steps per multiplier, refresh offsets, damping |
 
 Device verification compares off, 2×, 3× and 4× on a supported driver with a distinct-picture source rate below the

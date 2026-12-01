@@ -90,9 +90,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
         if (!isOpen) show()
         else if (menuReady) requestClose()
     }
-    private var edgeGesture = false
-    private var edgeStartX = 0f
-    private var edgeStartY = 0f
+    private val edgeGesture = StreamMenuSwipeGesture()
     private var dialog: ComponentDialog? = null
     private var menuReady = false
     private val externalActions = MutableSharedFlow<ExternalMenuAction>(
@@ -150,34 +148,29 @@ class StreamMenu(private val game: DelosStreamActivity) {
     }
 
     /**
-     * A swipe up from the band above the bottom edge opens the menu ([StreamMenuSwipe]); the strip the system keeps
-     * for its own gesture bar does not start it. Touches that start in the band are kept from the game while it is decided.
+     * The bottom band only takes a recognized menu swipe. Pending touches reach their normal targets;
+     * recognition cancels those targets before the menu opens.
      */
     fun onTouch(event: MotionEvent): Boolean {
         if (!swipe) return false
         val height = game.window.decorView.height.takeIf { it > 0 } ?: return false
-        when (event.actionMasked) {
+        val decision = when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 val view = game.window.decorView
                 val inset = ViewCompat.getRootWindowInsets(view)?.getInsets(WindowInsetsCompat.Type.systemGestures())?.bottom ?: 0
                 val minDeadEdge = (StreamMenuSwipe.MIN_DEAD_EDGE_DP * game.resources.displayMetrics.density).roundToInt()
-                edgeGesture = StreamMenuSwipe.starts(StreamMenuSwipe.zone(height, inset, minDeadEdge), event.y)
-                edgeStartX = event.x
-                edgeStartY = event.y
-                return edgeGesture
+                edgeGesture.down(StreamMenuSwipe.zone(height, inset, minDeadEdge), event.x, event.y)
             }
-            MotionEvent.ACTION_MOVE -> {
-                if (!edgeGesture) return false
-                if (StreamMenuSwipe.opens(edgeStartX, edgeStartY, event.x, event.y, height) && !isOpen) show()
-                return true
-            }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                val was = edgeGesture
-                edgeGesture = false
-                return was
-            }
+            MotionEvent.ACTION_MOVE -> edgeGesture.move(event.x, event.y, height)
+            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> edgeGesture.additionalPointer()
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> edgeGesture.end()
+            else -> return false
         }
-        return edgeGesture
+        if (decision == StreamMenuSwipeGesture.Decision.Capture) {
+            game.cancelStreamTouch(event)
+            if (!isOpen) show()
+        }
+        return decision != StreamMenuSwipeGesture.Decision.Pass
     }
 
     /**

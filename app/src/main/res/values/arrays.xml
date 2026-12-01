@@ -53,6 +53,26 @@
         <item>3840x2160</item>
     </string-array>
 
+    <!-- AspectRatios.kt: the stream's aspect ratio; Device native first (the default) -->
+    <string-array name="aspect_ratio_names" translatable="false">
+        <item>@string/settings_aspect_native_plain</item>
+        <item>16:9</item>
+        <item>16:10</item>
+        <item>21:9</item>
+        <item>32:9</item>
+        <item>4:3</item>
+        <item>3:2</item>
+    </string-array>
+    <string-array name="aspect_ratio_values" translatable="false">
+        <item>native</item>
+        <item>16:9</item>
+        <item>16:10</item>
+        <item>21:9</item>
+        <item>32:9</item>
+        <item>4:3</item>
+        <item>3:2</item>
+    </string-array>
+
     <string-array name="fps_names">
         <item>@string/fps_30</item>
         <item>@string/fps_60</item>

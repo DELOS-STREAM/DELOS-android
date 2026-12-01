@@ -34,10 +34,10 @@ During a stream ([STREAM_MENU.md](STREAM_MENU.md#22-ownership-and-entry-points))
 
 | Input | Action |
 |---|---|
-| **Tap of Guide/Home or Back** (default) | Opens the **stream menu**; nothing is sent to the PC. |
-| **Hold of Guide/Home or Back** (500 ms, default) | Sends **Guide** to the PC while held (Steam overlay, Game Bar). |
+| **Tap of Guide/Home or Back** (where delivered to DELOS) | Opens the **stream menu**; nothing is sent to the PC. On Android TV, Guide/Home belongs to the system and may open its launcher instead. |
+| **Hold of Guide/Home or Back** (500 ms, where delivered to DELOS) | Sends **Guide** to the PC while held (Steam overlay, Game Bar). |
 | **Back for Game Bar and Task View** (Settings → Controls, off by default) | On PC streams, Back tap sends an 80 ms Guide pulse; Back hold sends Win+Tab after 300 ms, while still held. Guide/Home keeps its default mapping. PlayStation streams ignore this switch. |
-| **Own stream menu buttons** (Settings → Controls → Stream menu, none by default) | Pressed together, open or close the stream menu. L3 + R3 is no longer the default. |
+| **Stream menu buttons** (Settings → Controls → Stream menu) | **Select + Start by default on Android TV**, no default chord elsewhere. Hold the buttons together, then release all to open or close the stream menu. Recorded combinations override the default; Not set explicitly disables it, including on TV. L3 + R3 is no longer the default. |
 
 ### Wired DualSense rumble
 
@@ -196,6 +196,15 @@ of a virtual device (injected keys, a remote-control app), nothing below applies
 - **Holding OK** (`RemoteHold`): on a remote without a Menu key, holding OK (D-pad Center) is X. The hold is the key's first
   repeat; X fires once and the release is consumed, so the focused element is not activated as well. A short press activates the
   focused element on its release as before. Not active while a button is being recorded.
+- **Hints for the remote** (`ControllerGlyphs.remote`, `ui/RemoteGlyphs.kt`, issue #151): a press of a remote's key makes the remote
+  the controller used last; the input kind stays the controller (focus ring, no Back arrow), only the glyphs change until a pad's
+  button or stick is used again. Each glyph is a white disc like the other cues: A is **OK**, the centre key inside the ring of
+  arrows (a dark ring with the four arrow tips); B is **Back** (the remote's U-turn arrow); a colour key is a smaller disc of its
+  colour (red, green, yellow, blue); Menu, Play/Pause and Channel up / down show their symbols. The pad button each hint names maps
+  as in the key map above, preferring the colour key: X is Blue, else Menu; the right menu button is Green, else Play/Pause; the left
+  one Red; Y Yellow; L1 / R1 Channel down / up (or Page Down / Up). The keys a remote has are read once per remote
+  (`InputDevice.hasKeys`); a hint whose button the remote lacks is left out (a Google TV remote, with OK, Back and the D-pad only,
+  keeps A, B and the D-pad cues). The context menu stays reachable on such a remote by holding OK.
 - **Tabs**: the tabs of settings, per-game settings and artwork take the focus on an Android TV
   ([MENUS_AND_SETTINGS.md](MENUS_AND_SETTINGS.md), 9.1 rule 8).
 - **Look of a new profile** (`AppearanceStore.applyTvDefaults`, called by `ProfileStore.create`): the first profile made on an

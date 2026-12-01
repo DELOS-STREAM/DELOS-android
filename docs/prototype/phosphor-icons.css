@@ -27,6 +27,7 @@
 .ms[data-icon="network_wifi_2_bar"] { --phosphor-glyph: "\e4ee"; }
 .ms[data-icon="network_wifi_3_bar"] { --phosphor-glyph: "\e4ea"; }
 .ms[data-icon="signal_wifi_0_bar"] { --phosphor-glyph: "\e4f0"; }
+.ms[data-icon="ethernet"] { --phosphor-glyph: "\edde"; }
 .ms[data-icon="arrow_back"] { --phosphor-glyph: "\e058"; }
 .ms[data-icon="arrow_forward"] { --phosphor-glyph: "\e06c"; }
 .ms[data-icon="check"] { --phosphor-glyph: "\e182"; }

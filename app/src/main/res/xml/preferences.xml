@@ -11,6 +11,14 @@
         app:initialExpandedChildrenCount="3"
         app:iconSpaceReserved="false">
         <ListPreference
+            android:defaultValue="native"
+            android:entries="@array/aspect_ratio_names"
+            android:entryValues="@array/aspect_ratio_values"
+            android:key="list_aspect_ratio"
+            android:summary="@string/summary_aspect_ratio"
+            android:title="@string/title_aspect_ratio"
+            app:iconSpaceReserved="false" />
+        <ListPreference
             android:defaultValue="1280x720"
             android:entries="@array/resolution_names"
             android:entryValues="@array/resolution_values"

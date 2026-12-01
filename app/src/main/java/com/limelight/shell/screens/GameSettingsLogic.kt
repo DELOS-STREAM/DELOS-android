@@ -53,12 +53,12 @@ internal fun gameSettingRows(res: Resources, catalog: SettingsCatalog, tab: Sett
         spec.key !in hidden && TouchOnlySettings.shown(spec, touchscreen)
     }
 
-/** The focused row's help: the global settings' details; the statistics corner explains its choice like its native row. */
+/** The focused row's help: the global settings' details; the statistics corner explains its choice like its native row (its own text alone). */
 internal fun gameSettingDetails(res: Resources, spec: SettingSpec, values: Map<String, *>, choices: List<SettingChoice>): String {
     if (spec.key != StatsPosition.KEY) return SettingsHelp.details(res, spec, values, choices)
     val value = values[spec.key] as? String ?: StatsPosition.TOP_LEFT.name
-    val head = "${spec.choiceLabel(res, value, choices)}\n${NativeSettingsHelp.choice(res, spec.key, value)}".trim()
-    return listOf(head, spec.description).filter { it.isNotBlank() }.joinToString("\n\n")
+    val help = NativeSettingsHelp.choice(res, spec.key, value)
+    return if (help.isBlank()) spec.description else "${spec.choiceLabel(res, value, choices)}\n$help"
 }
 
 /** The parts that are present, joined with the middle dot ("From profile · Recommended: 225 Mbps"). */

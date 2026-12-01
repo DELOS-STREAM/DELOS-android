@@ -264,7 +264,7 @@ class ShellActivity : ComponentActivity() {
             }
         }
         val shellEvent = when {
-            InputKinds.fromPad(event.source) -> event
+            InputKinds.fromPad(event.source) -> event.also(::logUnknownPadKey)
             InputKinds.isKeyboard(event.device) -> keyboardAsPad(event)
             tvRemote(event) -> remoteAsPad(event)
             else -> event
@@ -277,6 +277,20 @@ class ShellActivity : ComponentActivity() {
 
     /** A key of a TV remote on an Android TV ([InputKinds.isTvRemote]): the only keys the remote map and the OK hold apply to. */
     private fun tvRemote(event: KeyEvent): Boolean = tv && InputKinds.isTvRemote(event.device)
+
+    private val loggedPadKeys = HashSet<Long>()
+
+    /**
+     * A pad key the shell has no use for (issue #153: an 8BitDo pad's View button did nothing on an NVIDIA Shield) goes to the diagnostic
+     * log once per pad and key, with the scan code and the pad's ids, so a shared log tells which code the button sends.
+     */
+    private fun logUnknownPadKey(event: KeyEvent) {
+        if (event.action != KeyEvent.ACTION_DOWN || event.keyCode in SHELL_PAD_KEYS) return
+        if (!loggedPadKeys.add(event.deviceId.toLong() shl 32 or event.keyCode.toLong())) return
+        val device = event.device
+        com.limelight.diag.DiagLog.i("Shell", "Pad key ${KeyEvent.keyCodeToString(event.keyCode)} scan ${event.scanCode} from " + // l10n-ignore
+            "${device?.name} (${device?.vendorId?.let { "%04x".format(it) }}:${device?.productId?.let { "%04x".format(it) }})") // l10n-ignore
+    }
 
     /** A TV remote's key as the pad button it stands for ([GlobalKeys.remoteButton]); any other key as it is. */
     private fun remoteAsPad(event: KeyEvent): KeyEvent {
@@ -441,3 +455,12 @@ private fun ShellTheme(store: AppearanceStore, feedback: Feedback, content: @Com
         Stage(textScale = appearance.uiScale / 100f) { content(appearance) }
     }
 }
+
+/** The pad keys the shell uses: any other key a pad sends is logged once (ShellActivity.logUnknownPadKey). */
+private val SHELL_PAD_KEYS = setOf(
+    KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y,
+    KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2,
+    KeyEvent.KEYCODE_BUTTON_THUMBL, KeyEvent.KEYCODE_BUTTON_THUMBR, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_SELECT,
+    KeyEvent.KEYCODE_BUTTON_MODE, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT,
+    KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER,
+)

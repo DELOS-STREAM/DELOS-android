@@ -63,6 +63,8 @@
     <string name="category_general_settings">Obecné nastavení</string>
     <string name="category_video_settings">Nastavení videa</string>
     <string name="title_resolution_list">Rozlišení videa</string>
+    <string name="title_aspect_ratio">Poměr stran</string>
+    <string name="summary_aspect_ratio">Tvar streamu. Rozlišení videa nabídne velikosti tohoto tvaru.</string>
     <string name="summary_resolution_list">Zvyš pro ostřejší obraz. Sniž pro lepší výkon na slabších zařízeních a pomalejších sítích.</string>
     <string name="title_fps_list">Snímková frekvence videa</string>
     <string name="summary_fps_list">Zvyš pro plynulejší video. Sniž pro lepší výkon na slabších zařízeních.</string>

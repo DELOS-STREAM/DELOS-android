@@ -56,6 +56,8 @@
     <string name="category_general_settings">Réglages généraux</string>
     <string name="category_video_settings">Réglages vidéo</string>
     <string name="title_resolution_list">Résolution vidéo</string>
+    <string name="title_aspect_ratio">Format d’image</string>
+    <string name="summary_aspect_ratio">La forme du stream. Résolution vidéo propose des tailles de cette forme.</string>
     <string name="summary_resolution_list">Augmente pour une image plus nette. Diminue pour de meilleures performances sur les appareils modestes et les réseaux lents.</string>
     <string name="title_fps_list">Fréquence d’images vidéo</string>
     <string name="summary_fps_list">Augmente pour une vidéo plus fluide. Diminue pour de meilleures performances sur les appareils modestes.</string>

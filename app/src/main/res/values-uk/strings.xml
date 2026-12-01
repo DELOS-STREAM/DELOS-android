@@ -54,6 +54,8 @@
     <string name="category_general_settings">Загальні налаштування</string>
     <string name="category_video_settings">Налаштування відео</string>
     <string name="title_resolution_list">Роздільна здатність відео</string>
+    <string name="title_aspect_ratio">Співвідношення сторін</string>
+    <string name="summary_aspect_ratio">Форма стриму. Роздільна здатність відео показує розміри цієї форми.</string>
     <string name="summary_resolution_list">Збільш для чіткішого зображення. Зменш для кращої продуктивності на слабших пристроях і повільних мережах.</string>
     <string name="title_fps_list">Частота кадрів відео</string>
     <string name="summary_fps_list">Збільш для плавнішого стріму. Зменш для кращої продуктивності на слабших пристроях.</string>

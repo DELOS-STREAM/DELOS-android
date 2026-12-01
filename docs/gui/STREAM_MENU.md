@@ -217,9 +217,11 @@ The design is "Console tiles" (prototype B, approved):
   Guide goes down on the PC when the 500 ms pass and comes up with the button. `GuideTapHold` (pure state, the
   caller's clock, unit tested) decides; `ControllerHandler` keeps one per button and the hold timer. A Back that
   Android delivers as a system key instead of a controller key (`onBackPressed`) only opens the menu.
-- The stream menu buttons (Settings → Controls → Stream menu) are the user's own combination, **none by default**
-  (L3 + R3 was the default until 1.1.0: a profile that never recorded one has none now, a recorded one is kept). The
-  row's list clears them (Not set) or records new ones.
+- The stream menu buttons (Settings → Controls → Stream menu) default to **Select + Start on Android TV**, where
+  Guide/Home belongs to Android and may return to the launcher. Hold both buttons together and release them all to
+  open or close the menu. Other devices have **none by default** (L3 + R3 was the default until 1.1.0).
+  Recorded combinations are kept on every device. The row's list explicitly disables the shortcut (Not set) or records
+  new buttons; only an absent saved choice uses the device default.
 - The 1.1.0 setting Hold Back for Guide is removed: a hold of Back is always Guide now.
 - There is no classic dialog fallback.
 - `GameMenu` remains only as the special-key action helper and storage constants used by the stream menu and keyboard
@@ -485,7 +487,7 @@ rotation re-lays out the overlays.
 | Outside the card and the tiles while a popover is open | Closes the popover; the menu stays open. |
 | Anywhere that is not a tile or the card, with no popover open (above the dock, beside it, on its text) | Closes the menu, like Resume. Never quits or disconnects, and the tap never reaches the game. |
 
-**Swipe up** (turned off in Settings → Controls → Stream menu): the gesture does not start at the screen's edge, where Android's gesture bar takes it. It starts in a band above the edge: the bottom 18 % of the window's height, without the strip the system keeps for its gestures (the larger of the system gesture inset and 24 dp). It opens the menu once the finger has gone up by 12 % of the height and farther up than sideways. A touch that starts in the band is kept from the game until this is decided (on-screen controls in that band do not get it); a touch outside the band goes to the game as usual. While the loader is shown the swipe does nothing. The arithmetic is `StreamMenuSwipe` (unit tested).
+**Swipe up** (turned off in Settings → Controls → Stream menu): the gesture does not start at the screen's edge, where Android's gesture bar takes it. It starts in a band above the edge: the bottom 18 % of the window's height, without the strip the system keeps for its gestures (the larger of the system gesture inset and 24 dp). It opens the menu once the finger has gone up by 12 % of the height and farther up than sideways. Until recognition, touches reach their normal targets, including the game and on-screen controls. Taps, holds and other drags in the band follow the selected touchscreen mode when controls are off; they do not belong to an invisible trackpad. Recognition sends `ACTION_CANCEL` to the current touch targets and consumes the remaining gesture before opening the menu. Adding a second finger before recognition leaves the whole gesture to the game or controls. While the loader is shown the swipe does nothing. `StreamMenuSwipe` defines the geometry; `StreamMenuSwipeGesture` defines the routing decision (unit tested). Real-device touch routing is not verified.
 
 ### 2.10 Motion
 

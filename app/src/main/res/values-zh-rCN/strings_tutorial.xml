@@ -46,7 +46,7 @@
     <string name="tutorial_options_body">右侧菜单键可以打开高亮游戏的选项：退出正在运行的游戏、更换图片素材、单独设置或隐藏游戏。</string>
     <string name="tutorial_options_try">按右侧菜单键</string>
     <string name="tutorial_side_title">侧边菜单</string>
-    <string name="tutorial_side_body">左侧菜单键可以打开侧边菜单：DELOS 外观、音效和全部设置。</string>
+    <string name="tutorial_side_body">左侧菜单键可以打开侧边菜单： DELOS 外观、音效和全部设置。</string>
     <string name="tutorial_side_try">按左侧菜单键</string>
     <string name="tutorial_switch_title">PC 和 PlayStation</string>
     <string name="tutorial_switch_body">在启动页，用 L1 和 R1 在你的 PC 和 PlayStation 之间切换。</string>
@@ -54,6 +54,8 @@
     <string name="tutorial_stream_title">串流菜单</string>
     <string name="tutorial_stream_body">游玩时短按返回键或 Guide，打开串流菜单：键盘、性能浮层、码率、超分等功能都在这里。游戏不会收到这次按键。</string>
     <string name="tutorial_stream_try">短按返回键或 Guide</string>
+    <string name="tutorial_stream_tv_body">游玩时同时按下%1$s，然后松开，即可打开串流菜单：键盘、性能浮层、码率等功能都在这里。在电视上，Guide/Home由Android使用。</string>
+    <string name="tutorial_stream_tv_try">同时按下%1$s，然后松开</string>
     <string name="tutorial_hold_title">长按发送 Guide</string>
     <string name="tutorial_hold_body">长按返回键或 Guide 半秒，即可向 PC 发送 Guide 按键，打开 Steam 浮层或 Game Bar。</string>
     <string name="tutorial_hold_try">长按返回键或 Guide</string>
@@ -80,7 +82,7 @@
     <string name="tutorial_pull_try">将游戏向上拖动</string>
     <string name="tutorial_hold_touch_body">长按游戏可以打开选项：退出正在运行的游戏、更换图片素材、单独设置或隐藏游戏。</string>
     <string name="tutorial_hold_touch_try">长按游戏</string>
-    <string name="tutorial_edge_body">从屏幕左边缘向内滑动，打开侧边菜单：DELOS 外观、音效和全部设置。</string>
+    <string name="tutorial_edge_body">从屏幕左边缘向内滑动，打开侧边菜单： DELOS 外观、音效和全部设置。</string>
     <string name="tutorial_edge_try">从左边缘向内滑动</string>
     <string name="tutorial_nav_title">顶部栏</string>
     <string name="tutorial_nav_body">顶部按钮可以打开设置、个人资料和你的 PC。</string>

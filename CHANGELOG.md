@@ -10,6 +10,20 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 
 ## [Unreleased]
 
+### Added
+- **Aspect ratio setting**: Stream settings now start with Aspect ratio: Device native (the shape of this screen, the default), 16:9, 16:10, 21:9, 32:9, 4:3 or 3:2. Video resolution then lists only sizes of that shape, and changing the ratio picks the resolution of nearest sharpness. Per-app settings have it too.
+
+### Changed
+- **Settings help for each option**: The help box now shows a complete text of its own for the selected option, saying what it does, when to pick it and its limits, instead of a short line followed by the setting's shared description. Frame pacing, video format, upscaler, audio, rumble, mouse modes, palettes, backgrounds and the other choice settings are rewritten in all ten languages; Lowest latency is named as the default pacing for most people. Longer texts scroll in the box. (frame pacing reported on Reddit, [#158](https://github.com/DELOS-STREAM/DELOS-android/issues/158))
+- **TV remote button hints**: On Android TV and Google TV, using the remote switches the button hints to the remote's own keys: OK in the centre of the arrow ring, the back arrow, and the colour keys as coloured dots. A hint for a key the remote does not have (a Google TV remote has no colour keys) is left out. Pressing a controller button brings the controller's hints back. ([#151](https://github.com/DELOS-STREAM/DELOS-android/issues/151))
+
+### Fixed
+- **Stream menu shortcut on Android TV**: Select + Start now opens the stream menu by default on TVs, where Android takes Guide/Home. Settings and the controller tutorial explain the shortcut in all ten languages; the tutorial uses a recorded combination when present and skips holding Guide on TV. Choosing Not set disables the shortcut instead of restoring the TV default, and other devices keep their existing behavior. (reported on Discord, [#154](https://github.com/DELOS-STREAM/DELOS-android/issues/154))
+- **Touch near the bottom of the stream**: The area at the bottom edge that opens the stream menu with a swipe up took every touch that started there, so games got no taps, holds or drags in that part of the screen. Touches there now reach the game in the selected touchscreen mode; only a clear swipe up opens the menu. (reported on Reddit, [#159](https://github.com/DELOS-STREAM/DELOS-android/issues/159))
+- **Library connection guidance**: The no-PC and offline messages now point to the Devices screen for pairing a PC or waking it from its menu. All ten languages use these instructions instead of references to a classic app or development steps. ([#106](https://github.com/DELOS-STREAM/DELOS-android/issues/106))
+- **Ethernet in the status bar**: On a device connected by cable, such as a TV box, the status bar showed a crossed-out Wi-Fi icon as if DELOS were offline. It now shows a network icon on Ethernet; the crossed-out Wi-Fi icon stays for no connection at all. (reported on Discord, [#156](https://github.com/DELOS-STREAM/DELOS-android/issues/156))
+- **Android TV home screen banner**: The DELOS tile on the Android TV home screen still showed the old Artemis banner. It now shows the DELOS logo and name, sharp on 4K launchers too. (reported on Discord, [#155](https://github.com/DELOS-STREAM/DELOS-android/issues/155))
+
 ## [1.6.0] - 2026-11-30
 _Android TV and Google TV: a smooth interface at 60 fps most of the time, a calmer TV look, a stream menu fitted to TVs, smoother 4K streams on MediaTek TVs and TV remote fixes._
 

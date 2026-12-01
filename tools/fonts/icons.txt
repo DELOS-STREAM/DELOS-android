@@ -19,6 +19,7 @@ network_wifi_1_bar = wifi-low
 network_wifi_2_bar = wifi-medium
 network_wifi_3_bar = wifi-high
 signal_wifi_0_bar = wifi-none
+ethernet = network
 
 # Navigation, menus and hints
 arrow_back = arrow-left

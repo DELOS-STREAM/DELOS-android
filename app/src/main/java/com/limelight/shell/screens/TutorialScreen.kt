@@ -67,6 +67,7 @@ import com.limelight.shell.ui.*
 import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.settings.rememberBackGameBarValue
 import com.limelight.shell.settings.TutorialStore
+import com.limelight.shell.settings.StreamMenuSettings
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
@@ -134,11 +135,12 @@ private sealed interface Page {
     data object End : Page
 }
 
-private fun pages(touch: Boolean, replay: Boolean): List<Page> = buildList {
+private fun pages(touch: Boolean, replay: Boolean, tv: Boolean, menuButtons: Set<Int>): List<Page> = buildList {
     if (replay) add(Page.Intro)
     add(Page.Input)
     var chapter: Chapter? = null
     (if (touch) TOUCH_LESSONS else PAD_LESSONS).forEach { lesson ->
+        if (tv && (lesson == Lesson.HOLD_GUIDE || (lesson == Lesson.STREAM && menuButtons.isEmpty()))) return@forEach
         if (lesson.chapter != chapter) { chapter = lesson.chapter; add(Page.Opening(lesson.chapter)) }
         add(Page.Learn(lesson))
     }
@@ -163,10 +165,12 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, onDone: () -> Unit
     val tutorialStore = remember(context) { TutorialStore(context) }
     val profileSettings = remember(context) { ProfileStore.currentSettings(context) }
     val windowsBack = rememberBackGameBarValue(profileSettings).on
+    val tv = isTvDevice(context)
+    val menuButtons = StreamMenuSettings.buttons(profileSettings, tv)
     var touch by rememberSaveable { mutableStateOf(ControllerGlyphs.kind == InputKind.TOUCH || ControllerGlyphs.kind == InputKind.POINTER) }
     var index by rememberSaveable { mutableIntStateOf(0) }
     var forward by remember { mutableStateOf(true) }
-    val list = remember(touch, screen.replay) { pages(touch, screen.replay) }
+    val list = remember(touch, screen.replay, tv, menuButtons) { pages(touch, screen.replay, tv, menuButtons) }
     val page = list[index.coerceIn(list.indices)]
     LaunchedEffect(page) { if (page is Page.End) tutorialStore.markSeen() }
     val go: (Int) -> Unit = { to -> forward = to > index; index = to.coerceIn(list.indices) }
@@ -180,6 +184,9 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, onDone: () -> Unit
     LaunchedEffect(index, touch) { if (page is Page.Opening) { delay(2600); if (list[index] == page) next() } }
 
     val scene = remember(index, touch) { SceneState(lesson?.scene == Scene.COVER && lesson == Lesson.BACK) }
+    val streamShortcut = remember(scene, tv, menuButtons) {
+        if (tv) ButtonShortcut(menuButtons) { scene.stream = true; complete() } else null
+    }
     val skip: () -> Unit = {
         feedback.play(Cue.BACK)
         if (page is Page.Input) {
@@ -189,7 +196,7 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, onDone: () -> Unit
     }
 
     // The pad's global buttons are the tutorial's while it runs: Home's side menu, options and filters must not open behind it
-    val handle by rememberUpdatedState<(AndroidKey) -> Boolean>({ event -> handleKey(event, page, lesson, scene, success, complete, skip, next, windowsBack) })
+    val handle by rememberUpdatedState<(AndroidKey) -> Boolean>({ event -> handleKey(event, page, lesson, scene, success, complete, skip, next, windowsBack, streamShortcut, menuButtons) })
     DisposableEffect(keys, shell) {
         val listener = keys.listener
         val capture = keys.capture
@@ -248,6 +255,8 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, onDone: () -> Unit
                         val siblings = list.filterIsInstance<Page.Learn>().filter { it.lesson.chapter == shown.lesson.chapter }
                         val position = siblings.indexOfFirst { it.lesson == shown.lesson }
                         val guideOnly = windowsBack && shown.lesson in listOf(Lesson.STREAM, Lesson.HOLD_GUIDE)
+                        val tvStream = tv && shown.lesson == Lesson.STREAM
+                        val shortcutLabel = StreamMenuSettings.label(res, menuButtons)
                         val body = if (guideOnly) {
                             if (shown.lesson == Lesson.STREAM) R.string.tutorial_stream_guide_only_body else R.string.tutorial_hold_guide_only_body
                         } else shown.lesson.body
@@ -256,8 +265,11 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, onDone: () -> Unit
                         } else shown.lesson.action
                         TutorialLessonPage(
                             at, stringResource(R.string.tutorial_step, stringResource(shown.lesson.chapter.title), position + 1, siblings.size),
-                            stringResource(shown.lesson.title), stringResource(body), stringResource(action),
-                            if (guideOnly) listOf(GUIDE) else shown.lesson.glyphs, at == index && success, stringResource(R.string.tutorial_success),
+                            stringResource(shown.lesson.title),
+                            if (tvStream) stringResource(R.string.tutorial_stream_tv_body, shortcutLabel) else stringResource(body),
+                            if (tvStream) stringResource(R.string.tutorial_stream_tv_try, shortcutLabel) else stringResource(action),
+                            if (tvStream) emptyList() else if (guideOnly) listOf(GUIDE) else shown.lesson.glyphs,
+                            at == index && success, stringResource(R.string.tutorial_success),
                             progress = { TutorialProgress(position, siblings.size) },
                         ) {
                             LessonScene(shown.lesson, scene, at == index && success, complete, profileSettings, windowsBack)
@@ -308,9 +320,17 @@ private class SceneState(menuOpen: Boolean) {
 }
 
 /** The tutorial's own key handling (keys.capture): true consumes the event. */
-private fun handleKey(event: AndroidKey, page: Page, lesson: Lesson?, scene: SceneState, success: Boolean, complete: () -> Unit, skip: () -> Unit, next: () -> Unit, windowsBack: Boolean): Boolean {
+private fun handleKey(event: AndroidKey, page: Page, lesson: Lesson?, scene: SceneState, success: Boolean, complete: () -> Unit, skip: () -> Unit, next: () -> Unit, windowsBack: Boolean, streamShortcut: ButtonShortcut?, menuButtons: Set<Int>): Boolean {
     val up = event.action == AndroidKey.ACTION_UP && event.repeatCount == 0 && !event.isCanceled
     val down = event.action == AndroidKey.ACTION_DOWN && event.repeatCount == 0
+    // Capture every shortcut member before the ordinary lesson bindings (including Y for a custom chord).
+    if (lesson == Lesson.STREAM && streamShortcut != null) {
+        if (event.keyCode in menuButtons) {
+            if (!success && !event.isCanceled) streamShortcut.onKey(event.keyCode, event.action, event.repeatCount)
+            return true
+        }
+        if (event.keyCode == AndroidKey.KEYCODE_BACK || event.keyCode == AndroidKey.KEYCODE_BUTTON_MODE) return true
+    }
     when (event.keyCode) {
         AndroidKey.KEYCODE_BUTTON_Y -> { if (up && page !is Page.Intro && page !is Page.End) skip(); return true }
         AndroidKey.KEYCODE_BUTTON_SELECT -> {

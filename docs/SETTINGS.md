@@ -24,7 +24,7 @@ visibility rule changes.
 
 | Tab | Contents |
 | --- | --- |
-| Stream | Resolution, frame rate, bitrate, codec, HDR (under the codec), frame pacing, latency, Wi-Fi keep-alive |
+| Stream | Aspect ratio (first; filters the resolutions), resolution, frame rate, bitrate, codec, HDR (under the codec), frame pacing, latency, Wi-Fi keep-alive |
 | Display | Scaling, orientation, display modes, variable refresh rate, virtual display, color range, DELOS Tide frame generation, Picture-in-Picture and performance overlay |
 | Audio | Channels, audio effects, playback on the PC and interface sounds |
 | Controls | Gamepad, mouse, touch, keyboard, clipboard, virtual controls, editable layouts and interface haptics |
@@ -32,6 +32,13 @@ visibility rule changes.
 | Covers | PC and SteamGridDB artwork, API key, automatic and bulk downloads, per-app artwork selection |
 | Devices | Default PC, skipping the start screen, device management and pairing |
 | About | Version, project information, welcome screen, language, diagnostics and project links |
+
+**Aspect ratio** (`list_aspect_ratio`, `AspectRatios.kt`, owner 2026-12-01): Device native (default; the screen's largest
+mode, labelled with its ratio, e.g. "Device native (16:9)"), 16:9, 16:10, 21:9, 32:9, 4:3, 3:2. It only filters the Video
+resolution list (presets of that ratio, or the screen's shape at 360p–2160p plus the screen itself; within the decoder's
+limit of a quarter more pixels than its 16:9 class) and, when changed, keeps the resolution if it fits else takes the one
+of nearest height. The stream still sends `list_resolution`. Device rules (`normalize`) check a saved resolution against
+every ratio, so loading never changes it. Global and per-app settings; not PlayStation (fixed 16:9 sizes).
 
 | Tab | Sections, in order |
 |---|---|
@@ -276,10 +283,10 @@ catalog setting and choice has authored help. The right panel explains the curre
 choice, interactions, applicability and when changes take effect. Long text scrolls automatically
 between both ends with edge fades; the title stays fixed. The panel does not accept focus or controller scrolling.
 A finger can scroll it at any time (`AutoScrollingHelp`). The same help is used in the per-app settings.
-Help texts are kept factual and short (typically 3–5 lines of the settings box). The box holds about
-7 lines of 31 characters at the largest interface scale (125%, where the text grows but the box does
-not). `SettingsHelpFitTest` checks settings and choices against that budget, except `list_frame_generation`,
-whose longer explanation is explicitly allowed to scroll.
+Help texts are factual. A selected choice shows its own complete text (what the setting does, what the choice does, when to
+pick it and the limits that apply), never followed by the setting's shared description; a setting without choices shows its
+description (owner, 2026-12-01). There is no length budget: a longer text scrolls in the box. `SettingsHelpChoiceTest` checks
+that every selectable value, native choices included, has its own text and that the shared description is not appended.
 Settings apply on the next stream unless their text says otherwise.
 Stream-menu actions and live controls have a right-hand panel too, including the native mouse-mode
 page. Search includes choice descriptions. Preference keys and stored values are unchanged.

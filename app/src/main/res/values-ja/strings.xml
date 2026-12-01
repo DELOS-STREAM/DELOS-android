@@ -63,6 +63,8 @@
     <string name="category_general_settings">一般設定</string>
     <string name="category_video_settings">ビデオ設定</string>
     <string name="title_resolution_list">ビデオ解像度</string>
+    <string name="title_aspect_ratio">アスペクト比</string>
+    <string name="summary_aspect_ratio">ストリームの形です。動画の解像度にはこの形のサイズが表示されます。</string>
     <string name="summary_resolution_list">上げると映像が鮮明になります。下げると、低性能の端末や低速なネットワークで動作が改善します。</string>
     <string name="title_fps_list">ビデオフレームレート</string>
     <string name="summary_fps_list">上げると映像がより滑らかになります。下げると、低性能の端末で動作が改善します。</string>

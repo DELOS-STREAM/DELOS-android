@@ -55,6 +55,8 @@
     <string name="tutorial_stream_title">Das Stream-Menü</string>
     <string name="tutorial_stream_body">Drücke beim Spielen kurz Zurück oder Guide, um das Stream-Menü zu öffnen: Tastatur, Leistungs-Overlay, Bitrate, Upscaler und mehr. Das Spiel erhält diesen Tastendruck nicht.</string>
     <string name="tutorial_stream_try">Drücke kurz Zurück oder Guide</string>
+    <string name="tutorial_stream_tv_body">Drücke beim Spielen %1$s gleichzeitig und lasse die Tasten los, um das Stream-Menü zu öffnen: Tastatur, Leistungs-Overlay, Bitrate und mehr. Guide/Home gehört auf dem TV Android.</string>
+    <string name="tutorial_stream_tv_try">%1$s gleichzeitig drücken, dann loslassen</string>
     <string name="tutorial_hold_title">Für Guide gedrückt halten</string>
     <string name="tutorial_hold_body">Halte Zurück oder Guide eine halbe Sekunde lang gedrückt, um Guide an deinen PC zu senden: für das Steam-Overlay oder die Game Bar.</string>
     <string name="tutorial_hold_try">Halte Zurück oder Guide gedrückt</string>

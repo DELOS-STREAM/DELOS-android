@@ -55,6 +55,9 @@
     <string name="tutorial_stream_title">The stream menu</string>
     <string name="tutorial_stream_body">While you play, tap Back or Guide to open the stream menu: keyboard, performance overlay, bitrate, upscaler and more. The game doesn’t get the press.</string>
     <string name="tutorial_stream_try">Tap Back or Guide</string>
+    <!-- %1$s is the saved TV stream-menu button combination, including the default Select + Start. -->
+    <string name="tutorial_stream_tv_body">While you play, press %1$s together, then release the buttons to open the stream menu: keyboard, performance overlay, bitrate and more. Guide/Home belongs to Android on TV.</string>
+    <string name="tutorial_stream_tv_try">Press %1$s together, then release</string>
     <string name="tutorial_hold_title">Hold for Guide</string>
     <string name="tutorial_hold_body">Hold Back or Guide for half a second and your PC gets the Guide button: the Steam overlay or the Game Bar.</string>
     <string name="tutorial_hold_try">Hold Back or Guide</string>

@@ -157,13 +157,13 @@ class ShellSettingsTest {
         val warp = SettingsHelp.details(context.resources, pacing, values)
         assertTrue(warp.startsWith("Warp 2\n"))
         assertTrue(warp.contains("four times"))
-        assertTrue(warp.contains("Frame balance is on"))
+        assertTrue(warp.contains(context.getString(com.limelight.R.string.help_note_lfr_balanced)))
         values["frame_pacing"] = "fast-vsync"
         val nano = SettingsHelp.details(context.resources, pacing, values)
         assertTrue(nano.startsWith("Fast V-Sync"))
         assertFalse(nano.contains("four times"))
-        assertFalse(nano.contains("Frame balance is on"))
-        assertTrue(nano.contains("Fast V-Sync overrides balance"))
+        assertFalse(nano.contains(context.getString(com.limelight.R.string.help_note_lfr_balanced)))
+        assertTrue(nano.contains(context.getString(com.limelight.R.string.help_note_fast_vsync_lfr)))
     }
 
     @Test fun pyroWaveExposesItsNativeUpscalerButNotMediaCodecOnlyControls() {
@@ -176,7 +176,7 @@ class ShellSettingsTest {
         listOf("checkbox_async_decode", "checkbox_ultra_low_latency", "pref_low_latency_frame_balance").forEach {
             assertFalse("Should not apply to PyroWave: $it", stream.enabled(spec(it), null))
         }
-        assertTrue(SettingsHelp.details(context.resources, spec("list_sgsr_quality"), prefs.all).contains("all five modes"))
+        assertTrue(SettingsHelp.details(context.resources, spec("list_sgsr_quality"), prefs.all).contains(context.getString(com.limelight.R.string.help_note_pyrowave_modes)))
         prefs.edit().putBoolean("checkbox_sgsr", false).commit()
         assertFalse(stream.enabled(spec("list_sgsr_quality"), null))
         prefs.edit().putString("video_format", "forceav1").putBoolean("checkbox_sgsr", true).commit()
@@ -194,7 +194,7 @@ class ShellSettingsTest {
         assertNull(nextSettingChoice("fast-vsync", emptyList(), 1))
         val help = SettingsHelp.details(context.resources, pacing, mapOf("frame_pacing" to "fast-vsync"), supported)
         assertTrue(help.startsWith("Fast V-Sync"))
-        assertTrue(help.contains("saved choice is unavailable"))
+        assertTrue(help.contains(context.getString(com.limelight.R.string.help_note_unavailable)))
     }
 
     @Test fun noExperimentalOrBetaLabels() {

@@ -45,6 +45,8 @@
     <string name="category_general_settings">일반 설정</string>
     <string name="category_video_settings">비디오 설정</string>
     <string name="title_resolution_list">비디오 해상도</string>
+    <string name="title_aspect_ratio">화면 비율</string>
+    <string name="summary_aspect_ratio">스트림의 모양이에요. 비디오 해상도에 이 모양의 크기가 표시돼요.</string>
     <string name="summary_resolution_list">높이면 화질이 선명해져요. 낮추면 저사양 기기와 느린 네트워크에서 성능이 좋아져요.</string>
     <string name="title_fps_list">비디오 프레임 레이트</string>
     <string name="summary_fps_list">높이면 영상이 더 부드러워져요. 낮추면 저사양 기기에서 성능이 좋아져요.</string>
