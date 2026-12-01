@@ -11,7 +11,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 ## [Unreleased]
 
 ### Added
-- **Aspect ratio setting**: Stream settings now start with Aspect ratio: Device native (the shape of this screen, the default), 16:9, 16:10, 21:9, 32:9, 4:3 or 3:2. Video resolution then lists only sizes of that shape, and changing the ratio picks the resolution of nearest sharpness. Per-app settings have it too.
+- **Aspect ratio setting**: Stream settings now start with Aspect ratio: Device native (the shape of this screen, the default), 16:9, 16:10, 21:9, 32:9, 4:3 or 3:2. Video resolution then lists four sizes of that shape by their numbers, such as 1280 × 800 to 3840 × 2400 for 16:10; other sizes stay in Custom resolution. Changing the ratio keeps the width where it can (1920 × 1080 becomes 1920 × 1200). Per-app settings have it too.
 
 ### Changed
 - **Settings help for each option**: The help box now shows a complete text of its own for the selected option, saying what it does, when to pick it and its limits, instead of a short line followed by the setting's shared description. Frame pacing, video format, upscaler, audio, rumble, mouse modes, palettes, backgrounds and the other choice settings are rewritten in all ten languages; Lowest latency is named as the default pacing for most people. Longer texts scroll in the box. (frame pacing reported on Reddit, [#158](https://github.com/DELOS-STREAM/DELOS-android/issues/158))
