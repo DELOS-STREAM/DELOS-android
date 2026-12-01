@@ -464,7 +464,9 @@ internal fun TabPill(icon: String, label: String, selected: Boolean, modifier: M
         if (selected && size.width > 0) requester.bringIntoView(androidx.compose.ui.geometry.Rect(-spare, 0f, size.width + spare, size.height.toFloat()))
     }
     Row(
-        modifier
+        // A focused tab grows by its focus scale and draws its ring outside (about 10 px each side): on a TV, where tabs take the
+        // focus, 4 px more each side keeps it off the selected neighbour (owner, 2026-12-01)
+        (if (tv) Modifier.padding(horizontal = 4.px) else Modifier).then(modifier)
             .selectionPillTarget(selected)
             .bringIntoViewRequester(requester)
             .onSizeChanged { size = it }
