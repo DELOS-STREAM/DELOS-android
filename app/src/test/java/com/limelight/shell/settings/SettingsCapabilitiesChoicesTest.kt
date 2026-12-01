@@ -133,4 +133,12 @@ class SettingsCapabilitiesChoicesTest {
             NativeResolution(1, 1, fullscreen = true, portrait = true)).map { it.label(res) }
         assertEquals(4, labels.distinct().size)
     }
+
+    @Test fun typedValuesShowTheirUnits() {
+        assertEquals("119.88 FPS", com.limelight.shell.screens.textValueLabel(res, "custom_refresh_rate", "119.88"))
+        assertEquals("45 Mbps", com.limelight.shell.screens.textValueLabel(res, "edit_diy_bitrate", "45"))
+        assertEquals("2560 × 1080", com.limelight.shell.screens.textValueLabel(res, "edit_diy_w_h", "2560x1080"))
+        assertEquals("", com.limelight.shell.screens.textValueLabel(res, "edit_diy_bitrate", ""))
+        assertEquals("Native (1920 × 1080)", NativeResolution(1920, 1080).label(res))
+    }
 }

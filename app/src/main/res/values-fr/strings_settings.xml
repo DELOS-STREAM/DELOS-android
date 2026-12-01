@@ -47,6 +47,7 @@
     <string name="settings_resolution_custom">Personnalisée (%1$s)</string>
     <string name="settings_fps_native">Native (%1$d FPS)</string>
     <string name="settings_fps_custom">Personnalisée (%1$s FPS)</string>
+    <string name="settings_value_fps">%1$s FPS</string>
     <string name="settings_choice_custom">Personnalisé</string>
     <string name="settings_layout_number">Disposition %1$d</string>
     <string name="settings_choice_unavailable">%1$s (indisponible)</string>

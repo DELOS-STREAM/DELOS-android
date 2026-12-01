@@ -64,6 +64,7 @@
     <string name="settings_fps_native">Native (%1$d FPS)</string>
     <!-- The frame rate the user typed; %1$s: frames per second, may have decimals -->
     <string name="settings_fps_custom">Custom (%1$s FPS)</string>
+    <string name="settings_value_fps">%1$s FPS</string>
     <!-- A rumble feel that matches no preset (edited in the Debug lab) -->
     <string name="settings_choice_custom">Custom</string>
     <!-- One of the five special-key layouts; %1$d: 1 to 5 -->

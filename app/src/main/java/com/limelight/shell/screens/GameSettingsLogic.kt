@@ -75,5 +75,20 @@ internal fun profileValueLabel(res: Resources, spec: SettingSpec, value: Any?, c
         else String.format(res.configuration.locales[0], "%.1f", number.toDouble() / spec.divisor)
         "$label${spec.unit}"
     }
-    else -> value?.toString().orEmpty()
+    else -> textValueLabel(res, spec.key, value)
+}
+
+/**
+ * A typed-in value as its row shows it, with its unit (owner, 2026-12-01: every value names its unit): the custom frame rate in FPS,
+ * the custom bitrate in Mbps, the custom resolution as "1920 × 1080". Empty when nothing is set.
+ */
+internal fun textValueLabel(res: Resources, key: String, value: Any?): String {
+    val text = value?.toString().orEmpty().trim()
+    if (text.isEmpty()) return ""
+    return when (key) {
+        "custom_refresh_rate" -> res.getString(R.string.settings_value_fps, text)
+        "edit_diy_bitrate" -> "$text ${res.getString(R.string.suffix_seekbar_bitrate_mbps)}"
+        "edit_diy_w_h" -> com.limelight.shell.settings.AspectRatios.name(text)
+        else -> text
+    }
 }

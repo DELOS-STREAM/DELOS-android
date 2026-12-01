@@ -319,7 +319,7 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
                                     SettingKind.SLIDER -> RowValue.Slider((current as? Number)?.toInt() ?: spec.min,
                                         spec.min, spec.max, spec.step, spec.unit, spec.divisor,
                                         minText = if (spec.key == "seekbar_gyro_smoothing") res.getString(R.string.settings_screen_gyro_off, 0) else null) { stream.write(spec, it) }
-                                    SettingKind.TEXT -> RowValue.Text(current?.toString().orEmpty()) { act(spec) }
+                                    SettingKind.TEXT -> RowValue.Text(textValueLabel(res, spec.key, current)) { act(spec) }
                                     else -> RowValue.Info(current?.toString().orEmpty())
                                 }
                                 val isCustom = spec.key in custom

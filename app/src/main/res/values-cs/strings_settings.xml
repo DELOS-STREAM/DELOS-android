@@ -58,6 +58,7 @@
     <string name="settings_resolution_custom">Vlastní (%1$s)</string>
     <string name="settings_fps_native">Nativní (%1$d FPS)</string>
     <string name="settings_fps_custom">Vlastní (%1$s FPS)</string>
+    <string name="settings_value_fps">%1$s FPS</string>
     <string name="settings_choice_custom">Vlastní</string>
     <string name="settings_layout_number">Rozložení %1$d</string>
     <string name="settings_choice_unavailable">%1$s (nedostupné)</string>

@@ -31,7 +31,7 @@ data class NativeResolution(val width: Int, val height: Int, val fullscreen: Boo
         fullscreen -> R.string.settings_resolution_native_fullscreen
         portrait -> R.string.settings_resolution_native_portrait
         else -> R.string.settings_resolution_native
-    }, value)
+    }, AspectRatios.name(value))
 }
 
 /** Device rules ported from StreamSettings, separate from rendering and persistence. */
@@ -74,7 +74,7 @@ data class SettingsCapabilities(
                 native.firstOrNull { it.value == value }?.let { SettingChoice(it.label(res), it.value) } ?: SettingChoice(AspectRatios.name(value), value)
             }
             (listed + native.map { SettingChoice(it.label(res), it.value) } +
-                listOfNotNull(custom?.let { SettingChoice(res.getString(R.string.settings_resolution_custom, it), it) })).distinctBy { it.value }
+                listOfNotNull(custom?.let { SettingChoice(res.getString(R.string.settings_resolution_custom, AspectRatios.name(it)), it) })).distinctBy { it.value }
         }
         AspectRatios.KEY -> spec.choices.map {
             if (it.value == AspectRatios.NATIVE) it.copy(label = res.getString(R.string.settings_aspect_native, AspectRatios.label(nativeWidth, nativeHeight))) else it

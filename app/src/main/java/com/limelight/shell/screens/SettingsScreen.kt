@@ -226,7 +226,7 @@ fun SettingsScreen(
             SettingKind.SLIDER -> RowValue.Slider((current as? Number)?.toInt() ?: spec.min, spec.min, spec.max, spec.step, spec.unit,
                 divisor = spec.divisor,
                 minText = if (spec.key == "seekbar_gyro_smoothing") res.getString(R.string.settings_screen_gyro_off, 0) else null, onChange = { stream.write(spec, it) })
-            SettingKind.TEXT -> RowValue.Text(current?.toString().orEmpty()) { act(spec) }
+            SettingKind.TEXT -> RowValue.Text(textValueLabel(res, spec.key, current)) { act(spec) }
             SettingKind.ACTION -> RowValue.Action { act(spec) }
         }
         val description = if (spec.key == "checkbox_enable_hdr" && capabilities?.brokenHdr == true)
