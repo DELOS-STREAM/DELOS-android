@@ -23,6 +23,7 @@ DISCORD_INVITE = 'https://discord.gg/XabhKyw4w6'
 LOGO = 'https://raw.githubusercontent.com/DELOS-STREAM/DELOS-android/main/docs/readme/logo-dark.png'
 OBTAINIUM = 'https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/{repo}'
 IDEA_EMOJI = '🐙'   # a moderator's reaction on an #ideas or *-help post sends it to GitHub
+IDEA_CUSTOM_EMOJI = 'delosGitHub'   # the server's own emote does the same
 
 HELP_CHECKLIST = (
     "Thanks for posting! To help us help you faster, please add what's missing:\n"
@@ -340,8 +341,8 @@ class DelosBot(discord.Client):
         return [t for t in forum.available_tags if t.name.lower() in wanted][:5]
 
     async def on_raw_reaction_add(self, payload: discord.RawReactionActionEvent):
-        """A moderator's 🐙 on the first message of an #ideas or *-help post opens a GitHub issue for it (bot/routing.py)."""
-        if payload.guild_id != self.guild_id or str(payload.emoji) != IDEA_EMOJI:
+        """A moderator's 🐙 or :delosGitHub: on the first message of an #ideas or *-help post opens a GitHub issue for it (bot/routing.py)."""
+        if payload.guild_id != self.guild_id or (str(payload.emoji) != IDEA_EMOJI and payload.emoji.name != IDEA_CUSTOM_EMOJI):
             return
         thread = self.get_channel(payload.channel_id)
         if not isinstance(thread, discord.Thread) or thread.parent is None:
