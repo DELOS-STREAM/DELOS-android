@@ -276,6 +276,10 @@ class DelosBot(discord.Client):
         if changelog_channel:
             embed.add_field(name='Full changelog', value=changelog_channel.mention, inline=False)
         embed.set_thumbnail(url=LOGO)
+        # The release's banner (a .gif asset attached next to the APKs, owner 2026-12-01) is the announcement's picture
+        banner = next((a for a in release.get('assets', []) if a['name'].lower().endswith('.gif')), None)
+        if banner:
+            embed.set_image(url=banner['browser_download_url'])
         message = await channel.send(embed=embed)
         if isinstance(channel, discord.TextChannel) and channel.is_news():
             try:

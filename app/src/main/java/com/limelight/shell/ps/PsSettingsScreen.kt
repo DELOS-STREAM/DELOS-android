@@ -41,6 +41,7 @@ import com.limelight.shell.screens.SettingsPanelFrame
 import com.limelight.shell.screens.ShoulderLabel
 import com.limelight.shell.screens.TabPill
 import com.limelight.shell.screens.TabRow
+import android.content.res.Resources
 import com.limelight.shell.settings.*
 import com.limelight.shell.ui.*
 import kotlinx.coroutines.Dispatchers
@@ -242,7 +243,7 @@ private fun psRows(
             }
             // The bitrate's help is its zones (the PC text points at the stream menu's bitrate, which a console stream lacks)
             val row = PsRow(spec.key, spec.icon, spec.label, spec.description,
-                if (bitrate) res.getString(R.string.ps_settings_bitrate_zones) else SettingsHelp.details(res, spec, values, choices), value,
+                if (bitrate) res.getString(R.string.ps_settings_bitrate_zones) else PsSettingsLogic.details(res, spec, values, choices), value,
                 enabled = caps != null && stream.enabled(spec, caps) && !(bitrate && auto), impact = impact(spec.key, values))
             // Automatic bitrate sits right above the bitrate it replaces, the unlock right below it
             if (bitrate) listOf(autoBitrateRow(res, auto, prefs), row, unlockBitrateRow(res, unlocked, !auto, prefs)) else listOf(row)
@@ -402,6 +403,18 @@ internal object PsSettingsLogic {
         "video_format" to R.string.ps_help_video_format,
         "checkbox_enable_hdr" to R.string.ps_help_checkbox_enable_hdr,
     )
+
+    /**
+     * The panel text of a console row: the selected choice's own console text (`ps_help_<key>_<value>`; every choice of the rows in
+     * [help] has one, owner 2026-12-01), else the setting's console description; rows without console wording use the PC help.
+     */
+    fun details(res: Resources, spec: SettingSpec, values: Map<String, *>, choices: List<SettingChoice>): String {
+        if (spec.key !in help) return SettingsHelp.details(res, spec, values, choices)
+        val value = (values[spec.key] ?: spec.default)?.toString()
+        val selected = choices.firstOrNull { it.value == value }
+        val own = selected?.let { com.limelight.shell.settings.lookup(res, "ps_help_${spec.key}_${com.limelight.shell.settings.slug(it.value)}") }
+        return if (selected != null && own != null) "${selected.label}\n$own" else spec.description
+    }
 
     fun maxBitrate(unlocked: Boolean) = if (unlocked) PsPrefs.UNLOCKED_MAX_BITRATE_KBPS else PsPrefs.MAX_BITRATE_KBPS
     fun bitrate(current: Any?, unlocked: Boolean) =

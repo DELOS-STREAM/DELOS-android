@@ -102,8 +102,15 @@
     <string name="ps_settings_touchscreen_touchpad_description">Fingers on the screen act as the DualSense touchpad, for swipes and touches. Off: the screen ignores touches.</string>
     <string name="ps_settings_dualsense_usb_title">Wired DualSense haptics and triggers</string>
     <string name="ps_settings_dualsense_usb_description">A DualSense connected by USB plays the console’s haptics through its actuators and adaptive triggers. Android asks once for USB permission. Off: Android handles it with simple rumble.</string>
-    <string name="ps_help_list_resolution">Resolution the console sends: 360p, 720p or 1080p. More pixels mean more detail and load.</string>
-    <string name="ps_help_list_fps">Frames per second the console sends: 30 or 60.</string>
-    <string name="ps_help_video_format">Codec the console encodes with: HEVC, or H.264 for older decoders.</string>
-    <string name="ps_help_checkbox_enable_hdr">Requests HDR from the console. Needs HEVC, an HDR game and a display that supports HDR.</string>
+    <string name="ps_help_list_resolution">Sets the size of the picture the console sends: 360p, 720p or 1080p. A bigger size shows more detail but needs a faster network and more decoding work.</string>
+    <string name="ps_help_list_fps">Sets how many frames per second the console sends: 30 or 60.</string>
+    <string name="ps_help_video_format">Sets the codec the console encodes the picture with: HEVC or H.264.</string>
+    <string name="ps_help_checkbox_enable_hdr">Asks the console for HDR. Needs the HEVC codec, a game with HDR and a screen that shows HDR; otherwise the picture stays SDR.</string>
+    <string name="ps_help_list_resolution_640x360">The smallest picture the console sends. Pick it on a weak or busy Wi-Fi network: detail is low, but the stream stays stable.</string>
+    <string name="ps_help_list_resolution_1280x720">A balanced size: sharp on a handheld screen and easy on the network. A good choice for most Wi-Fi connections.</string>
+    <string name="ps_help_list_resolution_1920x1080">The sharpest picture the console can send. Pick it on a fast home network or a big screen; it needs the most bandwidth.</string>
+    <string name="ps_help_list_fps_30">Half the frames: steadier on a weak network and lighter for this device, but motion looks less fluid and input feels slower.</string>
+    <string name="ps_help_list_fps_60">Fluid motion and less delay. Pick it whenever your network keeps up; most games are made for 60.</string>
+    <string name="ps_help_video_format_neverh265">H.264 works with every decoder. Pick it if HEVC stutters or shows errors on this device; it needs more bandwidth and has no HDR.</string>
+    <string name="ps_help_video_format_forceh265">HEVC gives a better picture for the same bandwidth and is needed for HDR. The best choice when this device decodes HEVC well.</string>
 </resources>

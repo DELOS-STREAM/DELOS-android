@@ -101,8 +101,15 @@
     <string name="ps_settings_touchscreen_touchpad_description">Prsty na obrazovce fungují jako touchpad ovladače DualSense, pro přejetí a dotyky. Vypnuto: obrazovka dotyky ignoruje.</string>
     <string name="ps_settings_dualsense_usb_title">USB DualSense: haptika a spouště</string>
     <string name="ps_settings_dualsense_usb_description">DualSense připojený přes USB přehrává haptiku konzole svými aktuátory a používá adaptivní spouště. Android jednou požádá o přístup k USB. Vypnuto: gamepad řídí Android s běžnými vibracemi.</string>
-    <string name="ps_help_list_resolution">Rozlišení, které konzole posílá: 360p, 720p nebo 1080p. Víc pixelů znamená víc detailů i větší zátěž.</string>
-    <string name="ps_help_list_fps">Snímky za sekundu, které konzole posílá: 30 nebo 60.</string>
-    <string name="ps_help_video_format">Kodek, kterým konzole kóduje: HEVC, nebo H.264 pro starší dekodéry.</string>
-    <string name="ps_help_checkbox_enable_hdr">Požádá konzoli o HDR. Potřebuje HEVC, hru s HDR a displej, který HDR umí.</string>
+    <string name="ps_help_list_resolution">Nastavuje velikost obrazu, který konzole posílá: 360p, 720p nebo 1080p. Větší velikost ukáže víc detailů, ale potřebuje rychlejší síť a náročnější dekódování.</string>
+    <string name="ps_help_list_fps">Nastavuje, kolik snímků za sekundu konzole posílá: 30 nebo 60.</string>
+    <string name="ps_help_video_format">Nastavuje kodek, kterým konzole kóduje obraz: HEVC nebo H.264.</string>
+    <string name="ps_help_checkbox_enable_hdr">Požádá konzoli o HDR. Potřebuje kodek HEVC, hru s HDR a obrazovku, která HDR zobrazí; jinak obraz zůstane v SDR.</string>
+    <string name="ps_help_list_resolution_640x360">Nejmenší obraz, který konzole posílá. Vyber ho na slabé nebo vytížené Wi-Fi síti: detailů je málo, ale stream zůstane stabilní.</string>
+    <string name="ps_help_list_resolution_1280x720">Vyvážená velikost: ostrá na displeji kapesního zařízení a nenáročná na síť. Dobrá volba pro většinu Wi-Fi připojení.</string>
+    <string name="ps_help_list_resolution_1920x1080">Nejostřejší obraz, jaký konzole umí poslat. Vyber ho na rychlé domácí síti nebo velké obrazovce; potřebuje největší šířku pásma.</string>
+    <string name="ps_help_list_fps_30">Poloviční počet snímků: stabilnější na slabé síti a méně náročné pro toto zařízení, ale pohyb vypadá méně plynule a odezva na ovládání je pomalejší.</string>
+    <string name="ps_help_list_fps_60">Plynulý pohyb a menší zpoždění. Vyber ho vždy, když to tvoje síť zvládne; většina her je dělaná pro 60.</string>
+    <string name="ps_help_video_format_neverh265">H.264 funguje s každým dekodérem. Vyber ho, pokud se HEVC na tomto zařízení seká nebo ukazuje chyby; potřebuje větší šířku pásma a nepodporuje HDR.</string>
+    <string name="ps_help_video_format_forceh265">HEVC dává lepší obraz při stejné šířce pásma a je nutný pro HDR. Nejlepší volba, když toto zařízení HEVC dekóduje dobře.</string>
 </resources>

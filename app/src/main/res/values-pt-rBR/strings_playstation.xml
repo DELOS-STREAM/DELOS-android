@@ -101,8 +101,15 @@
     <string name="ps_settings_touchscreen_touchpad_description">Os dedos na tela agem como o touchpad do DualSense, para deslizar e tocar. Desligado: a tela ignora toques.</string>
     <string name="ps_settings_dualsense_usb_title">DualSense USB: resposta háptica e gatilhos</string>
     <string name="ps_settings_dualsense_usb_description">Um DualSense conectado via USB reproduz a resposta háptica do console nos atuadores e nos gatilhos adaptáveis. O Android pede permissão USB uma vez. Desativado: o Android controla com vibração simples.</string>
-    <string name="ps_help_list_resolution">Resolução que o console envia: 360p, 720p ou 1080p. Mais pixels, mais detalhe e mais carga.</string>
-    <string name="ps_help_list_fps">Quadros por segundo que o console envia: 30 ou 60.</string>
-    <string name="ps_help_video_format">Codec com que o console codifica: HEVC, ou H.264 para decodificadores mais antigos.</string>
-    <string name="ps_help_checkbox_enable_hdr">Pede HDR ao console. Precisa de HEVC, um jogo com HDR e uma tela compatível com HDR.</string>
+    <string name="ps_help_list_resolution">Define o tamanho da imagem que o console envia: 360p, 720p ou 1080p. Um tamanho maior mostra mais detalhes, mas exige uma rede mais rápida e mais trabalho de decodificação.</string>
+    <string name="ps_help_list_fps">Define quantos quadros por segundo o console envia: 30 ou 60.</string>
+    <string name="ps_help_video_format">Define o codec que o console usa para codificar a imagem: HEVC ou H.264.</string>
+    <string name="ps_help_checkbox_enable_hdr">Solicita HDR ao console. Exige o codec HEVC, um jogo com HDR e uma tela compatível com HDR; caso contrário, a imagem continua em SDR.</string>
+    <string name="ps_help_list_resolution_640x360">A menor imagem que o console envia. Escolha essa opção em uma rede Wi-Fi fraca ou congestionada: os detalhes são poucos, mas a transmissão fica estável.</string>
+    <string name="ps_help_list_resolution_1280x720">Um tamanho equilibrado: nítido na tela de um portátil e leve para a rede. Uma boa escolha para a maioria das conexões Wi-Fi.</string>
+    <string name="ps_help_list_resolution_1920x1080">A imagem mais nítida que o console consegue enviar. Escolha essa opção em uma rede doméstica rápida ou em uma tela grande; ela exige mais largura de banda.</string>
+    <string name="ps_help_list_fps_30">Metade dos quadros: mais estável em uma rede fraca e mais leve para este dispositivo, mas o movimento fica menos fluido e os comandos parecem mais lentos.</string>
+    <string name="ps_help_list_fps_60">Movimento fluido e menos atraso. Escolha essa opção sempre que sua rede aguentar; a maioria dos jogos é feita para 60.</string>
+    <string name="ps_help_video_format_neverh265">O H.264 funciona com qualquer decodificador. Escolha essa opção se o HEVC travar ou apresentar erros neste dispositivo; ele exige mais largura de banda e não tem HDR.</string>
+    <string name="ps_help_video_format_forceh265">O HEVC oferece uma imagem melhor com a mesma largura de banda e é necessário para HDR. A melhor escolha quando este dispositivo decodifica bem o HEVC.</string>
 </resources>

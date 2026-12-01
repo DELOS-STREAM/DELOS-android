@@ -101,8 +101,15 @@
     <string name="ps_settings_touchscreen_touchpad_description">Finger auf dem Bildschirm wirken als Touchpad des DualSense, für Wischen und Berührungen. Aus: Der Bildschirm ignoriert Berührungen.</string>
     <string name="ps_settings_dualsense_usb_title">USB-DualSense: Haptik und Trigger</string>
     <string name="ps_settings_dualsense_usb_description">Ein per USB verbundener DualSense gibt die Haptik der Konsole über seine Aktuatoren und adaptiven Trigger wieder. Android fragt einmal nach USB-Zugriff. Aus: Android übernimmt mit einfacher Vibration.</string>
-    <string name="ps_help_list_resolution">Auflösung, die die Konsole sendet: 360p, 720p oder 1080p. Mehr Pixel bedeuten mehr Details und mehr Last.</string>
-    <string name="ps_help_list_fps">Bilder pro Sekunde, die die Konsole sendet: 30 oder 60.</string>
-    <string name="ps_help_video_format">Codec, mit dem die Konsole kodiert: HEVC oder H.264 für ältere Decoder.</string>
-    <string name="ps_help_checkbox_enable_hdr">Fordert HDR von der Konsole an. Braucht HEVC, ein HDR-Spiel und ein HDR-fähiges Display.</string>
+    <string name="ps_help_list_resolution">Legt fest, in welcher Größe die Konsole das Bild sendet: 360p, 720p oder 1080p. Eine höhere Auflösung zeigt mehr Details, braucht aber ein schnelleres Netzwerk und mehr Rechenleistung beim Decodieren.</string>
+    <string name="ps_help_list_fps">Legt fest, wie viele Bilder pro Sekunde die Konsole sendet: 30 oder 60.</string>
+    <string name="ps_help_video_format">Legt fest, mit welchem Codec die Konsole das Bild codiert: HEVC oder H.264.</string>
+    <string name="ps_help_checkbox_enable_hdr">Fordert HDR von der Konsole an. Erfordert den HEVC-Codec, ein Spiel mit HDR und einen HDR-fähigen Bildschirm; andernfalls bleibt das Bild SDR.</string>
+    <string name="ps_help_list_resolution_640x360">Das kleinste Bild, das die Konsole sendet. Wähle es bei schwachem oder ausgelastetem Wi-Fi: Die Details sind gering, aber der Stream bleibt stabil.</string>
+    <string name="ps_help_list_resolution_1280x720">Eine ausgewogene Größe: scharf auf einem Handheld-Bildschirm und schonend für das Netzwerk. Eine gute Wahl für die meisten Wi-Fi-Verbindungen.</string>
+    <string name="ps_help_list_resolution_1920x1080">Das schärfste Bild, das die Konsole senden kann. Wähle es bei einem schnellen Heimnetzwerk oder einem großen Bildschirm; es braucht die meiste Bandbreite.</string>
+    <string name="ps_help_list_fps_30">Halb so viele Bilder: stabiler bei schwachem Netzwerk und weniger Last für dieses Gerät, aber Bewegungen wirken weniger flüssig und Eingaben reagieren träger.</string>
+    <string name="ps_help_list_fps_60">Flüssige Bewegungen und weniger Verzögerung. Wähle diese Option, wann immer dein Netzwerk mithält; die meisten Spiele sind für 60 ausgelegt.</string>
+    <string name="ps_help_video_format_neverh265">H.264 funktioniert mit jedem Decoder. Wähle es, wenn HEVC auf diesem Gerät ruckelt oder Fehler zeigt; es braucht mehr Bandbreite und unterstützt kein HDR.</string>
+    <string name="ps_help_video_format_forceh265">HEVC liefert bei gleicher Bandbreite ein besseres Bild und ist für HDR erforderlich. Die beste Wahl, wenn dieses Gerät HEVC gut decodiert.</string>
 </resources>
