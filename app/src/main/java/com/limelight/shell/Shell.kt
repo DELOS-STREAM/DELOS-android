@@ -1239,9 +1239,10 @@ private fun hints(res: Resources, shell: ShellState, adjustable: Boolean, option
                     }
                     shell.overviewGame != null -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back))
                     else -> listOfNotNull(
-                        // "Game info" is not repeated here: the hint under the focused cover (GameInfoHint) already names it
+                        // "Game info" is not repeated here: the hint under the focused cover (GameInfoHint) already names it. B goes back to
+                        // the start screen's PC and PlayStation tabs (owner, 2026-12-01: shown for every controller)
                         hint(Glyph.A, R.string.shell_hint_start), filterHint?.let { Hint(Glyph.Y, it, tappable = true, icon = Symbols.FILTER) },
-                        hint(Glyph.MENU_LEFT, R.string.shell_hint_menu), optionsHint,
+                        hint(Glyph.MENU_LEFT, R.string.shell_hint_menu), optionsHint, hint(Glyph.B, R.string.shell_hint_back),
                     )
                 }
             }

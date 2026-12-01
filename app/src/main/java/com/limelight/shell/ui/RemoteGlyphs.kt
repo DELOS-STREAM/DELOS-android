@@ -5,7 +5,9 @@ import android.view.KeyEvent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -16,6 +18,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 
 /** A key of a TV remote that a hint can name (issue #151): the keys of the shell's remote map ([com.limelight.shell.GlobalKeys.remoteButton]). */
 enum class RemoteKey { OK, BACK, RED, GREEN, YELLOW, BLUE, MENU, PLAY_PAUSE, CHANNEL_UP, CHANNEL_DOWN }
@@ -83,8 +87,9 @@ private val REMOTE_BLUE = Color(0xFF3E8BFF)
 
 /**
  * A TV remote's key in a hint (owner, 2026-12-01): a white disc like the other cues, [size] stage pixels. OK is the centre key inside the
- * ring of arrows (a dark ring with the four arrow tips, the centre left white); Back the remote's back arrow; a colour key a smaller disc
- * of its colour; Menu, Play/Pause and Channel their symbols.
+ * ring of arrows (a dark ring with the four arrow tips, the centre left white); Back an arrow pointing left; a colour key a smaller disc
+ * of its colour; Channel the letters CH over or under its arrow, so the tab hints read as the remote's channel keys; Menu and
+ * Play/Pause their symbols.
  */
 @Composable
 fun RemoteCap(key: RemoteKey, size: Int = 38) {
@@ -123,13 +128,19 @@ fun RemoteCap(key: RemoteKey, size: Int = 38) {
                     },
                 ),
             )
+            RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val arrow = @Composable { Symbol(if (key == RemoteKey.CHANNEL_UP) Symbols.EXPAND_LESS else Symbols.EXPAND_MORE,
+                    (12f * size / 38f).tpx, colors.bg, filled = true) }
+                if (key == RemoteKey.CHANNEL_UP) arrow()
+                BasicText("CH", style = TextStyle(color = colors.bg, fontFamily = Figtree, fontWeight = FontWeight.ExtraBold, // l10n-ignore: the key's printed label
+                    fontSize = (11f * size / 38f).tpx, lineHeight = (11f * size / 38f).tpx))
+                if (key == RemoteKey.CHANNEL_DOWN) arrow()
+            }
             else -> Symbol(
                 when (key) {
-                    RemoteKey.BACK -> Symbols.RESET
+                    RemoteKey.BACK -> Symbols.ARROW_BACK
                     RemoteKey.MENU -> Symbols.MENU
-                    RemoteKey.PLAY_PAUSE -> Symbols.RESUME
-                    RemoteKey.CHANNEL_UP -> Symbols.EXPAND_LESS
-                    else -> Symbols.EXPAND_MORE
+                    else -> Symbols.RESUME
                 },
                 (24f * size / 38f).tpx, colors.bg, filled = true,
             )

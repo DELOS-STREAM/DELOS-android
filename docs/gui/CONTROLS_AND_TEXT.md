@@ -199,8 +199,9 @@ of a virtual device (injected keys, a remote-control app), nothing below applies
 - **Hints for the remote** (`ControllerGlyphs.remote`, `ui/RemoteGlyphs.kt`, issue #151): a press of a remote's key makes the remote
   the controller used last; the input kind stays the controller (focus ring, no Back arrow), only the glyphs change until a pad's
   button or stick is used again. Each glyph is a white disc like the other cues: A is **OK**, the centre key inside the ring of
-  arrows (a dark ring with the four arrow tips); B is **Back** (the remote's U-turn arrow); a colour key is a smaller disc of its
-  colour (red, green, yellow, blue); Menu, Play/Pause and Channel up / down show their symbols. The pad button each hint names maps
+  arrows (a dark ring with the four arrow tips); B is **Back** (an arrow pointing left); a colour key is a smaller disc of its
+  colour (red, green, yellow, blue); Channel up / down are the letters **CH** with their arrow above or below (the tab hints);
+  Menu and Play/Pause show their symbols. The pad button each hint names maps
   as in the key map above, preferring the colour key: X is Blue, else Menu; the right menu button is Green, else Play/Pause; the left
   one Red; Y Yellow; L1 / R1 Channel down / up (or Page Down / Up). The keys a remote has are read once per remote
   (`InputDevice.hasKeys`); a hint whose button the remote lacks is left out (a Google TV remote, with OK, Back and the D-pad only,
