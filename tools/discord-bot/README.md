@@ -10,6 +10,7 @@ The bot of the DELOS Discord server. It runs 24/7 as a container (linux/arm64 or
 | GitHub issues and pull requests | `🐙・github-issues` | Every new one in a watched repository. The bot creates the channel in the DEVELOPMENT category when it is missing: everyone reads, only the bot writes |
 | Help forums | every `*-help` forum | One checklist reply in each new post (device, DELOS version, host, steps, diagnostic log) |
 | Ideas → GitHub | `💡・ideas` | A moderator (Owner or Moderator role) reacts 🐙 on the first message of an idea post: the bot opens a GitHub issue (DELOS-apple when the post has only the Apple tag, else DELOS-android; label `idea`, milestone "Research and ideas"), sets the post's **Planned** tag and replies with the link |
+| Help → GitHub | every `*-help` forum | A moderator reacts 🐙 on the first message of a help post: the bot opens a GitHub issue in the forum's repository (`apple-help`: DELOS-apple, every other: DELOS-android; label `needs-triage`, milestone "After publication" where it exists) and replies with the link (`bot/routing.py`) |
 | GitHub → ideas | `💡・ideas` | A new open issue with the `idea` label made on GitHub gets its own idea post with the **Planned** tag |
 | Idea shipped | `💡・ideas` | When a linked issue closes as completed, the post gets **Done** (in place of Planned) and a reply; closed as not planned gets a reply |
 | DELOS enjoyer | `👋・welcome` | The bot creates the self-assigned role `🎮 DELOS enjoyer` and posts one button that gives or drops it |

@@ -11,6 +11,7 @@ from discord import app_commands
 from discord.ext import tasks
 
 from . import changelog as cl
+from .routing import ANDROID_REPO, APPLE_REPO, issue_route, plain_name
 from .state import State
 
 log = logging.getLogger('delos-bot')
@@ -21,9 +22,7 @@ WEBSITE = 'https://delos-stream.com'
 DISCORD_INVITE = 'https://discord.gg/XabhKyw4w6'
 LOGO = 'https://raw.githubusercontent.com/DELOS-STREAM/DELOS-android/main/docs/readme/logo-dark.png'
 OBTAINIUM = 'https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/{repo}'
-ANDROID_REPO = 'DELOS-STREAM/DELOS-android'
-APPLE_REPO = 'DELOS-STREAM/DELOS-apple'
-IDEA_EMOJI = '🐙'   # a moderator's reaction on an #ideas post sends it to GitHub
+IDEA_EMOJI = '🐙'   # a moderator's reaction on an #ideas or *-help post sends it to GitHub
 
 HELP_CHECKLIST = (
     "Thanks for posting! To help us help you faster, please add what's missing:\n"
@@ -46,11 +45,6 @@ def platform_name(repo: str) -> str:
     suffix = repo.split('/')[-1].split('-', 1)[-1].lower()
     return {'android': 'DELOS for Android', 'apple': 'DELOS for Apple', 'linux': 'DELOS for Linux'}.get(
         suffix, repo.split('/')[-1])
-
-
-def plain_name(channel_name: str) -> str:
-    """'📣・announcements' -> 'announcements'."""
-    return channel_name.split('・')[-1].strip().lower()
 
 
 class GitHub:
@@ -346,33 +340,38 @@ class DelosBot(discord.Client):
         return [t for t in forum.available_tags if t.name.lower() in wanted][:5]
 
     async def on_raw_reaction_add(self, payload: discord.RawReactionActionEvent):
-        """A moderator's 🐙 on the first message of an #ideas post opens a GitHub issue for it."""
+        """A moderator's 🐙 on the first message of an #ideas or *-help post opens a GitHub issue for it (bot/routing.py)."""
         if payload.guild_id != self.guild_id or str(payload.emoji) != IDEA_EMOJI:
             return
         thread = self.get_channel(payload.channel_id)
-        if not isinstance(thread, discord.Thread) or thread.parent is None or plain_name(thread.parent.name) != 'ideas':
+        if not isinstance(thread, discord.Thread) or thread.parent is None:
             return
-        if payload.message_id != thread.id or not self.is_moderator(payload.member):
+        tags = {t.name for t in thread.applied_tags}
+        route = issue_route(thread.parent.name, tags)
+        if route is None or payload.message_id != thread.id or not self.is_moderator(payload.member):
             return
         if self.state.issue_for(str(thread.id)):
             return
         if not self.gh.can_write:
-            self.problems['ideas'] = 'GITHUB_TOKEN with Issues write access is missing: ideas cannot become issues'
-            await thread.send('⚠️ This idea could not be sent to GitHub yet (the bot has no GitHub access).')
+            self.problems['ideas'] = 'GITHUB_TOKEN with Issues write access is missing: posts cannot become issues'
+            await thread.send('⚠️ This post could not be sent to GitHub yet (the bot has no GitHub access).')
             return
         starter = thread.starter_message or await thread.fetch_message(thread.id)
-        tags = {t.name for t in thread.applied_tags}
-        repo = APPLE_REPO if 'Apple' in tags and 'Android' not in tags else ANDROID_REPO
-        body = (f'{starter.content.strip()}\n\n---\nIdea from the DELOS Discord by {starter.author.display_name}: '
+        source = 'Idea' if route.kind == 'idea' else f'Report from #{plain_name(thread.parent.name)}'
+        body = (f'{starter.content.strip()}\n\n---\n{source} on the DELOS Discord by {starter.author.display_name}: '
                 f'{thread.jump_url}\nTags: {", ".join(sorted(tags)) or "none"}\n\nCreated by DELOS bot from Discord')
-        issue = await self.gh.create_issue(repo, thread.name, body, labels=['idea'], milestone='Research and ideas')
-        key = f'{repo}#{issue["number"]}'
+        issue = await self.gh.create_issue(route.repo, thread.name, body, labels=list(route.labels), milestone=route.milestone)
+        key = f'{route.repo}#{issue["number"]}'
         self.state.link(key, str(thread.id))
         self.state.mark('issue', key)   # already known: not posted again as "new" or mirrored back
-        await thread.edit(applied_tags=self.forum_tags(thread.parent, *(tags | {'Planned'})))
-        await thread.send(f'📌 Planned: this idea is now on GitHub as [#{issue["number"]}](<{issue["html_url"]}>). '
-                          'This post gets **Done** when it ships.')
-        log.info('idea %s -> %s', thread.name, key)
+        if route.kind == 'idea':
+            await thread.edit(applied_tags=self.forum_tags(thread.parent, *(tags | {'Planned'})))
+            await thread.send(f'📌 Planned: this idea is now on GitHub as [#{issue["number"]}](<{issue["html_url"]}>). '
+                              'This post gets **Done** when it ships.')
+        else:
+            await thread.send(f'🐙 Thanks! This is now tracked on GitHub as [#{issue["number"]}](<{issue["html_url"]}>), '
+                              'so it won\'t get lost. Updates land there and here.')
+        log.info('%s %s -> %s', route.kind, thread.name, key)
 
     async def idea_from_github(self, repo: str, item: dict):
         """An idea issue opened on GitHub gets its own #ideas post, so people can discuss and follow it."""
