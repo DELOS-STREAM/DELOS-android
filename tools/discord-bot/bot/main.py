@@ -401,8 +401,12 @@ class DelosBot(discord.Client):
                 await thread.edit(applied_tags=self.forum_tags(thread.parent, *tags), archived=False)
                 await thread.send(f'✅ Done: [#{issue["number"]}](<{issue["html_url"]}>) is closed as completed. '
                                   'It ships in the next release.')
-            else:
+            elif thread.parent is not None and plain_name(thread.parent.name) == 'ideas':
                 await thread.send(f'This idea was closed on GitHub as not planned: <{issue["html_url"]}>')
+            else:
+                # A help report closed without completing is usually split into smaller issues: its last comment says so
+                await thread.send(f'📋 [#{issue["number"]}](<{issue["html_url"]}>) was closed on GitHub; '
+                                  'the last comment there links the issues it continues in.')
 
     # ---------- help forums ----------
 
