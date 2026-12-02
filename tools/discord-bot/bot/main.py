@@ -219,6 +219,14 @@ class DelosBot(discord.Client):
         for repo in self.repos:
             try:
                 releases = [r for r in await self.gh.json(f'repos/{repo}/releases', per_page=20) if not r['draft']]
+                # The list endpoint can lag behind a release that was published from a draft (it skipped DELOS 1.6.3 for
+                # an hour); the latest release is read on its own so a fresh one is never missed
+                try:
+                    latest = await self.gh.json(f'repos/{repo}/releases/latest')
+                    if not latest.get('draft') and all(r['tag_name'] != latest['tag_name'] for r in releases):
+                        releases.insert(0, latest)
+                except Exception:   # a repository without a published release answers 404
+                    pass
                 keys = [f'{repo}@{r["tag_name"]}' for r in releases]
                 for key in self.state.new_items(f'releases:{repo}', 'release', keys):
                     release = next(r for r in releases if f'{repo}@{r["tag_name"]}' == key)
