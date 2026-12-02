@@ -10,6 +10,9 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-02
+_Starts again on Android 10 to 12._
+
 ### Fixed
 - **Android 10 to 12**: DELOS closed right after its start screen on Android 10, 11 and 12. It opens again; the intro's wave effect needs Android 13, older devices show the intro without it. (reported on GitHub by [@KiriByte](https://github.com/KiriByte), [#160](https://github.com/DELOS-STREAM/DELOS-android/issues/160))
 
@@ -515,7 +518,8 @@ _Fork baseline: Moonlight 12.2 merge, Android 10 minimum, dead-code removal, Del
 ### Removed
 - **Dead-code removal**: SBS 3D, performance logging and other dead code.
 
-[Unreleased]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.6.1...HEAD
+[Unreleased]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.6.2...HEAD
+[1.6.2]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.4.1...v1.5.0
