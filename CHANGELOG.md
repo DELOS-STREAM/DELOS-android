@@ -10,6 +10,9 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 
 ## [Unreleased]
 
+### Fixed
+- **Android 10 to 12**: DELOS closed right after its start screen on Android 10, 11 and 12. It opens again; the intro's wave effect needs Android 13, older devices show the intro without it. (reported on GitHub by [@KiriByte](https://github.com/KiriByte), [#160](https://github.com/DELOS-STREAM/DELOS-android/issues/160))
+
 ## [1.6.1] - 2026-12-01
 _Your reports, fixed and polished._
 

@@ -3,6 +3,7 @@ package com.limelight.shell.ui
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,22 +40,29 @@ object Shockwave {
     /** The front's share of the way to the farthest corner at [p] (0..1): a fast start over the first fifth, then a smooth slowing. */
     fun front(p: Float): Float = if (p < .2f) .38f * (p / .2f) else .38f + .62f * (1f - (1f - (p - .2f) / .8f).pow(2.4f))
 
-    private val shader by lazy {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RuntimeShader(SHADER) else null
-    }
-
     /** The warp on a full-window layer while the pulse runs. */
     fun Modifier.shockwave(): Modifier = graphicsLayer {
         val p = progress
-        val s = shader
-        renderEffect = if (p < 0f || p > 1f || s == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) null else {
-            s.setFloatUniform("center", center.x, center.y)
-            s.setFloatUniform("radius", radius(p, size.width, size.height))
+        renderEffect = if (p < 0f || p > 1f || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) null
+            else Warp.effect(p, size.width, size.height)
+    }
+
+    /**
+     * Everything that names [RuntimeShader] (Android 13+), in a class of its own that is loaded only behind the version check: a
+     * reference to the class in [Shockwave] itself, even a cast of a null shader, ends the app on Android 10 to 12 (issue #160).
+     */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private object Warp {
+        private val shader = RuntimeShader(SHADER)
+
+        fun effect(p: Float, width: Float, height: Float): androidx.compose.ui.graphics.RenderEffect {
+            shader.setFloatUniform("center", center.x, center.y)
+            shader.setFloatUniform("radius", radius(p, width, height))
             val fade = (1f - p).pow(1.4f)
-            s.setFloatUniform("width", 90f + 220f * p)
-            s.setFloatUniform("strength", 90f * fade)
-            s.setFloatUniform("light", .14f * fade)
-            RenderEffect.createRuntimeShaderEffect(s, "content").asComposeRenderEffect()
+            shader.setFloatUniform("width", 90f + 220f * p)
+            shader.setFloatUniform("strength", 90f * fade)
+            shader.setFloatUniform("light", .14f * fade)
+            return RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
         }
     }
 
