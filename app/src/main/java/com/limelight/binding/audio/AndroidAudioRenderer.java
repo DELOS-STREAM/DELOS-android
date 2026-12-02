@@ -162,6 +162,7 @@ public class AndroidAudioRenderer implements AudioRenderer {
             LimeLog.info("AAudio setup unavailable; using AudioTrack");
             return false;
         }
+        LimeLog.info("Stream audio: AAudio low latency, stereo " + sampleRate + " Hz");
         if (soundOnDevice) {
             deviceCallback = new AudioDeviceCallback() {
                 @Override public void onAudioDevicesAdded(AudioDeviceInfo[] added) {
@@ -317,10 +318,9 @@ public class AndroidAudioRenderer implements AudioRenderer {
     @Override
     public void playDecodedAudio(short[] audioData) {
         if (aaudio != 0) {
-            if (!forceAudioTrack) {
-                if (pendingAudioMs.getAsInt() >= 40) return;
-                if (writeAAudio(aaudio, audioData, volume.getGain())) return;
-            }
+            AudioBackendChoice.Step step = AudioBackendChoice.aaudioWrite(forceAudioTrack, pendingAudioMs.getAsInt(),
+                    () -> writeAAudio(aaudio, audioData, volume.getGain()));
+            if (step != AudioBackendChoice.Step.FALL_BACK) return;
             releaseAAudio();
             LimeLog.info("AAudio route changed or stopped; using AudioTrack");
             setupAudioTrack(aaudioConfiguration, aaudioRate, aaudioSamplesPerFrame);

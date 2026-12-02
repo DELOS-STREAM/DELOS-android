@@ -56,4 +56,16 @@ class DualSenseHapticsTest {
         verify(track).stop()
         verify(track).release()
     }
+
+    @Test fun `only a USB audio device named DualSense is the controller`() {
+        fun device(type: Int, name: String?): android.media.AudioDeviceInfo = mock(android.media.AudioDeviceInfo::class.java).also {
+            `when`(it.type).thenReturn(type)
+            `when`(it.productName).thenReturn(name)
+        }
+        assertTrue(DualSenseHaptics.isDualSense(device(android.media.AudioDeviceInfo.TYPE_USB_DEVICE, "DualSense Wireless Controller")))
+        assertTrue(DualSenseHaptics.isDualSense(device(android.media.AudioDeviceInfo.TYPE_USB_HEADSET, "dualsense edge")))
+        assertFalse(DualSenseHaptics.isDualSense(device(android.media.AudioDeviceInfo.TYPE_USB_DEVICE, "USB DAC")))
+        assertFalse(DualSenseHaptics.isDualSense(device(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, "DualSense")))
+        assertFalse(DualSenseHaptics.isDualSense(device(android.media.AudioDeviceInfo.TYPE_USB_DEVICE, null)))
+    }
 }

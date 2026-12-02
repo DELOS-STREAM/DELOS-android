@@ -2,6 +2,7 @@ package com.limelight.binding.audio;
 
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -31,5 +32,18 @@ public class AudioBackendChoiceTest {
 
     @Test public void failedAAudioOpenFallsBackToAudioTrack() {
         assertFalse(AudioBackendChoice.useAAudio(true, 2, false, 29, () -> false));
+    }
+
+    @Test public void aRouteChangeFallsBackWithoutWriting() {
+        assertEquals(AudioBackendChoice.Step.FALL_BACK, AudioBackendChoice.aaudioWrite(true, 0, AudioBackendChoiceTest::unexpectedOpen));
+    }
+
+    @Test public void audioAheadOfThePictureIsSkipped() {
+        assertEquals(AudioBackendChoice.Step.SKIPPED, AudioBackendChoice.aaudioWrite(false, AudioBackendChoice.MAX_PENDING_MS, AudioBackendChoiceTest::unexpectedOpen));
+    }
+
+    @Test public void aFailedStreamFallsBackAndAWorkingOneWrites() {
+        assertEquals(AudioBackendChoice.Step.FALL_BACK, AudioBackendChoice.aaudioWrite(false, 0, () -> false));
+        assertEquals(AudioBackendChoice.Step.WRITTEN, AudioBackendChoice.aaudioWrite(false, 10, () -> true));
     }
 }
