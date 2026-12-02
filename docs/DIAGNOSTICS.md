@@ -90,7 +90,7 @@ upscaler (mode, sharpness, supersampling). No PC names, addresses, tokens, API k
 Settings → About → Debug info → **Diagnostics** (the first section after the device rows):
 
 - **Diagnostic log**: an info row showing the size and line count of exactly what Share sends (for example `212 KB, 1,904 log lines`); the panel on
-  the right previews the header, the device block and the newest 40 lines of the **scrubbed** text, built when the screen opens and after Clear.
+  the right previews the header, the device block and the newest 40 lines of the **scrubbed** text, built when the screen opens and after Clear. While it is being built the row shows a progress bar; the scrubber works line by line and runs a pattern only on lines that can hold it, so a full 2 MB log is ready in seconds. Share waits for that same build.
 - **Report a problem** and **Save the log to Downloads instead**: only in a build that has the report service (`DELOS_REPORTS_URL`). They start the same
   report as the card, without a detected problem: the first uploads the cleaned log and opens the GitHub draft with its link, the second saves it to
   Downloads and opens the draft for the user to attach it. The row help of **Report a problem** states what happens (the text of the card below).

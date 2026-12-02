@@ -95,7 +95,7 @@ it does not use the PC host's encryption setting. See [docs/PS_REMOTE_PLAY.md](d
 
 | Local listener | When and where | Access and lifetime | Data |
 |---|---|---|---|
-| SteamGridDB phone entry (HTTP) | While **Enter from phone** is open; a single site-local Wi-Fi/Ethernet IPv4 address and an OS-assigned port | Exact path with a random 48-bit token (8 URL characters), matching HTTP Host, no cross-site form submission; stops on Back, after five minutes, or after the first successful key | The submitted key is unencrypted on the LAN. Use a trusted network; the key is not echoed or logged, is checked over HTTPS with SteamGridDB, and only a valid key is saved in app preferences. |
+| SteamGridDB phone entry (HTTP) | While the **Scan QR code** screen (Settings → Covers) is open; a single site-local Wi-Fi/Ethernet IPv4 address and an OS-assigned port | Exact path with a random 48-bit token (8 URL characters), matching HTTP Host, no cross-site form submission; stops on Back, after five minutes, or after the first successful key | The submitted key is unencrypted on the LAN. Use a trusted network; the key is not echoed or logged, is checked over HTTPS with SteamGridDB, and only a valid key is saved in app preferences. |
 
 Outbound connections:
 
