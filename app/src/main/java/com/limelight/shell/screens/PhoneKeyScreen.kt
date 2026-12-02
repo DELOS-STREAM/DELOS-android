@@ -56,6 +56,12 @@ internal fun PhoneKeyScreen(onBack: () -> Unit) {
     val state by status.collectAsState()
     var receiver by remember(round) { mutableStateOf<PhoneKeyReceiver?>(null) }
     var seconds by remember(round) { mutableIntStateOf(300) }
+    // Idle Wi-Fi power saving slows a handheld's replies to a crawl (the page took seconds to minutes on the Odin): keep the radio
+    // fully on while the screen waits for the phone, with the same locks a stream holds
+    DisposableEffect(Unit) {
+        val locks = com.limelight.utils.WifiLockHolder().also { it.acquire(context) }
+        onDispose { locks.release() }
+    }
     DisposableEffect(round, artwork, res) {
         val address = localAddress(context)
         val deviceName = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)

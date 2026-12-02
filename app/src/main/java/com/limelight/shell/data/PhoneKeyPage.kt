@@ -35,7 +35,7 @@ internal class PhoneKeyPage(
             <form method="post" autocomplete="off" class="card"><label for="key">$label</label>
             <input type="password" name="key" id="key" placeholder="$label" required maxlength="256" spellcheck="false" autocapitalize="off" dir="ltr">
             <p id="rejected" role="alert" class="warn" ${if (page == PhoneKeyReceiver.Page.REJECTED) "" else "hidden"}>$rejected</p>
-            <button type="submit" data-send="$send" data-sending="$sending"><svg aria-hidden="true" viewBox="0 0 256 256" width="22" height="22" fill="currentColor"><path d="M216.57,39.43A80,80,0,0,0,83.91,120.78L28.69,176A15.86,15.86,0,0,0,24,187.31V216a16,16,0,0,0,16,16H72a8,8,0,0,0,8-8V208H96a8,8,0,0,0,8-8V184h16a8,8,0,0,0,5.66-2.34l9.56-9.57A79.73,79.73,0,0,0,160,176h.1A80,80,0,0,0,216.57,39.43ZM180,92a16,16,0,1,1,16-16A16,16,0,0,1,180,92Z"/></svg><span>$send</span></button>
+            <button type="submit" data-send="$send" data-sending="$sending"><span class="sweep" aria-hidden="true"><i></i></span><svg aria-hidden="true" viewBox="0 0 256 256" width="22" height="22" fill="currentColor"><path d="M216.57,39.43A80,80,0,0,0,83.91,120.78L28.69,176A15.86,15.86,0,0,0,24,187.31V216a16,16,0,0,0,16,16H72a8,8,0,0,0,8-8V208H96a8,8,0,0,0,8-8V184h16a8,8,0,0,0,5.66-2.34l9.56-9.57A79.73,79.73,0,0,0,160,176h.1A80,80,0,0,0,216.57,39.43ZM180,92a16,16,0,1,1,16-16A16,16,0,0,1,180,92Z"/></svg><span>$send</span></button>
             <p class="get">$getKey <a href="https://www.steamgriddb.com/profile/preferences/api" rel="noreferrer">steamgriddb.com/profile/preferences/api</a></p>
             </form></section><footer>$privacy</footer>"""
         return """<!doctype html><html lang="$language" dir="$direction"><head><meta charset="utf-8">
@@ -54,18 +54,19 @@ internal class PhoneKeyPage(
             input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #fbbd44;outline-offset:3px}
             button{position:relative;min-height:50px;border:0;border-radius:25px;background:var(--accent);color:var(--on-accent);font:700 16px Figtree,system-ui;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;isolation:isolate;box-shadow:0 0 26px 3px #f6b73c44,0 0 56px 4px #f6b73c1c;transition:transform 130ms}
             button:not(:disabled):active{transform:scale(.96)}
-            button:before{content:'';position:absolute;inset:-7px;border-radius:32px;padding:3px;z-index:-1;background:conic-gradient(from var(--a),transparent 0 62%,#f6b73c55 74%,#ffe2a0 82%,#f6b73c55 90%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:sweep 5800ms linear infinite}
-            @property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
-            @keyframes sweep{to{--a:360deg}}
+            .sweep{position:absolute;inset:-7px;border-radius:32px;padding:3px;z-index:-1;overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+            /* The band turns by transform, not an animated custom property: phone browsers without @property kept it still */
+            .sweep i{position:absolute;left:50%;top:50%;width:640px;height:640px;margin:-320px 0 0 -320px;background:conic-gradient(transparent 0 62%,#f6b73c55 74%,#ffe2a0 82%,#f6b73c55 90%,transparent 100%);animation:sweep 5800ms linear infinite}
+            @keyframes sweep{to{transform:rotate(360deg)}}
             form:has(input:placeholder-shown) button,button:disabled{opacity:.45;box-shadow:none}
-            form:has(input:placeholder-shown) button:before,button:disabled:before{display:none}
+            form:has(input:placeholder-shown) .sweep,button:disabled .sweep{display:none}
             .get{font-size:14px}footer{margin-top:auto;color:#b4becf;font-size:13px}main:has(.result:not([hidden])) footer{display:none}.warn{color:#ffd08a}.result{margin:auto 0;padding:40px 22px;justify-items:center;text-align:center}.result b{font-size:64px;line-height:1;color:#9febbd}.result.warn b{color:#ffd08a}
             header,.device,h1,.card,footer{animation:rise 560ms cubic-bezier(.25,.1,.25,1) both}
             .device,.result{animation-delay:46ms}#entry h1{animation-delay:92ms}form.card{animation-delay:138ms}footer{animation-delay:184ms}
             @keyframes rise{from{opacity:0;transform:translateY(18px)}}
             .result h1{animation:none}.result b{animation:pop 700ms cubic-bezier(.34,1.56,.64,1) 120ms both}
             @keyframes pop{from{opacity:0;transform:scale(.86)}}
-            @media(prefers-reduced-motion:reduce){canvas,header,.device,h1,.card,footer,.result b{animation:none}button{transition:none}button:before{display:none}}
+            @media(prefers-reduced-motion:reduce){canvas,header,.device,h1,.card,footer,.result b{animation:none}button{transition:none}.sweep{display:none}}
             </style></head><body><canvas id="contour" data-hues="$hues" aria-hidden="true"></canvas><main><header><i aria-hidden="true"></i>DELOS</header>$entry
             <section class="card result" id="saved" tabindex="-1" ${if (isSaved) "" else "hidden"}><b aria-hidden="true">✓</b><h1>$saved</h1><p>$done</p></section>
             <section class="card result warn" id="closed" tabindex="-1" hidden><b aria-hidden="true">⚠</b><h1>$closed</h1><p>$retry</p></section>

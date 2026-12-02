@@ -27,7 +27,8 @@ internal class PhoneKeyReceiver private constructor(
     enum class Page { FORM, REJECTED, SAVED }
 
     private val lock = Any()
-    private var client: Socket? = null
+    /** Connections being served; a phone browser opens several at once (speculative ones stay idle), so each gets its own thread. */
+    private val clients = HashSet<Socket>()
     private var closed = false
     private var successful = false
     private var cancelTimeout: AutoCloseable? = null
@@ -43,7 +44,7 @@ internal class PhoneKeyReceiver private constructor(
             if (closed) return
             closed = true
             listener.closeQuietly()
-            client?.closeQuietly()
+            clients.forEach { it.closeQuietly() }
             cancelTimeout?.close()
             if (expired && !successful) onState(State.EXPIRED)
         }
@@ -55,17 +56,19 @@ internal class PhoneKeyReceiver private constructor(
                 val socket = listener.accept()
                 synchronized(lock) {
                     if (closed) { socket.closeQuietly(); return }
-                    client = socket
-                }
-                socket.use {
-                    try { handle(socket) } catch (_: IOException) { /* Disconnected browser. */ }
-                }
-                synchronized(lock) {
-                    client = null
-                    if (closed) return
-                }
+                    if (clients.size >= MAX_CLIENTS) { socket.closeQuietly(); return@synchronized null }
+                    clients += socket
+                } ?: continue
+                Thread({
+                    socket.use {
+                        try { handle(socket) } catch (_: IOException) { /* Disconnected browser. */ }
+                    }
+                    synchronized(lock) { clients -= socket }
+                }, "PhoneKeyClient").apply { isDaemon = true }.start()
             }
         } catch (_: IOException) {
+            // After a saved key the listener was closed on purpose: the connection that sent it still gets its reply
+            if (synchronized(lock) { successful }) return
             finish(expired = true)
         }
     }
@@ -119,12 +122,13 @@ internal class PhoneKeyReceiver private constructor(
         val statusOnly = headers["accept"] == "application/json"
         val key = decodeKey(bytes) ?: run { reject(socket, statusOnly); return }
         synchronized(lock) {
-            if (closed || clock() >= endsAt) return
+            if (closed || successful || clock() >= endsAt) return
             onState(State.CHECKING)
         }
         val valid = try { validate(key) } catch (_: IOException) { false }
         synchronized(lock) {
-            if (closed || clock() >= endsAt) return
+            // Two phones (or two taps) may send at once: only the first valid key is kept
+            if (closed || successful || clock() >= endsAt) return
             if (valid) {
                 save(key)
                 successful = true
@@ -155,6 +159,7 @@ internal class PhoneKeyReceiver private constructor(
 
     companion object {
         const val LIFETIME_MS = 300_000L
+        private const val MAX_CLIENTS = 8
         private const val MAX_KEY_BYTES = 256
         private const val MAX_FORM_BYTES = 4 + MAX_KEY_BYTES * 3
         private val accepted = Regex("[A-Za-z0-9]+")
