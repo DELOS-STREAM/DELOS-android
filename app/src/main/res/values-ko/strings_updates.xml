@@ -19,7 +19,7 @@
     <string name="update_card_failed_install">Android가 업데이트를 설치하지 못했어요.</string>
     <string name="settings_native_section_updates">업데이트</string>
     <string name="settings_native_update_check_title">업데이트 확인</string>
-    <string name="settings_native_update_check_description">하루에 한 번 api.github.com에 Delos 최신 릴리스를 물어보고 여기에 알려요. GitHub는 이 기기의 IP 주소를 볼 수 있고, 그 밖에는 아무것도 보내지 않아요. 끄면 요청을 전혀 보내지 않아요.</string>
+    <string name="settings_native_update_check_description">시작할 때마다, 그리고 Delos가 열려 있는 동안 15분마다 (스트림 중에는 제외) api.github.com에 Delos 최신 릴리스를 물어보고 여기에 알려요. GitHub는 이 기기의 IP 주소를 볼 수 있고, 그 밖에는 아무것도 보내지 않아요. 끄면 요청을 전혀 보내지 않아요.</string>
     <string name="settings_native_update_now_title">지금 확인</string>
     <string name="settings_native_update_now_description">지금 GitHub에 물어봐요. 새 버전은 시작 화면에 표시돼요.</string>
     <string name="settings_native_update_now_value">확인</string>

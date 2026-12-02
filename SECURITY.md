@@ -118,7 +118,7 @@ Outbound connections:
 | `android.conntest.moonlight-stream.org` (Moonlight project) | A stream fails to connect or is cut off, to tell the user which ports are blocked | A connection test; the server sees the public IP address |
 | The Delos report service (see below) | The user reports a problem, in builds that have its address | The cleaned diagnostic log, over HTTPS |
 | GitHub, in the browser | The user opens a link or reports a problem | What the user submits |
-| `api.github.com` | Once a day when Delos starts, and on Settings → About → Check now, unless "Check for updates" is off | A request for the latest release of DELOS-STREAM/DELOS-android with `User-Agent: Delos/<version>`; GitHub sees the public IP address |
+| `api.github.com` | When the Delos interface opens, every 15 minutes while it stays open (never during a stream), and on Settings → About → Check now, unless "Check for updates" is off | A request for the latest release of DELOS-STREAM/DELOS-android with `User-Agent: Delos/<version>`; GitHub sees the public IP address |
 | `github.com` and the download host it redirects to | Only when a newer release exists (the checksum list) and after the user presses Update (the APK) | A plain download request |
 
 Delos has no Delos account, no analytics and no advertising code. PlayStation pairing requires a PSN account.
@@ -168,7 +168,7 @@ PlayStation registration credentials also rely on private preferences rather tha
 
 ### Updates
 
-- Delos checks the latest GitHub release at most once a day and offers a newer version in the app. "Check for updates" in
+- Delos checks the latest GitHub release when its interface opens and every 15 minutes while it stays open, and offers a newer version in the app. "Check for updates" in
   Settings → About is on by default; off means no request at all. Only `api.github.com` is asked; GitHub sees the IP
   address, nothing else is sent.
 - Nothing is installed without the user pressing Update and without Android's own installer prompt. The download is HTTPS

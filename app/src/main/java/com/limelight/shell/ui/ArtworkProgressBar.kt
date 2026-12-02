@@ -65,7 +65,6 @@ fun ArtworkProgressBar(progress: ArtworkProgress?, label: String) {
             exit = fadeOut(tween(400)),
         ) {
             val p = last[0] ?: return@AnimatedVisibility
-            val fraction by animateFloatAsState(if (p.total == 0) 0f else p.done / p.total.toFloat(), tween(500, easing = EaseOut), label = "artworkProgress")
             Column(
                 Modifier.width(620.px).clip(RoundedCornerShape(26.px)).glass(colors.surface3).border(1.px, colors.line, RoundedCornerShape(26.px))
                     .padding(horizontal = 26.px, vertical = 18.px),
@@ -79,11 +78,19 @@ fun ArtworkProgressBar(progress: ArtworkProgress?, label: String) {
                     )
                     BasicText(stringResource(R.string.shell_progress_count, p.done, p.total), style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 22.tpx, fontFeatureSettings = "tnum"))
                 }
-                Box(Modifier.fillMaxWidth().height(8.px).clip(CircleShape).background(colors.surface2)) {
-                    Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(colors.accent, colors.accent2))))
-                }
+                ProgressTrack(if (p.total == 0) 0f else p.done / p.total.toFloat(), Modifier.fillMaxWidth())
             }
         }
+    }
+}
+
+/** The determinate progress bar: an 8 px pill on surface2, filled with the accent gradient up to [fraction] (0..1), easing between steps. */
+@Composable
+fun ProgressTrack(fraction: Float, modifier: Modifier = Modifier) {
+    val colors = LocalDelosColors.current
+    val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(500, easing = EaseOut), label = "progress")
+    Box(modifier.height(8.px).clip(CircleShape).background(colors.surface2)) {
+        Box(Modifier.fillMaxWidth(shown).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(colors.accent, colors.accent2))))
     }
 }
 

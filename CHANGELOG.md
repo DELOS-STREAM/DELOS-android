@@ -10,7 +10,11 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 
 ## [Unreleased]
 
+### Changed
+- **Updates**: DELOS looks for a new version every time you open it and every 15 minutes while you are in its menus, not only once a day, so a new release shows up right away. It never checks during a stream.
+
 ### Fixed
+- **Diagnostic log**: Preparing the log in Debug info could take minutes and look stuck on "Reading…", and Share did nothing in the meantime. It is now ready in a few seconds, a progress bar shows how far it is, and Share waits for it. (reported on Reddit by stratzilla)
 - **Korean, Japanese and Chinese**: The streaming time under a game was cut off at the bottom. Its lines are now taller in these languages, so the whole text shows. (reported on Discord by LAMBO, [#164](https://github.com/DELOS-STREAM/DELOS-android/issues/164))
 
 ## [1.6.2] - 2026-12-02

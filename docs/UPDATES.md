@@ -26,8 +26,10 @@ verified on a device. Issue: [#84](https://github.com/DELOS-STREAM/DELOS-android
    account, no device identifier. GitHub sees the IP address of the device. Nothing else is sent.
 3. The answer is cached with its `ETag`. A later check sends `If-None-Match`; `304 Not Modified` costs no API quota (GitHub
    allows 60 unauthenticated requests per hour per address).
-4. The check runs when the shell starts and the last successful check is older than 24 hours, and when the user presses
-   **Check now** in Settings > About. Within 24 hours the cached answer is evaluated again without a request.
+4. The check runs every time the shell interface comes to the foreground (app start, return from a stream or another app),
+   every 15 minutes while it stays in the foreground (`UpdateSchedule.RECHECK_WHILE_OPEN_MS`), and when the user presses
+   **Check now** in Settings > About. Never during a stream. The request carries the ETag of the cached answer, so an unchanged
+   release is a 304 that does not count against GitHub's rate limit.
 5. A failed check is silent in the background and logged to `DiagLog` (tag `Update`). **Check now** shows the error in its
    row: no connection, rate limit, unusable answer. A failed check is not remembered, so the next start asks again.
 6. With **Check for updates** off the updater makes no request at all, including **Check now**, which is disabled.
@@ -128,7 +130,7 @@ device, or the error.
 | `update/Release.kt` | GitHub answer parsing, release notes as plain text |
 | `update/ReleaseAssets.kt` | APK and checksum selection by ABI, `SHA256SUMS.txt` parsing and verification |
 | `update/UpdateCandidate.kt` | The offered release and the cached answer |
-| `update/UpdateSchedule.kt` | 24-hour check interval, 3-day "Later" |
+| `update/UpdateSchedule.kt` | 15-minute recheck while the interface is open, 3-day "Later" |
 | `update/UpdateStore.kt` | Preferences |
 | `update/UpdateHttp.kt` | HTTPS-only client, redirects, size limits, download |
 | `update/UpdateChecker.kt` | The check: setting, schedule, ETag, asset resolution |
@@ -149,8 +151,8 @@ Unit tests (`app/src/test/java/com/limelight/update/`, `shell/ui/UpdateOfferCard
 | `SemVerTest` | Precedence, the specification's own example, build metadata, invalid strings |
 | `ReleaseParserTest` | A realistic GitHub answer, drafts, pre-releases, bad tags, garbage, notes as plain text |
 | `ReleaseAssetsTest` | ABI selection, missing APK or checksum file, checksum lines, verification: ok, mismatch, missing |
-| `UpdateScheduleTest` | 24 hours, a clock set back, "Later" for 3 days, a newer version |
-| `UpdateCheckerTest` | Default on, off means no request, 24 hours, ETag and 304, forced check, errors, debug build, size cap |
+| `UpdateScheduleTest` | "Later" for 3 days, a newer version |
+| `UpdateCheckerTest` | Default on, off means no request, every check asks with the ETag, 304, errors, debug build, size cap |
 | `UpdateHttpTest` | HTTPS only, redirects to HTTPS only, redirect limit, size cap by length and while reading |
 | `UpdateControllerTest` | Offer, "Later", permission, download, checksum mismatch, cancel, install outcomes |
 | `UpdateStoreTest` | Defaults and stored values |

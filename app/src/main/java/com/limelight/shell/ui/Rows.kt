@@ -98,8 +98,8 @@ sealed interface RowValue {
     /** Opens something (a screen, a dialog). */
     data class Action(val onClick: () -> Unit) : RowValue
 
-    /** Read-only text. */
-    data class Info(val text: String) : RowValue
+    /** Read-only text; with [progress] (0..1) a bar beside it shows work still running, such as preparing the diagnostic log. */
+    data class Info(val text: String, val progress: Float? = null) : RowValue
 }
 
 /** A range of a slider up to [until] (inclusive), shown in [color]. */
@@ -591,7 +591,12 @@ private fun RowValueView(value: RowValue, focused: Boolean, choice: ChoiceMotion
             MarqueeText(value.text.ifEmpty { stringResource(R.string.row_not_set) }, style = text, active = focused, modifier = Modifier.widthIn(max = (if (tight) 180 else 220).px))
             Symbol(Symbols.CHEVRON_RIGHT, 30.tpx, if (calm) arrowColor.value else staticArrows)
         }
-        is RowValue.Info -> BasicText(value.text, style = text)
+        is RowValue.Info -> if (value.progress == null) BasicText(value.text, style = text) else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.px)) {
+                BasicText(value.text, style = text, maxLines = 1)
+                ProgressTrack(value.progress, Modifier.width((if (tight) 120 else 160).px))
+            }
+        }
     }
 }
 

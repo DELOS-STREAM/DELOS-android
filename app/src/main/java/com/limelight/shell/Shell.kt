@@ -66,6 +66,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.limelight.shell.data.App
 import com.limelight.shell.data.GameLauncher
@@ -151,6 +153,7 @@ import com.limelight.shell.ui.PortalOverlay
 import com.limelight.shell.ui.StreamResultLayer
 import com.limelight.shell.ui.ProblemOfferCard
 import com.limelight.shell.ui.UpdateOfferCard
+import com.limelight.update.UpdateSchedule
 import com.limelight.update.UpdateState
 import com.limelight.update.Updates
 import com.limelight.diag.ProblemMonitor
@@ -379,7 +382,17 @@ fun Shell(
     // problem card and shows on the same screens and never over a layer, the portal, the launch loader or the result
     val updates = remember { Updates.controller(appContext) }
     val updateState by updates.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { updates.checkInBackground() }
+    // Asked at every start and every return to the interface, then again every UpdateSchedule.RECHECK_WHILE_OPEN_MS while it stays open,
+    // so a release made meanwhile shows without a restart; never during a stream (the stream is another activity)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                updates.checkInBackground().join()
+                delay(UpdateSchedule.RECHECK_WHILE_OPEN_MS)
+            }
+        }
+    }
     val updateRequested by updates.requested.collectAsStateWithLifecycle()
     // A background offer waits for the start or home screen; an offer from Check now shows over Settings at once
     val updateScreen = shell.screen == Screen.Home || shell.screen == Screen.Start || (updateRequested && (shell.screen == Screen.Settings || shell.screen == Screen.SettingsSearch))
