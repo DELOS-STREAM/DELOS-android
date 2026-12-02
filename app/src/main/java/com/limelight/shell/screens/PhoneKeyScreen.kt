@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -61,7 +62,7 @@ internal fun PhoneKeyScreen(onBack: () -> Unit) {
             ?.takeIf { it.isNotBlank() } ?: Build.MODEL
         val phone = PhoneKeyPage(res, deviceName, colors.baseHue, colors.accentHue, colors.accent2Hue,
             if (colors.dark) colors.bg.phoneCss() else "#0b0f17", colors.accent.phoneCss(), colors.onAccent.phoneCss()) {
-            phoneFont(res, R.font.unbounded, "Unbounded") + phoneFont(res, R.font.figtree, "Figtree") // l10n-ignore
+            phoneFont(context, "unbounded", "Unbounded", "600") + phoneFont(context, "figtree", "Figtree", "100 900") // l10n-ignore
         }
         val session = address?.let {
             try {
@@ -91,6 +92,22 @@ internal fun PhoneKeyScreen(onBack: () -> Unit) {
         state == PhoneKeyReceiver.State.REJECTED -> Triple(R.string.phone_key_rejected, Symbols.WARNING, StatusColors.warn)
         state == PhoneKeyReceiver.State.EXPIRED -> Triple(R.string.phone_key_expired, Symbols.TIMER, StatusColors.warn)
         else -> Triple(R.string.phone_key_waiting, null, colors.text2)
+    }
+    // A saved key ends the screen like the tutorial ends: the green tick, then back to Settings on its own
+    if (state == PhoneKeyReceiver.State.SAVED) {
+        val entrance = rememberEntrance(round)
+        LaunchedEffect(Unit) {
+            delay(SAVED_BACK_MS)
+            onBack()
+        }
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            SuccessCheck(entrance)
+            BasicText(res.getString(R.string.phone_key_page_saved), Modifier.padding(top = 40.px).graphicsLayer { stagger(entrance(), 400f) },
+                style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.Bold, fontSize = 64.tpx, textAlign = TextAlign.Center))
+            BasicText(res.getString(R.string.phone_key_saved), Modifier.padding(top = 22.px).widthIn(max = 1100.px).graphicsLayer { stagger(entrance(), 480f) },
+                style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 28.tpx, textAlign = TextAlign.Center))
+        }
+        return
     }
     val action = remember { FocusRequester() }
     InitialFocus(action)
@@ -177,11 +194,19 @@ private fun QrCard(url: String?, active: Boolean) {
     }
 }
 
+/** How long the saved tick stays before the screen goes back to Settings. */
+private const val SAVED_BACK_MS = 2_600L
+
 private fun Color.phoneCss() = "#%06x".format(java.util.Locale.ROOT, toArgb() and 0xffffff)
 
-private fun phoneFont(res: android.content.res.Resources, id: Int, name: String): String {
-    val data = res.openRawResource(id).use { java.util.Base64.getEncoder().encodeToString(it.readBytes()) }
-    return "@font-face{font-family:$name;src:url(data:font/ttf;base64,$data) format('truetype');font-weight:100 900;font-display:swap}"
+/**
+ * A font for the phone page, inlined so the page makes no other request: woff2 subsets in assets/phone-key (Latin, Latin
+ * Extended, Cyrillic; Unbounded fixed at its SemiBold weight), about 90 KB instead of the app's 550 KB TTFs, so the page
+ * loads quickly over a slow Wi-Fi link. Other scripts fall back to the phone's own fonts.
+ */
+private fun phoneFont(context: Context, file: String, name: String, weight: String): String {
+    val data = context.assets.open("phone-key/$file.woff2").use { java.util.Base64.getEncoder().encodeToString(it.readBytes()) }
+    return "@font-face{font-family:$name;src:url(data:font/woff2;base64,$data) format('woff2');font-weight:$weight;font-display:swap}"
 }
 
 @Suppress("DEPRECATION") // Wi-Fi or Ethernet can coexist with a VPN or cellular default.

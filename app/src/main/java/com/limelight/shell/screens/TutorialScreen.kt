@@ -822,30 +822,7 @@ private fun EndPage(key: Any, replay: Boolean, onDone: () -> Unit) {
     val focus = remember { FocusRequester() }
     InitialFocus(focus)
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Canvas(Modifier.size(200.px)) {
-            val p = EaseOut.transform((entrance() / .7f).coerceIn(0f, 1f))
-            val w = stagePx(8f, stage)
-            drawCircle(Brush.radialGradient(listOf(TutorialGreen.copy(alpha = .3f * p), Color.Transparent)), radius = size.minDimension * .9f)
-            drawArc(TutorialGreen, -90f, 360f * p, false, topLeft = Offset(w, w), size = androidx.compose.ui.geometry.Size(size.width - 2 * w, size.height - 2 * w), style = Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-            val c = EaseOut.transform(((entrance() - .45f) / .35f).coerceIn(0f, 1f))
-            if (c > 0f) {
-                val a = Offset(size.width * .3f, size.height * .52f)
-                val b = Offset(size.width * .45f, size.height * .66f)
-                val d = Offset(size.width * .72f, size.height * .36f)
-                val first = (c * 2f).coerceAtMost(1f)
-                drawLine(TutorialGreen, a, a + (b - a) * first, w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                if (c > .5f) drawLine(TutorialGreen, b, b + (d - b) * ((c - .5f) * 2f), w, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-            }
-            repeat(18) { i ->
-                val q = ((entrance() - .5f) / .5f).coerceIn(0f, 1f)
-                if (q > 0f && q < 1f) {
-                    val ang = i / 18f * 2f * Math.PI.toFloat()
-                    val r = size.minDimension * (.55f + .6f * q)
-                    drawCircle((if (i % 2 == 0) colors.accent else TutorialGreen).copy(alpha = 1f - q), radius = w * (1f - q) + 2f,
-                        center = center + Offset(kotlin.math.cos(ang) * r, kotlin.math.sin(ang) * r))
-                }
-            }
-        }
+        SuccessCheck(entrance)
         TutorialKicker(stringResource(if (replay) R.string.tutorial_end_replay_kicker else R.string.tutorial_end_kicker), Modifier.padding(top = 40.px).graphicsLayer { stagger(entrance(), 400f) }, TutorialGreen)
         BasicText(stringResource(if (replay) R.string.tutorial_end_replay else R.string.tutorial_end), Modifier.padding(top = 20.px).graphicsLayer { stagger(entrance(), 480f, 40f) },
             style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.Bold, fontSize = (if (stage.compact) 60 else 84).tpx, textAlign = androidx.compose.ui.text.style.TextAlign.Center))
