@@ -65,7 +65,9 @@ class PhoneKeyReceiverTest {
         assertTrue(response.endsWith("SAVED"))
         assertFalse(response.contains("Accepted42"))
         assertEquals(listOf("Accepted42"), s.saved.toList())
-        assertThrows(IOException::class.java) { s.request(body = "key=Accepted42") }
+        // The listener is closed: the connection is refused or, while the kernel still drains its backlog, closed unanswered
+        val again = try { s.request(body = "key=Accepted42") } catch (_: IOException) { "" }
+        assertEquals("", again)
         assertEquals(listOf(PhoneKeyReceiver.State.CHECKING, PhoneKeyReceiver.State.REJECTED,
             PhoneKeyReceiver.State.CHECKING, PhoneKeyReceiver.State.SAVED), s.states.toList())
     }
@@ -75,7 +77,7 @@ class PhoneKeyReceiverTest {
         s.now = 300_000L
         s.expire()
         assertEquals(listOf(PhoneKeyReceiver.State.EXPIRED), s.states.toList())
-        assertThrows(IOException::class.java) { s.request() }
+        assertEquals("", try { s.request() } catch (_: IOException) { "" })
     }
 
     @Test fun qrEncodesCompleteUrlWithFourModuleQuietZoneAndMediumCorrection() {
