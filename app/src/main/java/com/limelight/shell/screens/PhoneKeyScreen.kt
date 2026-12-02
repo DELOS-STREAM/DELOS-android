@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.limelight.R
 import com.limelight.shell.data.LocalArtwork
@@ -94,13 +95,22 @@ internal fun PhoneKeyScreen(onBack: () -> Unit) {
     val action = remember { FocusRequester() }
     InitialFocus(action)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val stacked = maxWidth < 1072.px
-        CenterColumn(gap = 44f) {
-            Heading(res.getString(R.string.phone_key_title), res.getString(R.string.phone_key_note))
+        val stacked = maxWidth < 1412.px
+        CenterColumn(gap = 36f) {
+            // A smaller title than the shared Heading: the QR code and the steps are the point of this screen, and the title stays clear of the status bar
+            Column(Modifier.padding(top = 56.px).staggerEntrance(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.px)) {
+                BasicText(res.getString(R.string.phone_key_title), style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 42.tpx, textAlign = TextAlign.Center))
+                BasicText(res.getString(R.string.phone_key_note), Modifier.widthIn(max = 1100.px), style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 24.tpx, textAlign = TextAlign.Center))
+            }
             val body: @Composable () -> Unit = {
                 val url = receiver?.url
                 QrCard(url, liveCode)
-                Column(Modifier.widthIn(max = 560.px), verticalArrangement = Arrangement.spacedBy(22.px)) {
+                val card = RoundedCornerShape(32.px)
+                Column(
+                    Modifier.width(900.px).clip(card).glass(colors.surface).border(1.px, colors.line, card)
+                        .padding(horizontal = 36.px, vertical = 32.px),
+                    verticalArrangement = Arrangement.spacedBy(26.px),
+                ) {
                     PhoneStep(1, res.getString(R.string.phone_key_step_open), url)
                     PhoneStep(2, res.getString(R.string.phone_key_step_paste))
                     PhoneStep(3, res.getString(R.string.phone_key_step_save))
@@ -136,15 +146,16 @@ internal fun PhoneKeyScreen(onBack: () -> Unit) {
 private fun PhoneStep(number: Int, text: String, url: String? = null) {
     val colors = LocalDelosColors.current
     Row(horizontalArrangement = Arrangement.spacedBy(20.px)) {
-        Box(Modifier.size(44.px).clip(CircleShape).glass(colors.surface2).border(1.px, colors.line, CircleShape), contentAlignment = Alignment.Center) {
-            BasicText(number.toString(), style = TextStyle(color = colors.accent2, fontFamily = Unbounded, fontSize = 22.tpx))
+        // The step number: a small accent disc, like the selected badge of a device circle
+        Box(Modifier.size(44.px).clip(CircleShape).background(colors.accent), contentAlignment = Alignment.Center) {
+            BasicText(number.toString(), style = TextStyle(color = colors.onAccent, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 20.tpx))
         }
-        Column(verticalArrangement = Arrangement.spacedBy(6.px)) {
-            BasicText(text, style = TextStyle(color = colors.text, fontFamily = Figtree, fontSize = 26.tpx))
+        Column(Modifier.padding(top = 6.px), verticalArrangement = Arrangement.spacedBy(14.px)) {
+            BasicText(text, style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 24.tpx))
             if (url != null) {
-                val shape = RoundedCornerShape(20.px)
-                BasicText(url, Modifier.clip(shape).glass(colors.surface2).padding(horizontal = 22.px, vertical = 14.px),
-                    style = TextStyle(color = colors.text, fontFamily = Figtree, fontSize = 26.tpx))
+                val shape = RoundedCornerShape(18.px)
+                BasicText(url, Modifier.clip(shape).background(colors.surface2).border(1.px, colors.line, shape).padding(horizontal = 20.px, vertical = 12.px),
+                    style = TextStyle(color = colors.accent2, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 22.tpx, fontFeatureSettings = "tnum"))
             }
         }
     }
