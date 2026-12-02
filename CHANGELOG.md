@@ -10,6 +10,9 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 
 ## [Unreleased]
 
+## [1.6.3] - 2026-12-02
+_Low-latency audio for TV boxes, the SteamGridDB key from your phone, update checks every time you open DELOS and a fast diagnostic log._
+
 ### Added
 - **SteamGridDB key on a TV**: Scan a QR code with your phone and paste the key there instead of typing it on the TV (requested on Discord, [#157](https://github.com/DELOS-STREAM/DELOS-android/issues/157)).
 - **Low-latency audio**: Turn it on in Audio settings if stereo sound lags behind the picture on a TV box connected over HDMI. Turn off System equalizer to use it; surround sound keeps normal playback. (based on [@olibols](https://github.com/olibols)'s Artemis pull request [#567](https://github.com/ClassicOldSong/moonlight-android/pull/567), [#161](https://github.com/DELOS-STREAM/DELOS-android/issues/161))
@@ -529,7 +532,8 @@ _Fork baseline: Moonlight 12.2 merge, Android 10 minimum, dead-code removal, Del
 ### Removed
 - **Dead-code removal**: SBS 3D, performance logging and other dead code.
 
-[Unreleased]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.6.2...HEAD
+[Unreleased]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.6.3...HEAD
+[1.6.3]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.6.2...v1.6.3
 [1.6.2]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/DELOS-STREAM/DELOS-android/compare/v1.5.0...v1.6.0

@@ -28,6 +28,7 @@ There is no recorded test with Apollo, Sunshine or a Linux host.
 | Android TV remotes other than TCL's | No device | TCL remote; RayNeo Pocket TV Pro reported by a contributor |
 | PlayStation streams from a PS4 or over the internet | No PS4; no remote network test | PS5 on the local network |
 | Joy-Con rumble and interface haptics | No Joy-Cons | Not tested |
+| Low-latency audio (AAudio) actually lowering the delay | No device here grants a low-latency audio path; the TCL TV refuses it | On the TCL TV: the fallback to normal playback works |
 | Android 10, 11 and 12 | No device on these versions | Start, intro, profile and tutorial on an Android 10 emulator (1.6.2) |
 | Two wired DualSense controllers at once | One controller | Not tested |
 | Select + Start and the tutorial on a TV with a gamepad | No gamepad paired to the TV | Unit tests |
