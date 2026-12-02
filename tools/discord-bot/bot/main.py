@@ -375,9 +375,15 @@ class DelosBot(discord.Client):
             await thread.send(f'📌 Planned: this idea is now on GitHub as [#{issue["number"]}](<{issue["html_url"]}>). '
                               'This post gets **Done** when it ships.')
         else:
-            await thread.send(f'🐙 Thanks! This is now tracked on GitHub as [#{issue["number"]}](<{issue["html_url"]}>), '
+            await thread.send(f'{self.github_mark()} Thanks! This is now tracked on GitHub as [#{issue["number"]}](<{issue["html_url"]}>), '
                               'so it won\'t get lost. Updates land there and here.')
         log.info('%s %s -> %s', route.kind, thread.name, key)
+
+    def github_mark(self) -> str:
+        """The server's :delosGitHub: emote, or the octopus where the server has no such emote."""
+        guild = self.get_guild(self.guild_id)
+        emoji = next((e for e in guild.emojis if e.name == IDEA_CUSTOM_EMOJI), None) if guild else None
+        return str(emoji) if emoji else IDEA_EMOJI
 
     async def idea_from_github(self, repo: str, item: dict):
         """An idea issue opened on GitHub gets its own #ideas post, so people can discuss and follow it."""
