@@ -194,6 +194,7 @@ internal object SettingsLayout {
         )),
         Section(SettingsTab.COVERS, R.string.settings_native_section_steamgriddb, listOf(
             "covers_sgdb_key",
+            "covers_sgdb_phone",
             "covers_sgdb_auto",
             "covers_sgdb_missing",
             "covers_sgdb_refresh",
