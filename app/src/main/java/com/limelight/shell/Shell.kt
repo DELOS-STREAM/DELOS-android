@@ -197,6 +197,8 @@ fun Shell(
     previewProfiles: com.limelight.shell.data.Profiles? = null,
 ) {
     val res = textResources()
+    // The stat block's taller lines for Korean, Japanese and Chinese, before any screen measures it
+    com.limelight.shell.screens.StatLines.tall = com.limelight.shell.screens.StatLines.isTall(com.limelight.shell.data.PlaytimeFormat.localeOf(res).language)
     val colors = LocalDelosColors.current
     val feedback = LocalFeedback.current
     val tracker = remember { FocusTracker() }

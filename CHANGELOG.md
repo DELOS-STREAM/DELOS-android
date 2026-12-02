@@ -10,6 +10,9 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 
 ## [Unreleased]
 
+### Fixed
+- **Korean, Japanese and Chinese**: The streaming time under a game was cut off at the bottom. Its lines are now taller in these languages, so the whole text shows. (reported on Discord by LAMBO, [#164](https://github.com/DELOS-STREAM/DELOS-android/issues/164))
+
 ## [1.6.2] - 2026-12-02
 _Starts again on Android 10 to 12._
 
