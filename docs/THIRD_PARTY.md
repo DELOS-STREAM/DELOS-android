@@ -304,6 +304,7 @@ All versions are exact; there are no dynamic versions. Direct dependencies in `a
 | `org.jmdns:jmdns` (brings SLF4J API 2.0.7, MIT) | 3.6.5 | Maven Central | Apache-2.0 | `JmDNS-Apache-2.0.txt`, `SLF4J-MIT.txt` |
 | `com.github.cgutman:ShieldControllerExtensions` | 1.0.1 | JitPack | MIT | `ShieldControllerExtensions-MIT.txt` |
 | `com.google.code.gson:gson` (brings Error Prone annotations 2.50.0) | 2.15.0 | Maven Central | Apache-2.0 | `Gson-Apache-2.0.txt`, `ErrorProne-Annotations-Apache-2.0.txt` |
+| `com.google.zxing:core` | 3.5.4 | Maven Central | Apache-2.0 | `ZXing-Apache-2.0.txt` |
 | `androidx.annotation:annotation` | 1.11.0 | Google | Apache-2.0 | `AndroidX-Apache-2.0.txt` |
 | `androidx.appcompat:appcompat` | 1.8.0 | Google | Apache-2.0 | `AndroidX-Apache-2.0.txt` |
 | `androidx.preference:preference` | 1.2.1 | Google | Apache-2.0 | `AndroidX-Apache-2.0.txt` |

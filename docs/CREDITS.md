@@ -45,6 +45,7 @@ listed in its `INDEX.txt`.
 | [Bouncy Castle](https://www.bouncycastle.org/) | The client certificate, pairing cryptography and PlayStation secp256k1 ECDH (`ps/PsSession.kt`) | MIT |
 | [JmDNS](https://github.com/jmdns/jmdns) with the [SLF4J](https://www.slf4j.org/) API | Finding PCs on the local network | Apache-2.0; SLF4J: MIT |
 | [Gson](https://github.com/google/gson) with Error Prone annotations | JSON | Apache-2.0 |
+| [ZXing Core](https://github.com/zxing/zxing) | QR codes for entering the SteamGridDB key from a phone | Apache-2.0 |
 | [JCodec](https://github.com/jcodec/jcodec) | Reading H.264 stream headers | BSD-2-Clause |
 | [ShieldControllerExtensions](https://github.com/cgutman/ShieldControllerExtensions) | Features of NVIDIA Shield controllers | MIT |
 | Guava ListenableFuture, JSpecify | Brought in by AndroidX | Apache-2.0 |

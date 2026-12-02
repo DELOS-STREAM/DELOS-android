@@ -170,6 +170,10 @@ fun sgdbErrorText(res: Resources, error: Throwable, @StringRes fallback: Int): S
 
 /** The SteamGridDB API (v2) with the user's own key. Blocking calls, run them off the main thread. */
 class SteamGridDbClient(private val key: String, private val http: OkHttpClient, private val base: String = BASE) {
+    /** Check authentication on the same HTTPS autocomplete endpoint used by artwork searches. */
+    internal fun acceptsKey(): Boolean =
+        get("search/autocomplete", segment = "Steam").get("success") == com.google.gson.JsonPrimitive(true) // l10n-ignore
+
     fun search(term: String): List<SgdbGame> {
         // The name comes from the PC: one path segment, whatever it contains ("Fate/Grand Order", "..")
         val name = term.trim()

@@ -83,6 +83,11 @@ sealed interface Screen {
         override val back: Screen get() = Start
     }
 
+    /** One-time local SteamGridDB key entry (Settings → Covers). */
+    data object PhoneKey : Screen {
+        override val back: Screen get() = Settings
+    }
+
     /** Debug info: the device, a vibration test and the connected controllers (Settings → About). */
     data object DebugInfo : Screen {
         override val back: Screen get() = Settings

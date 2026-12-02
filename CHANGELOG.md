@@ -11,6 +11,8 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 ## [Unreleased]
 
 ### Added
+
+- **SteamGridDB key on a TV**: Scan a QR code with your phone and paste the key there instead of typing it on the TV (requested on Discord, [#157](https://github.com/DELOS-STREAM/DELOS-android/issues/157)).
 - **Low-latency audio**: Turn it on in Audio settings if stereo sound lags behind the picture on a TV box connected over HDMI. Turn off System equalizer to use it; surround sound keeps normal playback. (based on [@olibols](https://github.com/olibols)'s Artemis pull request [#567](https://github.com/ClassicOldSong/moonlight-android/pull/567), [#161](https://github.com/DELOS-STREAM/DELOS-android/issues/161))
 
 ### Changed

@@ -83,7 +83,7 @@ it does not use the PC host's encryption setting. See [docs/PS_REMOTE_PLAY.md](d
 
 ### Network
 
-- **No TCP server.** Delos binds UDP sockets that receive network input: PC discovery, streams and link tests,
+- Delos does not normally run a TCP server. It binds UDP sockets that receive network input: PC discovery, streams and link tests,
   PlayStation discovery replies, registration replies, Takion streams and Senkusha tests. PlayStation discovery
   prefers local UDP ports 9303–9319 and falls back to an OS-assigned port; replies are unauthenticated. Takion and
   Senkusha use OS-assigned local ports. PC link-test packets count only with the expected PC address and token
@@ -91,8 +91,11 @@ it does not use the PC host's encryption setting. See [docs/PS_REMOTE_PLAY.md](d
 - **A LAN address is never trusted by itself.** Whether an address is private, link-local or public decides only
   technical details: which address is stored, packet size, whether the public address is looked up. It never
   replaces pairing, the pinned certificate or encryption.
-- Cleartext HTTP is allowed only because the GameStream protocol needs it for the PC. Clients of internet services
-  use HTTPS.
+- Outbound cleartext HTTP is allowed for the GameStream protocol to the PC. Clients of internet services use HTTPS.
+
+| Local listener | When and where | Access and lifetime | Data |
+|---|---|---|---|
+| SteamGridDB phone entry (HTTP) | While **Enter from phone** is open; a single site-local Wi-Fi/Ethernet IPv4 address and an OS-assigned port | Exact path with a random 128-bit token, matching HTTP Host, no cross-site form submission; stops on Back, after five minutes, or after the first successful key | The submitted key is unencrypted on the LAN. Use a trusted network; the key is not echoed or logged, is checked over HTTPS with SteamGridDB, and only a valid key is saved in app preferences. |
 
 Outbound connections:
 

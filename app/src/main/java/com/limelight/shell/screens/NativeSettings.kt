@@ -279,6 +279,11 @@ internal fun nativeSettings(
         }), tracker)
     }, res.getString(R.string.settings_native_sgdb_key_description),
         tab = SettingsTab.COVERS, section = sgdbSection)
+    row("covers_sgdb_phone", Symbols.ADD_LINK, res.getString(R.string.phone_key_action), RowValue.Action {
+        shell.settingsTab = SettingsTab.COVERS
+        shell.settingsFocus = "covers_sgdb_phone"
+        shell.navigate(Screen.PhoneKey)
+    }, res.getString(R.string.phone_key_note), tab = SettingsTab.COVERS, section = sgdbSection)
     row("covers_sgdb_auto", Symbols.CLOUD_DOWNLOAD, res.getString(R.string.settings_native_sgdb_auto_title), RowValue.Toggle(artwork.automatic) { on -> artwork.automatic = on },
         res.getString(R.string.settings_native_sgdb_auto_description),
         artwork.enabled, SettingsTab.COVERS, sgdbSection)
