@@ -46,6 +46,7 @@ internal object SearchAliases {
         "checkbox_enable_fullexdisplay" to "fully external display mode",
         "list_audio_config" to "surround sound configuration",
         "checkbox_enable_audiofx" to "enable system equalizer support",
+        "checkbox_low_latency_audio" to "hdmi tv box audio delay sync aaudio",
         "checkbox_sound_on_device" to "keep the sound on the device",
         "checkbox_multi_controller" to "automatic gamepad presence detection",
         "seekbar_deadzone" to "adjust analog stick deadzone",

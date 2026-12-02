@@ -27,6 +27,8 @@ _Starts again on Android 10 to 12._
 _Your reports, fixed and polished._
 
 ### Added
+
+- **Low-latency audio**: Turn it on in Audio settings if stereo sound lags behind the picture on a TV box connected over HDMI. Turn off System equalizer to use it; surround sound keeps normal playback. (based on [@olibols](https://github.com/olibols)'s Artemis pull request [#567](https://github.com/ClassicOldSong/moonlight-android/pull/567), [#161](https://github.com/DELOS-STREAM/DELOS-android/issues/161))
 - **Aspect ratio**: Pick the shape of your stream (16:9, 16:10, 21:9 and more). The resolution list then only shows sizes that fit it.
 
 ### Changed

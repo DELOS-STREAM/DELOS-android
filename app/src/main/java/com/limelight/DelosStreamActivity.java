@@ -1050,10 +1050,10 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
             // A surface that appears after a cancel must not start a connection
             if (loaderCancelled || isFinishing()) return;
             connecting = true;
-            conn.start(new AndroidAudioRenderer(DelosStreamActivity.this, prefConfig.playHostAudio, conn::getPendingAudioDurationMs,
+            conn.start(new AndroidAudioRenderer(DelosStreamActivity.this, prefConfig.enableAudioFx, conn::getPendingAudioDurationMs,
                     psConsoleId != null
                             ? com.limelight.ps.PsPrefs.INSTANCE.prefs(DelosStreamActivity.this).getBoolean(com.limelight.ps.PsPrefs.SOUND_ON_DEVICE, true)
-                            : prefConfig.soundOnDevice),
+                            : prefConfig.soundOnDevice, psConsoleId == null && prefConfig.lowLatencyAudio),
                     decoderRenderer, DelosStreamActivity.this);
         }
 

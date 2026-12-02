@@ -58,7 +58,8 @@ ifeq ($(NDK_DEBUG),1)
 LOCAL_CFLAGS += -DLC_DEBUG
 endif
 
-LOCAL_LDLIBS := -llog -landroid -ldl -lEGL -lGLESv3
+LOCAL_LDLIBS := -llog -landroid -ldl -lEGL -lGLESv3 -laaudio
+LOCAL_SRC_FILES += aaudio_renderer.c
 LOCAL_SRC_FILES += ../pyrowave-renderer/sgsr_hdr_output.cpp ../pyrowave-renderer/sgsr_frame_timestamps.cpp ../pyrowave-renderer/sgsr_frame_generation.cpp
 LOCAL_CPPFLAGS += -std=c++17 -fexceptions -frtti
 

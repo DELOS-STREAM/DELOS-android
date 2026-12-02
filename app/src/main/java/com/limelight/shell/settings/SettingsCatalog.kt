@@ -111,6 +111,7 @@ fun settingIcon(key: String): String? = when (key) {
     "checkbox_prevent_packet_loss" -> Symbols.WIFI_KEEPALIVE
     "list_audio_config" -> Symbols.SURROUND_SOUND
     "checkbox_enable_audiofx" -> Symbols.EQUALIZER
+    "checkbox_low_latency_audio" -> Symbols.TIMER
     "checkbox_host_audio" -> Symbols.SPEAKER
     "checkbox_sound_on_device" -> Symbols.PLAYER_VOLUME_LOW
     "seekbar_deadzone" -> Symbols.STICK_DEADZONE

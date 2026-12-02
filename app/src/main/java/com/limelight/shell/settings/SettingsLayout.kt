@@ -76,6 +76,7 @@ internal object SettingsLayout {
         Section(SettingsTab.AUDIO, R.string.settings_section_stream_audio, listOf(
             "list_audio_config",
             "checkbox_enable_audiofx",
+            "checkbox_low_latency_audio",
             "checkbox_sound_on_device",
             "checkbox_host_audio",
         )),
