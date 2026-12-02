@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="phone_key_action">Introducir desde el móvil</string>
+    <string name="phone_key_action">Usar tu teléfono (código QR)</string>
     <string name="phone_key_title">Clave de SteamGridDB desde el móvil</string>
     <string name="phone_key_note">Escanea el código y pega la clave en el móvil. Usa la misma red de confianza en ambos dispositivos.</string>
     <string name="phone_key_step_open">Escanea con la cámara del móvil o abre esta dirección:</string>
@@ -25,4 +25,5 @@
     <string name="phone_key_sending">Enviando…</string>
     <string name="phone_key_closed">Este enlace se ha cerrado</string>
     <string name="phone_key_reopen">Vuelve a elegir Introducir desde el móvil en el televisor y escanea el código nuevo.</string>
+    <string name="phone_key_scan">Escanear código QR</string>
 </resources>

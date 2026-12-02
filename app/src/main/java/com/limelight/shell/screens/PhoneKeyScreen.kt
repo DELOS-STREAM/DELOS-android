@@ -107,9 +107,10 @@ internal fun PhoneKeyScreen(onBack: () -> Unit) {
                 QrCard(url, liveCode)
                 val card = RoundedCornerShape(32.px)
                 Column(
-                    Modifier.width(900.px).clip(card).glass(colors.surface).border(1.px, colors.line, card)
-                        .padding(horizontal = 36.px, vertical = 32.px),
-                    verticalArrangement = Arrangement.spacedBy(26.px),
+                    // As tall as the QR card beside it
+                    Modifier.width(900.px).height(360.px).clip(card).glass(colors.surface).border(1.px, colors.line, card)
+                        .padding(horizontal = 52.px, vertical = 44.px),
+                    verticalArrangement = Arrangement.spacedBy(26.px, Alignment.CenterVertically),
                 ) {
                     PhoneStep(1, res.getString(R.string.phone_key_step_open), url)
                     PhoneStep(2, res.getString(R.string.phone_key_step_paste))
@@ -154,7 +155,7 @@ private fun PhoneStep(number: Int, text: String, url: String? = null) {
             BasicText(text, style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 24.tpx))
             if (url != null) {
                 val shape = RoundedCornerShape(18.px)
-                BasicText(url, Modifier.clip(shape).background(colors.surface2).border(1.px, colors.line, shape).padding(horizontal = 20.px, vertical = 12.px),
+                BasicText(url, Modifier.clip(shape).glass(colors.surface2).border(1.px, colors.line, shape).padding(horizontal = 20.px, vertical = 12.px),
                     style = TextStyle(color = colors.accent2, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 22.tpx, fontFeatureSettings = "tnum"))
             }
         }

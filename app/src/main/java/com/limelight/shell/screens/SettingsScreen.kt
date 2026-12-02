@@ -26,6 +26,8 @@ import com.limelight.shell.ui.settingListViewport
 import com.limelight.shell.ui.FocusGlow
 import com.limelight.shell.ui.FocusRing
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -385,11 +387,45 @@ internal fun SectionHeading(label: String) {
 
 @Composable
 private fun SettingsItemRow(item: SettingsItem, modifier: Modifier = Modifier, hint: String? = null, focused: () -> Unit = {}) {
+    if (item.attached) return AttachedRow(item, modifier, focused)
     SettingRow(item.icon, item.label, item.value, modifier,
         description = hint, enabled = item.enabled, onFocused = focused, impact = item.impact,
         beta = com.limelight.shell.settings.isBetaSetting(item.key),
         subtitle = com.limelight.shell.settings.settingSubtitle(textResources(), item.key))
 }
+
+/**
+ * A row hanging under the one before it ([SettingsItem.attached]): indented past the parent's icon and joined to it by a thin
+ * rounded connector in a muted text color, so it reads as part of that setting rather than a setting of its own.
+ */
+@Composable
+private fun AttachedRow(item: SettingsItem, modifier: Modifier, focused: () -> Unit) {
+    val colors = LocalDelosColors.current
+    Row(modifier.height(IntrinsicSize.Min)) {
+        Box(Modifier.width(ATTACHED_INDENT.px).fillMaxHeight().drawBehind {
+            val u = size.width / ATTACHED_INDENT
+            val x = ATTACHED_STEM_X * u
+            val mid = size.height / 2f
+            val r = 18f * u
+            val stroke = 2.5f * u
+            val path = androidx.compose.ui.graphics.Path().apply {
+                moveTo(x, -ROW_GAP * u)
+                lineTo(x, mid - r)
+                quadraticTo(x, mid, x + r, mid)
+                lineTo(size.width - 10f * u, mid)
+            }
+            drawPath(path, colors.text3.copy(alpha = .55f), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        })
+        SettingRow(item.icon, item.label, item.value, Modifier.weight(1f), enabled = item.enabled, onFocused = focused, compact = true)
+    }
+}
+
+/** How far an attached row is indented, and where its connector's stem runs: under the centre of the parent row's icon. */
+private const val ATTACHED_INDENT = 76f
+private const val ATTACHED_STEM_X = 44f
+
+/** The settings list's gap between rows (SETTING_ROWS, 18): the connector starts in it, right under the parent row. */
+private const val ROW_GAP = 18f
 
 /** The L1 / R1 hint beside a row of tabs; its border sits [SHOULDER_OUTSET] inside the room it takes. */
 @Composable

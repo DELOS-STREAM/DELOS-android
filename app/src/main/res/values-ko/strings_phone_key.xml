@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="phone_key_action">휴대전화에서 입력</string>
+    <string name="phone_key_action">휴대폰으로 입력 (QR 코드)</string>
     <string name="phone_key_title">휴대전화에서 SteamGridDB 키 입력</string>
     <string name="phone_key_note">코드를 스캔하고 휴대전화에서 키를 붙여넣으세요. 두 기기를 같은 신뢰할 수 있는 네트워크에 연결하세요.</string>
     <string name="phone_key_step_open">휴대전화 카메라로 스캔하거나 다음 주소를 여세요.</string>
@@ -25,4 +25,5 @@
     <string name="phone_key_sending">전송 중…</string>
     <string name="phone_key_closed">이 링크는 닫혔습니다</string>
     <string name="phone_key_reopen">TV에서 휴대전화에서 입력을 다시 열고 새 코드를 스캔하세요.</string>
+    <string name="phone_key_scan">QR 코드 스캔</string>
 </resources>

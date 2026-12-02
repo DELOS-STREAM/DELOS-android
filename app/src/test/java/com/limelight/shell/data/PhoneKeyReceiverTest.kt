@@ -41,7 +41,8 @@ class PhoneKeyReceiverTest {
     }
 
     @Test fun onlyExactCapabilityPathIsServed() = Session().use { s ->
-        assertEquals(16, Base64.getUrlDecoder().decode(s.uri.path.drop(1)).size)
+        assertEquals(8, s.uri.path.drop(1).length)
+        assertEquals(6, Base64.getUrlDecoder().decode(s.uri.path.drop(1)).size)
         assertTrue(s.request().endsWith("FORM"))
         assertTrue(s.request(path = s.uri.path + "?extra").startsWith("HTTP/1.1 404"))
         assertTrue(s.request(path = "/wrong", body = "key=Accepted42").endsWith("\r\n\r\n"))

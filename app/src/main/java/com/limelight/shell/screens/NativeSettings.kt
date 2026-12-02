@@ -17,6 +17,7 @@ import com.limelight.diag.DiagLog
 import com.limelight.display.MainScreenChoice
 import com.limelight.display.SecondDisplayOverride
 import androidx.preference.PreferenceManager
+import com.limelight.shell.DialogAlternative
 import com.limelight.shell.DialogField
 import com.limelight.shell.DialogSpec
 import com.limelight.shell.Layer
@@ -65,6 +66,8 @@ internal data class SettingsItem(
     val detail: String = description,
     val searchTerms: String = "",
     val impact: SettingImpact? = null,
+    /** Hangs under the row before it, joined by a connector: another way to do the same thing (Scan QR code under the key). */
+    val attached: Boolean = false,
 )
 
 /** The choice names and the alias words (English and localized, see [SearchAliases]) a setting can be found by, besides its own texts. */
@@ -114,12 +117,12 @@ internal fun nativeSettings(
     val gameDataSection = res.getString(R.string.settings_native_section_game_data)
     /** [choiceHelp] explains the selected choice of a choice row (see [NativeSettingsHelp.choice]). */
     fun row(key: String, icon: String, title: String, value: RowValue, description: String, enabled: Boolean = true,
-            tab: SettingsTab = SettingsTab.APPEARANCE, section: String = interfaceSection, choiceHelp: String = "") {
+            tab: SettingsTab = SettingsTab.APPEARANCE, section: String = interfaceSection, choiceHelp: String = "", attached: Boolean = false) {
         val help = if (key == "ui_stream_menu_buttons" && (tv || settings.getBoolean(PreferenceConfiguration.BACK_GAME_BAR_PREF_STRING, false)))
             description else SettingsHelp.description(res, key, description)
         val group = com.limelight.shell.settings.SettingsLayout.section(key)
         list += SettingsItem(key, group?.tab ?: tab, group?.let { res.getString(it.title) } ?: section, icon, title, help, value, enabled,
-            NativeSettingsHelp.details(help, value, choiceHelp))
+            NativeSettingsHelp.details(help, value, choiceHelp), attached = attached)
     }
     // A TV's look is fixed but for the palette (owner, 2026-11-30; docs/gui/PERFORMANCE.md): dark theme, no Material You, the game's
     // colors matched, the game background shown and full animations, without rows; the interface size and the clock stay
@@ -272,6 +275,12 @@ internal fun nativeSettings(
             res.getString(R.string.settings_native_sgdb_key_note),
             listOf(DialogField(Symbols.KEY, artwork.apiKey, res.getString(R.string.settings_native_sgdb_key_placeholder), password = true, maxLength = 64)),
             res.getString(R.string.settings_native_sgdb_key_save),
+            // Typing 32 characters with a remote is slow: the same dialog offers the phone (#157)
+            DialogAlternative(Symbols.QR_CODE, res.getString(R.string.phone_key_action)) {
+                shell.settingsTab = SettingsTab.COVERS
+                shell.settingsFocus = "covers_sgdb_key"
+                shell.navigate(Screen.PhoneKey)
+            },
         ) { values ->
             artwork.apiKey = values.first()
             shell.showToast(res.getString(if (artwork.enabled) R.string.settings_native_sgdb_key_saved_toast else R.string.settings_native_sgdb_off_toast), Symbols.CHECK_CIRCLE)
@@ -279,11 +288,11 @@ internal fun nativeSettings(
         }), tracker)
     }, res.getString(R.string.settings_native_sgdb_key_description),
         tab = SettingsTab.COVERS, section = sgdbSection)
-    row("covers_sgdb_phone", Symbols.ADD_LINK, res.getString(R.string.phone_key_action), RowValue.Action {
+    row("covers_sgdb_phone", Symbols.QR_CODE, res.getString(R.string.phone_key_scan), RowValue.Action {
         shell.settingsTab = SettingsTab.COVERS
         shell.settingsFocus = "covers_sgdb_phone"
         shell.navigate(Screen.PhoneKey)
-    }, res.getString(R.string.phone_key_note), tab = SettingsTab.COVERS, section = sgdbSection)
+    }, res.getString(R.string.phone_key_note), tab = SettingsTab.COVERS, section = sgdbSection, attached = true)
     row("covers_sgdb_auto", Symbols.CLOUD_DOWNLOAD, res.getString(R.string.settings_native_sgdb_auto_title), RowValue.Toggle(artwork.automatic) { on -> artwork.automatic = on },
         res.getString(R.string.settings_native_sgdb_auto_description),
         artwork.enabled, SettingsTab.COVERS, sgdbSection)

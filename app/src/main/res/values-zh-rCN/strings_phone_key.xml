@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="phone_key_action">从手机输入</string>
+    <string name="phone_key_action">用手机输入（二维码）</string>
     <string name="phone_key_title">用手机输入 SteamGridDB 密钥</string>
     <string name="phone_key_note">扫码并在手机上粘贴密钥。两台设备应连接到同一个可信网络。</string>
     <string name="phone_key_step_open">用手机相机扫码，或打开此地址：</string>
@@ -25,4 +25,5 @@
     <string name="phone_key_sending">正在发送…</string>
     <string name="phone_key_closed">此链接已关闭</string>
     <string name="phone_key_reopen">在电视上重新打开“从手机输入”，然后扫描新二维码。</string>
+    <string name="phone_key_scan">扫描二维码</string>
 </resources>

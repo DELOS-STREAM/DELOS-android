@@ -197,7 +197,7 @@ internal class PhoneKeyReceiver private constructor(
             clock: () -> Long = { TimeUnit.NANOSECONDS.toMillis(System.nanoTime()) },
             schedule: (Long, () -> Unit) -> AutoCloseable = ::scheduleTimeout,
         ): PhoneKeyReceiver {
-            val token = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(16).also(SecureRandom()::nextBytes))
+            val token = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(TOKEN_BYTES).also(SecureRandom()::nextBytes))
             val receiver = PhoneKeyReceiver(listener, "/$token", page, validate, save, onState, clock)
             receiver.cancelTimeout = schedule(LIFETIME_MS) { receiver.finish(expired = true) }
             thread(name = "PhoneKeyReceiver", isDaemon = true) { receiver.serve() }
@@ -213,3 +213,9 @@ internal class PhoneKeyReceiver private constructor(
         private fun AutoCloseable.closeQuietly() { try { close() } catch (_: IOException) { } }
     }
 }
+
+/**
+ * 48 random bits: eight URL characters, so the address fits on one line of the TV screen. A guess costs one LAN request and
+ * the page lives five minutes, far too short to try a meaningful share of 2^48 tokens.
+ */
+private const val TOKEN_BYTES = 6

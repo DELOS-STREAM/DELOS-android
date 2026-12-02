@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="phone_key_action">Saisir depuis le téléphone</string>
+    <string name="phone_key_action">Utiliser votre téléphone (code QR)</string>
     <string name="phone_key_title">Clé SteamGridDB depuis le téléphone</string>
     <string name="phone_key_note">Scannez le code et collez la clé sur le téléphone. Utilisez le même réseau de confiance sur les deux appareils.</string>
     <string name="phone_key_step_open">Scannez avec la caméra du téléphone ou ouvrez cette adresse :</string>
@@ -25,4 +25,5 @@
     <string name="phone_key_sending">Envoi en cours…</string>
     <string name="phone_key_closed">Ce lien est fermé</string>
     <string name="phone_key_reopen">Rouvrez Saisir depuis le téléphone sur votre TV et scannez le nouveau code.</string>
+    <string name="phone_key_scan">Scanner le code QR</string>
 </resources>

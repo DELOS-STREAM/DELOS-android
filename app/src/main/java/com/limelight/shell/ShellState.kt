@@ -184,8 +184,13 @@ data class DialogSpec(
     val note: String,
     val fields: List<DialogField>,
     val confirm: String,
+    /** Another way to fill the fields, offered under the buttons (e.g. the SteamGridDB key from a phone); closes the dialog first. */
+    val alternative: DialogAlternative? = null,
     val onConfirm: (List<String>) -> Boolean,
 )
+
+/** [DialogSpec.alternative]: a glyph, a label and what it opens. */
+data class DialogAlternative(val icon: String, val label: String, val open: () -> Unit)
 
 /**
  * The portal into a PC (`#portal`): pulses around an orb with the PC, then a burst into home. [arriving]:

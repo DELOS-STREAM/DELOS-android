@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="phone_key_action">Zadat z telefonu</string>
+    <string name="phone_key_action">Zadat z telefonu (QR kód)</string>
     <string name="phone_key_title">Klíč SteamGridDB z telefonu</string>
     <string name="phone_key_note">Naskenuj kód a vlož klíč v telefonu. Obě zařízení připoj ke stejné důvěryhodné síti.</string>
     <string name="phone_key_step_open">Naskenuj kód fotoaparátem nebo otevři tuto adresu:</string>
@@ -25,4 +25,5 @@
     <string name="phone_key_sending">Odesílá se…</string>
     <string name="phone_key_closed">Tento odkaz už nefunguje</string>
     <string name="phone_key_reopen">Na TV znovu otevři Zadat z telefonu a naskenuj nový kód.</string>
+    <string name="phone_key_scan">Naskenovat QR kód</string>
 </resources>

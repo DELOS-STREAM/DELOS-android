@@ -57,6 +57,7 @@
 .ms[data-icon="account_circle"] { --phosphor-glyph: "\e4c4"; }
 .ms[data-icon="account_tree"] { --phosphor-glyph: "\e67c"; }
 .ms[data-icon="add_link"] { --phosphor-glyph: "\e2e2"; }
+.ms[data-icon="qr_code"] { --phosphor-glyph: "\e3e6"; }
 .ms[data-icon="add_device"] { --phosphor-glyph: "\e3d6"; }
 .ms[data-icon="console_create"] { --phosphor-glyph: "\e10e"; }
 .ms[data-icon="badge"] { --phosphor-glyph: "\e6f6"; }

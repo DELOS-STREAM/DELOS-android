@@ -269,6 +269,7 @@ The header pills. The per-app settings tab pills use the same glyphs.
 | Element | Glyph (Phosphor name) | Symbol constant | Note |
 |---|---|---|---|
 | SteamGridDB API key | `key` | `KEY` | also the API key dialog field and the "Add your key" message |
+| Scan QR code (attached to the API key) | `qr-code` | `QR_CODE` | also the key dialog's "Use your phone" button |
 | Download automatically | `cloud-arrow-down` | `CLOUD_DOWNLOAD` | cloud download = automatic; the counter-clockwise arrows are Auto touch sensitivity |
 | Download missing artwork | `download-simple` | `DOWNLOAD` |  |
 | Download all again | `arrows-clockwise` | `REFRESH` |  |
