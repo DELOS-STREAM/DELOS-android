@@ -117,7 +117,11 @@ def test_parts_close_one_by_one_until_the_last():
         state = State(os.path.join(d, 's.db'))
         state.add_parts('111', ['o/a#2', 'o/a#3', 'o/b#4'])
         assert state.open_parts('o/a') == [('o/a#2', '111'), ('o/a#3', '111')]
-        assert state.close_part('o/a#2', '111') is False
-        assert state.close_part('o/a#3', '111') is False   # o/b#4 still open
-        assert state.close_part('o/b#4', '111') is True
+        state.close_part('o/a#2', '111', 'completed', 10)
+        state.close_part('o/a#3', '111', 'completed', 11)
         assert state.open_parts('o/a') == []
+        assert state.open_parts('o/b') == [('o/b#4', '111')]
+        state.close_part('o/b#4', '111', 'not_planned', 12)
+        assert state.open_parts('o/b') == []
+        assert {k: reason for k, _, reason, _ in state.parts_for('111')} == {
+            'o/a#2': 'completed', 'o/a#3': 'completed', 'o/b#4': 'not_planned'}
