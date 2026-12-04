@@ -1,5 +1,6 @@
 package com.limelight.shell
 
+import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.Intent
 
 /**
@@ -19,6 +20,9 @@ sealed interface ShellLink {
     /** A PC shortcut Delos made itself: open that PC's games. */
     data class OpenPc(val uuid: String) : ShellLink
 
-    /** Parsing an Android intent: ShellLinkIntent.android.kt. */
-    companion object
+    companion object {
+        /** The link an intent asks for, or null (parsing: ShellLinkIntent.android.kt on Android). */
+        @JvmStatic
+        fun from(context: Context, intent: Intent?): ShellLink? = parseShellLink(context, intent)
+    }
 }
