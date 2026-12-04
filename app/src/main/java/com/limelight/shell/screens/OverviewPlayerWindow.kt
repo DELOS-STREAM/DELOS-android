@@ -1,6 +1,6 @@
 package com.limelight.shell.screens
 
-import android.content.Context
+import com.limelight.shell.platform.Context
 import android.graphics.PixelFormat
 import android.os.Build
 import android.util.Log

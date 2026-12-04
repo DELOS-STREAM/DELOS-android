@@ -1,6 +1,6 @@
 package com.limelight.shell
 
-import android.content.Context
+import com.limelight.shell.platform.Context
 import android.content.Intent
 import com.limelight.ShortcutTrampoline
 import com.limelight.DelosStreamActivity

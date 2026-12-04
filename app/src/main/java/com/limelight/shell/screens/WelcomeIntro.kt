@@ -77,7 +77,7 @@ internal fun WelcomeIntro(onBegin: () -> Unit, onSkip: (() -> Unit)?) {
     val reduced = LocalReducedMotion.current
     // A TV shows the end state, faded in from black, without the film and its sound (owner, 2026-11-30): the dust, the shockwave
     // and the animated background it opens are more than a TV draws at 60 fps (docs/gui/PERFORMANCE.md)
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = com.limelight.shell.platform.LocalContext.current
     val tv = remember(context) { com.limelight.shell.ui.isTvDevice(context) }
     val still = reduced || tv
     val feedback = com.limelight.shell.ui.LocalFeedback.current

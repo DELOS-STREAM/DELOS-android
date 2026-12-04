@@ -1,6 +1,6 @@
 package com.limelight.shell.settings
 
-import android.content.Context
+import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.ShellText
 import android.os.LocaleList
 import android.util.AttributeSet

@@ -1,7 +1,7 @@
 package com.limelight.shell.screens
 
 import android.annotation.SuppressLint
-import android.content.Context
+import com.limelight.shell.platform.Context
 import android.os.Handler
 import android.os.SystemClock
 import android.os.Looper

@@ -15,8 +15,8 @@ MAIN = ROOT / "app/src/main/java"
 TEST = ROOT / "app/src/test/java"
 DESK = ROOT / "shell-desktop"
 ANDROID = re.compile(
-    r"^import (android\.|androidx\.(activity|core|preference|lifecycle)|com\.limelight\.(R|BuildConfig)$|com\.limelight\.(?!shell\.)[a-z]+\.)"
-    r"|\bR\.(string|plurals|array|font|raw|xml)\.|LocalContext|\bandroid\.[a-z]+\.[A-Z]",
+    r"^import (android\.|androidx\.(activity|core|preference|lifecycle)|com\.limelight\.BuildConfig$|com\.limelight\.(?!shell\.)[a-z]+\.)"
+    r"|\bR\.(font|raw|xml|drawable)\.|\bandroid\.[a-z]+\.[A-Z]",
     re.M,
 )
 TEST_ONLY_JVM = re.compile(r"robolectric|^import android\.|@RunWith|com\.limelight\.R\b|mockito", re.M)

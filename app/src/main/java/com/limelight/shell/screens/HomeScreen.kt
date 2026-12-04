@@ -57,7 +57,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import android.content.SharedPreferences
+import com.limelight.shell.platform.SharedPreferences
 import androidx.compose.runtime.collectAsState
 import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.settings.GameSettingsStore
@@ -254,7 +254,7 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
     val boxArt = LocalBoxArt.current
     val pc = library.pc
     val uiScale = appearance.uiScale / 100f
-    val tv = androidx.compose.ui.platform.LocalContext.current.let { context -> remember(context) { com.limelight.shell.ui.isTvDevice(context) } }
+    val tv = com.limelight.shell.platform.LocalContext.current.let { context -> remember(context) { com.limelight.shell.ui.isTvDevice(context) } }
 
     val focusedIndex = apps.indexOfFirst { homeKey(pc, it) == shell.homeGame }.takeIf { it >= 0 } ?: 0
     val focused = apps[focusedIndex]
@@ -848,7 +848,7 @@ private fun rememberCustomGames(profileStore: ProfileStore, pc: Pc, apps: List<A
     var version by remember(pc.uuid, profiles.currentId) { mutableIntStateOf(0) }
     DisposableEffect(pc.uuid, profiles.currentId) {
         val base = profileStore.settings()
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> version++ }
+        val listener = com.limelight.shell.platform.OnSharedPreferenceChangeListener { _, _ -> version++ }
         base.registerOnSharedPreferenceChangeListener(listener)
         onDispose { base.unregisterOnSharedPreferenceChangeListener(listener) }
     }

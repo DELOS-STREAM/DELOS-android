@@ -209,7 +209,7 @@ fun Shell(
     // Only the animated background, for glass that is always on (the focused row, the top bar). None on a TV: the glass is
     // its tint alone there, because blurring the game background under every pill on every frame of a focus move cost the
     // Mali GPU of a TV more than the rest of the frame (docs/gui/PERFORMANCE.md)
-    val tv = androidx.compose.ui.platform.LocalContext.current.let { context -> remember(context) { com.limelight.shell.ui.isTvDevice(context) } }
+    val tv = com.limelight.shell.platform.LocalContext.current.let { context -> remember(context) { com.limelight.shell.ui.isTvDevice(context) } }
     val backdropHaze = rememberHazeState()
     // The same background, recorded for a page that continues it over the dashboard (the game overview)
     val backdropMirror = rememberBackdropMirror()
@@ -246,8 +246,8 @@ fun Shell(
     }
     val actions = remember(launcher, res) { ShellGameActions(res, shell, launcher, feedback, scope) }
     val reducedMotion by rememberUpdatedState(appearance.reducedMotion)
-    val activityContext = androidx.compose.ui.platform.LocalContext.current
-    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val activityContext = com.limelight.shell.platform.LocalContext.current
+    val appContext = com.limelight.shell.platform.LocalContext.current.applicationContext
     val linkTests = remember { com.limelight.shell.link.LinkTestStore(appContext) }
     val linkTester = remember { com.limelight.shell.link.LinkTester(appContext, repo) }
     val devices = remember { ShellDeviceActions(activityContext, shell, tracker, repo, setup, startupStore, feedback, scope, linkTester, linkTests) { reducedMotion } }

@@ -1,7 +1,7 @@
 package com.limelight.shell.companion
 
-import android.content.Context
-import android.content.SharedPreferences
+import com.limelight.shell.platform.Context
+import com.limelight.shell.platform.SharedPreferences
 import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
@@ -10,8 +10,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import androidx.preference.PreferenceManager
+import com.limelight.shell.platform.LocalContext
+import com.limelight.shell.platform.PreferenceManager
 import com.limelight.display.DualScreen
 import com.limelight.display.MainScreenChoice
 import com.limelight.display.PanelPair
@@ -38,7 +38,7 @@ fun rememberDualScreenPlan(): State<PanelPair?> {
             override fun onDisplayRemoved(displayId: Int) = refresh()
             override fun onDisplayChanged(displayId: Int) = refresh()
         }
-        val settings = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        val settings = com.limelight.shell.platform.OnSharedPreferenceChangeListener { _, key ->
             if (key == SecondDisplayOverride.KEY || key == MainScreenChoice.KEY) refresh()
         }
         manager.registerDisplayListener(displays, Handler(Looper.getMainLooper()))

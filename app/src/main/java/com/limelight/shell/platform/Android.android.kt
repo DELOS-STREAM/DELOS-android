@@ -1,0 +1,15 @@
+package com.limelight.shell.platform
+
+/*
+ * Platform names for the Android types the shell passes around. On Android they are aliases (nothing wrapped, Java
+ * callers unchanged); DELOS for Linux has desktop classes with the same names and the members the shell uses
+ * (shell-desktop/src/main/kotlin/com/limelight/shell/platform). Shell files import these instead of android.*.
+ */
+typealias Context = android.content.Context
+typealias SharedPreferences = android.content.SharedPreferences
+typealias PreferenceManager = androidx.preference.PreferenceManager
+
+/** The Compose local of the current [Context]. */
+val LocalContext get() = androidx.compose.ui.platform.LocalContext
+typealias SharedPreferencesEditor = android.content.SharedPreferences.Editor
+typealias OnSharedPreferenceChangeListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener

@@ -1,6 +1,6 @@
 package com.limelight.shell.data
 
-import android.content.Context
+import com.limelight.shell.platform.Context
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.runtime.Composable
@@ -12,7 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
+import com.limelight.shell.platform.LocalContext
 import com.google.gson.JsonParser
 import com.limelight.LimeLog
 import kotlinx.coroutines.Dispatchers

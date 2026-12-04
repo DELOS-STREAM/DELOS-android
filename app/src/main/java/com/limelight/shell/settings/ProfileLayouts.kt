@@ -1,8 +1,8 @@
 package com.limelight.shell.settings
 
-import android.content.Context
-import android.content.SharedPreferences
-import androidx.preference.PreferenceManager
+import com.limelight.shell.platform.Context
+import com.limelight.shell.platform.SharedPreferences
+import com.limelight.shell.platform.PreferenceManager
 import com.limelight.profiles.ProfilesManager
 import org.json.JSONArray
 

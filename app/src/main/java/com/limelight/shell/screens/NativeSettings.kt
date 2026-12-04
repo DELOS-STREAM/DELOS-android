@@ -2,7 +2,7 @@ package com.limelight.shell.screens
 
 import android.content.Intent
 import android.net.Uri
-import android.content.SharedPreferences
+import com.limelight.shell.platform.SharedPreferences
 import com.limelight.shell.platform.ShellText
 import java.util.Locale
 import androidx.compose.runtime.Composable
@@ -10,13 +10,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
+import com.limelight.shell.platform.LocalContext
 import com.limelight.BuildConfig
 import com.limelight.R
 import com.limelight.diag.DiagLog
 import com.limelight.display.MainScreenChoice
 import com.limelight.display.SecondDisplayOverride
-import androidx.preference.PreferenceManager
+import com.limelight.shell.platform.PreferenceManager
 import com.limelight.shell.DialogAlternative
 import com.limelight.shell.DialogField
 import com.limelight.shell.DialogSpec

@@ -484,7 +484,7 @@ internal fun TabPill(icon: String, label: String, selected: Boolean, modifier: M
     val colors = LocalDelosColors.current
     val reduced = LocalReducedMotion.current
     val feedback = LocalFeedback.current
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = com.limelight.shell.platform.LocalContext.current
     val tv = remember(context) { com.limelight.shell.ui.isTvDevice(context) }
     var focused by remember { mutableStateOf(false) }
     // Inside a SelectionPillHost the selected tab's accent pill is the host's, gliding between the tabs

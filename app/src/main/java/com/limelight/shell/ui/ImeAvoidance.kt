@@ -1,7 +1,7 @@
 package com.limelight.shell.ui
 
 import android.app.Activity
-import android.content.Context
+import com.limelight.shell.platform.Context
 import android.content.ContextWrapper
 import android.graphics.Rect as AndroidRect
 import android.util.Log

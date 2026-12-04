@@ -1,6 +1,6 @@
 package com.limelight.shell.data
 
-import android.content.Context
+import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.ShellText
 import androidx.annotation.StringRes
 import com.limelight.R
@@ -18,7 +18,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.preference.PreferenceManager
+import com.limelight.shell.platform.PreferenceManager
 import com.google.gson.Gson
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement

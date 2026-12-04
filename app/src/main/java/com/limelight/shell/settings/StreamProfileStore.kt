@@ -1,7 +1,7 @@
 package com.limelight.shell.settings
 
-import android.content.Context
-import android.content.SharedPreferences
+import com.limelight.shell.platform.Context
+import com.limelight.shell.platform.SharedPreferences
 import android.os.Build
 import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.profiles.ProfilesManager
@@ -22,7 +22,7 @@ class StreamProfileStore(private val context: Context, val catalog: SettingsCata
     private var current: Profile? = null
     private var prefs: SharedPreferences? = null
     private var projecting = false
-    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+    private val listener = com.limelight.shell.platform.OnSharedPreferenceChangeListener { _, key ->
         if (!projecting && key in keys) project()
     }
 
@@ -115,7 +115,7 @@ class StreamProfileStore(private val context: Context, val catalog: SettingsCata
     companion object { private const val INITIALIZED = "ui_stream_initialized" }
 }
 
-internal fun SharedPreferences.Editor.putSetting(key: String, value: Any?): SharedPreferences.Editor = apply {
+internal fun com.limelight.shell.platform.SharedPreferencesEditor.putSetting(key: String, value: Any?): com.limelight.shell.platform.SharedPreferencesEditor = apply {
     when (value) {
         null -> remove(key)
         is Boolean -> putBoolean(key, value)

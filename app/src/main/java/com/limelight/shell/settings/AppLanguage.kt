@@ -2,13 +2,13 @@ package com.limelight.shell.settings
 
 import android.app.Activity
 import android.app.LocaleManager
-import android.content.Context
+import com.limelight.shell.platform.Context
 import android.content.ContextWrapper
-import android.content.SharedPreferences
+import com.limelight.shell.platform.SharedPreferences
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
-import androidx.preference.PreferenceManager
+import com.limelight.shell.platform.PreferenceManager
 import java.util.Locale
 
 /**

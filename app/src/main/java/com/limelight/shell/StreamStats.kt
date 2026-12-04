@@ -61,7 +61,7 @@ enum class StatsPosition(val label: String, @StringRes val labelRes: Int, val to
     companion object {
         const val KEY = "ui_stats_position"
 
-        fun read(prefs: android.content.SharedPreferences): StatsPosition =
+        fun read(prefs: com.limelight.shell.platform.SharedPreferences): StatsPosition =
             entries.firstOrNull { it.name == prefs.getString(KEY, null) } ?: TOP_LEFT
     }
 }

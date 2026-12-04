@@ -45,3 +45,15 @@ com/limelight/shell/keyboard/FullKeyboardKeys.kt
 com/limelight/shell/keyboard/KeyboardPalette.kt
 com/limelight/shell/screens/OverviewNav.kt
 com/limelight/shell/platform/PluralRules.kt
+com/limelight/shell/settings/OscOpacity.kt
+com/limelight/shell/settings/StartupStore.kt
+com/limelight/shell/settings/TutorialStore.kt
+com/limelight/shell/link/LinkMonitor.kt
+com/limelight/shell/link/LinkResult.kt
+com/limelight/shell/link/LinkVerdictText.kt
+com/limelight/shell/ps/PsSettingsLayout.kt
+com/limelight/shell/ui/Cue.kt
+com/limelight/shell/ui/Shockwave.kt
+com/limelight/shell/ui/CueHaptics.kt
+com/limelight/shell/ui/InitialFocus.kt
+com/limelight/shell/ui/InputKind.kt

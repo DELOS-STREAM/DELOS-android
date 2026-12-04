@@ -1,6 +1,6 @@
 package com.limelight.shell.ui
 
-import android.content.Context
+import com.limelight.shell.platform.Context
 import android.content.pm.PackageManager
 import android.hardware.input.InputManager
 import android.os.Handler

@@ -1,10 +1,10 @@
 package com.limelight.shell.data
 
 import android.content.ComponentName
-import android.content.Context
+import com.limelight.shell.platform.Context
 import android.content.Intent
 import android.content.ServiceConnection
-import android.content.SharedPreferences
+import com.limelight.shell.platform.SharedPreferences
 import android.os.IBinder
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.DefaultLifecycleObserver

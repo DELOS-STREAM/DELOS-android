@@ -1,8 +1,8 @@
 package com.limelight.shell.settings
 
 import com.limelight.shell.platform.ShellKeys
-import android.content.Context
-import android.content.SharedPreferences
+import com.limelight.shell.platform.Context
+import com.limelight.shell.platform.SharedPreferences
 import com.limelight.shell.platform.ShellText
 import android.view.KeyEvent
 import com.limelight.R

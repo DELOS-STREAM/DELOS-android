@@ -15,3 +15,4 @@ com/limelight/shell/ui/HyperspaceConfigTest.kt
 com/limelight/shell/ui/LaunchStageQueueTest.kt
 com/limelight/shell/ui/RowFirstTest.kt
 com/limelight/shell/ui/CircleRowFitTest.kt
+com/limelight/shell/ui/CueHapticsTest.kt

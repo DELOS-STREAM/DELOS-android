@@ -1,6 +1,6 @@
 package com.limelight.shell.data
 
-import android.content.Context
+import com.limelight.shell.platform.Context
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.runtime.Composable

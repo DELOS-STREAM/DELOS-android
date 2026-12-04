@@ -1,6 +1,6 @@
 package com.limelight.shell.settings
 
-import android.content.SharedPreferences
+import com.limelight.shell.platform.SharedPreferences
 import com.limelight.shell.platform.ShellText
 import android.os.Build
 import com.limelight.R
@@ -20,7 +20,7 @@ class StreamSettingsStore(val catalog: SettingsCatalog, private val settings: ()
     private val state = MutableStateFlow<Map<String, *>>(emptyMap<String, Any>())
     val values = state.asStateFlow()
     private var observed: SharedPreferences? = null
-    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> refresh() }
+    private val listener = com.limelight.shell.platform.OnSharedPreferenceChangeListener { _, _ -> refresh() }
 
     init { reload() }
 

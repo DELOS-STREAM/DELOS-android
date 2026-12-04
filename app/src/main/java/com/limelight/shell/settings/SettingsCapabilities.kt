@@ -1,7 +1,7 @@
 package com.limelight.shell.settings
 
 import android.app.Activity
-import android.content.Context
+import com.limelight.shell.platform.Context
 import android.content.pm.PackageManager
 import com.limelight.shell.platform.ShellText
 import android.media.MediaCodecInfo

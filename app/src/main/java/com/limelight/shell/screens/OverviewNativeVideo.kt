@@ -1,6 +1,6 @@
 package com.limelight.shell.screens
 
-import android.content.Context
+import com.limelight.shell.platform.Context
 import android.util.Log
 import android.view.TextureView
 import androidx.compose.foundation.layout.Box

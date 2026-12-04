@@ -1,6 +1,6 @@
 package com.limelight.shell.screens
 
-import android.content.Context
+import com.limelight.shell.platform.Context
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -65,7 +65,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
+import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics

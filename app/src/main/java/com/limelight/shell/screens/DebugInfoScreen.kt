@@ -1,6 +1,6 @@
 package com.limelight.shell.screens
 
-import android.content.Context
+import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.ShellText
 import android.hardware.Sensor
 import android.hardware.input.InputManager
@@ -52,7 +52,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalContext
+import com.limelight.shell.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import com.limelight.shell.platform.stringResource
@@ -342,7 +342,7 @@ fun DebugInfoScreen() {
     var displayChanges by remember { mutableIntStateOf(0) }
     val displays = remember(displayChanges) { DisplayInventory.list(context) }
     val dualScreen = remember(displays) { DualScreen.plan(displays, DualScreen.choiceOf(context)) }
-    val companionDim = remember(displays) { CompanionDim.read(androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)) }
+    val companionDim = remember(displays) { CompanionDim.read(com.limelight.shell.platform.PreferenceManager.getDefaultSharedPreferences(context)) }
     DisposableEffect(Unit) {
         val manager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
         val listener = object : DisplayManager.DisplayListener {

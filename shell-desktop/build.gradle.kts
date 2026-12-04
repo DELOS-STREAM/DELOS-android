@@ -30,7 +30,13 @@ val generateStrings = tasks.register<Exec>("generateStrings") {
     outputs.dir(generatedStrings)
     commandLine("python3", "gen_strings.py", "--res", "../app/src/main/res", "--out", generatedStrings.get().asFile.path)
 }
+// The UI sounds and the intro's sound track (res/raw/*.wav) as /delos/raw/ resources, for the desktop Feedback.
+val syncSounds = tasks.register<Sync>("syncSounds") {
+    from("../app/src/main/res/raw") { include("*.wav") }
+    into(layout.buildDirectory.dir("generated/sounds/delos/raw"))
+}
 sourceSets.main {
+    resources.srcDir(syncSounds.map { it.destinationDir.parentFile.parentFile })
     kotlin.srcDir(generateStrings.map { generatedStrings.get().dir("kotlin") })
     resources.srcDir(generateStrings.map { generatedStrings.get().dir("resources") })
     kotlin.srcDir(syncSharedSources.map { it.destinationDir })

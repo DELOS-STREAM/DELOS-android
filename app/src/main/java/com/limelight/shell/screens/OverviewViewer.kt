@@ -132,7 +132,7 @@ internal fun OverviewViewer(
     val k = stageUnit()
     val fit = remember(stage.stageWidth, stage.stageHeight) { Rect(0f, 0f, stage.stageWidth, stage.stageHeight) }
     // A horizontal scroll's step in pixels (a tilt-wheel notch; a trackpad sends fractions of it)
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = com.limelight.shell.platform.LocalContext.current
     val scrollStep = remember(context) { android.view.ViewConfiguration.get(context).scaledHorizontalScrollFactor }
     val shell = LocalShell.current
     val kind = ControllerGlyphs.kind

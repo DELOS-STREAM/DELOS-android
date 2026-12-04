@@ -1,7 +1,7 @@
 package com.limelight.shell.screens
 
 import com.limelight.shell.platform.ShellKeys
-import android.content.SharedPreferences
+import com.limelight.shell.platform.SharedPreferences
 import com.limelight.R
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.animateFloatAsState
@@ -41,7 +41,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
-import androidx.compose.ui.platform.LocalContext
+import com.limelight.shell.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import com.limelight.shell.platform.stringResource
@@ -135,7 +135,7 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
     var overrideVersion by remember(game) { mutableIntStateOf(0) }
     DisposableEffect(game) {
         val base = profiles.settings()
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> overrideVersion++ }
+        val listener = com.limelight.shell.platform.OnSharedPreferenceChangeListener { _, _ -> overrideVersion++ }
         base.registerOnSharedPreferenceChangeListener(listener)
         onDispose { base.unregisterOnSharedPreferenceChangeListener(listener) }
     }

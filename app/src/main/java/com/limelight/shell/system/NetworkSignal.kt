@@ -1,6 +1,6 @@
 package com.limelight.shell.system
 
-import android.content.Context
+import com.limelight.shell.platform.Context
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
@@ -31,7 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
+import com.limelight.shell.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.limelight.BuildConfig
 

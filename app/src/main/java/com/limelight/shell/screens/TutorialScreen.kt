@@ -56,7 +56,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalContext
+import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -409,7 +409,7 @@ private fun InputPage(touch: Boolean, onPick: (Boolean) -> Unit) {
 
 /** The lesson's element on its stage, wired to the real input. */
 @Composable
-private fun BoxScope.LessonScene(lesson: Lesson, scene: SceneState, success: Boolean, complete: () -> Unit, prefs: android.content.SharedPreferences, windowsBack: Boolean) {
+private fun BoxScope.LessonScene(lesson: Lesson, scene: SceneState, success: Boolean, complete: () -> Unit, prefs: com.limelight.shell.platform.SharedPreferences, windowsBack: Boolean) {
     val stage = LocalStage.current
     val density = LocalDensity.current
     val k = stage.dpPerPx * density.density

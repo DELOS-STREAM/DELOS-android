@@ -1,10 +1,10 @@
 package com.limelight.shell.settings
 
 import android.app.Activity
-import android.content.Context
+import com.limelight.shell.platform.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import android.content.SharedPreferences
+import com.limelight.shell.platform.SharedPreferences
 import android.os.Bundle
 import com.limelight.DelosStreamActivity
 import com.limelight.nvstream.StreamConfiguration
@@ -19,7 +19,7 @@ class GameSettingsStore(private val base: SharedPreferences, pc: String, appId: 
     private val prefix = prefixFor(pc, appId)
     val preferences: SharedPreferences = object : ValueOverlay(base, { overrides() }), BitrateOverrideState {
         override val hasBitrateOverride: Boolean get() = isCustom("seekbar_bitrate_kbps")
-        override fun edit(): SharedPreferences.Editor = GameEditor(base.edit())
+        override fun edit(): com.limelight.shell.platform.SharedPreferencesEditor = GameEditor(base.edit())
         override fun contains(key: String) =
             if (key.startsWith(CODEC_BITRATE_PREFIX)) base.contains(prefix + key) else super.contains(key)
         override fun getInt(key: String, defValue: Int) =
@@ -69,7 +69,7 @@ class GameSettingsStore(private val base: SharedPreferences, pc: String, appId: 
         editor.apply()
     }
 
-    private fun clearCodecBitrates(editor: SharedPreferences.Editor) {
+    private fun clearCodecBitrates(editor: com.limelight.shell.platform.SharedPreferencesEditor) {
         val slots = prefix + CODEC_BITRATE_PREFIX
         base.all.keys.forEach { key -> if (key.startsWith(slots)) editor.remove(key) }
     }
@@ -87,7 +87,7 @@ class GameSettingsStore(private val base: SharedPreferences, pc: String, appId: 
         }
     }
 
-    private inner class GameEditor(private val editor: SharedPreferences.Editor) : SharedPreferences.Editor {
+    private inner class GameEditor(private val editor: com.limelight.shell.platform.SharedPreferencesEditor) : com.limelight.shell.platform.SharedPreferencesEditor {
         private fun put(key: String, value: Any?) = apply {
             require(key in KEYS || key.startsWith(CODEC_BITRATE_PREFIX)) { "Not a per-game setting: $key" }
             editor.putSetting(prefix + key, value)
