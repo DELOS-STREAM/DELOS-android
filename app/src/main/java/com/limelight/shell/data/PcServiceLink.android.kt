@@ -7,7 +7,10 @@ import android.os.IBinder
 import com.limelight.computers.ComputerManagerService
 import com.limelight.shell.platform.Context
 
-/** The app's binding to [ComputerManagerService]: [onConnected] hears its binder, [onDisconnected] that it went away. */
+/**
+ * The app's binding to [ComputerManagerService]: [onConnected] hears its binder once it is ready (on a thread of its own),
+ * [onDisconnected] that it went away.
+ */
 internal class PcServiceLink(
     private val context: Context,
     private val onConnected: (ComputerManagerService.ComputerManagerBinder) -> Unit,
@@ -15,7 +18,11 @@ internal class PcServiceLink(
 ) {
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName, service: IBinder) {
-            onConnected(service as ComputerManagerService.ComputerManagerBinder)
+            val b = service as ComputerManagerService.ComputerManagerBinder
+            Thread {
+                b.waitForReady()
+                onConnected(b)
+            }.start()
         }
 
         override fun onServiceDisconnected(name: ComponentName) {

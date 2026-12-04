@@ -2,7 +2,6 @@ package com.limelight.shell.settings
 
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.SharedPreferences
-import android.os.Build
 import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.profiles.ProfilesManager
 import com.limelight.profiles.SettingsProfile
@@ -104,7 +103,7 @@ class StreamProfileStore(private val context: Context, val catalog: SettingsCata
             source["list_pyrowave_chroma"] == "444",
         )
         "seekbar_metered_bitrate_kbps" -> 0
-        "checkbox_gamepad_motion_sensors" -> Build.VERSION.SDK_INT != 31 && (spec.default as? Boolean ?: true)
+        "checkbox_gamepad_motion_sensors" -> platformSdk != 31 && (spec.default as? Boolean ?: true)
         else -> spec.default
     }
 

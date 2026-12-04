@@ -88,11 +88,8 @@ class PcRepository(context: Context, private val settings: () -> SharedPreferenc
     private var everyPcReported = false
 
     private val link = PcServiceLink(app, onConnected = { b ->
-        Thread {
-            b.waitForReady()
-            binder = b
-            synchronized(this@PcRepository) { if (started && !paused) startPolling() }
-        }.start()
+        binder = b
+        synchronized(this@PcRepository) { if (started && !paused) startPolling() }
     }, onDisconnected = { binder = null })
 
     fun bind() {
