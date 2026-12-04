@@ -2,7 +2,7 @@ package com.limelight.shell
 
 import android.app.Activity
 import com.limelight.shell.platform.Context
-import android.view.KeyEvent
+import com.limelight.shell.platform.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup

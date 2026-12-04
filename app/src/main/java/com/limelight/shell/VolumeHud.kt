@@ -10,7 +10,7 @@ import android.os.Build
 import com.limelight.shell.platform.Handler
 import com.limelight.shell.platform.Looper
 import android.view.Gravity
-import android.view.KeyEvent
+import com.limelight.shell.platform.KeyEvent
 import android.view.WindowManager
 import android.view.animation.PathInterpolator
 import androidx.activity.ComponentActivity
