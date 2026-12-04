@@ -1,5 +1,6 @@
 package com.limelight.shell.ui
 
+import com.limelight.shell.platform.shellKeyEvent
 import com.limelight.shell.platform.LocalConfiguration
 import com.limelight.shell.platform.stringResource
 import com.limelight.R
@@ -258,7 +259,7 @@ fun SettingRow(
                 if (dir == 0 || adjust == null || !enabled) return@onPreviewKeyEvent false
                 if (event.type == KeyEventType.KeyDown) {
                     if (value is RowValue.Choice) feedback.play(Cue.MOVE)
-                    adjust(dir * if (value is RowValue.Slider) sliderAcceleration(value, event.nativeKeyEvent.repeatCount) else 1)
+                    adjust(dir * if (value is RowValue.Slider) sliderAcceleration(value, event.shellKeyEvent.repeatCount) else 1)
                 }
                 true
             }
