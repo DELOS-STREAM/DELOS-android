@@ -37,26 +37,6 @@ import com.limelight.shell.ui.systemAccentHue
 import com.limelight.utils.DelosToast
 import java.util.WeakHashMap
 
-/** Everything the toast hosts of one Activity share: the state they show, the stage they draw and which window draws it. */
-internal class ToastSession(val state: ShellState) {
-    val stage = ToastStage()
-    private val covers = ToastCovers()
-
-    /** The window that covers the stream window and draws the toast instead (null: the stream window's own host). Read by the hosts. */
-    var cover by mutableStateOf<Any?>(null)
-        private set
-
-    fun ready(window: Any) {
-        covers.ready(window)
-        cover = covers.top
-    }
-
-    fun gone(window: Any) {
-        covers.gone(window)
-        cover = covers.top
-    }
-}
-
 /** A toast host inside a window that covers the stream window; [release] hands the drawing back (also done when the window goes). */
 class ToastCover internal constructor(val view: View, val release: () -> Unit)
 
@@ -83,7 +63,7 @@ object DelosToastOverlay {
                 val appearance = AppearanceStore { ProfileStore.currentSettings(activity) }.appearance.value
                 val colors = delosColors(appearance, systemAccentHue(activity))
                 val (overlay, view) = overlayView(activity) {
-                    HostContent(session, appearance, colors, window = null)
+                    ToastOverlayContent(session, appearance, colors, window = null)
                 }
                 // Compose makes the window's recomposer from the decor view's owners, which an activity gets in setContentView.
                 // The external display's control screen sets its content only once the stream activity exists (up to 5 s
@@ -133,21 +113,9 @@ object DelosToastOverlay {
                 session.ready(token)
             }
             DisposableEffect(token) { onDispose { session.gone(token) } }
-            HostContent(session, appearance, colors, window = token)
+            ToastOverlayContent(session, appearance, colors, window = token)
         }
         return ToastCover(overlay) { session.gone(token) }
-    }
-
-    @Composable
-    private fun HostContent(session: ToastSession, appearance: Appearance, colors: DelosColors, window: Any?) {
-        CompositionLocalProvider(LocalDelosColors provides colors, LocalReducedMotion provides appearance.reducedMotion) {
-            Stage(textScale = appearance.uiScale / 100f) {
-                ToastHost(
-                    session.state.toast, onHidden = session.state::hideToast, onAction = {},
-                    toastStage = session.stage, active = session.cover === window,
-                )
-            }
-        }
     }
 
     private fun overlayView(context: Context, content: @Composable () -> Unit): Pair<FrameLayout, ComposeView> {

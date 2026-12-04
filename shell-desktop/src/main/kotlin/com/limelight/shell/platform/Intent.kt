@@ -30,6 +30,7 @@ class Intent(var action: String? = null) {
     fun getIntExtra(name: String, def: Int): Int = extras[name] as? Int ?: def
     fun getLongExtra(name: String, def: Long): Long = extras[name] as? Long ?: def
     fun getBooleanExtra(name: String, def: Boolean): Boolean = extras[name] as? Boolean ?: def
+    fun removeExtra(name: String) { extras.remove(name) }
 
     companion object {
         const val ACTION_VIEW = "android.intent.action.VIEW"
