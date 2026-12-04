@@ -177,7 +177,7 @@ class ProfileStore(context: Context, private val later: (Long, () -> Unit) -> Un
     private fun purgeFiles(id: String) {
         ProfileLayouts.delete(app, id)
         settingsOf(id).edit().clear().commit()
-        app.deleteSharedPreferences("ui_profile_$id")
+        deletePreferences(app, "ui_profile_$id")
     }
 
     /** The stream settings, layouts and listeners follow the profile that is current now. */

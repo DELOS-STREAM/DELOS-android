@@ -2,8 +2,8 @@ package com.limelight.shell.data
 
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.SharedPreferences
-import android.net.Uri
-import android.util.AtomicFile
+import com.limelight.shell.platform.AtomicFile
+import com.limelight.shell.platform.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
