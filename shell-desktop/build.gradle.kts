@@ -40,13 +40,18 @@ val generateBuildConfig = tasks.register<Exec>("generateBuildConfig") {
     commandLine("python3", "gen_buildconfig.py", "--app", "../app", "--local", "../local.properties", "--out", generatedBuildConfig.get().asFile.path)
 }
 
-// The UI sounds and the intro's sound track (res/raw/*.wav) as /delos/raw/ resources, for the desktop Feedback.
-val syncSounds = tasks.register<Sync>("syncSounds") {
-    from("../app/src/main/res/raw") { include("*.wav") }
-    into(layout.buildDirectory.dir("generated/sounds/delos/raw"))
+// Android resources the desktop reads as /delos/... class-path resources: the UI sounds and the intro (res/raw), the
+// settings catalogue (res/xml/preferences.xml) and the app's assets.
+val syncAndroidResources = tasks.register<Sync>("syncAndroidResources") {
+    into(layout.buildDirectory.dir("generated/android-resources/delos"))
+    from("../app/src/main/res/raw") { include("*.wav"); into("raw") }
+    from("../app/src/main/res/xml") { include("preferences.xml"); into("xml") }
+    from("../app/src/main/assets") { into("assets") }
 }
+// Twins whose shared counterparts do not build for the desktop yet (pending-twins.txt).
+sourceSets.main { kotlin.exclude(listed("pending-twins.txt")) }
 sourceSets.main {
-    resources.srcDir(syncSounds.map { it.destinationDir.parentFile.parentFile })
+    resources.srcDir(syncAndroidResources.map { it.destinationDir.parentFile })
     kotlin.srcDir(generateBuildConfig.map { generatedBuildConfig.get() })
     kotlin.srcDir(generateStrings.map { generatedStrings.get().dir("kotlin") })
     resources.srcDir(generateStrings.map { generatedStrings.get().dir("resources") })
@@ -66,6 +71,7 @@ dependencies {
     implementation("org.json:json:20250517")
     implementation("com.google.code.gson:gson:2.15.0")
     implementation("dev.chrisbanes.haze:haze-blur:2.1.0")
+    implementation("com.google.zxing:core:3.5.4")
     testImplementation(kotlin("test-junit"))
     testImplementation("junit:junit:4.13.2")
 }
