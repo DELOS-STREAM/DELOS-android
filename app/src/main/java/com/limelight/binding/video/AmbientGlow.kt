@@ -8,7 +8,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * Ambient mode's Glow (#174; DELOS for Apple `AmbientGlow.swift`, the tuned values of its commit a51d92bf): light comes only
+ * Ambient mode's Glow (#174; DELOS for Apple `AmbientGlow.swift`, tuned in a51d92bf, re-tuned with the flare fix e40720ac): light comes only
  * from where bright, colourful content touches the picture's edges. Each of the two edges that face bars is cut into slices
  * (64 along a long edge, 36 along a short one); every slice glows in place with its own smoothed colour and strength, so bright
  * neighbours merge into one larger light, a dimming slice fades where it is, and dark stretches leave the bars black. Every
@@ -203,9 +203,9 @@ class AmbientGlow(val slices: Int) {
         @JvmStatic fun lobe(index: Int, strength: Float, flare: Float, t: Float, seed: Float, slice: Float, bar: Float): Lobe {
             val x = index.toFloat()
             val pulse = 1 + 0.05f * sin(t * 2.1f + x * 0.7f)
-            val reach = bar * (0.4f + 1.1f * strength.pow(0.6f)) * (1 + 0.25f * noise(x * 0.21f, t, seed) + 0.35f * flare) * pulse
+            val reach = bar * (0.5f + 1.35f * strength.pow(0.6f)) * (1 + 0.25f * noise(x * 0.21f, t, seed) + 0.35f * flare) * pulse
             val halfWidth = slice * (1.8f + 1.4f * strength) * (1 + 0.25f * noise(x * 0.3f, t * 0.8f, seed + 5))
-            val intensity = min(1f, 2.4f * (slice / halfWidth) * strength.pow(0.6f) * (1 + 0.3f * flare))
+            val intensity = min(1f, 2.8f * (slice / halfWidth) * strength.pow(0.6f) * (1 + 0.3f * flare))
             return Lobe(reach, halfWidth, intensity, 0.25f * noise(x * 0.25f, t * 0.6f, seed + 3))
         }
 

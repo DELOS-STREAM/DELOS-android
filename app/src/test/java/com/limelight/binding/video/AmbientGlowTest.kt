@@ -12,7 +12,7 @@ import kotlin.math.exp
 import kotlin.math.min
 
 /**
- * Ambient mode's Glow per slice (the approved prototype's `renderGlow` with the tuned values of DELOS for Apple a51d92bf): smoothing
+ * Ambient mode's Glow per slice (the approved prototype's `renderGlow` with the tuned values of DELOS for Apple a51d92bf/e40720ac): smoothing
  * over time, black gaps, merging lights. The numbers are DELOS for Apple's AmbientGlowTests.
  */
 class AmbientGlowTest {
