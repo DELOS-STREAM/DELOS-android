@@ -29,7 +29,7 @@ open class Context(
 
     @Synchronized
     fun getSharedPreferences(name: String, @Suppress("UNUSED_PARAMETER") mode: Int): SharedPreferences =
-        prefs.getOrPut(name) { SharedPreferences(File(dataDir, "shared_prefs/$name.json")) }
+        prefs.getOrPut(name) { JsonSharedPreferences(File(dataDir, "shared_prefs/$name.json")) }
 
     companion object {
         const val MODE_PRIVATE = 0
