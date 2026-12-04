@@ -43,3 +43,6 @@ object PreferenceManager {
     fun getDefaultSharedPreferences(context: Context): SharedPreferences =
         context.getSharedPreferences(context.packageName + "_preferences", Context.MODE_PRIVATE)
 }
+
+/** DELOS for Linux has one window and one [Context]: the shell's Activity is that context. */
+typealias Activity = Context

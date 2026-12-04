@@ -1,6 +1,6 @@
 package com.limelight.shell.settings
 
-import android.app.Activity
+import com.limelight.shell.platform.Activity
 import com.limelight.shell.platform.Context
 import android.content.pm.PackageManager
 import com.limelight.shell.platform.ShellText

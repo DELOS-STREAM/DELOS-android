@@ -1,6 +1,6 @@
 package com.limelight.shell.companion
 
-import android.app.Activity
+import com.limelight.shell.platform.Activity
 import com.limelight.shell.platform.Intent
 import com.limelight.shell.platform.Handler
 import com.limelight.shell.platform.Looper
