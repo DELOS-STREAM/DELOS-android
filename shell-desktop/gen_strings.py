@@ -49,7 +49,7 @@ def compile_text(raw):
             quoted = not quoted
             i += 1
             continue
-        if not quoted and c.isspace():
+        if not quoted and c in " \t\n\r":  # only ASCII whitespace collapses; no-break spaces stay
             pending_space = True
             i += 1
             continue
@@ -86,6 +86,7 @@ def load(res):
 def resolve(tables):
     """Compiles strings and resolves `@string/x` references within each language, falling back to English."""
     raw_strings = {tag: dict(table["strings"]) for tag, table in tables.items()}
+    raw_arrays = {tag: dict(table["arrays"]) for tag, table in tables.items()}
     for tag, table in tables.items():
         def text_of(name, seen=(), own=raw_strings[tag]):
             el = own.get(name, raw_strings["en"].get(name))
@@ -99,7 +100,9 @@ def resolve(tables):
             return text_of(raw[len("@string/"):]) if raw.startswith("@string/") else compile_text(raw)
 
         table["strings"] = {name: text_of(name) for name in table["strings"]}
-        table["arrays"] = {name: [item(x) for x in items] for name, items in table["arrays"].items()}
+        # An array defined only in values/ still resolves its @string items in this language, as Android does.
+        arrays = {**raw_arrays["en"], **raw_arrays[tag]}
+        table["arrays"] = {name: [item(x) for x in items] for name, items in arrays.items()}
     return tables
 
 
