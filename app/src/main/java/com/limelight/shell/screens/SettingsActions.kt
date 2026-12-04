@@ -1,6 +1,6 @@
 package com.limelight.shell.screens
 
-import android.content.Intent
+import com.limelight.shell.platform.Intent
 import androidx.annotation.StringRes
 import com.limelight.R
 import android.net.Uri

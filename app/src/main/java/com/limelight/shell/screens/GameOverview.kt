@@ -1,6 +1,6 @@
 package com.limelight.shell.screens
 
-import android.content.Intent
+import com.limelight.shell.platform.Intent
 import android.net.Uri
 import com.limelight.shell.platform.BackHandler
 import androidx.compose.animation.AnimatedVisibility

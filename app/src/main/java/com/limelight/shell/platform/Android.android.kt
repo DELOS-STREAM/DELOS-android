@@ -22,3 +22,4 @@ typealias LocaleList = android.os.LocaleList
 
 /** The Compose local of the current [Configuration] (also a recomposition key when the language or the screen changes). */
 val LocalConfiguration get() = androidx.compose.ui.platform.LocalConfiguration
+typealias Intent = android.content.Intent

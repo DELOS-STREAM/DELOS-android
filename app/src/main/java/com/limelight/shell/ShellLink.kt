@@ -1,7 +1,7 @@
 package com.limelight.shell
 
 import com.limelight.shell.platform.Context
-import android.content.Intent
+import com.limelight.shell.platform.Intent
 import com.limelight.ShortcutTrampoline
 import com.limelight.DelosStreamActivity
 import com.limelight.utils.HostIds

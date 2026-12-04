@@ -3,7 +3,7 @@ package com.limelight.shell.companion
 import android.app.Activity
 import android.app.ActivityOptions
 import com.limelight.shell.platform.Context
-import android.content.Intent
+import com.limelight.shell.platform.Intent
 import com.limelight.shell.platform.SharedPreferences
 import android.hardware.display.DisplayManager
 import com.limelight.shell.platform.Handler
