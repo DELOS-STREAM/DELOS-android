@@ -29,7 +29,7 @@ open class Context(
 
     @Synchronized
     fun getSharedPreferences(name: String, @Suppress("UNUSED_PARAMETER") mode: Int): SharedPreferences =
-        prefs.getOrPut(name) { SharedPreferences(File(dataDir, "shared_prefs/$name.json")) }
+        prefs.getOrPut(name) { JsonSharedPreferences(File(dataDir, "shared_prefs/$name.json")) }
 
     companion object {
         const val MODE_PRIVATE = 0
@@ -43,3 +43,6 @@ object PreferenceManager {
     fun getDefaultSharedPreferences(context: Context): SharedPreferences =
         context.getSharedPreferences(context.packageName + "_preferences", Context.MODE_PRIVATE)
 }
+
+/** DELOS for Linux has one window and one [Context]: the shell's Activity is that context. */
+typealias Activity = Context

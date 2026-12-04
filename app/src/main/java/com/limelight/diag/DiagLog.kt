@@ -1,7 +1,7 @@
 package com.limelight.diag
 
-import android.content.Context
-import androidx.preference.PreferenceManager
+import com.limelight.shell.platform.Context
+import com.limelight.shell.platform.PreferenceManager
 import com.limelight.BuildConfig
 import com.limelight.utils.ToastKind
 import java.io.File

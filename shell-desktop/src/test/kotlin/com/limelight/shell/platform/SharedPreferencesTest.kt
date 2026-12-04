@@ -11,9 +11,9 @@ class SharedPreferencesTest {
     private val file = File(dir, "p.json")
 
     @Test fun valuesSurviveARestartWithTheirTypes() {
-        SharedPreferences(file).edit().putString("s", "a").putInt("i", 7).putLong("l", 1L shl 40).putFloat("f", .5f)
+        JsonSharedPreferences(file).edit().putString("s", "a").putInt("i", 7).putLong("l", 1L shl 40).putFloat("f", .5f)
             .putBoolean("b", true).putStringSet("set", setOf("x", "y")).apply()
-        val again = SharedPreferences(file)
+        val again = JsonSharedPreferences(file)
         assertEquals("a", again.getString("s", null))
         assertEquals(7, again.getInt("i", 0))
         assertEquals(1L shl 40, again.getLong("l", 0))
@@ -23,14 +23,14 @@ class SharedPreferencesTest {
     }
 
     @Test fun removeAndClearReachTheListenerAndTheFile() {
-        val prefs = SharedPreferences(file)
+        val prefs = JsonSharedPreferences(file)
         prefs.edit().putInt("a", 1).putInt("b", 2).commit()
         val heard = mutableListOf<String?>()
         prefs.registerOnSharedPreferenceChangeListener { _, key -> heard += key }
         prefs.edit().remove("a").commit()
-        assertFalse(SharedPreferences(file).contains("a"))
+        assertFalse(JsonSharedPreferences(file).contains("a"))
         prefs.edit().clear().putInt("c", 3).commit()
         assertEquals(listOf("a", "c"), heard)
-        assertEquals(setOf("c"), SharedPreferences(file).all.keys)
+        assertEquals(setOf("c"), JsonSharedPreferences(file).all.keys)
     }
 }

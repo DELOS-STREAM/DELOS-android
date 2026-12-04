@@ -1,6 +1,6 @@
 package com.limelight.shell.companion
 
-import android.app.Activity
+import com.limelight.shell.platform.Activity
 import android.app.ActivityOptions
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.Intent
@@ -9,7 +9,7 @@ import android.hardware.display.DisplayManager
 import com.limelight.shell.platform.Handler
 import com.limelight.shell.platform.Looper
 import com.limelight.shell.platform.SystemClock
-import android.view.KeyEvent
+import com.limelight.shell.platform.KeyEvent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue

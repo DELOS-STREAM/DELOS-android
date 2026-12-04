@@ -1,6 +1,6 @@
 package com.limelight.shell.settings
 
-import android.app.Activity
+import com.limelight.shell.platform.Activity
 import android.app.LocaleManager
 import com.limelight.shell.platform.Context
 import android.content.ContextWrapper

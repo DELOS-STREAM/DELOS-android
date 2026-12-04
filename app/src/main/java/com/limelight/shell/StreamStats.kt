@@ -3,7 +3,7 @@ package com.limelight.shell
 import androidx.annotation.StringRes
 import com.limelight.shell.platform.stringResource
 import com.limelight.R
-import android.app.Activity
+import com.limelight.shell.platform.Activity
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.compose.foundation.background

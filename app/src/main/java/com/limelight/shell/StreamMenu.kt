@@ -6,7 +6,7 @@ import android.graphics.drawable.ColorDrawable
 import android.provider.Settings
 import android.os.Build
 import android.view.InputDevice
-import android.view.KeyEvent
+import com.limelight.shell.platform.KeyEvent
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.view.WindowManager
