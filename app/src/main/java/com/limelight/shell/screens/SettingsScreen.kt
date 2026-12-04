@@ -211,7 +211,7 @@ fun SettingsScreen(
     val classic = profiles.catalog.visible.filter { spec ->
         spec.key !in (capabilities?.hidden ?: emptySet()) &&
             com.limelight.shell.settings.TouchOnlySettings.shown(spec,
-                activity?.packageManager?.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN) != false) &&
+                activity?.let { hasTouchscreen(it) } != false) &&
             // PyroWave color detail only matters with the PyroWave codec, so it shows only then (owner, 2026-11-29)
             (spec.key != "list_pyrowave_chroma" || values["video_format"] == "pyrowave")
     }.map { spec ->

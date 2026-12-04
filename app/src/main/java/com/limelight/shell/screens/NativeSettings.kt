@@ -1,7 +1,5 @@
 package com.limelight.shell.screens
 
-import com.limelight.shell.platform.Intent
-import android.net.Uri
 import com.limelight.shell.platform.SharedPreferences
 import com.limelight.shell.platform.ShellText
 import java.util.Locale
@@ -103,7 +101,7 @@ internal fun nativeSettings(
     val shell = LocalShell.current
     val tv = com.limelight.shell.ui.isTvDevice(context)
     fun providerWebsite(url: String) {
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        runCatching { openUrl(context, url) }
             .onFailure { shell.showToast(res.getString(R.string.settings_native_no_browser_toast), Symbols.ERROR) }
     }
     val systemHue = remember { systemAccentHue(context) }
@@ -188,7 +186,7 @@ internal fun nativeSettings(
         tab = SettingsTab.CONTROLS, section = streamMenuSection)
     // The on-screen controls' opacity, the same profile value as the stream menu's More slider; only where there is a touchscreen to use them
     // (the other on-screen controls settings are phone-only, see PhoneOnlySettings)
-    if (context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN)) {
+    if (hasTouchscreen(context)) {
         row(OscOpacity.KEY, Symbols.OPACITY, res.getString(R.string.settings_native_osc_opacity_title),
             RowValue.Slider(OscOpacity.read(settings), OscOpacity.MIN, OscOpacity.MAX, OscOpacity.STEP, " %") { v -> OscOpacity.write(settings, v) },
             res.getString(R.string.summary_osc_opacity), tab = SettingsTab.CONTROLS, section = res.getString(R.string.category_on_screen_controls_settings))

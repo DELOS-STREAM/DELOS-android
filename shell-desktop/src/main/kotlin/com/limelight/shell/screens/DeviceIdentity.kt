@@ -14,3 +14,8 @@ internal fun deviceName(@Suppress("UNUSED_PARAMETER") context: Context): String 
     runCatching { File("/etc/hostname").readText().trim() }.getOrNull()?.takeIf { it.isNotBlank() }
         ?: runCatching { InetAddress.getLocalHost().hostName }.getOrNull()?.takeIf { it.isNotBlank() }
         ?: deviceModel()
+
+/** Whether the computer has a touchscreen: an input device that the kernel names a touchscreen (/proc/bus/input/devices). */
+internal fun hasTouchscreen(@Suppress("UNUSED_PARAMETER") context: Context): Boolean =
+    runCatching { File("/proc/bus/input/devices").readLines() }.getOrNull().orEmpty()
+        .any { it.startsWith("N: Name=") && it.contains("touchscreen", ignoreCase = true) }
