@@ -561,7 +561,7 @@ internal fun GameSettingsPanel(
  * per tab, [customCounts]). The value is the [HelpSource.strong] part, set in bold.
  */
 internal fun gameSettingsSource(
-    res: android.content.res.Resources, focused: SettingSpec?, isCustom: Boolean, touch: Boolean,
+    res: com.limelight.shell.platform.ShellText, focused: SettingSpec?, isCustom: Boolean, touch: Boolean,
     currentLabel: String?, profileLabel: String?, tabCustom: List<Int>,
 ): HelpSource {
     val total = tabCustom.sum()

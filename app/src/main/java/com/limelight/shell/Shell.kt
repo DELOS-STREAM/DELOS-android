@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.dp
 import com.limelight.shell.ui.Motion
 import com.limelight.shell.ui.sideMenuWidthPx
 import android.app.ActivityOptions
-import android.content.res.Resources
+import com.limelight.shell.platform.ShellText
 import androidx.annotation.StringRes
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -1101,7 +1101,7 @@ private fun SideMenuRows(
 
 /** The game actions of the shell: start with the launch animation, quit with toasts, no dialogs. */
 private class ShellGameActions(
-    private val res: Resources,
+    private val res: ShellText,
     private val shell: ShellState,
     private val launcher: GameLauncher,
     private val feedback: Feedback,
@@ -1205,7 +1205,7 @@ private fun HintBarLayer(shell: ShellState, entries: List<Hint>, note: String?, 
 }
 
 /** Button hints for the current screen and layer (the prototype's updateHints). */
-private fun hints(res: Resources, shell: ShellState, adjustable: Boolean, options: Boolean, filterHint: String?): List<Hint> {
+private fun hints(res: ShellText, shell: ShellState, adjustable: Boolean, options: Boolean, filterHint: String?): List<Hint> {
     // [short]: an existing, shorter hint word a cramped (compact) bar tries before it drops the label
     fun hint(glyph: Glyph, @StringRes label: Int, @StringRes short: Int? = null) = Hint(glyph, res.getString(label), short?.let { res.getString(it) })
     val optionsHint = hint(Glyph.MENU_RIGHT, R.string.shell_hint_options).takeIf { options }

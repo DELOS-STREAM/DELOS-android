@@ -2,7 +2,7 @@ package com.limelight.shell.settings
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.content.res.Resources
+import com.limelight.shell.platform.ShellText
 import android.view.KeyEvent
 import com.limelight.R
 import com.limelight.shell.data.ProfileStore
@@ -42,9 +42,9 @@ object StreamMenuSettings {
     @JvmStatic fun swipe(context: Context): Boolean = swipe(ProfileStore.currentSettings(context))
 
     /** "L3 + R3", "Start + Select", … (a pad's own legends: the letters, L1/R1/L3/R3 stay as printed, Start/Select/Home are words). */
-    fun label(res: Resources, buttons: Set<Int>): String = buttons.sorted().joinToString(" + ") { buttonName(res, it) }
+    fun label(res: ShellText, buttons: Set<Int>): String = buttons.sorted().joinToString(" + ") { buttonName(res, it) }
 
-    fun buttonName(res: Resources, code: Int): String = when (code) {
+    fun buttonName(res: ShellText, code: Int): String = when (code) {
         KeyEvent.KEYCODE_BUTTON_THUMBL -> "L3"
         KeyEvent.KEYCODE_BUTTON_THUMBR -> "R3"
         KeyEvent.KEYCODE_BUTTON_L1 -> "L1"
