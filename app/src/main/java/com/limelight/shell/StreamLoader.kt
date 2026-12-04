@@ -231,7 +231,7 @@ class StreamLoader private constructor(
         @JvmStatic fun show(activity: StreamActivity, config: PreferenceConfiguration): StreamLoader {
             val intent = activity.intent
             // A PlayStation stream: the console's name as the title, the PlayStation theme and the face-button shapes in the tunnel
-            val playStation = intent.hasExtra(com.limelight.ps.PsConnection.EXTRA_CONSOLE)
+            val playStation = intent.hasExtra(playStationConsoleExtra)
             val pcName = intent.getStringExtra(DelosStreamActivity.EXTRA_PC_NAME) ?: activity.getString(R.string.stream_result_default_pc)
             val title = if (playStation) pcName else intent.getStringExtra(DelosStreamActivity.EXTRA_APP_NAME).orEmpty()
             val pcUuid = intent.getStringExtra(DelosStreamActivity.EXTRA_PC_UUID)

@@ -31,7 +31,7 @@ fun StreamExit.play(game: StreamSession, quit: Boolean, end: Runnable) {
     val label = label(game.resources, quit, title)
     val appearance = AppearanceStore { ProfileStore.currentSettings(game) }.appearance.value
     // A console stream leaves in the PlayStation theme the shell returns to, as it arrived (StreamLoader)
-    val colors = if (game.intent.hasExtra(com.limelight.ps.PsConnection.EXTRA_CONSOLE)) com.limelight.shell.ps.playStationColors()
+    val colors = if (game.intent.hasExtra(playStationConsoleExtra)) com.limelight.shell.ps.playStationColors()
         else delosColors(appearance, systemAccentHue(game))
     val portal = portal(quit, label, pcName)
     val shown = mutableStateOf<Portal?>(null)

@@ -31,7 +31,7 @@ object StreamOutcome {
                 StreamResultKind.HOST_CLOSED, hostClosedToast(game.resources, hostName), "", null,
                 intent.getStringExtra(DelosStreamActivity.EXTRA_PC_UUID) ?: "", hostName,
                 intent.getIntExtra(DelosStreamActivity.EXTRA_APP_ID, -1), intent.getStringExtra(DelosStreamActivity.EXTRA_APP_NAME) ?: "",
-                intent.getStringExtra(com.limelight.ps.PsConnection.EXTRA_CONSOLE) ?: "",
+                intent.getStringExtra(playStationConsoleExtra) ?: "",
             ),
         )
     }
@@ -43,7 +43,7 @@ object StreamOutcome {
         failed(
             game, kind, text, intent.getStringExtra(DelosStreamActivity.EXTRA_PC_UUID), intent.getStringExtra(DelosStreamActivity.EXTRA_PC_NAME),
             intent.getIntExtra(DelosStreamActivity.EXTRA_APP_ID, -1), intent.getStringExtra(DelosStreamActivity.EXTRA_APP_NAME),
-            intent.getStringExtra(com.limelight.ps.PsConnection.EXTRA_CONSOLE),
+            intent.getStringExtra(playStationConsoleExtra),
         )
     }
 
