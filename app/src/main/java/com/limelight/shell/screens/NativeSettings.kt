@@ -1,6 +1,6 @@
 package com.limelight.shell.screens
 
-import android.content.Intent
+import com.limelight.shell.platform.Intent
 import android.net.Uri
 import com.limelight.shell.platform.SharedPreferences
 import com.limelight.shell.platform.ShellText
@@ -358,7 +358,7 @@ internal fun nativeSettings(
         // The PlayStation Remote Play bench (issue #25); its activity exists only in debug builds, so it is opened by name
         row("about_ps_remote_play_debug", Symbols.DEBUG, "PS Remote Play (debug)", // l10n-ignore: debug build only
             RowValue.Text("Open") { // l10n-ignore: debug build only
-                context.startActivity(android.content.Intent().setClassName(context, "com.limelight.ps.PsDebugActivity"))
+                context.startActivity(com.limelight.shell.platform.Intent().setClassName(context, "com.limelight.ps.PsDebugActivity"))
             }, "Debug builds only: search, pair and stream a PlayStation.", // l10n-ignore: debug build only
             tab = SettingsTab.ABOUT, section = updateSection)
         // The cellular indicator and the network problem pill on a device without a modem (the AYN Odin): simulated, in memory only

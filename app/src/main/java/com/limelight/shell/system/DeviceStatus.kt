@@ -2,7 +2,7 @@ package com.limelight.shell.system
 
 import android.content.BroadcastReceiver
 import com.limelight.shell.platform.Context
-import android.content.Intent
+import com.limelight.shell.platform.Intent
 import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.net.Network

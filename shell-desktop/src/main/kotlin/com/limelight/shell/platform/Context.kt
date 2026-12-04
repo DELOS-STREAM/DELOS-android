@@ -20,6 +20,11 @@ open class Context(
     fun getString(id: Int, vararg args: Any?): String = resources.getString(id, *args)
     fun getText(id: Int): CharSequence = resources.getString(id)
 
+    /** Where [startActivity] goes: DELOS for Linux's host routes the request by [Intent.className]. */
+    var activityStarter: (Intent) -> Unit = { Log.w("Context", "no host for ${it.className}") }
+
+    fun startActivity(intent: Intent) = activityStarter(intent)
+
     private val prefs = HashMap<String, SharedPreferences>()
 
     @Synchronized

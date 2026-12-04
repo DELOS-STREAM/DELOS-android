@@ -2,7 +2,7 @@ package com.limelight.shell.data
 
 import android.content.ComponentName
 import com.limelight.shell.platform.Context
-import android.content.Intent
+import com.limelight.shell.platform.Intent
 import android.content.ServiceConnection
 import com.limelight.shell.platform.SharedPreferences
 import android.os.IBinder
