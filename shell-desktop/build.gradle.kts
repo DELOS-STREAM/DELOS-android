@@ -53,6 +53,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("xmlpull:xmlpull:1.1.3.1")
     implementation("org.json:json:20250517")
+    implementation("com.google.code.gson:gson:2.15.0")
+    implementation("dev.chrisbanes.haze:haze-blur:2.1.0")
     testImplementation(kotlin("test-junit"))
     testImplementation("junit:junit:4.13.2")
 }
