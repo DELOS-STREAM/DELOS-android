@@ -8,7 +8,7 @@ import com.limelight.utils.HostIds
 import com.limelight.utils.LaunchAuth
 
 /** The [ShellLink] an Android intent asks for: an art:// link or a PC shortcut, or null. */
-fun ShellLink.Companion.from(context: Context, intent: Intent?): ShellLink? {
+internal fun parseShellLink(context: Context, intent: Intent?): ShellLink? {
     intent ?: return null
     val data = intent.data
     if (intent.action == Intent.ACTION_VIEW && data != null && data.scheme == "art") {
