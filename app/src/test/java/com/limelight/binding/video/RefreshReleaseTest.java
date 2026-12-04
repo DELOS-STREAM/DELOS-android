@@ -27,16 +27,17 @@ public class RefreshReleaseTest {
         assertEquals(0, decide(release, 51 * MS, RefreshRelease.Policy.IN_ORDER, 0).timestampNs);
     }
 
-    @Test public void balancedAimsAFrameAtTheFirstRefreshItCanStillMake() {
+    @Test public void aFrameThatCanMakeTheNextRefreshIsDueAtOnce() {
         RefreshRelease release = grid(100 * MS, 96 * MS, 16 * MS);
         RefreshRelease.Decision first = decide(release, 90 * MS, RefreshRelease.Policy.NEWEST, 13 * MS);
         assertEquals(100 * MS, first.targetNs);
-        // Half a refresh before it: not the refresh before, not the one after
-        assertEquals(92 * MS, first.timestampNs);
+        // Due at once: the compositor's next latch takes it, nothing holds it for a later refresh
+        assertEquals(90 * MS, first.timestampNs);
         assertFalse(first.replaces);
-        // Past that refresh's deadline: the next one
+        // Past that refresh's deadline: the next one, again due at once
         RefreshRelease.Decision late = decide(release, 97 * MS, RefreshRelease.Policy.NEWEST, 13 * MS);
         assertEquals(116 * MS, late.targetNs);
+        assertEquals(97 * MS, late.timestampNs);
         assertFalse(late.replaces);
     }
 
@@ -44,9 +45,9 @@ public class RefreshReleaseTest {
         RefreshRelease release = grid(100 * MS, 96 * MS, 16 * MS);
         decide(release, 90 * MS, RefreshRelease.Policy.NEWEST, 13 * MS);
         RefreshRelease.Decision newer = decide(release, 95 * MS, RefreshRelease.Policy.NEWEST, 13 * MS);
-        // Same refresh, same timestamp: the display shows only the newer one, no frame queues behind another
+        // Same refresh, both due: the compositor latches only the newer one, no frame queues behind another
         assertEquals(100 * MS, newer.targetNs);
-        assertEquals(92 * MS, newer.timestampNs);
+        assertEquals(95 * MS, newer.timestampNs);
         assertTrue(newer.replaces);
     }
 
@@ -62,7 +63,66 @@ public class RefreshReleaseTest {
         // A frame newer still, before that refresh's deadline, takes its place
         RefreshRelease.Decision newer = decide(release, 101 * MS, RefreshRelease.Policy.NEWEST, minInterval);
         assertEquals(116 * MS, newer.targetNs);
+        assertEquals(112 * MS, newer.timestampNs);
         assertTrue(newer.replaces);
+    }
+
+    /** Jitter of frame k in nanoseconds, a fixed spread of about +-{@code spreadMs}. */
+    private static long jitterNs(int k, double spreadMs) {
+        return (long) ((((k * 7919) % 11) - 5) / 5.0 * spreadMs * MS);
+    }
+
+    @Test public void atTheDisplayRateTheFrameWaitIsOnlyTheAppsOwnStep() {
+        // 120 FPS on a 120 Hz display, frames +-3 ms off their slot; each frame leaves the codec, is released 50 us later
+        long period = 8_333_333L;
+        RefreshRelease release = grid(100 * MS, 94 * MS, period);
+        AbFrames frames = new AbFrames();
+        frames.drain(0);
+        RefreshRelease.Decision decision = new RefreshRelease.Decision();
+        for (int k = 0; k < 240; k++) {
+            long decodedNs = 200 * MS + k * period + jitterNs(k, 3);
+            long releaseNs = decodedNs + 50_000L;
+            release.decide(releaseNs, RefreshRelease.Policy.NEWEST, 800_000_000L / 120, decision);
+            frames.onReleased(k, decodedNs, releaseNs, releaseNs + 30_000L, decision.timestampNs);
+        }
+        AbFrames.Window window = frames.drain(3000 * MS);
+        // Nothing is held for a later refresh: the wait is the 50 us from the codec to the release (Linux: 0.26 ms)
+        assertEquals(0.05f, window.frameWait.avgMs, 0.001f);
+        assertEquals(0.05f, window.frameWait.p95Ms, 0.001f);
+    }
+
+    @Test public void sixtyFramesOnAHundredTwentyHertzKeepAnEvenCadenceUnderJitter() {
+        long period = 8_333_333L;
+        long minInterval = 800_000_000L / 60;
+        RefreshRelease release = grid(100 * MS, 94 * MS, period);
+        RefreshRelease.Decision decision = new RefreshRelease.Decision();
+        long shown = 0;
+        boolean shownHeld = false;
+        int held = 0, frames = 0;
+        for (int k = 0; k < 300; k++) {
+            long nowNs = 200 * MS + k * 16_666_667L + jitterNs(k, 5);
+            release.decide(nowNs, RefreshRelease.Policy.NEWEST, minInterval, decision);
+            boolean isHeld = decision.timestampNs > nowNs;
+            if (!isHeld) assertEquals("not held: due at once", nowNs, decision.timestampNs);
+            if (decision.replaces) {
+                // It takes the waiting frame's refresh: the shown refresh stays the same
+                assertEquals(shown, decision.targetNs);
+                continue;
+            }
+            frames++;
+            if (isHeld) {
+                held++;
+                // A hold never follows a hold: no steady extra refresh of delay
+                assertFalse("two holds in a row at frame " + k, shownHeld);
+            }
+            // At least 80 % of a stream frame between shown refreshes, except the one step that ends a hold
+            if (shown != 0 && !shownHeld) {
+                assertTrue("uneven at frame " + k, decision.targetNs - shown >= minInterval - RefreshRelease.GRID_JITTER_NS);
+            }
+            shown = decision.targetNs;
+            shownHeld = isHeld;
+        }
+        assertTrue("held " + held + " of " + frames, held * 3 < frames);
     }
 
     @Test public void aResetForgetsTheWaitingFrame() {

@@ -12,7 +12,10 @@ import java.util.Arrays;
  *     when that is later (Moonlight Qt's frame queue delay);</li>
  * <li>hand-off: the release call itself;</li>
  * <li>present: from the hand-over until the display presented it, and the whole way from the codec to the display
- *     (the codec's frame-rendered callback; only with direct output, unavailable with the upscaler).</li>
+ *     (the codec's frame-rendered callback; only with direct output, unavailable with the upscaler). Some codecs report
+ *     the render timestamp they were given instead of the presentation (the Odin's A/B on 2026-12-05 showed callback
+ *     times equal to the render timestamps); a callback time that is not clearly after the hand-over is no
+ *     presentation, and the present figures stay unavailable rather than 0.</li>
  * </ul>
  * Frames dropped before their release are skipped; released frames the display replaced before presenting them are
  * unshown. Rings are preallocated; only {@link #drain} allocates (once a second). Methods are synchronized: the
@@ -23,6 +26,9 @@ public final class AbFrames {
     private static final int PENDING = 64;
     // A decode time beyond this is a clock mix-up or a stall, not a decode
     private static final long MAX_DECODE_NS = 1_000_000_000L;
+    // A real presentation comes at least a latch and a scan-out after the hand-over; a callback time closer than this is
+    // the codec echoing the render timestamp
+    static final long MIN_PRESENT_NS = 1_000_000L;
 
     /** One statistics window's figures; a stage nobody measured is null (unavailable, never 0). */
     public static final class Window {
@@ -128,9 +134,12 @@ public final class AbFrames {
             presented++;
             unshown += i;
             unshownTotal += i;
-            present.add(Math.max(0, presentNs - pendingHanded[slot]));
-            toPresent.add(Math.max(0, presentNs - pendingDecoded[slot]));
-            presentTimes.add(presentNs);
+            long handedNs = pendingHanded[slot];
+            if (presentNs - handedNs >= MIN_PRESENT_NS) {
+                present.add(presentNs - handedNs);
+                toPresent.add(presentNs - pendingDecoded[slot]);
+                presentTimes.add(presentNs);
+            }
             head = (slot + 1) % PENDING;
             pending -= i + 1;
             return;

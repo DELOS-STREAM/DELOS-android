@@ -65,7 +65,7 @@ The frame-pacing help describes each mode in all ten app languages.
 | Choice | Behavior and selection guidance |
 |---|---|
 | Lowest latency | Shows the newest decoded frame immediately; may stutter. Start here. |
-| Balanced | Releases each decoded frame at once, aimed by its render timestamp at the next display refresh; a newer frame replaces one still waiting. Try it when Lowest latency stutters. |
+| Balanced | Hands each decoded frame to the display at once for the next refresh it can make (the newest frame wins), but never shows two new frames closer than 80 % of a stream frame. Try it when Lowest latency stutters. |
 | Balanced with FPS limit | Requests fewer frames near display refresh; frames are shown in order, as Smoothest video. |
 | Smoothest video | Shows every frame in order, which adds buffering and latency for steadier delivery; a queue that persists half a second is cut by one frame. |
 | Warp Drive / Warp 2 | Request 2× / 4× FPS. Both need spare PC GPU capacity; device support varies. |
@@ -83,7 +83,7 @@ waits in the app for a display callback. It applies to GameStream and PlayStatio
 
 | Mode | Before #173 | Now |
 |---|---|---|
-| Balanced | Decoded frames waited in a two-frame queue; each Choreographer callback released the *oldest*, so a frame that arrived just after a callback waited a refresh, and a steady one-frame delay could settle in. | The renderer thread releases the newest frame as it leaves the codec with `releaseOutputBuffer(index, target − period/2)`: SurfaceFlinger shows it at the target refresh, and of two frames due at the same refresh it shows the newer. The target is the first refresh whose latch deadline is still ahead; a frame still waiting for its refresh is replaced by a newer one (same target). Balanced's rule stays: at most one new frame per 80 % of a stream frame, so a 60 FPS stream on a 120 Hz display keeps an even cadence; an early frame waits in the display, not in the app. With the upscaler the SDR swap presents at the same timestamp (as Phase lock). |
+| Balanced | Decoded frames waited in a two-frame queue; each Choreographer callback released the *oldest*, so a frame that arrived just after a callback waited a refresh, and a steady one-frame delay could settle in. | The renderer thread releases the newest frame as it leaves the codec. A frame that can still make the next refresh (its latch deadline is ahead) is due at once (timestamp now): SurfaceFlinger's next latch takes it, and of two due frames it shows the newer (Moonlight's late latch, done by the compositor). Balanced's rule stays: at most one new frame per 80 % of a stream frame, so a 60 FPS stream on a 120 Hz display keeps an even cadence. A frame the rule moves to a later refresh is released with `target − period/2` and waits in the display, not in the app; a newer frame takes its place. The rule never holds two frames in a row: otherwise every frame after a held one would be one refresh after it and be held in turn, a steady extra refresh of delay (a 60 FPS simulation with ±5 ms jitter: 216 of 300 frames held, 10 ms average wait, against 27 held and 0.9 ms with the cap). With the upscaler the SDR swap presents at the same timestamp (as Phase lock). |
 | Smoothest video, Balanced with FPS limit | Released at once with timestamp 0: never dropped, shown in order, so a backlog in the display could grow and stay. | Still timestamp 0 and in order. A backlog that held for half a second (every frame waited behind another) is cut by one frame: the newest frame is released with a real timestamp, and SurfaceFlinger drops the frame queued right before it (Moonlight Qt's pacer drops a queue that never falls back the same way). |
 | Lowest latency, Fast V-Sync, Phase lock | Unchanged: Lowest latency already shows the newest frame at once; Fast V-Sync and Phase lock are deliberate pacers with their own comparison (`DelosPacing`). | |
 
@@ -116,8 +116,8 @@ Metrics (a metric that could not be measured is left out of the line, never writ
 | `onePercentLowFps` | the 1 % low of the presented frames with direct output, else of the releases |
 | `decodeMs` | Moonlight's decode time: the decode unit's enqueue time (its presentation timestamp) until the frame left the codec |
 | `handOffMs` | the `releaseOutputBuffer` call |
-| `frameWaitMs`, `frameWaitP95Ms` | the frame left the codec until it was handed to the display: its release, or its render timestamp when later (Moonlight Qt's frame queue delay) |
-| `presentMs`, `toPresentMs`, `toPresentP95Ms` | from the hand-over, and from the codec, until the display presented the frame (the codec's frame-rendered callback; direct output only) |
+| `frameWaitMs`, `frameWaitP95Ms` | the frame left the codec until it was handed to the display: its release, or its render timestamp when later (Moonlight Qt's frame queue delay). The display's own latch and scan-out are not in it |
+| `presentMs`, `toPresentMs`, `toPresentP95Ms` | from the hand-over, and from the codec, until the display presented the frame (the codec's frame-rendered callback; direct output only). A callback time less than 1 ms after the hand-over is the codec echoing the render timestamp, not a presentation (the Odin's figures on 2026-12-05); then the metrics are left out |
 | `lossPct`, `rttMs`, `rttVarMs`, `hostMs`, `cpuPct` | network loss, round trip, host processing, the process's CPU use in % of one core |
 
 The summary adds the duration, the samples, `drops` (lost on the network, dropped before the release and replaced in the

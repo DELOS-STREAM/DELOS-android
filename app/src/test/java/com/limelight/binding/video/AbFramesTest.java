@@ -74,4 +74,27 @@ public class AbFramesTest {
         frames.onPresented(1, 30 * MS);
         assertEquals(0, frames.drain(1000 * MS).presented);
     }
+
+    @Test public void aCallbackThatEchoesTheRenderTimestampIsNoPresentation() {
+        AbFrames frames = new AbFrames();
+        frames.drain(0);
+        // The callback reports the render timestamp it was given (aimed 8 ms ahead), not a presentation
+        frames.onReleased(1, 14 * MS, 15 * MS, 15 * MS, 23 * MS);
+        frames.onPresented(1, 23 * MS);
+        // A timestamp already past at the release (legacy Balanced's vsync time): before the hand-over, no presentation
+        frames.onReleased(2, 20 * MS, 21 * MS, 21 * MS, 19 * MS);
+        frames.onPresented(2, 19 * MS);
+        AbFrames.Window window = frames.drain(1000 * MS);
+        assertEquals(2, window.presented);
+        assertEquals(0, window.unshown);
+        // Unavailable, so left out of the A/B lines, never written as 0
+        assertNull(window.present);
+        assertNull(window.toPresent);
+        assertEquals(-1f, frames.presentedOnePercentLowFps(), 0f);
+        java.util.Map<String, Double> values = AbRecorder.Companion.values(window,
+                new AbRecorder.Network(60.0, null, 0, 0, null), -1f);
+        assertFalse(values.containsKey("presentMs"));
+        assertFalse(values.containsKey("toPresentMs"));
+        assertFalse(values.containsKey("toPresentP95Ms"));
+    }
 }

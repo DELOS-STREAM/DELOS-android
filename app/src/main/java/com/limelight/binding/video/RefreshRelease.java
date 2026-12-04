@@ -3,9 +3,11 @@ package com.limelight.binding.video;
 /**
  * Render-time release for Balanced, Smoothest video and Balanced with FPS limit (DELOS-android #173), ported from the
  * Linux presentation (DELOS-linux #6: the newest decoded frame wins at each refresh, no frame waits behind another).
- * The renderer thread releases every decoded frame as soon as it leaves the codec; the render timestamp, not a wait
- * in the app, decides at which refresh the display shows it. SurfaceFlinger shows a buffer at the first refresh whose
- * expected present time is not before its timestamp, and of two buffers due at the same refresh it shows the newer.
+ * The renderer thread releases every decoded frame as soon as it leaves the codec, and nothing in the app waits for a
+ * refresh. A frame that can still make the next refresh is due at once (timestamp now): SurfaceFlinger latches the
+ * newest due buffer at its next latch and drops the older one (Moonlight's late latch, done by the compositor). Only a
+ * frame that Balanced's cadence rule keeps for a later refresh gets a timestamp in the future; SurfaceFlinger shows a
+ * buffer at the first refresh whose expected present time is not before its timestamp.
  *
  * <p>The Choreographer thread publishes the refresh grid ({@link #publish}); {@link #decide} picks the refresh of a
  * frame on the renderer thread. Methods are synchronized: the lock is held for a few assignments.
@@ -16,7 +18,11 @@ final class RefreshRelease {
         /**
          * Balanced: a newer frame takes the refresh of the one still waiting (the display shows only the newer), and at
          * most one new frame is shown per 80 % of a stream frame (the old Choreographer rule, so a 60 FPS stream on a
-         * 120 Hz display keeps an even cadence). A frame that would come too early waits in the display, not in the app.
+         * 120 Hz display keeps an even cadence). A frame that would come too early waits in the display for the refresh
+         * the rule allows, not in the app; every other frame is due at once for the next refresh it can make. The rule
+         * never holds two frames in a row: after a held frame the next one is shown at the first refresh it can make,
+         * so a hold cannot settle into a steady extra refresh of delay (each frame would otherwise be one refresh
+         * after the held one before it, and be held in turn).
          */
         NEWEST,
         /**
@@ -51,6 +57,8 @@ final class RefreshRelease {
     private long lastTargetNs;
     // Since when every released frame waited behind another (IN_ORDER), 0 when the last one did not
     private long backlogSinceNs;
+    // The last NEWEST frame was held for a later refresh than the first it could make (the cadence rule)
+    private boolean lastHeld;
 
     /** Choreographer thread: a refresh expected at {@code presentNs}, buffers for it due by {@code deadlineNs}. */
     synchronized void publish(long presentNs, long deadlineNs, long refreshPeriodNs) {
@@ -64,6 +72,7 @@ final class RefreshRelease {
     synchronized void reset() {
         lastTargetNs = 0;
         backlogSinceNs = 0;
+        lastHeld = false;
     }
 
     /**
@@ -86,15 +95,21 @@ final class RefreshRelease {
         final boolean lastStillWaiting = lastTargetNs != 0 && lastTargetNs > next - period / 2;
         if (policy == Policy.NEWEST) {
             long target = next;
+            boolean held = false;
             if (lastStillWaiting) {
                 target = lastTargetNs;
                 out.replaces = true;
-            } else if (lastTargetNs != 0 && minIntervalNs > 0 && next - lastTargetNs < minIntervalNs - GRID_JITTER_NS) {
+                held = lastHeld;
+            } else if (!lastHeld && lastTargetNs != 0 && minIntervalNs > 0 && next - lastTargetNs < minIntervalNs - GRID_JITTER_NS) {
                 target = next + ceilDiv(lastTargetNs + minIntervalNs - GRID_JITTER_NS - next, period) * period;
+                held = true;
             }
+            lastHeld = held;
             lastTargetNs = target;
             out.targetNs = target;
-            out.timestampNs = PhaseLockDriver.releaseTimestampNs(target, period);
+            // The next refresh it can make: due at once, so the compositor's next latch takes it (and the newest wins). A
+            // later refresh (the cadence rule): half a refresh before it, so it is neither shown earlier nor later.
+            out.timestampNs = target > next + period / 2 ? PhaseLockDriver.releaseTimestampNs(target, period) : nowNs;
             return;
         }
         long target = lastStillWaiting ? lastTargetNs + period : next;

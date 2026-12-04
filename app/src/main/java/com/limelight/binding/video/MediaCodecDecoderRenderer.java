@@ -2489,7 +2489,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     /**
      * Balanced, Smoothest video and Balanced with FPS limit (#173): the newest decoded frame is released as it leaves the codec,
-     * with the render timestamp of its refresh (RefreshRelease); no frame waits in the app for a Choreographer callback.
+     * due at once for the next refresh it can make, or for a later one when Balanced's cadence rule says so (RefreshRelease);
+     * no frame waits in the app for a Choreographer callback.
      */
     private void releaseAtRefresh(int index, long ptsUs, long dequeueNs) {
         final boolean balanced = prefs.framePacing == PreferenceConfiguration.FRAME_PACING_BALANCED;
