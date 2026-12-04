@@ -1,7 +1,6 @@
 package com.limelight.shell.screens
 
 import com.limelight.shell.platform.ShellText
-import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.shape.CircleShape
@@ -100,7 +99,7 @@ fun ProfileScreen(profiles: Profiles, store: ProfileStore, defaultPcName: String
             BasicText(profile.name, style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (stage.compact) 48 else 64).tpx, letterSpacing = (-.01).em))
             val count = profiles.all.size
             BasicText(
-                pluralStringResource(R.plurals.profile_signed_in, count, Build.MODEL, count),
+                pluralStringResource(R.plurals.profile_signed_in, count, deviceModel(), count),
                 style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 26.tpx),
             )
         }

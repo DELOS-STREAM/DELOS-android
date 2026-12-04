@@ -133,7 +133,7 @@ internal fun OverviewViewer(
     val fit = remember(stage.stageWidth, stage.stageHeight) { Rect(0f, 0f, stage.stageWidth, stage.stageHeight) }
     // A horizontal scroll's step in pixels (a tilt-wheel notch; a trackpad sends fractions of it)
     val context = com.limelight.shell.platform.LocalContext.current
-    val scrollStep = remember(context) { android.view.ViewConfiguration.get(context).scaledHorizontalScrollFactor }
+    val scrollStep = remember(context) { horizontalScrollStep(context) }
     val shell = LocalShell.current
     val kind = ControllerGlyphs.kind
     val controls = input
@@ -345,7 +345,7 @@ internal fun OverviewViewer(
     val requester = remember { FocusRequester() }
     LaunchedEffect(Unit) { requester.requestFocus() }
     BackHandler(enabled = shell.layer == null && shell.picker == null) { controls.onInput(); onCloseRequest() }
-    val hiddenPointer = remember { PointerIcon(android.view.PointerIcon.TYPE_NULL) }
+    val hiddenPointer = remember { hiddenPointerIcon() }
     Box(
         Modifier.fillMaxSize()
             .onGloballyPositioned { root = it; bounds = IntRect(it.positionInWindow().round(), it.size) }
