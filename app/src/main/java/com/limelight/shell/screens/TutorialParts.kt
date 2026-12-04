@@ -72,7 +72,6 @@ import com.limelight.shell.ui.PointerLook
 import com.limelight.shell.ui.animateFocusScale
 import com.limelight.shell.ui.pressInput
 import com.limelight.shell.ui.rememberPressPulse
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.limelight.shell.ui.px
 import com.limelight.shell.ui.stagePx
@@ -277,13 +276,7 @@ internal fun TutorialStartButton(label: String, icon: String, onClick: () -> Uni
                     val w = stagePx(4f, stage)
                     val pad = stagePx(2f, stage)
                     val r = size.height / 2f + pad
-                    val glow = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                        style = android.graphics.Paint.Style.STROKE
-                        strokeWidth = w * 2f
-                        maskFilter = android.graphics.BlurMaskFilter(stagePx(30f, stage), android.graphics.BlurMaskFilter.Blur.NORMAL)
-                        color = colors.glow.toArgb()
-                    }
-                    drawContext.canvas.nativeCanvas.drawRoundRect(-pad - w, -pad - w, size.width + pad + w, size.height + pad + w, r + w, r + w, glow)
+                    BlurredRoundRect().draw(this, -pad - w, -pad - w, size.width + pad + w, size.height + pad + w, r + w, colors.glow, stagePx(30f, stage), strokeWidth = w * 2f)
                     drawRoundRect(colors.accent, Offset(-pad - w / 2f, -pad - w / 2f),
                         androidx.compose.ui.geometry.Size(size.width + 2f * pad + w, size.height + 2f * pad + w),
                         androidx.compose.ui.geometry.CornerRadius(r + w / 2f), style = Stroke(w))
