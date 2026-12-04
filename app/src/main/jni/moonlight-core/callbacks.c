@@ -1,10 +1,14 @@
 #include <jni.h>
 #include <stdbool.h>
+#include <Limelight.h>
+
+#ifdef DELOS_LINUX_NATIVE
+#include "linux_moonbridge.h"
+#else
 
 #include <pthread.h>
 #include <string.h>
 
-#include <Limelight.h>
 #include <ControllerHaptics.h>
 
 #include <opus_multistream.h>
@@ -159,6 +163,8 @@ static jobject ToGlobalArray(JNIEnv* env, jobject local) {
     return global;
 }
 
+#endif
+
 // The characters of [string]; NULL for no string, when they cannot be read (OutOfMemoryError is then
 // pending) or when an earlier call already failed that way
 static const char* GetUtfChars(JNIEnv* env, jstring string) {
@@ -168,6 +174,7 @@ static const char* GetUtfChars(JNIEnv* env, jstring string) {
     return (*env)->GetStringUTFChars(env, string, NULL);
 }
 
+#ifndef DELOS_LINUX_NATIVE
 JNIEXPORT void JNICALL
 Java_com_limelight_nvstream_jni_MoonBridge_init(JNIEnv *env, jclass clazz) {
     static const struct {
@@ -722,6 +729,7 @@ hasFastAes() {
             return true;
     }
 }
+#endif
 
 JNIEXPORT jint JNICALL
 Java_com_limelight_nvstream_jni_MoonBridge_startConnection(JNIEnv *env, jclass clazz,
@@ -774,20 +782,35 @@ Java_com_limelight_nvstream_jni_MoonBridge_startConnection(JNIEnv *env, jclass c
         (*env)->GetByteArrayRegion(env, riAesKey, 0, sizeof(streamConfig.remoteInputAesKey), (jbyte*)streamConfig.remoteInputAesKey);
         (*env)->GetByteArrayRegion(env, riAesIv, 0, sizeof(streamConfig.remoteInputAesIv), (jbyte*)streamConfig.remoteInputAesIv);
 
-        BridgeVideoRendererCallbacks.capabilities = videoCapabilities;
+        // A pending exception (the arrays could not be read) is Java's on return: no stream starts with a partial key
+        if (!(*env)->ExceptionCheck(env)) {
+#ifdef DELOS_LINUX_NATIVE
+            ret = DelosLinuxStartConnection(&serverInfo, &streamConfig, videoCapabilities);
+#else
+            BridgeVideoRendererCallbacks.capabilities = videoCapabilities;
 
-        // Enable all encryption features if the platform has fast AES support
-        if (hasFastAes()) {
-            streamConfig.encryptionFlags = ENCFLG_ALL;
+            // Enable all encryption features if the platform has fast AES support
+            if (hasFastAes()) {
+                streamConfig.encryptionFlags = ENCFLG_ALL;
+            }
+
+            ret = LiStartConnection(&serverInfo,
+                                    &streamConfig,
+                                    &BridgeConnListenerCallbacks,
+                                    &BridgeVideoRendererCallbacks,
+                                    &BridgeAudioRendererCallbacks,
+                                    NULL, 0,
+                                    NULL, 0);
+#endif
         }
-
-        ret = LiStartConnection(&serverInfo,
-                                &streamConfig,
-                                &BridgeConnListenerCallbacks,
-                                &BridgeVideoRendererCallbacks,
-                                &BridgeAudioRendererCallbacks,
-                                NULL, 0,
-                                NULL, 0);
+        // LiStartConnection copies the whole configuration (Connection.c, memcpy into StreamConfig): this stack copy of the
+        // remote input key and IV is not needed any more and is cleared, so it does not linger in freed stack memory
+        volatile unsigned char* key = (volatile unsigned char*)streamConfig.remoteInputAesKey;
+        volatile unsigned char* iv = (volatile unsigned char*)streamConfig.remoteInputAesIv;
+        for (size_t i = 0; i < sizeof(streamConfig.remoteInputAesKey); ++i) {
+            key[i] = 0;
+            iv[i] = 0;
+        }
     }
 
     if (serverInfo.address != NULL) {
