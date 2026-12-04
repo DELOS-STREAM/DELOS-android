@@ -1,7 +1,7 @@
 package com.limelight.shell.ps
 
 import com.limelight.shell.platform.SharedPreferences
-import androidx.activity.compose.LocalActivity
+import com.limelight.shell.platform.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
