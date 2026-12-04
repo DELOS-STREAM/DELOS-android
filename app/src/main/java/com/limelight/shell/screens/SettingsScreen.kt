@@ -1,6 +1,6 @@
 package com.limelight.shell.screens
 
-import androidx.activity.compose.LocalActivity
+import com.limelight.shell.platform.LocalActivity
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.ExperimentalFoundationApi

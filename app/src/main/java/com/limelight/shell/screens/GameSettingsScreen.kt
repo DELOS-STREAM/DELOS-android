@@ -3,7 +3,7 @@ package com.limelight.shell.screens
 import com.limelight.shell.platform.ShellKeys
 import com.limelight.shell.platform.SharedPreferences
 import com.limelight.R
-import androidx.activity.compose.LocalActivity
+import com.limelight.shell.platform.LocalActivity
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi

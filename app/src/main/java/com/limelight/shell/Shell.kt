@@ -20,7 +20,7 @@ import com.limelight.display.DualScreen
 import com.limelight.shell.ui.textResources
 import com.limelight.shell.platform.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.activity.compose.LocalActivity
+import com.limelight.shell.platform.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState

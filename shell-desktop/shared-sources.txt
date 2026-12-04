@@ -106,3 +106,4 @@ com/limelight/shell/screens/UpdateStatusText.kt
 com/limelight/update/UpdateChecker.kt
 com/limelight/update/UpdateController.kt
 com/limelight/update/UpdateStore.kt
+com/limelight/diag/DiagLog.kt
