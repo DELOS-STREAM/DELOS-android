@@ -1,7 +1,7 @@
 package com.limelight.shell.screens
 
 import com.limelight.shell.platform.ShellKeys
-import android.view.KeyEvent as AndroidKey
+import com.limelight.shell.platform.KeyEvent as AndroidKey
 import com.limelight.shell.platform.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
