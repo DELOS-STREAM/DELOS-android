@@ -6,7 +6,7 @@ import android.hardware.input.InputManager
 import com.limelight.shell.platform.Handler
 import com.limelight.shell.platform.Looper
 import android.view.InputDevice
-import android.view.KeyEvent
+import com.limelight.shell.platform.KeyEvent
 import android.view.MotionEvent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

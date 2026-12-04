@@ -4,7 +4,7 @@ import com.limelight.shell.platform.ShellKeys
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.SharedPreferences
 import com.limelight.shell.platform.ShellText
-import android.view.KeyEvent
+import com.limelight.shell.platform.KeyEvent
 import com.limelight.R
 import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.ui.isTvDevice

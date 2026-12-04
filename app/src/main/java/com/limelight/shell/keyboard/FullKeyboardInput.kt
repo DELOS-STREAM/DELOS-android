@@ -1,7 +1,7 @@
 package com.limelight.shell.keyboard
 
 import com.limelight.shell.platform.ShellKeys
-import android.view.KeyEvent
+import com.limelight.shell.platform.KeyEvent
 import com.limelight.shell.MenuDirection
 import kotlin.math.abs
 import kotlin.math.min
