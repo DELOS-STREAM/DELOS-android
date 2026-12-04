@@ -25,3 +25,7 @@ val LocalConfiguration get() = androidx.compose.ui.platform.LocalConfiguration
 typealias Intent = android.content.Intent
 typealias KeyEvent = android.view.KeyEvent
 typealias Activity = android.app.Activity
+typealias Process = android.os.Process
+
+/** The Compose local of the current [Activity] (null outside one). */
+val LocalActivity get() = androidx.activity.compose.LocalActivity
