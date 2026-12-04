@@ -197,3 +197,15 @@ com/limelight/ps/PsPrefs.kt
 com/limelight/shell/ps/PsSignInOutcome.kt
 com/limelight/display/DisplayClassifier.kt
 com/limelight/display/DualScreenPlan.kt
+com/limelight/utils/RumblePresets.java
+com/limelight/utils/RumbleTranslator.java
+com/limelight/nvstream/http/PyroWaveHostInfo.java
+com/limelight/nvstream/http/PyroWaveProbeResponse.java
+com/limelight/nvstream/http/ComputerDetails.java
+com/limelight/nvstream/ConnectionContext.java
+com/limelight/nvstream/http/NvHTTP.java
+com/limelight/computers/ComputerManagerListener.java
+com/limelight/computers/ShortcutPcPlan.java
+com/limelight/nvstream/wol/WakeOnLanSender.java
+com/limelight/binding/video/SharpenCost.java
+com/limelight/binding/video/PyroWaveBacklog.java

@@ -15,3 +15,6 @@ com/limelight/display/DisplayInventory.kt
 com/limelight/display/DualScreen.kt
 com/limelight/shell/ShapeSimulatorMenu.kt
 com/limelight/shell/ui/ImeWindow.kt
+com/limelight/shell/settings/GameSettingsLaunch.kt
+com/limelight/preferences/PreferenceConfiguration.java
+com/limelight/profiles/ProfilesManager.java
