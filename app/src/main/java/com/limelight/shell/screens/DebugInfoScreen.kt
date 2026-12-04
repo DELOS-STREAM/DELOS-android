@@ -5,8 +5,8 @@ import com.limelight.shell.platform.ShellText
 import android.hardware.Sensor
 import android.hardware.input.InputManager
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
+import com.limelight.shell.platform.Handler
+import com.limelight.shell.platform.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.view.InputDevice

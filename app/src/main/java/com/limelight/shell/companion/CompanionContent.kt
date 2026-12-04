@@ -1,6 +1,6 @@
 package com.limelight.shell.companion
 
-import android.os.SystemClock
+import com.limelight.shell.platform.SystemClock
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState

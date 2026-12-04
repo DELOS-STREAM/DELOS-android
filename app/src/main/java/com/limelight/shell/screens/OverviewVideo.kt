@@ -2,9 +2,9 @@ package com.limelight.shell.screens
 
 import android.annotation.SuppressLint
 import com.limelight.shell.platform.Context
-import android.os.Handler
-import android.os.SystemClock
-import android.os.Looper
+import com.limelight.shell.platform.Handler
+import com.limelight.shell.platform.SystemClock
+import com.limelight.shell.platform.Looper
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient

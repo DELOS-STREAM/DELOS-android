@@ -3,8 +3,8 @@ package com.limelight.shell.companion
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.SharedPreferences
 import android.hardware.display.DisplayManager
-import android.os.Handler
-import android.os.Looper
+import com.limelight.shell.platform.Handler
+import com.limelight.shell.platform.Looper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State

@@ -455,7 +455,7 @@ private fun BoxScope.LessonScene(lesson: Lesson, scene: SceneState, success: Boo
                 val since = scene.holdSince
                 if (since == 0L) return@LaunchedEffect
                 while (scene.holdSince == since) {
-                    val held = android.os.SystemClock.uptimeMillis() - since
+                    val held = com.limelight.shell.platform.SystemClock.uptimeMillis() - since
                     scene.hold = (held / HOLD_MS.toFloat()).coerceIn(0f, 1f)
                     if (held >= HOLD_MS && !success) { scene.guideSent = true; complete() }
                     withFrameNanos { }

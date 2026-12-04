@@ -2,8 +2,8 @@ package com.limelight.shell.companion
 
 import android.app.Activity
 import android.content.Intent
-import android.os.Handler
-import android.os.Looper
+import com.limelight.shell.platform.Handler
+import com.limelight.shell.platform.Looper
 import androidx.compose.runtime.mutableStateOf
 import com.limelight.shell.settings.Appearance
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -3,7 +3,7 @@ package com.limelight.shell.screens
 import com.limelight.shell.platform.Context
 import android.graphics.PixelFormat
 import android.os.Build
-import android.util.Log
+import com.limelight.shell.platform.Log
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.PointerIcon

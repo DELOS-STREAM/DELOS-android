@@ -7,8 +7,8 @@ import android.animation.ObjectAnimator
 import android.app.Activity
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
+import com.limelight.shell.platform.Handler
+import com.limelight.shell.platform.Looper
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.WindowManager

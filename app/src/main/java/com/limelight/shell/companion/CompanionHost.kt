@@ -6,9 +6,9 @@ import com.limelight.shell.platform.Context
 import android.content.Intent
 import com.limelight.shell.platform.SharedPreferences
 import android.hardware.display.DisplayManager
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
+import com.limelight.shell.platform.Handler
+import com.limelight.shell.platform.Looper
+import com.limelight.shell.platform.SystemClock
 import android.view.KeyEvent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

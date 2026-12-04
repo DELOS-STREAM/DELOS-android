@@ -5,8 +5,8 @@ import com.limelight.shell.platform.Context
 import android.content.Intent
 import com.limelight.shell.platform.SharedPreferences
 import android.hardware.display.DisplayManager
-import android.os.Handler
-import android.os.Looper
+import com.limelight.shell.platform.Handler
+import com.limelight.shell.platform.Looper
 import com.limelight.shell.platform.PreferenceManager
 import com.limelight.diag.DiagLog
 import com.limelight.display.DualScreen

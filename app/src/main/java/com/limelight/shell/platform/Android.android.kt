@@ -13,3 +13,7 @@ typealias PreferenceManager = androidx.preference.PreferenceManager
 val LocalContext get() = androidx.compose.ui.platform.LocalContext
 typealias SharedPreferencesEditor = android.content.SharedPreferences.Editor
 typealias OnSharedPreferenceChangeListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener
+typealias Log = android.util.Log
+typealias SystemClock = android.os.SystemClock
+typealias Handler = android.os.Handler
+typealias Looper = android.os.Looper

@@ -150,7 +150,7 @@ object HeroBitmaps {
             small.getPixels(pixels, 0, small.width, 0, 0, small.width, small.height)
             dominantHues(pixels)
         }.onFailure { com.limelight.LimeLog.warning("Cover colors $key: $it") }.getOrNull() // l10n-ignore
-        android.os.Handler(android.os.Looper.getMainLooper()).post { covers.store(key, sourceId, result) }
+        com.limelight.shell.platform.Handler(com.limelight.shell.platform.Looper.getMainLooper()).post { covers.store(key, sourceId, result) }
     }
 
     /** The background rendered last for [key] (whatever the blur and the area), e.g. for the launch scene. */
@@ -169,7 +169,7 @@ object HeroBitmaps {
         val sourceId = System.identityHashCode(source)
         if (synchronized(hueSources) { hueSources.put(key, sourceId) != sourceId }) {
             val hue = runCatching { dominantHues(huePixels(source, pixels, area)) }.getOrNull()
-            android.os.Handler(android.os.Looper.getMainLooper()).post { hues[key] = hue }
+            com.limelight.shell.platform.Handler(com.limelight.shell.platform.Looper.getMainLooper()).post { hues[key] = hue }
         }
         // CSS blur(σ) in stage pixels → σ at this scale; three box blurs approximate a Gaussian
         val radius = (blurPx * scale(area)).roundToInt()

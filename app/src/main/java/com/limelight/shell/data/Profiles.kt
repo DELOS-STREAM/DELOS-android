@@ -2,8 +2,8 @@ package com.limelight.shell.data
 
 import androidx.annotation.StringRes
 import com.limelight.shell.platform.Context
-import android.os.Handler
-import android.os.Looper
+import com.limelight.shell.platform.Handler
+import com.limelight.shell.platform.Looper
 import com.limelight.shell.platform.SharedPreferences
 import androidx.compose.runtime.Immutable
 import com.limelight.shell.platform.PreferenceManager

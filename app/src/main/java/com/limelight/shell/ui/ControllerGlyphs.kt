@@ -3,8 +3,8 @@ package com.limelight.shell.ui
 import com.limelight.shell.platform.Context
 import android.content.pm.PackageManager
 import android.hardware.input.InputManager
-import android.os.Handler
-import android.os.Looper
+import com.limelight.shell.platform.Handler
+import com.limelight.shell.platform.Looper
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent

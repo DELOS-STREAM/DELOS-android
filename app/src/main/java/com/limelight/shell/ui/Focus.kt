@@ -232,7 +232,7 @@ fun Modifier.focusEffects(
     /** The pointer moved the focus here: where the element is (no focus scroller follows the pointer, PointerFocus), with a rarer cue. */
     fun pointerFocus() {
         if (focused) return
-        if (!PointerFocus.cue(android.os.SystemClock.uptimeMillis())) feedback.silenceNextFocus()
+        if (!PointerFocus.cue(com.limelight.shell.platform.SystemClock.uptimeMillis())) feedback.silenceNextFocus()
         runCatching { requester.requestFocus() }
     }
 

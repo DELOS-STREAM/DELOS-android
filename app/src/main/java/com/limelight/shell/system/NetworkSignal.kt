@@ -7,9 +7,9 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiInfo
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
+import com.limelight.shell.platform.Handler
+import com.limelight.shell.platform.Looper
+import com.limelight.shell.platform.SystemClock
 import android.telephony.CellInfo
 import android.telephony.CellSignalStrengthCdma
 import android.telephony.CellSignalStrengthGsm

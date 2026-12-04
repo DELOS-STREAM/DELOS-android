@@ -275,14 +275,14 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
     // a cross-fade, Backdrop). While the new game's picture is still decoding the previous background stays, so the bare theme color
     // does not flash in between; a game with no picture gets its placeholder once none has come
     LaunchedEffect(homeKey(pc, focused), image, heroAnimation) {
-        val started = android.os.SystemClock.uptimeMillis()
+        val started = com.limelight.shell.platform.SystemClock.uptimeMillis()
         val art = appArt(pc, focused, image, heroAnimation.takeIf { heroImage != null })
         // A TV switches without a cross-fade: its blurred picture is made before the switch (during the delay, not after it), so the
         // bare theme color never shows between two games while it is being blurred
         val area = com.limelight.shell.ui.HeroArea.of(stage)
         if (tv) art.image?.let { tvHeroBlur(art.id, it, area) }
         val wait = if (image == null) 140L + HERO_PICTURE_WAIT_MS else 140L
-        delay((wait - (android.os.SystemClock.uptimeMillis() - started)).coerceAtLeast(0L))
+        delay((wait - (com.limelight.shell.platform.SystemClock.uptimeMillis() - started)).coerceAtLeast(0L))
         shell.hero = art
         // The neighbours' backgrounds are decoded (and on a TV blurred) ahead, so the next move in either direction shows its
         // background at once instead of after its decode

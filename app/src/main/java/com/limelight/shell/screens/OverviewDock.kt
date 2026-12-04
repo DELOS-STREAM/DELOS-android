@@ -4,7 +4,7 @@ import com.limelight.shell.platform.Context
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Typeface
-import android.os.SystemClock
+import com.limelight.shell.platform.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateFloatAsState

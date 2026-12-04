@@ -231,7 +231,7 @@ internal class DpadTracker(
     private var keyDirection: MenuDirection? = null
     private var nextRepeat = NO_REPEAT
 
-    /** When [repeat] is next due ([android.os.SystemClock.uptimeMillis] time base), null while nothing repeats. */
+    /** When [repeat] is next due ([com.limelight.shell.platform.SystemClock.uptimeMillis] time base), null while nothing repeats. */
     val repeatAt: Long? get() = if (nextRepeat == NO_REPEAT) null else nextRepeat
 
     /** The hat axes ([x] and [y]) changed or were re-sent at [now]; the direction to move to right now, if any. */

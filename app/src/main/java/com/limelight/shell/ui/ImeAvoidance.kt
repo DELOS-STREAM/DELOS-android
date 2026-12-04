@@ -4,7 +4,7 @@ import android.app.Activity
 import com.limelight.shell.platform.Context
 import android.content.ContextWrapper
 import android.graphics.Rect as AndroidRect
-import android.util.Log
+import com.limelight.shell.platform.Log
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowManager
