@@ -15,7 +15,7 @@ MAIN = ROOT / "app/src/main/java"
 TEST = ROOT / "app/src/test/java"
 DESK = ROOT / "shell-desktop"
 ANDROID = re.compile(
-    r"^import (android\.|androidx\.(activity|core|preference|lifecycle)|com\.limelight\.BuildConfig$)"
+    r"^import (android\.|androidx\.(activity|core|preference|lifecycle))"
     r"|\bR\.(font|raw|xml|drawable)\.|\bandroid\.[a-z]+\.[A-Z]",
     re.M,
 )
