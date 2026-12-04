@@ -55,6 +55,9 @@ internal val platformUnportedKeys: Set<String> get() = emptySet()
 /** Catalog categories whose feature this platform has not ported: none on Android. */
 internal val platformUnportedCategories: Set<String> get() = emptySet()
 
+/** The API level that decides the external gamepad's motion rows: Android forwards a gamepad's sensors from Android 12 (31). */
+internal val gamepadSensorSdk: Int get() = Build.VERSION.SDK_INT
+
 /** The widths [DeviceFacts.decoderWidths] checks. */
 val DECODER_WIDTHS = listOf(1280, 1920, 3840)
 

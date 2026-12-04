@@ -334,6 +334,19 @@ class StreamMenu(private val game: StreamSession) {
         override fun mouseModes(): List<SettingChoice> =
             com.limelight.shell.settings.SettingsCatalog(game).all.first { it.key == "mouse_mode_list" }.choices
         override fun setMouseMode(mode: Int) = game.setStreamMouseMode(mode)
+
+        // Gyro smoothing: the pads' motion is forwarded through SDL (DELOS for Linux), so the row works as on Android 13; the pad
+        // thread reads the volatile prefs.gyroSmoothing at every sample
+        override val gyroSmoothingAvailable get() = gyroSmoothingShown(com.limelight.shell.settings.gamepadSensorSdk, false)
+        override val gyroSmoothingEnabled get() = com.limelight.shell.settings.gyroSourceEnabled(com.limelight.shell.settings.gamepadSensorSdk,
+            mapOf("checkbox_gamepad_motion_sensors" to prefs.gamepadMotionSensors,
+                "checkbox_gamepad_motion_fallback" to prefs.gamepadMotionSensorsFallbackToDevice))
+        override val gyroSmoothing get() = prefs.gyroSmoothing
+        override fun setGyroSmoothing(percent: Int) {
+            prefs.gyroSmoothing = percent.coerceIn(0, 100)
+            keepSetting(mapOf("seekbar_gyro_smoothing" to prefs.gyroSmoothing))
+        }
+
         override val localMouseCursorVisible get() = game.isLocalMouseCursorVisible
         override fun toggleLocalMouseCursor() {
             game.toggleMouseLocalCursor()
