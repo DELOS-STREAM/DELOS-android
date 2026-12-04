@@ -34,7 +34,7 @@ class Uri private constructor(private val text: String) {
         val authority = authority ?: return -1
         val separator = portSeparator(authority)
         if (separator < 0) return -1
-        return decode(authority.substring(separator + 1)).toIntOrNull() ?: -1
+        return decode(authority.substring(separator + 1))?.toIntOrNull() ?: -1
     }
 
     override fun toString(): String = text

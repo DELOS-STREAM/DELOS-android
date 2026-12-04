@@ -1,11 +1,7 @@
 package com.limelight.shell.data
 
-import android.content.ComponentName
 import com.limelight.shell.platform.Context
-import com.limelight.shell.platform.Intent
-import android.content.ServiceConnection
 import com.limelight.shell.platform.SharedPreferences
-import android.os.IBinder
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -91,28 +87,21 @@ class PcRepository(context: Context, private val settings: () -> SharedPreferenc
     /** Set once the service has reported every known PC at least once. */
     private var everyPcReported = false
 
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName, service: IBinder) {
-            val b = service as ComputerManagerService.ComputerManagerBinder
-            Thread {
-                b.waitForReady()
-                binder = b
-                synchronized(this@PcRepository) { if (started && !paused) startPolling() }
-            }.start()
-        }
-
-        override fun onServiceDisconnected(name: ComponentName) {
-            binder = null
-        }
-    }
+    private val link = PcServiceLink(app, onConnected = { b ->
+        Thread {
+            b.waitForReady()
+            binder = b
+            synchronized(this@PcRepository) { if (started && !paused) startPolling() }
+        }.start()
+    }, onDisconnected = { binder = null })
 
     fun bind() {
-        app.bindService(Intent(app, ComputerManagerService::class.java), connection, Context.BIND_AUTO_CREATE)
+        link.bind()
     }
 
     fun unbind() {
         stopPolling()
-        app.unbindService(connection)
+        link.unbind()
     }
 
     override fun onStart(owner: LifecycleOwner) = synchronized(this) {

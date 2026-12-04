@@ -1,16 +1,11 @@
 package com.limelight.shell.settings
 
-import android.app.Activity
 import com.limelight.shell.platform.Context
-import android.content.ContextWrapper
-import com.limelight.shell.platform.Intent
 import com.limelight.shell.platform.SharedPreferences
-import android.os.Bundle
 import com.limelight.DelosStreamActivity
 import com.limelight.nvstream.StreamConfiguration
 import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.shell.data.ProfileStore
-import com.limelight.utils.ExternalDisplayControlActivity
 import com.limelight.utils.RumblePreferences
 import java.util.UUID
 
@@ -74,17 +69,10 @@ class GameSettingsStore(private val base: SharedPreferences, pc: String, appId: 
         base.all.keys.forEach { key -> if (key.startsWith(slots)) editor.remove(key) }
     }
 
-    /** Capture the effective values for this launch, including inherited values. Never activate a profile. */
-    fun snapshot(): Bundle = Bundle().apply {
+    /** The effective value of every key of [KEYS] for this launch, including inherited values: what [snapshot] carries. */
+    internal fun launchValues(): List<Pair<String, Any?>> {
         val effective = preferences.all
-        KEYS.forEach { key ->
-            when (val value = effective[key]) {
-                is String -> putString(key, value)
-                is Boolean -> putBoolean(key, value)
-                is Int -> putInt(key, value)
-                is Float -> putFloat(key, value)
-            }
-        }
+        return KEYS.map { key -> key to effective[key] }
     }
 
     private inner class GameEditor(private val editor: com.limelight.shell.platform.SharedPreferencesEditor) : com.limelight.shell.platform.SharedPreferencesEditor {
@@ -151,7 +139,7 @@ class GameSettingsStore(private val base: SharedPreferences, pc: String, appId: 
 
         /** Every stored per-game key: what the store keeps, the launch snapshot carries and the stream reads through [overlay]. */
         val KEYS: Set<String> = ROW_KEYS.flatMapTo(LinkedHashSet(), ::storedKeys)
-        private const val EXTRA = "com.limelight.shell.GAME_SETTINGS"
+        internal const val EXTRA = "com.limelight.shell.GAME_SETTINGS"
 
         private const val GAME_PREFIX = "ui_game_"
 
@@ -198,37 +186,14 @@ class GameSettingsStore(private val base: SharedPreferences, pc: String, appId: 
             return GameSettingsStore(ProfileStore.currentSettings(game), pc, appId)
         }
 
-        /** External-display launches wrap the actual DelosStreamActivity intent; attach the snapshot to that inner intent. */
-        fun attach(intent: Intent, snapshot: Bundle) {
-            @Suppress("DEPRECATION")
-            val nested = intent.getParcelableExtra<Intent>(ExternalDisplayControlActivity.EXTRA_LAUNCH_INTENT)
-            if (nested != null) {
-                attach(nested, snapshot)
-                intent.putExtra(ExternalDisplayControlActivity.EXTRA_LAUNCH_INTENT, nested)
-            } else intent.putExtra(EXTRA, Bundle(snapshot))
-        }
-
         /**
          * Delos: only the stream Activity sees its launch snapshot, including through wrapped contexts, and so does the control
          * screen of an external-display launch (its nested stream intent carries the snapshot).
          */
         @JvmStatic fun overlay(context: Context, base: SharedPreferences): SharedPreferences {
-            var current = context
-            while (current is ContextWrapper && current !is Activity) {
-                val next = current.baseContext
-                if (next === current) break
-                current = next
-            }
-            @Suppress("DEPRECATION")
-            val intent = when (current) {
-                is DelosStreamActivity -> current.intent
-                is ExternalDisplayControlActivity -> current.intent?.getParcelableExtra<Intent>(ExternalDisplayControlActivity.EXTRA_LAUNCH_INTENT)
-                else -> null
-            }
-            val snapshot = intent?.getBundleExtra(EXTRA) ?: return base
-            @Suppress("DEPRECATION")
+            val snapshot = launchSnapshot(context) ?: return base
             val values = KEYS.mapNotNull { key ->
-                val value = snapshot.get(key)
+                val value = snapshot(key)
                 if (validType(key, value)) key to value else null
             }.toMap()
             return ValueOverlay(base) { values }
