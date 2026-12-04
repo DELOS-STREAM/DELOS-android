@@ -1,7 +1,7 @@
 package com.limelight.shell.ps
 
 import android.annotation.SuppressLint
-import android.app.Activity
+import com.limelight.shell.platform.Activity
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.Intent
 import android.graphics.Color

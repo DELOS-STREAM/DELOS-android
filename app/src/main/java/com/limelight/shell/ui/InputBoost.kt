@@ -1,6 +1,6 @@
 package com.limelight.shell.ui
 
-import android.app.Activity
+import com.limelight.shell.platform.Activity
 import android.os.Build
 import com.limelight.shell.platform.Handler
 import com.limelight.shell.platform.Looper

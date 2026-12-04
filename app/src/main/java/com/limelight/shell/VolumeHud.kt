@@ -4,7 +4,7 @@ import com.limelight.shell.platform.ShellKeys
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
-import android.app.Activity
+import com.limelight.shell.platform.Activity
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import com.limelight.shell.platform.Handler

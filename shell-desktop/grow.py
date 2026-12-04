@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Grow shell-desktop/shared-sources.txt and shared-tests.txt with every shell file that now builds for the desktop.
 
-The compiler is the judge: all shell files without Android imports are tried at once, the files the compiler reports
+The compiler is the judge: all Kotlin files of the app (the shell first of all) without Android imports are tried at once, the files the compiler reports
 are dropped, and that repeats until the build is clean. The same for their pure JVM tests. Run from the repository
 root with JAVA_HOME set: `python3 shell-desktop/grow.py`. It only adds lines; review the diff and run the gate.
 """
@@ -15,7 +15,7 @@ MAIN = ROOT / "app/src/main/java"
 TEST = ROOT / "app/src/test/java"
 DESK = ROOT / "shell-desktop"
 ANDROID = re.compile(
-    r"^import (android\.|androidx\.(activity|core|preference|lifecycle)|com\.limelight\.BuildConfig$|com\.limelight\.(?!shell\.)[a-z]+\.)"
+    r"^import (android\.|androidx\.(activity|core|preference|lifecycle)|com\.limelight\.BuildConfig$)"
     r"|\bR\.(font|raw|xml|drawable)\.|\bandroid\.[a-z]+\.[A-Z]",
     re.M,
 )
@@ -55,7 +55,7 @@ def grow(list_name, candidates, task, folder):
 def main():
     shared = set(listed("shared-sources.txt"))
     sources = sorted(
-        str(p.relative_to(MAIN)) for p in (MAIN / "com/limelight/shell").rglob("*.kt")
+        str(p.relative_to(MAIN)) for p in (MAIN / "com/limelight").rglob("*.kt")
         if str(p.relative_to(MAIN)) not in shared and not p.name.endswith(".android.kt") and not ANDROID.search(p.read_text())
     )
     added = grow("shared-sources.txt", sources, "compileKotlin", "shared")

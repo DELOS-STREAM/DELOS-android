@@ -24,3 +24,4 @@ typealias LocaleList = android.os.LocaleList
 val LocalConfiguration get() = androidx.compose.ui.platform.LocalConfiguration
 typealias Intent = android.content.Intent
 typealias KeyEvent = android.view.KeyEvent
+typealias Activity = android.app.Activity
