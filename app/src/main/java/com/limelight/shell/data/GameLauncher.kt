@@ -1,7 +1,7 @@
 package com.limelight.shell.data
 
 import android.app.Activity
-import android.content.Intent
+import com.limelight.shell.platform.Intent
 import com.limelight.DelosStreamActivity
 import com.limelight.shell.platform.ShellText
 import com.limelight.R

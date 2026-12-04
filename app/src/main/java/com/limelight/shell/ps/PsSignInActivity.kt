@@ -3,7 +3,7 @@ package com.limelight.shell.ps
 import android.annotation.SuppressLint
 import android.app.Activity
 import com.limelight.shell.platform.Context
-import android.content.Intent
+import com.limelight.shell.platform.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.webkit.CookieManager

@@ -1,7 +1,7 @@
 package com.limelight.shell.ps
 
 import com.limelight.shell.platform.ShellKeys
-import android.content.Intent
+import com.limelight.shell.platform.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
