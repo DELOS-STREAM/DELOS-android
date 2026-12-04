@@ -193,3 +193,5 @@ com/limelight/utils/RumbleTechnique.java
 com/limelight/utils/Vector2d.java
 com/limelight/shell/ui/AnimatedArt.kt
 com/limelight/shell/ui/HeroLoop.kt
+com/limelight/ps/PsPrefs.kt
+com/limelight/shell/ps/PsSignInOutcome.kt
