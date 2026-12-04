@@ -3,7 +3,7 @@ package com.limelight.shell.settings
 import android.app.Activity
 import com.limelight.shell.platform.Context
 import android.content.ContextWrapper
-import android.content.Intent
+import com.limelight.shell.platform.Intent
 import com.limelight.shell.platform.SharedPreferences
 import android.os.Bundle
 import com.limelight.DelosStreamActivity
