@@ -2,7 +2,7 @@ package com.limelight.shell.companion
 
 import android.app.Activity
 import com.limelight.shell.platform.Context
-import android.content.res.Configuration
+import com.limelight.shell.platform.Configuration
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.View

@@ -1,6 +1,6 @@
 package com.limelight.shell.ui
 
-import androidx.compose.ui.platform.LocalConfiguration
+import com.limelight.shell.platform.LocalConfiguration
 import com.limelight.shell.platform.stringResource
 import com.limelight.R
 import androidx.compose.animation.core.animateFloatAsState
@@ -398,7 +398,7 @@ internal fun BetaBadge(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         BasicText(
-            stringResource(R.string.setting_badge_beta).uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
+            stringResource(R.string.setting_badge_beta).uppercase(com.limelight.shell.platform.LocalConfiguration.current.locales[0]),
             style = TextStyle(color = colors.accent2, fontFamily = Figtree, fontWeight = FontWeight.ExtraBold, fontSize = 14.tpx, letterSpacing = .06.em),
         )
     }

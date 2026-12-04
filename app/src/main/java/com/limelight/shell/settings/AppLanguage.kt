@@ -5,9 +5,9 @@ import android.app.LocaleManager
 import com.limelight.shell.platform.Context
 import android.content.ContextWrapper
 import com.limelight.shell.platform.SharedPreferences
-import android.content.res.Configuration
+import com.limelight.shell.platform.Configuration
 import android.os.Build
-import android.os.LocaleList
+import com.limelight.shell.platform.LocaleList
 import com.limelight.shell.platform.PreferenceManager
 import java.util.Locale
 

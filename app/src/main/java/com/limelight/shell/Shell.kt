@@ -13,12 +13,12 @@ import com.limelight.shell.ui.sideMenuWidthPx
 import android.app.ActivityOptions
 import com.limelight.shell.platform.ShellText
 import androidx.annotation.StringRes
-import androidx.compose.ui.platform.LocalConfiguration
+import com.limelight.shell.platform.LocalConfiguration
 import com.limelight.shell.platform.stringResource
 import com.limelight.R
 import com.limelight.display.DualScreen
 import com.limelight.shell.ui.textResources
-import androidx.activity.compose.BackHandler
+import com.limelight.shell.platform.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent

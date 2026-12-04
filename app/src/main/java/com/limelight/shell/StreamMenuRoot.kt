@@ -1,6 +1,6 @@
 package com.limelight.shell
 
-import androidx.activity.compose.BackHandler
+import com.limelight.shell.platform.BackHandler
 import androidx.annotation.StringRes
 import com.limelight.shell.platform.stringResource
 import com.limelight.R

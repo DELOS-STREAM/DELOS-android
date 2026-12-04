@@ -2,7 +2,7 @@ package com.limelight.shell.settings
 
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.ShellText
-import android.os.LocaleList
+import com.limelight.shell.platform.LocaleList
 import android.util.AttributeSet
 import android.util.Xml
 import androidx.annotation.StringRes

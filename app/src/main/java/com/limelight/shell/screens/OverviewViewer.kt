@@ -1,7 +1,7 @@
 package com.limelight.shell.screens
 
 import com.limelight.shell.platform.SystemClock
-import androidx.activity.compose.BackHandler
+import com.limelight.shell.platform.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween

@@ -6,7 +6,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.platform.LocalDensity
 import com.limelight.shell.platform.ShellText
 import androidx.annotation.StringRes
-import androidx.compose.ui.platform.LocalConfiguration
+import com.limelight.shell.platform.LocalConfiguration
 import com.limelight.shell.platform.stringResource
 import com.limelight.R
 import com.limelight.shell.ui.textResources

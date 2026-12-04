@@ -2,7 +2,7 @@ package com.limelight.shell.screens
 
 import com.limelight.shell.platform.ShellKeys
 import android.view.KeyEvent as AndroidKey
-import androidx.activity.compose.BackHandler
+import com.limelight.shell.platform.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable

@@ -116,7 +116,7 @@ fun rememberClock(format: ClockFormat): State<String> {
         ClockFormat.H24 -> true
     }
     // The pattern and the AM / PM text follow the app language; the key re-reads them when it changes
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val locale = com.limelight.shell.platform.LocalConfiguration.current.locales[0]
     // ICU 72 puts U+202F before AM / PM; the shell fonts have no glyph for it
     val pattern = remember(h24, locale) { DateFormat.getBestDateTimePattern(locale, if (h24) "Hm" else "hm").replace('\u202f', ' ') }
     fun now() = SimpleDateFormat(pattern, locale).format(Date())

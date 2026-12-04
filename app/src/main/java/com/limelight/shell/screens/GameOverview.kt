@@ -2,7 +2,7 @@ package com.limelight.shell.screens
 
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.compose.BackHandler
+import com.limelight.shell.platform.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -840,7 +840,7 @@ private fun Header(
                         colors.accent2, ratings, index = 1, reduced = controller.reduced,
                     )
                     if (details != null) {
-                        val country = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].country
+                        val country = com.limelight.shell.platform.LocalConfiguration.current.locales[0].country
                         AgeRatingView(
                             OverviewModel.ageRatings(details.ageRatings, country).firstOrNull(),
                             stringResource(R.string.overview_not_rated), stringResource(R.string.overview_no_age_rating), stringResource(R.string.overview_no_descriptors),
@@ -1411,7 +1411,7 @@ private fun DetailsSection(
                 OverviewTag(icon, name)
             }
         })
-        val country = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].country
+        val country = com.limelight.shell.platform.LocalConfiguration.current.locales[0].country
         add(R.string.overview_detail_age to {
             val ratings = OverviewModel.ageRatings(details.ageRatings, country)
             if (ratings.isEmpty()) AgeRatingView(null, stringResource(R.string.overview_not_rated), stringResource(R.string.overview_no_age_rating), stringResource(R.string.overview_no_descriptors))

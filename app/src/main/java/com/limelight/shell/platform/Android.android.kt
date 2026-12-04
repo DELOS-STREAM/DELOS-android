@@ -17,3 +17,8 @@ typealias Log = android.util.Log
 typealias SystemClock = android.os.SystemClock
 typealias Handler = android.os.Handler
 typealias Looper = android.os.Looper
+typealias Configuration = android.content.res.Configuration
+typealias LocaleList = android.os.LocaleList
+
+/** The Compose local of the current [Configuration] (also a recomposition key when the language or the screen changes). */
+val LocalConfiguration get() = androidx.compose.ui.platform.LocalConfiguration
