@@ -154,8 +154,8 @@ import com.limelight.shell.ui.fadeEdges
 import com.limelight.shell.ui.focusEffects
 import com.limelight.shell.ui.px
 import com.limelight.shell.ui.textResources
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import com.limelight.shell.platform.pluralStringResource
+import com.limelight.shell.platform.stringResource
 import com.limelight.R
 import com.limelight.shell.ui.tpx
 import com.limelight.shell.ui.rowNavGrid

@@ -1,7 +1,7 @@
 package com.limelight.shell
 
 import androidx.annotation.StringRes
-import androidx.compose.ui.res.stringResource
+import com.limelight.shell.platform.stringResource
 import com.limelight.R
 import android.app.Activity
 import android.view.ViewGroup

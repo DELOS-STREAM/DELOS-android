@@ -37,14 +37,18 @@ def failing(task, folder):
 
 def grow(list_name, candidates, task, folder):
     base = (DESK / list_name).read_text()
-    while candidates:
-        (DESK / list_name).write_text(base + "".join(f"{c}\n" for c in candidates))
-        bad = failing(task, folder)
-        if not bad:
-            break
-        candidates = [c for c in candidates if c not in bad]
-    else:
-        (DESK / list_name).write_text(base)
+    ok = False
+    try:
+        while candidates:
+            (DESK / list_name).write_text(base + "".join(f"{c}\n" for c in candidates))
+            bad = failing(task, folder)
+            if not bad:
+                ok = True
+                break
+            candidates = [c for c in candidates if c not in bad]
+    finally:
+        if not ok:
+            (DESK / list_name).write_text(base)
     return candidates
 
 

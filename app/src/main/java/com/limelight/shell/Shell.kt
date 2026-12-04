@@ -14,7 +14,7 @@ import android.app.ActivityOptions
 import com.limelight.shell.platform.ShellText
 import androidx.annotation.StringRes
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringResource
+import com.limelight.shell.platform.stringResource
 import com.limelight.R
 import com.limelight.display.DualScreen
 import com.limelight.shell.ui.textResources

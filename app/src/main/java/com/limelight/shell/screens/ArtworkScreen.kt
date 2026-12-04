@@ -107,8 +107,8 @@ import com.limelight.shell.companion.PublishCompanionPage
 import com.limelight.shell.companion.filterCount
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import com.limelight.shell.platform.pluralStringResource
+import com.limelight.shell.platform.stringResource
 import com.limelight.R
 import com.limelight.shell.data.ArtworkFact
 import com.limelight.shell.data.sgdbErrorText

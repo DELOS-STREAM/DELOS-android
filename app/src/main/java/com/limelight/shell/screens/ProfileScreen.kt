@@ -57,8 +57,8 @@ import com.limelight.shell.ui.textResources
 import com.limelight.shell.ui.compact
 import com.limelight.shell.ui.compactScale
 import com.limelight.shell.ui.tpx
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import com.limelight.shell.platform.pluralStringResource
+import com.limelight.shell.platform.stringResource
 import com.limelight.R
 
 /** `#scr-profile`: the current profile with its avatar, and changing, renaming, switching or adding one. */

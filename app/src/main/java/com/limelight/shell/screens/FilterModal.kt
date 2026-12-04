@@ -3,7 +3,7 @@ package com.limelight.shell.screens
 import androidx.compose.animation.AnimatedVisibility
 import com.limelight.shell.platform.ShellText
 import androidx.annotation.StringRes
-import androidx.compose.ui.res.stringResource
+import com.limelight.shell.platform.stringResource
 import com.limelight.R
 import com.limelight.shell.ui.textResources
 import androidx.compose.animation.EnterTransition
