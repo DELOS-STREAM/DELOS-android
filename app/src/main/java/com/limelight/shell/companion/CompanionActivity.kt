@@ -1,6 +1,6 @@
 package com.limelight.shell.companion
 
-import android.app.Activity
+import com.limelight.shell.platform.Activity
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.Configuration
 import android.graphics.drawable.ColorDrawable

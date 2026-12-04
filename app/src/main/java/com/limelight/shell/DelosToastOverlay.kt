@@ -1,6 +1,6 @@
 package com.limelight.shell
 
-import android.app.Activity
+import com.limelight.shell.platform.Activity
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.KeyEvent
 import android.view.MotionEvent

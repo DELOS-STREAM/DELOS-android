@@ -186,8 +186,8 @@ internal fun startPsStream(context: com.limelight.shell.platform.Context, consol
     feedback?.play(com.limelight.shell.ui.Cue.STREAM_START)
     val intent = psStreamIntent(context, consoleId, name).putExtra(com.limelight.DelosStreamActivity.EXTRA_RESUMED, resumed)
     var base: com.limelight.shell.platform.Context? = context
-    while (base is android.content.ContextWrapper && base !is android.app.Activity) base = base.baseContext
-    val root = (base as? android.app.Activity)?.window?.decorView
+    while (base is android.content.ContextWrapper && base !is com.limelight.shell.platform.Activity) base = base.baseContext
+    val root = (base as? com.limelight.shell.platform.Activity)?.window?.decorView
     val options = root?.let {
         com.limelight.display.DualScreen.placeOnMain(it.context, android.app.ActivityOptions.makeScaleUpAnimation(it, 0, 0, it.width, it.height)).toBundle()
     }
