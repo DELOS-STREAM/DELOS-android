@@ -35,6 +35,7 @@ import com.limelight.shell.link.LinkCodec
 import com.limelight.shell.link.LinkGuidance
 import com.limelight.shell.link.LinkTestStore
 import com.limelight.shell.link.currentTransport
+import com.limelight.shell.settings.forLaunch
 import com.limelight.shell.link.linkFormat
 import com.limelight.shell.link.linkGuidance
 import com.limelight.shell.data.ProfileStore
