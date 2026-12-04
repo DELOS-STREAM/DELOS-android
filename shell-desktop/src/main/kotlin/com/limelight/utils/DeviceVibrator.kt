@@ -1,7 +1,7 @@
 package com.limelight.utils
 
 import com.limelight.shell.platform.Context
-import com.limelight.shell.platform.InputDevice
+import com.limelight.shell.screens.DebugPad
 import com.limelight.shell.screens.DebugVibrator
 
 /**
@@ -14,10 +14,10 @@ object DeviceVibrator {
     @Suppress("UNUSED_PARAMETER")
     internal fun get(context: Context): DebugVibrator? = null
 
-    /** The default vibrator of an input device: none through the shell on the desktop. */
+    /** The default vibrator of a controller (the debug screen's [DebugPad]; Android: an InputDevice): none through the shell. */
     @JvmStatic
     @Suppress("UNUSED_PARAMETER")
-    internal fun get(device: InputDevice): DebugVibrator? = null
+    internal fun get(device: DebugPad): DebugVibrator? = null
 
     /** Vibrates once for the given duration with the default amplitude; there is never a vibrator to call it with. */
     @JvmStatic
