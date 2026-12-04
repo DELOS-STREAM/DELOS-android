@@ -97,3 +97,13 @@ com/limelight/update/UpdateHttp.kt
 com/limelight/update/UpdateSchedule.kt
 com/limelight/utils/ToastKind.kt
 com/limelight/utils/ToastRouting.kt
+com/limelight/diag/CrashFile.kt
+com/limelight/diag/DiagnosticReport.kt
+com/limelight/diag/ProblemDetector.kt
+com/limelight/diag/ProblemIssue.kt
+com/limelight/shell/LaunchParameterPreferences.kt
+com/limelight/shell/screens/UpdateStatusText.kt
+com/limelight/update/UpdateChecker.kt
+com/limelight/update/UpdateController.kt
+com/limelight/update/UpdateStore.kt
+com/limelight/diag/DiagLog.kt

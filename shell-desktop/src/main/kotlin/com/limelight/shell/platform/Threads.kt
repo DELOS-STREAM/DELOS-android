@@ -7,6 +7,13 @@ import java.util.concurrent.TimeUnit
 
 /** DELOS for Linux's Log: Android's calls, written to standard error with the tag (the app log captures it). */
 object Log {
+    const val VERBOSE = 2
+    const val DEBUG = 3
+    const val INFO = 4
+    const val WARN = 5
+    const val ERROR = 6
+    const val ASSERT = 7
+
     fun d(tag: String, msg: String): Int = write('D', tag, msg, null)
     fun i(tag: String, msg: String): Int = write('I', tag, msg, null)
     fun w(tag: String, msg: String): Int = write('W', tag, msg, null)
@@ -19,6 +26,11 @@ object Log {
         tr?.printStackTrace()
         return 0
     }
+}
+
+/** Android's Process: this process's id. */
+object Process {
+    fun myPid(): Int = ProcessHandle.current().pid().toInt()
 }
 
 /** Android's SystemClock on the JVM's monotonic clock (milliseconds since the app started; nothing in the shell needs boot time). */

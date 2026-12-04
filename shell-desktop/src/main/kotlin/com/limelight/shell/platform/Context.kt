@@ -46,3 +46,6 @@ object PreferenceManager {
 
 /** DELOS for Linux has one window and one [Context]: the shell's Activity is that context. */
 typealias Activity = Context
+
+/** The window's [Activity] (its [Context]); DELOS for Linux provides it at the root. */
+val LocalActivity = androidx.compose.runtime.staticCompositionLocalOf<Activity?> { null }
