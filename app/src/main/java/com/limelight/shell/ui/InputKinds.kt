@@ -1,9 +1,9 @@
 package com.limelight.shell.ui
 
 import com.limelight.shell.platform.ShellKeys
-import android.view.InputDevice
-import android.view.KeyEvent
-import android.view.MotionEvent
+import com.limelight.shell.platform.InputDevice
+import com.limelight.shell.platform.KeyEvent
+import com.limelight.shell.platform.MotionEvent
 import kotlin.math.abs
 import kotlin.math.max
 
