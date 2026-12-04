@@ -9,3 +9,9 @@ com/limelight/shell/system/LinuxNetwork.kt
 com/limelight/shell/system/NetworkSignalMonitor.kt
 com/limelight/shell/ui/HeroDraw.kt
 com/limelight/shell/screens/OverviewCanvas.kt
+com/limelight/diag/DeviceFacts.kt
+com/limelight/diag/ProblemExits.kt
+com/limelight/display/DisplayInventory.kt
+com/limelight/display/DualScreen.kt
+com/limelight/shell/ShapeSimulatorMenu.kt
+com/limelight/shell/ui/ImeWindow.kt

@@ -195,3 +195,5 @@ com/limelight/shell/ui/AnimatedArt.kt
 com/limelight/shell/ui/HeroLoop.kt
 com/limelight/ps/PsPrefs.kt
 com/limelight/shell/ps/PsSignInOutcome.kt
+com/limelight/display/DisplayClassifier.kt
+com/limelight/display/DualScreenPlan.kt
