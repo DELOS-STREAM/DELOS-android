@@ -1,5 +1,6 @@
 package com.limelight.shell.settings
 
+import com.limelight.shell.platform.ShellKeys
 import android.content.Context
 import android.content.SharedPreferences
 import com.limelight.shell.platform.ShellText
@@ -17,7 +18,7 @@ object StreamMenuSettings {
     const val KEY_BUTTONS = "ui_stream_menu_buttons"
     const val KEY_SWIPE = "ui_stream_menu_swipe"
 
-    private val TV_BUTTONS = setOf(KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BUTTON_START)
+    private val TV_BUTTONS = setOf(ShellKeys.KEYCODE_BUTTON_SELECT, ShellKeys.KEYCODE_BUTTON_START)
 
     /** An absent choice uses the device default; an explicitly empty choice disables the shortcut. */
     fun buttons(prefs: SharedPreferences, tv: Boolean = false): Set<Int> {
@@ -45,19 +46,19 @@ object StreamMenuSettings {
     fun label(res: ShellText, buttons: Set<Int>): String = buttons.sorted().joinToString(" + ") { buttonName(res, it) }
 
     fun buttonName(res: ShellText, code: Int): String = when (code) {
-        KeyEvent.KEYCODE_BUTTON_THUMBL -> "L3"
-        KeyEvent.KEYCODE_BUTTON_THUMBR -> "R3"
-        KeyEvent.KEYCODE_BUTTON_L1 -> "L1"
-        KeyEvent.KEYCODE_BUTTON_R1 -> "R1"
-        KeyEvent.KEYCODE_BUTTON_L2 -> "L2"
-        KeyEvent.KEYCODE_BUTTON_R2 -> "R2"
-        KeyEvent.KEYCODE_BUTTON_START -> res.getString(R.string.stream_menu_button_start)
-        KeyEvent.KEYCODE_BUTTON_SELECT -> res.getString(R.string.stream_menu_button_select)
-        KeyEvent.KEYCODE_BUTTON_MODE -> res.getString(R.string.stream_menu_button_home)
-        KeyEvent.KEYCODE_BUTTON_A -> "A"
-        KeyEvent.KEYCODE_BUTTON_B -> "B"
-        KeyEvent.KEYCODE_BUTTON_X -> "X"
-        KeyEvent.KEYCODE_BUTTON_Y -> "Y"
+        ShellKeys.KEYCODE_BUTTON_THUMBL -> "L3"
+        ShellKeys.KEYCODE_BUTTON_THUMBR -> "R3"
+        ShellKeys.KEYCODE_BUTTON_L1 -> "L1"
+        ShellKeys.KEYCODE_BUTTON_R1 -> "R1"
+        ShellKeys.KEYCODE_BUTTON_L2 -> "L2"
+        ShellKeys.KEYCODE_BUTTON_R2 -> "R2"
+        ShellKeys.KEYCODE_BUTTON_START -> res.getString(R.string.stream_menu_button_start)
+        ShellKeys.KEYCODE_BUTTON_SELECT -> res.getString(R.string.stream_menu_button_select)
+        ShellKeys.KEYCODE_BUTTON_MODE -> res.getString(R.string.stream_menu_button_home)
+        ShellKeys.KEYCODE_BUTTON_A -> "A"
+        ShellKeys.KEYCODE_BUTTON_B -> "B"
+        ShellKeys.KEYCODE_BUTTON_X -> "X"
+        ShellKeys.KEYCODE_BUTTON_Y -> "Y"
         // A button with no legend of its own: the platform's constant name (a technical readout)
         else -> KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_").removePrefix("BUTTON_").replace('_', ' ')
             .lowercase().replaceFirstChar { it.uppercase() }
@@ -65,8 +66,8 @@ object StreamMenuSettings {
 
     /** Keys that can be part of the shortcut: anything but system keys and the D-pad. */
     fun usable(code: Int): Boolean = code !in setOf(
-        KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_POWER,
-        KeyEvent.KEYCODE_HOME, KeyEvent.KEYCODE_APP_SWITCH, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_UNKNOWN,
-        KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER,
+        ShellKeys.KEYCODE_VOLUME_UP, ShellKeys.KEYCODE_VOLUME_DOWN, ShellKeys.KEYCODE_VOLUME_MUTE, ShellKeys.KEYCODE_POWER,
+        ShellKeys.KEYCODE_HOME, ShellKeys.KEYCODE_APP_SWITCH, ShellKeys.KEYCODE_BACK, ShellKeys.KEYCODE_UNKNOWN,
+        ShellKeys.KEYCODE_DPAD_UP, ShellKeys.KEYCODE_DPAD_DOWN, ShellKeys.KEYCODE_DPAD_LEFT, ShellKeys.KEYCODE_DPAD_RIGHT, ShellKeys.KEYCODE_DPAD_CENTER,
     )
 }

@@ -1,7 +1,7 @@
 package com.limelight.shell.link
 
+import com.limelight.shell.platform.ShellKeys
 import com.limelight.shell.platform.ShellText
-import android.view.KeyEvent
 import com.limelight.R
 import com.limelight.nvstream.http.PyroWaveHostInfo
 import com.limelight.shell.settings.StreamMenuSettings
@@ -62,7 +62,7 @@ internal data class LinkGuidance(
     fun streamHelp(res: ShellText, nowMs: Long, zone: TimeZone = TimeZone.getDefault()): String {
         val dropping = recommendation.reason == LinkReason.DROPPING
         val dropped = mbps(recommendation.droppedAtKbps)
-        val confirm = StreamMenuSettings.buttonName(res, KeyEvent.KEYCODE_BUTTON_A)
+        val confirm = StreamMenuSettings.buttonName(res, ShellKeys.KEYCODE_BUTTON_A)
         return when {
             dropping && tested != null -> res.getString(R.string.link_stream_help_dropping, dropped, confirm)
             dropping -> res.getString(R.string.link_stream_help_dropping_untested, dropped, confirm)

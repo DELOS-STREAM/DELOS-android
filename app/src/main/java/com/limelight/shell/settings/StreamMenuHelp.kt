@@ -1,7 +1,7 @@
 package com.limelight.shell.settings
 
+import com.limelight.shell.platform.ShellKeys
 import com.limelight.shell.platform.ShellText
-import android.view.KeyEvent
 import com.limelight.R
 import com.limelight.shell.MenuKey
 import com.limelight.shell.MoreRow
@@ -38,8 +38,8 @@ object StreamMenuHelp {
     private fun buttonArgs(res: ShellText, key: String): Array<Any> {
         fun name(code: Int) = StreamMenuSettings.buttonName(res, code)
         return when (key) {
-            MenuKey.KEYBOARD -> arrayOf(name(KeyEvent.KEYCODE_BUTTON_A), name(KeyEvent.KEYCODE_BUTTON_B))
-            MoreRow.RUMBLE -> arrayOf(name(KeyEvent.KEYCODE_BUTTON_B))
+            MenuKey.KEYBOARD -> arrayOf(name(ShellKeys.KEYCODE_BUTTON_A), name(ShellKeys.KEYCODE_BUTTON_B))
+            MoreRow.RUMBLE -> arrayOf(name(ShellKeys.KEYCODE_BUTTON_B))
             else -> emptyArray()
         }
     }
