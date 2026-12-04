@@ -141,9 +141,11 @@ is detailed in [THIRD_PARTY.md](THIRD_PARTY.md).
 ## Console and Tide glyphs
 
 `tools/fonts/console/` contains the original standing-console candidates A (Open seam) and B (Swept wing).
-B is bundled as `CONSOLE_PS5` at U+F152; A remains source artwork, not a bundled glyph. Neither
-console drawing contains a logo or wordmark. U+F153 is `PLAYSTATION_MARK`, U+F154 is
-`FRAME_GENERATION`, and U+F155 is `DELOS_TIDE`, as assigned by `custom.json`.
+B is bundled as `CONSOLE_PS5` at U+F152; A remains source artwork, not a bundled glyph. The upright
+PS4 silhouette (`console/ps4-regular.svg` and `console/ps4-fill.svg`) is `CONSOLE_PS4` at U+F156.
+The device picker uses the reported generation for discovery and the registered target for saved consoles.
+Neither bundled console silhouette contains a logo or wordmark. U+F153 is `PLAYSTATION_MARK`,
+U+F154 is `FRAME_GENERATION`, and U+F155 is `DELOS_TIDE`, as assigned by `custom.json`.
 
 `console/playstation-mark.svg` and its Fill variant derive from Simple Icons 11.0.0, CC0-1.0
 (recorded in their SVG metadata and [THIRD_PARTY.md](THIRD_PARTY.md)); Sony trademark rights remain.
