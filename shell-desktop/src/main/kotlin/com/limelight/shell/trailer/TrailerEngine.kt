@@ -195,6 +195,8 @@ internal class TrailerEngine(
             if (stopped) return
             stopped = true
             state = State.IDLE
+            // Silent at once, not when the demuxer thread closes the sink after the others are done
+            sink?.pause()
             changed.signalAll()
             source
         }
