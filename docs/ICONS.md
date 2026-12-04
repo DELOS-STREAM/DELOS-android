@@ -143,6 +143,8 @@ is detailed in [THIRD_PARTY.md](THIRD_PARTY.md).
 `tools/fonts/console/` contains the original standing-console candidates A (Open seam) and B (Swept wing).
 B is bundled as `CONSOLE_PS5` at U+F152; A remains source artwork, not a bundled glyph. The upright
 PS4 silhouette (`console/ps4-regular.svg` and `console/ps4-fill.svg`) is `CONSOLE_PS4` at U+F156.
+The TV remote (`remote/remote-regular.svg` and `remote/remote-fill.svg`) is `REMOTE_TV` at U+F157.
+The tutorial uses it when the active input is a TV remote; individual key hints keep their own glyphs.
 The device picker uses the reported generation for discovery and the registered target for saved consoles.
 Neither bundled console silhouette contains a logo or wordmark. U+F153 is `PLAYSTATION_MARK`,
 U+F154 is `FRAME_GENERATION`, and U+F155 is `DELOS_TIDE`, as assigned by `custom.json`.
