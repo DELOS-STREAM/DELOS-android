@@ -18,3 +18,13 @@ com/limelight/shell/ui/ImeWindow.kt
 com/limelight/shell/settings/GameSettingsLaunch.kt
 com/limelight/preferences/PreferenceConfiguration.java
 com/limelight/profiles/ProfilesManager.java
+com/limelight/shell/StreamSession.kt
+com/limelight/shell/platform/StreamActivity.kt
+com/limelight/shell/StreamOverlay.kt
+com/limelight/shell/ScreenshotWarp.kt
+com/limelight/shell/StreamMenuShadow.kt
+com/limelight/shell/StreamExitWindow.kt
+com/limelight/shell/StreamOutcome.kt
+com/limelight/shell/StreamStatsPanel.kt
+com/limelight/shell/DelosToastOverlay.kt
+com/limelight/shell/StreamMenu.kt

@@ -1,6 +1,11 @@
 package com.limelight.shell.settings
 
+import com.limelight.DelosStreamActivity
+import com.limelight.nvstream.StreamConfiguration
+import com.limelight.shell.StreamSession
+import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.platform.Context
+import com.limelight.shell.platform.StreamActivity
 import com.limelight.shell.platform.Intent
 import com.limelight.utils.ExternalDisplayControlActivity
 
@@ -28,15 +33,23 @@ fun GameSettingsStore.Companion.attach(intent: Intent, snapshot: HashMap<String,
 }
 
 /**
- * The launch snapshot [context] sees, as a lookup by key; null when it has none. Only Android's stream Activity sees its
- * launch snapshot; the shell's context on DELOS for Linux is never that, so the profile's values apply.
+ * The launch snapshot [context] sees, as a lookup by key; null when it has none. Only a stream sees its launch snapshot: on DELOS for
+ * Linux the host's [StreamSession], whose request carries it (Android: the stream Activity); the shell's context sees the profile.
  */
-@Suppress("UNUSED_PARAMETER")
-internal fun launchSnapshot(context: Context): ((String) -> Any?)? = null
+internal fun launchSnapshot(context: Context): ((String) -> Any?)? {
+    @Suppress("UNCHECKED_CAST")
+    val snapshot = (context as? StreamSession)?.intent?.getSerializableExtra(GameSettingsStore.EXTRA) as? Map<String, Any> ?: return null
+    return { key -> snapshot[key] }
+}
 
 /**
- * The store of the game a stream Activity was launched for. DELOS for Linux never creates Android's stream Activity
- * (com.limelight.DelosStreamActivity is only its extra names here), so there is none.
+ * The store of the game this stream was launched for, from the identity its request carries (as Android's stream Activity). Null
+ * when the request has no launch snapshot or no PC and app id.
  */
-@Suppress("UNUSED_PARAMETER")
-fun GameSettingsStore.Companion.forLaunch(game: com.limelight.DelosStreamActivity): GameSettingsStore? = null
+fun GameSettingsStore.Companion.forLaunch(game: StreamActivity): GameSettingsStore? {
+    val intent = game.intent
+    val pc = intent.getStringExtra(DelosStreamActivity.EXTRA_PC_UUID)?.takeIf { it.isNotEmpty() } ?: return null
+    val appId = intent.getIntExtra(DelosStreamActivity.EXTRA_APP_ID, StreamConfiguration.INVALID_APP_ID)
+    if (appId == StreamConfiguration.INVALID_APP_ID || !intent.hasExtra(GameSettingsStore.EXTRA)) return null
+    return GameSettingsStore(ProfileStore.currentSettings(game), pc, appId)
+}

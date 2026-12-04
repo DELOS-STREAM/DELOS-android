@@ -209,3 +209,6 @@ com/limelight/computers/ShortcutPcPlan.java
 com/limelight/nvstream/wol/WakeOnLanSender.java
 com/limelight/binding/video/SharpenCost.java
 com/limelight/binding/video/PyroWaveBacklog.java
+com/limelight/shell/LoaderCancel.kt
+com/limelight/shell/StreamMenuInput.kt
+com/limelight/shell/LaunchParameterPreferences.kt

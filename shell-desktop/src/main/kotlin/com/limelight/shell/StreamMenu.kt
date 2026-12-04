@@ -26,6 +26,7 @@ import com.limelight.shell.settings.GameSettingsStore
 import com.limelight.shell.settings.MenuSaveRule
 import com.limelight.shell.settings.SettingChoice
 import com.limelight.shell.settings.StreamMenuSettings
+import com.limelight.shell.settings.forLaunch
 import com.limelight.shell.ui.Cue
 import com.limelight.shell.ui.Feedback
 import com.limelight.shell.ui.LocalDelosColors
