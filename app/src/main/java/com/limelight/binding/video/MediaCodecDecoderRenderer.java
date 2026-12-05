@@ -225,9 +225,10 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private volatile LatencyStages latency;
     private volatile boolean sgsrFailed;
     private volatile boolean sgsrRequested;
-    // A pass-through stage left from frame generation turned off with the upscaler off: kept to avoid a decoder reset, it is no
-    // upscaler and is not stopping (owner, 2026-11-23: the menu showed "Stopping" for good)
-    private volatile boolean passThroughKept;
+    // Delos: live output switches (OutputStageSwitch) run on their own thread, off the UI and the codec's threads; made on first use
+    private java.util.concurrent.ExecutorService outputSwitchExecutor;
+    // The live output switch (OutputStageSwitch) and the stage it replaced until the new output shows a picture
+    private final OutputStageSwitch<Surface, SgsrRenderer> outputSwitch = new OutputStageSwitch<>(new OutputSwitchHost());
     private volatile boolean sgsrHdrActive;
     // Delos: the Vulkan renderer of a PyroWave stream; MediaCodec stays unused while it exists
     // Written by setup() and cleanup(), read by the stream menu, the stats thread and the HDR callback
@@ -867,6 +868,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 boolean enabled = pendingUpscalingAfterArrival;
                 pendingUpscalingAfterArrival = null;
                 setUpscalingEnabled(enabled);
+                // Frame generation's pass-through stage may be wanted too
+                requestOutputSwitch("stream arrival finished");
             }
         }
     }
@@ -879,7 +882,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             if (stats != null) stats.onPresented(ptsUs, timeNs);
             if (ab != null) ab.onPresented(ptsUs, timeNs);
             // Kept live only for the figures: the startup bookkeeping below is done, skip its monitor
-            if (firstCodecFrameRendered && directLaunchArrival == null && !USE_FRAME_RENDER_TIME) return;
+            if (firstCodecFrameRendered && directLaunchArrival == null && !USE_FRAME_RENDER_TIME
+                    && !outputSwitch.waitsForDirectFrame()) return;
         }
         synchronized (codecRecoveryMonitor) {
             if (codec != videoDecoder || stopping) return;
@@ -892,6 +896,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             if (USE_FRAME_RENDER_TIME && delta >= 0 && delta < 1000) {
                 activeWindowVideoStats.totalTimeMs += delta;
             }
+            // The codec is back on the window and shows a frame decoded after the switch: the replaced stage can go
+            outputSwitch.onDirectFrame(ptsUs);
             updateFrameRenderedListener();
         }
     };
@@ -902,7 +908,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         DirectLaunchArrival arrival = directLaunchArrival;
         boolean handover = arrival != null && (arrival.isRedirected() || arrival.isAwaitingDirectFrame());
         boolean enabled = USE_FRAME_RENDER_TIME || !firstCodecFrameRendered || handover
-                || ((pacingStats != null || abFrames != null) && sgsr == null);
+                || ((pacingStats != null || abFrames != null) && sgsr == null)
+                || outputSwitch.waitsForDirectFrame();
         if (frameRenderedListenerEnabled != null && frameRenderedListenerEnabled == enabled) return;
         videoDecoder.setOnFrameRenderedListener(enabled ? frameRenderedListener : null, null);
         frameRenderedListenerEnabled = enabled;
@@ -991,31 +998,13 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             LimeLog.info("Delos async decode: " + useAsyncCodec);
         }
         // Delos: an explicit codec reset changes output locally; the network session stays connected.
+        // A stage a live switch replaced must not stay over the rebuilt output.
+        SgsrRenderer replaced = outputSwitch.takeRetiring();
+        if (replaced != null) replaced.closeAsync();
         boolean stageWanted = sgsrRequested || frameGenStage();
         if ((!stageWanted || sgsrFailed || sgsrOutputMismatch()) && sgsr != null) { sgsr.close(); sgsr = null; }
-        passThroughKept = false;
         if (sgsr == null && !sgsrFailed && stageWanted) {
-            sgsr = SgsrRenderer.create(context, surfaceHost, renderTarget, initialWidth, initialHeight,
-                    sgsrRequested ? prefs.sgsrSharpness : 0,
-                    sgsrRequested ? prefs.sgsrMode.index() : UpscalerMode.SHARPEN_ONLY.index(),
-                    prefs.sgsrSupersamplingLevel,
-                    (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0, sgsrHdrActive, currentHdrMetadata, () -> {
-                SgsrRenderer failed = sgsr;
-                String arrivalFailure = failed != null ? failed.getLaunchArrivalError() : null;
-                if (arrivalFailure != null) {
-                    // The steady SGSR path still works: cancellation restores it without a codec reset.
-                    launchArrivalError = arrivalFailure;
-                    return;
-                }
-                if (launchArrivalRequested && !launchArrivalReducedMotion) {
-                    launchArrivalError = "Stream arrival SGSR output failed";
-                }
-                sgsrFailed = true;
-                sgsrRequested = false;
-                if (codecRecoveryType.compareAndSet(CR_RECOVERY_TYPE_NONE, CR_RECOVERY_TYPE_RESET)) {
-                    codecRecoveryReason = "SGSR output failed";
-                }
-            });
+            sgsr = createOutputStage(false);
             if (sgsr == null) { sgsrFailed = true; sgsrRequested = false; }
         }
         if (sgsrFailed && sgsr != null) { sgsr.close(); sgsr = null; }
@@ -1024,14 +1013,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if ((BuildConfig.DEBUG || prefs.enablePerfOverlay) && pacingStats == null && isPhaseOrFastVsync()) {
             pacingStats = new PacingStats();
         }
-        if (sgsr != null) {
-            sgsr.setLatencyStages(latency);
-            sgsr.setOverloadListener(this::onUpscalerOverload);
-            // The frame's render timestamp is its refresh with Phase lock and with Balanced's render-time release (#173)
-            sgsr.setPresentAtFrameTimestamp(prefs.framePacing == PreferenceConfiguration.FRAME_PACING_PHASE_LOCK ||
-                    (prefs.framePacing == PreferenceConfiguration.FRAME_PACING_BALANCED && releasesAtRefresh()));
-            sgsr.setFrameGeneration(frameGenStage() ? prefs.frameGenMultiplier : 1, this::displayRefreshHz);
-        }
+        if (sgsr != null) configureOutputStage(sgsr);
         DirectLaunchArrival arrival = directLaunchArrival;
         // Error publication may race recovery; keep OES until its EGL detach is confirmed.
         boolean continueArrival = arrival != null && arrival.isRedirected()
@@ -1092,6 +1074,148 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         } catch (Throwable t) {
             LimeLog.info("Decoder formats unavailable after start");
         }
+    }
+
+    /** The GL output stage for the current settings, null when it is unavailable; {@code attachLater} for a live switch. */
+    private SgsrRenderer createOutputStage(boolean attachLater) {
+        return SgsrRenderer.create(context, surfaceHost, renderTarget, initialWidth, initialHeight,
+                sgsrRequested ? prefs.sgsrSharpness : 0,
+                sgsrRequested ? prefs.sgsrMode.index() : UpscalerMode.SHARPEN_ONLY.index(),
+                prefs.sgsrSupersamplingLevel,
+                (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0, sgsrHdrActive, currentHdrMetadata, attachLater, () -> {
+            SgsrRenderer failed = sgsr;
+            String arrivalFailure = failed != null ? failed.getLaunchArrivalError() : null;
+            if (arrivalFailure != null) {
+                // The steady SGSR path still works: cancellation restores it without a codec reset.
+                launchArrivalError = arrivalFailure;
+                return;
+            }
+            if (launchArrivalRequested && !launchArrivalReducedMotion) {
+                launchArrivalError = "Stream arrival SGSR output failed";
+            }
+            sgsrFailed = true;
+            sgsrRequested = false;
+            if (codecRecoveryType.compareAndSet(CR_RECOVERY_TYPE_NONE, CR_RECOVERY_TYPE_RESET)) {
+                codecRecoveryReason = "SGSR output failed";
+            }
+        });
+    }
+
+    private void configureOutputStage(SgsrRenderer stage) {
+        stage.setLatencyStages(latency);
+        stage.setOverloadListener(this::onUpscalerOverload);
+        // The frame's render timestamp is its refresh with Phase lock and with Balanced's render-time release (#173)
+        stage.setPresentAtFrameTimestamp(prefs.framePacing == PreferenceConfiguration.FRAME_PACING_PHASE_LOCK ||
+                (prefs.framePacing == PreferenceConfiguration.FRAME_PACING_BALANCED && releasesAtRefresh()));
+        stage.setFrameGeneration(frameGenStage() ? prefs.frameGenMultiplier : 1, this::displayRefreshHz);
+    }
+
+    /** Queues a live switch to the output stage the settings want now. Under codecRecoveryMonitor. */
+    private void requestOutputSwitch(String reason) {
+        if (stopping || videoDecoder == null) return;
+        if (outputSwitchExecutor == null) {
+            outputSwitchExecutor = java.util.concurrent.Executors.newSingleThreadExecutor(runnable -> {
+                Thread thread = new Thread(runnable, "Video - output switch");
+                thread.setDaemon(true);
+                return thread;
+            });
+        }
+        LimeLog.info("Delos video output: live switch requested, " + reason);
+        outputSwitchExecutor.execute(outputSwitch::apply);
+    }
+
+    /** Whether the running codec can move its output now; otherwise the next configure builds the wanted one. Under the monitor. */
+    private boolean canSwitchOutputLive() {
+        Surface target = renderTarget;
+        return !stopping && decoderStarted && videoDecoder != null && pyroWave == null && directLaunchArrival == null
+                && codecRecoveryType.get() == CR_RECOVERY_TYPE_NONE && target != null && target.isValid();
+    }
+
+    private OutputStageSwitch.Action plannedOutputSwitch() {
+        return OutputStageSwitch.plan((sgsrRequested || frameGenStage()) && !sgsrFailed, sgsr != null, !sgsrOutputMismatch());
+    }
+
+    /**
+     * The decoder's side of a live output switch (OutputStageSwitch): the codec keeps decoding and moves its output, so it keeps
+     * its reference frames and needs no IDR, and the window keeps its picture meanwhile. Runs on the output switch thread.
+     */
+    private final class OutputSwitchHost implements OutputStageSwitch.Host<Surface, SgsrRenderer> {
+        @Override public OutputStageSwitch.Plan<SgsrRenderer> plan() {
+            synchronized (codecRecoveryMonitor) {
+                awaitLaunchSurfaceChange();
+                return canSwitchOutputLive() ? new OutputStageSwitch.Plan<>(plannedOutputSwitch(), sgsr) : null;
+            }
+        }
+
+        @Override public SgsrRenderer build() {
+            SgsrRenderer stage = createOutputStage(true);
+            if (stage != null) configureOutputStage(stage);
+            return stage;
+        }
+
+        @Override public void buildFailed() {
+            synchronized (codecRecoveryMonitor) {
+                sgsrFailed = true;
+                sgsrRequested = false;
+                // A stage of the other size has to go now
+                requestOutputSwitch("upscaler unavailable");
+            }
+        }
+
+        @Override public boolean claim(OutputStageSwitch.Plan<SgsrRenderer> plan) {
+            synchronized (codecRecoveryMonitor) {
+                awaitLaunchSurfaceChange();
+                if (!canSwitchOutputLive() || sgsr != plan.running || plannedOutputSwitch() != plan.action) return false;
+                launchSurfaceChangeInProgress = true;
+            }
+            LimeLog.info("Delos video output: live switch (" + plan.action + ")");
+            return true;
+        }
+
+        @Override public long moveCodec(Surface surface, SgsrRenderer next) {
+            synchronized (codecRecoveryMonitor) {
+                if (stopping || videoDecoder == null || !decoderStarted) {
+                    throw new IllegalStateException("Decoder stopped during the output switch");
+                }
+                videoDecoder.setOutputSurface(surface);
+                sgsr = next;
+                updateFrameRenderedListener();
+                phaseLock.reset();
+                refreshRelease.reset();
+                return lastTimestampUs;
+            }
+        }
+
+        @Override public Surface window() { return renderTarget; }
+
+        @Override public void discard(SgsrRenderer stage) { stage.closeAsync(); }
+
+        @Override public void switched(SgsrRenderer next) {
+            // With frame generation the display has to refresh at the generated rate, not the stream's
+            try { applySurfaceFrameRate(renderTarget, next != null && frameGenStage() ? targetFps * prefs.frameGenMultiplier : targetFps); }
+            catch (Throwable t) { LimeLog.warning("applySurfaceFrameRate failed: " + t); }
+        }
+
+        @Override public void failed(RuntimeException error, List<SgsrRenderer> stages) {
+            LimeLog.warning("Live output switch failed; resetting the decoder: " + error);
+            SgsrRenderer current;
+            synchronized (codecRecoveryMonitor) {
+                current = sgsr;
+                sgsr = null;
+            }
+            // No stage of this switch stays on the window: the reset builds the wanted output on it
+            if (current != null && !stages.contains(current)) current.close();
+            for (SgsrRenderer stage : stages) stage.close();
+            synchronized (codecRecoveryMonitor) {
+                if (!stopping) {
+                    codecRecoveryAttempts = 0;
+                    codecRecoveryReason = "live output switch failed";
+                    codecRecoveryType.set(CR_RECOVERY_TYPE_RESET);
+                }
+            }
+        }
+
+        @Override public void release() { finishLaunchSurfaceChange(); }
     }
 
     private boolean tryConfigureDecoder(MediaCodecInfo selectedDecoderInfo, MediaFormat format, boolean throwOnCodecError) {
@@ -1272,7 +1396,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         return pyroWave != null;
     }
 
-    /** Delos: live post-processing controls; a decoder reset requests an IDR, not a reconnect. */
+    /** Delos: live post-processing controls; the output stage changes live (OutputStageSwitch), without a decoder reset. */
     public void setUpscalingEnabled(boolean enabled) {
         synchronized (codecRecoveryMonitor) {
             if (stopping) return;
@@ -1285,8 +1409,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             }
             if (directLaunchArrival != null
                     && (enabled != sgsrRequested || sgsrOutputMismatch() || pendingUpscalingAfterArrival != null)) {
-                // A codec reset must not create a second EGL producer while temporary output owns
-                // the window. Apply this explicit menu change after the direct handover is finished.
+                // The temporary output owns the window: apply this explicit menu change after the direct handover is finished.
                 pendingUpscalingAfterArrival = enabled;
                 cancelLaunchArrival("Video output pipeline changed during stream arrival");
                 return;
@@ -1298,9 +1421,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             sgsrRequested = enabled;
             sgsrFailed = false;
             prefs.sgsrEnabled = enabled;
-            codecRecoveryAttempts = 0;
-            codecRecoveryReason = enabled ? "upscaler output stage requested" : "upscaler output stage removed";
-            codecRecoveryType.set(CR_RECOVERY_TYPE_RESET);
+            requestOutputSwitch(enabled ? "upscaler on" : "upscaler off");
         }
     }
     public boolean isUpscalingRequested() { return sgsrRequested; }
@@ -1313,26 +1434,27 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     /**
      * The stream menu's frame generation (1 = off, 2 to 4). A running output stage takes it at once and the surface asks for the new
-     * rate; turning it on without a stage (the upscaler off) adds the pass-through stage with a decoder reset, as the upscaler does.
-     * Off keeps such a stage, which then only passes frames through.
+     * rate; with the upscaler off, turning it on adds the pass-through stage and turning it off removes it, both live.
      */
     public void setFrameGenMultiplier(int multiplier) {
         synchronized (codecRecoveryMonitor) {
             if (stopping || pyroWave != null) return;
             prefs.frameGenMultiplier = Math.max(1, Math.min(4, multiplier));
             SgsrRenderer current = sgsr;
-            if (current != null && !sgsrRequested) passThroughKept = prefs.frameGenMultiplier <= 1;
             if (current != null) {
                 current.setFrameGeneration(prefs.frameGenMultiplier, this::displayRefreshHz);
                 try { applySurfaceFrameRate(renderTarget, targetFps * prefs.frameGenMultiplier); }
                 catch (Throwable t) { LimeLog.warning("applySurfaceFrameRate failed: " + t); }
+            }
+            // With the upscaler on the stage stays; a failed one is not retried from here
+            if (sgsrRequested || sgsrFailed) return;
+            if (directLaunchArrival != null) {
+                if (pendingUpscalingAfterArrival == null) pendingUpscalingAfterArrival = false;
+                cancelLaunchArrival("Video output pipeline changed during stream arrival");
                 return;
             }
-            if (prefs.frameGenMultiplier <= 1 || sgsrFailed) return;
             if (launchArrivalRequested && !launchArrivalComplete) cancelLaunchArrival("Video output pipeline changed during stream arrival");
-            codecRecoveryAttempts = 0;
-            codecRecoveryReason = "frame generation output stage requested";
-            codecRecoveryType.set(CR_RECOVERY_TYPE_RESET);
+            requestOutputSwitch(frameGenStage() ? "frame generation on" : "frame generation off");
         }
     }
     public UpscalerStatus getUpscalingStatus() {
@@ -1350,7 +1472,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if (sgsrFailed) return UpscalerStatus.UNAVAILABLE;
         if (sgsrRequested && sgsr == null) return UpscalerStatus.STARTING;
         // A stage kept only for frame generation (sharpen only at 0) is no upscaler
-        if (!sgsrRequested && sgsr != null && !frameGenStage() && !passThroughKept) return UpscalerStatus.STOPPING;
+        if (!sgsrRequested && sgsr != null && !frameGenStage()) return UpscalerStatus.STOPPING;
         return sgsr != null && sgsrRequested ? UpscalerStatus.ON : UpscalerStatus.OFF;
     }
     public void setUpscalingSharpness(int value) {
@@ -2774,10 +2896,14 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             }
             arrival = directLaunchArrival;
             directLaunchArrival = null;
+            // A queued switch finds no decoder and ends; one building its stage closes it
+            if (outputSwitchExecutor != null) { outputSwitchExecutor.shutdown(); outputSwitchExecutor = null; }
         }
         // No UI joins: the worker releases GL/SurfaceTexture/HDR and shuts itself down after
         // codec release, even if preparation was still in flight when the surface disappeared.
         if (arrival != null) arrival.onDecoderReleased();
+        SgsrRenderer replaced = outputSwitch.takeRetiring();
+        if (replaced != null) replaced.close();
         if (sgsr != null) { sgsr.close(); sgsr = null; }
     }
 

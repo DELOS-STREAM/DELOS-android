@@ -692,7 +692,14 @@ currently synchronized with `glFinish()` before submitting the buffer; there is 
 This extra GPU synchronization must be measured on the device, not assumed free.
 
 **Stream menu → Upscaler** contains live On/Off, mode and sharpness controls. MediaCodec toggling
-requests a local decoder reset/IDR to change its output surface, preserving the network session.
+switches the output stage live, without a decoder reset or IDR (`OutputStageSwitch`): the stage is built
+off the codec's threads, then the stage's EGL output leaves the window, `MediaCodec.setOutputSurface` moves
+the codec (into the new stage's SurfaceTexture or onto the window) and the new stage's output connects last,
+so the window has one producer at a time and keeps its last picture until the new output draws the next
+frame; the stream picture never goes black. The replaced stage closes once the new output has shown a
+picture (the new stage's first present, or the codec's first frame queued after the switch), because an
+HDR stage's child layer covers the window until then; a new HDR stage clears the window under its layer
+after its second picture. A failed switch falls back to the decoder reset.
 PyroWave applies changes at a frame boundary without resetting its decoder. Sharpness updates
 presentation parameters without restarting either decoder. Live changes are session-only; initial
 defaults remain in Display settings and may be overridden per game. Initialization/runtime failures
@@ -787,7 +794,7 @@ asks for the layout size, Sharpen only and turning the upscaler off for the stre
 stream's size, not the display's; SurfaceFlinger scales the result to the view as it does for direct output.
 PyroWave presents at the stream's size in this mode (`sgsrPresentationWidth/Height` = stream size, no supersampling
 candidate). Because these sizes differ from the scaling modes', switching Mode to or from Sharpen only (or enabling
-with a stored Sharpen only) rebuilds the output stage: a MediaCodec decoder reset like the Enabled toggle, and for
+with a stored Sharpen only) rebuilds the output stage: a live stage switch like the Enabled toggle, and for
 PyroWave the existing upscaler recreate at a frame boundary. Switching among the other four modes is as before.
 
 **Measuring the cost.** Both pipelines publish what the mode costs, for the next stream test:
