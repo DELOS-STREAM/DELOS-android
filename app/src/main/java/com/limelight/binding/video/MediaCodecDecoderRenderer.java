@@ -3184,7 +3184,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                         (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_AV1) != 0 ? "AV1" : (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_H265) != 0 ? "HEVC" : "H.264",
                         (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0, decoder,
                         sgsr != null ? sgsr.getScaleDescription() : null,
-                        lastTwo.totalFrames > 0 ? (float) lastTwo.framesLost / lastTwo.totalFrames * 100 : 0f,
+                        lastTwo.totalFrames > 0 ? (float) lastTwo.framesLost / lastTwo.totalFrames * 100 : -1f,
                         (int) (rttInfo >> 32), (int) rttInfo, decodeTimeMs, processingTimeMs,
                         hostLatency ? (float) lastTwo.minHostProcessingLatency / 10 : -1f,
                         hostLatency ? (float) lastTwo.maxHostProcessingLatency / 10 : -1f,
@@ -3196,15 +3196,19 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                         vrrActive,
                         frameGenRates != null ? frameGenRates[0] : -1f, frameGenRates != null ? frameGenRates[1] : -1f);
                 if (frameWindow != null && frameWindow.durationNs > 0) {
-                    float[] intervals = activeSgsr == null ? frameAb.presentIntervals() : null;
+                    // SGSR output: the display's own present times (EGL timestamps) instead of the MediaCodec render callback
+                    DisplayTimestampTracker.PresentWindow presents = activeSgsr != null ? activeSgsr.takePresentWindow() : null;
+                    float[] intervals = presents != null ? presents.intervalsMs() : frameAb.presentIntervals();
+                    StageSummary drawQueue = latencySummary != null ? latencySummary.stage(LatencyStages.AVAILABLE_TO_DRAW) : null;
                     snapshot.setMeasurements(new com.limelight.shell.StreamMeasurements(
                             frameWindow.decoded * 1e9f / frameWindow.durationNs,
                             statsAverage(frameWindow.decode), statsAverage(frameWindow.frameWait),
-                            statsAverage(frameWindow.handOff), statsAverage(frameWindow.completeToPresent),
-                            frameAb.presentedOnePercentLowFps(), receive.rateMbps(), receive.jitterMs(),
+                            statsAverage(frameWindow.handOff), presents != null ? -1f : statsAverage(frameWindow.completeToPresent),
+                            presents != null ? presents.lowFps() : frameAb.presentedOnePercentLowFps(),
+                            receive.rateMbps(), receive.jitterMs(),
                             streamDisplay().getRefreshRate(), intervals, statsJudder(intervals, targetFps),
-                            activeSgsr == null ? statsAverage(frameWindow.queue) : null,
-                            activeSgsr == null ? statsAverage(frameWindow.renderSync) : null,
+                            presents != null ? (drawQueue != null ? drawQueue.avgMs : null) : statsAverage(frameWindow.queue),
+                            presents != null ? (presents.renderMs() >= 0f ? presents.renderMs() : null) : statsAverage(frameWindow.renderSync),
                             activeSgsr != null ? activeSgsr.getGenerationGpuMs() : null, null, diagBitrateKbps, null));
                 }
                 perfListener.onPerfStats(snapshot);

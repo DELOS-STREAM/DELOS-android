@@ -72,6 +72,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             (frameId, out) -> this.hdrOutput != 0 ? nativeHdrFrameTimestamps(this.hdrOutput,(int) frameId,out) : -1;
     private boolean timestampsChecked, sdrTimestamps, statsFrameArmed;
     private long statsFrameArrivalNs;
+    private long statsDrawStartNs;
     // Phase lock: present each drawn frame at its buffer timestamp (the target refresh); GL thread only while drawing
     private volatile boolean presentAtFrameTimestamp;
     private long presentTimestampNs;
@@ -854,6 +855,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
                 catch (RuntimeException e) { stopFrameGeneration(generator,e); generator = null; }
             }
             statsFrameArrivalNs = arrivalNs;
+            statsDrawStartNs = drawStartNs;
             statsFrameArmed = true;
             if (tenBit && generator != null) pollShown();
             if (kind != FrameGenerator.NEW_PICTURE && generator.paired()) {
@@ -1266,7 +1268,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
                     gpuInFlight.add(sequence,submitNs,hdrFences);
                     if (frameGen != null) trackShown(sequence,0L);
                 }
-                if (stages != null) displayTimestamps.add(sequence,statsFrameArrivalNs);
+                if (stages != null) displayTimestamps.add(sequence, statsFrameArrivalNs, statsDrawStartNs);
                 // A live switch's layer is shown by now: the window's stale picture under it can go (see clearParent)
                 if (parentClearAfter > 0 && --parentClearAfter == 0) clearParent(outputSurface);
             }
@@ -1287,7 +1289,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             EGLExt.eglPresentationTimeANDROID(display,window,presentAtNs);
             lastPresentTargetNs = presentAtNs;
             require(EGL14.eglSwapBuffers(display,window),"SGSR swap");
-            if (frameId >= 0) displayTimestamps.add(frameId,statsFrameArrivalNs);
+            if (frameId >= 0) displayTimestamps.add(frameId, statsFrameArrivalNs, statsDrawStartNs);
         }
         firstFramePresented = true;
         final Runnable listener = firstPresentListener;
@@ -1347,6 +1349,8 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
         SharpenMeter meter = sharpenMeter;
         return frameGen != null && meter != null ? meter.generationMs() : -1f;
     }
+
+    DisplayTimestampTracker.PresentWindow takePresentWindow() { return displayTimestamps.takePresentWindow(); }
     /**
      * Smoothed time a frame spends in the output stage after the pacer released it, in milliseconds: the CPU time of
      * the draw (draw start to the end of the swap call) plus the GPU execution time. Frames waiting for a busy GPU

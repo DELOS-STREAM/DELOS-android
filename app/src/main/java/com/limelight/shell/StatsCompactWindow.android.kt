@@ -69,6 +69,7 @@ private fun CompactStatsBlurWindow(top: Boolean, fallback: @Composable () -> Uni
     val blur = with(density) { 8.px.roundToPx() }
     val offsetX = with(density) { left.roundToPx() }
     val offsetY = with(density) { edge.roundToPx() }
+    val widthPx = with(density) { width.roundToPx() }
     Dialog(onDismissRequest = {}, properties = DialogProperties(
         dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
     )) {
@@ -84,6 +85,9 @@ private fun CompactStatsBlurWindow(top: Boolean, fallback: @Composable () -> Uni
             window.setBackgroundBlurRadius(blur)
             window.attributes = window.attributes.apply {
                 gravity = Gravity.LEFT or if (top) Gravity.TOP else Gravity.BOTTOM
+                // The window is exactly the capsule: without an explicit width it spans the screen and ignores the side insets
+                this.width = widthPx
+                height = WindowManager.LayoutParams.WRAP_CONTENT
                 x = offsetX
                 y = offsetY
                 fitInsetsTypes = 0

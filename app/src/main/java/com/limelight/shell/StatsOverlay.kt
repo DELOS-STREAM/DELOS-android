@@ -70,7 +70,7 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
         val active = stringResource(R.string.stats_overlay_active)
         val inactive = stringResource(R.string.stats_overlay_inactive)
         val resource = textResources()
-        val encrypt = com.limelight.diag.StreamEncryption.last?.text(resource)
+        val encrypt = com.limelight.diag.StreamEncryption.last?.shortText(resource)
         val values = remember(s, active, inactive, encrypt, resource) { statsValues(s, active, inactive, encrypt) }
         @Composable fun Reading(metric: StatsMetric, modifier: Modifier = Modifier) {
             Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.px), verticalAlignment = Alignment.CenterVertically) {
@@ -115,13 +115,15 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
                             }
                         }
                     }
-                    BasicText("${page + 1}/${pages.size}", Modifier.width(with(density) { (5 * zero).toDp() }), style.copy(textAlign = TextAlign.Right))
+                    BasicText("${page + 1}/${pages.size}", Modifier.width(with(density) { (5 * zero).toDp() }), // l10n-ignore: page counter
+                        style.copy(textAlign = TextAlign.Right, fontSize = 13.tpx, color = colors.text2))
                 }
             }
         } else {
             Column(plate.widthIn(max = 764.px).fillMaxWidth().padding(horizontal = 18.px, vertical = 12.px),
                 verticalArrangement = Arrangement.spacedBy(6.px)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().background(colors.accent.copy(alpha = .1f), RoundedCornerShape(10.px)).padding(horizontal = 8.px),
+                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Heading(R.string.stats_overlay_title)
                     BasicText(values[StatsMetric.DRAWN.ordinal], style = style.copy(fontSize = 27.tpx, color = statsColor(StatsMetric.DRAWN, s, colors)))
                 }
@@ -192,8 +194,12 @@ private fun statsValues(s: StreamStats, active: String, inactive: String, encryp
         ms(s.networkMs), ms(s.networkVarianceMs), number(s.lossPercent, " %", 1, 100),
         bitrate((s.console?.targetKbps ?: m?.targetKbps)?.div(1000f)), bitrate(m?.receiveMbps), number(s.consoleRepairedPerSecond, " /s"),
         number(s.console?.keyframeWaits, cap = 99999), "${s.width}×${s.height}", s.codec, if (s.hdr) "HDR" else "SDR",
-        s.decoder.removePrefix("c2.").removePrefix("OMX."), number(m?.refreshHz, " Hz"),
+        statsDecoderName(s.decoder), number(m?.refreshHz, " Hz"),
         (if (s.vrr) active else inactive).take(4),
         if (s.gameFps >= 0 && s.shownFps >= 0) "${number(s.gameFps)}/${fps(s.shownFps)}" else "—", encryption ?: "—",
     )
 }
+
+/** A stable short decoder label for the 14-character slot: the codec framework prefix and the ".decoder" suffix dropped. */
+internal fun statsDecoderName(name: String): String = // l10n-ignore: MediaCodec name parts
+    name.removePrefix("c2.").removePrefix("OMX.").removeSuffix(".decoder").removeSuffix(".dec")

@@ -36,4 +36,9 @@ class StatsMetricTest {
         assertEquals("≥999 ms", capped)
         assertEquals(true, capped.length <= StatsMetric.RTT.slots)
     }
+
+    @Test fun decoderNamesFitTheirSlot() {
+        assertEquals("qti.av1", statsDecoderName("c2.qti.av1.decoder"))
+        assertEquals("exynos.hevc", statsDecoderName("OMX.Exynos.hevc.dec".replace("Exynos", "exynos")))
+    }
 }
