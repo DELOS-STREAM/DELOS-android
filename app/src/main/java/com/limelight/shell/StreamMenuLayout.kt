@@ -375,11 +375,14 @@ internal object StreamMenuLayout {
     /** The most readings one Compact page shows besides the three pinned ones (owner, 2026-12-05). */
     const val STATS_COMPACT_PAGE_SLOTS = 4
 
+    /** The Screenshot button keeps this far below the Compact statistics pill over the menu: its focus ring (5 px gap, 5 px band) and 10 px of air. */
+    const val CAMERA_STATS_GAP = 20f
+
     /**
      * The ONE margin of the popover: the card keeps it from the stage's left, right and top edges. 120 is the gap
      * the rightmost popover (More, centered on its tile: its right edge is at 1800) already had to the stage's right
-     * edge; the height limit gives a too-tall card the same gap to the top. It clears the compact statistics line
-     * (bottom edge about 68.8 at the largest text scale) by about 51.
+     * edge; the height limit gives a too-tall card the same gap to the top. It clears the Compact statistics pill at the top edge
+     * (bottom edge 110, [compactStatsBottom]) by 10, so the pill can stay over the open menu ([compactStatsClearOfMenu]).
      */
     const val POPOVER_MARGIN = 120f
     const val POPOVER_MIN_LEFT = POPOVER_MARGIN
@@ -631,6 +634,36 @@ internal fun popoverPlacement(page: MenuPage, g: DockGeometry = DockGeometry.Sta
  */
 internal fun dockHeadCovered(cardLeft: Float, cardRight: Float, headLeft: Float, headRight: Float, air: Float = 24f): Boolean =
     cardLeft < headRight + air && cardRight > headLeft - air
+
+/** The top edge of the dock's head (the game's name over the A / B hints, [StreamMenuLayout.HEAD_BOTTOM] above the tiles) on a stage [stageHeight] high. */
+internal fun dockHeadTop(stageHeight: Float, g: DockGeometry): Float {
+    val c = StreamMenuLayout
+    val hints = if (g.hintsInRow) c.HINT_GLYPH_SIZE.toFloat() else 2f * c.HINT_GLYPH_SIZE + c.HINTS_GAP
+    return stageHeight - g.dockHeight - c.HEAD_BOTTOM - (c.TITLE_SIZE * c.TITLE_LINE_HEIGHT + c.HEAD_GAP + hints)
+}
+
+/** The bottom edge of the Compact statistics pill at the top edge: [StreamMenuLayout.STATS_EDGE_INSET] below the stage's safe top ([safeTop]). */
+internal fun compactStatsBottom(safeTop: Float): Float =
+    StreamMenuLayout.STATS_EDGE_INSET + safeTop + StreamMenuLayout.STATS_COMPACT_HEIGHT
+
+/**
+ * Whether the Compact statistics pill stays in view over the open stream menu (owner, 2026-12-05): only at the top edge (the dock is at
+ * the bottom), and only where it touches no part of the menu: it ends above the tallest popover card ([DockGeometry.margin] below the
+ * stage's top) and above the dock's head ([dockHeadTop]); the Screenshot button moves below it ([screenshotButtonTop]). It hides where
+ * it would not fit (a compact stage, a deep cutout at the top).
+ */
+internal fun compactStatsClearOfMenu(top: Boolean, safeTop: Float, stageHeight: Float, g: DockGeometry): Boolean {
+    if (!top) return false
+    val bottom = compactStatsBottom(safeTop)
+    return bottom < g.margin && bottom < dockHeadTop(stageHeight, g)
+}
+
+/**
+ * The Screenshot button's top edge on the stage: the tile row's inset from the top, as from the right, or, while the Compact statistics
+ * pill ending at [statsBottom] stays over the menu (0: it does not), [StreamMenuLayout.CAMERA_STATS_GAP] below it (owner, 2026-12-05).
+ */
+internal fun screenshotButtonTop(g: DockGeometry, statsBottom: Float): Float =
+    if (statsBottom > 0f) maxOf(g.tilesLeft, statsBottom + StreamMenuLayout.CAMERA_STATS_GAP) else g.tilesLeft
 
 /** The lines the popover's help text reserves: 2 at the normal text scale, 3 from 1.15 up. */
 internal fun helpLines(textScale: Float): Int = if (textScale > 1.15f) 3 else 2

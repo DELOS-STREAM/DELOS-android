@@ -211,11 +211,20 @@ internal class StreamStatsContent(
     /** Full's roll-up while the stream menu is open (owner, 2026-12-05). */
     val roll = StatsRoll()
 
+    /** When Compact was turned on: its page clock starts there (every view of the capsule shows the same page). */
+    private var pageEpoch = System.nanoTime()
+
+    /** Full or Compact; Compact starts again on its first page. */
+    fun setCompact(compact: Boolean) {
+        if (compact && !compactState.value) pageEpoch = System.nanoTime()
+        compactState.value = compact
+    }
+
     @Composable
     internal fun Content(windowGlass: Boolean = false) {
         val snapshot = stats.value ?: return
         CompositionLocalProvider(com.limelight.shell.ui.LocalDelosColors provides colors) {
-            StatsOverlay(snapshot, compactState.value, position, colors, windowGlass, roll)
+            StatsOverlay(snapshot, compactState.value, position, colors, windowGlass, roll, pageEpoch)
         }
     }
 }

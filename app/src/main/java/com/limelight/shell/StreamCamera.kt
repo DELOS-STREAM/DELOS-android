@@ -41,7 +41,8 @@ import com.limelight.shell.StreamMenuMotion as M
 
 /**
  * The stream menu's camera (docs/gui/STREAM_MENU.md §2, prototype screenshot-B): a pill of the dock's glass with the camera and its
- * label, 96 px high, at the top right with the tile row's inset (109 px from the top and from the right). It enters and leaves with
+ * label, 96 px high, at the top right with the tile row's inset (109 px from the top and from the right; below the Compact statistics
+ * pill while it stays over the menu, [screenshotButtonTop]). It enters and leaves with
  * the dock's head on the [enter] and [exit] clocks, and takes the app's focus ring, glow, lift and press like every focusable element.
  * No hint under it (owner, 2026-11-27: A, Cross or a tap is obvious). Down returns to the tile it came from; left, right and up stay
  * on it.

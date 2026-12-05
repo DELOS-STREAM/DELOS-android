@@ -475,9 +475,14 @@ internal fun StreamMenuRoot(
                     onOutsideTap = ::outsideTap,
                     modifier = Modifier.offset(0.px, (stageHeight - dock.dockHeight).px),
                 )
+                // Below the Compact statistics pill while it stays over the menu (owner, 2026-12-05), springing there if the overlay changes
+                val statsBottom by remember(host) { androidx.compose.runtime.derivedStateOf { host.compactStatsBottom } }
+                val cameraTop = androidx.compose.animation.core.animateFloatAsState(screenshotButtonTop(dock, statsBottom),
+                    if (reducedMotion) tween(0) else tween(Motion.FOCUS, easing = EaseSpring), label = "cameraTop")
                 // Out of the way of a tile's popover, the picker and More, fading so it does not blink (owner, 2026-11-27)
                 androidx.compose.animation.AnimatedVisibility(page == MenuPage.MAIN && !popPresent && picker == null,
-                    Modifier.align(Alignment.TopEnd).padding(top = dock.tilesLeft.px, end = dock.tilesLeft.px),
+                    Modifier.align(Alignment.TopEnd).padding(end = dock.tilesLeft.px)
+                        .offset { androidx.compose.ui.unit.IntOffset(0, kotlin.math.round(cameraTop.value * stageK).toInt()) },
                     enter = androidx.compose.animation.fadeIn(tween(Motion.FADE)),
                     exit = androidx.compose.animation.fadeOut(tween(Motion.FADE))) {
                     StreamCamera(cameraFocus, { enterClock.value }, { exitClock.value }, Modifier,

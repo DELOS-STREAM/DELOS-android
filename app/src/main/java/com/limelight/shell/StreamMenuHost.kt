@@ -38,6 +38,12 @@ internal interface StreamMenuHost {
     /** Whether [setBackdrop] really blurs the stream (window blur on); the capture effect then blurs its copy the same way. */
     val backdropBlurs: Boolean get() = false
 
+    /**
+     * Where the Compact statistics pill that stays over the menu ends, stage pixels from the stage's top; 0 while none does. The
+     * Screenshot button keeps below it ([screenshotButtonTop]). Read while composing: it follows the overlay's setting.
+     */
+    val compactStatsBottom: Float get() = 0f
+
     /** Runs [action] once the stream has the focus again (after the menu closed). */
     fun runWhenStreamFocused(action: () -> Unit)
 

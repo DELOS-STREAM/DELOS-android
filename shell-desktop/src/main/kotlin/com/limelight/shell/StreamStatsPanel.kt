@@ -47,7 +47,7 @@ class StreamStatsPanel internal constructor(
 
     /** Switches between the full panel and the compact line (the stream menu's Overlay). */
     fun setCompact(compact: Boolean) {
-        content.compactState.value = compact
+        content.setCompact(compact)
     }
 
     @Composable

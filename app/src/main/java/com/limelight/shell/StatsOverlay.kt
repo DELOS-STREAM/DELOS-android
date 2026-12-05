@@ -79,7 +79,7 @@ private fun pageTag(section: Int): String = when (section) {
  */
 @Composable
 internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosition, colors: DelosColors, windowGlass: Boolean,
-                          roll: StatsRoll = remember { StatsRoll() }) {
+                          roll: StatsRoll = remember { StatsRoll() }, pageEpoch: Long = remember { System.nanoTime() }) {
     val safe = LocalStage.current.safe
     val margin = StreamMenuLayout.STATS_EDGE_INSET
     val vertical = StreamMenuLayout.STATS_EDGE_INSET
@@ -120,7 +120,7 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
             val wash = Brush.horizontalGradient(0f to colors.accent.copy(alpha = .1f), .42f to Color.Transparent)
             val plate = Modifier.clip(shape).let { if (windowGlass) it else it.glass(colors.bg.copy(alpha = .72f)) }
                 .background(wash).border(1.px, colors.line, shape)
-            CompactStrip(plate, s, values, names, colors, locale)
+            CompactStrip(plate, s, values, names, colors, locale, pageEpoch)
         } else {
             val shape = RoundedCornerShape(18.spx)
             val plate = Modifier.width(660.spx).clip(shape).background(colors.bg.copy(alpha = .62f))
@@ -252,12 +252,16 @@ private val Number.fpx: androidx.compose.ui.unit.TextUnit
     @Composable @androidx.compose.runtime.ReadOnlyComposable
     get() = (toFloat() * LocalStage.current.dpPerPx / LocalDensity.current.fontScale).sp
 
+/** How long one Compact page stays before the next one cross-fades in. */
+private const val STATS_PAGE_MS = 5000L
+
 /**
  * The F capsule at its fixed stage size: a 64 px pill, labels 16 px, readings 22 px and the three pinned readings 24 px; at most
  * [StreamMenuLayout.STATS_COMPACT_PAGE_SLOTS] readings per page, spread over the width between the pins and the page marker.
  */
 @Composable
-private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String>, names: List<String>, colors: DelosColors, locale: Locale) {
+private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String>, names: List<String>, colors: DelosColors, locale: Locale,
+                         pageEpoch: Long) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val reduceMotion = LocalReducedMotion.current
@@ -301,11 +305,14 @@ private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String
         val pages = remember(pageWidth, sizes, gap) {
             statsPages(pageWidth, gap, StreamMenuLayout.STATS_COMPACT_PAGE_SLOTS) { sizes[it.ordinal] }
         }
-        var page by remember(pages) { mutableIntStateOf(0) }
+        // The page follows one clock from [pageEpoch] (Compact turned on), so every view that draws the capsule (the stream's, the stream
+        // menu's copy) shows the same page and the copy that takes over carries on where the other one was
+        fun pageNow() = (((System.nanoTime() - pageEpoch) / 1_000_000 / STATS_PAGE_MS) % pages.size).toInt()
+        var page by remember(pages) { mutableIntStateOf(pageNow()) }
         LaunchedEffect(pages) {
             while (true) {
-                delay(5000)
-                page = (page + 1) % pages.size
+                delay(STATS_PAGE_MS - (System.nanoTime() - pageEpoch) / 1_000_000 % STATS_PAGE_MS)
+                page = pageNow()
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.px), verticalAlignment = Alignment.CenterVertically) {

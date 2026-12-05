@@ -67,6 +67,9 @@ class StreamStatsPanel internal constructor(
     /** The copy in the stream menu's window while it is open. */
     private var menuCopy: ComposeView? = null
 
+    /** The stream's view has handed the panel over to the menu's copy: it draws nothing (and a Compact capsule's own window is gone). */
+    private val streamHidden = mutableStateOf(false)
+
     /** Counts the menu's openings and closings: a hand-over waiting for frames gives up once the next one started. */
     private var menuStep = 0
 
@@ -81,15 +84,33 @@ class StreamStatsPanel internal constructor(
     /** Full in the top-left corner stays over the open menu, rolled up to its header (owner, 2026-12-05). */
     private val fullStaysInMenu: Boolean get() = position.top && position.start
 
+    private fun stageFor(safe: StageInsets) =
+        StageMetrics(plan.dpPerPx, appearance.uiScale / 100f, plan.stageWidth, plan.stageHeight, plan.shape, safe)
+
+    /** Compact at the top edge stays over the open menu where it touches no part of it ([compactStatsClearOfMenu]). */
+    private fun compactStaysInMenu(safe: StageInsets): Boolean =
+        compactStatsClearOfMenu(position.top, safe.top, plan.stageHeight, DockGeometry.forStage(stageFor(safe)))
+
     /**
-     * The stream menu opens in [root], the content of its own window, at [index]. Compact and Full elsewhere hide so nothing touches the
-     * menu (owner, 2026-12-05). Full in the top-left corner is drawn again there, in front of the blur, and rolls up to its header once
-     * that window has drawn; the stream's view lets go of it only after the menu's window has surely shown it.
+     * Where the Compact pill that stays over the open menu ends, stage pixels from the top; 0 while none does. The menu's Screenshot
+     * button keeps below it. Reads the overlay's state: call it while composing.
+     */
+    fun compactBottomInMenu(): Float {
+        val safe = streamSafe ?: StageInsets()
+        val shows = enabled.value && content.compactState.value && content.stats.value != null && compactStaysInMenu(safe)
+        return if (shows) compactStatsBottom(safe.top) else 0f
+    }
+
+    /**
+     * The stream menu opens in [root], the content of its own window, at [index]. What stays over the menu (Full in the top-left corner,
+     * Compact at the top edge where it touches no part of the menu, [compactStatsClearOfMenu]) is drawn again there, in front of the
+     * blur; everything else hides (owner, 2026-12-05). Full rolls up to its header once that window has drawn; the stream's view lets go
+     * of the panel only after the menu's window has surely shown it.
      */
     fun menuOpening(root: ViewGroup, index: Int) {
         val step = ++menuStep
         menuOpen.value = true
-        if (!fullStaysInMenu) {
+        if (!position.top) {
             roll(false)
             return
         }
@@ -111,24 +132,30 @@ class StreamStatsPanel internal constructor(
             afterFrames(0, 0) {
                 if (step != menuStep) return@afterFrames
                 roll(false)
-                afterFrames(OPEN_HANDOVER_FRAMES, OPEN_HANDOVER_MS) { if (step == menuStep) view.visibility = View.INVISIBLE }
+                afterFrames(OPEN_HANDOVER_FRAMES, OPEN_HANDOVER_MS) {
+                    if (step != menuStep) return@afterFrames
+                    streamHidden.value = true
+                    view.visibility = View.INVISIBLE
+                }
             }
         }
     }
 
     /**
      * The stream menu is about to close: the panel unrolls and the stream's view draws it again; [close] removes the menu's window (and
-     * its copy) once that view has surely reached the screen.
+     * its copy) once that view has surely reached the screen. A Compact capsule comes back in its own blurred window, which takes longer.
      */
     fun menuClosing(close: () -> Unit) {
         ++menuStep
         roll(true)
-        if (view.visibility == View.VISIBLE || !container.isShown) {
+        if (!streamHidden.value || !container.isShown) {
             close()
             return
         }
+        streamHidden.value = false
         view.visibility = View.VISIBLE
-        afterFrames(CLOSE_HANDOVER_FRAMES, CLOSE_HANDOVER_MS, close)
+        if (content.compactState.value) afterFrames(COMPACT_CLOSE_HANDOVER_FRAMES, COMPACT_CLOSE_HANDOVER_MS, close)
+        else afterFrames(CLOSE_HANDOVER_FRAMES, CLOSE_HANDOVER_MS, close)
     }
 
     /** The stream menu's window is gone. */
@@ -136,6 +163,7 @@ class StreamStatsPanel internal constructor(
         ++menuStep
         menuOpen.value = false
         menuCopy = null
+        streamHidden.value = false
         view.visibility = View.VISIBLE
         roll(true)
     }
@@ -172,7 +200,7 @@ class StreamStatsPanel internal constructor(
 
     /** Switches between the full panel and the compact line (the stream menu's Overlay). */
     fun setCompact(compact: Boolean) {
-        content.compactState.value = compact
+        content.setCompact(compact)
         applyGravity()
     }
 
@@ -197,18 +225,20 @@ class StreamStatsPanel internal constructor(
             stage(insets.getRight(density, direction)), stage(insets.getBottom(density)))
         if (!inMenu) SideEffect { streamSafe = own }
         val safe = if (inMenu) streamSafe ?: own else own
+        val stage = stageFor(safe)
         // The stage the rest of the new UI is laid out on (the stream menu's Stage plans it the same way), so the panel keeps its
-        // size and place relative to the menu on every window shape
+        // size and place relative to the menu on every window shape; the menu's copy decides with the stream window's insets
         CompositionLocalProvider(
-            LocalStage provides StageMetrics(plan.dpPerPx, appearance.uiScale / 100f, plan.stageWidth, plan.stageHeight, plan.shape, safe),
+            LocalStage provides stage,
             LocalReducedMotion provides appearance.reducedMotion,
             LocalDelosColors provides colors,
         ) {
             val compact = content.compactState.value
-            val full = enabled.value && !compact && fullStaysInMenu
+            val staysInMenu = enabled.value && if (compact) compactStaysInMenu(safe) else fullStaysInMenu
             when {
-                inMenu -> if (full) Content()
-                !enabled.value || (menuOpen.value && !full) -> Unit
+                // Compact as its plain plate: the menu's window has blurred everything under it already
+                inMenu -> if (staysInMenu) Content()
+                !enabled.value || streamHidden.value || (menuOpen.value && !staysInMenu) -> Unit
                 compact && content.stats.value != null ->
                     CompactStatsGlass(position.top, fallback = { Content() }) { content.Content(windowGlass = true) }
                 else -> Content()
@@ -224,6 +254,10 @@ class StreamStatsPanel internal constructor(
         /** The stream's view is drawn and on the screen within two frames; only then does the menu's window go. */
         private const val CLOSE_HANDOVER_FRAMES = 3
         private const val CLOSE_HANDOVER_MS = 50L
+
+        /** A Compact capsule's blurred window is added, drawn and shown by the window manager before the menu's window goes. */
+        private const val COMPACT_CLOSE_HANDOVER_FRAMES = 8
+        private const val COMPACT_CLOSE_HANDOVER_MS = 150L
 
         @JvmStatic
         fun attach(activity: Activity, container: ViewGroup, compact: Boolean, enabled: Boolean): StreamStatsPanel {
