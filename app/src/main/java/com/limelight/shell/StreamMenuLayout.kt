@@ -386,6 +386,15 @@ internal object StreamMenuLayout {
     /** The Screenshot button keeps this far from everything else on the stage: its focus ring (5 px gap and 5 px band) lies there. */
     const val CAMERA_AIR = 10f
 
+    /** The Screenshot button's bottom edge lies this far above the tiles (owner, 2026-12-05: a little higher than the name's 46). */
+    const val CAMERA_GAP = 52f
+
+    /**
+     * The button's round right end reaches this far past the last tile's right edge: a semicircle touches the edge at one point only and
+     * reads as set in next to the tile's long straight side. Flush (both at x 1810 on the Odin) looked too far left (owner, 2026-12-05).
+     */
+    const val CAMERA_OPTICAL_OVERHANG = 6f
+
     /**
      * The ONE margin of the popover: the card keeps it from the stage's left, right and top edges. 120 is the gap
      * the rightmost popover (More, centered on its tile: its right edge is at 1800) already had to the stage's right
@@ -688,13 +697,13 @@ internal fun statsMenuBox(compact: Boolean, safe: com.limelight.shell.ui.StageIn
 
 /**
  * The Screenshot button on the dock's box ([DockGeometry.width] across, centred on the stage; [stageHeight] high), [width] wide (owner,
- * 2026-12-05): its right edge on the last tile's right edge (a scrolling row's at its end), its bottom edge [StreamMenuLayout.HEAD_BOTTOM]
- * above the tiles, as the game's name and hints on the left; it sinks with the dock by [shift].
+ * 2026-12-05): its right end on the last tile's right edge (a scrolling row's at its end; optically, [StreamMenuLayout.CAMERA_OPTICAL_OVERHANG]
+ * past it), its bottom edge [StreamMenuLayout.CAMERA_GAP] above the tiles; it sinks with the dock by [shift].
  */
 internal fun screenshotButtonBox(g: DockGeometry, stageHeight: Float, width: Float, shift: Float = 0f): StageBox {
     val c = StreamMenuLayout
-    val right = g.width - if (g.scrolls) DockGeometry.COMPACT_SIDE else g.tilesLeft
-    val bottom = stageHeight - g.dockHeight + shift - c.HEAD_BOTTOM
+    val right = g.width - (if (g.scrolls) DockGeometry.COMPACT_SIDE else g.tilesLeft) + c.CAMERA_OPTICAL_OVERHANG
+    val bottom = stageHeight - g.dockHeight + shift - c.CAMERA_GAP
     return StageBox(right - width, bottom - c.CAMERA_HEIGHT, right, bottom)
 }
 

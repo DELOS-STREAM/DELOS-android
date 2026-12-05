@@ -25,6 +25,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import com.limelight.shell.ui.LocalDelosColors
 import androidx.compose.ui.platform.ComposeView
 import com.limelight.shell.data.ProfileStore
@@ -53,10 +57,13 @@ class StreamStatsPanel internal constructor(
     private val colors: DelosColors = delosColors(Appearance(), null),
     initiallyEnabled: Boolean = true,
     private val appearance: Appearance = Appearance(),
+    /** Whether the stream is on screen already (the debug previews); the stream's panel waits for [onStreamArrived]. */
+    arrivedAtStart: Boolean = true,
 ) {
-    private val content = StreamStatsContent(position, compact, colors)
+    private val content = StreamStatsContent(position, compact, colors, hidden = !arrivedAtStart)
     private val enabled = mutableStateOf(initiallyEnabled)
     private val menuOpen = mutableStateOf(false)
+    private val arrived = mutableStateOf(arrivedAtStart)
 
     /** The stage the rest of the new UI is laid out on, set by [attach]. */
     private lateinit var plan: StagePlan
@@ -76,9 +83,31 @@ class StreamStatsPanel internal constructor(
     private val rollScope = CoroutineScope(SupervisorJob() + AndroidUiDispatcher.Main)
     private var rollJob: Job? = null
     private var rollShown = true
+    private var presenceJob: Job? = null
+
+    init {
+        // The panel shows once the stream has arrived, while the overlay is on and, with the menu open, where it stays over the menu
+        // (owner, 2026-12-05); it appears and goes with its animation (StatsPresence), on the clock every view of it shares
+        rollScope.launch {
+            snapshotFlow { wanted() }.collect { show -> present(show) }
+        }
+    }
+
+    private fun wanted(): Boolean =
+        enabled.value && arrived.value && (!menuOpen.value || staysInMenu(streamSafe ?: StageInsets()))
+
+    private fun present(show: Boolean, replay: Boolean = false) {
+        presenceJob?.cancel()
+        presenceJob = rollScope.launch { content.presence.to(show, appearance.reducedMotion, replay) }
+    }
 
     fun setEnabled(visible: Boolean) {
         enabled.value = visible
+    }
+
+    /** The stream's picture is on screen: the launch arrival has handed over to the video (StreamLoader). The overlay fades in. */
+    fun onStreamArrived() {
+        arrived.value = true
     }
 
     /** Full in the top-left corner stays over the open menu, rolled up to its header (owner, 2026-12-05). */
@@ -91,6 +120,9 @@ class StreamStatsPanel internal constructor(
     private fun compactStaysInMenu(safe: StageInsets): Boolean =
         compactStatsClearOfMenu(position.top, safe.top, plan.stageHeight, DockGeometry.forStage(stageFor(safe)))
 
+    /** Whether the panel as it is now (Full or Compact) stays over the open menu. */
+    private fun staysInMenu(safe: StageInsets): Boolean = if (content.compactState.value) compactStaysInMenu(safe) else fullStaysInMenu
+
     /**
      * Where the statistics that stay over the open menu lie, stage pixels; null while none do. The menu's Screenshot button keeps clear
      * of them. Reads the overlay's state: call it while composing.
@@ -98,9 +130,7 @@ class StreamStatsPanel internal constructor(
     internal fun menuBox(): StageBox? {
         if (!enabled.value || content.stats.value == null) return null
         val safe = streamSafe ?: StageInsets()
-        val compact = content.compactState.value
-        val stays = if (compact) compactStaysInMenu(safe) else fullStaysInMenu
-        return if (stays) statsMenuBox(compact, safe, plan.stageWidth, appearance.uiScale / 100f) else null
+        return if (staysInMenu(safe)) statsMenuBox(content.compactState.value, safe, plan.stageWidth, appearance.uiScale / 100f) else null
     }
 
     /**
@@ -135,7 +165,8 @@ class StreamStatsPanel internal constructor(
                 if (step != menuStep) return@afterFrames
                 roll(false)
                 afterFrames(OPEN_HANDOVER_FRAMES, OPEN_HANDOVER_MS) {
-                    if (step != menuStep) return@afterFrames
+                    // Nothing that stays over the menu: the stream's view lets its panel go with its own animation, under the blur
+                    if (step != menuStep || !(enabled.value && staysInMenu(streamSafe ?: StageInsets()))) return@afterFrames
                     streamHidden.value = true
                     view.visibility = View.INVISIBLE
                 }
@@ -200,10 +231,12 @@ class StreamStatsPanel internal constructor(
         content.stats.value = next
     }
 
-    /** Switches between the full panel and the compact line (the stream menu's Overlay). */
+    /** Switches between the full panel and the compact line (the stream menu's Overlay); Compact makes its entrance. */
     fun setCompact(compact: Boolean) {
+        val became = compact && !content.compactState.value
         content.setCompact(compact)
         applyGravity()
+        if (became && content.presence.shown) present(true, replay = true)
     }
 
     private fun applyGravity() {
@@ -236,13 +269,16 @@ class StreamStatsPanel internal constructor(
             LocalDelosColors provides colors,
         ) {
             val compact = content.compactState.value
-            val staysInMenu = enabled.value && if (compact) compactStaysInMenu(safe) else fullStaysInMenu
+            // Composed while it shows and while it goes (StatsPresence)
+            val visible by remember { derivedStateOf { content.presence.visible } }
+            val staysInMenu = if (compact) compactStaysInMenu(safe) else fullStaysInMenu
             when {
+                !visible -> Unit
                 // Compact as its plain plate: the menu's window has blurred everything under it already
                 inMenu -> if (staysInMenu) Content()
-                !enabled.value || streamHidden.value || (menuOpen.value && !staysInMenu) -> Unit
-                compact && content.stats.value != null ->
-                    CompactStatsGlass(position.top, fallback = { Content() }) { content.Content(windowGlass = true) }
+                streamHidden.value -> Unit
+                compact && content.stats.value != null -> CompactStatsGlass(position.top, { content.presence.pill.value },
+                    fallback = { Content() }) { content.Content(windowGlass = true) }
                 else -> Content()
             }
         }
@@ -270,7 +306,7 @@ class StreamStatsPanel internal constructor(
             val colors = if (activity.intent.hasExtra(PsConnection.EXTRA_CONSOLE)) playStationColors()
                 else delosColors(appearance, systemAccentHue(activity))
             val panel = StreamStatsPanel(view, container, StatsPosition.read(com.limelight.shell.settings.GameSettingsStore.overlay(activity, settings)),
-                compact, colors, enabled, appearance)
+                compact, colors, enabled, appearance, arrivedAtStart = false)
             panel.applyGravity()
             val metrics = activity.resources.displayMetrics
             panel.plan = StagePlanner.plan(metrics.widthPixels / metrics.density, metrics.heightPixels / metrics.density)

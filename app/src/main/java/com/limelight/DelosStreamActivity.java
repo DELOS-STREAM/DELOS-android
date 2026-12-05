@@ -1713,9 +1713,13 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         if (companionHost != null) companionHost.onLaunchAccepted();
     }
 
-    /** The loader scene is gone (the first frame is shown): the companion screen switches from its loader page to the stream tiles. */
+    /**
+     * The loader scene is gone (the arrival has handed over to the stream's picture): the companion screen switches from its loader page
+     * to the stream tiles, and the statistics overlay appears.
+     */
     public void onStreamLoaderGone() {
         if (companionHost != null) companionHost.onLoaderDone();
+        if (statsPanel != null) statsPanel.onStreamArrived();
     }
 
     /** The loader is on screen and can be cancelled (by B, Back or its Cancel pill). */

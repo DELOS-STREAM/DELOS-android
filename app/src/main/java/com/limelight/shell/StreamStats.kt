@@ -205,11 +205,16 @@ internal class StreamStatsContent(
     private val position: StatsPosition,
     compact: Boolean,
     private val colors: com.limelight.shell.ui.DelosColors = com.limelight.shell.ui.delosColors(com.limelight.shell.settings.Appearance(), null),
+    /** Whether it starts hidden, to appear with [presence] (the stream's panel: once the stream has arrived). */
+    hidden: Boolean = false,
 ) {
     val stats = mutableStateOf<StreamStats?>(null)
     val compactState = mutableStateOf(compact)
     /** Full's roll-up while the stream menu is open (owner, 2026-12-05). */
     val roll = StatsRoll()
+
+    /** The panel appearing and going (owner, 2026-12-05). */
+    val presence = StatsPresence(shown = !hidden)
 
     /** When Compact was turned on: its page clock starts there (every view of the capsule shows the same page). */
     private var pageEpoch = System.nanoTime()
@@ -224,8 +229,42 @@ internal class StreamStatsContent(
     internal fun Content(windowGlass: Boolean = false) {
         val snapshot = stats.value ?: return
         CompositionLocalProvider(com.limelight.shell.ui.LocalDelosColors provides colors) {
-            StatsOverlay(snapshot, compactState.value, position, colors, windowGlass, roll, pageEpoch)
+            StatsOverlay(snapshot, compactState.value, position, colors, windowGlass, roll, pageEpoch, presence)
         }
+    }
+}
+
+/**
+ * The overlay appearing and going (owner, 2026-12-05): [pill] is the panel itself (Compact grows out of its centre on the popover spring,
+ * scaling and fading in; Full fades), [readings] Compact's readings, which fade in once the pill has grown and out before it shrinks
+ * back. Like [StatsRoll], one clock for every view that draws the panel.
+ */
+internal class StatsPresence(shown: Boolean) {
+    val pill = Animatable(if (shown) 1f else 0f)
+    val readings = Animatable(if (shown) 1f else 0f)
+
+    /** Whether the panel is wanted on screen. */
+    var shown by mutableStateOf(shown)
+        private set
+
+    /** Whether anything of the panel is on screen: wanted, or still going. */
+    val visible: Boolean get() = shown || pill.value != 0f
+
+    /** Shows or hides the panel from wherever it is; [replay] starts the entrance again from nothing (Full became Compact). At once with [reduced] motion. */
+    suspend fun to(show: Boolean, reduced: Boolean, replay: Boolean = false) = coroutineScope {
+        if (replay) {
+            pill.snapTo(0f)
+            readings.snapTo(0f)
+        }
+        shown = show
+        val target = if (show) 1f else 0f
+        if (reduced) {
+            pill.snapTo(target)
+            readings.snapTo(target)
+            return@coroutineScope
+        }
+        launch { pill.animateTo(target, tween(Motion.POP_IN, if (show) 0 else Motion.ROLL_STEP, EaseSpring)) }
+        launch { readings.animateTo(target, tween(Motion.FADE, if (show) Motion.ROLL_STEP else 0, Motion.Ease)) }
     }
 }
 

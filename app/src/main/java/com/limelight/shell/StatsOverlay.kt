@@ -79,7 +79,8 @@ private fun pageTag(section: Int): String = when (section) {
  */
 @Composable
 internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosition, colors: DelosColors, windowGlass: Boolean,
-                          roll: StatsRoll = remember { StatsRoll() }, pageEpoch: Long = remember { System.nanoTime() }) {
+                          roll: StatsRoll = remember { StatsRoll() }, pageEpoch: Long = remember { System.nanoTime() },
+                          presence: StatsPresence = remember { StatsPresence(shown = true) }) {
     val safe = LocalStage.current.safe
     val margin = StreamMenuLayout.STATS_EDGE_INSET
     val vertical = StreamMenuLayout.STATS_EDGE_INSET
@@ -118,12 +119,21 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
         if (compact) {
             val shape = RoundedCornerShape(50)
             val wash = Brush.horizontalGradient(0f to colors.accent.copy(alpha = .1f), .42f to Color.Transparent)
-            val plate = Modifier.clip(shape).let { if (windowGlass) it else it.glass(colors.bg.copy(alpha = .72f)) }
+            // Appearing, the pill grows out of its centre on the popover spring, scaling and fading in, then its readings fade in; going,
+            // the reverse. In its own blurred window that window fades instead (CompactStatsGlass), so the blur never lies outside the pill.
+            val plate = Modifier.graphicsLayer {
+                    val grown = presence.pill.value
+                    alpha = if (windowGlass) 1f else grown.coerceIn(0f, 1f)
+                    scaleX = Motion.POP_FROM_PILL + (1f - Motion.POP_FROM_PILL) * grown
+                    scaleY = Motion.POP_FROM_SCALE + (1f - Motion.POP_FROM_SCALE) * grown
+                }
+                .clip(shape).let { if (windowGlass) it else it.glass(colors.bg.copy(alpha = .72f)) }
                 .background(wash).border(1.px, colors.line, shape)
-            CompactStrip(plate, s, values, names, colors, locale, pageEpoch)
+            CompactStrip(plate, s, values, names, colors, locale, pageEpoch) { presence.readings.value }
         } else {
             val shape = RoundedCornerShape(18.spx)
-            val plate = Modifier.width(StreamMenuLayout.STATS_FULL_WIDTH.spx).clip(shape).background(colors.bg.copy(alpha = .62f))
+            val plate = Modifier.graphicsLayer { alpha = presence.pill.value.coerceIn(0f, 1f) }
+                .width(StreamMenuLayout.STATS_FULL_WIDTH.spx).clip(shape).background(colors.bg.copy(alpha = .62f))
                 .background(Brush.verticalGradient(0f to colors.accent.copy(alpha = .1f), 1f to Color.Transparent, endY = with(density) { 58.spx.toPx() }))
                 .border(1.spx, colors.line, shape).padding(horizontal = 16.spx, vertical = 12.spx)
             FullPanel(plate, s, base, names, { m, size -> Value(m, size) }, colors, locale, roll)
@@ -261,7 +271,7 @@ private const val STATS_PAGE_MS = 5000L
  */
 @Composable
 private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String>, names: List<String>, colors: DelosColors, locale: Locale,
-                         pageEpoch: Long) {
+                         pageEpoch: Long, readings: () -> Float) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val reduceMotion = LocalReducedMotion.current
@@ -315,7 +325,8 @@ private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String
                 page = pageNow()
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.px), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().graphicsLayer { alpha = readings().coerceIn(0f, 1f) },
+            horizontalArrangement = Arrangement.spacedBy(20.px), verticalAlignment = Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
                 Symbol(Symbols.OVERLAY, 24.fpx, colors.accent)
                 BasicText(sign, style = signStyle.copy(color = colors.accent), maxLines = 1)

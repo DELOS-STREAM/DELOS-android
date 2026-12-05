@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,19 +31,22 @@ import com.limelight.shell.ui.isTvDevice
 import com.limelight.shell.ui.px
 import java.util.function.Consumer
 
-/** Compose's in-window haze cannot sample the video SurfaceView. Blur only the rounded floating window. */
+/**
+ * Compose's in-window haze cannot sample the video SurfaceView. Blur only the rounded floating window. [alpha] is the pill's presence
+ * (StatsPresence): the window, its blur and tint fade with it, so the blur never lies outside the pill while it grows or shrinks.
+ */
 @Composable
-internal fun CompactStatsGlass(top: Boolean, fallback: @Composable () -> Unit, content: @Composable () -> Unit) {
+internal fun CompactStatsGlass(top: Boolean, alpha: () -> Float, fallback: @Composable () -> Unit, content: @Composable () -> Unit) {
     if (Build.VERSION.SDK_INT < 31 || isTvDevice(LocalContext.current)) {
         fallback()
     } else {
-        CompactStatsBlurWindow(top, fallback, content)
+        CompactStatsBlurWindow(top, alpha, fallback, content)
     }
 }
 
 @RequiresApi(31)
 @Composable
-private fun CompactStatsBlurWindow(top: Boolean, fallback: @Composable () -> Unit, content: @Composable () -> Unit) {
+private fun CompactStatsBlurWindow(top: Boolean, alpha: () -> Float, fallback: @Composable () -> Unit, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val manager = remember(context) { context.getSystemService(WindowManager::class.java) }
     var enabled by remember(manager) { mutableStateOf(manager?.isCrossWindowBlurEnabled == true) }
@@ -89,6 +94,13 @@ private fun CompactStatsBlurWindow(top: Boolean, fallback: @Composable () -> Uni
         dialog.show()
         onDispose { dialog.dismiss() }
     }
+    // Every frame of the pill's entrance and exit: only the window's alpha changes
+    LaunchedEffect(dialog) {
+        snapshotFlow { alpha().coerceIn(0f, 1f) }.collect { faded ->
+            val window = dialog.window ?: return@collect
+            if (window.attributes.alpha != faded) window.attributes = window.attributes.apply { this.alpha = faded }
+        }
+    }
     SideEffect {
         val window = dialog.window ?: return@SideEffect
         window.setBackgroundDrawable(background)
@@ -100,6 +112,7 @@ private fun CompactStatsBlurWindow(top: Boolean, fallback: @Composable () -> Uni
             fitInsetsTypes = 0
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             windowAnimations = 0
+            this.alpha = alpha().coerceIn(0f, 1f)
         }
         window.setLayout(widthPx, WindowManager.LayoutParams.WRAP_CONTENT)
         window.setBackgroundBlurRadius(blur)

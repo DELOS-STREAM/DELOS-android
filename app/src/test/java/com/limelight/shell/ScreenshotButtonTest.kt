@@ -51,11 +51,11 @@ class ScreenshotButtonTest {
             val g = DockGeometry.forStage(s, playStation = ps)
             val b = screenshotButtonBox(g, s.stageHeight, width(textScale))
             val last = g.items.last()
-            // A scrolling row is at its end when its last tile is in view
-            assertEquals("$name $ps right", tileLeft(last, g) + g.tile - g.scrollMax, b.right, .01f)
-            assertEquals("$name $ps gap above the tiles", s.stageHeight - g.dockHeight - c.HEAD_BOTTOM, b.bottom, .01f)
+            // A scrolling row is at its end when its last tile is in view; the round end reaches 6 px past the tile's straight edge
+            assertEquals("$name $ps right", tileLeft(last, g) + g.tile - g.scrollMax + 6f, b.right, .01f)
+            assertEquals("$name $ps gap above the tiles", s.stageHeight - g.dockHeight - 52f, b.bottom, .01f)
             assertEquals("$name $ps height", c.CAMERA_HEIGHT, b.bottom - b.top, 0f)
-            assertTrue("$name $ps on the stage", b.left >= 0f && b.top >= 0f)
+            assertTrue("$name $ps on the stage", b.left >= 0f && b.top >= 0f && b.right <= g.width)
             // It sinks with the dock
             assertEquals("$name $ps sunk", b.top + g.dockShift, screenshotButtonBox(g, s.stageHeight, width(textScale), g.dockShift).top, .01f)
         }
