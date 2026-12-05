@@ -25,7 +25,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 - **PlayStation frame pacing**: Phase lock is no longer offered for PlayStation streams, because it needs help from the host that a console cannot give. If you had it chosen, the console streams with Lowest latency; Fast V-Sync stays available.
 
 ### Fixed
-- **Switching the upscaler or frame generation**: Turning them on or off in the stream menu no longer makes the picture go black for a moment; the game stays on screen and the change shows at once.
+- **Switching the upscaler or frame generation**: Turning them on or off in the stream menu no longer makes the picture go black, or an HDR picture flash brighter, for a moment; the game stays on screen and the change shows at once.
 - **Video resolution on 16:10 screens**: On a Steam Deck or a 16:10 tablet the resolution no longer shows "360p (unavailable)" at first; it starts at the screen's own HD size (1280 × 800).
 - **Starting a game right after Quit game**: A game started while the previous one is still being quit waits on its loader until the quit is done, so the late quit can no longer close the new game. (by [@waspsoton](https://github.com/waspsoton))
 - **Black stream**: A stream that connects but never shows a picture now ends after 10 seconds with "This device couldn't start the video decoder" instead of staying black. (by [@waspsoton](https://github.com/waspsoton))

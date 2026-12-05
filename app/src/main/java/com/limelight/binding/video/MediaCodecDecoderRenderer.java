@@ -698,7 +698,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 && renderTarget != null && renderTarget.isValid()) {
             DirectLaunchArrival arrival = new DirectLaunchArrival(this, context, renderTarget,
                     initialWidth, initialHeight, (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0,
-                    sgsrHdrActive, currentHdrMetadata);
+                    sgsrHdrActive);
             directLaunchArrival = arrival;
             launchPreparedBackend = arrival;
             arrival.prepare();
@@ -1082,7 +1082,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 sgsrRequested ? prefs.sgsrSharpness : 0,
                 sgsrRequested ? prefs.sgsrMode.index() : UpscalerMode.SHARPEN_ONLY.index(),
                 prefs.sgsrSupersamplingLevel,
-                (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0, sgsrHdrActive, currentHdrMetadata, attachLater, () -> {
+                (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0, sgsrHdrActive, attachLater, () -> {
             SgsrRenderer failed = sgsr;
             String arrivalFailure = failed != null ? failed.getLaunchArrivalError() : null;
             if (arrivalFailure != null) {
@@ -2912,9 +2912,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         lastHdrModeChangeMs = SystemClock.uptimeMillis();
         sgsrHdrActive = enabled;
         DirectLaunchArrival arrival = directLaunchArrival;
-        if (arrival != null) arrival.setHdrMode(enabled, enabled ? hdrMetadata : null);
+        if (arrival != null) arrival.setHdrMode(enabled);
         SgsrRenderer currentSgsr = sgsr;
-        if (currentSgsr != null) currentSgsr.setHdrMode(enabled, hdrMetadata);
+        if (currentSgsr != null) currentSgsr.setHdrMode(enabled);
         PyroWaveRenderer pw = pyroWave;
         if (pw != null) {
             // The renderer reads the host's metadata itself

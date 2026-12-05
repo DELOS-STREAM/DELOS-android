@@ -33,10 +33,11 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             "#extension GL_OES_EGL_image_external_essl3 : require\n" +
             "precision highp float; in highp vec2 uv; uniform samplerExternalOES source; out vec4 color;" +
             "void main(){color=texture(source,uv);}";
+    // The output passes may draw the picture turned for the HDR layer (HdrOutputOrientation); other targets use orient 0
     private static final String UPSCALE_VERTEX = "#version 310 es\n" +
-            "layout(location=0) out highp vec4 in_TEXCOORD0;" +
-            "void main(){vec2 p=vec2(float(gl_VertexID&1),float(gl_VertexID>>1));" +
-            "gl_Position=vec4(p*2.0-1.0,0,1); in_TEXCOORD0=vec4(p,0,0);}";
+            "layout(location=0) out highp vec4 in_TEXCOORD0; uniform int orient;" +
+            "void main(){vec2 p=vec2(float(gl_VertexID&1),float(gl_VertexID>>1)); vec2 q=p*2.0-1.0;" +
+            HdrOutputOrientation.GLSL + "gl_Position=vec4(o,0,1); in_TEXCOORD0=vec4(p,0,0);}";
     private final HandlerThread thread = new HandlerThread("Video - SGSR", android.os.Process.THREAD_PRIORITY_DISPLAY);
     private final Handler handler;
     // Receives the decoder's frame-available callbacks apart from the GL thread so frames queued behind a long
@@ -111,7 +112,9 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
     private boolean diagnosticsChecked;
     private final boolean tenBit;
     private volatile boolean hdrActive;
-    private volatile byte[] hdrMetadata;
+    // How the P010 layer stores the picture: turned to the panel's orientation for a live switch's stage, which never runs the
+    // stream arrival (its pass draws unturned)
+    private HdrOutputOrientation outputOrientation = HdrOutputOrientation.LEGACY;
     private long hdrOutput;
     private EGLDisplay display = EGL14.EGL_NO_DISPLAY;
     private EGLContext context = EGL14.EGL_NO_CONTEXT;
@@ -194,13 +197,14 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
     private int plannedWidth, plannedHeight, plannedSupersamplingLevel;
 
     private static final class ProgramUniforms {
-        final int viewport, strength, enabled, source, hdr;
+        final int viewport, strength, enabled, source, hdr, orient;
         ProgramUniforms(int program) {
             viewport = GLES31.glGetUniformLocation(program,"ViewportInfo[0]");
             strength = GLES31.glGetUniformLocation(program,"sgsrStrength");
             enabled = GLES31.glGetUniformLocation(program,"sgsrEnabled");
             source = GLES31.glGetUniformLocation(program,"ps0");
             hdr = GLES31.glGetUniformLocation(program,"hdrMode");
+            orient = GLES31.glGetUniformLocation(program,"orient");
         }
     }
 
@@ -219,10 +223,10 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
      */
     public static SgsrRenderer create(Context app, StreamSurfaceHost surfaceHost, Surface output, int width, int height,
                                       int sharpness, int mode, int supersamplingLevel, boolean tenBit,
-                                      boolean hdrActive, byte[] hdrMetadata, boolean attachLater, Runnable failure) {
+                                      boolean hdrActive, boolean attachLater, Runnable failure) {
         if (!isSupported(app)) return null;
         SgsrRenderer renderer = new SgsrRenderer(width, height, sharpness, mode, supersamplingLevel,
-                tenBit, hdrActive, hdrMetadata, failure, false, attachLater);
+                tenBit, hdrActive, failure, false, attachLater);
         FutureTask<Void> initialize = new FutureTask<>(() -> {
             renderer.initialize(app, surfaceHost, output);
             return null;
@@ -240,11 +244,10 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
 
     /** Builds only a pbuffer/decoder producer. The codec must redirect before attaching the output. */
     public static SgsrRenderer createArrival(Context app, Surface output, int width, int height,
-                                             boolean tenBit, boolean hdrActive, byte[] hdrMetadata,
-                                             Runnable failure) {
+                                             boolean tenBit, boolean hdrActive, Runnable failure) {
         if (!isSupported(app)) throw new IllegalStateException("Stream arrival requires GLES 3.1");
         if (hdrActive && !tenBit) throw new IllegalStateException("HDR arrival requires ten-bit FP16/P010 output");
-        SgsrRenderer renderer = new SgsrRenderer(width,height,0,0,1,tenBit,hdrActive,hdrMetadata,failure,true,false);
+        SgsrRenderer renderer = new SgsrRenderer(width,height,0,0,1,tenBit,hdrActive,failure,true,false);
         FutureTask<Void> initialize = new FutureTask<>(() -> { renderer.initialize(app,null,output); return null; });
         renderer.handler.post(initialize);
         try {
@@ -258,7 +261,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
     }
 
     private SgsrRenderer(int width, int height, int sharpness, int mode, int supersamplingLevel, boolean tenBit,
-                         boolean hdrActive, byte[] metadata, Runnable failure, boolean arrivalOnly, boolean attachLater) {
+                         boolean hdrActive, Runnable failure, boolean arrivalOnly, boolean attachLater) {
         this.width = width;
         this.sharpenGeometry = !arrivalOnly && mode == SHARPEN_ONLY;
         this.arrivalOnly = arrivalOnly;
@@ -269,7 +272,6 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
         this.mode = mode;
         this.supersamplingLevel = supersamplingLevel >= 2 ? 2 : 1;
         this.hdrActive = hdrActive;
-        this.hdrMetadata = metadata != null ? metadata.clone() : null;
         this.failure = failure;
         thread.start();
         handler = new Handler(thread.getLooper());
@@ -370,9 +372,9 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
         return "sharpen-only " + width + "x" + height + "->" + outputWidth + "x" + outputHeight
                 + " sharpness=" + sharpness + " p010=" + tenBit + " hdr=" + hdrActive;
     }
-    public void setHdrMode(boolean enabled, byte[] metadata) {
+    /** HDR (BT.2020 PQ) or SDR output; no static metadata goes with it (see sgsr_hdr_output.cpp). */
+    public void setHdrMode(boolean enabled) {
         hdrActive = enabled;
-        hdrMetadata = metadata != null ? metadata.clone() : null;
     }
 
     public boolean isLaunchArrivalReady() { return arrivalReady && arrivalError == null && !closed.get(); }
@@ -537,6 +539,9 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             hdrTargetWidth = width;
             hdrTargetHeight = height;
         }
+        if (tenBit && attachLater && streamView != null && streamView.getDisplay() != null) {
+            outputOrientation = HdrOutputOrientation.forDisplayRotation(streamView.getDisplay().getRotation());
+        }
         display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
         require(EGL14.eglInitialize(display, new int[2], 0, new int[2], 0), "EGL initialize");
         // An SDR stage keeps a pbuffer current while its window is handed over in a live switch (detachOutput)
@@ -638,7 +643,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
 
     private void createHdrOutput(Surface output) {
         System.loadLibrary("moonlight-core");
-        hdrOutput = nativeCreateHdr(output,hdrTargetWidth,hdrTargetHeight);
+        hdrOutput = nativeCreateHdr(output,hdrTargetWidth,hdrTargetHeight,outputOrientation.swapped,outputOrientation.layerTransform);
         require(hdrOutput != 0,"Arrival/SGSR requires P010 SurfaceControl output");
     }
 
@@ -814,7 +819,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
                 // presentation. Fusing here would repeat the full SGSR kernel for every cross tap.
                 ensureSupersampleTarget(internalWidth,internalHeight);
                 GLES31.glBindFramebuffer(GLES31.GL_FRAMEBUFFER,supersampleFramebuffer);
-                drawProgram(selectedProgram,colorTexture,internalWidth,internalHeight,width,height,
+                drawProgram(selectedProgram,colorTexture,internalWidth,internalHeight,width,height,false,
                         internalWidth>=width && internalHeight>=height);
                 source = supersampleTexture;
                 sampledWidth = internalWidth;
@@ -1039,11 +1044,11 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
         try {
             final int image = generator.generate();
             if (acquireOutput()) {
-                drawProgram(cachedProgram,image,cachedWidth,cachedHeight,cachedSampledWidth,cachedSampledHeight,cachedReconstruction);
+                drawProgram(cachedProgram,image,cachedWidth,cachedHeight,cachedSampledWidth,cachedSampledHeight,true,cachedReconstruction);
                 require(GLES31.glGetError()==GLES31.GL_NO_ERROR,"Frame generation draw");
                 if (tenBit) {
                     // Phase lock: at its planned time; otherwise as soon as it can, which on this callback is the step's refresh
-                    int sequence = nativePresentHdr(hdrOutput,hdrActive,hdrMetadata,scheduled ? target : 0L);
+                    int sequence = nativePresentHdr(hdrOutput,hdrActive,scheduled ? target : 0L);
                     if (sequence > 0) trackShown(sequence,frameTimeNanos);
                     hdrFrameAcquired = false;
                 } else {
@@ -1153,7 +1158,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
                         int rgbProgram = tenBit
                                 ? arrivalRgbProgram(cachedQuality) : cachedProgram;
                         drawProgram(rgbProgram,cachedSource,cachedWidth,cachedHeight,
-                                cachedSampledWidth,cachedSampledHeight,cachedReconstruction);
+                                cachedSampledWidth,cachedSampledHeight,false,cachedReconstruction);
                     }
                     arrival.prefilter();
                     arrivalReconstructionDirty = false;
@@ -1192,7 +1197,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
         if (meter != null) meter.beginPass();
         try {
             drawProgram(cachedProgram,cachedSource,cachedWidth,cachedHeight,
-                    cachedSampledWidth,cachedSampledHeight,cachedReconstruction);
+                    cachedSampledWidth,cachedSampledHeight,true,cachedReconstruction);
         } finally {
             if (meter != null) meter.endPass();
         }
@@ -1244,7 +1249,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             final long submitNs = System.nanoTime();
             // Phase lock: the frame's target refresh, as the SDR path's eglPresentationTimeANDROID; otherwise as soon as possible
             final long desiredNs = presentTimestampNs != 0L ? SgsrPacing.presentationTimeNs(presentTimestampNs,submitNs) : 0L;
-            int sequence = nativePresentHdr(hdrOutput,hdrActive,hdrMetadata,desiredNs);
+            int sequence = nativePresentHdr(hdrOutput,hdrActive,desiredNs);
             hdrFrameAcquired = false;
             pictureScheduled = desiredNs != 0L;
             lastPresentTargetNs = desiredNs != 0L ? desiredNs : submitNs;
@@ -1401,9 +1406,12 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
                 "Supersampling framebuffer");
     }
 
+    /** {@code toOutput}: into the acquired output, which the HDR layer may store turned (HdrOutputOrientation). */
     private void drawProgram(int program, int source, int viewportWidth, int viewportHeight,
-                             int sampledWidth, int sampledHeight, boolean reconstructionEnabled) {
-        GLES31.glViewport(0,0,viewportWidth,viewportHeight);
+                             int sampledWidth, int sampledHeight, boolean toOutput, boolean reconstructionEnabled) {
+        final boolean turned = toOutput && tenBit;
+        if (turned && outputOrientation.swapped) GLES31.glViewport(0,0,viewportHeight,viewportWidth);
+        else GLES31.glViewport(0,0,viewportWidth,viewportHeight);
         GLES31.glUseProgram(program);
         ProgramUniforms uniforms = programUniforms.get(program);
         GLES31.glUniform4f(uniforms.viewport,1f/sampledWidth,1f/sampledHeight,width,height);
@@ -1413,6 +1421,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
         GLES31.glBindTexture(GLES31.GL_TEXTURE_2D,source);
         GLES31.glUniform1i(uniforms.source,0);
         if (tenBit) GLES31.glUniform1i(uniforms.hdr,hdrActive ? 1 : 0);
+        GLES31.glUniform1i(uniforms.orient,turned ? outputOrientation.vertexMapping : 0);
         GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP,0,4);
     }
 
@@ -1500,11 +1509,11 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             EGL14.eglReleaseThread();
         }
     }
-    private static native long nativeCreateHdr(Surface output,int width,int height);
+    private static native long nativeCreateHdr(Surface output,int width,int height,boolean swapped,int transform);
     private static native int nativeAcquireHdr(long handle);
     private static native int nativeHdrWidth(long handle);
     private static native int nativeHdrHeight(long handle);
-    private static native int nativePresentHdr(long handle,boolean hdr,byte[] metadata,long desiredPresentNs);
+    private static native int nativePresentHdr(long handle,boolean hdr,long desiredPresentNs);
     private static native long nativeHdrGpuDone(long handle,int sequence);
     private static native int nativeGpuFenceCreate();
     private static native long nativeGpuFenceStatus(int fd);

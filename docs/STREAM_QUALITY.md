@@ -685,8 +685,15 @@ video, the decoder asks `DelosStreamActivity` to give the surface its layout siz
 Ten-bit video uses an RGBA16F intermediate and **P010 AHardwareBuffer** output, via a child
 SurfaceControl. This is required on the Odin: labeling an RGB layer as HDR is insufficient on its
 display stack. The SGSR fragment output converts encoded RGB into limited-range BT.2020 YCbCr for
-HDR (BT.709 when the host switches to SDR). Surface transactions carry BT.2020 PQ dataspace and the
-host's SMPTE 2086 / CTA-861.3 metadata. The four-buffer pool honors SurfaceFlinger release fences;
+HDR (BT.709 when the host switches to SDR). Surface transactions carry the BT.2020 PQ dataspace and no
+static metadata: the decoder's own output on the window carries none (the Odin's Qualcomm decoders; a
+PlayStation stream has none at all), and a layer with different metadata is tone-mapped differently, a
+brightness step whenever the stage comes or goes. A stage made by a live switch stores its picture in
+the panel's orientation (`HdrOutputOrientation`): the output passes draw it turned and the layer
+transform undoes the display's rotation. On the Odin's portrait panel a linear P010 layer that needs
+rotating makes the composer set up a helper engine (IWE) first, and SurfaceFlinger composes the screen
+on the GPU, with its own tone mapping, for about half a second: a brightness flash at every switch.
+The stream arrival's output stays drawn unturned (its pass does not turn). The four-buffer pool honors SurfaceFlinger release fences;
 when none is available it drops a frame rather than overwriting a held buffer. GPU completion is
 currently synchronized with `glFinish()` before submitting the buffer; there is no CPU pixel copy.
 This extra GPU synchronization must be measured on the device, not assumed free.
