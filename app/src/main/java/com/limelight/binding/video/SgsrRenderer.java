@@ -1351,6 +1351,40 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
     }
 
     DisplayTimestampTracker.PresentWindow takePresentWindow() { return displayTimestamps.takePresentWindow(); }
+
+    /**
+     * Whether the picture is on this stage's own P010 SurfaceControl layer (an HDR or ten-bit stream): the stream window under it holds
+     * only the black frame of [clearParent], so a screenshot must come from [capturePicture], not from the window.
+     */
+    public boolean ownsPictureLayer() { return tenBit && !arrivalOnly && !closed.get(); }
+
+    /**
+     * For a screenshot: the newest frame as this stage received it (the stream's size, before upscaling or sharpening; PQ code values in
+     * an HDR stream), read on the GL thread and handed to [result] on the main thread, the bottom row first; null when there is none.
+     */
+    public void capturePicture(java.util.function.Consumer<com.limelight.utils.StreamScreenshot.StagePicture> result) {
+        final Handler main = new Handler(android.os.Looper.getMainLooper());
+        boolean posted = handler.post(() -> {
+            com.limelight.utils.StreamScreenshot.StagePicture picture = null;
+            try {
+                if (!closed.get() && outputAttached) {
+                    java.nio.FloatBuffer pixels = java.nio.ByteBuffer.allocateDirect(width * height * 16)
+                            .order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer();
+                    GLES31.glBindFramebuffer(GLES31.GL_FRAMEBUFFER,framebuffer);
+                    GLES31.glReadPixels(0,0,width,height,GLES31.GL_RGBA,GLES31.GL_FLOAT,pixels);
+                    GLES31.glBindFramebuffer(GLES31.GL_FRAMEBUFFER,0);
+                    require(GLES31.glGetError()==GLES31.GL_NO_ERROR,"Screenshot read");
+                    picture = new com.limelight.utils.StreamScreenshot.StagePicture(pixels,width,height);
+                }
+            } catch (RuntimeException e) {
+                LimeLog.warning("SGSR screenshot read failed: " + e);
+            }
+            final com.limelight.utils.StreamScreenshot.StagePicture read = picture;
+            main.post(() -> result.accept(read));
+        });
+        if (!posted) main.post(() -> result.accept(null));
+    }
+
     /**
      * Smoothed time a frame spends in the output stage after the pacer released it, in milliseconds: the CPU time of
      * the draw (draw start to the end of the swap call) plus the GPU execution time. Frames waiting for a busy GPU

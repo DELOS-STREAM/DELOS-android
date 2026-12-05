@@ -2338,11 +2338,17 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     public void captureScreenshot(java.util.function.BiConsumer<android.graphics.Bitmap, android.graphics.Rect> onPicture,
                                   java.util.function.Consumer<Boolean> onResult) {
         android.view.SurfaceView view = streamContainer == null ? null : streamContainer.getSurfaceView();
-        com.limelight.utils.StreamScreenshot.capture(this, view, hdrActive, bitmap -> {
+        java.util.function.Consumer<android.graphics.Bitmap> picture = bitmap -> {
             int[] at = new int[2];
             view.getLocationInWindow(at);
             onPicture.accept(bitmap, new android.graphics.Rect(at[0], at[1], at[0] + view.getWidth(), at[1] + view.getHeight()));
-        }, onResult);
+        };
+        // An HDR stream through the upscaler or sharpen stage (a PS5's) shows on that stage's own layer: its frame, not the window
+        if (view != null && decoderRenderer != null && decoderRenderer.screenshotFromStage()) {
+            com.limelight.utils.StreamScreenshot.captureStage(this, decoderRenderer::readScreenshot, hdrActive, picture, onResult);
+            return;
+        }
+        com.limelight.utils.StreamScreenshot.capture(this, view, hdrActive, picture, onResult);
     }
 
     /** A recognized menu swipe takes over the gesture from its current Android touch targets. */

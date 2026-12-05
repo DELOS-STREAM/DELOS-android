@@ -1665,6 +1665,22 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         perfListener.onPerfStats(snapshot);
     }
 
+    /**
+     * Whether the picture is on the output stage's own P010 layer (SgsrRenderer.ownsPictureLayer): a screenshot then reads the stage's
+     * frame ([readScreenshot]) instead of copying the stream window, which holds only a black frame under that layer.
+     */
+    public boolean screenshotFromStage() {
+        SgsrRenderer stage = sgsr;
+        return stage != null && stage.ownsPictureLayer();
+    }
+
+    /** The output stage's newest frame for a screenshot (SgsrRenderer.capturePicture); null without a stage. */
+    public void readScreenshot(java.util.function.Consumer<com.limelight.utils.StreamScreenshot.StagePicture> result) {
+        SgsrRenderer stage = sgsr;
+        if (stage != null) stage.capturePicture(result);
+        else result.accept(null);
+    }
+
     /** The diagnostics recorder keeps its independent lifetime when the player hides the overlay. */
     public void setLiveStatsEnabled(boolean enabled) {
         synchronized (codecRecoveryMonitor) {

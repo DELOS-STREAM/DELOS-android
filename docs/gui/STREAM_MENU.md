@@ -200,6 +200,10 @@ A or touch captures without closing the menu (prototype `screenshot-fx` A, owner
 - When the PNG is written, the camera turns into a check drawn in the accent colour and the label into "Saved"; the old word rises
   out blurred while the new one rises in, for about 2 s, then both return the same way. The pill keeps its width. A failure shows
   the usual error toast instead. Reduced motion: no pulse, wave, flash or motes; the check and the word switch at once.
+- The picture holds only the video, never the menu, the overlay or the toasts: a copy of the stream window's video surface, or, when
+  an HDR (ten-bit) stream runs through the sharpen or upscaler stage, whose picture is a SurfaceControl layer of its own above a
+  black window, that stage's newest frame read back on its GL thread at the stream's size before sharpening (`captureStage`; a PS5
+  stream's screenshot failed before, owner 2026-12-05). Both are tone-mapped the same way.
 
 PixelCopy reads only the video surface at its buffer size into an extended-range bitmap, so an HDR picture is converted
 instead of written as washed-out code values; highlights above SDR white roll off softly into an 8-bit sRGB PNG in
