@@ -175,7 +175,7 @@ class DockGeometryTest {
             // (a stage under 800 high sets the two hints side by side for that)
             assertEquals("$name hints", s.stageHeight < 800f, g.hintsInRow)
             val headTop = s.stageHeight - g.dockHeight - c.HEAD_BOTTOM - headHeight(g)
-            assertTrue("$name at $textScale head top $headTop", headTop >= compactStatsBottom(textScale) + 16f)
+            assertTrue("$name at $textScale head top $headTop", headTop >= compactStatsBottom() + 16f)
         }
     }
 

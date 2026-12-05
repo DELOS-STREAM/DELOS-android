@@ -27,13 +27,13 @@ internal enum class StatsMetric(val slots: Int) {
 }
 
 /** Preserve page order and section identity when labels or the available width change. */
-internal fun statsPages(width: Int, gap: Int, measure: (StatsMetric) -> Int): List<Pair<Int, List<StatsMetric>>> = buildList {
+internal fun statsPages(width: Int, gap: Int, maxPerPage: Int = Int.MAX_VALUE, measure: (StatsMetric) -> Int): List<Pair<Int, List<StatsMetric>>> = buildList {
     for ((section, metrics) in StatsMetric.pages.withIndex()) {
         var start = 0
         var used = 0
         for ((i, metric) in metrics.withIndex()) {
             val next = measure(metric)
-            if (i > start && used + gap + next > width) {
+            if (i > start && (used + gap + next > width || i - start >= maxPerPage)) {
                 add(section to metrics.subList(start, i))
                 start = i
                 used = next

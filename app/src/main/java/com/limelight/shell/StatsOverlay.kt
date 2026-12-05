@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalDensity
@@ -112,8 +113,8 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
             val shape = RoundedCornerShape(50)
             val wash = Brush.horizontalGradient(0f to colors.accent.copy(alpha = .1f), .42f to Color.Transparent)
             val plate = Modifier.clip(shape).let { if (windowGlass) it else it.glass(colors.bg.copy(alpha = .72f)) }
-                .background(wash).border(1.spx, colors.line, shape)
-            CompactStrip(plate, s, base, names, zero, { Value(it) }, colors, locale)
+                .background(wash).border(1.px, colors.line, shape)
+            CompactStrip(plate, s, values, names, colors, locale)
         } else {
             val shape = RoundedCornerShape(18.spx)
             val plate = Modifier.width(764.spx).clip(shape).background(colors.bg.copy(alpha = .62f))
@@ -211,40 +212,60 @@ private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names
     }
 }
 
+/** Stage pixels → text size without the interface scale: the Compact capsule has one fixed size (owner, 2026-12-05). */
+private val Number.fpx: androidx.compose.ui.unit.TextUnit
+    @Composable @androidx.compose.runtime.ReadOnlyComposable
+    get() = (toFloat() * LocalStage.current.dpPerPx / LocalDensity.current.fontScale).sp
+
+/**
+ * The F capsule at its fixed stage size: a 56 px pill, labels 15 px, readings 20 px and the three pinned readings 22 px; at most
+ * [StreamMenuLayout.STATS_COMPACT_PAGE_SLOTS] readings per page, spread over the width between the pins and the page marker.
+ */
 @Composable
-private fun CompactStrip(modifier: Modifier, s: StreamStats, base: TextStyle, names: List<String>, zero: Int,
-                         value: @Composable (StatsMetric) -> Unit, colors: DelosColors, locale: Locale) {
+private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String>, names: List<String>, colors: DelosColors, locale: Locale) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val reduceMotion = LocalReducedMotion.current
-    val gap = with(density) { 12.spx.roundToPx() }
-    val datumGap = with(density) { 6.spx.roundToPx() }
-    val labelWidths = remember(names, base, measurer) { names.map { measurer.measure(it, base).size.width } }
+    val label = TextStyle(color = colors.text2, fontFamily = JetBrainsMono, fontSize = 15.fpx, lineHeight = 1.15.em)
+    val reading = label.copy(fontSize = 20.fpx, fontWeight = FontWeight(650))
+    val pinned = reading.copy(fontSize = 22.fpx)
+    val zero = remember(reading, measurer) { measurer.measure("0", reading).size.width }
+    val pinZero = remember(pinned, measurer) { measurer.measure("0", pinned).size.width }
+    val labelWidths = remember(names, label, measurer) { names.map { measurer.measure(it, label).size.width } }
+    val datumGap = with(density) { 8.px.roundToPx() }
     val sizes = remember(labelWidths, zero) { StatsMetric.entries.map { labelWidths[it.ordinal] + datumGap + zero * it.slots } }
 
     @Composable
-    fun Datum(metric: StatsMetric, label: Color) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.spx), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(names[metric.ordinal], style = base.copy(color = label), maxLines = 1, softWrap = false)
-            value(metric)
+    fun Datum(metric: StatsMetric, pin: Boolean) {
+        val text = values[metric.ordinal]
+        val unavailable = text == "—" // l10n-ignore: unavailable data marker
+        val style = if (pin) pinned else reading
+        Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(names[metric.ordinal], style = label.copy(color = if (pin) colors.accent else colors.text2), maxLines = 1, softWrap = false)
+            BasicText(text, Modifier.width(with(density) { ((if (pin) pinZero else zero) * metric.slots).toDp() }),
+                style.copy(textAlign = TextAlign.Right, fontWeight = if (unavailable) FontWeight.Normal else style.fontWeight,
+                    color = if (unavailable) colors.text2 else statsColor(metric, s, colors)), maxLines = 1, softWrap = false)
         }
     }
     @Composable
-    fun Divider() = Box(Modifier.width(1.spx).height(20.spx).background(colors.line))
+    fun Divider() = Box(Modifier.width(1.px).height(28.px).background(colors.line))
 
-    BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = StreamMenuLayout.STATS_COMPACT_HEIGHT.spx).padding(horizontal = 20.spx),
+    BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = StreamMenuLayout.STATS_COMPACT_HEIGHT.px).padding(horizontal = 28.px),
         contentAlignment = Alignment.CenterStart) {
         val available = with(density) { maxWidth.roundToPx() }
         val sign = stringResource(R.string.stats_overlay_sign)
         val tags = (0 until 8).map { pageTag(it).uppercase(locale) }
-        val tagStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 12.tpx, fontWeight = FontWeight(650), letterSpacing = .045.em)
-        val tagWidth = remember(tags, measurer) { tags.maxOf { measurer.measure(it, tagStyle).size.width } }
-        val signStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 13.tpx, fontWeight = FontWeight(650), letterSpacing = .07.em)
-        val signWidth = remember(sign, signStyle, measurer) { measurer.measure(sign, signStyle).size.width } + with(density) { (19 + 9 + 14 + 1 + 14).spx.roundToPx() }
-        val pinsWidth = StatsMetric.pins.sumOf { sizes[it.ordinal] } + with(density) { (2 * 14 + 16 + 1 + 14).spx.roundToPx() }
-        val markerWidth = with(density) { (60 + 14).spx.roundToPx() }
-        val pageWidth = available - signWidth - pinsWidth - markerWidth - tagWidth - gap
-        val pages = remember(pageWidth, sizes, gap) { statsPages(pageWidth, gap) { sizes[it.ordinal] } }
+        val tagStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 13.fpx, fontWeight = FontWeight(650), letterSpacing = .045.em)
+        val tagWidth = remember(tags, tagStyle, measurer) { tags.maxOf { measurer.measure(it, tagStyle).size.width } }
+        val signStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 15.fpx, fontWeight = FontWeight(650), letterSpacing = .07.em)
+        val signWidth = remember(sign, signStyle, measurer) { measurer.measure(sign, signStyle).size.width }
+        val pinWidths = StatsMetric.pins.sumOf { labelWidths[it.ordinal] + datumGap + pinZero * it.slots }
+        val fixed = with(density) { (24 + 10 + 4 * 20 + 2 * 20 + 1 * 2 + 70 + 20).px.roundToPx() }
+        val pageWidth = available - signWidth - pinWidths - fixed - tagWidth
+        val gap = with(density) { 32.px.roundToPx() }
+        val pages = remember(pageWidth, sizes, gap) {
+            statsPages(pageWidth, gap, StreamMenuLayout.STATS_COMPACT_PAGE_SLOTS) { sizes[it.ordinal] }
+        }
         var page by remember(pages) { mutableIntStateOf(0) }
         LaunchedEffect(pages) {
             while (true) {
@@ -252,16 +273,15 @@ private fun CompactStrip(modifier: Modifier, s: StreamStats, base: TextStyle, na
                 page = (page + 1) % pages.size
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.spx), verticalAlignment = Alignment.CenterVertically) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.spx)) {
-                Symbol(Symbols.OVERLAY, 19.tpx, colors.accent)
-                BasicText(sign, style = base.copy(color = colors.accent, fontSize = 13.tpx, fontWeight = FontWeight(650), letterSpacing = .07.em), maxLines = 1)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.px), verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
+                Symbol(Symbols.OVERLAY, 24.fpx, colors.accent)
+                BasicText(sign, style = signStyle.copy(color = colors.accent), maxLines = 1)
             }
             Divider()
-            Row(horizontalArrangement = Arrangement.spacedBy(14.spx), verticalAlignment = Alignment.CenterVertically) {
-                StatsMetric.pins.forEach { Datum(it, colors.accent) }
+            Row(horizontalArrangement = Arrangement.spacedBy(20.px), verticalAlignment = Alignment.CenterVertically) {
+                StatsMetric.pins.forEach { Datum(it, pin = true) }
             }
-            Spacer(Modifier.width(2.spx))
             Divider()
             Crossfade(page, Modifier.weight(1f), animationSpec = tween(if (reduceMotion) 0 else 290), label = "statsPage") { index ->
                 val (section, metrics) = pages[index.coerceAtMost(pages.size - 1)]
@@ -269,11 +289,11 @@ private fun CompactStrip(modifier: Modifier, s: StreamStats, base: TextStyle, na
                     Box(Modifier.width(with(density) { tagWidth.toDp() })) {
                         BasicText(tags[section], style = tagStyle.copy(color = colors.accent2), maxLines = 1, softWrap = false)
                     }
-                    metrics.forEach { Datum(it, colors.text2) }
+                    metrics.forEach { Datum(it, pin = false) }
                 }
             }
-            BasicText("${page + 1} / ${pages.size}", Modifier.widthIn(min = 60.spx), // l10n-ignore: page counter
-                base.copy(fontSize = 13.tpx, color = colors.text2, textAlign = TextAlign.Right), maxLines = 1)
+            BasicText("${page + 1} / ${pages.size}", Modifier.widthIn(min = 70.px), // l10n-ignore: page counter
+                label.copy(fontSize = 14.fpx, textAlign = TextAlign.Right), maxLines = 1)
         }
     }
 }

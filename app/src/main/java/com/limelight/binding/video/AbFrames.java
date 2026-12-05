@@ -66,6 +66,26 @@ public final class AbFrames {
         return result;
     }
 
+    /** Expected presentation of a frame handed to the display at the given time (PresentTimeline); null: no estimate. */
+    volatile java.util.function.LongUnaryOperator presentEstimate;
+
+    /** The overlay's figures of one presented frame: complete to present, render and sync, the present cadence. */
+    private void recordShown(long ptsUs, long presentNs, int slot) {
+        long completeNs = ptsUs * 1000L;
+        if (completeNs > 0 && completeNs <= pendingDecoded[slot] && presentNs >= completeNs) completeToPresent.add(presentNs - completeNs);
+        if (presentNs >= pendingRenderStart[slot]) renderSync.add(presentNs - pendingRenderStart[slot]);
+        long interval = presentNs - previousPresentNs;
+        if (previousPresentNs > 0 && interval > 0 && interval < MAX_DECODE_NS) {
+            intervals[intervalHead] = interval / 1e6f;
+            intervalHead = (intervalHead + 1) % intervals.length;
+            intervalCount = Math.min(intervalCount + 1, intervals.length);
+        }
+        if (presentNs > previousPresentNs) {
+            previousPresentNs = presentNs;
+            presentTimes.add(presentNs);
+        }
+    }
+
     /** A ring of one stage's samples in a window. */
     private static final class Samples {
         private final long[] ring = new long[RING];
@@ -151,27 +171,16 @@ public final class AbFrames {
             unshown += i;
             unshownTotal += i;
             long handedNs = pendingHanded[slot];
-            // A frame released with a future timestamp is reported at exactly that time: it was still shown, so the
-            // overlay's figures take every presentation; only the A/B hand-off stages need a measurable gap
             if (presentNs - handedNs >= MIN_PRESENT_NS) {
                 present.add(presentNs - handedNs);
                 toPresent.add(presentNs - pendingDecoded[slot]);
+            } else {
+                // The render callback only echoed the requested time (some vendors' MediaCodec): the overlay takes the
+                // compositor's expected presentation of that vsync instead, or leaves its present figures out without one
+                java.util.function.LongUnaryOperator estimate = presentEstimate;
+                presentNs = estimate != null ? estimate.applyAsLong(handedNs) : -1;
             }
-            long completeNs = ptsUs * 1000L;
-            if (completeNs > 0 && completeNs <= pendingDecoded[slot] && presentNs >= completeNs) {
-                completeToPresent.add(presentNs - completeNs);
-            }
-            if (presentNs >= pendingRenderStart[slot]) renderSync.add(presentNs - pendingRenderStart[slot]);
-            long interval = presentNs - previousPresentNs;
-            if (previousPresentNs > 0 && interval > 0 && interval < MAX_DECODE_NS) {
-                intervals[intervalHead] = interval / 1e6f;
-                intervalHead = (intervalHead + 1) % intervals.length;
-                intervalCount = Math.min(intervalCount + 1, intervals.length);
-            }
-            if (presentNs > previousPresentNs) {
-                previousPresentNs = presentNs;
-                presentTimes.add(presentNs);
-            }
+            if (presentNs > 0) recordShown(ptsUs, presentNs, slot);
             head = (slot + 1) % PENDING;
             pending -= i + 1;
             return;

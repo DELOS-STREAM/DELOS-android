@@ -181,13 +181,10 @@ class StreamMenuLayoutTest {
     }
 
     @Test
-    fun theCardNeverReachesTheCompactStatisticsLineAtAnyTextScale() {
-        for (scale in listOf(1f, 1.15f, 1.3f)) {
-            val gap = popoverStatsGap(scale)
-            assertTrue("scale $scale gap $gap", gap >= c.STATS_GAP - .01f)
-        }
-        assertEquals(82f, compactStatsBottom(1f), .01f)
-        assertEquals(46f + 36f * c.MAX_TEXT_SCALE, compactStatsBottom(c.MAX_TEXT_SCALE), .01f)
+    fun theCardNeverReachesTheCompactStatisticsCapsule() {
+        // The capsule has one fixed size at every interface scale
+        assertTrue("gap ${popoverStatsGap()}", popoverStatsGap() >= c.STATS_GAP - .01f)
+        assertEquals(102f, compactStatsBottom(), .01f)
     }
 
     @Test

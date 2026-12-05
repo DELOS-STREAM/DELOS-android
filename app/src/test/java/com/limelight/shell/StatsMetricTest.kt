@@ -67,4 +67,11 @@ class StatsMetricTest {
         assertEquals("—", v[StatsMetric.ENCRYPTION.ordinal])
         for (metric in StatsMetric.entries) assertEquals(metric.name, true, v[metric.ordinal].length <= metric.slots)
     }
+
+    @Test fun aPageHoldsAtMostTheAllowedNumberOfReadingsAndLosesNone() {
+        val pages = statsPages(10_000, 12, 4) { it.slots * 10 }
+        assertEquals(true, pages.all { it.second.size <= 4 })
+        assertEquals(StatsMetric.pages.flatten(), pages.flatMap { it.second })
+        assertEquals(listOf(StatsMetric.RECEIVED, StatsMetric.DECODED, StatsMetric.LOW, StatsMetric.JITTER), pages.first().second)
+    }
 }

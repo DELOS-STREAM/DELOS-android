@@ -370,7 +370,10 @@ internal object StreamMenuLayout {
 
     /** Both statistics overlays keep this stage margin (plus safe insets) from the screen edges next to them. */
     const val STATS_EDGE_INSET = 46f
-    const val STATS_COMPACT_HEIGHT = 36f
+    const val STATS_COMPACT_HEIGHT = 56f
+
+    /** The most readings one Compact page shows besides the three pinned ones (owner, 2026-12-05). */
+    const val STATS_COMPACT_PAGE_SLOTS = 4
 
     /** The least air the tests demand between the compact statistics line (at the largest text scale) and a full-height popover. */
     const val STATS_GAP = 11f
@@ -662,15 +665,11 @@ internal fun popoverFits(rows: Int, textScale: Float, stageHeight: Float): Boole
     return c.POPOVER_PADDING_Y + c.POPOVER_HEAD_HEIGHT + c.POPOVER_GAP_AFTER_HEAD + rowsHeight(rows) + c.POPOVER_HELP_GAP + popoverHelpHeight(textScale) + c.POPOVER_PADDING_BOTTOM <= popoverMaxHeight(stageHeight)
 }
 
-/** The bottom edge of the compact statistics line at [textScale], stage pixels from the stage's top. */
-internal fun compactStatsBottom(textScale: Float): Float {
-    val c = StreamMenuLayout
-    return c.STATS_EDGE_INSET + c.STATS_COMPACT_HEIGHT * textScale
-}
+/** The bottom edge of the compact statistics capsule, stage pixels from the stage's top; one fixed size at every text scale. */
+internal fun compactStatsBottom(): Float = StreamMenuLayout.STATS_EDGE_INSET + StreamMenuLayout.STATS_COMPACT_HEIGHT
 
-/** The gap between the top of a card at its height limit (the margin below the stage's top, at any stage height) and the compact statistics line at [textScale]. */
-internal fun popoverStatsGap(textScale: Float): Float =
-    StreamMenuLayout.POPOVER_MARGIN - compactStatsBottom(textScale)
+/** The gap between the top of a card at its height limit (the margin below the stage's top, at any stage height) and the compact statistics capsule. */
+internal fun popoverStatsGap(): Float = StreamMenuLayout.POPOVER_MARGIN - compactStatsBottom()
 
 /** The height of the caption's box at [textScale]. */
 internal fun captionHeight(textScale: Float): Float =

@@ -1676,7 +1676,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             }
             if (enabled && pacingStats == null && isPhaseOrFastVsync()) pacingStats = new PacingStats();
             if (abRecorder != null || pyroWave != null || stopping || enabled == (abFrames != null)) return;
-            AbFrames frames = enabled ? new AbFrames() : null;
+            AbFrames frames = enabled ? withPresentEstimate(new AbFrames()) : null;
             if (frames != null) frames.drain(System.nanoTime());
             abFrames = frames;
             updateFrameRenderedListener();
@@ -2761,7 +2761,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if (StreamAb.getArmed()) {
             startAb();
         } else if (prefs.enablePerfOverlay) {
-            abFrames = new AbFrames();
+            abFrames = withPresentEstimate(new AbFrames());
             abFrames.drain(System.nanoTime());
             synchronized (codecRecoveryMonitor) {
                 updateFrameRenderedListener();
@@ -2773,7 +2773,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     /** Arms the A/B figures for this stream and logs what it measures (StreamAb, debug builds). */
     private void startAb() {
-        AbFrames ab = new AbFrames();
+        AbFrames ab = withPresentEstimate(new AbFrames());
         ab.drain(System.nanoTime());
         abRecorder = new AbRecorder(targetFps, new ProcessCpu(new java.io.File("/proc/self/stat"), 100L), line -> {
             abLog(line);
@@ -2817,6 +2817,20 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
      * The input thread's stats flip, about once a second: the A/B window of the frame figures and this window's network figures.
      * Unknown values stay unknown (null), never 0.
      */
+    // The compositor's expected presentation per vsync (Android 13+), for render callbacks that only echo the requested time
+    private volatile Object presentTimeline;
+
+    private AbFrames withPresentEstimate(AbFrames frames) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            synchronized (this) {
+                if (presentTimeline == null) presentTimeline = new PresentTimeline();
+            }
+            PresentTimeline timeline = (PresentTimeline) presentTimeline;
+            frames.presentEstimate = timeline::estimate;
+        }
+        return frames;
+    }
+
     private void recordAbWindow(AbFrames ab, AbFrames.Window frames) {
         AbRecorder recorder = abRecorder;
         if (recorder == null || frames == null) return;
@@ -2860,6 +2874,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             codecRecoveryType.set(CR_RECOVERY_TYPE_NONE);
             codecRecoveryMonitor.notifyAll();
         }
+
+        Object timeline = presentTimeline;
+        if (timeline != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ((PresentTimeline) timeline).stop();
 
         // Post a quit message to the Choreographer looper (if we have one)
         if (choreographerHandler != null) {
