@@ -518,7 +518,8 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         performanceOverlayLite = findViewById(R.id.performanceOverlayLite);
 
         performanceOverlayBig = findViewById(R.id.performanceOverlayBig);
-        statsPanel = com.limelight.shell.StreamStatsPanel.attach(this, (android.view.ViewGroup) performanceOverlayView, prefConfig.enablePerfOverlayLite);
+        statsPanel = com.limelight.shell.StreamStatsPanel.attach(this, (android.view.ViewGroup) performanceOverlayView,
+                prefConfig.enablePerfOverlayLite, prefConfig.enablePerfOverlay);
 
         inputCaptureProvider = InputCaptureManager.getInputCaptureProvider(this);
 
@@ -2140,9 +2141,23 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         keyHandler.keyboardEvent(buttonDown, keyCode);
     }
 
+    private long statsLastConsoleMs;
+    private long statsLastRepaired;
+
     @Override
     public void onPerfStats(com.limelight.shell.StreamStats stats) {
-        if (conn instanceof PsConnection) stats.setConsole(((PsConnection) conn).consoleStats());
+        if (conn instanceof PsConnection) {
+            com.limelight.shell.ConsoleStats console = ((PsConnection) conn).consoleStats();
+            long nowMs = SystemClock.elapsedRealtime();
+            long repaired = console.getRepairedFrames();
+            long elapsed = nowMs - statsLastConsoleMs;
+            if (statsLastConsoleMs != 0 && elapsed > 0 && repaired >= statsLastRepaired) {
+                stats.setConsoleRepairedPerSecond((repaired - statsLastRepaired) * 1000f / elapsed);
+            }
+            statsLastConsoleMs = nowMs;
+            statsLastRepaired = repaired;
+            stats.setConsole(console);
+        }
         if (statsPanel != null) {
             statsPanel.update(stats);
         }
@@ -2241,6 +2256,8 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
                 prefConfig.enablePerfOverlay = false;
             }
             statsPanel.setCompact(prefConfig.enablePerfOverlayLite);
+            statsPanel.setEnabled(prefConfig.enablePerfOverlay);
+            if (decoderRenderer != null) decoderRenderer.setLiveStatsEnabled(prefConfig.enablePerfOverlay);
             performanceOverlayView.setVisibility(prefConfig.enablePerfOverlay ? View.VISIBLE : View.GONE);
             // Kept for the next streams: a console stream in the PlayStation settings, which its next stream reads; a PC
             // stream as this game's own value, the profile only without a game (MenuSaveRule)

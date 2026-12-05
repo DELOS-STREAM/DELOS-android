@@ -3,8 +3,21 @@ package com.limelight.shell
 import com.limelight.shell.platform.Activity
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import com.limelight.ps.PsConnection
+import com.limelight.shell.ps.playStationColors
+import com.limelight.shell.ui.DelosColors
+import com.limelight.shell.ui.LocalReducedMotion
+import com.limelight.shell.ui.StageInsets
+import com.limelight.shell.ui.delosColors
+import com.limelight.shell.ui.systemAccentHue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import com.limelight.shell.ui.LocalDelosColors
 import androidx.compose.ui.platform.ComposeView
 import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.settings.AppearanceStore
@@ -21,8 +34,15 @@ class StreamStatsPanel internal constructor(
     private val container: ViewGroup,
     private val position: StatsPosition,
     compact: Boolean,
+    colors: DelosColors = delosColors(com.limelight.shell.settings.Appearance(), null),
+    initiallyEnabled: Boolean = true,
 ) {
-    private val content = StreamStatsContent(position, compact)
+    private val content = StreamStatsContent(position, compact, colors)
+    private val enabled = mutableStateOf(initiallyEnabled)
+
+    fun setEnabled(visible: Boolean) {
+        enabled.value = visible
+    }
 
     /** Called from the decoder's thread. */
     fun update(next: StreamStats) {
@@ -40,10 +60,9 @@ class StreamStatsPanel internal constructor(
         applyGravity()
     }
 
-    /** Compact statistics stay at the top, independently of the full panel position. */
     private fun applyGravity() {
         (container.layoutParams as? android.widget.FrameLayout.LayoutParams)?.let {
-            it.gravity = if (position.top || content.compactState.value) android.view.Gravity.TOP else android.view.Gravity.BOTTOM
+            it.gravity = if (position.top) android.view.Gravity.TOP else android.view.Gravity.BOTTOM
             container.layoutParams = it
         }
     }
@@ -53,20 +72,38 @@ class StreamStatsPanel internal constructor(
 
     companion object {
         @JvmStatic
-        fun attach(activity: Activity, container: ViewGroup, compact: Boolean): StreamStatsPanel {
+        fun attach(activity: Activity, container: ViewGroup, compact: Boolean, enabled: Boolean): StreamStatsPanel {
             val view = ComposeView(activity)
             val settings = ProfileStore.currentSettings(activity)
             val appearance = AppearanceStore { settings }.appearance.value
             // The corner is a per-game setting: this game's launch values over the profile
-            val panel = StreamStatsPanel(view, container, StatsPosition.read(com.limelight.shell.settings.GameSettingsStore.overlay(activity, settings)), compact)
+            val colors = if (activity.intent.hasExtra(PsConnection.EXTRA_CONSOLE)) playStationColors()
+                else delosColors(appearance, systemAccentHue(activity))
+            val panel = StreamStatsPanel(view, container, StatsPosition.read(com.limelight.shell.settings.GameSettingsStore.overlay(activity, settings)), compact, colors, enabled)
             panel.applyGravity()
             val metrics = activity.resources.displayMetrics
             // The stage the rest of the new UI is laid out on (the stream menu's Stage plans it the same way), so the panel keeps its
             // size and place relative to the menu on every window shape
             val plan = StagePlanner.plan(metrics.widthPixels / metrics.density, metrics.heightPixels / metrics.density)
             view.setContent {
-                CompositionLocalProvider(LocalStage provides StageMetrics(plan.dpPerPx, appearance.uiScale / 100f, plan.stageWidth, plan.stageHeight, plan.shape)) {
-                    panel.Content()
+                val density = LocalDensity.current
+                val direction = LocalLayoutDirection.current
+                val insets = WindowInsets.safeDrawing
+                fun stage(pixels: Int) = StagePlanner.insetToStage(pixels, density.density, plan.dpPerPx)
+                val safe = StageInsets(stage(insets.getLeft(density, direction)), stage(insets.getTop(density)),
+                    stage(insets.getRight(density, direction)), stage(insets.getBottom(density)))
+                CompositionLocalProvider(
+                    LocalStage provides StageMetrics(plan.dpPerPx, appearance.uiScale / 100f, plan.stageWidth, plan.stageHeight, plan.shape, safe),
+                    LocalReducedMotion provides appearance.reducedMotion,
+                    LocalDelosColors provides colors,
+                ) {
+                    if (panel.enabled.value) {
+                        if (panel.content.compactState.value && panel.content.stats.value != null) {
+                            CompactStatsGlass(panel.position.top, fallback = { panel.Content() }) { panel.content.Content(windowGlass = true) }
+                        } else {
+                            panel.Content()
+                        }
+                    }
                 }
             }
             container.addView(view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))

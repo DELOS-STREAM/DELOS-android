@@ -1042,7 +1042,14 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             return;
         }
         try {
-            final int image = generator.generate();
+            final int image;
+            SharpenMeter meter = sharpenMeter;
+            if (meter != null) meter.beginGeneration();
+            try {
+                image = generator.generate();
+            } finally {
+                if (meter != null) meter.endGeneration();
+            }
             if (acquireOutput()) {
                 drawProgram(cachedProgram,image,cachedWidth,cachedHeight,cachedSampledWidth,cachedSampledHeight,true,cachedReconstruction);
                 require(GLES31.glGetError()==GLES31.GL_NO_ERROR,"Frame generation draw");
@@ -1335,6 +1342,11 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
      * driver gives no fences, the CPU time of submitting the frame.
      */
     public float getGpuTimeMs() { return gpuTimeMs; }
+
+    public float getGenerationGpuMs() {
+        SharpenMeter meter = sharpenMeter;
+        return frameGen != null && meter != null ? meter.generationMs() : -1f;
+    }
     /**
      * Smoothed time a frame spends in the output stage after the pacer released it, in milliseconds: the CPU time of
      * the draw (draw start to the end of the swap call) plus the GPU execution time. Frames waiting for a busy GPU

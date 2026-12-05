@@ -1648,7 +1648,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         perfListener.onPerfUpdate(sb.toString());
 
         PyroWaveRenderer pw = pyroWave;
-        perfListener.onPerfStats(new com.limelight.shell.StreamStats(
+        com.limelight.shell.StreamStats snapshot = new com.limelight.shell.StreamStats(
                 initialWidth, initialHeight, totalFps, receivedFps, renderedFps,
                 "PyroWave", (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0, decoder,
                 pw != null ? pw.getScaleDescription() : null, lossPercent,
@@ -1657,7 +1657,23 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 hostFrames > 0 ? stats[PyroWaveRenderer.STAT_HOST_LATENCY_MAX] / 10f : -1f,
                 hostFrames > 0 ? stats[PyroWaveRenderer.STAT_HOST_LATENCY_TOTAL] / 10f / hostFrames : -1f,
                 realtimeNetData, stats[PyroWaveRenderer.STAT_ONE_PERCENT_LOW_FPS_X100] / 100f, backlog, sharpenCost,
-                linkMonitor.reading(), null, null, vrrActive));
+                linkMonitor.reading(), null, null, vrrActive);
+        snapshot.setMeasurements(new com.limelight.shell.StreamMeasurements(
+                gpuFrames > 0 ? gpuFrames / seconds : -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f,
+                streamDisplay().getRefreshRate(), null, null, null, null, null,
+                sharpenCost != null && sharpenCost.gpuTimed ? sharpenCost.prepareAvgMs : null, diagBitrateKbps, null));
+        perfListener.onPerfStats(snapshot);
+    }
+
+    /** The diagnostics recorder keeps its independent lifetime when the player hides the overlay. */
+    public void setLiveStatsEnabled(boolean enabled) {
+        synchronized (codecRecoveryMonitor) {
+            if (abRecorder != null || pyroWave != null || stopping || enabled == (abFrames != null)) return;
+            AbFrames frames = enabled ? new AbFrames() : null;
+            if (frames != null) frames.drain(System.nanoTime());
+            abFrames = frames;
+            updateFrameRenderedListener();
+        }
     }
 
     /** Whether the stream runs with variable refresh rate active; the statistics panel then marks it. */
@@ -2737,7 +2753,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         }
         if (StreamAb.getArmed()) {
             startAb();
-        } else {
+        } else if (prefs.enablePerfOverlay) {
             abFrames = new AbFrames();
             abFrames.drain(System.nanoTime());
             synchronized (codecRecoveryMonitor) {
@@ -2778,6 +2794,18 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         return stage != null ? stage.avgMs : -1f;
     }
 
+
+    /** Estimate missed frame opportunities from validated presentation intervals, not display refresh repeats. */
+    private static Float statsJudder(float[] intervals, int fps) {
+        if (intervals == null || intervals.length < 2 || fps <= 0) return null;
+        float duration = 0;
+        int missed = 0;
+        for (float interval : intervals) {
+            duration += interval;
+            missed += Math.max(0, Math.round(interval * fps / 1000f) - 1);
+        }
+        return missed * 1000f / duration;
+    }
     /**
      * The input thread's stats flip, about once a second: the A/B window of the frame figures and this window's network figures.
      * Unknown values stay unknown (null), never 0.
@@ -3168,12 +3196,16 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                         vrrActive,
                         frameGenRates != null ? frameGenRates[0] : -1f, frameGenRates != null ? frameGenRates[1] : -1f);
                 if (frameWindow != null && frameWindow.durationNs > 0) {
+                    float[] intervals = activeSgsr == null ? frameAb.presentIntervals() : null;
                     snapshot.setMeasurements(new com.limelight.shell.StreamMeasurements(
                             frameWindow.decoded * 1e9f / frameWindow.durationNs,
                             statsAverage(frameWindow.decode), statsAverage(frameWindow.frameWait),
                             statsAverage(frameWindow.handOff), statsAverage(frameWindow.completeToPresent),
                             frameAb.presentedOnePercentLowFps(), receive.rateMbps(), receive.jitterMs(),
-                            streamDisplay().getRefreshRate()));
+                            streamDisplay().getRefreshRate(), intervals, statsJudder(intervals, targetFps),
+                            activeSgsr == null ? statsAverage(frameWindow.queue) : null,
+                            activeSgsr == null ? statsAverage(frameWindow.renderSync) : null,
+                            activeSgsr != null ? activeSgsr.getGenerationGpuMs() : null, null, diagBitrateKbps, null));
                 }
                 perfListener.onPerfStats(snapshot);
             }

@@ -36,6 +36,7 @@ public final class AbFrames {
         final int decoded, released, skipped, presented, unshown;
         final StageSummary decode, handOff, frameWait, present, toPresent;
         StageSummary completeToPresent;
+        StageSummary queue, renderSync;
 
         Window(long durationNs, int decoded, int released, int skipped, int presented, int unshown,
                StageSummary decode, StageSummary handOff, StageSummary frameWait, StageSummary present, StageSummary toPresent) {
@@ -53,7 +54,17 @@ public final class AbFrames {
         }
     }
 
-    private final Samples completeToPresent = new Samples();
+    private final Samples completeToPresent = new Samples(), queue = new Samples(), renderSync = new Samples();
+    private final long[] pendingRenderStart = new long[PENDING];
+    private final float[] intervals = new float[42];
+    private int intervalHead, intervalCount;
+    private long previousPresentNs;
+
+    synchronized float[] presentIntervals() {
+        float[] result = new float[intervalCount];
+        for (int i = 0; i < result.length; i++) result[i] = intervals[(intervalHead - intervalCount + i + intervals.length) % intervals.length];
+        return result;
+    }
 
     /** A ring of one stage's samples in a window. */
     private static final class Samples {
@@ -123,6 +134,8 @@ public final class AbFrames {
         pendingPts[tail] = ptsUs;
         pendingDecoded[tail] = dequeueNs;
         pendingHanded[tail] = handedNs;
+        pendingRenderStart[tail] = releaseStartNs;
+        if (releaseStartNs >= dequeueNs) queue.add(releaseStartNs - dequeueNs);
         pending++;
     }
 
@@ -145,6 +158,14 @@ public final class AbFrames {
                 if (completeNs > 0 && completeNs <= pendingDecoded[slot]) {
                     completeToPresent.add(presentNs - completeNs);
                 }
+                renderSync.add(presentNs - pendingRenderStart[slot]);
+                long interval = presentNs - previousPresentNs;
+                if (previousPresentNs > 0 && interval > 0 && interval < MAX_DECODE_NS) {
+                    intervals[intervalHead] = interval / 1e6f;
+                    intervalHead = (intervalHead + 1) % intervals.length;
+                    intervalCount = Math.min(intervalCount + 1, intervals.length);
+                }
+                previousPresentNs = presentNs;
                 presentTimes.add(presentNs);
             }
             head = (slot + 1) % PENDING;
@@ -156,6 +177,8 @@ public final class AbFrames {
     /** The output changed (upscaler, recovery): frames released before can no longer be matched to a presentation. */
     synchronized void forgetPending() {
         pending = 0;
+        previousPresentNs = 0;
+        intervalCount = 0;
     }
 
     /** The window since the last call, then a new one; null on the first call (no window yet). */
@@ -173,6 +196,11 @@ public final class AbFrames {
         }
         StageSummary completion = completeToPresent.drain(scratch);
         if (window != null) window.completeToPresent = completion;
+        StageSummary queueStage = queue.drain(scratch), renderStage = renderSync.drain(scratch);
+        if (window != null) {
+            window.queue = queueStage;
+            window.renderSync = renderStage;
+        }
         decoded = released = skipped = presented = unshown = 0;
         return window;
     }

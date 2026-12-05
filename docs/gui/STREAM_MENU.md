@@ -73,17 +73,11 @@ In **Sharpen only**:
   connecting. The host refuses probes during a stream, so there is no Test link here.
 - An ordinary codec without a test shows only the slider and Apply.
 
-The compact statistics line stays at the top center with its normal border. In it and in the full statistics panel (the FPS in the heading and the Rendering, 1% low, Network and Lost frames rows), network delay warns at 60 ms and shows an error at 100 ms; loss warns at 1.5% and shows an error at 5%. The FPS figure warns when the rendered rate falls below 85% of the sent rate and shows an error below 60%; the 1% low warns below 60% of the sent rate. Rate comparisons require a positive sent rate. Only the figures change color.
+### 1.4 Statistics overlay
 
-### 1.4 Statistics panel, Link block
+The statistics overlay cycles **Full → Compact → Off**. Full keeps its configured corner, uses a translucent plate with no backdrop blur, and shows the latest 42 validated presentation intervals when available. Compact follows the configured vertical edge, reserves fixed space for drawn FPS, network RTT and frame loss, and cross-fades the other readings every five seconds. Its capsule starts 54 stage pixels plus the effective safe inset from each side and the selected vertical edge. Both use fixed right-aligned JetBrains Mono value slots; an unavailable reading is a dash, not a measured zero.
 
-The Link block is shown in the full panel, for PyroWave only, after Backlog.
-
-| Row | Example | Meaning |
-|---|---|---|
-| **Receiving** | `212 of 225 Mb/s` | The app's whole received rate against the bitrate in force. |
-| **Partial / lost** | | Frames per second. |
-| **Verdict** | `Link keeps up at 225 Mbps`, `Link drops frames at 225 Mbps, try 135 Mbps`, `Device skips frames; the link is fine`, `Measuring` | |
+Network RTT warns at 60 ms and shows an error at 100 ms; frame loss warns at 1.5% and shows an error at 5%. Drawn FPS warns below 85% of the target and shows an error below 60%; the 1% low warns below 60%. Rate comparisons require a positive target. Only the readings change color.
 
 ### 1.5 Statistics panel, SGSR output rows
 
