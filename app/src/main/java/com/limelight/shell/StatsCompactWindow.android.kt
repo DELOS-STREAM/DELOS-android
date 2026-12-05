@@ -18,10 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
+import androidx.activity.ComponentDialog
+import androidx.compose.runtime.rememberCompositionContext
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.ComposeView
 import androidx.core.view.WindowCompat
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalStage
@@ -50,51 +50,58 @@ private fun CompactStatsBlurWindow(top: Boolean, fallback: @Composable () -> Uni
         manager?.addCrossWindowBlurEnabledListener(context.mainExecutor, listener)
         onDispose { manager?.removeCrossWindowBlurEnabledListener(listener) }
     }
-    if (!enabled) {
-        fallback()
-        return
-    }
     val stage = LocalStage.current
-    val inset = StreamMenuLayout.STATS_COMPACT_INSET
+    val inset = StreamMenuLayout.STATS_EDGE_INSET
     val left = (inset + stage.safe.left).px
     val right = (inset + stage.safe.right).px
     val edge = (inset + if (top) stage.safe.top else stage.safe.bottom).px
     val width = stage.stageWidth.px - left - right
-    if (width.value <= 0f) {
+    if (!enabled || width.value <= 0f) {
         fallback()
         return
     }
     val density = LocalDensity.current
-    val radius = with(density) { 999.px.toPx() }
     val blur = with(density) { 8.px.roundToPx() }
     val offsetX = with(density) { left.roundToPx() }
     val offsetY = with(density) { edge.roundToPx() }
     val widthPx = with(density) { width.roundToPx() }
-    Dialog(onDismissRequest = {}, properties = DialogProperties(
-        dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
-    )) {
-        val window = (LocalView.current.parent as DialogWindowProvider).window
-        val tint = LocalDelosColors.current.bg.copy(alpha = .72f).toArgb()
-        val background = remember(radius, tint) { GradientDrawable().apply { setColor(tint); cornerRadius = radius } }
-        SideEffect {
+    val tint = LocalDelosColors.current.bg.copy(alpha = .72f).toArgb()
+    val parent = rememberCompositionContext()
+    val latest by rememberUpdatedState(content)
+    // A plain translucent dialog window, like the volume dial's (VolumeHud): the platform blurs what lies under its own
+    // rounded rectangle, including the stream's SurfaceView, and nothing else of the stream window
+    val dialog = remember(context) {
+        ComponentDialog(context, android.R.style.Theme_Translucent_NoTitleBar).apply {
+            setContentView(ComposeView(context).apply {
+                isFocusable = false
+                setParentCompositionContext(parent)
+                setContent { Box(Modifier.width(width)) { latest() } }
+            })
+            val window = requireNotNull(window)
             WindowCompat.setDecorFitsSystemWindows(window, false)
             window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN)
-            window.setBackgroundDrawable(background)
-            window.setBackgroundBlurRadius(blur)
-            window.attributes = window.attributes.apply {
-                gravity = Gravity.LEFT or if (top) Gravity.TOP else Gravity.BOTTOM
-                // The window is exactly the capsule: without an explicit width it spans the screen and ignores the side insets
-                this.width = widthPx
-                height = WindowManager.LayoutParams.WRAP_CONTENT
-                x = offsetX
-                y = offsetY
-                fitInsetsTypes = 0
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                windowAnimations = 0
-            }
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_FULLSCREEN)
         }
-        Box(Modifier.width(width)) { content() }
+    }
+    val background = remember(tint) { GradientDrawable().apply { setColor(tint); cornerRadius = 10_000f } }
+    DisposableEffect(dialog) {
+        dialog.show()
+        onDispose { dialog.dismiss() }
+    }
+    SideEffect {
+        val window = dialog.window ?: return@SideEffect
+        window.setBackgroundDrawable(background)
+        window.attributes = window.attributes.apply {
+            gravity = Gravity.LEFT or if (top) Gravity.TOP else Gravity.BOTTOM
+            x = offsetX
+            y = offsetY
+            dimAmount = 0f
+            fitInsetsTypes = 0
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            windowAnimations = 0
+        }
+        window.setLayout(widthPx, WindowManager.LayoutParams.WRAP_CONTENT)
+        window.setBackgroundBlurRadius(blur)
     }
 }

@@ -47,6 +47,14 @@ private val labels = listOf(
     R.string.stats_overlay_encryption,
 )
 
+/**
+ * Stage pixels grown with the interface scale, like the overlay's text: the prototype's geometry belongs to its text, so a larger
+ * text scale enlarges the whole panel or capsule instead of crowding it. The edge insets stay plain stage pixels.
+ */
+private val Number.spx: androidx.compose.ui.unit.Dp
+    @Composable @androidx.compose.runtime.ReadOnlyComposable
+    get() = (toFloat() * LocalStage.current.textScale).px
+
 /** Compact page tags in [StatsMetric.pages] order; the three timing pages are numbered. */
 @Composable
 private fun pageTag(section: Int): String = when (section) {
@@ -66,8 +74,8 @@ private fun pageTag(section: Int): String = when (section) {
 @Composable
 internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosition, colors: DelosColors, windowGlass: Boolean) {
     val safe = LocalStage.current.safe
-    val margin = if (compact) StreamMenuLayout.STATS_COMPACT_INSET else 40f
-    val vertical = if (compact) StreamMenuLayout.STATS_COMPACT_INSET else 32f
+    val margin = StreamMenuLayout.STATS_EDGE_INSET
+    val vertical = StreamMenuLayout.STATS_EDGE_INSET
     val placement = if (windowGlass) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().absolutePadding(
         left = margin.px + safe.left.px, right = margin.px + safe.right.px,
         top = if (position.top) vertical.px + safe.top.px else 0.px,
@@ -85,7 +93,7 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
     val density = LocalDensity.current
     val base = TextStyle(color = colors.text, fontFamily = JetBrainsMono, fontSize = (if (compact) 15 else 16).tpx,
         lineHeight = (if (compact) 1.15 else 1.24).em,
-        shadow = if (compact) null else Shadow(colors.bg, Offset(0f, with(density) { 1.px.toPx() }), with(density) { 2.px.toPx() }))
+        shadow = if (compact) null else Shadow(colors.bg, Offset(0f, with(density) { 1.spx.toPx() }), with(density) { 2.spx.toPx() }))
     val zero = remember(base, measurer) { measurer.measure("0", base).size.width }
     fun slot(metric: StatsMetric) = with(density) { (zero * metric.slots).toDp() }
     val valueWeight = FontWeight(if (compact) 650 else 550)
@@ -104,13 +112,13 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
             val shape = RoundedCornerShape(50)
             val wash = Brush.horizontalGradient(0f to colors.accent.copy(alpha = .1f), .42f to Color.Transparent)
             val plate = Modifier.clip(shape).let { if (windowGlass) it else it.glass(colors.bg.copy(alpha = .72f)) }
-                .background(wash).border(1.px, colors.line, shape)
+                .background(wash).border(1.spx, colors.line, shape)
             CompactStrip(plate, s, base, names, zero, { Value(it) }, colors, locale)
         } else {
-            val shape = RoundedCornerShape(18.px)
-            val plate = Modifier.width(764.px).clip(shape).background(colors.bg.copy(alpha = .62f))
-                .background(Brush.verticalGradient(0f to colors.accent.copy(alpha = .1f), 1f to Color.Transparent, endY = with(density) { 58.px.toPx() }))
-                .border(1.px, colors.line, shape).padding(horizontal = 18.px, vertical = 12.px)
+            val shape = RoundedCornerShape(18.spx)
+            val plate = Modifier.width(764.spx).clip(shape).background(colors.bg.copy(alpha = .62f))
+                .background(Brush.verticalGradient(0f to colors.accent.copy(alpha = .1f), 1f to Color.Transparent, endY = with(density) { 58.spx.toPx() }))
+                .border(1.spx, colors.line, shape).padding(horizontal = 18.spx, vertical = 12.spx)
             FullPanel(plate, s, base, names, { m, size -> Value(m, size) }, colors, locale)
         }
     }
@@ -129,7 +137,7 @@ private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names
     fun Datum(metric: StatsMetric, rule: Boolean = false) {
         Row(Modifier.fillMaxWidth().let { if (rule) it.drawBehind {
                 drawLine(colors.line, Offset(0f, size.height - .5f), Offset(size.width, size.height - .5f), 1f) } else it }
-            .padding(vertical = 1.px), horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.Bottom) {
+            .padding(vertical = 1.spx), horizontalArrangement = Arrangement.spacedBy(12.spx), verticalAlignment = Alignment.Bottom) {
             BasicText(names[metric.ordinal], Modifier.weight(1f), base.copy(color = colors.text2), maxLines = 1, softWrap = false,
                 overflow = TextOverflow.Ellipsis)
             value(metric, base.fontSize)
@@ -138,37 +146,37 @@ private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names
     @Composable
     fun Group(title: Int, metrics: List<StatsMetric>, rules: Boolean = false) {
         Column(Modifier.fillMaxWidth()) {
-            Box(Modifier.padding(bottom = 2.px)) { Kicker(stringResource(title), 12, .08f, colors.accent2, locale) }
+            Box(Modifier.padding(bottom = 2.spx)) { Kicker(stringResource(title), 12, .08f, colors.accent2, locale) }
             metrics.forEach { Datum(it, rules) }
         }
     }
     Column(modifier) {
         // Header: kicker and the drawn FPS, a rule under them
         Row(Modifier.fillMaxWidth().drawBehind { drawLine(colors.line, Offset(0f, size.height - .5f), Offset(size.width, size.height - .5f), 1f) }
-            .padding(bottom = 8.px), verticalAlignment = Alignment.CenterVertically) {
+            .padding(bottom = 8.spx), verticalAlignment = Alignment.CenterVertically) {
             Symbol(Symbols.OVERLAY, 20.tpx, colors.accent)
-            Spacer(Modifier.width(10.px))
+            Spacer(Modifier.width(10.spx))
             Box(Modifier.weight(1f)) { Kicker(stringResource(R.string.stats_overlay_title), 12, .075f, colors.accent, locale) }
             val drawn = s.renderingFps.takeIf { it >= 0f }?.let { Math.round(it).coerceAtMost(999).toString() } ?: "—" // l10n-ignore: unavailable data marker
             val lead = base.copy(fontSize = 27.tpx, lineHeight = 1.em, fontWeight = FontWeight(650), shadow = null)
             val three = with(LocalDensity.current) { (rememberTextMeasurer().measure("000", lead).size.width).toDp() }
             BasicText(drawn, Modifier.width(three).alignByBaseline(), lead.copy(textAlign = TextAlign.Right), maxLines = 1)
-            Spacer(Modifier.width(10.px))
+            Spacer(Modifier.width(10.spx))
             BasicText(stringResource(R.string.stats_overlay_fps_drawn), Modifier.alignByBaseline(),
                 base.copy(fontSize = 13.tpx, color = colors.text2, fontWeight = FontWeight(450)), maxLines = 1)
         }
-        Spacer(Modifier.height(6.px))
+        Spacer(Modifier.height(6.spx))
         // Frame time trace: the last 42 real presentation intervals around the target line; nothing drawn without present feedback
         val intervals = s.measurements?.presentIntervalsMs?.takeIf { it.size >= 2 }
         val target = if (s.fps > 0f) 1000f / s.fps else 0f
         val small = base.copy(fontSize = 12.tpx, color = colors.text2)
-        Column(Modifier.fillMaxWidth().padding(top = 4.px, bottom = 5.px)) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 2.px), horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.fillMaxWidth().padding(top = 4.spx, bottom = 5.spx)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 2.spx), horizontalArrangement = Arrangement.SpaceBetween) {
                 BasicText(stringResource(R.string.stats_overlay_trace), style = small, maxLines = 1)
                 BasicText(if (intervals != null && target > 0f) stringResource(R.string.stats_overlay_chart_target,
                     String.format(locale, "%.1f", target)) else stringResource(R.string.stats_overlay_unmeasured), style = small, maxLines = 1)
             }
-            Canvas(Modifier.fillMaxWidth().height(30.px)) {
+            Canvas(Modifier.fillMaxWidth().height(30.spx)) {
                 val unit = size.height / 43f
                 val axis = 28f * unit
                 drawLine(colors.line, Offset(0f, axis), Offset(size.width, axis), 1f,
@@ -185,17 +193,17 @@ private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.px)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.px)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.spx)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.spx)) {
                 Group(R.string.stats_overlay_cadence, StatsMetric.entries.subList(0, 6))
                 Group(R.string.stats_overlay_link, StatsMetric.entries.subList(18, 25))
             }
             Box(Modifier.weight(1f)) { Group(R.string.stats_overlay_timing, StatsMetric.entries.subList(6, 18), rules = true) }
         }
-        Spacer(Modifier.height(6.px))
-        Box(Modifier.padding(bottom = 2.px)) { Kicker(stringResource(R.string.stats_overlay_format), 12, .08f, colors.accent2, locale) }
+        Spacer(Modifier.height(6.spx))
+        Box(Modifier.padding(bottom = 2.spx)) { Kicker(stringResource(R.string.stats_overlay_format), 12, .08f, colors.accent2, locale) }
         val format = StatsMetric.pages[6] + StatsMetric.pages[7]
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.px)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.spx)) {
             for (column in 0..1) Column(Modifier.weight(1f)) {
                 format.filterIndexed { i, _ -> i % 2 == column }.forEach { Datum(it) }
             }
@@ -209,22 +217,22 @@ private fun CompactStrip(modifier: Modifier, s: StreamStats, base: TextStyle, na
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val reduceMotion = LocalReducedMotion.current
-    val gap = with(density) { 12.px.roundToPx() }
-    val datumGap = with(density) { 6.px.roundToPx() }
+    val gap = with(density) { 12.spx.roundToPx() }
+    val datumGap = with(density) { 6.spx.roundToPx() }
     val labelWidths = remember(names, base, measurer) { names.map { measurer.measure(it, base).size.width } }
     val sizes = remember(labelWidths, zero) { StatsMetric.entries.map { labelWidths[it.ordinal] + datumGap + zero * it.slots } }
 
     @Composable
     fun Datum(metric: StatsMetric, label: Color) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.px), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.spx), verticalAlignment = Alignment.CenterVertically) {
             BasicText(names[metric.ordinal], style = base.copy(color = label), maxLines = 1, softWrap = false)
             value(metric)
         }
     }
     @Composable
-    fun Divider() = Box(Modifier.width(1.px).height(20.px).background(colors.line))
+    fun Divider() = Box(Modifier.width(1.spx).height(20.spx).background(colors.line))
 
-    BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = StreamMenuLayout.STATS_COMPACT_HEIGHT.px).padding(horizontal = 20.px),
+    BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = StreamMenuLayout.STATS_COMPACT_HEIGHT.spx).padding(horizontal = 20.spx),
         contentAlignment = Alignment.CenterStart) {
         val available = with(density) { maxWidth.roundToPx() }
         val sign = stringResource(R.string.stats_overlay_sign)
@@ -232,9 +240,9 @@ private fun CompactStrip(modifier: Modifier, s: StreamStats, base: TextStyle, na
         val tagStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 12.tpx, fontWeight = FontWeight(650), letterSpacing = .045.em)
         val tagWidth = remember(tags, measurer) { tags.maxOf { measurer.measure(it, tagStyle).size.width } }
         val signStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 13.tpx, fontWeight = FontWeight(650), letterSpacing = .07.em)
-        val signWidth = remember(sign, signStyle, measurer) { measurer.measure(sign, signStyle).size.width } + with(density) { (19 + 9 + 14 + 1 + 14).px.roundToPx() }
-        val pinsWidth = StatsMetric.pins.sumOf { sizes[it.ordinal] } + with(density) { (2 * 14 + 16 + 1 + 14).px.roundToPx() }
-        val markerWidth = with(density) { (60 + 14).px.roundToPx() }
+        val signWidth = remember(sign, signStyle, measurer) { measurer.measure(sign, signStyle).size.width } + with(density) { (19 + 9 + 14 + 1 + 14).spx.roundToPx() }
+        val pinsWidth = StatsMetric.pins.sumOf { sizes[it.ordinal] } + with(density) { (2 * 14 + 16 + 1 + 14).spx.roundToPx() }
+        val markerWidth = with(density) { (60 + 14).spx.roundToPx() }
         val pageWidth = available - signWidth - pinsWidth - markerWidth - tagWidth - gap
         val pages = remember(pageWidth, sizes, gap) { statsPages(pageWidth, gap) { sizes[it.ordinal] } }
         var page by remember(pages) { mutableIntStateOf(0) }
@@ -244,16 +252,16 @@ private fun CompactStrip(modifier: Modifier, s: StreamStats, base: TextStyle, na
                 page = (page + 1) % pages.size
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.px), verticalAlignment = Alignment.CenterVertically) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.px)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.spx), verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.spx)) {
                 Symbol(Symbols.OVERLAY, 19.tpx, colors.accent)
                 BasicText(sign, style = base.copy(color = colors.accent, fontSize = 13.tpx, fontWeight = FontWeight(650), letterSpacing = .07.em), maxLines = 1)
             }
             Divider()
-            Row(horizontalArrangement = Arrangement.spacedBy(14.px), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.spx), verticalAlignment = Alignment.CenterVertically) {
                 StatsMetric.pins.forEach { Datum(it, colors.accent) }
             }
-            Spacer(Modifier.width(2.px))
+            Spacer(Modifier.width(2.spx))
             Divider()
             Crossfade(page, Modifier.weight(1f), animationSpec = tween(if (reduceMotion) 0 else 290), label = "statsPage") { index ->
                 val (section, metrics) = pages[index.coerceAtMost(pages.size - 1)]
@@ -264,7 +272,7 @@ private fun CompactStrip(modifier: Modifier, s: StreamStats, base: TextStyle, na
                     metrics.forEach { Datum(it, colors.text2) }
                 }
             }
-            BasicText("${page + 1} / ${pages.size}", Modifier.widthIn(min = 60.px), // l10n-ignore: page counter
+            BasicText("${page + 1} / ${pages.size}", Modifier.widthIn(min = 60.spx), // l10n-ignore: page counter
                 base.copy(fontSize = 13.tpx, color = colors.text2, textAlign = TextAlign.Right), maxLines = 1)
         }
     }

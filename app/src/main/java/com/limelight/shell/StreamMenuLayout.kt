@@ -368,11 +368,9 @@ internal object StreamMenuLayout {
     const val CARET_MIN_INSET = 72f
     const val POPOVER_HIDDEN_SCALE = .86f
 
-    /** Compact statistics use equal stage margins on both sides and on the chosen vertical edge. */
-    const val STATS_COMPACT_INSET = 54f
+    /** Both statistics overlays keep this stage margin (plus safe insets) from the screen edges next to them. */
+    const val STATS_EDGE_INSET = 46f
     const val STATS_COMPACT_HEIGHT = 36f
-    const val STATS_COMPACT_TEXT_SIZE = 15f
-    const val STATS_COMPACT_LINE_HEIGHT = 1.15f
 
     /** The least air the tests demand between the compact statistics line (at the largest text scale) and a full-height popover. */
     const val STATS_GAP = 11f
@@ -667,7 +665,7 @@ internal fun popoverFits(rows: Int, textScale: Float, stageHeight: Float): Boole
 /** The bottom edge of the compact statistics line at [textScale], stage pixels from the stage's top. */
 internal fun compactStatsBottom(textScale: Float): Float {
     val c = StreamMenuLayout
-    return c.STATS_COMPACT_INSET + maxOf(c.STATS_COMPACT_HEIGHT, c.STATS_COMPACT_TEXT_SIZE * textScale * c.STATS_COMPACT_LINE_HEIGHT)
+    return c.STATS_EDGE_INSET + c.STATS_COMPACT_HEIGHT * textScale
 }
 
 /** The gap between the top of a card at its height limit (the margin below the stage's top, at any stage height) and the compact statistics line at [textScale]. */

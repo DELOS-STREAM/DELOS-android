@@ -186,8 +186,8 @@ class StreamMenuLayoutTest {
             val gap = popoverStatsGap(scale)
             assertTrue("scale $scale gap $gap", gap >= c.STATS_GAP - .01f)
         }
-        assertEquals(90f, compactStatsBottom(1f), .01f)
-        assertEquals(90f, compactStatsBottom(c.MAX_TEXT_SCALE), .01f)
+        assertEquals(82f, compactStatsBottom(1f), .01f)
+        assertEquals(46f + 36f * c.MAX_TEXT_SCALE, compactStatsBottom(c.MAX_TEXT_SCALE), .01f)
     }
 
     @Test
