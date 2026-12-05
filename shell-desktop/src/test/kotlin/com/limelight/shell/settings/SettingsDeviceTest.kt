@@ -54,9 +54,9 @@ class SettingsDeviceTest {
         val hidden = SettingsCapabilities.read(context).hidden
         val unsupported = setOf(
             "frame_pacing", "pref_low_latency_frame_balance", "checkbox_ultra_low_latency", "checkbox_async_decode",
-            "list_frame_generation", "checkbox_prevent_packet_loss", "checkbox_enable_audiofx", "checkbox_low_latency_audio",
+            "list_frame_generation", "checkbox_enable_audiofx", "checkbox_low_latency_audio",
         )
-        val available = setOf("list_resolution", "list_audio_config", "checkbox_host_audio", "video_format")
+        val available = setOf("list_resolution", "list_audio_config", "checkbox_host_audio", "video_format", "checkbox_prevent_packet_loss")
         assertEquals(unsupported, hidden.intersect(unsupported))
         assertEquals(emptySet(), hidden.intersect(available))
     }

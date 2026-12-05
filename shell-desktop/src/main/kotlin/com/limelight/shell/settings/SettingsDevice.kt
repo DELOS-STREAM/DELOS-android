@@ -95,7 +95,6 @@ internal val platformUnportedKeys: Set<String> = setOf(
     "checkbox_ultra_low_latency",
     "checkbox_async_decode",
     "list_frame_generation",
-    "checkbox_prevent_packet_loss",
     "checkbox_enable_audiofx",
     "checkbox_low_latency_audio",
 )
