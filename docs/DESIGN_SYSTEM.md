@@ -114,7 +114,8 @@ Durations below are milliseconds, distances are stage pixels. Reuse runtime help
 | Choice / slider / screen | `ui/Motion.kt:109–116 · CHOICE_BUMP 320, CHOICE_SLIDE 300, SLIDER_FILL 160, SCREEN_IN 560` | `Motion.swift:59–60 · valueSlide/chevronBump`, `SettingsMotion.swift`, `ShellRouter.swift` | Slider and screen timings are not all named in Apple `Motion` |
 | Geometry | `ui/Motion.kt:120–140 · RISE 18, VALUE_SLIDE 22, CHEVRON_BUMP 7, POP_FROM_SCALE .86, POP_FROM_PILL .6, DIALOG_FROM_SCALE .96, SCREEN_FROM_SCALE 1.035, KNOB_FOCUS_SCALE 1.18` | `Motion.swift:61–62,89–93 · valueSlideDistance/chevronBumpDistance/rise/popFromScale/popFromPill/dialogFromScale` | No centralized Apple screen-from or knob-focus token here |
 | Physical geometry spring | `ui/Motion.kt:149–150 · GEO_STIFFNESS 190, GEO_DAMPING .8` | `GlideRing.swift`, `SettingsMotion.swift` | Apple runtime spring equivalence not verified; CSS spring curve is not an exact substitute |
-| Focus scrolling | `ui/Motion.kt:222–270 · ListScrollMotion` (near 600, far 950), `:276 · ListScrollDriver` | `ScrollGlide.swift`, `SettingsList.swift:44 · SettingsListScroll` | Retarget velocity and long-list behavior need runtime checks, not matching endpoints alone |
+| Roll-up / unroll | `ui/Motion.kt:152–163 · ROLL_STEP 260, ROLL_BOUNCE 8, SPRING_PEAK` (box on `POP_IN` + `EaseSpring`, readings `ROW_IN` `STAGGER_ROW` apart; `StreamStats.kt · StatsRoll`) | Not ported | Full statistics under the stream menu only; Apple has no stream statistics roll-up yet |
+| Focus scrolling | `ui/Motion.kt:256–304 · ListScrollMotion` (near 600, far 950), `:310 · ListScrollDriver` | `ScrollGlide.swift`, `SettingsList.swift:44 · SettingsListScroll` | Retarget velocity and long-list behavior need runtime checks, not matching endpoints alone |
 
 ## Component catalog
 
@@ -161,7 +162,7 @@ These are the catalog acceptance rules. Detailed interaction contracts remain in
 | Input kind controls hints; show only actions that work | `ui/InputKind.kt`, `ui/InputKindVisibility.kt`, `ui/HintKinds.kt` | `InputKindProbe.swift`, `InputKindVisibility.swift`, `ShellHints.swift` | Controller, touch, pointer and remote transitions not verified |
 | Sounds / haptics use semantic cues and respect preferences | `ui/Feedback.kt:28 · Cue`, `:38 · Feedback`, `settings/AppearanceStore.kt:85–86 · sounds/haptics` | `Feedback.swift:9 · Cue`, `:26 · CueHaptic` | Use MOVE, SELECT, BACK, OPEN, ERROR, TOGGLE, STEP, TAB, COMPLETE, UNDO, SCREENSHOT and the existing toast/pad/stream/menu cues; audio/haptic output and hardware availability not verified |
 | No confirmation dialogs; use existing action / undo / recovery routes | `ui/ToastLogic.kt`, `ui/DialogLayer.kt`; [Actions without confirmation](gui/SHELL_ARCHITECTURE.md) | `ToastLogic.swift`, `DialogLayer.swift`, `ShellActions.swift` | This is a product rule, not evidence that every existing action conforms. Data-entry dialogs are distinct |
-| Reduced motion changes spatial movement, not task availability | `ui/Motion.kt:174–185 · rise/scaleIn/slide/chevronBump`, `ui/MotionKit.kt` | `Glass.swift:23 · reducedMotion`, `Entrance.swift`, `Interaction.swift` | Audit each specialized shader and background separately; runtime coverage not verified |
+| Reduced motion changes spatial movement, not task availability | `ui/Motion.kt:187–197 · rise/scaleIn/slide/chevronBump`, `ui/MotionKit.kt` | `Glass.swift:23 · reducedMotion`, `Entrance.swift`, `Interaction.swift` | Audit each specialized shader and background separately; runtime coverage not verified |
 
 ## Effects
 

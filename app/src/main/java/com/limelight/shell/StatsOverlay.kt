@@ -12,7 +12,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -35,6 +39,7 @@ import com.limelight.shell.platform.stringResource
 import com.limelight.shell.ui.*
 import java.util.Locale
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 private val labels = listOf(
     R.string.stats_overlay_received, R.string.stats_overlay_decoded, R.string.stats_overlay_drawn, R.string.stats_overlay_low,
@@ -68,13 +73,13 @@ private fun pageTag(section: Int): String = when (section) {
 }
 
 /**
- * The statistics overlay as approved in `build/stats-proto` (#162): Full is the C panel (764 stage px, flat 62 % plate with an
+ * The statistics overlay as approved in `build/stats-proto` (#162): Full is the C panel (660 stage px, flat 62 % plate with an
  * accent wash, frame-time trace, grouped two-column readings), Compact the F capsule (sign, three pins, one cross-fading page of
  * fixed slots spread over the remaining width, page marker). Every reading has a fixed JetBrains Mono slot.
  */
 @Composable
 internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosition, colors: DelosColors, windowGlass: Boolean,
-                          body: androidx.compose.animation.core.MutableTransitionState<Boolean> = remember { androidx.compose.animation.core.MutableTransitionState(true) }) {
+                          roll: StatsRoll = remember { StatsRoll() }) {
     val safe = LocalStage.current.safe
     val margin = StreamMenuLayout.STATS_EDGE_INSET
     val vertical = StreamMenuLayout.STATS_EDGE_INSET
@@ -118,10 +123,10 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
             CompactStrip(plate, s, values, names, colors, locale)
         } else {
             val shape = RoundedCornerShape(18.spx)
-            val plate = Modifier.width(764.spx).clip(shape).background(colors.bg.copy(alpha = .62f))
+            val plate = Modifier.width(660.spx).clip(shape).background(colors.bg.copy(alpha = .62f))
                 .background(Brush.verticalGradient(0f to colors.accent.copy(alpha = .1f), 1f to Color.Transparent, endY = with(density) { 58.spx.toPx() }))
-                .border(1.spx, colors.line, shape).padding(horizontal = 18.spx, vertical = 12.spx)
-            FullPanel(plate, s, base, names, { m, size -> Value(m, size) }, colors, locale, body)
+                .border(1.spx, colors.line, shape).padding(horizontal = 16.spx, vertical = 12.spx)
+            FullPanel(plate, s, base, names, { m, size -> Value(m, size) }, colors, locale, roll)
         }
     }
 }
@@ -135,30 +140,43 @@ private fun Kicker(text: String, size: Int, spacing: Float, color: Color, locale
 @Composable
 private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names: List<String>,
                       value: @Composable (StatsMetric, androidx.compose.ui.unit.TextUnit) -> Unit, colors: DelosColors, locale: Locale,
-                      body: androidx.compose.animation.core.MutableTransitionState<Boolean>) {
-    // The rule and the air under the header stay while the body shows or is still moving
-    val collapsed = !body.currentState && !body.targetState
+                      roll: StatsRoll) {
     @Composable
     fun Datum(metric: StatsMetric, rule: Boolean = false) {
         Row(Modifier.fillMaxWidth().let { if (rule) it.drawBehind {
                 drawLine(colors.line, Offset(0f, size.height - .5f), Offset(size.width, size.height - .5f), 1f) } else it }
-            .padding(vertical = 1.spx), horizontalArrangement = Arrangement.spacedBy(12.spx), verticalAlignment = Alignment.Bottom) {
+            .padding(vertical = 1.spx), horizontalArrangement = Arrangement.spacedBy(8.spx), verticalAlignment = Alignment.Bottom) {
             BasicText(names[metric.ordinal], Modifier.weight(1f), base.copy(color = colors.text2), maxLines = 1, softWrap = false,
                 overflow = TextOverflow.Ellipsis)
             value(metric, base.fontSize)
         }
     }
     @Composable
-    fun Group(title: Int, metrics: List<StatsMetric>, rules: Boolean = false) {
-        Column(Modifier.fillMaxWidth()) {
+    fun Group(title: Int, metrics: List<StatsMetric>, modifier: Modifier = Modifier, rules: Boolean = false) {
+        Column(modifier.fillMaxWidth()) {
             Box(Modifier.padding(bottom = 2.spx)) { Kicker(stringResource(title), 12, .08f, colors.accent2, locale) }
             metrics.forEach { Datum(it, rules) }
         }
     }
-    Column(modifier) {
-        // Header: kicker and the drawn FPS, a rule under them while the body shows
-        Row(Modifier.fillMaxWidth().drawBehind { if (!collapsed) drawLine(colors.line, Offset(0f, size.height - .5f), Offset(size.width, size.height - .5f), 1f) }
-            .padding(bottom = if (collapsed) 0.spx else 8.spx), verticalAlignment = Alignment.CenterVertically) {
+    // Menu opens: the readings sink away band by band, then the box springs up to its header; menu closes: the box springs down, then
+    // the readings rise into it band by band (owner, 2026-12-05; StatsRoll). Read in layout and drawing only, so no frame recomposes.
+    val density = LocalDensity.current
+    val bounce = with(density) { Motion.ROLL_BOUNCE.spx.toPx() }
+    val rise = with(density) { Motion.RISE.spx.toPx() }
+    // Past either end the box goes ROLL_BOUNCE at the spring's peak, whatever its height
+    fun past(over: Float) = (over / Motion.SPRING_PEAK).coerceIn(0f, 1f) * bounce
+    fun Modifier.band(i: Int) = graphicsLayer {
+        val risen = roll.bands[i].value
+        alpha = risen.coerceIn(0f, 1f)
+        translationY = (1f - risen) * rise
+    }
+    // Rolling up, the plate springs a little above the header's foot (into its own padding) before it settles
+    Column(modifier.layout { measurable, constraints ->
+        val panel = measurable.measure(constraints)
+        layout(panel.width, (panel.height - past(-roll.box.value).roundToInt()).coerceAtLeast(constraints.minHeight)) { panel.place(0, 0) }
+    }) {
+        // Header: kicker and the drawn FPS
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Symbol(Symbols.OVERLAY, 20.tpx, colors.accent)
             Spacer(Modifier.width(10.spx))
             Box(Modifier.weight(1f)) { Kicker(stringResource(R.string.stats_overlay_title), 12, .075f, colors.accent, locale) }
@@ -170,25 +188,22 @@ private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names
             BasicText(stringResource(R.string.stats_overlay_fps_drawn), Modifier.alignByBaseline(),
                 base.copy(fontSize = 13.tpx, color = colors.text2, fontWeight = FontWeight(450)), maxLines = 1)
         }
-        // Menu closes: the box grows down first, then the readings rise into it; menu opens: the readings sink away first,
-        // then the box rolls up to the header (owner, 2026-12-05)
-        val reduced = LocalReducedMotion.current
-        val box = if (reduced) 0 else 300
-        val rows = if (reduced) 0 else 260
-        androidx.compose.animation.AnimatedVisibility(body,
-            enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(box, easing = androidx.compose.animation.core.FastOutSlowInEasing), expandFrom = Alignment.Top),
-            exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(box, delayMillis = rows, easing = androidx.compose.animation.core.FastOutSlowInEasing), shrinkTowards = Alignment.Top)) {
-        Column(Modifier.fillMaxWidth().animateEnterExit(
-            enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(rows, delayMillis = box)) { it / 8 } +
-                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(rows, delayMillis = box)),
-            exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(rows)) { it / 8 } +
-                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(rows)))) {
+        val unrolled by remember(roll) { derivedStateOf { roll.shown || roll.box.value != 0f } }
+        if (unrolled) Column(Modifier.fillMaxWidth().clipToBounds().layout { measurable, constraints ->
+            val body = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+            val open = roll.box.value
+            val height = (body.height * open.coerceIn(0f, 1f) + past(open - 1f)).roundToInt()
+            layout(body.width, height.coerceIn(constraints.minHeight, constraints.maxHeight)) { body.place(0, 0) }
+        }) {
+        // The rule under the header
+        Spacer(Modifier.fillMaxWidth().height(8.spx).drawBehind {
+            drawLine(colors.line, Offset(0f, size.height - .5f), Offset(size.width, size.height - .5f), 1f) })
         Spacer(Modifier.height(6.spx))
         // Frame time trace: the last 42 real presentation intervals around the target line; nothing drawn without present feedback
         val intervals = s.measurements?.presentIntervalsMs?.takeIf { it.size >= 2 }
         val target = if (s.fps > 0f) 1000f / s.fps else 0f
         val small = base.copy(fontSize = 12.tpx, color = colors.text2)
-        Column(Modifier.fillMaxWidth().padding(top = 4.spx, bottom = 5.spx)) {
+        Column(Modifier.fillMaxWidth().band(0).padding(top = 4.spx, bottom = 5.spx)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 2.spx), horizontalArrangement = Arrangement.SpaceBetween) {
                 BasicText(stringResource(R.string.stats_overlay_trace), style = small, maxLines = 1)
                 BasicText(if (intervals != null && target > 0f) stringResource(R.string.stats_overlay_chart_target,
@@ -211,21 +226,22 @@ private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.spx)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.spx)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.spx)) {
-                Group(R.string.stats_overlay_cadence, StatsMetric.entries.subList(0, 6))
-                Group(R.string.stats_overlay_link, StatsMetric.entries.subList(18, 25))
+                Group(R.string.stats_overlay_cadence, StatsMetric.entries.subList(0, 6), Modifier.band(1))
+                Group(R.string.stats_overlay_link, StatsMetric.entries.subList(18, 25), Modifier.band(2))
             }
-            Box(Modifier.weight(1f)) { Group(R.string.stats_overlay_timing, StatsMetric.entries.subList(6, 18), rules = true) }
+            Box(Modifier.weight(1f).band(1)) { Group(R.string.stats_overlay_timing, StatsMetric.entries.subList(6, 18), rules = true) }
         }
         Spacer(Modifier.height(6.spx))
-        Box(Modifier.padding(bottom = 2.spx)) { Kicker(stringResource(R.string.stats_overlay_format), 12, .08f, colors.accent2, locale) }
-        val format = StatsMetric.pages[6] + StatsMetric.pages[7]
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.spx)) {
-            for (column in 0..1) Column(Modifier.weight(1f)) {
-                format.filterIndexed { i, _ -> i % 2 == column }.forEach { Datum(it) }
+        Column(Modifier.fillMaxWidth().band(3)) {
+            Box(Modifier.padding(bottom = 2.spx)) { Kicker(stringResource(R.string.stats_overlay_format), 12, .08f, colors.accent2, locale) }
+            val format = StatsMetric.pages[6] + StatsMetric.pages[7]
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.spx)) {
+                for (column in 0..1) Column(Modifier.weight(1f)) {
+                    format.filterIndexed { i, _ -> i % 2 == column }.forEach { Datum(it) }
+                }
             }
-        }
         }
         }
     }

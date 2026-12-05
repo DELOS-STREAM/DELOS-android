@@ -20,9 +20,9 @@
     <string name="stats_overlay_queue">Cola de fotogramas</string>
     <string name="stats_overlay_wait">Espera de fotograma</string>
     <string name="stats_overlay_handoff">Transferencia</string>
-    <string name="stats_overlay_render">Renderizado y sincronía</string>
+    <string name="stats_overlay_render">Render y sincronía</string>
     <string name="stats_overlay_upscale">Escalado</string>
-    <string name="stats_overlay_generation">Generación de fotogramas</string>
+    <string name="stats_overlay_generation">Gen. de fotogramas</string>
     <string name="stats_overlay_pyrowave">PyroWave</string>
     <string name="stats_overlay_colour">Conversión de color</string>
     <string name="stats_overlay_sharpen">Nitidez</string>
@@ -32,7 +32,7 @@
     <string name="stats_overlay_target">Tasa objetivo</string>
     <string name="stats_overlay_rate">Tasa de recepción</string>
     <string name="stats_overlay_repairs">Reparaciones FEC</string>
-    <string name="stats_overlay_keyframe">Esperas de fotograma clave</string>
+    <string name="stats_overlay_keyframe">Esperas de fot. clave</string>
     <string name="stats_overlay_resolution">Resolución</string>
     <string name="stats_overlay_codec">Códec</string>
     <string name="stats_overlay_range">Rango dinámico</string>

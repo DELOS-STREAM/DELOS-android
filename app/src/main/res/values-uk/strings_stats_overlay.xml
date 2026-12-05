@@ -20,7 +20,7 @@
     <string name="stats_overlay_queue">Черга кадрів</string>
     <string name="stats_overlay_wait">Очікування кадру</string>
     <string name="stats_overlay_handoff">Передавання</string>
-    <string name="stats_overlay_render">Рендеринг і синхронізація</string>
+    <string name="stats_overlay_render">Рендер і синхронізація</string>
     <string name="stats_overlay_upscale">Масштабування</string>
     <string name="stats_overlay_generation">Генерація кадрів</string>
     <string name="stats_overlay_pyrowave">PyroWave</string>
@@ -32,7 +32,7 @@
     <string name="stats_overlay_target">Цільовий бітрейт</string>
     <string name="stats_overlay_rate">Швидкість приймання</string>
     <string name="stats_overlay_repairs">Відновлення FEC</string>
-    <string name="stats_overlay_keyframe">Очікування ключового кадру</string>
+    <string name="stats_overlay_keyframe">Очікування ключ. кадру</string>
     <string name="stats_overlay_resolution">Роздільність</string>
     <string name="stats_overlay_codec">Кодек</string>
     <string name="stats_overlay_range">Динамічний діапазон</string>

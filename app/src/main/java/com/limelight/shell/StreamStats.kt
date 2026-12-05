@@ -16,6 +16,14 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import com.limelight.shell.ui.EaseSpring
+import com.limelight.shell.ui.Motion
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -200,19 +208,53 @@ internal class StreamStatsContent(
 ) {
     val stats = mutableStateOf<StreamStats?>(null)
     val compactState = mutableStateOf(compact)
-    /**
-     * Whether Full's body shows: false while the stream menu is open (Full keeps only its header) and true again when it closes
-     * (owner, 2026-12-05). The menu moves the overlay's view into its own window and back, which starts a new composition each
-     * time; held out here, the transition keeps its current state across that, so the new composition still animates to the target.
-     */
-    val body = androidx.compose.animation.core.MutableTransitionState(true)
+    /** Full's roll-up while the stream menu is open (owner, 2026-12-05). */
+    val roll = StatsRoll()
 
     @Composable
     internal fun Content(windowGlass: Boolean = false) {
         val snapshot = stats.value ?: return
         CompositionLocalProvider(com.limelight.shell.ui.LocalDelosColors provides colors) {
-            StatsOverlay(snapshot, compactState.value, position, colors, windowGlass, body)
+            StatsOverlay(snapshot, compactState.value, position, colors, windowGlass, roll)
         }
+    }
+}
+
+/**
+ * Full's body under its header while the stream menu is open (owner, 2026-12-05): [box] is how far the body is unrolled (1 whole, 0 the
+ * header alone; it springs a little past both ends), [bands] how far each band of readings has risen into it (the trace, Cadence with
+ * Client path, Link, Format and output). Kept outside every composition and animated on one clock, so each window that draws the panel
+ * (the stream's, and the stream menu's above its blur) shows the same frame, and a composition that starts mid-way joins in.
+ */
+internal class StatsRoll {
+    val box = Animatable(1f)
+    val bands = List(BANDS) { Animatable(1f) }
+
+    /** Whether the body is wanted: the menu is closed. */
+    var shown by mutableStateOf(true)
+        private set
+
+    /**
+     * Menu closes ([show]): the box springs down, then the readings rise into it one band after the other. Menu opens: the readings sink
+     * away from the bottom band up, then the box springs up to the header. From wherever it is; at once with [reduced] motion.
+     */
+    suspend fun to(show: Boolean, reduced: Boolean) = coroutineScope {
+        shown = show
+        val target = if (show) 1f else 0f
+        if (reduced) {
+            box.snapTo(target)
+            bands.forEach { it.snapTo(target) }
+            return@coroutineScope
+        }
+        launch { box.animateTo(target, tween(Motion.POP_IN, if (show) 0 else Motion.ROLL_STEP, EaseSpring)) }
+        bands.forEachIndexed { i, band ->
+            val order = if (show) i else BANDS - 1 - i
+            launch { band.animateTo(target, tween(Motion.ROW_IN, (if (show) Motion.ROLL_STEP else 0) + order * Motion.STAGGER_ROW, EaseSpring)) }
+        }
+    }
+
+    companion object {
+        const val BANDS = 4
     }
 }
 

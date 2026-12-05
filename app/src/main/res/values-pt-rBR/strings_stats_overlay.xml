@@ -20,7 +20,7 @@
     <string name="stats_overlay_queue">Fila de quadros</string>
     <string name="stats_overlay_wait">Espera do quadro</string>
     <string name="stats_overlay_handoff">Transferência</string>
-    <string name="stats_overlay_render">Renderização e sincronização</string>
+    <string name="stats_overlay_render">Render e sincronia</string>
     <string name="stats_overlay_upscale">Aumento de resolução</string>
     <string name="stats_overlay_generation">Geração de quadros</string>
     <string name="stats_overlay_pyrowave">PyroWave</string>

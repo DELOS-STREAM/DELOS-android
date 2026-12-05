@@ -24,7 +24,7 @@
     <string name="stats_overlay_upscale">Mise à échelle</string>
     <string name="stats_overlay_generation">Génération d’images</string>
     <string name="stats_overlay_pyrowave">PyroWave</string>
-    <string name="stats_overlay_colour">Conversion des couleurs</string>
+    <string name="stats_overlay_colour">Conversion couleur</string>
     <string name="stats_overlay_sharpen">Netteté</string>
     <string name="stats_overlay_rtt">RTT réseau</string>
     <string name="stats_overlay_variation">Variation du RTT</string>
