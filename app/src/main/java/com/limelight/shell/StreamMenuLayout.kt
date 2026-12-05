@@ -375,8 +375,16 @@ internal object StreamMenuLayout {
     /** The most readings one Compact page shows besides the three pinned ones (owner, 2026-12-05). */
     const val STATS_COMPACT_PAGE_SLOTS = 4
 
-    /** The Screenshot button keeps this far below the Compact statistics pill over the menu: its focus ring (5 px gap, 5 px band) and 10 px of air. */
-    const val CAMERA_STATS_GAP = 20f
+    /** Full's width at text scale 1 (it grows with the text), and its height rolled up over the menu: 12 px padding, its header line (the 27 px drawn FPS) and 12 px. */
+    const val STATS_FULL_WIDTH = 660f
+    const val STATS_FULL_HEADER_HEIGHT = 56f
+
+    /** The Screenshot button: a 96 px pill whose content (30 px padding, 44 px symbol, 18 px gap, its word, 36 px padding) sets its width. */
+    const val CAMERA_HEIGHT = 96f
+    const val CAMERA_CHROME_WIDTH = 30f + 44f + 18f + 36f
+
+    /** The Screenshot button keeps this far from everything else on the stage: its focus ring (5 px gap and 5 px band) lies there. */
+    const val CAMERA_AIR = 10f
 
     /**
      * The ONE margin of the popover: the card keeps it from the stage's left, right and top edges. 120 is the gap
@@ -649,8 +657,7 @@ internal fun compactStatsBottom(safeTop: Float): Float =
 /**
  * Whether the Compact statistics pill stays in view over the open stream menu (owner, 2026-12-05): only at the top edge (the dock is at
  * the bottom), and only where it touches no part of the menu: it ends above the tallest popover card ([DockGeometry.margin] below the
- * stage's top) and above the dock's head ([dockHeadTop]); the Screenshot button moves below it ([screenshotButtonTop]). It hides where
- * it would not fit (a compact stage, a deep cutout at the top).
+ * stage's top) and above the dock's head ([dockHeadTop]). It hides where it would not fit (a compact stage, a deep cutout at the top).
  */
 internal fun compactStatsClearOfMenu(top: Boolean, safeTop: Float, stageHeight: Float, g: DockGeometry): Boolean {
     if (!top) return false
@@ -658,12 +665,62 @@ internal fun compactStatsClearOfMenu(top: Boolean, safeTop: Float, stageHeight: 
     return bottom < g.margin && bottom < dockHeadTop(stageHeight, g)
 }
 
+/** A box on the stage, stage pixels. */
+internal data class StageBox(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+    /** Whether it comes within [air] of [other]. */
+    fun near(other: StageBox, air: Float = 0f): Boolean =
+        left < other.right + air && right > other.left - air && top < other.bottom + air && bottom > other.top - air
+
+    fun shifted(dx: Float, dy: Float) = StageBox(left + dx, top + dy, right + dx, bottom + dy)
+}
+
 /**
- * The Screenshot button's top edge on the stage: the tile row's inset from the top, as from the right, or, while the Compact statistics
- * pill ending at [statsBottom] stays over the menu (0: it does not), [StreamMenuLayout.CAMERA_STATS_GAP] below it (owner, 2026-12-05).
+ * Where the statistics overlay that stays over the open menu lies on a stage [stageWidth] across with the stream window's [safe] insets:
+ * the Compact pill across the top, or Full in the top-left corner rolled up to its header, which grows with the [textScale].
  */
-internal fun screenshotButtonTop(g: DockGeometry, statsBottom: Float): Float =
-    if (statsBottom > 0f) maxOf(g.tilesLeft, statsBottom + StreamMenuLayout.CAMERA_STATS_GAP) else g.tilesLeft
+internal fun statsMenuBox(compact: Boolean, safe: com.limelight.shell.ui.StageInsets, stageWidth: Float, textScale: Float): StageBox {
+    val c = StreamMenuLayout
+    val left = c.STATS_EDGE_INSET + safe.left
+    val top = c.STATS_EDGE_INSET + safe.top
+    return if (compact) StageBox(left, top, stageWidth - c.STATS_EDGE_INSET - safe.right, compactStatsBottom(safe.top))
+    else StageBox(left, top, left + c.STATS_FULL_WIDTH * textScale, top + c.STATS_FULL_HEADER_HEIGHT * textScale)
+}
+
+/**
+ * The Screenshot button on the dock's box ([DockGeometry.width] across, centred on the stage; [stageHeight] high), [width] wide (owner,
+ * 2026-12-05): its right edge on the last tile's right edge (a scrolling row's at its end), its bottom edge [StreamMenuLayout.HEAD_BOTTOM]
+ * above the tiles, as the game's name and hints on the left; it sinks with the dock by [shift].
+ */
+internal fun screenshotButtonBox(g: DockGeometry, stageHeight: Float, width: Float, shift: Float = 0f): StageBox {
+    val c = StreamMenuLayout
+    val right = g.width - if (g.scrolls) DockGeometry.COMPACT_SIDE else g.tilesLeft
+    val bottom = stageHeight - g.dockHeight + shift - c.HEAD_BOTTOM
+    return StageBox(right - width, bottom - c.CAMERA_HEIGHT, right, bottom)
+}
+
+/** The dock's head (the game's name, [headWidth] wide, over the A / B hints) on the dock's box, sunk by [shift]. */
+internal fun dockHeadBox(g: DockGeometry, stageHeight: Float, headWidth: Float, shift: Float = 0f): StageBox =
+    StageBox(g.tilesLeft, dockHeadTop(stageHeight, g) + shift, g.tilesLeft + headWidth, stageHeight - g.dockHeight + shift - StreamMenuLayout.HEAD_BOTTOM)
+
+/** The open popover's card [cardHeight] high with its caret, on the dock's box. */
+internal fun popoverBox(p: PopoverPlacement, cardHeight: Float, stageHeight: Float, g: DockGeometry): StageBox {
+    val cardBottom = popoverCardBottom(stageHeight, g)
+    return StageBox(p.left, cardBottom - cardHeight, p.left + p.width, stageHeight - g.popoverBottom)
+}
+
+/** The focus ring of [item]'s tile, on the dock's box: the row scrolled by [scroll], the dock sunk by [shift]. */
+internal fun tileRingBox(item: BarItem, g: DockGeometry, stageHeight: Float, scroll: Float, shift: Float): StageBox {
+    val left = ringLeft(item, g) - scroll
+    val top = stageHeight - g.dockHeight + shift + g.ringTop
+    return StageBox(left, top, left + g.ring, top + g.ring)
+}
+
+/**
+ * Whether the Screenshot button shows: it hides (fading and shrinking) while it would come within [StreamMenuLayout.CAMERA_AIR] of
+ * anything in [others] (the open card and its caret, the name and hints, the focused tile's ring, the statistics over the menu).
+ */
+internal fun screenshotButtonShows(button: StageBox, others: List<StageBox>): Boolean =
+    others.none { button.near(it, StreamMenuLayout.CAMERA_AIR) }
 
 /** The lines the popover's help text reserves: 2 at the normal text scale, 3 from 1.15 up. */
 internal fun helpLines(textScale: Float): Int = if (textScale > 1.15f) 3 else 2

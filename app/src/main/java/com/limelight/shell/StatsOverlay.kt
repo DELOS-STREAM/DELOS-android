@@ -123,7 +123,7 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
             CompactStrip(plate, s, values, names, colors, locale, pageEpoch)
         } else {
             val shape = RoundedCornerShape(18.spx)
-            val plate = Modifier.width(660.spx).clip(shape).background(colors.bg.copy(alpha = .62f))
+            val plate = Modifier.width(StreamMenuLayout.STATS_FULL_WIDTH.spx).clip(shape).background(colors.bg.copy(alpha = .62f))
                 .background(Brush.verticalGradient(0f to colors.accent.copy(alpha = .1f), 1f to Color.Transparent, endY = with(density) { 58.spx.toPx() }))
                 .border(1.spx, colors.line, shape).padding(horizontal = 16.spx, vertical = 12.spx)
             FullPanel(plate, s, base, names, { m, size -> Value(m, size) }, colors, locale, roll)

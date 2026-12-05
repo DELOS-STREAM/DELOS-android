@@ -92,13 +92,15 @@ class StreamStatsPanel internal constructor(
         compactStatsClearOfMenu(position.top, safe.top, plan.stageHeight, DockGeometry.forStage(stageFor(safe)))
 
     /**
-     * Where the Compact pill that stays over the open menu ends, stage pixels from the top; 0 while none does. The menu's Screenshot
-     * button keeps below it. Reads the overlay's state: call it while composing.
+     * Where the statistics that stay over the open menu lie, stage pixels; null while none do. The menu's Screenshot button keeps clear
+     * of them. Reads the overlay's state: call it while composing.
      */
-    fun compactBottomInMenu(): Float {
+    internal fun menuBox(): StageBox? {
+        if (!enabled.value || content.stats.value == null) return null
         val safe = streamSafe ?: StageInsets()
-        val shows = enabled.value && content.compactState.value && content.stats.value != null && compactStaysInMenu(safe)
-        return if (shows) compactStatsBottom(safe.top) else 0f
+        val compact = content.compactState.value
+        val stays = if (compact) compactStaysInMenu(safe) else fullStaysInMenu
+        return if (stays) statsMenuBox(compact, safe, plan.stageWidth, appearance.uiScale / 100f) else null
     }
 
     /**

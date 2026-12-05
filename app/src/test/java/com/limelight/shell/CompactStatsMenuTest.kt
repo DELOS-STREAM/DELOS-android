@@ -83,24 +83,4 @@ class CompactStatsMenuTest {
         // A taller stage keeps the dock at the bottom: the head moves down with it
         assertEquals(dockHeadTop(1080f, DockGeometry.Standard) + 360f, dockHeadTop(1440f, DockGeometry.Standard), .01f)
     }
-
-    @Test
-    fun theScreenshotButtonMovesBelowThePillWithItsRingClear() {
-        for (textScale in scales) for ((name, s) in dockShapes(textScale)) {
-            val g = DockGeometry.forStage(s)
-            // Without the pill: the tile row's inset from the top
-            assertEquals("$name alone", g.tilesLeft, screenshotButtonTop(g, 0f), 0f)
-            for (safeTop in listOf(0f, 9f)) {
-                val pill = compactStatsBottom(safeTop)
-                assertTrue(compactStatsClearOfMenu(top = true, safeTop = safeTop, stageHeight = s.stageHeight, g = g))
-                val top = screenshotButtonTop(g, pill)
-                // The focus ring (5 px gap and 5 px band outside the pill) stays 10 px clear of the statistics pill
-                assertTrue("$name at $textScale ring ${top - 10f} vs $pill", top - 10f >= pill + 10f)
-                // and the button with its ring stays above the dock's head
-                assertTrue("$name at $textScale over the head", top + 96f * 1.04f + 10f < dockHeadTop(s.stageHeight, g))
-            }
-        }
-        // 16:9: 21 px lower than the tile row's 109
-        assertEquals(130f, screenshotButtonTop(DockGeometry.Standard, compactStatsBottom(0f)), 0f)
-    }
 }

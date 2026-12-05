@@ -57,6 +57,8 @@ import com.limelight.shell.ui.rememberFocusedListNavigation
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalReducedMotion
 import com.limelight.shell.ui.LocalStage
+import com.limelight.shell.ui.popEnter
+import com.limelight.shell.ui.popExit
 import com.limelight.shell.ui.EntranceStagger
 import com.limelight.shell.ui.LocalEntranceStagger
 import com.limelight.shell.ui.Motion
@@ -429,13 +431,33 @@ internal fun StreamMenuRoot(
         titleIn = false
     }
 
+    // The Screenshot button: just above the tile row, its right edge on the last tile's, sinking with the dock; it fades and shrinks
+    // away while it would touch the open card and its caret, the name and hints, the focused tile's ring or the statistics over the
+    // menu, and while the picker is up (owner, 2026-12-05)
+    val cameraWidth = streamCameraWidth()
+    val statsBox by remember(host) { androidx.compose.runtime.derivedStateOf { host.statsInMenu } }
+    val menuStageHeight = LocalStage.current.stageHeight
+    val cameraShift = if (popOpen) dock.dockShift else 0f
+    val cameraRest = screenshotButtonBox(dock, menuStageHeight, cameraWidth)
+    val dockLeft = (LocalStage.current.stageWidth - dock.width) / 2f
+    val nearCamera = buildList {
+        if (!headHidden) add(dockHeadBox(dock, menuStageHeight, headWidth, cameraShift))
+        if (popPresent) {
+            val tallest = popoverMaxHeight(menuStageHeight, dock)
+            add(popoverBox(placement, if (natural > 0f) minOf(natural, tallest) else tallest, menuStageHeight, dock))
+        }
+        (focusedItem ?: page.barItem())?.let { add(tileRingBox(it, dock, menuStageHeight, rowScroll, cameraShift)) }
+        statsBox?.let { add(it.shifted(-dockLeft, 0f)) }
+    }
+    val cameraShows = picker == null && screenshotButtonShows(cameraRest.shifted(0f, cameraShift), nearCamera)
+
     CompositionLocalProvider(
         LocalStreamHelp provides { helpKey = it }, LocalDockGeometry provides dock, LocalRowPicker provides openPicker, LocalImeAvoidance provides imeAvoidance,
     ) {
         Box(Modifier.fillMaxSize().onPreviewKeyEvent {
             val from = focusedItem
             if (page == MenuPage.MAIN && !popPresent && picker == null && from != null && it.key == Key.DirectionUp) {
-                if (it.type == KeyEventType.KeyDown && it.shellKeyEvent.repeatCount == 0) {
+                if (cameraShows && it.type == KeyEventType.KeyDown && it.shellKeyEvent.repeatCount == 0) {
                     cameraReturn = from
                     cameraFocus.requestFocus()
                 }
@@ -475,16 +497,12 @@ internal fun StreamMenuRoot(
                     onOutsideTap = ::outsideTap,
                     modifier = Modifier.offset(0.px, (stageHeight - dock.dockHeight).px),
                 )
-                // Below the Compact statistics pill while it stays over the menu (owner, 2026-12-05), springing there if the overlay changes
-                val statsBottom by remember(host) { androidx.compose.runtime.derivedStateOf { host.compactStatsBottom } }
-                val cameraTop = androidx.compose.animation.core.animateFloatAsState(screenshotButtonTop(dock, statsBottom),
-                    if (reducedMotion) tween(0) else tween(Motion.FOCUS, easing = EaseSpring), label = "cameraTop")
-                // Out of the way of a tile's popover, the picker and More, fading so it does not blink (owner, 2026-11-27)
-                androidx.compose.animation.AnimatedVisibility(page == MenuPage.MAIN && !popPresent && picker == null,
-                    Modifier.align(Alignment.TopEnd).padding(end = dock.tilesLeft.px)
-                        .offset { androidx.compose.ui.unit.IntOffset(0, kotlin.math.round(cameraTop.value * stageK).toInt()) },
-                    enter = androidx.compose.animation.fadeIn(tween(Motion.FADE)),
-                    exit = androidx.compose.animation.fadeOut(tween(Motion.FADE))) {
+                val cameraOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 1f)
+                androidx.compose.animation.AnimatedVisibility(cameraShows,
+                    Modifier.align(Alignment.TopEnd).padding(end = (dock.width - cameraRest.right).px)
+                        .offset { androidx.compose.ui.unit.IntOffset(0, kotlin.math.round((cameraRest.top + dockShift.value) * stageK).toInt()) },
+                    enter = popEnter(cameraOrigin, reducedMotion),
+                    exit = popExit(cameraOrigin, reducedMotion)) {
                     StreamCamera(cameraFocus, { enterClock.value }, { exitClock.value }, Modifier,
                         shot = shutter, saved = savedShots, onCenter = { screenshotFx.origin = it },
                         onDown = { circleFocus.getValue(cameraReturn).requestFocus(); true }) {

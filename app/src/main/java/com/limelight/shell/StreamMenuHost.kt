@@ -39,10 +39,10 @@ internal interface StreamMenuHost {
     val backdropBlurs: Boolean get() = false
 
     /**
-     * Where the Compact statistics pill that stays over the menu ends, stage pixels from the stage's top; 0 while none does. The
-     * Screenshot button keeps below it ([screenshotButtonTop]). Read while composing: it follows the overlay's setting.
+     * Where the statistics overlay that stays over the menu lies, stage pixels on the whole stage; null while none does. The
+     * Screenshot button keeps clear of it ([screenshotButtonShows]). Read while composing: it follows the overlay's setting.
      */
-    val compactStatsBottom: Float get() = 0f
+    val statsInMenu: StageBox? get() = null
 
     /** Runs [action] once the stream has the focus again (after the menu closed). */
     fun runWhenStreamFocused(action: () -> Unit)

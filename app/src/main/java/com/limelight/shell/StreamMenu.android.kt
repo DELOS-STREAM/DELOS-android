@@ -463,7 +463,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
         }
         private val blurOn = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && game.getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled
         override val backdropBlurs get() = blurOn
-        override val compactStatsBottom get() = if (menu != null) game.statsPanel?.compactBottomInMenu() ?: 0f else 0f
+        override val statsInMenu get() = if (menu != null) game.statsPanel?.menuBox() else null
         init {
             if (blurOn) menu?.window?.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
         }
