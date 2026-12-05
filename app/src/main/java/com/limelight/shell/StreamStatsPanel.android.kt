@@ -46,9 +46,13 @@ class StreamStatsPanel internal constructor(
 
     private val menuOpen = mutableStateOf(false)
 
-    /** The stream menu is open: both overlays hide so nothing touches the menu (owner, 2026-12-05), and return when it closes. */
+    /**
+     * The stream menu is open: Full in the top-left corner rolls up to its header (so the player sees it is on) and unrolls when
+     * the menu closes; Compact, and Full elsewhere (the Screenshot button and the dock), hide so nothing touches the menu (owner, 2026-12-05).
+     */
     fun setMenuOpen(open: Boolean) {
         menuOpen.value = open
+        content.collapsed.value = open
     }
 
     /** Called from the decoder's thread. */
@@ -104,7 +108,7 @@ class StreamStatsPanel internal constructor(
                     LocalReducedMotion provides appearance.reducedMotion,
                     LocalDelosColors provides colors,
                 ) {
-                    if (panel.enabled.value && !panel.menuOpen.value) {
+                    if (panel.enabled.value && (!panel.menuOpen.value || (!panel.content.compactState.value && panel.position.top && panel.position.start))) {
                         if (panel.content.compactState.value && panel.content.stats.value != null) {
                             CompactStatsGlass(panel.position.top, fallback = { panel.Content() }) { panel.content.Content(windowGlass = true) }
                         } else {

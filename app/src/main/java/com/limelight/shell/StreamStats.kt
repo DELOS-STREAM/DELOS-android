@@ -200,12 +200,14 @@ internal class StreamStatsContent(
 ) {
     val stats = mutableStateOf<StreamStats?>(null)
     val compactState = mutableStateOf(compact)
+    /** The stream menu is open: Full shows only its header and unrolls downward again when the menu closes (owner, 2026-12-05). */
+    val collapsed = mutableStateOf(false)
 
     @Composable
     internal fun Content(windowGlass: Boolean = false) {
         val snapshot = stats.value ?: return
         CompositionLocalProvider(com.limelight.shell.ui.LocalDelosColors provides colors) {
-            StatsOverlay(snapshot, compactState.value, position, colors, windowGlass)
+            StatsOverlay(snapshot, compactState.value, position, colors, windowGlass, collapsed.value)
         }
     }
 }
