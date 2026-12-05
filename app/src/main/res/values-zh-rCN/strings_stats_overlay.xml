@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stats_overlay_title">串流性能</string>
-    <string name="stats_overlay_trace">帧时间曲线</string>
+    <string name="stats_overlay_trace">帧时间 · 最近 42 个间隔</string>
     <string name="stats_overlay_cadence">帧节奏</string>
-    <string name="stats_overlay_timing">客户端耗时</string>
+    <string name="stats_overlay_timing">延迟 · 客户端路径</string>
     <string name="stats_overlay_link">连接</string>
     <string name="stats_overlay_recovery">恢复</string>
     <string name="stats_overlay_picture">视频</string>
@@ -43,4 +43,11 @@
     <string name="stats_overlay_encryption">加密</string>
     <string name="stats_overlay_active">开</string>
     <string name="stats_overlay_inactive">关</string>
+    <string name="stats_overlay_format">格式与输出</string>
+    <string name="stats_overlay_page_cadence">节奏</string>
+    <string name="stats_overlay_page_timing">耗时 %1$d</string>
+    <string name="stats_overlay_sign">统计</string>
+    <string name="stats_overlay_fps_drawn">绘制 FPS</string>
+    <string name="stats_overlay_chart_target">目标 %1$s ms</string>
+    <string name="stats_overlay_unmeasured">未测量</string>
 </resources>

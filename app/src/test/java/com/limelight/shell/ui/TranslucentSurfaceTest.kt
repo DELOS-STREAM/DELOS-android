@@ -78,7 +78,6 @@ class TranslucentSurfaceTest {
         val ALLOWED = listOf(
             // Over the stream's video (a SurfaceView): nothing can blur it, the documented fallback is the darker tint
             Allowed("StatsOverlay.kt", ".background(colors.bg.copy(alpha = .62f))", "Full statistics deliberately leave the stream unblurred"),
-            Allowed("StatsOverlay.kt", ".background(colors.accent.copy(alpha = .1f)", "Full statistics header tint on the unblurred plate"),
             // A TV draws no blur at all (docs/gui/PERFORMANCE.md): the overview's glass is a dense plate there
             Allowed("screens/OverviewParts.kt", "background(tint.copy(alpha = .88f), shape)", "TV: no blur, a dense plate"),
             // Full-screen dims and veils (scrims)

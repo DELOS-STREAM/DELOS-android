@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stats_overlay_title">Stream performance</string>
-    <string name="stats_overlay_trace">Frame trace</string>
+    <string name="stats_overlay_trace">Frame time · last 42 intervals</string>
     <string name="stats_overlay_cadence">Frame cadence</string>
-    <string name="stats_overlay_timing">Client timing</string>
+    <string name="stats_overlay_timing">Latency · client path</string>
     <string name="stats_overlay_link">Link</string>
     <string name="stats_overlay_recovery">Recovery</string>
     <string name="stats_overlay_picture">Video</string>
@@ -21,7 +21,7 @@
     <string name="stats_overlay_wait">Frame wait</string>
     <string name="stats_overlay_handoff">Hand-off</string>
     <string name="stats_overlay_render">Render + sync</string>
-    <string name="stats_overlay_upscale">Upscaling</string>
+    <string name="stats_overlay_upscale">Upscaler</string>
     <string name="stats_overlay_generation">Frame generation</string>
     <string name="stats_overlay_pyrowave">PyroWave</string>
     <string name="stats_overlay_colour">Colour conversion</string>
@@ -43,4 +43,11 @@
     <string name="stats_overlay_encryption">Encryption</string>
     <string name="stats_overlay_active">On</string>
     <string name="stats_overlay_inactive">Off</string>
+    <string name="stats_overlay_format">Format &amp; output</string>
+    <string name="stats_overlay_page_cadence">Cadence</string>
+    <string name="stats_overlay_page_timing">Timing %1$d</string>
+    <string name="stats_overlay_sign">Stats</string>
+    <string name="stats_overlay_fps_drawn">FPS drawn</string>
+    <string name="stats_overlay_chart_target">%1$s ms target</string>
+    <string name="stats_overlay_unmeasured">Not measured</string>
 </resources>

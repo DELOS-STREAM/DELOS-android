@@ -1668,6 +1668,13 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     /** The diagnostics recorder keeps its independent lifetime when the player hides the overlay. */
     public void setLiveStatsEnabled(boolean enabled) {
         synchronized (codecRecoveryMonitor) {
+            // The stage timestamps (SGSR present times, frame queue) start with the overlay too; they stay once running
+            if (enabled && latency == null) {
+                latency = new LatencyStages();
+                SgsrRenderer stage = sgsr;
+                if (stage != null) stage.setLatencyStages(latency);
+            }
+            if (enabled && pacingStats == null && isPhaseOrFastVsync()) pacingStats = new PacingStats();
             if (abRecorder != null || pyroWave != null || stopping || enabled == (abFrames != null)) return;
             AbFrames frames = enabled ? new AbFrames() : null;
             if (frames != null) frames.drain(System.nanoTime());

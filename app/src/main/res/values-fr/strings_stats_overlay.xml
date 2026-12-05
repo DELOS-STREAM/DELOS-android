@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stats_overlay_title">Performances du streaming</string>
-    <string name="stats_overlay_trace">Courbe des images</string>
+    <string name="stats_overlay_trace">Temps d’image · 42 derniers intervalles</string>
     <string name="stats_overlay_cadence">Cadence</string>
-    <string name="stats_overlay_timing">Temps du client</string>
+    <string name="stats_overlay_timing">Latence · chemin client</string>
     <string name="stats_overlay_link">Connexion</string>
     <string name="stats_overlay_recovery">Récupération</string>
     <string name="stats_overlay_picture">Vidéo</string>
@@ -43,4 +43,11 @@
     <string name="stats_overlay_encryption">Chiffrement</string>
     <string name="stats_overlay_active">Oui</string>
     <string name="stats_overlay_inactive">Non</string>
+    <string name="stats_overlay_format">Format et sortie</string>
+    <string name="stats_overlay_page_cadence">Cadence</string>
+    <string name="stats_overlay_page_timing">Temps %1$d</string>
+    <string name="stats_overlay_sign">Stats</string>
+    <string name="stats_overlay_fps_drawn">FPS affichés</string>
+    <string name="stats_overlay_chart_target">cible %1$s ms</string>
+    <string name="stats_overlay_unmeasured">Non mesuré</string>
 </resources>

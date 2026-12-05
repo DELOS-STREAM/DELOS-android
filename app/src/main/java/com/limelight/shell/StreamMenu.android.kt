@@ -225,6 +225,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
         val overlayParams = overlay.layoutParams
         val root = FrameLayout(d.context)
         root.addView(composeView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        game.setStatsMenuOpen(true)
         if (overlayHome != null) {
             overlayHome.removeView(overlay)
             root.addView(overlay, overlayParams)
@@ -240,6 +241,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
         d.setOnKeyListener { _, _, event -> VolumeHud.dispatch(game, event) || onKey(event) }
         d.setOnDismissListener {
             toastCover?.release?.invoke()
+            game.setStatsMenuOpen(false)
             if (overlayHome != null) {
                 (overlay.parent as? ViewGroup)?.removeView(overlay)
                 overlayHome.addView(overlay, overlayIndex.coerceIn(0, overlayHome.childCount), overlayParams)

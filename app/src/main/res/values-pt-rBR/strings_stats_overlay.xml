@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stats_overlay_title">Desempenho da transmissão</string>
-    <string name="stats_overlay_trace">Traçado de quadros</string>
+    <string name="stats_overlay_trace">Tempo de quadro · últimos 42 intervalos</string>
     <string name="stats_overlay_cadence">Cadência</string>
-    <string name="stats_overlay_timing">Tempos do cliente</string>
+    <string name="stats_overlay_timing">Latência · caminho do cliente</string>
     <string name="stats_overlay_link">Conexão</string>
     <string name="stats_overlay_recovery">Recuperação</string>
     <string name="stats_overlay_picture">Vídeo</string>
@@ -43,4 +43,11 @@
     <string name="stats_overlay_encryption">Criptografia</string>
     <string name="stats_overlay_active">Sim</string>
     <string name="stats_overlay_inactive">Não</string>
+    <string name="stats_overlay_format">Formato e saída</string>
+    <string name="stats_overlay_page_cadence">Cadência</string>
+    <string name="stats_overlay_page_timing">Tempos %1$d</string>
+    <string name="stats_overlay_sign">Estatísticas</string>
+    <string name="stats_overlay_fps_drawn">FPS desenhados</string>
+    <string name="stats_overlay_chart_target">meta %1$s ms</string>
+    <string name="stats_overlay_unmeasured">Não medido</string>
 </resources>

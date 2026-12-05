@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stats_overlay_title">Продуктивність трансляції</string>
-    <string name="stats_overlay_trace">Графік кадрів</string>
+    <string name="stats_overlay_trace">Час кадру · останні 42 інтервали</string>
     <string name="stats_overlay_cadence">Ритм кадрів</string>
-    <string name="stats_overlay_timing">Затримки клієнта</string>
+    <string name="stats_overlay_timing">Затримка · шлях клієнта</string>
     <string name="stats_overlay_link">З’єднання</string>
     <string name="stats_overlay_recovery">Відновлення</string>
     <string name="stats_overlay_picture">Відео</string>
@@ -43,4 +43,11 @@
     <string name="stats_overlay_encryption">Шифрування</string>
     <string name="stats_overlay_active">Увім.</string>
     <string name="stats_overlay_inactive">Вимк.</string>
+    <string name="stats_overlay_format">Формат і вивід</string>
+    <string name="stats_overlay_page_cadence">Ритм</string>
+    <string name="stats_overlay_page_timing">Час %1$d</string>
+    <string name="stats_overlay_sign">Статистика</string>
+    <string name="stats_overlay_fps_drawn">FPS намальовано</string>
+    <string name="stats_overlay_chart_target">ціль %1$s мс</string>
+    <string name="stats_overlay_unmeasured">Не виміряно</string>
 </resources>

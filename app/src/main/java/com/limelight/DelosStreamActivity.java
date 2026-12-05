@@ -2240,6 +2240,11 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     }
 
     /** Delos: the statistics overlay container, which the stream menu lifts above its blurred backdrop while it is open. */
+    /** Delos: the stream menu is open; Full statistics, and Compact at the bottom edge, step aside so nothing overlaps the menu. */
+    public void setStatsMenuOpen(boolean open) {
+        if (statsPanel != null) statsPanel.setMenuOpen(open);
+    }
+
     public android.view.ViewGroup getPerformanceOverlayContainer() {
         return (android.view.ViewGroup) performanceOverlayView;
     }

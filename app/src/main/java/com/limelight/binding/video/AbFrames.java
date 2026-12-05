@@ -151,20 +151,24 @@ public final class AbFrames {
             unshown += i;
             unshownTotal += i;
             long handedNs = pendingHanded[slot];
+            // A frame released with a future timestamp is reported at exactly that time: it was still shown, so the
+            // overlay's figures take every presentation; only the A/B hand-off stages need a measurable gap
             if (presentNs - handedNs >= MIN_PRESENT_NS) {
                 present.add(presentNs - handedNs);
                 toPresent.add(presentNs - pendingDecoded[slot]);
-                long completeNs = ptsUs * 1000L;
-                if (completeNs > 0 && completeNs <= pendingDecoded[slot]) {
-                    completeToPresent.add(presentNs - completeNs);
-                }
-                renderSync.add(presentNs - pendingRenderStart[slot]);
-                long interval = presentNs - previousPresentNs;
-                if (previousPresentNs > 0 && interval > 0 && interval < MAX_DECODE_NS) {
-                    intervals[intervalHead] = interval / 1e6f;
-                    intervalHead = (intervalHead + 1) % intervals.length;
-                    intervalCount = Math.min(intervalCount + 1, intervals.length);
-                }
+            }
+            long completeNs = ptsUs * 1000L;
+            if (completeNs > 0 && completeNs <= pendingDecoded[slot] && presentNs >= completeNs) {
+                completeToPresent.add(presentNs - completeNs);
+            }
+            if (presentNs >= pendingRenderStart[slot]) renderSync.add(presentNs - pendingRenderStart[slot]);
+            long interval = presentNs - previousPresentNs;
+            if (previousPresentNs > 0 && interval > 0 && interval < MAX_DECODE_NS) {
+                intervals[intervalHead] = interval / 1e6f;
+                intervalHead = (intervalHead + 1) % intervals.length;
+                intervalCount = Math.min(intervalCount + 1, intervals.length);
+            }
+            if (presentNs > previousPresentNs) {
                 previousPresentNs = presentNs;
                 presentTimes.add(presentNs);
             }

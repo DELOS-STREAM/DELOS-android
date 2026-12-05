@@ -12,6 +12,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalDensity
@@ -37,10 +47,22 @@ private val labels = listOf(
     R.string.stats_overlay_encryption,
 )
 
-private val pageLabels = listOf(R.string.stats_overlay_cadence, R.string.stats_overlay_timing, R.string.stats_overlay_timing,
-    R.string.stats_overlay_timing, R.string.stats_overlay_link, R.string.stats_overlay_recovery, R.string.stats_overlay_picture,
-    R.string.stats_overlay_output)
+/** Compact page tags in [StatsMetric.pages] order; the three timing pages are numbered. */
+@Composable
+private fun pageTag(section: Int): String = when (section) {
+    0 -> stringResource(R.string.stats_overlay_page_cadence)
+    1, 2, 3 -> stringResource(R.string.stats_overlay_page_timing, section)
+    4 -> stringResource(R.string.stats_overlay_link)
+    5 -> stringResource(R.string.stats_overlay_recovery)
+    6 -> stringResource(R.string.stats_overlay_picture)
+    else -> stringResource(R.string.stats_overlay_output)
+}
 
+/**
+ * The statistics overlay as approved in `build/stats-proto` (#162): Full is the C panel (764 stage px, flat 62 % plate with an
+ * accent wash, frame-time trace, grouped two-column readings), Compact the F capsule (sign, three pins, one cross-fading page of
+ * fixed slots spread over the remaining width, page marker). Every reading has a fixed JetBrains Mono slot.
+ */
 @Composable
 internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosition, colors: DelosColors, windowGlass: Boolean) {
     val safe = LocalStage.current.safe
@@ -51,117 +73,199 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
         top = if (position.top) vertical.px + safe.top.px else 0.px,
         bottom = if (position.top) 0.px else vertical.px + safe.bottom.px,
     )
-    Box(placement,
-        contentAlignment = if (compact) Alignment.Center else if (position.start) Alignment.CenterStart else Alignment.CenterEnd) {
-        val shape = RoundedCornerShape(if (compact) 999.px else 18.px)
-        val clipped = Modifier.clip(shape)
-        val surface = if (windowGlass) clipped else if (compact) clipped.glass(colors.bg.copy(alpha = .72f))
-            else clipped.background(colors.bg.copy(alpha = .62f))
-        val plate = surface.border(1.px, colors.line, shape)
-        val style = TextStyle(color = colors.text, fontFamily = JetBrainsMono, fontSize = (if (compact) 15 else 16).tpx,
-            shadow = Shadow(colors.bg, Offset(0f, 1f), 2f))
-        val names = labels.map { stringResource(it) }
-        val measurer = rememberTextMeasurer()
-        val density = LocalDensity.current
-        val zero = measurer.measure("0", style).size.width
-        val gap = with(density) { 12.px.roundToPx() }
-        val readingGap = with(density) { 4.px.roundToPx() }
-        val labelWidths = remember(names, style, measurer) { names.map { measurer.measure(it, style).size.width } }
-        val active = stringResource(R.string.stats_overlay_active)
-        val inactive = stringResource(R.string.stats_overlay_inactive)
-        val resource = textResources()
-        val encrypt = com.limelight.diag.StreamEncryption.last?.shortText(resource)
-        val values = remember(s, active, inactive, encrypt, resource) { statsValues(s, active, inactive, encrypt) }
-        @Composable fun Reading(metric: StatsMetric, modifier: Modifier = Modifier) {
-            Row(modifier, horizontalArrangement = Arrangement.spacedBy(4.px), verticalAlignment = Alignment.CenterVertically) {
-                val labelModifier = if (compact) Modifier.width(with(density) { labelWidths[metric.ordinal].toDp() }) else Modifier.weight(1f)
-                BasicText(names[metric.ordinal], labelModifier, style.copy(color = colors.text2), maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
-                BasicText(values[metric.ordinal], Modifier.width(with(density) { (zero * metric.slots).toDp() }),
-                    style.copy(textAlign = TextAlign.Right, color = statsColor(metric, s, colors)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        @Composable fun Heading(id: Int) {
-            BasicText(stringResource(id), style = style.copy(color = colors.accent2, fontSize = 12.tpx), maxLines = 1)
-        }
+    val locale = Locale.forLanguageTag(androidx.compose.ui.text.intl.Locale.current.toLanguageTag())
+    // Jitter is the standard deviation of frame spacing: the symbol is JetBrains Mono's own, not a translated word
+    val names = labels.mapIndexed { i, id -> stringResource(id) + if (i == StatsMetric.JITTER.ordinal) " σ" else "" } // l10n-ignore: σ symbol
+    val active = stringResource(R.string.stats_overlay_active)
+    val inactive = stringResource(R.string.stats_overlay_inactive)
+    val resource = textResources()
+    val encrypt = com.limelight.diag.StreamEncryption.last?.shortText(resource)
+    val values = remember(s, active, inactive, encrypt) { statsValues(s, active, inactive, encrypt) }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val base = TextStyle(color = colors.text, fontFamily = JetBrainsMono, fontSize = (if (compact) 15 else 16).tpx,
+        lineHeight = (if (compact) 1.15 else 1.24).em,
+        shadow = if (compact) null else Shadow(colors.bg, Offset(0f, with(density) { 1.px.toPx() }), with(density) { 2.px.toPx() }))
+    val zero = remember(base, measurer) { measurer.measure("0", base).size.width }
+    fun slot(metric: StatsMetric) = with(density) { (zero * metric.slots).toDp() }
+    val valueWeight = FontWeight(if (compact) 650 else 550)
+
+    @Composable
+    fun Value(metric: StatsMetric, size: androidx.compose.ui.unit.TextUnit = base.fontSize) {
+        val text = values[metric.ordinal]
+        val unavailable = text == "—" // l10n-ignore: unavailable data marker
+        BasicText(text, Modifier.width(slot(metric)), base.copy(fontSize = size, textAlign = TextAlign.Right,
+            fontWeight = if (unavailable) FontWeight.Normal else valueWeight,
+            color = if (unavailable) colors.text2 else statsColor(metric, s, colors)), maxLines = 1, softWrap = false)
+    }
+
+    Box(placement, contentAlignment = if (compact) Alignment.Center else if (position.start) Alignment.CenterStart else Alignment.CenterEnd) {
         if (compact) {
-            val reduceMotion = LocalReducedMotion.current
-            BoxWithConstraints(plate.fillMaxWidth().heightIn(min = StreamMenuLayout.STATS_COMPACT_HEIGHT.px).padding(horizontal = 20.px)) {
-                val available = with(density) { maxWidth.roundToPx() }
-                val sizes = remember(labelWidths, zero, readingGap) {
-                    StatsMetric.entries.map { labelWidths[it.ordinal] + zero * it.slots + readingGap }
-                }
-                val pinWidth = StatsMetric.pins.sumOf { sizes[it.ordinal] }
-                val headings = pageLabels.map { stringResource(it) }
-                val sectionWidth = headings.maxOf { measurer.measure(it, style.copy(fontSize = 12.tpx)).size.width }
-                val pageWidth = available - pinWidth - sectionWidth - 5 * zero - 4 * gap
-                val pages = remember(pageWidth, sizes, gap) { statsPages(pageWidth, gap) { sizes[it.ordinal] } }
-                var page by remember(pages) { mutableIntStateOf(0) }
-                LaunchedEffect(pages) {
-                    while (true) {
-                        delay(5000)
-                        page = (page + 1) % pages.size
-                    }
-                }
-                Row(Modifier.fillMaxWidth().align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(12.px),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    StatsMetric.pins.forEach { Reading(it) }
-                    Crossfade(page, Modifier.weight(1f), animationSpec = tween(if (reduceMotion) 0 else 290)) { index ->
-                        val (section, metrics) = pages[index]
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.width(with(density) { sectionWidth.toDp() })) { Heading(pageLabels[section]) }
-                            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
-                                metrics.forEach { Reading(it) }
-                            }
-                        }
-                    }
-                    BasicText("${page + 1}/${pages.size}", Modifier.width(with(density) { (5 * zero).toDp() }), // l10n-ignore: page counter
-                        style.copy(textAlign = TextAlign.Right, fontSize = 13.tpx, color = colors.text2))
-                }
-            }
+            val shape = RoundedCornerShape(50)
+            val wash = Brush.horizontalGradient(0f to colors.accent.copy(alpha = .1f), .42f to Color.Transparent)
+            val plate = Modifier.clip(shape).let { if (windowGlass) it else it.glass(colors.bg.copy(alpha = .72f)) }
+                .background(wash).border(1.px, colors.line, shape)
+            CompactStrip(plate, s, base, names, zero, { Value(it) }, colors, locale)
         } else {
-            Column(plate.widthIn(max = 764.px).fillMaxWidth().padding(horizontal = 18.px, vertical = 12.px),
-                verticalArrangement = Arrangement.spacedBy(6.px)) {
-                Row(Modifier.fillMaxWidth().background(colors.accent.copy(alpha = .1f), RoundedCornerShape(10.px)).padding(horizontal = 8.px),
-                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Heading(R.string.stats_overlay_title)
-                    BasicText(values[StatsMetric.DRAWN.ordinal], style = style.copy(fontSize = 27.tpx, color = statsColor(StatsMetric.DRAWN, s, colors)))
-                }
-                Heading(R.string.stats_overlay_trace)
-                val intervals = s.measurements?.presentIntervalsMs
-                if (intervals == null || intervals.isEmpty()) {
-                    Box(Modifier.fillMaxWidth().height(30.px), contentAlignment = Alignment.Center) {
-                        BasicText("—", style = style.copy(color = colors.text2)) // l10n-ignore: unavailable data marker
+            val shape = RoundedCornerShape(18.px)
+            val plate = Modifier.width(764.px).clip(shape).background(colors.bg.copy(alpha = .62f))
+                .background(Brush.verticalGradient(0f to colors.accent.copy(alpha = .1f), 1f to Color.Transparent, endY = with(density) { 58.px.toPx() }))
+                .border(1.px, colors.line, shape).padding(horizontal = 18.px, vertical = 12.px)
+            FullPanel(plate, s, base, names, { m, size -> Value(m, size) }, colors, locale)
+        }
+    }
+}
+
+@Composable
+private fun Kicker(text: String, size: Int, spacing: Float, color: Color, locale: Locale) {
+    BasicText(text.uppercase(locale), style = TextStyle(color = color, fontFamily = JetBrainsMono, fontSize = size.tpx,
+        fontWeight = FontWeight(650), letterSpacing = spacing.em), maxLines = 1, softWrap = false)
+}
+
+@Composable
+private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names: List<String>,
+                      value: @Composable (StatsMetric, androidx.compose.ui.unit.TextUnit) -> Unit, colors: DelosColors, locale: Locale) {
+    @Composable
+    fun Datum(metric: StatsMetric, rule: Boolean = false) {
+        Row(Modifier.fillMaxWidth().let { if (rule) it.drawBehind {
+                drawLine(colors.line, Offset(0f, size.height - .5f), Offset(size.width, size.height - .5f), 1f) } else it }
+            .padding(vertical = 1.px), horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.Bottom) {
+            BasicText(names[metric.ordinal], Modifier.weight(1f), base.copy(color = colors.text2), maxLines = 1, softWrap = false,
+                overflow = TextOverflow.Ellipsis)
+            value(metric, base.fontSize)
+        }
+    }
+    @Composable
+    fun Group(title: Int, metrics: List<StatsMetric>, rules: Boolean = false) {
+        Column(Modifier.fillMaxWidth()) {
+            Box(Modifier.padding(bottom = 2.px)) { Kicker(stringResource(title), 12, .08f, colors.accent2, locale) }
+            metrics.forEach { Datum(it, rules) }
+        }
+    }
+    Column(modifier) {
+        // Header: kicker and the drawn FPS, a rule under them
+        Row(Modifier.fillMaxWidth().drawBehind { drawLine(colors.line, Offset(0f, size.height - .5f), Offset(size.width, size.height - .5f), 1f) }
+            .padding(bottom = 8.px), verticalAlignment = Alignment.CenterVertically) {
+            Symbol(Symbols.OVERLAY, 20.tpx, colors.accent)
+            Spacer(Modifier.width(10.px))
+            Box(Modifier.weight(1f)) { Kicker(stringResource(R.string.stats_overlay_title), 12, .075f, colors.accent, locale) }
+            val drawn = s.renderingFps.takeIf { it >= 0f }?.let { Math.round(it).coerceAtMost(999).toString() } ?: "—" // l10n-ignore: unavailable data marker
+            val lead = base.copy(fontSize = 27.tpx, lineHeight = 1.em, fontWeight = FontWeight(650), shadow = null)
+            val three = with(LocalDensity.current) { (rememberTextMeasurer().measure("000", lead).size.width).toDp() }
+            BasicText(drawn, Modifier.width(three).alignByBaseline(), lead.copy(textAlign = TextAlign.Right), maxLines = 1)
+            Spacer(Modifier.width(10.px))
+            BasicText(stringResource(R.string.stats_overlay_fps_drawn), Modifier.alignByBaseline(),
+                base.copy(fontSize = 13.tpx, color = colors.text2, fontWeight = FontWeight(450)), maxLines = 1)
+        }
+        Spacer(Modifier.height(6.px))
+        // Frame time trace: the last 42 real presentation intervals around the target line; nothing drawn without present feedback
+        val intervals = s.measurements?.presentIntervalsMs?.takeIf { it.size >= 2 }
+        val target = if (s.fps > 0f) 1000f / s.fps else 0f
+        val small = base.copy(fontSize = 12.tpx, color = colors.text2)
+        Column(Modifier.fillMaxWidth().padding(top = 4.px, bottom = 5.px)) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 2.px), horizontalArrangement = Arrangement.SpaceBetween) {
+                BasicText(stringResource(R.string.stats_overlay_trace), style = small, maxLines = 1)
+                BasicText(if (intervals != null && target > 0f) stringResource(R.string.stats_overlay_chart_target,
+                    String.format(locale, "%.1f", target)) else stringResource(R.string.stats_overlay_unmeasured), style = small, maxLines = 1)
+            }
+            Canvas(Modifier.fillMaxWidth().height(30.px)) {
+                val unit = size.height / 43f
+                val axis = 28f * unit
+                drawLine(colors.line, Offset(0f, axis), Offset(size.width, axis), 1f,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(3 * unit, 3 * unit)))
+                if (intervals != null && target > 0f) {
+                    val step = size.width / 41f
+                    val first = 42 - intervals.size
+                    val path = Path()
+                    intervals.forEachIndexed { i, v ->
+                        val point = Offset((first + i) * step, (28f - (v - target) * 1.48f) * unit)
+                        if (i == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
                     }
-                } else {
-                    Canvas(Modifier.fillMaxWidth().height(30.px)) {
-                        val peak = intervals.maxOrNull()?.coerceAtLeast(1f) ?: 1f
-                        val step = size.width / 41
-                        for (i in 1 until intervals.size) {
-                            val x = size.width - (intervals.size - 1 - i) * step
-                            drawLine(colors.accent2, Offset(x - step, size.height * (1 - intervals[i - 1] / peak)),
-                                Offset(x, size.height * (1 - intervals[i] / peak)), strokeWidth = 1.5f)
-                        }
-                    }
-                }
-                @Composable fun Section(title: Int, metrics: List<StatsMetric>) {
-                    Column(Modifier.fillMaxWidth()) {
-                        Heading(title)
-                        metrics.forEach { Reading(it, Modifier.fillMaxWidth().padding(vertical = 1.px)) }
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.px)) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.px)) {
-                        Section(R.string.stats_overlay_cadence, StatsMetric.entries.subList(0, 6))
-                        Section(R.string.stats_overlay_link, StatsMetric.entries.subList(18, 25))
-                    }
-                    Box(Modifier.weight(1f)) { Section(R.string.stats_overlay_timing, StatsMetric.entries.subList(6, 18)) }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.px)) {
-                    Box(Modifier.weight(1f)) { Section(R.string.stats_overlay_picture, StatsMetric.pages[6]) }
-                    Box(Modifier.weight(1f)) { Section(R.string.stats_overlay_output, StatsMetric.pages[7]) }
+                    drawPath(path, colors.accent2, style = Stroke(1.55f * unit * 43f / 30f, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
             }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.px)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.px)) {
+                Group(R.string.stats_overlay_cadence, StatsMetric.entries.subList(0, 6))
+                Group(R.string.stats_overlay_link, StatsMetric.entries.subList(18, 25))
+            }
+            Box(Modifier.weight(1f)) { Group(R.string.stats_overlay_timing, StatsMetric.entries.subList(6, 18), rules = true) }
+        }
+        Spacer(Modifier.height(6.px))
+        Box(Modifier.padding(bottom = 2.px)) { Kicker(stringResource(R.string.stats_overlay_format), 12, .08f, colors.accent2, locale) }
+        val format = StatsMetric.pages[6] + StatsMetric.pages[7]
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.px)) {
+            for (column in 0..1) Column(Modifier.weight(1f)) {
+                format.filterIndexed { i, _ -> i % 2 == column }.forEach { Datum(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactStrip(modifier: Modifier, s: StreamStats, base: TextStyle, names: List<String>, zero: Int,
+                         value: @Composable (StatsMetric) -> Unit, colors: DelosColors, locale: Locale) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val reduceMotion = LocalReducedMotion.current
+    val gap = with(density) { 12.px.roundToPx() }
+    val datumGap = with(density) { 6.px.roundToPx() }
+    val labelWidths = remember(names, base, measurer) { names.map { measurer.measure(it, base).size.width } }
+    val sizes = remember(labelWidths, zero) { StatsMetric.entries.map { labelWidths[it.ordinal] + datumGap + zero * it.slots } }
+
+    @Composable
+    fun Datum(metric: StatsMetric, label: Color) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.px), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(names[metric.ordinal], style = base.copy(color = label), maxLines = 1, softWrap = false)
+            value(metric)
+        }
+    }
+    @Composable
+    fun Divider() = Box(Modifier.width(1.px).height(20.px).background(colors.line))
+
+    BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = StreamMenuLayout.STATS_COMPACT_HEIGHT.px).padding(horizontal = 20.px),
+        contentAlignment = Alignment.CenterStart) {
+        val available = with(density) { maxWidth.roundToPx() }
+        val sign = stringResource(R.string.stats_overlay_sign)
+        val tags = (0 until 8).map { pageTag(it).uppercase(locale) }
+        val tagStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 12.tpx, fontWeight = FontWeight(650), letterSpacing = .045.em)
+        val tagWidth = remember(tags, measurer) { tags.maxOf { measurer.measure(it, tagStyle).size.width } }
+        val signStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 13.tpx, fontWeight = FontWeight(650), letterSpacing = .07.em)
+        val signWidth = remember(sign, signStyle, measurer) { measurer.measure(sign, signStyle).size.width } + with(density) { (19 + 9 + 14 + 1 + 14).px.roundToPx() }
+        val pinsWidth = StatsMetric.pins.sumOf { sizes[it.ordinal] } + with(density) { (2 * 14 + 16 + 1 + 14).px.roundToPx() }
+        val markerWidth = with(density) { (60 + 14).px.roundToPx() }
+        val pageWidth = available - signWidth - pinsWidth - markerWidth - tagWidth - gap
+        val pages = remember(pageWidth, sizes, gap) { statsPages(pageWidth, gap) { sizes[it.ordinal] } }
+        var page by remember(pages) { mutableIntStateOf(0) }
+        LaunchedEffect(pages) {
+            while (true) {
+                delay(5000)
+                page = (page + 1) % pages.size
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.px), verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.px)) {
+                Symbol(Symbols.OVERLAY, 19.tpx, colors.accent)
+                BasicText(sign, style = base.copy(color = colors.accent, fontSize = 13.tpx, fontWeight = FontWeight(650), letterSpacing = .07.em), maxLines = 1)
+            }
+            Divider()
+            Row(horizontalArrangement = Arrangement.spacedBy(14.px), verticalAlignment = Alignment.CenterVertically) {
+                StatsMetric.pins.forEach { Datum(it, colors.accent) }
+            }
+            Spacer(Modifier.width(2.px))
+            Divider()
+            Crossfade(page, Modifier.weight(1f), animationSpec = tween(if (reduceMotion) 0 else 290), label = "statsPage") { index ->
+                val (section, metrics) = pages[index.coerceAtMost(pages.size - 1)]
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(with(density) { tagWidth.toDp() })) {
+                        BasicText(tags[section], style = tagStyle.copy(color = colors.accent2), maxLines = 1, softWrap = false)
+                    }
+                    metrics.forEach { Datum(it, colors.text2) }
+                }
+            }
+            BasicText("${page + 1} / ${pages.size}", Modifier.widthIn(min = 60.px), // l10n-ignore: page counter
+                base.copy(fontSize = 13.tpx, color = colors.text2, textAlign = TextAlign.Right), maxLines = 1)
         }
     }
 }
@@ -179,27 +283,28 @@ private fun statsColor(metric: StatsMetric, s: StreamStats, colors: DelosColors)
     null -> colors.text
 }
 
-private fun statsValues(s: StreamStats, active: String, inactive: String, encryption: String?): List<String> { // l10n-ignore
+internal fun statsValues(s: StreamStats, active: String, inactive: String, encryption: String?): List<String> { // l10n-ignore
     val m = s.measurements
-    val locale = Locale.getDefault()
+    val locale = Locale.getDefault() // l10n-ignore: called outside composition, with the display locale
     fun number(value: Number?, unit: String = "", decimals: Int = 0, cap: Int = 999) = statsNumber(value, decimals, cap, unit, locale)
     fun ms(value: Number?) = number(value, " ms", 1)
+    fun fine(value: Number?) = number(value, " ms", 2)
     fun fps(value: Number?) = number(value, " fps")
-    fun bitrate(value: Float?) = number(value, " Mb/s", 1, 9999)
+    fun bitrate(value: Float?, decimals: Int) = number(value, " Mb/s", decimals, 9999)
     return listOf(
-        fps(s.incomingFps), fps(m?.decodedFps), fps(s.renderingFps), fps(m?.presentedOnePercentLowFps), ms(m?.jitterMs),
-        number(m?.judderPerSecond, " /s"), ms(m?.completeToPresentMs), ms(s.hostMs), ms(m?.decodeMs), ms(m?.queueMs),
-        ms(m?.frameWaitMs), ms(m?.handOffMs), ms(m?.renderSyncMs), ms(s.processingMs.takeIf { s.scaleDescription != null }),
-        ms(m?.generationMs), ms(s.decodeMs.takeIf { s.backlog != null }), ms(m?.colourMs), ms(s.sharpen?.takeIf { it.gpuTimed }?.passAvgMs),
-        ms(s.networkMs), ms(s.networkVarianceMs), number(s.lossPercent, " %", 1, 100),
-        bitrate((s.console?.targetKbps ?: m?.targetKbps)?.div(1000f)), bitrate(m?.receiveMbps), number(s.consoleRepairedPerSecond, " /s"),
+        fps(s.incomingFps), fps(m?.decodedFps), fps(s.renderingFps), fps(m?.presentedOnePercentLowFps), fine(m?.jitterMs),
+        number(m?.judderPerSecond, " /s"), ms(m?.completeToPresentMs), ms(s.hostMs), fine(m?.decodeMs), fine(m?.queueMs),
+        fine(m?.frameWaitMs), fine(m?.handOffMs), fine(m?.renderSyncMs), fine(s.processingMs.takeIf { s.scaleDescription != null }),
+        fine(m?.generationMs), fine(s.decodeMs.takeIf { s.backlog != null }), fine(m?.colourMs), fine(s.sharpen?.takeIf { it.gpuTimed }?.passAvgMs),
+        ms(s.networkMs), ms(s.networkVarianceMs), number(s.lossPercent, " %", 2, 100),
+        bitrate((s.console?.targetKbps ?: m?.targetKbps)?.div(1000f), 0), bitrate(m?.receiveMbps, 1), number(s.consoleRepairedPerSecond, " /s"),
         number(s.console?.keyframeWaits, cap = 99999), "${s.width}×${s.height}", s.codec, if (s.hdr) "HDR" else "SDR",
         statsDecoderName(s.decoder), number(m?.refreshHz, " Hz"),
         (if (s.vrr) active else inactive).take(4),
-        if (s.gameFps >= 0 && s.shownFps >= 0) "${number(s.gameFps)}/${fps(s.shownFps)}" else "—", encryption ?: "—",
+        if (s.gameFps >= 0 && s.shownFps >= 0) "${number(s.gameFps)} / ${fps(s.shownFps)}" else "—", encryption ?: "—",
     )
 }
 
 /** A stable short decoder label for the 14-character slot: the codec framework prefix and the ".decoder" suffix dropped. */
 internal fun statsDecoderName(name: String): String = // l10n-ignore: MediaCodec name parts
-    name.removePrefix("c2.").removePrefix("OMX.").removeSuffix(".decoder").removeSuffix(".dec")
+    name.removePrefix("c2.").removePrefix("OMX.").removeSuffix(".low_latency").removeSuffix(".decoder").removeSuffix(".dec")

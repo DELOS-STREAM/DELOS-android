@@ -44,6 +44,13 @@ class StreamStatsPanel internal constructor(
         enabled.value = visible
     }
 
+    private val menuOpen = mutableStateOf(false)
+
+    /** The stream menu is open: Full hides and Compact stays only at the top edge, where it clears every part of the menu. */
+    fun setMenuOpen(open: Boolean) {
+        menuOpen.value = open
+    }
+
     /** Called from the decoder's thread. */
     fun update(next: StreamStats) {
         view.post { content.stats.value = next }
@@ -97,7 +104,8 @@ class StreamStatsPanel internal constructor(
                     LocalReducedMotion provides appearance.reducedMotion,
                     LocalDelosColors provides colors,
                 ) {
-                    if (panel.enabled.value) {
+                    val compactNow = panel.content.compactState.value
+                    if (panel.enabled.value && !(panel.menuOpen.value && (!compactNow || !panel.position.top))) {
                         if (panel.content.compactState.value && panel.content.stats.value != null) {
                             CompactStatsGlass(panel.position.top, fallback = { panel.Content() }) { panel.content.Content(windowGlass = true) }
                         } else {

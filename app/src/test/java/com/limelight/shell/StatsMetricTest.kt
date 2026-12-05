@@ -41,4 +41,30 @@ class StatsMetricTest {
         assertEquals("qti.av1", statsDecoderName("c2.qti.av1.decoder"))
         assertEquals("exynos.hevc", statsDecoderName("OMX.Exynos.hevc.dec".replace("Exynos", "exynos")))
     }
+
+    @Test fun readingsUseThePrototypeFormatsAndDashesForWhatWasNotMeasured() {
+        val previous = Locale.getDefault()
+        Locale.setDefault(Locale.US)
+        try { formats() } finally { Locale.setDefault(previous) }
+    }
+
+    private fun formats() {
+        val s = StreamStats(1920, 1080, 120f, 120f, 119.6f, "HEVC", true, "c2.qti.hevc.decoder.low_latency", null, -1f, 3, 1, 1.4f, 0f,
+            -1f, -1f, -1f, 150000f, gameFps = 60f, shownFps = 120f)
+        s.measurements = StreamMeasurements(120f, 1.414f, .79f, .29f, 10.44f, -1f, 148.2f, .53f, 120f, targetKbps = 200000)
+        val v = statsValues(s, "On", "Off", null)
+        assertEquals("120 fps", v[StatsMetric.DRAWN.ordinal])
+        assertEquals("—", v[StatsMetric.LOW.ordinal])
+        assertEquals("0.53 ms", v[StatsMetric.JITTER.ordinal])
+        assertEquals("1.41 ms", v[StatsMetric.DECODE.ordinal])
+        assertEquals("10.4 ms", v[StatsMetric.COMPLETE.ordinal])
+        assertEquals("—", v[StatsMetric.HOST.ordinal])
+        assertEquals("—", v[StatsMetric.LOSS.ordinal])
+        assertEquals("200 Mb/s", v[StatsMetric.TARGET.ordinal])
+        assertEquals("148.2 Mb/s", v[StatsMetric.RECEIVE_RATE.ordinal])
+        assertEquals("60 / 120 fps", v[StatsMetric.GAME_SHOWN.ordinal])
+        assertEquals("qti.hevc", v[StatsMetric.DECODER.ordinal])
+        assertEquals("—", v[StatsMetric.ENCRYPTION.ordinal])
+        for (metric in StatsMetric.entries) assertEquals(metric.name, true, v[metric.ordinal].length <= metric.slots)
+    }
 }

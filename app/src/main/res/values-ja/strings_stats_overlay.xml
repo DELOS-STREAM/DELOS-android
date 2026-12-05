@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stats_overlay_title">ストリーム性能</string>
-    <string name="stats_overlay_trace">フレーム推移</string>
+    <string name="stats_overlay_trace">フレーム時間・直近42間隔</string>
     <string name="stats_overlay_cadence">フレーム間隔</string>
-    <string name="stats_overlay_timing">クライアント処理時間</string>
+    <string name="stats_overlay_timing">遅延・クライアント経路</string>
     <string name="stats_overlay_link">接続</string>
     <string name="stats_overlay_recovery">復旧</string>
     <string name="stats_overlay_picture">映像</string>
@@ -43,4 +43,11 @@
     <string name="stats_overlay_encryption">暗号化</string>
     <string name="stats_overlay_active">オン</string>
     <string name="stats_overlay_inactive">オフ</string>
+    <string name="stats_overlay_format">形式と出力</string>
+    <string name="stats_overlay_page_cadence">間隔</string>
+    <string name="stats_overlay_page_timing">処理時間 %1$d</string>
+    <string name="stats_overlay_sign">統計</string>
+    <string name="stats_overlay_fps_drawn">描画FPS</string>
+    <string name="stats_overlay_chart_target">目標 %1$s ms</string>
+    <string name="stats_overlay_unmeasured">未計測</string>
 </resources>

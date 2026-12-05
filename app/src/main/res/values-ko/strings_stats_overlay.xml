@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="stats_overlay_title">스트림 성능</string>
-    <string name="stats_overlay_trace">프레임 추이</string>
+    <string name="stats_overlay_trace">프레임 시간 · 최근 42개 간격</string>
     <string name="stats_overlay_cadence">프레임 간격</string>
-    <string name="stats_overlay_timing">클라이언트 시간</string>
+    <string name="stats_overlay_timing">지연 · 클라이언트 경로</string>
     <string name="stats_overlay_link">연결</string>
     <string name="stats_overlay_recovery">복구</string>
     <string name="stats_overlay_picture">영상</string>
@@ -43,4 +43,11 @@
     <string name="stats_overlay_encryption">암호화</string>
     <string name="stats_overlay_active">켜짐</string>
     <string name="stats_overlay_inactive">꺼짐</string>
+    <string name="stats_overlay_format">형식 및 출력</string>
+    <string name="stats_overlay_page_cadence">간격</string>
+    <string name="stats_overlay_page_timing">처리 시간 %1$d</string>
+    <string name="stats_overlay_sign">통계</string>
+    <string name="stats_overlay_fps_drawn">그린 FPS</string>
+    <string name="stats_overlay_chart_target">목표 %1$s ms</string>
+    <string name="stats_overlay_unmeasured">측정 안 됨</string>
 </resources>
