@@ -111,7 +111,22 @@ class StreamStats @JvmOverloads constructor(
 
     /** A PlayStation stream's own figures (F9), set by the stream activity; null for a PC stream. */
     var console: ConsoleStats? = null
+
+    /** Optional precise measurement window; unpublished timings remain negative. */
+    var measurements: StreamMeasurements? = null
 }
+
+data class StreamMeasurements(
+    val decodedFps: Float,
+    val decodeMs: Float,
+    val frameWaitMs: Float,
+    val handOffMs: Float,
+    val completeToPresentMs: Float,
+    val presentedOnePercentLowFps: Float,
+    val receiveMbps: Float,
+    val jitterMs: Float,
+    val refreshHz: Float,
+)
 
 /**
  * A console stream's figures since it started: the bitrate the console aims at (CONNECTIONQUALITY, -1 before the first),

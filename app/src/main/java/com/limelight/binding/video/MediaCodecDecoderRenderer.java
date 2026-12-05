@@ -207,6 +207,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private final long[] queuedDequeueNs = new long[QUEUED_META];
     // The A/B measurement (StreamAb, debug builds): null while not armed
     private volatile AbFrames abFrames;
+    private final StreamReceiveWindow statsReceive = new StreamReceiveWindow();
     private volatile AbRecorder abRecorder;
     private volatile boolean abPlayStation;
 
@@ -2734,7 +2735,15 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             startPyroWaveStatsThread();
             return;
         }
-        if (StreamAb.getArmed()) startAb();
+        if (StreamAb.getArmed()) {
+            startAb();
+        } else {
+            abFrames = new AbFrames();
+            abFrames.drain(System.nanoTime());
+            synchronized (codecRecoveryMonitor) {
+                updateFrameRenderedListener();
+            }
+        }
         startRendererThread();
         startChoreographerThread();
     }
@@ -2765,13 +2774,16 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         android.util.Log.i(AbMetrics.TAG, line);
     }
 
+    private static float statsAverage(StageSummary stage) {
+        return stage != null ? stage.avgMs : -1f;
+    }
+
     /**
      * The input thread's stats flip, about once a second: the A/B window of the frame figures and this window's network figures.
      * Unknown values stay unknown (null), never 0.
      */
-    private void recordAbWindow(AbFrames ab) {
+    private void recordAbWindow(AbFrames ab, AbFrames.Window frames) {
         AbRecorder recorder = abRecorder;
-        AbFrames.Window frames = ab.drain(System.nanoTime());
         if (recorder == null || frames == null) return;
         VideoStats window = activeWindowVideoStats;
         float seconds = (SystemClock.uptimeMillis() - window.measurementStartTimestamp) / 1000f;
@@ -3060,6 +3072,10 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             if (latencySummary != null && BuildConfig.DEBUG) android.util.Log.d(LatencyStages.TAG, latencySummary.describe());
             PacingStats pacing = pacingStats;
             if (pacing != null) logPacingWindow(pacing);
+            AbFrames frameAb = abFrames;
+            AbFrames.Window frameWindow = frameAb != null ? frameAb.drain(System.nanoTime()) : null;
+            StreamReceiveWindow.Sample receive = statsReceive.drain(
+                    SystemClock.uptimeMillis() - activeWindowVideoStats.measurementStartTimestamp);
             if (prefs.enablePerfOverlay) {
                 VideoStats lastTwo = new VideoStats();
                 lastTwo.add(lastWindowVideoStats);
@@ -3135,7 +3151,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 boolean hostLatency = lastTwo.framesWithHostProcessingLatency > 0;
                 // Frame generation: the game's own rate and the shown one ("60.0 / 120.0 FPS")
                 float[] frameGenRates = sgsr != null ? sgsr.takeFrameGenRates() : null;
-                perfListener.onPerfStats(new com.limelight.shell.StreamStats(
+                com.limelight.shell.StreamStats snapshot = new com.limelight.shell.StreamStats(
                         initialWidth, initialHeight, fps.totalFps, fps.receivedFps, fps.renderedFps,
                         (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_AV1) != 0 ? "AV1" : (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_H265) != 0 ? "HEVC" : "H.264",
                         (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0, decoder,
@@ -3150,10 +3166,18 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                         sgsr != null ? sgsr.getFrameQueueStats() : null,
                         latencySummary != null ? latencySummary.stage(LatencyStages.AVAILABLE_TO_PRESENT) : null,
                         vrrActive,
-                        frameGenRates != null ? frameGenRates[0] : -1f, frameGenRates != null ? frameGenRates[1] : -1f));
+                        frameGenRates != null ? frameGenRates[0] : -1f, frameGenRates != null ? frameGenRates[1] : -1f);
+                if (frameWindow != null && frameWindow.durationNs > 0) {
+                    snapshot.setMeasurements(new com.limelight.shell.StreamMeasurements(
+                            frameWindow.decoded * 1e9f / frameWindow.durationNs,
+                            statsAverage(frameWindow.decode), statsAverage(frameWindow.frameWait),
+                            statsAverage(frameWindow.handOff), statsAverage(frameWindow.completeToPresent),
+                            frameAb.presentedOnePercentLowFps(), receive.rateMbps(), receive.jitterMs(),
+                            streamDisplay().getRefreshRate()));
+                }
+                perfListener.onPerfStats(snapshot);
             }
-            AbFrames ab = abFrames;
-            if (ab != null) recordAbWindow(ab);
+            if (frameAb != null) recordAbWindow(frameAb, frameWindow);
             globalVideoStats.add(activeWindowVideoStats);
             lastWindowVideoStats.copy(activeWindowVideoStats);
             activeWindowVideoStats.clear();
@@ -3382,6 +3406,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         activeWindowVideoStats.totalHostProcessingLatency += frameHostProcessingLatency;
 
         activeWindowVideoStats.totalFramesReceived++;
+        statsReceive.record(enqueueTimeUs, decodeUnitLength);
         activeWindowVideoStats.totalFrames++;
 
         if (!FRAME_RENDER_TIME_ONLY) {

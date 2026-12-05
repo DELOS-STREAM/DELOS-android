@@ -35,6 +35,7 @@ public final class AbFrames {
         final long durationNs;
         final int decoded, released, skipped, presented, unshown;
         final StageSummary decode, handOff, frameWait, present, toPresent;
+        StageSummary completeToPresent;
 
         Window(long durationNs, int decoded, int released, int skipped, int presented, int unshown,
                StageSummary decode, StageSummary handOff, StageSummary frameWait, StageSummary present, StageSummary toPresent) {
@@ -51,6 +52,8 @@ public final class AbFrames {
             this.toPresent = toPresent;
         }
     }
+
+    private final Samples completeToPresent = new Samples();
 
     /** A ring of one stage's samples in a window. */
     private static final class Samples {
@@ -138,6 +141,10 @@ public final class AbFrames {
             if (presentNs - handedNs >= MIN_PRESENT_NS) {
                 present.add(presentNs - handedNs);
                 toPresent.add(presentNs - pendingDecoded[slot]);
+                long completeNs = ptsUs * 1000L;
+                if (completeNs > 0 && completeNs <= pendingDecoded[slot]) {
+                    completeToPresent.add(presentNs - completeNs);
+                }
                 presentTimes.add(presentNs);
             }
             head = (slot + 1) % PENDING;
@@ -164,6 +171,8 @@ public final class AbFrames {
             present.drain(scratch);
             toPresent.drain(scratch);
         }
+        StageSummary completion = completeToPresent.drain(scratch);
+        if (window != null) window.completeToPresent = completion;
         decoded = released = skipped = presented = unshown = 0;
         return window;
     }
