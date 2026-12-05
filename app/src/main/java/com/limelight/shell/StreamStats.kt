@@ -200,14 +200,18 @@ internal class StreamStatsContent(
 ) {
     val stats = mutableStateOf<StreamStats?>(null)
     val compactState = mutableStateOf(compact)
-    /** The stream menu is open: Full shows only its header and unrolls downward again when the menu closes (owner, 2026-12-05). */
-    val collapsed = mutableStateOf(false)
+    /**
+     * Whether Full's body shows: false while the stream menu is open (Full keeps only its header) and true again when it closes
+     * (owner, 2026-12-05). The menu moves the overlay's view into its own window and back, which starts a new composition each
+     * time; held out here, the transition keeps its current state across that, so the new composition still animates to the target.
+     */
+    val body = androidx.compose.animation.core.MutableTransitionState(true)
 
     @Composable
     internal fun Content(windowGlass: Boolean = false) {
         val snapshot = stats.value ?: return
         CompositionLocalProvider(com.limelight.shell.ui.LocalDelosColors provides colors) {
-            StatsOverlay(snapshot, compactState.value, position, colors, windowGlass, collapsed.value)
+            StatsOverlay(snapshot, compactState.value, position, colors, windowGlass, body)
         }
     }
 }

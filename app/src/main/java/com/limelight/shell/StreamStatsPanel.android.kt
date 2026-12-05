@@ -52,7 +52,7 @@ class StreamStatsPanel internal constructor(
      */
     fun setMenuOpen(open: Boolean) {
         menuOpen.value = open
-        content.collapsed.value = open
+        content.body.targetState = !open
     }
 
     /** Called from the decoder's thread. */

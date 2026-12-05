@@ -73,7 +73,8 @@ private fun pageTag(section: Int): String = when (section) {
  * fixed slots spread over the remaining width, page marker). Every reading has a fixed JetBrains Mono slot.
  */
 @Composable
-internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosition, colors: DelosColors, windowGlass: Boolean, collapsed: Boolean = false) {
+internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosition, colors: DelosColors, windowGlass: Boolean,
+                          body: androidx.compose.animation.core.MutableTransitionState<Boolean> = remember { androidx.compose.animation.core.MutableTransitionState(true) }) {
     val safe = LocalStage.current.safe
     val margin = StreamMenuLayout.STATS_EDGE_INSET
     val vertical = StreamMenuLayout.STATS_EDGE_INSET
@@ -120,7 +121,7 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
             val plate = Modifier.width(764.spx).clip(shape).background(colors.bg.copy(alpha = .62f))
                 .background(Brush.verticalGradient(0f to colors.accent.copy(alpha = .1f), 1f to Color.Transparent, endY = with(density) { 58.spx.toPx() }))
                 .border(1.spx, colors.line, shape).padding(horizontal = 18.spx, vertical = 12.spx)
-            FullPanel(plate, s, base, names, { m, size -> Value(m, size) }, colors, locale, collapsed)
+            FullPanel(plate, s, base, names, { m, size -> Value(m, size) }, colors, locale, body)
         }
     }
 }
@@ -134,7 +135,9 @@ private fun Kicker(text: String, size: Int, spacing: Float, color: Color, locale
 @Composable
 private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names: List<String>,
                       value: @Composable (StatsMetric, androidx.compose.ui.unit.TextUnit) -> Unit, colors: DelosColors, locale: Locale,
-                      collapsed: Boolean) {
+                      body: androidx.compose.animation.core.MutableTransitionState<Boolean>) {
+    // The rule and the air under the header stay while the body shows or is still moving
+    val collapsed = !body.currentState && !body.targetState
     @Composable
     fun Datum(metric: StatsMetric, rule: Boolean = false) {
         Row(Modifier.fillMaxWidth().let { if (rule) it.drawBehind {
@@ -171,15 +174,15 @@ private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names
         // then the box rolls up to the header (owner, 2026-12-05)
         val reduced = LocalReducedMotion.current
         val box = if (reduced) 0 else 300
-        val body = if (reduced) 0 else 260
-        androidx.compose.animation.AnimatedVisibility(!collapsed,
+        val rows = if (reduced) 0 else 260
+        androidx.compose.animation.AnimatedVisibility(body,
             enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(box, easing = androidx.compose.animation.core.FastOutSlowInEasing), expandFrom = Alignment.Top),
-            exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(box, delayMillis = body, easing = androidx.compose.animation.core.FastOutSlowInEasing), shrinkTowards = Alignment.Top)) {
+            exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(box, delayMillis = rows, easing = androidx.compose.animation.core.FastOutSlowInEasing), shrinkTowards = Alignment.Top)) {
         Column(Modifier.fillMaxWidth().animateEnterExit(
-            enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(body, delayMillis = box)) { it / 8 } +
-                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(body, delayMillis = box)),
-            exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(body)) { it / 8 } +
-                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(body)))) {
+            enter = androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(rows, delayMillis = box)) { it / 8 } +
+                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(rows, delayMillis = box)),
+            exit = androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(rows)) { it / 8 } +
+                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(rows)))) {
         Spacer(Modifier.height(6.spx))
         // Frame time trace: the last 42 real presentation intervals around the target line; nothing drawn without present feedback
         val intervals = s.measurements?.presentIntervalsMs?.takeIf { it.size >= 2 }
