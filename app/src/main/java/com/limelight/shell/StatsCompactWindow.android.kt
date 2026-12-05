@@ -61,7 +61,7 @@ private fun CompactStatsBlurWindow(top: Boolean, fallback: @Composable () -> Uni
         return
     }
     val density = LocalDensity.current
-    val blur = with(density) { 8.px.roundToPx() }
+    val blur = with(density) { 20.px.roundToPx() }
     val offsetX = with(density) { left.roundToPx() }
     val offsetY = with(density) { edge.roundToPx() }
     val widthPx = with(density) { width.roundToPx() }

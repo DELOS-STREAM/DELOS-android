@@ -46,7 +46,7 @@ class StreamStatsPanel internal constructor(
 
     private val menuOpen = mutableStateOf(false)
 
-    /** The stream menu is open: Full hides and Compact stays only at the top edge, where it clears every part of the menu. */
+    /** The stream menu is open: both overlays hide so nothing touches the menu (owner, 2026-12-05), and return when it closes. */
     fun setMenuOpen(open: Boolean) {
         menuOpen.value = open
     }
@@ -104,8 +104,7 @@ class StreamStatsPanel internal constructor(
                     LocalReducedMotion provides appearance.reducedMotion,
                     LocalDelosColors provides colors,
                 ) {
-                    val compactNow = panel.content.compactState.value
-                    if (panel.enabled.value && !(panel.menuOpen.value && (!compactNow || !panel.position.top))) {
+                    if (panel.enabled.value && !panel.menuOpen.value) {
                         if (panel.content.compactState.value && panel.content.stats.value != null) {
                             CompactStatsGlass(panel.position.top, fallback = { panel.Content() }) { panel.content.Content(windowGlass = true) }
                         } else {

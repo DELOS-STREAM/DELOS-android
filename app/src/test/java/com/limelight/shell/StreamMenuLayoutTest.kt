@@ -181,13 +181,6 @@ class StreamMenuLayoutTest {
     }
 
     @Test
-    fun theCardNeverReachesTheCompactStatisticsCapsule() {
-        // The capsule has one fixed size at every interface scale
-        assertTrue("gap ${popoverStatsGap()}", popoverStatsGap() >= c.STATS_GAP - .01f)
-        assertEquals(102f, compactStatsBottom(), .01f)
-    }
-
-    @Test
     fun theCaretTipClearsTheRingOfTheSunkTile() {
         val cardBottom = c.STAGE_HEIGHT - c.POPOVER_BOTTOM - c.CARET_HEIGHT
         val tip = cardBottom + c.CARET_HEIGHT

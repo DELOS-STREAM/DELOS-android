@@ -218,7 +218,7 @@ private val Number.fpx: androidx.compose.ui.unit.TextUnit
     get() = (toFloat() * LocalStage.current.dpPerPx / LocalDensity.current.fontScale).sp
 
 /**
- * The F capsule at its fixed stage size: a 56 px pill, labels 15 px, readings 20 px and the three pinned readings 22 px; at most
+ * The F capsule at its fixed stage size: a 64 px pill, labels 16 px, readings 22 px and the three pinned readings 24 px; at most
  * [StreamMenuLayout.STATS_COMPACT_PAGE_SLOTS] readings per page, spread over the width between the pins and the page marker.
  */
 @Composable
@@ -226,9 +226,9 @@ private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val reduceMotion = LocalReducedMotion.current
-    val label = TextStyle(color = colors.text2, fontFamily = JetBrainsMono, fontSize = 15.fpx, lineHeight = 1.15.em)
-    val reading = label.copy(fontSize = 20.fpx, fontWeight = FontWeight(650))
-    val pinned = reading.copy(fontSize = 22.fpx)
+    val label = TextStyle(color = colors.text2, fontFamily = JetBrainsMono, fontSize = 16.fpx, lineHeight = 1.15.em)
+    val reading = label.copy(fontSize = 22.fpx, fontWeight = FontWeight(650))
+    val pinned = reading.copy(fontSize = 24.fpx)
     val zero = remember(reading, measurer) { measurer.measure("0", reading).size.width }
     val pinZero = remember(pinned, measurer) { measurer.measure("0", pinned).size.width }
     val labelWidths = remember(names, label, measurer) { names.map { measurer.measure(it, label).size.width } }
