@@ -21,7 +21,7 @@
     <string name="stats_overlay_wait">Čekání snímku</string>
     <string name="stats_overlay_handoff">Předání</string>
     <string name="stats_overlay_render">Vykreslení a sync</string>
-    <string name="stats_overlay_upscale">Zvýšení rozlišení</string>
+    <string name="stats_overlay_upscale">Pearl</string>
     <string name="stats_overlay_generation">Generování snímků</string>
     <string name="stats_overlay_pyrowave">PyroWave</string>
     <string name="stats_overlay_colour">Převod barev</string>

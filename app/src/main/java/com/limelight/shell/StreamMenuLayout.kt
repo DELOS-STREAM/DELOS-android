@@ -203,7 +203,7 @@ internal object MenuKey {
     const val OVERLAY = "Overlay"
     const val BRIGHTNESS = "Brightness"
     const val BITRATE = "Bitrate"
-    const val UPSCALER = "Upscaler"
+    const val UPSCALER = "DELOS Pearl"
     const val UPSCALING = "Upscaling"
     const val SUPERSAMPLING = "Supersampling"
     const val SUPERSAMPLING_ON = "Supersampling on"
@@ -928,7 +928,7 @@ internal class BitrateFailure private constructor(private val message: Int, priv
 }
 
 /**
- * The renderer's status as the help of the upscaler's tile and page says it first: "On: DELOS Pearl", "Starting",
+ * The renderer's status as the help of the upscaler's tile and page says it first: "On: Pearl", "Starting",
  * "Unavailable; direct rendering is active".
  */
 internal fun UpscalerStatus.statusText(res: ShellText): String = when (state) {

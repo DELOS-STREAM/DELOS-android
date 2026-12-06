@@ -539,7 +539,11 @@ internal fun StreamMenuRoot(
                                     leaving = leaving,
                                     titleIn = titleIn,
                                     navigation = navigation,
-                                    subtitle = if (contentPage == MenuPage.FRAME_GEN) res.getString(R.string.subtitle_frame_generation) else null,
+                                    subtitle = when {
+                                        contentPage == MenuPage.FRAME_GEN -> res.getString(R.string.subtitle_frame_generation)
+                                        contentPage == MenuPage.UPSCALER && !supersamplingMode -> res.getString(R.string.subtitle_sgsr)
+                                        else -> null
+                                    },
                                     beta = contentPage == MenuPage.FRAME_GEN || contentPage == MenuPage.UPSCALER,
                                     titleIcon = if (contentPage == MenuPage.FRAME_GEN) Symbols.DELOS_TIDE else null,
                                 ) {

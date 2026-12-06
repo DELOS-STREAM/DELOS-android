@@ -239,18 +239,18 @@ class StreamMenuLayoutTest {
 
     /**
      * The width of the labels in Figtree SemiBold, in em, measured with the font file (Pillow ImageFont, Figtree.ttf at
-     * weight 600): what the budget of the tiles' cells is checked with. The upscaler tile is called Upscaler or
+     * weight 600): what the budget of the tiles' cells is checked with. The upscaler tile is called DELOS Pearl or
      * Supersampling.
      */
     private val labelEm = mapOf(
         "Resume" to 3.63f, "Keyboard" to 4.39f, "Overlay" to 3.55f, "Brightness" to 4.83f, "Bitrate" to 3.07f,
-        "Upscaler" to 4.0f, "Supersampling" to 6.78f, "More" to 2.34f, "Disconnect" to 5.14f, "Quit game" to 4.76f,
+        "DELOS Pearl" to 5.69f, "Supersampling" to 6.78f, "More" to 2.34f, "Disconnect" to 5.14f, "Quit game" to 4.76f,
     )
 
     @Test
     fun neighbouringLabelsKeepTheirClearanceAtEveryTextScale() {
         val pitch = c.TILE + c.TILE_GAP
-        for (scale in listOf(1f, 1.15f, c.MAX_TEXT_SCALE)) for (upscaler in listOf("Upscaler", "Supersampling")) {
+        for (scale in listOf(1f, 1.15f, c.MAX_TEXT_SCALE)) for (upscaler in listOf("DELOS Pearl", "Supersampling")) {
             val labels = listOf("Resume", "Keyboard", "Overlay", "Brightness", "Bitrate", upscaler, "More", "Disconnect", "Quit game")
             val widths = labels.map { labelEm.getValue(it) * c.LABEL_SIZE * scale }
             for (i in 0 until widths.size - 1) {
@@ -369,7 +369,7 @@ class StreamMenuLayoutTest {
     fun theUpscalerStatusReadsAsTheRendererUsedToSayIt() {
         assertEquals("Off", UpscalerStatus.OFF.statusText(res))
         assertEquals("On", UpscalerStatus.ON.statusText(res))
-        assertEquals("On: DELOS Pearl", UpscalerStatus.on(UpscalerMode.PEARL).statusText(res))
+        assertEquals("On: Pearl", UpscalerStatus.on(UpscalerMode.PEARL).statusText(res))
         assertEquals("On: Sharpen only", UpscalerStatus.on(UpscalerMode.SHARPEN_ONLY).statusText(res))
         assertEquals("Starting", UpscalerStatus.STARTING.statusText(res))
         assertEquals("Stopping", UpscalerStatus.STOPPING.statusText(res))
@@ -432,7 +432,7 @@ class StreamMenuLayoutTest {
 
     @Test
     fun everyTileAndEveryPageHasHelp() {
-        val circles = listOf("Resume", "Keyboard", "Overlay", "Brightness", "Bitrate", "Upscaler", "Supersampling", "More", "Disconnect", "Quit game")
+        val circles = listOf("Resume", "Keyboard", "Overlay", "Brightness", "Bitrate", "DELOS Pearl", "Supersampling", "More", "Disconnect", "Quit game")
         // The mouse page's help comes from the settings catalog (the active mode), not from StreamMenuHelp
         val pages = MenuPage.entries.filter { it != MenuPage.MOUSE }.map { pageHelpKey(it) }
         for (key in circles + pages) {
@@ -447,7 +447,7 @@ class StreamMenuLayoutTest {
         }
         // The header is the tile's label
         assertEquals("Supersampling", pageTitle(res, MenuPage.UPSCALER, supersampling = true))
-        assertEquals("Upscaler", pageTitle(res, MenuPage.UPSCALER, supersampling = false))
+        assertEquals("DELOS Pearl", pageTitle(res, MenuPage.UPSCALER, supersampling = false))
         for (supersampling in listOf(false, true)) {
             assertEquals(circleHelpKey(BarItem.BITRATE, supersampling), pageTitle(res, MenuPage.UPSCALER, supersampling))
         }

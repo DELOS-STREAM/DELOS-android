@@ -21,7 +21,7 @@
     <string name="stats_overlay_wait">Очікування кадру</string>
     <string name="stats_overlay_handoff">Передавання</string>
     <string name="stats_overlay_render">Рендер і синхронізація</string>
-    <string name="stats_overlay_upscale">Масштабування</string>
+    <string name="stats_overlay_upscale">Pearl</string>
     <string name="stats_overlay_generation">Генерація кадрів</string>
     <string name="stats_overlay_pyrowave">PyroWave</string>
     <string name="stats_overlay_colour">Перетворення кольору</string>

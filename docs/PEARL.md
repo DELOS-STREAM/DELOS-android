@@ -9,8 +9,10 @@ upscaler under this name: the SGSR 1 and SGSR2-DV modes were removed, Sharpen on
 
 ## Behavior
 
-1. Stream menu → Upscaler → Mode and Settings offer **DELOS Pearl** and Sharpen only, with the Enabled switch,
-   sharpness and supersampling. A stored value of the removed SGSR modes reads as Pearl.
+1. The feature is named **DELOS Pearl** everywhere (Settings row, stream menu tile and page, statistics "Pearl"),
+   with "Upscaler" as the subtitle under the name like DELOS Tide's "Frame Generation"; settings search still finds
+   it by "upscaler". Its Mode row offers **Pearl** and Sharpen only, with the Enabled switch, Sharpness and
+   supersampling. A stored value of the removed SGSR modes reads as Pearl.
 2. MediaCodec streams run it (`binding/video/Pearl.java`). PyroWave streams have no Vulkan version yet and upscale
    with their SGSR 1 (Normal) pass while Pearl is chosen.
 3. The help texts say what it is built on: FSRCNNX, an open neural upscaler by igv.

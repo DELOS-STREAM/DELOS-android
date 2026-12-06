@@ -11,7 +11,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 ## [Unreleased]
 
 ### Added
-- **DELOS Pearl upscaler:** One new upscaler replaces the SGSR modes. It is built on FSRCNNX, an open neural network by igv, and gives a sharper, more faithful picture. Sharpen only stays. PyroWave streams keep the old SGSR upscaling until Pearl comes to them.
+- **DELOS Pearl upscaler:** The upscaler is now called DELOS Pearl, and one new mode, Pearl, replaces the SGSR modes. It is built on FSRCNNX, an open neural network by igv, and gives a sharper, more faithful picture. Sharpen only stays. PyroWave streams keep the old SGSR upscaling until Pearl comes to them.
 - **Ambient mode**: The black bars around the game can show a soft background made from the game itself: a blurred copy of the picture, or a glow from its bright edges. Turn it on in Settings → Appearance (or the PlayStation settings' Appearance tab) or in the stream menu under More → Visuals.
 
 ### Changed

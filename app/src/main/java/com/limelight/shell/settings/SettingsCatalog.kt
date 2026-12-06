@@ -72,9 +72,12 @@ data class SettingSpec(
 /** Settings whose rows carry the Beta badge under their name: DELOS Tide and the upscaler (owner, 2026-11-28). */
 fun isBetaSetting(key: String): Boolean = key == "list_frame_generation" || key == "checkbox_sgsr"
 
-/** The second line under a setting's name, for a setting titled by a product name: DELOS Tide is the frame generation. */
-fun settingSubtitle(res: ShellText, key: String): String? =
-    if (key == "list_frame_generation") res.getString(R.string.subtitle_frame_generation) else null
+/** The second line under a setting's name, for a setting titled by a product name: DELOS Tide is the frame generation, DELOS Pearl the upscaler. */
+fun settingSubtitle(res: ShellText, key: String): String? = when (key) {
+    "list_frame_generation" -> res.getString(R.string.subtitle_frame_generation)
+    "checkbox_sgsr" -> res.getString(R.string.subtitle_sgsr)
+    else -> null
+}
 
 /**
  * The icon of a settings row. Every row of the XML catalogue has its own entry here (the rule is tested by

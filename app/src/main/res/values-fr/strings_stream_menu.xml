@@ -11,7 +11,7 @@
     <string name="stream_menu_tile_overlay">Overlay</string>
     <string name="stream_menu_tile_brightness">Luminosité</string>
     <string name="stream_menu_tile_bitrate">Débit</string>
-    <string name="stream_menu_tile_upscaler">Upscaler</string>
+    <string name="stream_menu_tile_upscaler">DELOS Pearl</string>
     <string name="stream_menu_tile_supersampling">Supersampling</string>
     <string name="stream_menu_tile_more">Plus</string>
     <string name="stream_menu_tile_disconnect">Déconnecter</string>
@@ -23,7 +23,7 @@
     <string name="stream_menu_title_brightness">Luminosité</string>
     <string name="stream_menu_title_bitrate">Débit du stream</string>
     <string name="stream_menu_title_supersampling">Supersampling</string>
-    <string name="stream_menu_title_upscaler">Upscaler</string>
+    <string name="stream_menu_title_upscaler">DELOS Pearl</string>
     <string name="stream_menu_title_mouse">Souris et tactile</string>
     <string name="stream_menu_title_rumble">Ressenti des vibrations</string>
     <string name="stream_menu_row_send_keys">Envoyer des touches</string>

@@ -39,7 +39,7 @@
     <string name="help_checkbox_enable_fullexdisplay">Sends the stream to a connected monitor or TV using that display\'s resolution and refresh rate. This device remains the control screen for the menu. Use it when playing on an external display rather than the built-in screen.</string>
     <string name="help_checkbox_sgsr">Uses DELOS Pearl to enlarge a lower-resolution stream on this device. This can improve the enlarged picture but costs GPU time. Changes made in the stream menu are saved for that app.</string>
     <string name="help_list_pyrowave_chroma">Chooses how much color detail PyroWave sends. Full-resolution 4:4:4 can make colored text clearer; 4:2:0 needs less bandwidth and GPU work. HDR uses 4:2:0.</string>
-    <string name="help_list_sgsr_quality">Chooses how the upscaler reconstructs detail. Simpler filters use less GPU time; temporal modes also use previous frames. Use a lighter mode if the device cannot keep up.</string>
+    <string name="help_list_sgsr_quality">Pearl rebuilds detail with a small neural network; Sharpen only keeps the stream\'s size and only sharpens, for less GPU time.</string>
     <string name="help_seekbar_sgsr_sharpness">Adds sharpening after upscaling to make edges more pronounced. A value of 0 disables this extra pass; excessive sharpening can make edges look harsh. In Sharpen only mode this is the entire effect. Stream-menu changes are saved for that app.</string>
     <string name="help_list_sgsr_supersampling_level">For a stream that already fits the screen, renders it at a larger internal size on this device and then reduces it. This can refine edges but uses more GPU time and memory; it does not ask the PC for a higher-resolution stream. Stream-menu changes are saved per app.</string>
     <string name="help_list_audio_config">Chooses the number of audio channels requested from the PC. Stereo suits most handhelds and headphones. Choose surround only when the complete playback path supports its channels, otherwise some sounds may be missing.</string>
@@ -196,7 +196,7 @@
     <string name="help_note_needs_pyrowave">This option applies only when the PyroWave codec is selected.</string>
     <string name="help_note_hdr_420">HDR is enabled, so PyroWave uses 4:2:0 color instead of 4:4:4.</string>
     <string name="help_note_hdr_edr">On the Steam Deck desktop, KDE offers only EDR (extended range), not full HDR. Game Mode has full HDR.</string>
-    <string name="help_note_pyrowave_modes">With PyroWave, all five upscaler modes are available.</string>
+    <string name="help_note_pyrowave_modes">With PyroWave, Pearl uses the older SGSR 1 filter until DELOS Pearl comes to PyroWave.</string>
     <!-- Sharpen only: an upscaler mode -->
     <string name="help_note_sharpen_only">This option has no effect in Sharpen only mode, which does not upscale the picture.</string>
 
@@ -208,7 +208,7 @@
     <string name="stream_help_screen_brightness">Changes this device\'s screen brightness now; the system setting returns afterwards. Not the PC or a monitor.</string>
     <string name="stream_help_bitrate">Requests a new video bitrate without reconnecting. Needs Vibepollo; the host may cap it. Lasts for this stream.</string>
     <string name="stream_help_apply_bitrate">Sends the requested bitrate to Vibepollo. The accepted value can be lower. Saved defaults are unchanged.</string>
-    <string name="stream_help_upscaler">Upscales a low-resolution stream, or supersamples a native one. Costs GPU time; applies live and is kept.</string>
+    <string name="stream_help_delos_pearl">Upscales a low-resolution stream, or supersamples a native one. Costs GPU time; applies live and is kept.</string>
     <string name="stream_help_upscaling">Turns the upscaler, or Sharpen only, on or off; kept for later streams. May flicker.</string>
     <string name="stream_help_supersampling">Renders a native-resolution stream at a larger size, then reduces it. Costs GPU time; kept.</string>
     <string name="stream_help_supersampling_on">Renders at a larger internal size. Costs GPU time.</string>

@@ -31,7 +31,7 @@
     <string name="help_checkbox_enable_fullexdisplay">接続したモニターやテレビに、そのディスプレイの解像度とリフレッシュレートでストリームを送ります。このデバイスはメニュー操作用の画面として残ります。内蔵画面ではなく外部ディスプレイでプレイするときに使ってください。</string>
     <string name="help_checkbox_sgsr">このデバイスで DELOS Pearl を使い、低い解像度のストリームを拡大します。拡大した映像がきれいになりますが、GPU の負荷が増えます。ストリームメニューでの変更はそのアプリに保存されます。</string>
     <string name="help_list_pyrowave_chroma">PyroWave が送る色情報の量を選びます。フル解像度の4:4:4では色付きの文字がより鮮明になることがあり、4:2:0は帯域とGPU負荷が少なくて済みます。HDRでは4:2:0を使用します。</string>
-    <string name="help_list_sgsr_quality">アップスケーラーがディテールを再構成する方法を選びます。シンプルなフィルターほどGPU時間が少なく、テンポラルモードは前のフレームも利用します。デバイスの処理が追いつかない場合は軽いモードを使ってください。</string>
+    <string name="help_list_sgsr_quality">Pearl は小さなニューラルネットワークでディテールを再構成します。シャープのみはストリームのサイズのままシャープにするだけで、GPU 負荷が少なくなります。</string>
     <string name="help_seekbar_sgsr_sharpness">アップスケール後にシャープ化を加え、輪郭をよりはっきりさせます。0にするとこの追加処理は無効になります。シャープ化が強すぎると輪郭が硬く見えることがあります。「シャープ化のみ」モードではこれが効果のすべてです。ストリームメニューでの変更はそのアプリに保存されます。</string>
     <string name="help_list_sgsr_supersampling_level">すでに画面に収まっているストリームを、このデバイス上でより大きな内部サイズでレンダリングしてから縮小します。輪郭が滑らかになることがありますが、GPU時間とメモリを多く使います。PCにより高解像度のストリームを要求するわけではありません。ストリームメニューでの変更はアプリごとに保存されます。</string>
     <string name="help_list_audio_config">PCに要求するオーディオチャンネル数を選びます。ほとんどの携帯機やヘッドホンにはステレオが適しています。サラウンドは再生経路全体がそのチャンネル数に対応している場合のみ選んでください。そうでないと一部の音が聞こえないことがあります。</string>
@@ -183,7 +183,7 @@
     <string name="help_note_needs_pyrowave">このオプションはPyroWaveコーデックが選択されている場合にのみ適用されます。</string>
     <string name="help_note_hdr_420">HDRが有効なため、PyroWaveは4:4:4ではなく4:2:0カラーを使用します。</string>
     <string name="help_note_hdr_edr">Steam DeckのデスクトップではKDEはEDR（拡張レンジ）のみに対応し、完全なHDRには対応していません。ゲームモードでは完全なHDRを使えます。</string>
-    <string name="help_note_pyrowave_modes">PyroWaveでは、5つのアップスケーラーモードすべてを使用できます。</string>
+    <string name="help_note_pyrowave_modes">PyroWave では、DELOS Pearl が PyroWave に対応するまで Pearl は従来の SGSR 1 フィルターを使います。</string>
     <string name="help_note_sharpen_only">シャープ化のみモードでは画像をアップスケールしないため、このオプションは効果がありません。</string>
 
     <string name="stream_help_resume">このメニューを閉じて、ストリームを続けます。</string>
@@ -193,7 +193,7 @@
     <string name="stream_help_screen_brightness">この端末の画面の明るさをすぐに変更します。終了後はシステム設定に戻ります。PCやモニターには影響しません。</string>
     <string name="stream_help_bitrate">再接続せずに、新しいビデオビットレートを要求します。Vibepolloが必要で、ホスト側で上限が設けられる場合があります。このストリームの間だけ有効です。</string>
     <string name="stream_help_apply_bitrate">要求したビットレートをVibepolloに送信します。受け入れられる値は、より低い場合があります。保存済みの既定値は変わりません。</string>
-    <string name="stream_help_upscaler">低解像度のストリームをアップスケールするか、ネイティブ解像度のストリームをスーパーサンプリングします。GPU時間を消費します。リアルタイムに適用され、保存されます。</string>
+    <string name="stream_help_delos_pearl">低解像度のストリームをアップスケールするか、ネイティブ解像度のストリームをスーパーサンプリングします。GPU時間を消費します。リアルタイムに適用され、保存されます。</string>
     <string name="stream_help_upscaling">アップスケーラー（または「シャープのみ」）をオン/オフします。次回も保持されます。ちらつくことがあります。</string>
     <string name="stream_help_supersampling">ネイティブ解像度のストリームを大きなサイズでレンダリングしてから縮小します。GPU時間を消費します。保存されます。</string>
     <string name="stream_help_supersampling_on">より大きな内部サイズでレンダリングします。GPU時間を消費します。</string>

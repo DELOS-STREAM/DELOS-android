@@ -21,7 +21,7 @@
     <string name="stats_overlay_wait">Attente des images</string>
     <string name="stats_overlay_handoff">Transfert</string>
     <string name="stats_overlay_render">Rendu et synchro</string>
-    <string name="stats_overlay_upscale">Mise à échelle</string>
+    <string name="stats_overlay_upscale">Pearl</string>
     <string name="stats_overlay_generation">Génération d’images</string>
     <string name="stats_overlay_pyrowave">PyroWave</string>
     <string name="stats_overlay_colour">Conversion couleur</string>

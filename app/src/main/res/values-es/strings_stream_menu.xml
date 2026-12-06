@@ -12,7 +12,7 @@
     <string name="stream_menu_tile_overlay">Superposición</string>
     <string name="stream_menu_tile_brightness">Brillo</string>
     <string name="stream_menu_tile_bitrate">Bitrate</string>
-    <string name="stream_menu_tile_upscaler">Escalador</string>
+    <string name="stream_menu_tile_upscaler">DELOS Pearl</string>
     <string name="stream_menu_tile_supersampling">Supermuestreo</string>
     <string name="stream_menu_tile_more">Más</string>
     <string name="stream_menu_tile_disconnect">Desconectar</string>
@@ -25,7 +25,7 @@
     <string name="stream_menu_title_brightness">Brillo</string>
     <string name="stream_menu_title_bitrate">Bitrate del stream</string>
     <string name="stream_menu_title_supersampling">Supermuestreo</string>
-    <string name="stream_menu_title_upscaler">Escalador</string>
+    <string name="stream_menu_title_upscaler">DELOS Pearl</string>
     <string name="stream_menu_title_mouse">Ratón y táctil</string>
     <string name="stream_menu_title_rumble">Sensación de vibración</string>
 

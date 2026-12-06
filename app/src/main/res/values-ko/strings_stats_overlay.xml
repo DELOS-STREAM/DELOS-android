@@ -21,7 +21,7 @@
     <string name="stats_overlay_wait">프레임 대기</string>
     <string name="stats_overlay_handoff">전달</string>
     <string name="stats_overlay_render">렌더링 및 동기화</string>
-    <string name="stats_overlay_upscale">업스케일링</string>
+    <string name="stats_overlay_upscale">Pearl</string>
     <string name="stats_overlay_generation">프레임 생성</string>
     <string name="stats_overlay_pyrowave">PyroWave</string>
     <string name="stats_overlay_colour">색 변환</string>

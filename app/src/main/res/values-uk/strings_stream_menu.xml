@@ -12,7 +12,7 @@
     <string name="stream_menu_tile_overlay">Накладка</string>
     <string name="stream_menu_tile_brightness">Яскравість</string>
     <string name="stream_menu_tile_bitrate">Бітрейт</string>
-    <string name="stream_menu_tile_upscaler">Апскейлер</string>
+    <string name="stream_menu_tile_upscaler">DELOS Pearl</string>
     <string name="stream_menu_tile_supersampling">Суперсемплінг</string>
     <string name="stream_menu_tile_more">Ще</string>
     <string name="stream_menu_tile_disconnect">Відключитись</string>
@@ -25,7 +25,7 @@
     <string name="stream_menu_title_brightness">Яскравість</string>
     <string name="stream_menu_title_bitrate">Бітрейт стріму</string>
     <string name="stream_menu_title_supersampling">Суперсемплінг</string>
-    <string name="stream_menu_title_upscaler">Апскейлер</string>
+    <string name="stream_menu_title_upscaler">DELOS Pearl</string>
     <string name="stream_menu_title_mouse">Миша й сенсор</string>
     <string name="stream_menu_title_rumble">Відчуття вібрації</string>
 

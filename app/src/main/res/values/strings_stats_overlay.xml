@@ -21,7 +21,7 @@
     <string name="stats_overlay_wait">Frame wait</string>
     <string name="stats_overlay_handoff">Hand-off</string>
     <string name="stats_overlay_render">Render + sync</string>
-    <string name="stats_overlay_upscale">Upscaler</string>
+    <string name="stats_overlay_upscale">Pearl</string>
     <string name="stats_overlay_generation">Frame generation</string>
     <string name="stats_overlay_pyrowave">PyroWave</string>
     <string name="stats_overlay_colour">Colour conversion</string>

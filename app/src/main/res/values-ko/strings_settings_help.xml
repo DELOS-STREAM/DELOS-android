@@ -31,7 +31,7 @@
     <string name="help_checkbox_enable_fullexdisplay">연결된 모니터나 TV의 해상도와 주사율로 스트림을 그 디스플레이에 보내요. 이 기기는 메뉴용 컨트롤 화면으로 남아요. 내장 화면 대신 외부 디스플레이로 플레이할 때 사용하세요.</string>
     <string name="help_checkbox_sgsr">이 기기에서 DELOS Pearl로 낮은 해상도의 스트림을 키워요. 확대된 화면이 좋아질 수 있지만 GPU를 더 써요. 스트림 메뉴에서 바꾼 내용은 그 앱에 저장돼요.</string>
     <string name="help_list_pyrowave_chroma">PyroWave가 전송하는 색상 디테일의 양을 선택해요. 전체 해상도 4:4:4는 컬러 텍스트를 더 선명하게 보여 줄 수 있고, 4:2:0은 대역폭과 GPU 부담이 적어요. HDR은 4:2:0을 사용해요.</string>
-    <string name="help_list_sgsr_quality">업스케일러가 디테일을 복원하는 방식을 선택해요. 단순한 필터는 GPU 시간을 덜 쓰고, 시간적 모드는 이전 프레임도 활용해요. 기기가 따라가지 못하면 더 가벼운 모드를 사용하세요.</string>
+    <string name="help_list_sgsr_quality">Pearl은 작은 신경망으로 디테일을 복원해요. 선명화만은 스트림 크기를 유지하고 선명하게만 해서 GPU를 덜 써요.</string>
     <string name="help_seekbar_sgsr_sharpness">업스케일링 후 샤프닝을 추가해 가장자리를 더 뚜렷하게 만들어요. 0으로 설정하면 이 추가 처리가 꺼지고, 샤프닝이 과하면 가장자리가 거칠어 보일 수 있어요. 샤프닝 전용 모드에서는 이것이 효과의 전부예요. 스트림 메뉴에서 변경한 내용은 해당 앱에 저장돼요.</string>
     <string name="help_list_sgsr_supersampling_level">이미 화면에 맞는 스트림을 이 기기에서 더 큰 내부 크기로 렌더링한 뒤 축소해요. 가장자리가 더 매끄러워질 수 있지만 GPU 시간과 메모리를 더 사용해요. PC에 더 높은 해상도의 스트림을 요청하지는 않아요. 스트림 메뉴에서 변경한 내용은 앱별로 저장돼요.</string>
     <string name="help_list_audio_config">PC에 요청할 오디오 채널 수를 선택해요. 대부분의 휴대용 기기와 헤드폰에는 스테레오가 적합해요. 전체 재생 경로가 해당 채널을 지원할 때만 서라운드를 선택하세요. 그렇지 않으면 일부 소리가 들리지 않을 수 있어요.</string>
@@ -183,7 +183,7 @@
     <string name="help_note_needs_pyrowave">이 옵션은 PyroWave 코덱을 선택했을 때만 적용돼요.</string>
     <string name="help_note_hdr_420">HDR이 켜져 있어 PyroWave는 4:4:4 대신 4:2:0 색상을 사용해요.</string>
     <string name="help_note_hdr_edr">Steam Deck 데스크톱에서 KDE는 완전한 HDR이 아닌 EDR(확장 범위)만 제공해요. 게임 모드에서는 완전한 HDR을 쓸 수 있어요.</string>
-    <string name="help_note_pyrowave_modes">PyroWave에서는 다섯 가지 업스케일러 모드를 모두 사용할 수 있어요.</string>
+    <string name="help_note_pyrowave_modes">PyroWave에서는 DELOS Pearl이 PyroWave를 지원할 때까지 Pearl이 이전 SGSR 1 필터를 써요.</string>
     <string name="help_note_sharpen_only">선명화 전용 모드에서는 화면을 업스케일하지 않으므로 이 옵션이 적용되지 않아요.</string>
 
     <string name="stream_help_resume">이 메뉴를 닫고 스트림을 이어서 진행해요.</string>
@@ -193,7 +193,7 @@
     <string name="stream_help_screen_brightness">이 기기의 화면 밝기를 바로 바꿔요. 끝나면 시스템 설정으로 돌아가요. PC나 모니터에는 적용되지 않아요.</string>
     <string name="stream_help_bitrate">다시 연결하지 않고 새 비디오 비트레이트를 요청해요. Vibepollo가 필요하며 호스트가 상한을 둘 수 있어요. 이번 스트림 동안 유지돼요.</string>
     <string name="stream_help_apply_bitrate">요청한 비트레이트를 Vibepollo로 보내요. 적용되는 값은 더 낮을 수 있어요. 저장된 기본값은 바뀌지 않아요.</string>
-    <string name="stream_help_upscaler">낮은 해상도의 스트림을 업스케일하거나 기본 해상도 스트림을 슈퍼샘플링해요. GPU 시간을 쓰며 실시간으로 적용되고 저장돼요.</string>
+    <string name="stream_help_delos_pearl">낮은 해상도의 스트림을 업스케일하거나 기본 해상도 스트림을 슈퍼샘플링해요. GPU 시간을 쓰며 실시간으로 적용되고 저장돼요.</string>
     <string name="stream_help_upscaling">업스케일러 또는 선명화만을 켜거나 꺼요. 계속 저장돼요. 깜빡일 수 있어요.</string>
     <string name="stream_help_supersampling">기본 해상도 스트림을 더 큰 크기로 렌더링한 뒤 줄여요. GPU 시간을 쓰며 저장돼요.</string>
     <string name="stream_help_supersampling_on">더 큰 내부 크기로 렌더링해요. GPU 시간을 써요.</string>

@@ -654,7 +654,8 @@ checks, multipliers and limitations.
 
 ## Upscaler: DELOS Pearl
 
-Since 2026-12-06 the upscaler has one scaling mode, **DELOS Pearl** (setting value `pearl`), and
+Since 2026-12-06 the upscaler is called **DELOS Pearl** (owner: the feature carries the name, like DELOS Tide; the
+subtitle under the name says "Upscaler"). Its modes are **Pearl** (setting value `pearl`) and
 [Sharpen only](#sharpen-only-mode). Pearl runs igv's pretrained FSRCNNX network; its pipeline, licence and the
 comparison that chose it over SGSR 1, SGSR2-DV, Lanczos and XLSR are in [PEARL.md](PEARL.md). The SGSR 1 and
 SGSR2-DV modes were removed with it (owner, 2026-12-06: one winning upscaler, as DELOS Tide is the one frame
@@ -684,7 +685,7 @@ when none is available it drops a frame rather than overwriting a held buffer. G
 currently synchronized with `glFinish()` before submitting the buffer; there is no CPU pixel copy.
 This extra GPU synchronization must be measured on the device, not assumed free.
 
-**Stream menu → Upscaler** contains live On/Off, mode and sharpness controls. MediaCodec toggling
+**Stream menu → DELOS Pearl** contains live On/Off, mode and sharpness controls. MediaCodec toggling
 switches the output stage live, without a decoder reset or IDR (`OutputStageSwitch`): the stage is built
 off the codec's threads, then the stage's EGL output leaves the window, `MediaCodec.setOutputSurface` moves
 the codec (into the new stage's SurfaceTexture or onto the window) and the new stage's output connects last,

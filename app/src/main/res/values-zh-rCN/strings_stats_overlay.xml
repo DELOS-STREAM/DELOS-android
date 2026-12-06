@@ -21,7 +21,7 @@
     <string name="stats_overlay_wait">帧等待</string>
     <string name="stats_overlay_handoff">帧交接</string>
     <string name="stats_overlay_render">渲染与同步</string>
-    <string name="stats_overlay_upscale">画面升频</string>
+    <string name="stats_overlay_upscale">Pearl</string>
     <string name="stats_overlay_generation">帧生成</string>
     <string name="stats_overlay_pyrowave">PyroWave</string>
     <string name="stats_overlay_colour">色彩转换</string>

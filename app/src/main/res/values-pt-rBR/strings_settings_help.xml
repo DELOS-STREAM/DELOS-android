@@ -31,7 +31,7 @@
     <string name="help_checkbox_enable_fullexdisplay">Envia o stream para um monitor ou TV conectado usando a resolução e a taxa de atualização dessa tela. Este dispositivo continua sendo a tela de controle do menu. Use ao jogar em uma tela externa em vez da tela integrada.</string>
     <string name="help_checkbox_sgsr">Usa o DELOS Pearl para ampliar um stream de resolução menor neste dispositivo. Pode melhorar a imagem ampliada, mas usa GPU. As mudanças feitas no menu do stream são salvas para esse app.</string>
     <string name="help_list_pyrowave_chroma">Define quanto detalhe de cor o PyroWave envia. O 4:4:4 em resolução total pode deixar textos coloridos mais nítidos; o 4:2:0 exige menos largura de banda e trabalho da GPU. O HDR usa 4:2:0.</string>
-    <string name="help_list_sgsr_quality">Define como o upscaler reconstrói os detalhes. Filtros mais simples usam menos tempo de GPU; os modos temporais também usam quadros anteriores. Use um modo mais leve se o dispositivo não der conta.</string>
+    <string name="help_list_sgsr_quality">O Pearl reconstrói detalhes com uma pequena rede neural; Apenas nitidez mantém o tamanho do stream e só aplica nitidez, com menos GPU.</string>
     <string name="help_seekbar_sgsr_sharpness">Adiciona nitidez após o upscaling para destacar mais as bordas. O valor 0 desativa essa etapa extra; nitidez excessiva pode deixar as bordas ásperas. No modo Só nitidez, este é o efeito inteiro. Alterações feitas no menu do stream são salvas para aquele app.</string>
     <string name="help_list_sgsr_supersampling_level">Para um stream que já cabe na tela, renderiza a imagem em um tamanho interno maior neste dispositivo e depois a reduz. Isso pode refinar as bordas, mas usa mais tempo de GPU e memória; não pede ao PC um stream de resolução maior. Alterações feitas no menu do stream são salvas por app.</string>
     <string name="help_list_audio_config">Define o número de canais de áudio solicitados ao PC. Estéreo é adequado para a maioria dos portáteis e fones de ouvido. Escolha surround só quando todo o caminho de reprodução suportar esses canais; caso contrário, alguns sons podem faltar.</string>
@@ -181,7 +181,7 @@
     <string name="help_note_needs_pyrowave">Esta opção só se aplica quando o codec PyroWave está selecionado.</string>
     <string name="help_note_hdr_420">O HDR está ativado, então o PyroWave usa cor 4:2:0 em vez de 4:4:4.</string>
     <string name="help_note_hdr_edr">Na área de trabalho do Steam Deck, o KDE oferece só EDR (faixa estendida), não HDR completo. O modo de jogo tem HDR completo.</string>
-    <string name="help_note_pyrowave_modes">Com o PyroWave, todos os cinco modos de upscaler estão disponíveis.</string>
+    <string name="help_note_pyrowave_modes">Com o PyroWave, o Pearl usa o filtro SGSR 1 anterior até o DELOS Pearl chegar ao PyroWave.</string>
     <string name="help_note_sharpen_only">Esta opção não tem efeito no modo Somente nitidez, que não aumenta a escala da imagem.</string>
     <string name="stream_help_resume">Fecha este menu e continua o stream.</string>
     <string name="stream_help_keyboard">Abre/fecha o teclado do app Delos: direcional move, %1$s digita, %2$s fecha. Teclado do Android fica em Mais.</string>
@@ -190,7 +190,7 @@
     <string name="stream_help_screen_brightness">Muda o brilho desta tela agora; o ajuste do sistema volta depois. Não afeta o PC nem monitores.</string>
     <string name="stream_help_bitrate">Pede outro bitrate sem reconectar. Requer Vibepollo; o PC pode limitar. Vale só neste stream.</string>
     <string name="stream_help_apply_bitrate">Envia o bitrate ao Vibepollo. O PC pode aceitar menos. Não altera os padrões salvos.</string>
-    <string name="stream_help_upscaler">Amplia streams menores ou suaviza nativos com supersampling. Usa GPU; aplica e salva na hora.</string>
+    <string name="stream_help_delos_pearl">Amplia streams menores ou suaviza nativos com supersampling. Usa GPU; aplica e salva na hora.</string>
     <string name="stream_help_upscaling">Liga/desliga upscaler ou Apenas nitidez e salva. A imagem pode piscar.</string>
     <string name="stream_help_supersampling">Renderiza o stream nativo maior e o reduz. Usa GPU; fica salvo.</string>
     <string name="stream_help_supersampling_on">Renderiza maior internamente. Usa GPU.</string>

@@ -33,7 +33,7 @@
     <string name="help_checkbox_enable_fullexdisplay">以所连接显示器或电视的分辨率和刷新率将串流发送到该显示屏。本设备仍作为菜单的控制屏幕。在外接显示屏而非内置屏幕上游玩时使用。</string>
     <string name="help_checkbox_sgsr">在此设备上用 DELOS Pearl 放大较低分辨率的串流。放大后的画面可能更好，但会占用 GPU。在串流菜单中的更改会为该应用保存。</string>
     <string name="help_list_pyrowave_chroma">选择PyroWave发送的色彩细节量。全分辨率4:4:4可让彩色文字更清晰；4:2:0所需带宽和GPU负载更低。HDR使用4:2:0。</string>
-    <string name="help_list_sgsr_quality">选择超分重建细节的方式。较简单的滤镜占用更少GPU时间；时间模式还会利用之前的帧。如果设备跟不上，请使用更轻量的模式。</string>
+    <string name="help_list_sgsr_quality">Pearl 用小型神经网络重建细节；仅锐化保持串流尺寸，只做锐化，GPU 负载更低。</string>
     <string name="help_seekbar_sgsr_sharpness">在超分后添加锐化，使边缘更分明。值为0时关闭这一额外处理；锐化过度会让边缘显得生硬。在“仅锐化”模式下，这就是全部效果。在串流菜单中的更改会为该应用保存。</string>
     <string name="help_list_sgsr_supersampling_level">对于已适合屏幕的串流，在本设备上以更大的内部尺寸渲染后再缩小。这可以让边缘更精细，但会占用更多GPU时间和内存；它不会向电脑请求更高分辨率的串流。在串流菜单中的更改会按应用保存。</string>
     <string name="help_list_audio_config">选择向电脑请求的音频声道数。立体声适合大多数掌机和耳机。仅当整个播放链路都支持相应声道时才选择环绕声，否则部分声音可能缺失。</string>
@@ -188,7 +188,7 @@
     <string name="help_note_needs_pyrowave">此选项仅在选择PyroWave编解码器时生效。</string>
     <string name="help_note_hdr_420">已启用HDR，因此PyroWave使用4:2:0色彩而非4:4:4。</string>
     <string name="help_note_hdr_edr">在Steam Deck桌面上，KDE只提供EDR（扩展范围），不是完整的HDR。游戏模式提供完整的HDR。</string>
-    <string name="help_note_pyrowave_modes">使用PyroWave时，五种超分模式均可用。</string>
+    <string name="help_note_pyrowave_modes">使用 PyroWave 时，在 DELOS Pearl 支持 PyroWave 之前，Pearl 使用旧的 SGSR 1 滤镜。</string>
     <!-- Sharpen only: an upscaler mode -->
     <string name="help_note_sharpen_only">在“仅锐化”模式下，此选项无效，因为该模式不会放大画面。</string>
     <string name="stream_help_resume">关闭此菜单并继续串流。</string>
@@ -198,7 +198,7 @@
     <string name="stream_help_screen_brightness">立即更改本设备的屏幕亮度；之后会恢复系统设置。不影响 PC 或显示器。</string>
     <string name="stream_help_bitrate">无需重新连接即可请求新的视频码率。需要 Vibepollo；电脑端可能限制上限。仅对本次串流有效。</string>
     <string name="stream_help_apply_bitrate">将请求的码率发送给 Vibepollo。实际接受的值可能更低。已保存的默认值不变。</string>
-    <string name="stream_help_upscaler">将低分辨率串流超分，或对原生分辨率串流进行超采样。会占用 GPU 时间；实时生效并保留。</string>
+    <string name="stream_help_delos_pearl">将低分辨率串流超分，或对原生分辨率串流进行超采样。会占用 GPU 时间；实时生效并保留。</string>
     <string name="stream_help_upscaling">开启或关闭超分（或仅锐化）；之后也会保留。画面可能闪烁。</string>
     <string name="stream_help_supersampling">以更大的尺寸渲染原生分辨率的串流，然后缩小。会占用 GPU 时间；设置会保留。</string>
     <string name="stream_help_supersampling_on">以更大的内部尺寸渲染。会占用 GPU 时间。</string>

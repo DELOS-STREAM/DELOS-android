@@ -21,7 +21,7 @@
     <string name="stats_overlay_wait">Bildwartezeit</string>
     <string name="stats_overlay_handoff">Übergabe</string>
     <string name="stats_overlay_render">Rendern und Sync</string>
-    <string name="stats_overlay_upscale">Hochskalierung</string>
+    <string name="stats_overlay_upscale">Pearl</string>
     <string name="stats_overlay_generation">Bildgenerierung</string>
     <string name="stats_overlay_pyrowave">PyroWave</string>
     <string name="stats_overlay_colour">Farbumwandlung</string>

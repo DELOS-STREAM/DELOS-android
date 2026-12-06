@@ -21,7 +21,7 @@
     <string name="stats_overlay_wait">フレーム待機</string>
     <string name="stats_overlay_handoff">転送</string>
     <string name="stats_overlay_render">描画と同期</string>
-    <string name="stats_overlay_upscale">アップスケール</string>
+    <string name="stats_overlay_upscale">Pearl</string>
     <string name="stats_overlay_generation">フレーム生成</string>
     <string name="stats_overlay_pyrowave">PyroWave</string>
     <string name="stats_overlay_colour">色変換</string>
