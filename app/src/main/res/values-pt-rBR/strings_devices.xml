@@ -13,6 +13,7 @@
     <string name="devices_status_with_default">%1$s · %2$s</string>
     <string name="devices_pair_new">Parear um novo PC</string>
     <string name="devices_pair_new_meta">Vibepollo, Apollo ou Sunshine</string>
+    <string name="devices_pc_settings">Configurações do PC</string>
     <string name="devices_title">Dispositivos</string>
     <string name="devices_note">PCs pareados com o app Delos. Os nomes definidos aqui ficam só neste dispositivo.</string>
 

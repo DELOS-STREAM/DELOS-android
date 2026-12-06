@@ -412,15 +412,21 @@ fun CircleItem(
                     },
             )
             if (meta != null) {
-                Row(
-                    if (compact && fixed == null) Modifier.widthIn(max = CircleRowLayout.META_MAX.px) else Modifier,
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px),
-                ) {
-                    if (metaDot != null) Box(Modifier.size(12.px).clip(CircleShape).background(metaDot))
-                    BasicText(
-                        meta, style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 20.tpx, textAlign = TextAlign.Center),
-                        maxLines = if (compact && fixed != null) 3 else 2, overflow = if (compact) TextOverflow.Ellipsis else TextOverflow.Clip,
-                    )
+                val metaStyle = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 20.tpx, textAlign = TextAlign.Center)
+                // A big circle's meta always takes two lines' height, so rows whose meta wraps and rows whose meta does not stand
+                // equally tall: the start screen's PC and PlayStation sides keep their heading, circles and pill level (#179)
+                Box(contentAlignment = Alignment.TopCenter) {
+                    if (big) BasicText("", style = metaStyle, minLines = 2)
+                    Row(
+                        if (compact && fixed == null) Modifier.widthIn(max = CircleRowLayout.META_MAX.px) else Modifier,
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px),
+                    ) {
+                        if (metaDot != null) Box(Modifier.size(12.px).clip(CircleShape).background(metaDot))
+                        BasicText(
+                            meta, style = metaStyle,
+                            maxLines = if (compact && fixed != null) 3 else 2, overflow = if (compact) TextOverflow.Ellipsis else TextOverflow.Clip,
+                        )
+                    }
                 }
             }
         }

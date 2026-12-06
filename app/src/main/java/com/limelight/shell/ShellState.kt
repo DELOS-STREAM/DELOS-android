@@ -439,7 +439,7 @@ class ShellState(initial: Screen) {
     fun takePickerReturn(): FocusRequester? = pickerReturn.also { pickerReturn = null }
 
     /**
-     * Settings were opened from the start screen (its side menu), so Back returns there, to the PC or PlayStation side it showed,
+     * Settings were opened from the start screen (its PC settings button, #179), so Back returns there, to the PC or PlayStation side it showed,
      * not to a PC's dashboard (owner, 2026-11-28: from the PlayStation side Back landed on a dashboard in PlayStation colours).
      * Kept while Settings' own pages (search, debug info) come and go; opening Settings from a dashboard screen clears it.
      */

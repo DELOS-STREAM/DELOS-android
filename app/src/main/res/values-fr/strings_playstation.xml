@@ -6,7 +6,7 @@
     <string name="ps_start_pair_note">Associe ta PlayStation pour y jouer d\'ici.</string>
     <string name="ps_pair_new">Ajouter une console</string>
     <string name="ps_pair_new_meta">PS5 · Remote Play</string>
-    <string name="ps_console_meta">Associée · PS5</string>
+    <string name="ps_console_meta">Associée · %1$s</string>
     <string name="ps_rename_title">Renommer la console</string>
     <string name="ps_rename_note">Le nouveau nom n’est utilisé que dans DELOS sur cet appareil. Laisse vide pour le nom de la console (%1$s).</string>
     <string name="ps_console_remove">Retirer cette console</string>

@@ -930,11 +930,17 @@ fun Shell(
                     )
                     Box(Modifier.graphicsLayer { alpha = barAlpha }) {
                         StatusBar(
-                            nav.takeIf { shell.screen.main }, pcName = pc?.name.takeIf { shell.screen.main }, pcOnline = pc?.online == true,
+                            // Settings are the profile's, global for every PC (#179): no PC in the bar there, a badge names the settings instead
+                            nav.takeIf { shell.screen.main }, pcName = pc?.name.takeIf { shell.screen.main && shell.screen != Screen.Settings }, pcOnline = pc?.online == true,
                             wifi = wifi, battery = battery, clock = clock,
                             // The game overview goes back with the same button (its own back handler closes it)
                             onBack = goBack.takeIf { shell.screen.back != null || shell.overviewGame != null },
                             cell = signal.cell,
+                            badge = when (shell.screen) {
+                                Screen.Settings -> res.getString(R.string.devices_pc_settings)
+                                Screen.PsSettings -> res.getString(R.string.ps_settings_title)
+                                else -> null
+                            },
                         )
                         // Under the bar, over the start screen only (its PC and PlayStation tabs; owner, 2026-11-27): it names a
                         // network problem and is gone while there is none
@@ -970,12 +976,12 @@ fun Shell(
                     val hiddenRow = hiddenCount > 0 || showHidden
                     val rowKeys = remember(hiddenRow, tv) {
                         // A TV has no look rows here: its look is fixed but for the palette (docs/gui/PERFORMANCE.md)
-                        (if (tv) emptyList() else listOf("theme", "material-you", "background")) + listOf("sounds", "haptics", "settings") +
+                        (if (tv) emptyList() else listOf("theme", "material-you", "background")) + listOf("sounds", "haptics") +
                             if (hiddenRow) listOf("show-hidden") else emptyList()
                     }
                     val navigation = rememberFocusedListNavigation(rowKeys, allowUpExit = false)
                     SideMenuScroll(navigation) {
-                        SideMenuRows(appearance, update, navigation, Modifier.focusRequester(first), tv) { shell.navigate(Screen.Settings) }
+                        SideMenuRows(appearance, update, navigation, Modifier.focusRequester(first), tv)
                         if (hiddenRow) {
                             SettingRow(
                                 Symbols.VISIBILITY, res.getString(R.string.shell_side_show_hidden), RowValue.Toggle(showHidden) { repo.setShowHidden(it) },
@@ -1066,7 +1072,6 @@ private fun SideMenuRows(
     navigation: FocusedListNavigation<String>,
     firstModifier: Modifier,
     tv: Boolean,
-    openSettings: () -> Unit,
 ) {
     val res = textResources()
     val themeDark = stringResource(R.string.shell_side_theme_dark)
@@ -1084,7 +1089,6 @@ private fun SideMenuRows(
     SettingRow(Symbols.MUSIC_NOTE, stringResource(R.string.shell_side_sounds), RowValue.Toggle(appearance.sounds) { on -> update { it.copy(sounds = on) } },
         (if (tv) firstModifier else Modifier).focusedListRow(navigation, "sounds"), compact = true)
     SettingRow(Symbols.HAPTICS, stringResource(R.string.shell_side_haptics), RowValue.Toggle(appearance.haptics) { on -> update { it.copy(haptics = on) } }, Modifier.focusedListRow(navigation, "haptics"), compact = true)
-    SettingRow(Symbols.SETTINGS, stringResource(R.string.shell_side_all_settings), RowValue.Action(openSettings), Modifier.focusedListRow(navigation, "settings"), compact = true)
 }
 
 /** The game actions of the shell: start with the launch animation, quit with toasts, no dialogs. */

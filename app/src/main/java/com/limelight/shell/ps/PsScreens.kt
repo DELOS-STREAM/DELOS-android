@@ -144,7 +144,9 @@ fun PsStartContent(profileName: String?, requestFocus: Boolean = true) {
                     if (c.console.target.ps5) Symbols.CONSOLE_PS5 else Symbols.CONSOLE_PS4, c.name,
                     onClick = { startPsStream(context, c.id, c.name, feedback) },
                     modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,
-                    meta = stringResource(R.string.ps_console_meta), big = true, selected = i == 0,
+                    // The model comes from the console's target, never a fixed one (#180): the names are not translated
+                    meta = stringResource(R.string.ps_console_meta, if (c.console.target.ps5) "PS5" else "PS4"), // l10n-ignore
+                    big = true, selected = i == 0,
                     contextMenu = ContextMenu(c.name, below = true, items = listOf(
                         MenuItem(Symbols.EDIT, res.getString(R.string.devices_menu_rename)) { rename(c) },
                         MenuItem(Symbols.CLOSE, res.getString(R.string.ps_console_remove)) {
@@ -162,12 +164,23 @@ fun PsStartContent(profileName: String?, requestFocus: Boolean = true) {
                 meta = stringResource(R.string.ps_pair_new_meta), big = true,
             )
         }
-        // Under the circles, centred: Down from a console reaches it
-        PillButton(stringResource(R.string.ps_settings_title), Symbols.SETTINGS, { shell.navigate(Screen.PsSettings) })
-        // The trademark and non-affiliation notice (docs/THIRD_PARTY.md, section 7): quiet text under the button, never focused
-        BasicText(stringResource(R.string.ps_notice),
-            style = TextStyle(color = LocalDelosColors.current.text3, fontFamily = Figtree, fontSize = 18.tpx, lineHeight = 1.4.em, textAlign = TextAlign.Center),
-            modifier = Modifier.widthIn(max = 1200.px))
+        // Under the circles, centred: Down from a console reaches it. The trademark and non-affiliation notice (docs/THIRD_PARTY.md,
+        // section 7) is quiet text under the button, never focused; it hangs below the button without taking part in the column's
+        // centring, so the heading, circles and button lie exactly where the PC side has them (#179)
+        val noticeGap = 48.px
+        androidx.compose.ui.layout.Layout({
+            PillButton(stringResource(R.string.ps_settings_title), Symbols.SETTINGS, { shell.navigate(Screen.PsSettings) })
+            BasicText(stringResource(R.string.ps_notice),
+                style = TextStyle(color = LocalDelosColors.current.text3, fontFamily = Figtree, fontSize = 18.tpx, lineHeight = 1.4.em, textAlign = TextAlign.Center),
+                modifier = Modifier.widthIn(max = 1200.px))
+        }) { (pill, text), constraints ->
+            val button = pill.measure(constraints.copy(minWidth = 0, minHeight = 0))
+            val note = text.measure(constraints.copy(minWidth = 0, minHeight = 0))
+            layout(button.width, button.height) {
+                button.place(0, 0)
+                note.place((button.width - note.width) / 2, button.height + noticeGap.roundToPx())
+            }
+        }
     }
 }
 

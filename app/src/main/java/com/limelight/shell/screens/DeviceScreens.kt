@@ -66,6 +66,7 @@ import com.limelight.shell.ui.LocalFeedback
 import com.limelight.shell.ui.OnlineGreen
 import com.limelight.shell.ui.Symbol
 import com.limelight.shell.ui.Symbols
+import com.limelight.shell.ui.PillButton
 import com.limelight.shell.ui.focusEffects
 import com.limelight.shell.ui.glass
 import com.limelight.shell.ui.px
@@ -154,6 +155,8 @@ fun StartScreen(profiles: Profiles, store: ProfileStore, pcs: List<Pc>, startup:
                         onFocused = { focusedUuid = null },
                     )
                 }
+                // Under the circles, centred, as the PlayStation side's settings (#179): the profile's settings for every PC
+                PillButton(stringResource(R.string.devices_pc_settings), Symbols.SETTINGS, { shell.navigate(Screen.Settings) })
             }
         }
     }

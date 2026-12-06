@@ -13,6 +13,7 @@
     <string name="devices_status_with_default">%1$s · %2$s</string>
     <string name="devices_pair_new">Створити пару з новим ПК</string>
     <string name="devices_pair_new_meta">Vibepollo, Apollo або Sunshine</string>
+    <string name="devices_pc_settings">Налаштування ПК</string>
     <string name="devices_title">Пристрої</string>
     <string name="devices_note">ПК, спарені з Delos. Імена, які ти задаєш тут, діють лише на цьому пристрої.</string>
 

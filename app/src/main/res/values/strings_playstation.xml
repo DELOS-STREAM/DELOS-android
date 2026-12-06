@@ -7,7 +7,7 @@
     <string name="ps_start_pair_note">Pair your PlayStation to play it here.</string>
     <string name="ps_pair_new">Add console</string>
     <string name="ps_pair_new_meta">PS5 · Remote Play</string>
-    <string name="ps_console_meta">Paired · PS5</string>
+    <string name="ps_console_meta">Paired · %1$s</string>
     <string name="ps_rename_title">Rename console</string>
     <string name="ps_rename_note">The new name is only used in DELOS on this device. Leave it empty for the console\'s own name (%1$s).</string>
     <string name="ps_console_remove">Remove this console</string>
