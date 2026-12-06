@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import com.limelight.shell.screens.StartFocus
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -66,6 +68,8 @@ import com.limelight.shell.ui.LocalStage
 import com.limelight.shell.ui.OnlineGreen
 import com.limelight.shell.ui.PillButton
 import com.limelight.shell.ui.Symbols
+import com.limelight.shell.ui.popEntrance
+import com.limelight.shell.ui.staggerEntrance
 import com.limelight.shell.ui.Symbol
 import com.limelight.shell.ui.focusEffects
 import com.limelight.shell.screens.LetterPicker
@@ -132,18 +136,26 @@ fun PsStartContent(profileName: String?, requestFocus: Boolean = true) {
         withContext(Dispatchers.IO) { for (c in consoles) prefetchPsStream(context, c.id) }
     }
     val first = remember { FocusRequester() }
-    if (requestFocus) InitialFocus(first, consoles.size)
-    CenterColumn(gap = 48f) {
+    // The first circle from the left, or back where the user was (StartFocus, owner 2026-12-06)
+    val focusKey = StartFocus.console?.takeIf { key -> key == StartFocus.ADD || key == StartFocus.SETTINGS || consoles.any { it.id == key } }
+        ?: consoles.firstOrNull()?.id ?: StartFocus.ADD
+    if (requestFocus) InitialFocus(first, focusKey)
+    // Kept when this side goes, not while the consoles load (as the PC side)
+    val lastFocus = remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { lastFocus.value?.let { StartFocus.console = it } } }
+    CenterColumn(gap = 48f, com.limelight.shell.screens.StartLift) {
         Heading(
             if (profileName != null) stringResource(R.string.devices_start_greeting, profileName) else stringResource(R.string.devices_start_welcome),
             stringResource(if (consoles.isEmpty()) R.string.ps_start_pair_note else R.string.ps_start_choose_note),
+            small = true,
         )
         Circles {
             consoles.forEachIndexed { i, c ->
                 CircleItem(
                     if (c.console.target.ps5) Symbols.CONSOLE_PS5 else Symbols.CONSOLE_PS4, c.name,
                     onClick = { startPsStream(context, c.id, c.name, feedback) },
-                    modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,
+                    modifier = if (c.id == focusKey) Modifier.focusRequester(first) else Modifier,
+                    onFocused = { lastFocus.value = c.id },
                     // The model comes from the console's target, never a fixed one (#180): the names are not translated
                     meta = stringResource(R.string.ps_console_meta, if (c.console.target.ps5) "PS5" else "PS4"), // l10n-ignore
                     big = true, selected = i == 0,
@@ -160,26 +172,17 @@ fun PsStartContent(profileName: String?, requestFocus: Boolean = true) {
             }
             CircleItem(
                 Symbols.ADD_DEVICE, stringResource(R.string.ps_pair_new), { shell.navigate(Screen.PairPs(PsPairStep.Find, back = Screen.Start)) },
-                modifier = if (consoles.isEmpty()) Modifier.focusRequester(first) else Modifier,
+                modifier = if (focusKey == StartFocus.ADD) Modifier.focusRequester(first) else Modifier,
                 meta = stringResource(R.string.ps_pair_new_meta), big = true,
+                onFocused = { lastFocus.value = StartFocus.ADD },
             )
         }
         // Under the circles, centred: Down from a console reaches it. The trademark and non-affiliation notice (docs/THIRD_PARTY.md,
-        // section 7) is quiet text under the button, never focused; it hangs below the button without taking part in the column's
-        // centring, so the heading, circles and button lie exactly where the PC side has them (#179)
-        val noticeGap = 48.px
-        androidx.compose.ui.layout.Layout({
-            PillButton(stringResource(R.string.ps_settings_title), Symbols.SETTINGS, { shell.navigate(Screen.PsSettings) })
-            BasicText(stringResource(R.string.ps_notice),
-                style = TextStyle(color = LocalDelosColors.current.text3, fontFamily = Figtree, fontSize = 18.tpx, lineHeight = 1.4.em, textAlign = TextAlign.Center),
-                modifier = Modifier.widthIn(max = 1200.px))
-        }) { (pill, text), constraints ->
-            val button = pill.measure(constraints.copy(minWidth = 0, minHeight = 0))
-            val note = text.measure(constraints.copy(minWidth = 0, minHeight = 0))
-            layout(button.width, button.height) {
-                button.place(0, 0)
-                note.place((button.width - note.width) / 2, button.height + noticeGap.roundToPx())
-            }
+        // section 7) is the quiet text under it (StartPill)
+        com.limelight.shell.screens.StartPill(stringResource(R.string.ps_notice)) {
+            PillButton(stringResource(R.string.ps_settings_title), Symbols.SETTINGS, { shell.openLayer(com.limelight.shell.Layer.PsModel, tracker) },
+                Modifier.popEntrance().then(if (focusKey == StartFocus.SETTINGS) Modifier.focusRequester(first) else Modifier)
+                    .onFocusChanged { if (it.isFocused) lastFocus.value = StartFocus.SETTINGS })
         }
     }
 }

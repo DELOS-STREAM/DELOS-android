@@ -154,15 +154,18 @@ fun CenterColumn(gap: Float, modifier: Modifier = Modifier, minGap: Float = 0f, 
     }
 }
 
-/** `.h1` with an optional `.sub` under it. A compact stage sets the headline smaller (48 against 64), both at most the stage's width less 72 px on each side. */
+/**
+ * `.h1` with an optional `.sub` under it. A compact stage sets the headline smaller (48 against 64), both at most the stage's width
+ * less 72 px on each side. [small]: the start screen's smaller greeting (52, compact 42; owner 2026-12-06).
+ */
 @Composable
-fun Heading(title: String, sub: String? = null) {
+fun Heading(title: String, sub: String? = null, small: Boolean = false) {
     val colors = LocalDelosColors.current
     val stage = LocalStage.current
     Column(Modifier.staggerEntrance(), horizontalAlignment = Alignment.CenterHorizontally) {
         BasicText(
             title,
-            style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (stage.compact) 48 else 64).tpx, letterSpacing = (-.01).em, textAlign = TextAlign.Center),
+            style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (small) (if (stage.compact) 42 else 52) else if (stage.compact) 48 else 64).tpx, letterSpacing = (-.01).em, textAlign = TextAlign.Center),
             // A compact stage keeps a long headline 72 px from both edges: it wraps onto a second line instead
             modifier = if (stage.compact) Modifier.widthIn(max = (stage.stageWidth - 2f * Compact.SIDE).px) else Modifier,
         )

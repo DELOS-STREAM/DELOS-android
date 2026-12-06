@@ -902,7 +902,7 @@ fun Shell(
                         }
                         is Screen.PairPc -> PairPcScreen(screen, pcs, startup.defaultPc)
                         is Screen.PairPs -> com.limelight.shell.ps.PsPairScreen(screen)
-                        Screen.PsSettings -> com.limelight.shell.ps.PsSettingsScreen(profileStore, appearance)
+                        is Screen.PsSettings -> com.limelight.shell.ps.PsSettingsScreen(profileStore, appearance, screen.ps5)
                         is Screen.Artwork -> ArtworkScreen(screen)
                         is Screen.GameSettings -> GameSettingsScreen(screen, profileStore, appearance)
                         Screen.DebugInfo -> DebugInfoScreen()
@@ -936,9 +936,9 @@ fun Shell(
                             // The game overview goes back with the same button (its own back handler closes it)
                             onBack = goBack.takeIf { shell.screen.back != null || shell.overviewGame != null },
                             cell = signal.cell,
-                            badge = when (shell.screen) {
+                            badge = when (val s = shell.screen) {
                                 Screen.Settings -> res.getString(R.string.devices_pc_settings)
-                                Screen.PsSettings -> res.getString(R.string.ps_settings_title)
+                                is Screen.PsSettings -> res.getString(R.string.ps_settings_model, com.limelight.shell.ps.PsModel.of(s.ps5).fullName)
                                 else -> null
                             },
                         )
@@ -995,6 +995,15 @@ fun Shell(
                 DialogLayer((shell.layer as? Layer.Dialog)?.dialog, haze) {
                     feedback.play(Cue.BACK)
                     shell.closeLayer()
+                }
+
+                // "Which console?" (#180): the card goes first, then the chosen model's settings open
+                com.limelight.shell.ps.PsModelLayer(shell.layer == Layer.PsModel, haze) { model ->
+                    shell.closeLayer()
+                    scope.launch {
+                        delay(Motion.EXIT.toLong())
+                        shell.navigate(Screen.PsSettings(model.ps5))
+                    }
                 }
 
                 FilterModalLayer(shell.layer == Layer.Filters, library as? Library.Ready, filterDraft, haze, appearance.reducedMotion) { confirmFilters() }
@@ -1206,7 +1215,7 @@ private fun hints(res: ShellText, shell: ShellState, adjustable: Boolean, option
             Hint(Glyph.Cap(InputCap.SPACE), res.getString(R.string.shell_hint_select)), Hint(Glyph.Cap(InputCap.RETURN), res.getString(R.string.shell_hint_apply)),
             hint(Glyph.B, R.string.shell_hint_close),
         ) else listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.X, R.string.shell_hint_reset), hint(Glyph.Y, R.string.shell_hint_apply), hint(Glyph.B, R.string.shell_hint_close))
-        is Layer.Dialog -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_cancel))
+        is Layer.Dialog, Layer.PsModel -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_cancel))
         null -> when (val screen = shell.screen) {
             Screen.Home -> {
                 val viewer = shell.overviewViewer
@@ -1250,7 +1259,7 @@ private fun hints(res: ShellText, shell: ShellState, adjustable: Boolean, option
             is Screen.CreateProfile -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back))
             is Screen.PairPc -> listOfNotNull(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back), optionsHint)
             is Screen.PairPs -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back))
-            Screen.PsSettings -> adjust + listOfNotNull(hint(Glyph.L1, R.string.shell_hint_previous_tab), hint(Glyph.R1, R.string.shell_hint_next_tab), hint(Glyph.A, R.string.shell_hint_change),
+            is Screen.PsSettings -> adjust + listOfNotNull(hint(Glyph.L1, R.string.shell_hint_previous_tab), hint(Glyph.R1, R.string.shell_hint_next_tab), hint(Glyph.A, R.string.shell_hint_change),
                 optionsHint, hint(Glyph.B, R.string.shell_hint_back))
             is Screen.Pin -> listOf(hint(Glyph.B, R.string.shell_hint_cancel))
             Screen.DebugInfo -> adjust + listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back))
