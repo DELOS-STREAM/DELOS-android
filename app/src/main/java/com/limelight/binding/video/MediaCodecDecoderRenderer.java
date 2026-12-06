@@ -3240,8 +3240,10 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                             presents != null ? presents.lowFps() : frameAb.presentedOnePercentLowFps(),
                             receive.rateMbps(), receive.jitterMs(),
                             streamDisplay().getRefreshRate(), intervals, statsJudder(intervals, targetFps),
-                            presents != null ? (drawQueue != null ? drawQueue.avgMs : null) : statsAverage(frameWindow.queue),
-                            presents != null ? (presents.renderMs() >= 0f ? presents.renderMs() : null) : statsAverage(frameWindow.renderSync),
+                            // Boxed on both sides: a float on one would unbox the other side's null and crash
+                            presents != null ? (drawQueue != null ? Float.valueOf(drawQueue.avgMs) : null) : Float.valueOf(statsAverage(frameWindow.queue)),
+                            presents != null ? (presents.renderMs() >= 0f ? Float.valueOf(presents.renderMs()) : null)
+                                    : Float.valueOf(statsAverage(frameWindow.renderSync)),
                             activeSgsr != null ? activeSgsr.getGenerationGpuMs() : null, null, diagBitrateKbps, null));
                 }
                 perfListener.onPerfStats(snapshot);
