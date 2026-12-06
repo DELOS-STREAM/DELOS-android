@@ -60,6 +60,15 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
     The periodic `Frame generation:` log also reports generated pictures, late/GPU-busy steps, repeated decoded frames,
     held pictures and predictor/vector diagnostics. A generation-only GPU-time row is not provided by this path.
 
+### Even steps, damping and the generated count (#172, 2026-12-06)
+
+1. A multiplier that cannot spread its frames evenly over the refreshes of one game frame runs as the largest count that
+   can, when one above 1 exists (`FrameGenerationDecisions.steps`): 3x of a 30 fps game on a 120 Hz panel runs as 2x
+   (refreshes 0 and 2) instead of 0, 1, 3. Without an even count (40 fps on 120 Hz) the multiplier stays.
+2. Damping shortens a pair's steps only when its picture difference fell under half of the previous pair's, from the
+   full way at half down to 60 % at no difference (`damping`); before, any pair under 70 % was damped down to 30 %.
+3. The overlay's generated rate counts frames handed to the display (`FrameGenerator.countPresented`), not frames drawn.
+
 ## Settings
 
 `res/xml/preferences.xml`, `res/values/arrays.xml` and `PreferenceConfiguration.parseFrameGenMultiplier` define the

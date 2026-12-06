@@ -53,7 +53,7 @@ public class FrameGenerationDecisionsTest {
         for (int refreshes = 1; refreshes <= 8; refreshes++) {
             for (int multiplier = 1; multiplier <= 4; multiplier++) {
                 int steps = FrameGenerationDecisions.steps(refreshes, multiplier);
-                assertEquals(Math.min(refreshes, multiplier), steps);
+                assertTrue(steps <= Math.min(refreshes, multiplier));
                 int previous = 0;
                 for (int step = 1; step < steps; step++) {
                     int offset = FrameGenerationDecisions.offset(step, refreshes, steps);
@@ -66,13 +66,22 @@ public class FrameGenerationDecisionsTest {
         assertEquals(1, FrameGenerationDecisions.offset(1, 4, 3));
         assertEquals(3, FrameGenerationDecisions.offset(2, 4, 3));
         assertEquals(0, FrameGenerationDecisions.steps(4, 0));
+        // 30 fps on 120 Hz: 3x would be uneven (0, 1, 3), so it runs evenly as 2x; 2x and 4x stay
+        assertEquals(2, FrameGenerationDecisions.steps(4, 3));
+        assertEquals(2, FrameGenerationDecisions.steps(4, 2));
+        assertEquals(4, FrameGenerationDecisions.steps(4, 4));
+        // 40 fps on 120 Hz has no even count above 1: the multiplier stays as it was
+        assertEquals(2, FrameGenerationDecisions.steps(3, 2));
+        assertEquals(3, FrameGenerationDecisions.steps(6, 4));
     }
 
-    @Test public void onlyClearSlowdownDampsExtrapolationAndNeverBelowThirtyPercent() {
+    @Test public void onlyMotionThatIsStoppingDampsExtrapolationAndNeverBelowSixtyPercent() {
         assertEquals(1f, FrameGenerationDecisions.damping(0, 0), 0f);
-        assertEquals(1f, FrameGenerationDecisions.damping(70, 100), 0f);
-        assertEquals(.69f, FrameGenerationDecisions.damping(69, 100), .0001f);
-        assertEquals(.3f, FrameGenerationDecisions.damping(0, 100), 0f);
+        // A camera turn whose speed varies keeps its full steps
+        assertEquals(1f, FrameGenerationDecisions.damping(60, 100), 0f);
+        assertEquals(1f, FrameGenerationDecisions.damping(50, 100), 0f);
+        assertEquals(.92f, FrameGenerationDecisions.damping(40, 100), .0001f);
+        assertEquals(.6f, FrameGenerationDecisions.damping(0, 100), 0f);
         assertEquals(1f, FrameGenerationDecisions.damping(120, 100), 0f);
     }
 }

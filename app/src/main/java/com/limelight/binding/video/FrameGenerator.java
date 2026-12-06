@@ -199,7 +199,7 @@ final class FrameGenerator implements AutoCloseable {
 
     int multiplier() { return multiplier; }
 
-    /** Frames generated so far. */
+    /** Generated frames presented so far ([countPresented]). */
     long generated() { return generated; }
 
     /** Decoded frames recognised as repeats of the previous one so far. */
@@ -334,9 +334,14 @@ final class FrameGenerator implements AutoCloseable {
             if (error != 0) throw new IllegalStateException("glExtrapolateTex2DQCOM error 0x" + Integer.toHexString(error));
             stepsDriver++;
         }
-        generated++;
         return output;
     }
+
+    /**
+     * A generated frame reached the display queue (#172, S1): only these count, so the overlay's generated rate is frames handed
+     * to the compositor, not frames drawn and then dropped for want of an output buffer.
+     */
+    void countPresented() { generated++; }
 
     /**
      * For the log: the way in use, both ways' errors relative to holding the picture, the game's frame intervals in refreshes, and,
@@ -813,8 +818,14 @@ final class FrameGenerationDecisions {
         return changed <= MAX_CHANGED_CELLS || refinement;
     }
 
+    /**
+     * Shortens a pair's steps when its picture difference fell to under half of the previous pair's: motion that is stopping
+     * (#172, S4). The difference follows texture as much as speed, so camera motion with a varying speed (stick, mouse) kept
+     * crossing the earlier 70 % mark and its steps fell short, a snap at the game's rate. From the full way at half the previous
+     * difference down to 60 % of the way when the picture stops changing.
+     */
     static float damping(int error, int previousError) {
-        return previousError > 0 && error * 10 < previousError * 7 ? Math.max(.3f, error / (float) previousError) : 1f;
+        return previousError > 0 && error * 2 < previousError ? .6f + .8f * error / previousError : 1f;
     }
 
     static boolean validPair(int frames, long interval, long period, long previousInterval) {
@@ -829,8 +840,15 @@ final class FrameGenerationDecisions {
         return Math.max(1, Math.round(interval / (float) period));
     }
 
+    /**
+     * Frames per game frame: the multiplier, capped by the refreshes the game frame spans, and lowered to the largest count that
+     * spreads evenly over them when there is one above 1 (#172, S2): 3x of a 30 fps game on a 120 Hz panel would show its
+     * frames at refreshes 0, 1, 3, a hold and a double jump every game frame, so it shows 2x (0, 2) instead.
+     */
     static int steps(int refreshes, int multiplier) {
-        return Math.min(refreshes, multiplier);
+        int most = Math.min(refreshes, multiplier);
+        for (int even = most; even > 1; even--) if (refreshes % even == 0) return even;
+        return most;
     }
 
     static int offset(int nextStep, int refreshes, int steps) {

@@ -1023,11 +1023,12 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
                 if (tenBit) {
                     // Phase lock: at its planned time; otherwise as soon as it can, which on this callback is the step's refresh
                     int sequence = nativePresentHdr(hdrOutput,hdrActive,scheduled ? target : 0L);
-                    if (sequence > 0) trackShown(sequence,frameTimeNanos);
+                    if (sequence > 0) { trackShown(sequence,frameTimeNanos); generator.countPresented(); }
                     hdrFrameAcquired = false;
                 } else {
                     EGLExt.eglPresentationTimeANDROID(display,window,target);
                     require(EGL14.eglSwapBuffers(display,window),"Frame generation swap");
+                    generator.countPresented();
                 }
             }
         } catch (RuntimeException e) {
