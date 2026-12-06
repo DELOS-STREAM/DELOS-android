@@ -254,7 +254,7 @@
     <string name="title_sgsr_quality">Mode</string>
     <string name="summary_sgsr_quality">DELOS Pearl is based on FSRCNNX, an open neural upscaler by igv: a small network enlarges each frame for sharp, faithful detail. Sharpen only sharpens at stream size. HDR and live switching work in both modes.</string>
     <string name="title_sgsr_sharpness">Sharpness</string>
-    <string name="summary_sgsr_sharpness">Strength of the sharpening, from 0 to 100. Zero disables sharpening. With DELOS Pearl it is a separate final pass; with Sharpen only it is the whole effect. It can be adjusted live.</string>
+    <string name="summary_sgsr_sharpness">Extra sharpening on top of what DELOS Pearl already sharpens, from 0 to 100; 0 adds none. With Sharpen only it adds to the mode\'s own 50 %. It can be adjusted live.</string>
     <string name="title_sgsr_supersampling_level">Supersampling quality</string>
     <string name="summary_sgsr_supersampling_level">Internal size when the stream already matches the display: 2560 x 1440 (1.33x) or 3840 x 2160 (2x), from a 1080p stream. 2x needs more GPU time and memory and falls back to 1.33x if it does not fit. It can be changed live in the stream menu.</string>
     <string name="sgsr_supersampling_level_1">1.33× (1440p)</string>

@@ -34,7 +34,7 @@
     <string name="help_checkbox_sgsr">在此设备上用 DELOS Pearl 放大较低分辨率的串流。放大后的画面可能更好，但会占用 GPU。在串流菜单中的更改会为该应用保存。</string>
     <string name="help_list_pyrowave_chroma">选择PyroWave发送的色彩细节量。全分辨率4:4:4可让彩色文字更清晰；4:2:0所需带宽和GPU负载更低。HDR使用4:2:0。</string>
     <string name="help_list_sgsr_quality">Pearl 用小型神经网络重建细节；仅锐化保持串流尺寸，只做锐化，GPU 负载更低。</string>
-    <string name="help_seekbar_sgsr_sharpness">在超分后添加锐化，使边缘更分明。值为0时关闭这一额外处理；锐化过度会让边缘显得生硬。在“仅锐化”模式下，这就是全部效果。在串流菜单中的更改会为该应用保存。</string>
+    <string name="help_seekbar_sgsr_sharpness">在始终开启的 DELOS Pearl 自带锐化之上再添加锐化。0 不添加；过多会使边缘生硬或产生噪点。在仅锐化模式下，叠加在该模式自带的 50%% 之上。</string>
     <string name="help_list_sgsr_supersampling_level">对于已适合屏幕的串流，在本设备上以更大的内部尺寸渲染后再缩小。这可以让边缘更精细，但会占用更多GPU时间和内存；它不会向电脑请求更高分辨率的串流。在串流菜单中的更改会按应用保存。</string>
     <string name="help_list_audio_config">选择向电脑请求的音频声道数。立体声适合大多数掌机和耳机。仅当整个播放链路都支持相应声道时才选择环绕声，否则部分声音可能缺失。</string>
     <string name="help_checkbox_enable_audiofx">允许Android的均衡器和音效处理串流声音。需要这些系统音效时使用；处理可能会增加音频延迟。</string>
@@ -204,7 +204,7 @@
     <string name="stream_help_supersampling_on">以更大的内部尺寸渲染。会占用 GPU 时间。</string>
     <string name="stream_help_supersampling_quality">对于 1080p：1.33× 渲染为 2560 × 1440，2× 渲染为 3840 × 2160，并占用更多 GPU 时间和显存。</string>
     <string name="stream_help_mode">实时生效。</string>
-    <string name="stream_help_sharpness">超分后的额外锐化；0 为关闭。在仅锐化模式下，它就是全部效果。设置会保留。</string>
+    <string name="stream_help_sharpness">在 Pearl 自带锐化之上的额外锐化；0 不添加。仅锐化模式下叠加在其 50%% 之上。会保存。</string>
     <string name="stream_help_more">更多串流控制：剪贴板、电脑端命令、组合键、缩放、触摸和屏幕按键。操作会立即执行。</string>
     <string name="stream_help_more_no_touch">更多串流控制：剪贴板、电脑端命令和组合键。操作会立即执行。</string>
     <string name="stream_help_disconnect">停止串流并返回 Delos 应用库。应用会继续在 PC 上运行。</string>

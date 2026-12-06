@@ -40,7 +40,7 @@
     <string name="help_checkbox_sgsr">Vergrößert mit DELOS Pearl einen Stream mit niedrigerer Auflösung auf diesem Gerät. Das kann das Bild verbessern, kostet aber GPU-Zeit. Änderungen im Stream-Menü werden für diese App gespeichert.</string>
     <string name="help_list_pyrowave_chroma">Legt fest, wie viel Farbdetail PyroWave überträgt. Volle Auflösung mit 4:4:4 kann farbigen Text klarer machen; 4:2:0 braucht weniger Bandbreite und GPU-Leistung. HDR nutzt 4:2:0.</string>
     <string name="help_list_sgsr_quality">Pearl rekonstruiert Details mit einem kleinen neuronalen Netz; „Nur schärfen“ behält die Stream-Größe und schärft nur, mit weniger GPU-Last.</string>
-    <string name="help_seekbar_sgsr_sharpness">Schärft nach dem Upscaling nach, damit Kanten deutlicher hervortreten. Bei 0 entfällt dieser zusätzliche Durchgang; zu starkes Schärfen kann Kanten hart wirken lassen. Im Modus „Nur schärfen“ ist dies der gesamte Effekt. Änderungen im Stream-Menü werden für diese App gespeichert.</string>
+    <string name="help_seekbar_sgsr_sharpness">Fügt zusätzliche Schärfe zur eigenen, immer aktiven Schärfe von DELOS Pearl hinzu. 0 fügt nichts hinzu; zu viel kann Kanten hart oder verrauscht wirken lassen. Bei „Nur schärfen“ kommt sie zu den 50 %% des Modus hinzu.</string>
     <string name="help_list_sgsr_supersampling_level">Rendert einen Stream, der bereits auf den Bildschirm passt, auf diesem Gerät in einer größeren internen Auflösung und verkleinert ihn dann. Das kann Kanten verfeinern, braucht aber mehr GPU-Zeit und Speicher; beim PC wird dabei kein Stream mit höherer Auflösung angefordert. Änderungen im Stream-Menü werden pro App gespeichert.</string>
     <string name="help_list_audio_config">Legt fest, wie viele Audiokanäle beim PC angefordert werden. Stereo passt für die meisten Handhelds und Kopfhörer. Wähle Surround nur, wenn der gesamte Wiedergabeweg diese Kanäle unterstützt, sonst fehlen eventuell manche Töne.</string>
     <string name="help_checkbox_enable_audiofx">Lässt den Equalizer und die Audioeffekte von Android den Stream-Ton bearbeiten. Nutze das, wenn du diese Systemeffekte brauchst; die Verarbeitung kann die Audioverzögerung erhöhen.</string>
@@ -216,7 +216,7 @@
     <string name="stream_help_supersampling_on">Intern größer rendern; kostet GPU-Zeit.</string>
     <string name="stream_help_supersampling_quality">1080p: 1,33× nutzt 2560 × 1440, 2× nutzt 3840 × 2160 und mehr GPU-Zeit und Speicher.</string>
     <string name="stream_help_mode">Gilt sofort.</string>
-    <string name="stream_help_sharpness">Extra-Schärfung; 0 ist aus. Bei „Nur schärfen“ der gesamte Effekt. Wird gespeichert.</string>
+    <string name="stream_help_sharpness">Zusätzliche Schärfe zur eigenen von Pearl; 0 fügt nichts hinzu. Bei „Nur schärfen“ zu den 50 %% des Modus. Gespeichert.</string>
     <string name="stream_help_more">Weitere Steuerung: Zwischenablage, Host-Befehle, Tastenkürzel, Zoom, Touch, Bildschirmsteuerung. Wirkt sofort.</string>
     <string name="stream_help_more_no_touch">Zwischenablage, Host-Befehle und Tastenkürzel. Aktionen wirken sofort.</string>
     <string name="stream_help_disconnect">Zurück zur Delos-Bibliothek. Die App auf dem PC läuft weiter.</string>

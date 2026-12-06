@@ -40,7 +40,7 @@
     <string name="help_checkbox_sgsr">Uses DELOS Pearl to enlarge a lower-resolution stream on this device. This can improve the enlarged picture but costs GPU time. Changes made in the stream menu are saved for that app.</string>
     <string name="help_list_pyrowave_chroma">Chooses how much color detail PyroWave sends. Full-resolution 4:4:4 can make colored text clearer; 4:2:0 needs less bandwidth and GPU work. HDR uses 4:2:0.</string>
     <string name="help_list_sgsr_quality">Pearl rebuilds detail with a small neural network; Sharpen only keeps the stream\'s size and only sharpens, for less GPU time.</string>
-    <string name="help_seekbar_sgsr_sharpness">Adds sharpening after upscaling to make edges more pronounced. A value of 0 disables this extra pass; excessive sharpening can make edges look harsh. In Sharpen only mode this is the entire effect. Stream-menu changes are saved for that app.</string>
+    <string name="help_seekbar_sgsr_sharpness">Adds extra sharpening on top of DELOS Pearl\'s own, which is always on. 0 adds nothing; too much can make edges look harsh or noisy. In Sharpen only it adds to the mode\'s own 50%%.</string>
     <string name="help_list_sgsr_supersampling_level">For a stream that already fits the screen, renders it at a larger internal size on this device and then reduces it. This can refine edges but uses more GPU time and memory; it does not ask the PC for a higher-resolution stream. Stream-menu changes are saved per app.</string>
     <string name="help_list_audio_config">Chooses the number of audio channels requested from the PC. Stereo suits most handhelds and headphones. Choose surround only when the complete playback path supports its channels, otherwise some sounds may be missing.</string>
     <string name="help_checkbox_enable_audiofx">Allows Android\'s equalizer and audio effects to process the stream sound. Use it if you need those system effects; processing may add audio delay.</string>
@@ -214,7 +214,7 @@
     <string name="stream_help_supersampling_on">Renders at a larger internal size. Costs GPU time.</string>
     <string name="stream_help_supersampling_quality">For 1080p: 1.33× renders at 2560 × 1440, 2× at 3840 × 2160 and costs more GPU time and memory.</string>
     <string name="stream_help_mode">Applies live.</string>
-    <string name="stream_help_sharpness">Extra sharpening after upscaling; 0 turns it off. In Sharpen only it is the whole effect. Kept.</string>
+    <string name="stream_help_sharpness">Extra sharpening on top of Pearl\'s own; 0 adds none. In Sharpen only it adds to the mode\'s 50 %%. Kept.</string>
     <string name="stream_help_more">More stream controls: clipboard, host commands, key combinations, zoom, touch and on-screen controls. Actions run at once.</string>
     <string name="stream_help_more_no_touch">More stream controls: clipboard, host commands and key combinations. Actions run at once.</string>
     <string name="stream_help_disconnect">Stops streaming and returns to the Delos library. The app keeps running on the PC.</string>

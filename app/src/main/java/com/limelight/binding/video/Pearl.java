@@ -34,15 +34,28 @@ final class Pearl {
             "void main(){ vec3 c=texelFetch(source,ivec2(gl_FragCoord.xy),0).rgb; o=vec4(dot(c,vec3(.2126,.7152,.0722)),0,0,1); }";
 
     /**
+     * Pearl's own sharpening (owner, 2026-12-06: part of the upscaler, not a setting): the bounded cross filter of the
+     * presentation pass (sgsr/supersample_present.frag) at a fixed 50 %, on the network's luma at the target's pixel spacing.
+     * The Sharpness setting adds its pass on top.
+     */
+    static final float OWN_SHARPNESS = 0.5f;
+
+    /**
      * The target pixel's 2x luma, bilinear over the 2x grid whose sample (2i+x, 2j+y) is channel x*2+y of the last pass's texel
-     * (i, j); the colour comes from the stream picture, bilinear, and takes the luma difference.
+     * (i, j), sharpened by {@link #OWN_SHARPNESS}; the colour comes from the stream picture, bilinear, and takes the luma
+     * difference.
      */
     private static final String COMBINE = "#version 310 es\nprecision highp float; in highp vec2 uv;" +
-            "uniform highp sampler2D sub; uniform highp sampler2D source; uniform highp vec2 lowSize; out vec4 o;" +
+            "uniform highp sampler2D sub; uniform highp sampler2D source; uniform highp vec2 lowSize; uniform highp vec2 outSize;" +
+            " out vec4 o;" +
             "float at(ivec2 q){ ivec2 hi=ivec2(lowSize)*2-1; q=clamp(q,ivec2(0),hi); vec4 s=texelFetch(sub,q/2,0);" +
             " int k=(q.x&1)*2+(q.y&1); return k==0?s.x:k==1?s.y:k==2?s.z:s.w; }" +
-            "void main(){ vec2 p=uv*lowSize*2.0-0.5; vec2 f=fract(p); ivec2 b=ivec2(floor(p));" +
-            " float y=mix(mix(at(b),at(b+ivec2(1,0)),f.x),mix(at(b+ivec2(0,1)),at(b+ivec2(1,1)),f.x),f.y);" +
+            "float luma(vec2 t){ vec2 p=t*lowSize*2.0-0.5; vec2 f=fract(p); ivec2 b=ivec2(floor(p));" +
+            " return mix(mix(at(b),at(b+ivec2(1,0)),f.x),mix(at(b+ivec2(0,1)),at(b+ivec2(1,1)),f.x),f.y); }" +
+            "void main(){ vec2 d=1.0/outSize; float y=luma(uv);" +
+            " float l=luma(uv-vec2(d.x,0)), r=luma(uv+vec2(d.x,0)), u=luma(uv-vec2(0,d.y)), w=luma(uv+vec2(0,d.y));" +
+            " float lo=min(y,min(min(l,r),min(u,w))), hi=max(y,max(max(l,r),max(u,w))); float lim=min(0.06,(hi-lo)*0.25);" +
+            " y+=clamp((y-(l+r+u+w)*0.25)*" + (OWN_SHARPNESS * 0.375f) + ",-lim,lim);" +
             " vec4 c=texture(source,uv); float yl=dot(c.rgb,vec3(.2126,.7152,.0722));" +
             " o=vec4(clamp(c.rgb+(y-yl),0.0,1.0),1.0); }";
 
@@ -62,7 +75,7 @@ final class Pearl {
     private final List<Pass> passes = new ArrayList<>();
     private final Map<String, Integer> textures = new LinkedHashMap<>();
     private final int lumaProgram, lumaSource;
-    private final int combineProgram, combineSub, combineSource, combineLowSize;
+    private final int combineProgram, combineSub, combineSource, combineLowSize, combineOutSize;
     private final int framebuffer;
     private int width, height;
 
@@ -105,6 +118,7 @@ final class Pearl {
         combineSub = GLES31.glGetUniformLocation(combineProgram, "sub");
         combineSource = GLES31.glGetUniformLocation(combineProgram, "source");
         combineLowSize = GLES31.glGetUniformLocation(combineProgram, "lowSize");
+        combineOutSize = GLES31.glGetUniformLocation(combineProgram, "outSize");
         textures.put("LUMA", 0);
         int[] id = new int[1];
         GLES31.glGenFramebuffers(1, id, 0);
@@ -198,6 +212,7 @@ final class Pearl {
         GLES31.glBindTexture(GLES31.GL_TEXTURE_2D, source);
         GLES31.glUniform1i(combineSource, 1);
         GLES31.glUniform2f(combineLowSize, w, h);
+        GLES31.glUniform2f(combineOutSize, outW, outH);
         GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
         GLES31.glActiveTexture(GLES31.GL_TEXTURE0);
     }

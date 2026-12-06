@@ -102,7 +102,7 @@ private class ImpactContext(
                 pacing = values["frame_pacing"] as? String ?: "latency",
                 upscaler = values["checkbox_sgsr"] as? Boolean ?: false,
                 mode = values["list_sgsr_quality"] as? String ?: UpscalerMode.PEARL.value(),
-                sharpness = (values["seekbar_sgsr_sharpness"] as? Number)?.toInt() ?: 50,
+                sharpness = (values["seekbar_sgsr_sharpness"] as? Number)?.toInt() ?: 0,
                 twoTimes = values["list_sgsr_supersampling_level"] == "2",
                 pyroKbps = pyroWaveRecommendedBitrateKbps(values),
                 values = values,

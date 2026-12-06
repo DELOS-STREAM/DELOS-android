@@ -15,8 +15,12 @@ upscaler under this name: the SGSR 1 and SGSR2-DV modes were removed, Sharpen on
    supersampling. A stored value of the removed SGSR modes reads as Pearl.
 2. MediaCodec streams run it (`binding/video/Pearl.java`). PyroWave streams have no Vulkan version yet and upscale
    with their SGSR 1 (Normal) pass while Pearl is chosen.
-3. The help texts say what it is built on: FSRCNNX, an open neural upscaler by igv.
-4. The network is the unchanged `FSRCNNX_x2_8-0-4-1.glsl` of release 1.1 (LGPL-3.0), bundled in
+3. Pearl sharpens on its own (owner, 2026-12-06): the combine pass runs the presentation's bounded cross filter at a
+   fixed 50 % on the network's luma (`Pearl.OWN_SHARPNESS`); no setting changes it. The Sharpness setting (default 0)
+   is extra sharpening on top; in Sharpen only it adds to that mode's own 50 % (`effectiveSharpness`:
+   50 + setting / 2). Without the upscaler (frame generation's pass-through) nothing is sharpened.
+4. The help texts say what it is built on: FSRCNNX, an open neural upscaler by igv.
+5. The network is the unchanged `FSRCNNX_x2_8-0-4-1.glsl` of release 1.1 (LGPL-3.0), bundled in
    `app/src/main/assets/fsrcnnx/`. The licence text is `assets/licenses/FSRCNNX-LGPL-3.0.txt`.
 
 ## Pipeline

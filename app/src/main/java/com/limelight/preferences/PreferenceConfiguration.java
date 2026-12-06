@@ -845,7 +845,7 @@ public class PreferenceConfiguration {
         config.asyncDecode = prefs.getBoolean("checkbox_async_decode", false);
         config.sgsrEnabled = prefs.getBoolean("checkbox_sgsr", false);
         config.sgsrMode = UpscalerMode.fromValue(prefs.getString("list_sgsr_quality", UpscalerMode.PEARL.value()));
-        config.sgsrSharpness = Math.max(0, Math.min(100, prefs.getInt("seekbar_sgsr_sharpness", 50)));
+        config.sgsrSharpness = Math.max(0, Math.min(100, prefs.getInt("seekbar_sgsr_sharpness", 0)));
         config.sgsrSupersamplingLevel = parseSupersamplingLevel(prefs.getString("list_sgsr_supersampling_level", "1"));
         config.frameGenMultiplier = parseFrameGenMultiplier(prefs.getString("list_frame_generation", "1"));
         config.preferLowerDelays = getPreferLowerDelays(prefs);

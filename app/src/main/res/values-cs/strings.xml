@@ -233,7 +233,7 @@
     <string name="title_sgsr_quality">Režim</string>
     <string name="summary_sgsr_quality">DELOS Pearl vychází z FSRCNNX, otevřeného neuronového upscaleru od autora igv: malá síť zvětší každý snímek, takže detaily jsou ostré a věrné. Jen zostření zostřuje pouze ve velikosti streamu. HDR a přepínání za chodu fungují v obou režimech.</string>
     <string name="title_sgsr_sharpness">Ostrost</string>
-    <string name="summary_sgsr_sharpness">Síla zostření od 0 do 100. Nula zostření vypne. U DELOS Pearl jde o samostatný závěrečný krok; u režimu Jen zostření je to celý efekt. Lze měnit za chodu.</string>
+    <string name="summary_sgsr_sharpness">Zostření navíc k tomu, které už dělá DELOS Pearl, od 0 do 100; 0 nepřidá nic. U režimu Jen zostření se přičte k jeho vlastním 50 %. Lze měnit za chodu.</string>
     <string name="title_sgsr_supersampling_level">Kvalita supersamplingu</string>
     <string name="summary_sgsr_supersampling_level">Vnitřní velikost, když stream už odpovídá displeji: 2560 × 1440 (1,33×) nebo 3840 × 2160 (2×), ze streamu 1080p. 2× potřebuje víc času GPU a paměti a když se nevejde, vrátí se na 1,33×. Dá se měnit za chodu v menu streamu.</string>
     <string name="sgsr_supersampling_level_1">1,33× (1440p)</string>

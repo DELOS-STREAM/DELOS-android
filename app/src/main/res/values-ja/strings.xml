@@ -233,7 +233,7 @@
     <string name="title_sgsr_quality">モード</string>
     <string name="summary_sgsr_quality">DELOS Pearl は igv によるオープンなニューラルアップスケーラー FSRCNNX をベースにしています。小さなネットワークで各フレームを拡大し、シャープで忠実なディテールを再現します。シャープのみはストリームのサイズのままシャープにします。HDR とライブ切り替えはどちらのモードでも使えます。</string>
     <string name="title_sgsr_sharpness">シャープネス</string>
-    <string name="summary_sgsr_sharpness">シャープの強さ (0〜100)。0 でオフになります。DELOS Pearl では最後の独立した処理、シャープのみではそれ自体が効果です。ライブで調整できます。</string>
+    <string name="summary_sgsr_sharpness">DELOS Pearl がすでにかけているシャープに追加するシャープ (0〜100)。0 では何も追加しません。シャープのみでは、モード自体の 50% に加算されます。ライブで調整できます。</string>
     <string name="title_sgsr_supersampling_level">スーパーサンプリング品質</string>
     <string name="summary_sgsr_supersampling_level">ストリームがすでにディスプレイと同じ解像度のときの内部サイズです。1080pのストリームから2560 x 1440（1.33倍）または3840 x 2160（2倍）にします。2倍はGPU時間とメモリがより多く必要で、収まらない場合は1.33倍に切り替わります。ストリームメニューでリアルタイムに変更できます。</string>
     <string name="sgsr_supersampling_level_1">1.33×（1440p）</string>

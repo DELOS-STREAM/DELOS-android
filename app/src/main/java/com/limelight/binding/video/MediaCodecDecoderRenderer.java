@@ -1080,7 +1080,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     /** The GL output stage for the current settings, null when it is unavailable; {@code attachLater} for a live switch. */
     private SgsrRenderer createOutputStage(boolean attachLater) {
         return SgsrRenderer.create(context, surfaceHost, renderTarget, initialWidth, initialHeight,
-                sgsrRequested ? prefs.sgsrSharpness : 0,
+                outputSharpness(),
                 sgsrRequested ? prefs.sgsrMode.index() : UpscalerMode.SHARPEN_ONLY.index(),
                 prefs.sgsrSupersamplingLevel,
                 (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0, sgsrHdrActive, attachLater, () -> {
@@ -1368,7 +1368,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                     metrics.widthPixels, metrics.heightPixels,
                     (format & MoonBridge.VIDEO_FORMAT_MASK_YUV444) != 0, prefs.fullRange, getPreferredColorSpace(),
                     (format & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0,
-                    getRequestedPyroWaveUpscalingMode(), prefs.sgsrSupersamplingLevel, prefs.sgsrSharpness / 100f);
+                    getRequestedPyroWaveUpscalingMode(), prefs.sgsrSupersamplingLevel, outputSharpness() / 100f);
             if (pyroWave == null) {
                 LimeLog.severe("Unable to create the PyroWave renderer");
                 return -1;
@@ -1406,6 +1406,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 sgsrRequested = enabled;
                 prefs.sgsrEnabled = enabled;
                 pw.setUpscalingMode(getRequestedPyroWaveUpscalingMode());
+                applySharpness();
                 return;
             }
             if (directLaunchArrival != null
@@ -1475,15 +1476,34 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     }
     public void setUpscalingSharpness(int value) {
         prefs.sgsrSharpness = Math.max(0, Math.min(100, value));
+        applySharpness();
+    }
+
+    /**
+     * The sharpening the output stage draws, 0-100. The Sharpness setting is extra sharpening (owner, 2026-12-06): DELOS
+     * Pearl has its own (Pearl.OWN_SHARPNESS) and Sharpen only starts from the same 50 %, the setting adding up to the
+     * other half. Without the upscaler (frame generation's pass-through) nothing is sharpened.
+     */
+    static int effectiveSharpness(boolean requested, UpscalerMode mode, int setting) {
+        if (!requested) return 0;
+        return mode == UpscalerMode.SHARPEN_ONLY ? 50 + setting / 2 : setting;
+    }
+
+    private int outputSharpness() {
+        return effectiveSharpness(sgsrRequested, prefs.sgsrMode, prefs.sgsrSharpness);
+    }
+
+    private void applySharpness() {
         SgsrRenderer current = sgsr;
-        if (current != null && sgsrRequested) current.setSharpness(prefs.sgsrSharpness);
+        if (current != null) current.setSharpness(outputSharpness());
         PyroWaveRenderer pw = pyroWave;
-        if (pw != null) pw.setSharpness(prefs.sgsrSharpness / 100f);
+        if (pw != null) pw.setSharpness(outputSharpness() / 100f);
     }
 
     public void setUpscalingMode(int index) {
         UpscalerMode mode = UpscalerMode.fromIndex(index);
         prefs.sgsrMode = mode;
+        applySharpness();
         PyroWaveRenderer pw = pyroWave;
         if (pw != null) {
             pw.setUpscalingMode(getRequestedPyroWaveUpscalingMode());

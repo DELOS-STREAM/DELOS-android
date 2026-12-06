@@ -32,7 +32,7 @@
     <string name="help_checkbox_sgsr">Usa o DELOS Pearl para ampliar um stream de resolução menor neste dispositivo. Pode melhorar a imagem ampliada, mas usa GPU. As mudanças feitas no menu do stream são salvas para esse app.</string>
     <string name="help_list_pyrowave_chroma">Define quanto detalhe de cor o PyroWave envia. O 4:4:4 em resolução total pode deixar textos coloridos mais nítidos; o 4:2:0 exige menos largura de banda e trabalho da GPU. O HDR usa 4:2:0.</string>
     <string name="help_list_sgsr_quality">O Pearl reconstrói detalhes com uma pequena rede neural; Apenas nitidez mantém o tamanho do stream e só aplica nitidez, com menos GPU.</string>
-    <string name="help_seekbar_sgsr_sharpness">Adiciona nitidez após o upscaling para destacar mais as bordas. O valor 0 desativa essa etapa extra; nitidez excessiva pode deixar as bordas ásperas. No modo Só nitidez, este é o efeito inteiro. Alterações feitas no menu do stream são salvas para aquele app.</string>
+    <string name="help_seekbar_sgsr_sharpness">Adiciona nitidez extra à própria do DELOS Pearl, que está sempre ativa. 0 não adiciona nada; demais pode deixar as bordas duras ou com ruído. Em Apenas nitidez, soma-se aos 50 %% do próprio modo.</string>
     <string name="help_list_sgsr_supersampling_level">Para um stream que já cabe na tela, renderiza a imagem em um tamanho interno maior neste dispositivo e depois a reduz. Isso pode refinar as bordas, mas usa mais tempo de GPU e memória; não pede ao PC um stream de resolução maior. Alterações feitas no menu do stream são salvas por app.</string>
     <string name="help_list_audio_config">Define o número de canais de áudio solicitados ao PC. Estéreo é adequado para a maioria dos portáteis e fones de ouvido. Escolha surround só quando todo o caminho de reprodução suportar esses canais; caso contrário, alguns sons podem faltar.</string>
     <string name="help_checkbox_enable_audiofx">Permite que o equalizador e os efeitos de áudio do Android processem o som do stream. Use se precisar desses efeitos do sistema; o processamento pode adicionar atraso ao áudio.</string>
@@ -196,7 +196,7 @@
     <string name="stream_help_supersampling_on">Renderiza maior internamente. Usa GPU.</string>
     <string name="stream_help_supersampling_quality">Em 1080p: 1,33× usa 2560 × 1440; 2× usa 3840 × 2160, com mais GPU e memória.</string>
     <string name="stream_help_mode">Aplica na hora.</string>
-    <string name="stream_help_sharpness">Reforça contornos; 0 desliga. Em Apenas nitidez, é todo o efeito. Fica salvo.</string>
+    <string name="stream_help_sharpness">Nitidez extra além da própria do Pearl; 0 não adiciona nada. Em Apenas nitidez, soma-se aos 50 %% do modo. Salvo.</string>
     <string name="stream_help_more">Área de transferência, comandos do PC, atalhos, zoom, toque e controles virtuais. Ações imediatas.</string>
     <string name="stream_help_more_no_touch">Área de transferência, comandos do PC e atalhos. Ações imediatas.</string>
     <string name="stream_help_disconnect">Encerra o stream e volta à biblioteca do Delos. O app segue no PC.</string>

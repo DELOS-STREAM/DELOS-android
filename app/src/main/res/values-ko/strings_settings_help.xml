@@ -32,7 +32,7 @@
     <string name="help_checkbox_sgsr">이 기기에서 DELOS Pearl로 낮은 해상도의 스트림을 키워요. 확대된 화면이 좋아질 수 있지만 GPU를 더 써요. 스트림 메뉴에서 바꾼 내용은 그 앱에 저장돼요.</string>
     <string name="help_list_pyrowave_chroma">PyroWave가 전송하는 색상 디테일의 양을 선택해요. 전체 해상도 4:4:4는 컬러 텍스트를 더 선명하게 보여 줄 수 있고, 4:2:0은 대역폭과 GPU 부담이 적어요. HDR은 4:2:0을 사용해요.</string>
     <string name="help_list_sgsr_quality">Pearl은 작은 신경망으로 디테일을 복원해요. 선명화만은 스트림 크기를 유지하고 선명하게만 해서 GPU를 덜 써요.</string>
-    <string name="help_seekbar_sgsr_sharpness">업스케일링 후 샤프닝을 추가해 가장자리를 더 뚜렷하게 만들어요. 0으로 설정하면 이 추가 처리가 꺼지고, 샤프닝이 과하면 가장자리가 거칠어 보일 수 있어요. 샤프닝 전용 모드에서는 이것이 효과의 전부예요. 스트림 메뉴에서 변경한 내용은 해당 앱에 저장돼요.</string>
+    <string name="help_seekbar_sgsr_sharpness">항상 켜져 있는 DELOS Pearl 자체 선명도에 추가 선명도를 더해요. 0이면 더하지 않아요. 너무 높으면 가장자리가 거칠거나 노이즈가 생길 수 있어요. 선명화만에서는 모드 자체의 50%%에 더해져요.</string>
     <string name="help_list_sgsr_supersampling_level">이미 화면에 맞는 스트림을 이 기기에서 더 큰 내부 크기로 렌더링한 뒤 축소해요. 가장자리가 더 매끄러워질 수 있지만 GPU 시간과 메모리를 더 사용해요. PC에 더 높은 해상도의 스트림을 요청하지는 않아요. 스트림 메뉴에서 변경한 내용은 앱별로 저장돼요.</string>
     <string name="help_list_audio_config">PC에 요청할 오디오 채널 수를 선택해요. 대부분의 휴대용 기기와 헤드폰에는 스테레오가 적합해요. 전체 재생 경로가 해당 채널을 지원할 때만 서라운드를 선택하세요. 그렇지 않으면 일부 소리가 들리지 않을 수 있어요.</string>
     <string name="help_checkbox_enable_audiofx">Android의 이퀄라이저와 오디오 효과가 스트림 사운드를 처리하도록 허용해요. 이런 시스템 효과가 필요할 때 사용하세요. 처리 과정에서 오디오 지연이 생길 수 있어요.</string>
@@ -199,7 +199,7 @@
     <string name="stream_help_supersampling_on">더 큰 내부 크기로 렌더링해요. GPU 시간을 써요.</string>
     <string name="stream_help_supersampling_quality">1080p 기준: 1.33×는 2560 × 1440, 2×는 3840 × 2160으로 렌더링하며 GPU 시간과 메모리를 더 써요.</string>
     <string name="stream_help_mode">실시간으로 적용돼요.</string>
-    <string name="stream_help_sharpness">업스케일 후 추가로 선명하게 해요. 0이면 꺼져요. 선명화만 모드에서는 이것이 효과 전부예요. 저장돼요.</string>
+    <string name="stream_help_sharpness">Pearl 자체 선명도에 더하는 추가 선명도예요. 0이면 추가 없음. 선명화만에서는 모드의 50%%에 더해져요. 저장돼요.</string>
     <string name="stream_help_more">더 많은 스트림 컨트롤: 클립보드, 호스트 명령, 키 조합, 확대, 터치, 화면 컨트롤. 동작은 바로 실행돼요.</string>
     <string name="stream_help_more_no_touch">더 많은 스트림 컨트롤: 클립보드, 호스트 명령, 키 조합. 동작은 바로 실행돼요.</string>
     <string name="stream_help_disconnect">스트리밍을 중단하고 Delos 라이브러리로 돌아가요. 앱은 PC에서 계속 실행돼요.</string>

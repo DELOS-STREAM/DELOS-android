@@ -222,7 +222,7 @@
     <string name="title_sgsr_quality">Modo</string>
     <string name="summary_sgsr_quality">DELOS Pearl se basa en FSRCNNX, un escalador neuronal abierto de igv: una pequeña red amplía cada fotograma para un detalle nítido y fiel. Solo nitidez aplica nitidez al tamaño del stream. HDR y el cambio en directo funcionan en ambos modos.</string>
     <string name="title_sgsr_sharpness">Nitidez</string>
-    <string name="summary_sgsr_sharpness">Intensidad de la nitidez, de 0 a 100. Cero la desactiva. Con DELOS Pearl es un paso final aparte; con Solo nitidez es todo el efecto. Se puede ajustar en directo.</string>
+    <string name="summary_sgsr_sharpness">Nitidez adicional a la que ya aplica DELOS Pearl, de 0 a 100; 0 no añade nada. Con Solo nitidez se suma al 50 % propio del modo. Se puede ajustar en directo.</string>
     <string name="title_sgsr_supersampling_level">Calidad del supermuestreo</string>
     <string name="summary_sgsr_supersampling_level">Tamaño interno cuando el stream ya coincide con la pantalla: 2560 x 1440 (1,33x) o 3840 x 2160 (2x), a partir de un stream de 1080p. 2x necesita más tiempo de GPU y memoria y pasa a 1,33x si no cabe. Se puede cambiar en directo desde el menú del stream.</string>
     <string name="sgsr_supersampling_level_1">1,33× (1440p)</string>
