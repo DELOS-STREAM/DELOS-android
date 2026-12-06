@@ -179,11 +179,11 @@ updates, diagnostic tools and provider credits separate. Every declared row occu
   PyroWave (hidden otherwise, in Settings and App settings); with HDR on its help notes that 4:2:0 is used. 4:4:4 adds `VIDEO_FORMAT_PYROWAVE_444` to the offer next to the 4:2:0 flag
   (`PyroWaveFormats`); the host picks, and the renderer follows the negotiated format. With HDR on, 4:4:4 is
   never offered (the P010 output is 4:2:0 only) and the stream uses 4:2:0.
-- `list_sgsr_quality` (Display tab, also a per-app override, depends on `checkbox_sgsr`) has five modes; the stored
-  values are `standard`, `high`, `temporal`, `temporal-quality` and **`sharpen`** (Sharpen only: no scaling, a
+- `list_sgsr_quality` (Display tab, also a per-app override, depends on `checkbox_sgsr`) has two modes; the stored
+  values are **`pearl`** (DELOS Pearl, [PEARL.md](PEARL.md)) and **`sharpen`** (Sharpen only: no scaling, a
   contrast-adaptive sharpen pass at the stream's own resolution). `UpscalerMode` is the one definition of the
-  values, labels and menu positions; an unknown stored value reads as `standard`, so a value from a newer build
-  never breaks an older one. `seekbar_sgsr_sharpness` works in every mode and is the whole effect in Sharpen
+  values, labels and menu positions; any other stored value (the removed SGSR modes `standard`, `high`, `temporal`,
+  `temporal-quality`, or a value from a newer build) reads as `pearl`. `seekbar_sgsr_sharpness` works in every mode and is the whole effect in Sharpen
   only. `list_sgsr_supersampling_level` is disabled in Sharpen only ("Not used by Sharpen only.") because that
   mode never scales. See [STREAM_QUALITY.md](STREAM_QUALITY.md#sharpen-only-mode).
 
@@ -196,10 +196,8 @@ returns the cost of a setting's **current value** as three levels (`NONE`, `LOW`
 Null means no chips (any other key, PyroWave chroma without PyroWave, supersampling with Sharpen only). With the upscaler off
 its on/off, mode, sharpness and supersampling rows return all-`NONE` (dimmed chips). A level is a bucket, never a measurement.
 
-- GPU of SGSR2-DV is its pass time over the frame period: about 6.85 ms (1080p to 1440p, the 1.33x level) or 10.23 ms (1080p
-  to 4K, 2x) on the Odin (docs/STREAM_QUALITY.md); below 35 % Low, below 70 % Medium, else High. A pass longer than the frame
-  period (4K at 120 FPS) is over budget and the latency is High. SGSR2-DV (Quality) has no number ("most GPU"): one level above Normal.
-  Sharpen only and the sharpness pass are about 0.31 ms: Low. SGSR 1 modes are qualitative (Normal Low, Quality Medium).
+- Sharpen only and the sharpness pass are about 0.31 ms: Low. DELOS Pearl is qualitative (Medium) until its Odin time is
+  measured.
 - Network uses one scale: below 50 Mbps Low, below 150 Medium, else High. The bitrate row uses its own value; PyroWave rows use the
   real `PyroWaveBitrate` recommendation (4:2:0 / 4:4:4 / HDR, resolution, FPS); ordinary codecs use LinkPolicy's judgment table
   (20 / 40 / 80 Mbps at 1080p / 1440p / 4K 60 FPS, doubled for HEVC and AV1, tripled for H.264, capped at 150), only at 60 FPS.
@@ -216,9 +214,9 @@ its on/off, mode, sharpness and supersampling rows return all-`NONE` (dimmed chi
 | PyroWave chroma | 4:4:4 (SDR) High, 4:2:0 Medium | Low | High |
 | Frame pacing | Warp 2 High, Warp Medium, else Low | Lowest latency / Fast V-Sync / Warp Low, Balanced and FPS limit Medium, Smoothness High | Warp 2 High, Warp Medium, else none |
 | Variable refresh rate | no chips | no chips | no chips |
-| Upscaler on/off, mode | Normal Low, Quality Medium, SGSR2-DV by the pass share (Quality one higher), Sharpen only Low | Low, SGSR2-DV Medium (High when over budget) | none |
+| Upscaler on/off, mode | DELOS Pearl Medium, Sharpen only Low | Low | none |
 | Upscaler sharpness | 0 none, else Low | 0 none, else Low | none |
-| Supersampling quality | SGSR2-DV like the mode at that level; SGSR 1: 2x Medium, 1.33x Low | as the mode | none |
+| Supersampling quality | 2x Medium, 1.33x Low | Low | none |
 
 ## Motion rows and Gyro smoothing (#77)
 

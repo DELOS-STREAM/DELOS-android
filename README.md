@@ -47,7 +47,7 @@ Delos streams games from your PC or your PlayStation 5 to an Android handheld. I
 | 🎮 | **PlayStation Remote Play** | Your PS5 next to your PCs: pair once with the console's PIN, then play in the same stream screen with HEVC up to 1080p at 60 fps, the upscaler and the stream menu. HDR is not verified; see [the verification limits](docs/PS_REMOTE_PLAY.md#not-verified). Settings of its own, rest mode wake-up, and a return straight into the stream within five minutes after a switch to another app. |
 | 📚 | **Library** | A console-like shelf for games, Desktop and programs; every screen works with the controller, touch works too. |
 | 🖼️ | **Artwork and facts** | Covers, wide covers, backgrounds, logos and animated heroes from SteamGridDB with your own key; genres, themes, HowLongToBeat time and native-HDR badges; filter by genre, theme, HDR and length. Genres, themes and HDR facts come through a small Delos metadata service; a build without it does not show them. |
-| 🔍 | **Upscaling** | SGSR 1 and SGSR2-DV (Delos Video, an experimental adaptation of Qualcomm's SGSR 2 for streamed video), each in Normal or Quality, or sharpen only. |
+| 🔍 | **Upscaling** | DELOS Pearl, a neural upscaler built on igv's open FSRCNNX network, or sharpen only. |
 | 🎞️ | **DELOS Tide (beta)** | Frame generation: 2×, 3× or 4× generated frames between the game's pictures, in PC and PlayStation streams. Needs a Snapdragon graphics driver with frame extrapolation; fast camera turns can warp. |
 | 🌊 | **PyroWave** | Native decoder for the open, low-latency PyroWave codec when your host (Vibepollo) encodes it. |
 | 📶 | **Link test** | Measures the real link to the PC and recommends a bitrate for your codec (Vibepollo). |

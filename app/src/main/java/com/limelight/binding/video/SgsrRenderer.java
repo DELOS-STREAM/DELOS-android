@@ -54,6 +54,8 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
     private int consecutiveDrawFailures;
     // Sharpen only: the mode number (UpscalerMode.index) of the pass that only sharpens, without scaling
     private static final int SHARPEN_ONLY = UpscalerMode.SHARPEN_ONLY.index();
+    // DELOS Pearl, the upscaler (Pearl, #116): made on the GL thread with its first frame
+    private Pearl pearl;
     private final int width, height;
     private volatile float sharpness;
     private volatile int mode;
@@ -95,11 +97,8 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
     private boolean heldFrame, retryPosted;
     private final Runnable retryTask = () -> { retryPosted = false; draw(); };
     private final OverloadDetector overloadDetector = new OverloadDetector();
-    private final FlowGovernor flowGovernor = new FlowGovernor();
     private volatile OverloadListener overloadListener;
     private volatile boolean firstFramePresented;
-    private int highQualityProgram;
-    private int temporalPresentProgram;
     private int supersamplePresentProgram;
     private int sharpenProgram;
     private SharpenMeter sharpenMeter;
@@ -108,9 +107,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
     // layer is stream-sized. A switch between this and the other modes needs a new renderer (see isSharpenGeometry).
     private final boolean sharpenGeometry;
     private volatile boolean sharpenActive;
-    private SgsrTemporal temporal;
     private Context diagnosticContext;
-    private boolean diagnosticsChecked;
     private final boolean tenBit;
     private volatile boolean hdrActive;
     // How the P010 layer stores the picture: turned to the panel's orientation for a live switch's stage, which never runs the
@@ -122,7 +119,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
     private EGLSurface window = EGL14.EGL_NO_SURFACE;
     private SurfaceTexture texture;
     private Surface decoderSurface;
-    private int externalTexture, colorTexture, framebuffer, copyProgram, upscaleProgram;
+    private int externalTexture, colorTexture, framebuffer, copyProgram;
     private int supersampleTexture, supersampleFramebuffer, supersampleWidth, supersampleHeight;
     private int maxTextureSize;
     private final float[] transform = new float[16];
@@ -146,7 +143,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
     private volatile String arrivalError;
     private final float[] arrivalPose = new float[LaunchArrival.POSE_FLOATS];
     private ArrivalGlPass arrival;
-    private int arrivalTemporalProgram, arrivalPresentProgram, arrivalSharpenProgram;
+    private int arrivalPresentProgram, arrivalSharpenProgram;
     private Runnable arrivalCompletionListener;
     private Choreographer choreographer;
     private boolean arrivalFrameScheduled, arrivalReconstructionDirty, hdrFrameAcquired;
@@ -188,7 +185,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
     private final int[] gapsAfterPicture = new int[6], gapsAfterGenerated = new int[6];
     private final Choreographer.FrameCallback frameGenTick = this::onFrameGenTick;
     // These refer to the latest decoded/reconstructed frame. Display ticks never advance decoding
-    // or temporal history and never rebuild its mip pyramid unless that frame changes.
+    // and never rebuild it unless that frame changes.
     private int cachedSource, cachedProgram, cachedWidth, cachedHeight;
     private int cachedSampledWidth, cachedSampledHeight, cachedQuality;
     private boolean cachedReconstruction;
@@ -579,8 +576,6 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
         copySourceLocation = GLES31.glGetUniformLocation(copyProgram,"source");
         choreographer = Choreographer.getInstance();
         if (!arrivalOnly) {
-            upscaleProgram = createUpscaleProgram(app,"sgsr/sgsr1.frag",false);
-            highQualityProgram = createUpscaleProgram(app,"sgsr/sgsr1_high.frag",false);
             supersamplePresentProgram = createUpscaleProgram(app,"sgsr/supersample_present.frag");
         }
         GLES31.glGetIntegerv(GLES31.GL_MAX_TEXTURE_SIZE,size,0);
@@ -743,28 +738,10 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
                 if (arrivalActive) scheduleArrivalTick();
                 return;
             }
-            if (com.limelight.BuildConfig.DEBUG && !diagnosticsChecked) {
-                diagnosticsChecked = true;
-                if (new java.io.File(diagnosticContext.getFilesDir(), "sgsr-capture-request").exists()) {
-                    int standard=0, high=0;
-                    try {
-                        standard=createUpscaleProgram(diagnosticContext,"sgsr/sgsr1.frag",false);
-                        high=createUpscaleProgram(diagnosticContext,"sgsr/sgsr1_high.frag",false);
-                        SgsrDiagnostics.capture(diagnosticContext,width,height,w,h,externalTexture,colorTexture,
-                                transform,copyProgram,standard,high,sharpness);
-                    } catch (Exception e) { LimeLog.warning("SGSR diagnostic setup failed: "+e); }
-                    finally {
-                        if (standard!=0) GLES31.glDeleteProgram(standard);
-                        if (high!=0) GLES31.glDeleteProgram(high);
-                    }
-                }
-            }
             int quality = mode;
             if (drawnQuality == null || drawnQuality != quality) {
                 drawnQuality = quality;
                 overloadDetector.reset();
-                flowGovernor.reset();
-                if (temporal != null) temporal.reset();
                 LimeLog.info("SGSR quality: " + UpscalerMode.fromIndex(quality).value());
             }
             final boolean sharpenOnly = quality == SHARPEN_ONLY;
@@ -798,34 +775,22 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             int source = colorTexture;
             int sampledWidth = width;
             int sampledHeight = height;
-            int selectedProgram = quality == 1 ? highQualityProgram : upscaleProgram;
+            int selectedProgram = supersamplePresentProgram;
             if (sharpenOnly) {
                 try {
                     if (sharpenProgram == 0) sharpenProgram = createUpscaleProgram(diagnosticContext,"sgsr/sharpen_only.frag");
                 } catch (Exception e) { throw new IllegalStateException("Sharpen only",e); }
                 selectedProgram = sharpenProgram;
-            } else if (UpscalerMode.fromIndex(quality).isTemporal()) {
-                try {
-                    if (temporal == null) temporal = new SgsrTemporal(diagnosticContext,width,height,internalWidth,internalHeight);
-                    if (temporalPresentProgram == 0)
-                        temporalPresentProgram = createUpscaleProgram(diagnosticContext,"sgsr/temporal_present.frag");
-                    source = temporal.render(colorTexture,internalWidth,internalHeight,texture.getTimestamp(),hdrActive,quality == 3,
-                            flowGovernor.reuseFlowThisFrame());
-                    sampledWidth = internalWidth;
-                    sampledHeight = internalHeight;
-                    selectedProgram = temporalPresentProgram;
-                } catch (Exception e) { throw new IllegalStateException("SGSR 2 video",e); }
             } else {
-                // Reuse the supersampling target for spatial reconstruction, then sharpen once at
-                // presentation. Fusing here would repeat the full SGSR kernel for every cross tap.
+                // DELOS Pearl reconstructs at the internal size, then the presentation pass sharpens once
                 ensureSupersampleTarget(internalWidth,internalHeight);
-                GLES31.glBindFramebuffer(GLES31.GL_FRAMEBUFFER,supersampleFramebuffer);
-                drawProgram(selectedProgram,colorTexture,internalWidth,internalHeight,width,height,false,
-                        internalWidth>=width && internalHeight>=height);
+                try {
+                    if (pearl == null) pearl = new Pearl(diagnosticContext);
+                } catch (Exception e) { throw new IllegalStateException("DELOS Pearl",e); }
+                pearl.render(colorTexture,width,height,supersampleFramebuffer,internalWidth,internalHeight);
                 source = supersampleTexture;
                 sampledWidth = internalWidth;
                 sampledHeight = internalHeight;
-                selectedProgram = supersamplePresentProgram;
             }
             if (outputWidth!=w || outputHeight!=h || dimensionsChanged) {
                 outputWidth=w; outputHeight=h;
@@ -1156,8 +1121,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             if (cachedSource == 0) return;
             float progress = arrivalProgress;
             if (!arrivalOnly && progress >= 1f) {
-                // The exact normal SGSR endpoint uses its last temporal/spatial result, without
-                // submitting the same input to temporal history a second time.
+                // The exact normal endpoint uses its last reconstruction, without drawing it again.
                 if (!presentCachedNormal()) return;
             } else {
                 if (arrivalReconstructionDirty) {
@@ -1233,11 +1197,6 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             if (arrivalSharpenProgram == 0)
                 arrivalSharpenProgram = createArrivalRgbProgram("sgsr/sharpen_only.frag");
             return arrivalSharpenProgram;
-        }
-        if (UpscalerMode.fromIndex(quality).isTemporal()) {
-            if (arrivalTemporalProgram == 0)
-                arrivalTemporalProgram = createArrivalRgbProgram("sgsr/temporal_present.frag");
-            return arrivalTemporalProgram;
         }
         if (arrivalPresentProgram == 0)
             arrivalPresentProgram = createArrivalRgbProgram("sgsr/supersample_present.frag");
@@ -1329,13 +1288,11 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
         arrivalStatePending.set(false);
         arrivalReconstructionDirty = true;
         if (arrival != null) { arrival.close(); arrival = null; }
-        programUniforms.remove(arrivalTemporalProgram);
         programUniforms.remove(arrivalPresentProgram);
         programUniforms.remove(arrivalSharpenProgram);
-        if (arrivalTemporalProgram != 0) GLES31.glDeleteProgram(arrivalTemporalProgram);
         if (arrivalPresentProgram != 0) GLES31.glDeleteProgram(arrivalPresentProgram);
         if (arrivalSharpenProgram != 0) GLES31.glDeleteProgram(arrivalSharpenProgram);
-        arrivalTemporalProgram = arrivalPresentProgram = arrivalSharpenProgram = 0;
+        arrivalPresentProgram = arrivalSharpenProgram = 0;
     }
 
     /**
@@ -1403,13 +1360,6 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
     private void onQueueWindow(FrameQueueStats window) {
         if (arrivalOnly) return;
         android.util.Log.d(FrameQueue.TAG,window.describe());
-        if (flowGovernor.onWindow(window)) {
-            String governed = flowGovernor.isReduced()
-                    ? "SGSR 2 under load: the optical flow is recomputed every second frame"
-                    : "SGSR 2 load is back to normal: the optical flow is recomputed every frame";
-            android.util.Log.i(FrameQueue.TAG,governed);
-            DiagLog.i(FrameQueue.TAG,governed);
-        }
         if (overloadDetector.onWindow(window)) {
             String overload = "overload: GPU " + window.gpuAvgMs + " ms per frame at "
                     + window.arrivedPerSecond() + " frames/s, " + window.busySkippedPerSecond()
@@ -1539,13 +1489,10 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
                 EGL14.eglMakeCurrent(display,window,window,context);
                 releaseArrival();
                 if(copyProgram!=0) GLES31.glDeleteProgram(copyProgram);
-                if(upscaleProgram!=0) GLES31.glDeleteProgram(upscaleProgram);
-                if(highQualityProgram!=0) GLES31.glDeleteProgram(highQualityProgram);
-                if(temporalPresentProgram!=0) GLES31.glDeleteProgram(temporalPresentProgram);
+                if (pearl != null) { pearl.release(); pearl = null; }
                 if(supersamplePresentProgram!=0) GLES31.glDeleteProgram(supersamplePresentProgram);
                 if(sharpenProgram!=0) GLES31.glDeleteProgram(sharpenProgram);
                 if(sharpenMeter!=null) { sharpenMeter.close(); sharpenMeter=null; }
-                if(temporal!=null) { temporal.close(); temporal=null; }
                 GLES31.glDeleteTextures(2,new int[]{externalTexture,colorTexture},0);
                 if(supersampleTexture!=0) GLES31.glDeleteTextures(1,new int[]{supersampleTexture},0);
                 GLES31.glDeleteFramebuffers(1,new int[]{framebuffer},0);

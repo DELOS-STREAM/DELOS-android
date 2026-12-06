@@ -928,7 +928,7 @@ internal class BitrateFailure private constructor(private val message: Int, priv
 }
 
 /**
- * The renderer's status as the help of the upscaler's tile and page says it first: "On: SGSR2-DV (Normal)", "Starting",
+ * The renderer's status as the help of the upscaler's tile and page says it first: "On: DELOS Pearl", "Starting",
  * "Unavailable; direct rendering is active".
  */
 internal fun UpscalerStatus.statusText(res: ShellText): String = when (state) {

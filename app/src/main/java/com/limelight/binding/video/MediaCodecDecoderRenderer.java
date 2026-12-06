@@ -1462,10 +1462,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         PyroWaveRenderer pw = pyroWave;
         if (pw != null) {
             switch (pw.getUpscalingMode()) {
-                case PyroWaveRenderer.UPSCALING_SGSR1_STANDARD: return UpscalerStatus.on(UpscalerMode.STANDARD);
-                case PyroWaveRenderer.UPSCALING_SGSR1_HIGH: return UpscalerStatus.on(UpscalerMode.HIGH);
-                case PyroWaveRenderer.UPSCALING_SGSR2_VIDEO: return UpscalerStatus.on(UpscalerMode.VIDEO);
-                case PyroWaveRenderer.UPSCALING_SGSR2_VIDEO_QUALITY: return UpscalerStatus.on(UpscalerMode.VIDEO_QUALITY);
+                case PyroWaveRenderer.UPSCALING_SGSR1_STANDARD: return UpscalerStatus.on(UpscalerMode.PEARL);
                 case PyroWaveRenderer.UPSCALING_SHARPEN_ONLY: return UpscalerStatus.on(UpscalerMode.SHARPEN_ONLY);
                 default: return sgsrRequested ? UpscalerStatus.UNAVAILABLE : UpscalerStatus.OFF;
             }
@@ -1521,13 +1518,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     private int getRequestedPyroWaveUpscalingMode() {
         if (!sgsrRequested) return PyroWaveRenderer.UPSCALING_OFF;
-        switch (prefs.sgsrMode) {
-            case VIDEO_QUALITY: return PyroWaveRenderer.UPSCALING_SGSR2_VIDEO_QUALITY;
-            case VIDEO: return PyroWaveRenderer.UPSCALING_SGSR2_VIDEO;
-            case HIGH: return PyroWaveRenderer.UPSCALING_SGSR1_HIGH;
-            case SHARPEN_ONLY: return PyroWaveRenderer.UPSCALING_SHARPEN_ONLY;
-            default: return PyroWaveRenderer.UPSCALING_SGSR1_STANDARD;
-        }
+        // DELOS Pearl has no Vulkan version yet: PyroWave streams upscale with its SGSR 1 pass meanwhile
+        return prefs.sgsrMode == UpscalerMode.SHARPEN_ONLY
+                ? PyroWaveRenderer.UPSCALING_SHARPEN_ONLY : PyroWaveRenderer.UPSCALING_SGSR1_STANDARD;
     }
 
     public void setSupersamplingLevel(int level) {

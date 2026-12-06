@@ -7,9 +7,9 @@ This document specifies the shipped extrapolation paths, availability, settings,
 
 ## Scope
 
-Tide runs in the MediaCodec/SGSR video path for PC and [PlayStation streams](PS_REMOTE_PLAY.md), in SDR and HDR.
+Tide runs in the MediaCodec output stage for PC and [PlayStation streams](PS_REMOTE_PLAY.md), in SDR and HDR.
 It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md) specifies decoding and frame pacing;
-[SGSR2_VIDEO.md](SGSR2_VIDEO.md) specifies temporal upscaling. The earlier
+[PEARL.md](PEARL.md) specifies the upscaler. The earlier
 [frame-generation research](VIDEO_FRAME_GENERATION_RESEARCH.md) is dated evidence, not the shipped specification.
 
 ## Behavior

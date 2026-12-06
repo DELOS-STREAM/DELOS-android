@@ -71,7 +71,7 @@ public class StreamSurfaceControllerTest {
         when(view.getHolder()).thenReturn(holder);
         prefs.width = 1280;
         prefs.height = 720;
-        prefs.sgsrMode = UpscalerMode.STANDARD;
+        prefs.sgsrMode = UpscalerMode.PEARL;
         controller = new StreamSurfaceController(Runnable::run, prefs, host);
         controller.setDecoder(decoder);
     }
@@ -89,13 +89,12 @@ public class StreamSurfaceControllerTest {
 
     @Test
     public void liveUpscalerResizeFollowsModeOnlyOnEightBitOutput() {
-        assertEquals(Resize.LAYOUT, StreamSurfaceController.resizeForUpscaler(SDR, true, UpscalerMode.STANDARD));
-        assertEquals(Resize.LAYOUT, StreamSurfaceController.resizeForUpscaler(SDR, true, UpscalerMode.VIDEO_QUALITY));
+        assertEquals(Resize.LAYOUT, StreamSurfaceController.resizeForUpscaler(SDR, true, UpscalerMode.PEARL));
         assertEquals(Resize.STREAM, StreamSurfaceController.resizeForUpscaler(SDR, true, UpscalerMode.SHARPEN_ONLY));
         assertEquals(Resize.STREAM, StreamSurfaceController.resizeForUpscaler(0, true, UpscalerMode.SHARPEN_ONLY));
-        assertEquals(Resize.NONE, StreamSurfaceController.resizeForUpscaler(HDR, true, UpscalerMode.STANDARD));
+        assertEquals(Resize.NONE, StreamSurfaceController.resizeForUpscaler(HDR, true, UpscalerMode.PEARL));
         assertEquals(Resize.NONE, StreamSurfaceController.resizeForUpscaler(HDR, true, UpscalerMode.SHARPEN_ONLY));
-        assertEquals(Resize.NONE, StreamSurfaceController.resizeForUpscaler(MoonBridge.VIDEO_FORMAT_AV1_MAIN10, true, UpscalerMode.HIGH));
+        assertEquals(Resize.NONE, StreamSurfaceController.resizeForUpscaler(MoonBridge.VIDEO_FORMAT_AV1_MAIN10, true, UpscalerMode.PEARL));
         // Off: back to the stream's size whatever the mode, except on 10-bit output
         for (UpscalerMode mode : UpscalerMode.values()) {
             assertEquals(mode.toString(), Resize.STREAM, StreamSurfaceController.resizeForUpscaler(SDR, false, mode));
@@ -177,9 +176,9 @@ public class StreamSurfaceControllerTest {
         order.verify(holder).setFixedSize(1280, 720);
         order.verify(decoder).setUpscalingMode(UpscalerMode.SHARPEN_ONLY.index());
 
-        controller.setUpscalingMode(UpscalerMode.VIDEO.index());
+        controller.setUpscalingMode(UpscalerMode.PEARL.index());
         order.verify(holder).setSizeFromLayout();
-        order.verify(decoder).setUpscalingMode(UpscalerMode.VIDEO.index());
+        order.verify(decoder).setUpscalingMode(UpscalerMode.PEARL.index());
     }
 
     @Test

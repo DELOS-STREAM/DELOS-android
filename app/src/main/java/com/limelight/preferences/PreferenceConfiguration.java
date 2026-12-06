@@ -353,7 +353,7 @@ public class PreferenceConfiguration {
     public boolean asyncDecode;
     public boolean sgsrEnabled;
     /** The upscaler's mode; the stream menu changes it per session. Unknown stored values read as Standard. */
-    public UpscalerMode sgsrMode = UpscalerMode.STANDARD;
+    public UpscalerMode sgsrMode = UpscalerMode.PEARL;
     public int sgsrSharpness;
     /** Native-resolution SGSR level: 1 = 1.33x (1440p), 2 = 2x (2160p) from 1080p. The stored choice; the stream menu changes it per session. */
     public int sgsrSupersamplingLevel;
@@ -844,7 +844,7 @@ public class PreferenceConfiguration {
         config.framePacing = getFramePacingValue(prefs);
         config.asyncDecode = prefs.getBoolean("checkbox_async_decode", false);
         config.sgsrEnabled = prefs.getBoolean("checkbox_sgsr", false);
-        config.sgsrMode = UpscalerMode.fromValue(prefs.getString("list_sgsr_quality", UpscalerMode.STANDARD.value()));
+        config.sgsrMode = UpscalerMode.fromValue(prefs.getString("list_sgsr_quality", UpscalerMode.PEARL.value()));
         config.sgsrSharpness = Math.max(0, Math.min(100, prefs.getInt("seekbar_sgsr_sharpness", 50)));
         config.sgsrSupersamplingLevel = parseSupersamplingLevel(prefs.getString("list_sgsr_supersampling_level", "1"));
         config.frameGenMultiplier = parseFrameGenMultiplier(prefs.getString("list_frame_generation", "1"));

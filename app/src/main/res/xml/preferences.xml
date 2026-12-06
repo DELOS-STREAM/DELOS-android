@@ -162,7 +162,7 @@
             android:summary="@string/summary_sgsr"
             app:iconSpaceReserved="false" />
         <ListPreference
-            android:defaultValue="standard"
+            android:defaultValue="pearl"
             android:key="list_sgsr_quality"
             android:dependency="checkbox_sgsr"
             android:title="@string/title_sgsr_quality"

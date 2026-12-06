@@ -30,7 +30,7 @@
     <string name="help_checkbox_enforce_display_mode">Důrazněji požádá Android o použití vybraného režimu displeje. Zkus to, když obrazovka nepřepíná obnovovací frekvenci podle očekávání. Firmware některých zařízení to zvládá špatně; pokud se displej začne chovat nestabilně, vypni to.</string>
     <string name="help_checkbox_enable_hdr">Vyžádá si HDR video s jasnějšími světly a širší škálou barev. HDR musí podporovat spuštěná aplikace, GPU v PC, dekodér i obrazovka. Vyžaduje podporovanou cestu 10bit HEVC, AV1 nebo PyroWave; zapnutí nepřevede SDR obsah na HDR.</string>
     <string name="help_checkbox_enable_fullexdisplay">Pošle stream na připojený monitor nebo TV v rozlišení a obnovovací frekvenci daného displeje. Toto zařízení zůstane ovládací obrazovkou pro menu. Použij to, když hraješ na externím displeji místo vestavěné obrazovky.</string>
-    <string name="help_checkbox_sgsr">Použije Snapdragon Game Super Resolution ke zvětšení streamu s nižším rozlišením na tomto zařízení. Může to zlepšit zvětšený obraz, ale stojí to čas GPU. Změny provedené v menu streamu se uloží pro danou aplikaci.</string>
+    <string name="help_checkbox_sgsr">Použije DELOS Pearl ke zvětšení streamu s nižším rozlišením na tomto zařízení. Zvětšený obraz může vypadat lépe, ale stojí to výkon GPU. Změny v nabídce streamu se uloží pro danou aplikaci.</string>
     <string name="help_list_pyrowave_chroma">Určuje, kolik barevných detailů PyroWave posílá. Plné rozlišení 4:4:4 může zlepšit čitelnost barevného textu; 4:2:0 potřebuje méně přenosové kapacity a práce GPU. HDR používá 4:2:0.</string>
     <string name="help_list_sgsr_quality">Určuje, jak upscaler rekonstruuje detaily. Jednodušší filtry zatěžují GPU méně; časové režimy využívají i předchozí snímky. Pokud zařízení nestíhá, použij lehčí režim.</string>
     <string name="help_seekbar_sgsr_sharpness">Po upscalingu přidá zostření, aby byly hrany výraznější. Hodnota 0 tento krok vypne; přílišné zostření může hrany zdrsnit. V režimu Jen zostření je to celý efekt. Změny z menu streamu se uloží pro danou aplikaci.</string>
@@ -139,11 +139,8 @@
     <string name="help_video_format_pyrowave">Požaduje kodek PyroWave s nízkým zpožděním, dekódovaný na GPU tohoto zařízení. Vyžaduje PC s podporou PyroWave a kompatibilní dekódování na GPU zde. Vyber na rychlé síti s rezervou pro mnohem vyšší bitrate.</string>
     <string name="help_list_pyrowave_chroma_420">Posílá barvy PyroWave v polovičním rozlišení v každém směru. Vyber pro nižší šířku pásma a zátěž GPU oproti 4:4:4, nebo pro HDR.</string>
     <string name="help_list_pyrowave_chroma_444">Posílá barvy PyroWave v plném rozlišení pro ostřejší barevný text a jemné detaily. Stojí víc šířky pásma i času GPU. Přepne na 4:2:0, pokud to PC neumí nebo je zapnuté HDR.</string>
-    <string name="help_list_sgsr_quality_standard">Zvětší hrany tohoto snímku. Nejméně GPU.</string>
-    <string name="help_list_sgsr_quality_high">Zvětší tento snímek; silnější GPU filtr.</string>
-    <string name="help_list_sgsr_quality_temporal">Zvětší s minulými snímky; víc GPU.</string>
-    <string name="help_list_sgsr_quality_temporal_quality">Temporální; méně duchů, nejvíc GPU.</string>
     <string name="help_list_sgsr_quality_sharpen">Bez zvětšení; zostřuje ve velikosti streamu. Stojí málo GPU.</string>
+    <string name="help_list_sgsr_quality_pearl">Neuronové zvětšení na základě FSRCNNX; nejostřejší detaily, víc práce pro GPU.</string>
     <string name="help_list_sgsr_supersampling_level_1">Vykreslí stream velikosti obrazovky v 1,33× šířce a výšce a pak ho zmenší: z 1080p je 2560 × 1440. Vyber pro jemnější detaily s menší zátěží GPU než 2×. Změny z menu streamu se ukládají pro každou aplikaci.</string>
     <string name="help_list_sgsr_supersampling_level_2">Vykreslí stream velikosti obrazovky v dvojnásobné šířce a výšce a pak ho zmenší: z 1080p je 3840 × 2160. Vyber pro jemnější detaily, když máš dost času GPU a paměti. Změny z menu streamu se ukládají pro každou aplikaci.</string>
     <string name="help_list_video_scale_mode_fit">Vejde celý stream na tuto obrazovku bez zkreslení. Vyber, chceš-li zachovat všechny okraje; při rozdílném poměru stran zůstanou černé pruhy.</string>

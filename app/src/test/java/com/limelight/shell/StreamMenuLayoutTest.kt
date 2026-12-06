@@ -357,7 +357,7 @@ class StreamMenuLayoutTest {
 
     @Test
     fun theUpscalerTileShowsOneWordOfTheRenderersStatus() {
-        assertEquals("On", UpscalerStatus.on(UpscalerMode.VIDEO_QUALITY).pillText(res))
+        assertEquals("On", UpscalerStatus.on(UpscalerMode.PEARL).pillText(res))
         assertEquals("On", UpscalerStatus.ON.pillText(res))
         assertEquals("Off", UpscalerStatus.OFF.pillText(res))
         assertEquals("Starting", UpscalerStatus.STARTING.pillText(res))
@@ -369,10 +369,7 @@ class StreamMenuLayoutTest {
     fun theUpscalerStatusReadsAsTheRendererUsedToSayIt() {
         assertEquals("Off", UpscalerStatus.OFF.statusText(res))
         assertEquals("On", UpscalerStatus.ON.statusText(res))
-        assertEquals("On: SGSR 1 (Normal)", UpscalerStatus.on(UpscalerMode.STANDARD).statusText(res))
-        assertEquals("On: SGSR 1 (Quality)", UpscalerStatus.on(UpscalerMode.HIGH).statusText(res))
-        assertEquals("On: SGSR2-DV (Normal)", UpscalerStatus.on(UpscalerMode.VIDEO).statusText(res))
-        assertEquals("On: SGSR2-DV (Quality)", UpscalerStatus.on(UpscalerMode.VIDEO_QUALITY).statusText(res))
+        assertEquals("On: DELOS Pearl", UpscalerStatus.on(UpscalerMode.PEARL).statusText(res))
         assertEquals("On: Sharpen only", UpscalerStatus.on(UpscalerMode.SHARPEN_ONLY).statusText(res))
         assertEquals("Starting", UpscalerStatus.STARTING.statusText(res))
         assertEquals("Stopping", UpscalerStatus.STOPPING.statusText(res))
@@ -386,8 +383,8 @@ class StreamMenuLayoutTest {
         for (status in listOf(UpscalerStatus.OFF, UpscalerStatus.ON, UpscalerStatus.UNAVAILABLE) + UpscalerMode.values().map { UpscalerStatus.on(it) }) {
             assertFalse(status.toString(), status.isChanging)
         }
-        assertEquals(UpscalerStatus.on(UpscalerMode.HIGH), UpscalerStatus.on(UpscalerMode.HIGH))
-        assertNotEquals(UpscalerStatus.on(UpscalerMode.HIGH), UpscalerStatus.on(UpscalerMode.VIDEO))
+        assertEquals(UpscalerStatus.on(UpscalerMode.PEARL), UpscalerStatus.on(UpscalerMode.PEARL))
+        assertNotEquals(UpscalerStatus.on(UpscalerMode.PEARL), UpscalerStatus.on(UpscalerMode.SHARPEN_ONLY))
         assertEquals(UpscalerStatus.ON, UpscalerStatus.on(null))
     }
 

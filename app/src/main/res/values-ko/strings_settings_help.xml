@@ -29,7 +29,7 @@
     <string name="help_checkbox_enforce_display_mode">선택한 디스플레이 모드를 사용하도록 Android에 더 강하게 요청해요. 화면 주사율이 예상대로 바뀌지 않을 때 사용해 보세요. 일부 기기 펌웨어는 이를 잘 처리하지 못하니, 디스플레이 동작이 불안정해지면 꺼 주세요.</string>
     <string name="help_checkbox_enable_hdr">더 밝은 하이라이트와 더 넓은 색 범위를 위해 HDR 영상을 요청해요. 실행 중인 앱, 호스트 GPU, 디코더, 화면이 모두 HDR을 지원해야 해요. 지원되는 10비트 HEVC, AV1 또는 PyroWave 경로가 필요하며, 켠다고 SDR 콘텐츠가 HDR로 바뀌지는 않아요.</string>
     <string name="help_checkbox_enable_fullexdisplay">연결된 모니터나 TV의 해상도와 주사율로 스트림을 그 디스플레이에 보내요. 이 기기는 메뉴용 컨트롤 화면으로 남아요. 내장 화면 대신 외부 디스플레이로 플레이할 때 사용하세요.</string>
-    <string name="help_checkbox_sgsr">Snapdragon Game Super Resolution으로 낮은 해상도의 스트림을 이 기기에서 확대해요. 확대된 화면이 좋아질 수 있지만 GPU 시간을 더 써요. 스트림 메뉴에서 바꾼 설정은 해당 앱에 저장돼요.</string>
+    <string name="help_checkbox_sgsr">이 기기에서 DELOS Pearl로 낮은 해상도의 스트림을 키워요. 확대된 화면이 좋아질 수 있지만 GPU를 더 써요. 스트림 메뉴에서 바꾼 내용은 그 앱에 저장돼요.</string>
     <string name="help_list_pyrowave_chroma">PyroWave가 전송하는 색상 디테일의 양을 선택해요. 전체 해상도 4:4:4는 컬러 텍스트를 더 선명하게 보여 줄 수 있고, 4:2:0은 대역폭과 GPU 부담이 적어요. HDR은 4:2:0을 사용해요.</string>
     <string name="help_list_sgsr_quality">업스케일러가 디테일을 복원하는 방식을 선택해요. 단순한 필터는 GPU 시간을 덜 쓰고, 시간적 모드는 이전 프레임도 활용해요. 기기가 따라가지 못하면 더 가벼운 모드를 사용하세요.</string>
     <string name="help_seekbar_sgsr_sharpness">업스케일링 후 샤프닝을 추가해 가장자리를 더 뚜렷하게 만들어요. 0으로 설정하면 이 추가 처리가 꺼지고, 샤프닝이 과하면 가장자리가 거칠어 보일 수 있어요. 샤프닝 전용 모드에서는 이것이 효과의 전부예요. 스트림 메뉴에서 변경한 내용은 해당 앱에 저장돼요.</string>
@@ -137,11 +137,8 @@
     <string name="help_video_format_pyrowave">지연이 낮은 PyroWave 코덱을 요청하고, 이 기기의 GPU로 디코딩해요. PyroWave를 지원하는 PC와 이 기기의 호환되는 GPU 디코딩이 필요해요. 훨씬 높은 비트레이트를 감당할 수 있는 빠른 네트워크에서 선택하세요.</string>
     <string name="help_list_pyrowave_chroma_420">PyroWave 색상을 가로세로 각각 절반 해상도로 보내요. 4:4:4보다 대역폭과 GPU 부하를 줄이거나 HDR을 사용할 때 선택하세요.</string>
     <string name="help_list_pyrowave_chroma_444">PyroWave 색상을 전체 해상도로 보내 컬러 텍스트와 세밀한 부분이 더 선명해요. 대역폭과 GPU 시간이 더 들어요. PC가 지원하지 않거나 HDR이 켜져 있으면 4:2:0으로 전환돼요.</string>
-    <string name="help_list_sgsr_quality_standard">현재 프레임 윤곽 업스케일. GPU 부담 최소.</string>
-    <string name="help_list_sgsr_quality_high">현재 프레임 업스케일. 더 강한 GPU 필터.</string>
-    <string name="help_list_sgsr_quality_temporal">이전 프레임 활용 업스케일. GPU 부담 큼.</string>
-    <string name="help_list_sgsr_quality_temporal_quality">시간적 업스케일. 잔상 적음, GPU 최대.</string>
     <string name="help_list_sgsr_quality_sharpen">확대 없이 스트림 크기에서 선명하게 해요. GPU 부하는 적어요.</string>
+    <string name="help_list_sgsr_quality_pearl">FSRCNNX 기반 신경망 업스케일. 가장 선명하지만 GPU를 더 써요.</string>
     <string name="help_list_sgsr_supersampling_level_1">화면 크기의 스트림을 가로세로 1.33배로 렌더링한 뒤 축소해요. 1080p는 2560 × 1440이 돼요. 2×보다 적은 GPU 부담으로 더 세밀한 화질을 원할 때 선택하세요. 스트림 메뉴에서 바꾼 설정은 앱별로 저장돼요.</string>
     <string name="help_list_sgsr_supersampling_level_2">화면 크기의 스트림을 가로세로 두 배로 렌더링한 뒤 축소해요. 1080p는 3840 × 2160이 돼요. GPU 시간과 메모리에 여유가 있을 때 더 세밀한 화질을 원하면 선택하세요. 스트림 메뉴에서 바꾼 설정은 앱별로 저장돼요.</string>
     <string name="help_list_video_scale_mode_fit">스트림 전체를 왜곡 없이 이 화면에 맞춰요. 가장자리를 모두 보려면 선택하세요. 화면비가 다르면 검은 여백이 생겨요.</string>
