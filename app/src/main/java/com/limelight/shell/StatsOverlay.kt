@@ -84,10 +84,12 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
     val safe = LocalStage.current.safe
     val margin = StreamMenuLayout.STATS_EDGE_INSET
     val vertical = StreamMenuLayout.STATS_EDGE_INSET
+    // The Compact notch hangs from the top edge whatever the corner setting; Full keeps its corner's edge inset
+    val atTop = compact || position.top
     val placement = if (windowGlass) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().absolutePadding(
         left = margin.px + safe.left.px, right = margin.px + safe.right.px,
-        top = if (position.top) vertical.px + safe.top.px else 0.px,
-        bottom = if (position.top) 0.px else vertical.px + safe.bottom.px,
+        top = if (compact) safe.top.px else if (atTop) vertical.px + safe.top.px else 0.px,
+        bottom = if (atTop) 0.px else vertical.px + safe.bottom.px,
     )
     val locale = Locale.forLanguageTag(androidx.compose.ui.text.intl.Locale.current.toLanguageTag())
     // Jitter is the standard deviation of frame spacing: the symbol is JetBrains Mono's own, not a translated word
@@ -117,15 +119,17 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
 
     Box(placement, contentAlignment = if (compact) Alignment.Center else if (position.start) Alignment.CenterStart else Alignment.CenterEnd) {
         if (compact) {
-            val shape = RoundedCornerShape(50)
+            val shape = CompactNotchShape
             val wash = Brush.horizontalGradient(0f to colors.accent.copy(alpha = .1f), .42f to Color.Transparent)
-            // Appearing, the pill grows out of its centre on the popover spring, scaling and fading in, then its readings fade in; going,
-            // the reverse. In its own blurred window that window fades instead (CompactStatsGlass), so the blur never lies outside the pill.
+            // Appearing, the notch grows down out of the top edge on the popover spring, widening from its centre and fading in, then its
+            // readings fade in; going, the reverse. In its own blurred window that window fades instead (CompactStatsGlass), so the blur
+            // never lies outside the notch.
             val plate = Modifier.graphicsLayer {
                     val grown = presence.pill.value
                     alpha = if (windowGlass) 1f else grown.coerceIn(0f, 1f)
                     scaleX = Motion.POP_FROM_PILL + (1f - Motion.POP_FROM_PILL) * grown
                     scaleY = Motion.POP_FROM_SCALE + (1f - Motion.POP_FROM_SCALE) * grown
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 0f)
                 }
                 .clip(shape).let { if (windowGlass) it else it.glass(colors.bg.copy(alpha = .72f)) }
                 .background(wash).border(1.px, colors.line, shape)
@@ -140,6 +144,9 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
         }
     }
 }
+
+/** The Compact notch: square where it meets the top edge, fully round below (owner, 2026-12-06). */
+internal val CompactNotchShape = RoundedCornerShape(topStartPercent = 0, topEndPercent = 0, bottomEndPercent = 50, bottomStartPercent = 50)
 
 @Composable
 private fun Kicker(text: String, size: Int, spacing: Float, color: Color, locale: Locale) {
