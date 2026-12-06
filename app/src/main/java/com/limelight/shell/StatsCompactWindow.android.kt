@@ -30,6 +30,7 @@ import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalStage
 import com.limelight.shell.ui.isTvDevice
 import com.limelight.shell.ui.px
+import kotlin.math.roundToInt
 import java.util.function.Consumer
 
 /**
@@ -99,11 +100,18 @@ private fun CompactStatsBlurWindow(alpha: () -> Float, fallback: @Composable () 
         dialog.show()
         onDispose { dialog.dismiss() }
     }
-    // Every frame of the pill's entrance and exit: only the window's alpha changes
+    // Every frame of the notch's entrance and exit: the window slides down out of the top edge (its height above its place, at most
+    // its place: no overshoot off the edge) and is shown only while any of it is in
+    val slide = with(density) { StreamMenuLayout.STATS_COMPACT_HEIGHT.px.toPx() }
+    fun placeY(shown: Float) = offsetY - ((1f - shown.coerceIn(0f, 1f)) * slide).roundToInt()
     LaunchedEffect(dialog) {
-        snapshotFlow { alpha().coerceIn(0f, 1f) }.collect { faded ->
+        snapshotFlow { alpha() }.collect { shown ->
             val window = dialog.window ?: return@collect
-            if (window.attributes.alpha != faded) window.attributes = window.attributes.apply { this.alpha = faded }
+            val y = placeY(shown)
+            val visible = if (shown > 0f) 1f else 0f
+            if (window.attributes.y != y || window.attributes.alpha != visible) {
+                window.attributes = window.attributes.apply { this.y = y; this.alpha = visible }
+            }
         }
     }
     SideEffect {
@@ -112,12 +120,12 @@ private fun CompactStatsBlurWindow(alpha: () -> Float, fallback: @Composable () 
         window.attributes = window.attributes.apply {
             gravity = Gravity.LEFT or Gravity.TOP
             x = offsetX
-            y = offsetY
+            y = placeY(alpha())
             dimAmount = 0f
             fitInsetsTypes = 0
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             windowAnimations = 0
-            this.alpha = alpha().coerceIn(0f, 1f)
+            this.alpha = if (alpha() > 0f) 1f else 0f
         }
         window.setLayout(widthPx, WindowManager.LayoutParams.WRAP_CONTENT)
         window.setBackgroundBlurRadius(blur)

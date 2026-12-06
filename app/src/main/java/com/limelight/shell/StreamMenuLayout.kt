@@ -378,7 +378,7 @@ internal object StreamMenuLayout {
     /** The Compact notch's backdrop blur radius, stage pixels (owner, 2026-12-06; was 20). */
     const val STATS_COMPACT_BLUR = 10f
 
-    /** The most readings one Compact page shows besides the three pinned ones (owner, 2026-12-05). */
+    /** The most readings one Compact page shows besides the four pinned ones (owner, 2026-12-05). */
     const val STATS_COMPACT_PAGE_SLOTS = 4
 
     /** Full's width at text scale 1 (it grows with the text), and its height rolled up over the menu: 12 px padding, its header line (the 27 px drawn FPS) and 12 px. */
