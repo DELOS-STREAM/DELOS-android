@@ -12,7 +12,7 @@
     <string name="stream_menu_tile_overlay">浮层</string>
     <string name="stream_menu_tile_brightness">亮度</string>
     <string name="stream_menu_tile_bitrate">码率</string>
-    <string name="stream_menu_tile_upscaler">DELOS Pearl</string>
+    <string name="stream_menu_tile_upscaler">超分辨率</string>
     <string name="stream_menu_tile_supersampling">超采样</string>
     <string name="stream_menu_tile_more">更多</string>
     <string name="stream_menu_tile_disconnect">断开</string>

@@ -12,7 +12,7 @@
     <string name="stream_menu_tile_overlay">オーバーレイ</string>
     <string name="stream_menu_tile_brightness">明るさ</string>
     <string name="stream_menu_tile_bitrate">ビットレート</string>
-    <string name="stream_menu_tile_upscaler">DELOS Pearl</string>
+    <string name="stream_menu_tile_upscaler">アップスケーラー</string>
     <string name="stream_menu_tile_supersampling">スーパーサンプリング</string>
     <string name="stream_menu_tile_more">その他</string>
     <string name="stream_menu_tile_disconnect">切断</string>

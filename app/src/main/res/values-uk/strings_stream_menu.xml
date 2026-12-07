@@ -12,7 +12,7 @@
     <string name="stream_menu_tile_overlay">Накладка</string>
     <string name="stream_menu_tile_brightness">Яскравість</string>
     <string name="stream_menu_tile_bitrate">Бітрейт</string>
-    <string name="stream_menu_tile_upscaler">DELOS Pearl</string>
+    <string name="stream_menu_tile_upscaler">Апскейлер</string>
     <string name="stream_menu_tile_supersampling">Суперсемплінг</string>
     <string name="stream_menu_tile_more">Ще</string>
     <string name="stream_menu_tile_disconnect">Відключитись</string>

@@ -239,18 +239,18 @@ class StreamMenuLayoutTest {
 
     /**
      * The width of the labels in Figtree SemiBold, in em, measured with the font file (Pillow ImageFont, Figtree.ttf at
-     * weight 600): what the budget of the tiles' cells is checked with. The upscaler tile is called DELOS Pearl or
+     * weight 600): what the budget of the tiles' cells is checked with. The upscaler tile is called Upscaler or
      * Supersampling.
      */
     private val labelEm = mapOf(
         "Resume" to 3.63f, "Keyboard" to 4.39f, "Overlay" to 3.55f, "Brightness" to 4.83f, "Bitrate" to 3.07f,
-        "DELOS Pearl" to 5.69f, "Supersampling" to 6.78f, "More" to 2.34f, "Disconnect" to 5.14f, "Quit game" to 4.76f,
+        "Upscaler" to 4.0f, "Supersampling" to 6.78f, "More" to 2.34f, "Disconnect" to 5.14f, "Quit game" to 4.76f,
     )
 
     @Test
     fun neighbouringLabelsKeepTheirClearanceAtEveryTextScale() {
         val pitch = c.TILE + c.TILE_GAP
-        for (scale in listOf(1f, 1.15f, c.MAX_TEXT_SCALE)) for (upscaler in listOf("DELOS Pearl", "Supersampling")) {
+        for (scale in listOf(1f, 1.15f, c.MAX_TEXT_SCALE)) for (upscaler in listOf("Upscaler", "Supersampling")) {
             val labels = listOf("Resume", "Keyboard", "Overlay", "Brightness", "Bitrate", upscaler, "More", "Disconnect", "Quit game")
             val widths = labels.map { labelEm.getValue(it) * c.LABEL_SIZE * scale }
             for (i in 0 until widths.size - 1) {

@@ -12,7 +12,7 @@
     <string name="stream_menu_tile_overlay">Superposición</string>
     <string name="stream_menu_tile_brightness">Brillo</string>
     <string name="stream_menu_tile_bitrate">Bitrate</string>
-    <string name="stream_menu_tile_upscaler">DELOS Pearl</string>
+    <string name="stream_menu_tile_upscaler">Escalador</string>
     <string name="stream_menu_tile_supersampling">Supermuestreo</string>
     <string name="stream_menu_tile_more">Más</string>
     <string name="stream_menu_tile_disconnect">Desconectar</string>
