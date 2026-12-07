@@ -24,7 +24,6 @@
     <string name="stream_menu_title_commands">서버 명령</string>
     <string name="stream_menu_title_brightness">밝기</string>
     <string name="stream_menu_title_bitrate">스트림 비트레이트</string>
-    <string name="stream_menu_title_supersampling">슈퍼샘플링</string>
     <string name="stream_menu_title_upscaler">DELOS Pearl</string>
     <string name="stream_menu_title_mouse">마우스와 터치</string>
     <string name="stream_menu_title_rumble">럼블 느낌</string>

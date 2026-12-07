@@ -816,7 +816,8 @@ internal fun pageTitle(res: ShellText, page: MenuPage, supersampling: Boolean): 
     MenuPage.COMMANDS -> res.getString(R.string.stream_menu_title_commands)
     MenuPage.BRIGHTNESS -> res.getString(R.string.stream_menu_title_brightness)
     MenuPage.BITRATE -> res.getString(R.string.stream_menu_title_bitrate)
-    MenuPage.UPSCALER -> res.getString(if (supersampling) R.string.stream_menu_title_supersampling else R.string.stream_menu_title_upscaler)
+    // DELOS Pearl in both cases; the subtitle says whether it upscales or supersamples
+    MenuPage.UPSCALER -> res.getString(R.string.stream_menu_title_upscaler)
     MenuPage.FRAME_GEN -> res.getString(R.string.title_frame_generation)
     MenuPage.MOUSE -> res.getString(R.string.stream_menu_title_mouse)
     MenuPage.RUMBLE -> res.getString(R.string.stream_menu_title_rumble)

@@ -445,11 +445,9 @@ class StreamMenuLayoutTest {
         for (page in MenuPage.entries.filter { it != MenuPage.MAIN }) {
             assertNotEquals("$page", "", pageTitle(res, page, supersampling = false))
         }
-        // The header is the tile's label
-        assertEquals("Supersampling", pageTitle(res, MenuPage.UPSCALER, supersampling = true))
-        assertEquals("DELOS Pearl", pageTitle(res, MenuPage.UPSCALER, supersampling = false))
+        // The header is the product's name whether it upscales or supersamples (the tile says which)
         for (supersampling in listOf(false, true)) {
-            assertEquals(circleHelpKey(BarItem.BITRATE, supersampling), pageTitle(res, MenuPage.UPSCALER, supersampling))
+            assertEquals("DELOS Pearl", pageTitle(res, MenuPage.UPSCALER, supersampling))
         }
         for (page in MenuPage.entries.filter { it.parent() == MenuPage.MORE }) {
             assertTrue("$page has no row in More", page.openedByRow() != null)

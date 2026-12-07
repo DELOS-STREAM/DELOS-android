@@ -24,7 +24,6 @@
     <string name="stream_menu_title_commands">服务器命令</string>
     <string name="stream_menu_title_brightness">亮度</string>
     <string name="stream_menu_title_bitrate">串流码率</string>
-    <string name="stream_menu_title_supersampling">超采样</string>
     <string name="stream_menu_title_upscaler">DELOS Pearl</string>
     <string name="stream_menu_title_mouse">鼠标与触控</string>
     <string name="stream_menu_title_rumble">震动手感</string>

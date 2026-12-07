@@ -541,7 +541,8 @@ internal fun StreamMenuRoot(
                                     navigation = navigation,
                                     subtitle = when {
                                         contentPage == MenuPage.FRAME_GEN -> res.getString(R.string.subtitle_frame_generation)
-                                        contentPage == MenuPage.UPSCALER && !supersamplingMode -> res.getString(R.string.subtitle_sgsr)
+                                        contentPage == MenuPage.UPSCALER -> res.getString(
+                                            if (supersamplingMode) R.string.stream_menu_tile_supersampling else R.string.subtitle_sgsr)
                                         else -> null
                                     },
                                     beta = contentPage == MenuPage.FRAME_GEN || contentPage == MenuPage.UPSCALER,
