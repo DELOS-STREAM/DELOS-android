@@ -95,7 +95,7 @@ fun settingIcon(key: String): String? = when (key) {
     "seekbar_metered_bitrate_kbps" -> Symbols.METERED_NETWORK
     "frame_pacing" -> Symbols.FRAME_PACING
     "checkbox_async_decode" -> Symbols.ASYNC_DECODE
-    "checkbox_sgsr" -> Symbols.UPSCALER
+    "checkbox_sgsr" -> Symbols.DELOS_PEARL
     "list_sgsr_quality" -> Symbols.UPSCALER_MODE
     "seekbar_sgsr_sharpness" -> Symbols.SHARPNESS
     "list_sgsr_supersampling_level" -> Symbols.HIGH_QUALITY
