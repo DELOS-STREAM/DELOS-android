@@ -212,6 +212,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private volatile boolean abPlayStation;
 
     private boolean needsSpsBitstreamFixup, isExynos4;
+    // Debug builds: the received bitstream for the DELOS Tide bench (StreamCapture), null unless armed
+    private volatile StreamCapture streamCapture;
     private boolean adaptivePlayback, directSubmit, fusedIdrFrame;
     private boolean constrainedHighProfile;
     private boolean refFrameInvalidationAvc, refFrameInvalidationHevc, refFrameInvalidationAv1;
@@ -1354,6 +1356,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         this.initialWidth = invertResolution ? height : width;
         this.initialHeight = invertResolution ? width : height;
         this.videoFormat = format;
+        if (streamCapture != null) streamCapture.close();
+        streamCapture = StreamCapture.start(context, format);
         this.refreshRate = redrawRate;
         DiagLog.i("Stream", StreamEvents.INSTANCE.negotiated(format, width, height, targetFps, prefs.bitrate));
 
@@ -2972,6 +2976,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     @Override
     public void cleanup() {
+        if (streamCapture != null) { streamCapture.close(); streamCapture = null; }
         PyroWaveRenderer pw = pyroWave;
         if (pw != null) {
             pyroWave = null;
@@ -3125,6 +3130,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             // Don't bother if we're stopping
             return MoonBridge.DR_OK;
         }
+        StreamCapture capture = streamCapture;
+        if (capture != null) capture.write(decodeUnitData, decodeUnitLength, frameNumber, frameType, receiveTimeUs);
 
         if (lastFrameNumber == 0) {
             activeWindowVideoStats.measurementStartTimestamp = SystemClock.uptimeMillis();
