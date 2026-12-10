@@ -48,7 +48,7 @@
     <string name="stats_overlay_page_timing">処理時間 %1$d</string>
     <string name="stats_overlay_sign">統計</string>
     <string name="stats_overlay_fps_drawn">描画FPS</string>
-    <string name="stats_overlay_ms_latency">ms 遅延</string>
+    <string name="stats_overlay_ms_latency">ms 総遅延</string>
     <string name="stats_overlay_chart_target">目標 %1$s ms</string>
     <string name="stats_overlay_unmeasured">未計測</string>
 </resources>

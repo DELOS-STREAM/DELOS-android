@@ -48,7 +48,7 @@
     <string name="stats_overlay_page_timing">Časování %1$d</string>
     <string name="stats_overlay_sign">Statistiky</string>
     <string name="stats_overlay_fps_drawn">FPS vykresleno</string>
-    <string name="stats_overlay_ms_latency">ms latence</string>
+    <string name="stats_overlay_ms_latency">ms celková latence</string>
     <string name="stats_overlay_chart_target">cíl %1$s ms</string>
     <string name="stats_overlay_unmeasured">Neměřeno</string>
 </resources>

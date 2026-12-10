@@ -48,7 +48,7 @@
     <string name="stats_overlay_page_timing">처리 시간 %1$d</string>
     <string name="stats_overlay_sign">통계</string>
     <string name="stats_overlay_fps_drawn">그린 FPS</string>
-    <string name="stats_overlay_ms_latency">ms 지연</string>
+    <string name="stats_overlay_ms_latency">ms 총 지연</string>
     <string name="stats_overlay_chart_target">목표 %1$s ms</string>
     <string name="stats_overlay_unmeasured">측정 안 됨</string>
 </resources>

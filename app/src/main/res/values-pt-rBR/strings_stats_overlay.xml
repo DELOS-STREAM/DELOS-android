@@ -48,7 +48,7 @@
     <string name="stats_overlay_page_timing">Tempos %1$d</string>
     <string name="stats_overlay_sign">Estatísticas</string>
     <string name="stats_overlay_fps_drawn">FPS desenhados</string>
-    <string name="stats_overlay_ms_latency">ms de latência</string>
+    <string name="stats_overlay_ms_latency">ms de latência total</string>
     <string name="stats_overlay_chart_target">meta %1$s ms</string>
     <string name="stats_overlay_unmeasured">Não medido</string>
 </resources>
