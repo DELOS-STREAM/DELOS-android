@@ -8,4 +8,7 @@
     <string name="stream_help_create">本体のクリエイトボタンを押します：スクリーンショットとクリップ。</string>
     <string name="stream_menu_row_microphone">マイク</string>
     <string name="stream_help_microphone">この端末のマイクをボイスチャット用にコンソールへ送ります。オフでミュートします。</string>
+    <string name="frame_generation_mode_latency">最小遅延</string>
+    <string name="frame_generation_mode_smooth">最も滑らか</string>
+    <string name="stream_help_frame_generation_mode">最も滑らかは安定しますが、各フレームが少し遅れて表示されます。</string>
 </resources>

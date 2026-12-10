@@ -1435,6 +1435,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     /** Frame generation's multiplier for this stream (1 = off). */
     public int getFrameGenMultiplier() { return prefs.frameGenMultiplier; }
+    /** Whether DELOS Tide interpolates (smoothest) instead of extrapolating (lowest latency). */
+    public boolean isFrameGenInterpolation() { return prefs.frameGenInterpolation; }
 
     /** Whether frame generation can run here: the GL output stage (not PyroWave's Vulkan one). */
     public boolean isFrameGenAvailable() { return pyroWave == null && SgsrRenderer.isSupported(context); }

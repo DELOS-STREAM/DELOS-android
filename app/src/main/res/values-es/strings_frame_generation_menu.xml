@@ -8,4 +8,7 @@
     <string name="stream_help_create">Pulsa el botón Crear de la consola: capturas y clips.</string>
     <string name="stream_menu_row_microphone">Micrófono</string>
     <string name="stream_help_microphone">Envía el micrófono de este dispositivo a la consola para el chat de voz; apagado lo silencia.</string>
+    <string name="frame_generation_mode_latency">Latencia mínima</string>
+    <string name="frame_generation_mode_smooth">Más fluido</string>
+    <string name="stream_help_frame_generation_mode">Más fluido es más estable, pero muestra cada imagen un poco después.</string>
 </resources>

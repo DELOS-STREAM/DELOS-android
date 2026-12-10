@@ -23,5 +23,11 @@ fun upscalerSaveValues(enabled: Boolean, mode: Int, sharpness: Int, level: Int):
 /** The setting that keeps the live gyro smoothing strength (kept by the stream menu): only this key, clamped to 0..100. */
 fun gyroSmoothingSaveValues(percent: Int): Map<String, Any> = mapOf("seekbar_gyro_smoothing" to percent.coerceIn(0, 100))
 
-/** The stored frame generation setting for a live [multiplier] (kept by the stream menu): "1" is off, "2" to "4" the multiplier. */
-fun frameGenSaveValues(multiplier: Int): Map<String, Any> = mapOf("list_frame_generation" to (if (multiplier in 2..4) multiplier else 1).toString())
+/**
+ * The stored frame generation settings for a live [multiplier] and mode (kept by the stream menu): "1" is off, "2" to "4"
+ * the multiplier; [interpolation] true is the Smoothest mode, false Lowest latency.
+ */
+fun frameGenSaveValues(multiplier: Int, interpolation: Boolean): Map<String, Any> = mapOf(
+    "list_frame_generation" to (if (multiplier in 2..4) multiplier else 1).toString(),
+    "checkbox_frame_generation_interpolation" to interpolation,
+)

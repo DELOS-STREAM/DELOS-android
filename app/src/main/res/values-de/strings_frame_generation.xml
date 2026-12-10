@@ -14,4 +14,7 @@
     <string name="help_list_frame_generation_4">Drei vorhergesagte Bilder pro Spielbild: 30 → 120 fps.</string>
     <!-- The badge under the name of a beta feature (DELOS Tide, the upscaler) -->
     <string name="setting_badge_beta">Beta</string>
+    <string name="title_frame_generation_interpolation">DELOS Tide am flüssigsten</string>
+    <string name="summary_frame_generation_interpolation">Ergänzt Bilder zwischen echten Bildern für flüssigere Bewegung; jedes Bild erscheint etwas später. Aus: niedrigste Latenz.</string>
+    <string name="help_checkbox_frame_generation_interpolation">DELOS Tide sagt normalerweise das nächste Bild aus den bereits gezeigten voraus, für die niedrigste Latenz. Am flüssigsten ergänzt stattdessen Bilder zwischen zwei echten: Bewegung wirkt ruhiger, aber jedes Bild erscheint etwas später (bis zu ein Spielbild).</string>
 </resources>

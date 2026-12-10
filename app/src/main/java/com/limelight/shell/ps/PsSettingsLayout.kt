@@ -34,6 +34,7 @@ internal enum class PsSettingsTab(@StringRes val label: Int, val icon: String, v
             "seekbar_sgsr_sharpness",
             "list_sgsr_supersampling_level",
             "list_frame_generation",
+            "checkbox_frame_generation_interpolation",
         )),
         PsSettingsSection(R.string.settings_native_section_displays, listOf(
             "checkbox_enable_pip",

@@ -15,4 +15,7 @@
     <string name="help_list_frame_generation_4">Three predicted frames per game frame: 30 → 120 fps.</string>
     <!-- The badge under the name of a beta feature (DELOS Tide, the upscaler) -->
     <string name="setting_badge_beta">Beta</string>
+    <string name="title_frame_generation_interpolation">Smoothest DELOS Tide</string>
+    <string name="summary_frame_generation_interpolation">Fills in frames between real pictures for smoother motion; each picture shows a little later. Off: lowest latency.</string>
+    <string name="help_checkbox_frame_generation_interpolation">DELOS Tide normally predicts the next picture from the ones already shown, for the lowest latency. Smoothest instead fills in pictures between two real ones: motion looks steadier, but each picture shows a little later (up to one game frame).</string>
 </resources>

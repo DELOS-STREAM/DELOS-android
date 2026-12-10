@@ -93,13 +93,16 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
 ## Settings
 
 `res/xml/preferences.xml`, `res/values/arrays.xml` and `PreferenceConfiguration.parseFrameGenMultiplier` define the
-stored choices. Invalid or missing values read as off. No interpolation setting ships.
+stored choices. Invalid or missing values read as off.
 
 | Key or control | Values | Default | Storage and effect |
 |---|---|---|---|
 | `list_frame_generation` | String `"1"` = off, `"2"` = 2×, `"3"` = 3×, `"4"` = 4× | `"1"` (off) | PC profile setting; `GameSettingsStore.KEYS` also allows a per-app override |
-| Stream menu Frame generation | On/off and a 2×/3×/4× choice | On/off follows the stream; remembered choice starts at its enabled multiplier or 2× when off | Applies live through `StreamSurfaceController.setFrameGenMultiplier` |
+| Stream menu Frame generation | On/off, a 2×/3×/4× choice and Mode (Lowest latency / Smoothest) | On/off follows the stream; remembered choice starts at its enabled multiplier or 2× when off | Applies live through `StreamSurfaceController.setFrameGenMultiplier` |
 | PlayStation `list_frame_generation` | Same string values | `"1"` (off) | Shared stream key in `PsPrefs.FILE` (`ps_settings`), separate from PC settings |
+| `checkbox_frame_generation_interpolation` | Boolean: false = Lowest latency (extrapolation), true = Smoothest (interpolation) | false | Next to the multiplier in PC, per-app and PlayStation settings; stream menu Mode row applies it live through `StreamSurfaceController.setFrameGenInterpolation` and saves it with the multiplier (`frameGenSaveValues`) |
+
+DELOS Tide has two modes. **Lowest latency** predicts the next picture from the ones already shown, so nothing waits. **Smoothest** fills in pictures between two real ones, which looks smoother but shows each picture a little later (up to one game frame).
 
 Persistence depends on the entry point:
 
@@ -109,7 +112,7 @@ Persistence depends on the entry point:
 | PC per-app Settings | Saved as `list_frame_generation` in that app's `GameSettingsStore` overrides |
 | PC stream menu | This stream only; `StreamMenu.GameHost.setFrameGenMultiplier` does not schedule a PC save |
 | PlayStation Settings | Saved to `PsPrefs` for console streams, not per game |
-| PlayStation stream menu | `frameGenSaveValues` writes only `list_frame_generation`; `MenuAutoSave` sends it to `StreamMenu.savePlayStation` after `DELAY_MS` (500 ms) or flushes it when the menu closes or the stream ends |
+| PlayStation stream menu | `frameGenSaveValues` writes `list_frame_generation` and `checkbox_frame_generation_interpolation`; `MenuAutoSave` sends it to `StreamMenu.savePlayStation` after `DELAY_MS` (500 ms) or flushes it when the menu closes or the stream ends |
 
 The same PlayStation menu save path preserves upscaler, sharpness and supersampling choices. Opening the menu without
 changing a value does not write settings. These changes do not modify a PC profile.

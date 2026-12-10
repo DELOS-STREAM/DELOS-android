@@ -14,4 +14,7 @@
     <string name="help_list_frame_generation_4">Tři předpovězené snímky na snímek hry: 30 → 120 fps.</string>
     <!-- The badge under the name of a beta feature (DELOS Tide, the upscaler) -->
     <string name="setting_badge_beta">Beta</string>
+    <string name="title_frame_generation_interpolation">Nejplynulejší DELOS Tide</string>
+    <string name="summary_frame_generation_interpolation">Dopočítá snímky mezi skutečnými pro plynulejší pohyb; každý snímek se ukáže o trochu později. Vypnuto: nejnižší latence.</string>
+    <string name="help_checkbox_frame_generation_interpolation">DELOS Tide běžně předpovídá další snímek z těch, které už se ukázaly, kvůli nejnižší latenci. Nejplynulejší místo toho dopočítá snímky mezi dvěma skutečnými: pohyb je klidnější, ale každý snímek se ukáže o trochu později (nejvýš o jeden snímek hry).</string>
 </resources>
