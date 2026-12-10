@@ -603,7 +603,7 @@ internal fun pageFocusKeys(host: StreamMenuHost, page: MenuPage, supersamplingMo
             add(MenuKey.MODE)
             add(MenuKey.SHARPNESS)
         }
-        MenuPage.FRAME_GEN -> listOf(MenuKey.FRAME_GEN_ON, MenuKey.MULTIPLIER, MenuKey.FRAME_GEN_MODE)
+        MenuPage.FRAME_GEN -> listOf(MenuKey.FRAME_GEN_ON, MenuKey.MULTIPLIER)
         MenuPage.MOUSE -> listOf(MenuKey.TOUCHSCREEN_MODE, MenuKey.LOCAL_MOUSE_CURSOR)
         MenuPage.RUMBLE -> RumblePresets.values().map { StreamMenuHelp.rumbleKey(it) }
     }
@@ -836,16 +836,6 @@ private fun PageRows(
                 changesTick()
             }, options = choices, selected = choice - 2, onPick = { i ->
                 pick(i + 2)
-                changesTick()
-            }), enabled = available)
-            // Extrapolation (default) or interpolation: interpolation shows each picture a little later
-            val modes = listOf(R.string.frame_generation_mode_latency, R.string.frame_generation_mode_smooth).map { res.getString(it) }
-            val mode = if (host.frameGenInterpolation) 1 else 0
-            KeyedRow(Symbols.FRAME_BALANCE, R.string.stream_menu_row_mode, MenuKey.FRAME_GEN_MODE, RowValue.Choice(modes[mode], { _ ->
-                host.setFrameGenInterpolation(mode == 0)
-                changesTick()
-            }, options = modes, selected = mode, onPick = { i ->
-                host.setFrameGenInterpolation(i == 1)
                 changesTick()
             }), enabled = available)
         }

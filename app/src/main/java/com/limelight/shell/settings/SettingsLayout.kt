@@ -53,7 +53,6 @@ internal object SettingsLayout {
             "seekbar_sgsr_sharpness",
             "list_sgsr_supersampling_level",
             "list_frame_generation",
-            "checkbox_frame_generation_interpolation",
         )),
         Section(SettingsTab.DISPLAY, R.string.settings_section_refresh, listOf(
             "list_vrr",

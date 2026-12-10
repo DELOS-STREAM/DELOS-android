@@ -8,7 +8,4 @@
     <string name="stream_help_create">Drückt die Erstellen-Taste der Konsole: Screenshots und Clips.</string>
     <string name="stream_menu_row_microphone">Mikrofon</string>
     <string name="stream_help_microphone">Sendet das Mikrofon dieses Geräts für den Sprachchat an die Konsole; aus schaltet es stumm.</string>
-    <string name="frame_generation_mode_latency">Niedrigste Latenz</string>
-    <string name="frame_generation_mode_smooth">Am flüssigsten</string>
-    <string name="stream_help_frame_generation_mode">Am flüssigsten ist ruhiger, zeigt jedes Bild aber etwas später.</string>
 </resources>

@@ -8,7 +8,4 @@
     <string name="stream_help_create">按下主机的创建按钮：截图和片段。</string>
     <string name="stream_menu_row_microphone">麦克风</string>
     <string name="stream_help_microphone">将本设备的麦克风发送到主机用于语音聊天；关闭即静音。</string>
-    <string name="frame_generation_mode_latency">最低延迟</string>
-    <string name="frame_generation_mode_smooth">最流畅</string>
-    <string name="stream_help_frame_generation_mode">最流畅更稳定，但每一帧会稍晚显示。</string>
 </resources>

@@ -124,7 +124,7 @@ data class SettingsCapabilities(
             if (!sgsr && !pyroWave || tv) {
                 hidden += UPSCALER_KEYS
             }
-            if (tv) hidden += setOf("list_frame_generation", "checkbox_frame_generation_interpolation")
+            if (tv) hidden += "list_frame_generation"
             if (device.shield) hidden += "checkbox_absolute_mouse_mode"
             hidden += motionHiddenKeys(gamepadSensorSdk, device.deviceSensors)
             if (!device.usbHost) hidden += setOf("checkbox_usb_driver", "checkbox_usb_bind_all", "checkbox_dualsense_usb", "checkbox_sound_on_device")

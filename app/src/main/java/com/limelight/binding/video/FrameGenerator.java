@@ -10,14 +10,13 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * Frame generation, phase 1 (docs/VIDEO_FRAME_GENERATION_RESEARCH.md): between two pictures of the game the SGSR stage shows frames
- * predicted from the two newest ones, so a 30 fps game fills a 60 or 120 Hz display without the latency of interpolation.
+ * DELOS Tide, frame generation (docs/FRAME_GENERATION.md): between two pictures of the game the SGSR stage shows frames made
+ * between the two newest ones (interpolation, #171), so a 30 fps game fills a 60 or 120 Hz display; each picture is shown one step
+ * later for it ((1 − 1/steps) of a game frame interval).
  * <p>
- * Two ways to predict, both on the Adreno driver: its frame extrapolation (GL_QCOM_frame_extrapolation), or an own warp of the
- * newest picture along the block motion its motion estimation (GL_QCOM_motion_estimation) finds between the pair. Which one is
- * used follows how well each predicted the game's next picture: every other moving picture, both predict it from the pair before
- * it and the one with the smaller error (relative to simply holding the picture) generates the following steps. The driver tends
- * to follow a moving camera, the warp small objects on a still scene.
+ * The motion comes from the Adreno driver's motion estimation (GL_QCOM_motion_estimation) between the pair, filtered by own passes
+ * (pre-shift, vector median, best of nine, still mask). A driver that offers only its frame extrapolation
+ * (GL_QCOM_frame_extrapolation) predicts the steps past the newest picture instead.
  * <p>
  * The pace is the game's, not the stream's: a decoded frame that repeats the previous one (a 30 fps game in a 60 fps stream), or
  * refines it on fast motion, is recognised and left out of the pair, and a generated frame takes its refresh. Every step comes from
@@ -36,15 +35,13 @@ final class FrameGenerator implements AutoCloseable {
      * repeat as a refinement of the same picture (about 15–20 % of the cells, observed on the Odin), not a new one.
      */
     private static final int MOVING_PAIR_CELLS = FrameGenerationDecisions.MOVING_PAIR_CELLS;
-    /** The other way must predict this much better (in percent of the current one's error) before it takes over. */
-    private static final int SWITCH_PERCENT = 90;
     /** The vector statistics' byte scales (luma px at 255), the change that counts as "the median changed it" (luma px), and how often a pair is measured. */
     private static final int STATS_LENGTH = 64, STATS_CHANGE = 16, STATS_CHANGED_PX = 2, STATS_EVERY = 8;
     /**
      * The driver's search window as its vectors show it (about ±32 × ±27 luma px; the largest length ever returned is their
-     * diagonal): a vector at least this long on an axis is "at the cap". And a fast pair: its mean vector length (luma px).
+     * diagonal): a vector at least this long on an axis is "at the cap".
      */
-    private static final int CAP_X = 30, CAP_Y = 25, FAST_MEAN = 20;
+    private static final int CAP_X = 30, CAP_Y = 25;
 
     private static final String FULLSCREEN = "#version 310 es\n" +
             "void main(){ vec2 p=vec2(float(gl_VertexID&1),float(gl_VertexID>>1)); gl_Position=vec4(p*2.0-1.0,0,1); }";
@@ -195,10 +192,6 @@ final class FrameGenerator implements AutoCloseable {
     private long dampedPairs;
     // Whether the previous decoded frame repeated or refined its picture
     private boolean lastWasRepeat;
-    // The way that generates: the warp (else the driver's extrapolation), and the two ways' smoothed errors relative to holding
-    private boolean useWarp;
-    private float driverScore = -1f, warpScore = -1f;
-    private long evaluations, switches;
     // For the log
     // Volatile: the statistics read them from the decoder thread
     private volatile long generated, repeats, refinements, pictures;
@@ -219,12 +212,10 @@ final class FrameGenerator implements AutoCloseable {
     private int motionFiltered, motionWidth, motionHeight, medianProgram, statsProgram, statsTexture;
     private boolean medianChecked, medianOff, statsOff;
     private ByteBuffer statsPixels;
-    private long motionPairs, statPairs, statBlocks, statChanged, statLengthSum, statCap, stepsDriver, stepsWarp;
+    private long motionPairs, statPairs, statBlocks, statChanged, statLengthSum, statCap, stepsDriver, stepsInterpolated;
     private int statLengthMax, statMaxX, statMaxY;
-    // The estimation's time on the measured pairs, the current pair's mean vector length (luma px, negative while not measured),
-    // and both ways' evaluation errors on fast pairs since the last log line
-    private long estimationNs, estimationCount, fastPairs;
-    private float pairMean = -1f, fastDriver, fastWarp;
+    // The estimation's time on the measured pairs since the last log line
+    private long estimationNs, estimationCount;
     // The second estimate (a steady camera turn beyond the driver's search window): the previous pair's mean vector in one texel
     // (the pre-shift), the older luma moved by it, the estimate from there and the per-block choice between the two estimates;
     // the picture whose field [motionFiltered] holds (negative: none to start from) and whether this pair has both estimates.
@@ -240,9 +231,8 @@ final class FrameGenerator implements AutoCloseable {
     // The best-of-nine field of the current pair ([BEST]); off where its shader cannot run
     private int motionBest, bestProgram;
     private boolean bestOff, bestReady;
-    // Interpolation: each new picture is shown one step late, the steps before it are made between it and the picture before
-    // (setInterpolation); whether the step just generated was the picture itself (not counted as generated)
-    private volatile boolean interpolation;
+    // Interpolation: each new picture is shown one step late, the steps before it are made between it and the picture before;
+    // whether the step just generated was the picture itself (not counted as generated)
     private int interpProgram;
     private boolean stepWasPicture;
     private final ByteBuffer shiftPixel = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder());
@@ -250,7 +240,6 @@ final class FrameGenerator implements AutoCloseable {
     private FrameGenerator(int multiplier, int offered) {
         this.multiplier = multiplier;
         this.offered = offered;
-        this.useWarp = (offered & OFFERS_EXTRAPOLATION) == 0;
     }
 
     /** A generator when the driver offers frame extrapolation or motion estimation in the current context, null otherwise. */
@@ -267,23 +256,17 @@ final class FrameGenerator implements AutoCloseable {
     void setMultiplier(int multiplier) { this.multiplier = multiplier; }
 
     /**
-     * Interpolation instead of extrapolation (#171): the generated frames lie between the two newest pictures, so each picture is
-     * shown (1 − 1/steps) of a game frame interval later (17 ms at 30 fps with 2×), and fast motion is not guessed beyond the newest
-     * picture. Needs the driver's motion estimation; without it the generator extrapolates.
+     * Whether the newest picture is shown interpolated (#171; the driver offers motion estimation and there are steps to make): the
+     * refresh it would take shows [generateAnchor] instead, and the picture itself comes as the last step ([generate] returns it).
+     * Each picture is then shown (1 − 1/steps) of a game frame interval later (17 ms at 30 fps with 2×).
      */
-    void setInterpolation(boolean on) { interpolation = on; }
-
-    /**
-     * Whether the newest picture is shown interpolated: then the refresh it would take shows [generateAnchor] instead, and the
-     * picture itself comes as the last step ([generate] returns it).
-     */
-    boolean interpolates() { return interpolation && frames >= 2 && steps >= 2 && (offered & OFFERS_MOTION_ESTIMATION) != 0; }
+    boolean interpolates() { return frames >= 2 && steps >= 2 && (offered & OFFERS_MOTION_ESTIMATION) != 0; }
 
     /** Interpolation: the first frame between the two newest pictures, shown on the refresh the newest one would take. */
     int generateAnchor() {
         ensureMotion();
         drawInterp(FrameGenerationDecisions.offset(1, refreshes, steps) / (float) refreshes);
-        stepsWarp++;
+        stepsInterpolated++;
         return output;
     }
 
@@ -336,11 +319,6 @@ final class FrameGenerator implements AutoCloseable {
             // Only a clear slow-down (under 70 %): the difference sum varies a little from pair to pair at a steady speed
             damping = FrameGenerationDecisions.damping(pairError, previousPairError);
             if (damping < 1f) dampedPairs++;
-            // Every other moving picture: which way would have predicted it better from the pair before it
-            if (!interpolation && frames >= 2 && changed >= MOVING_PAIR_CELLS && offered == (OFFERS_EXTRAPOLATION | OFFERS_MOTION_ESTIMATION)
-                    && holdError > 0 && evaluations++ % 2 == 0) {
-                evaluate(source, holdError);
-            }
             // A cut or a sudden start (three times the difference of the pair before): the camera's motion so far says nothing
             // about the next pair, which is estimated without a pre-shift
             if (previousPairError > 0 && pairError > previousPairError * 3L) fieldPicture = -1;
@@ -371,32 +349,6 @@ final class FrameGenerator implements AutoCloseable {
         return NEW_PICTURE;
     }
 
-    /**
-     * Both ways predict [next] (the game's new picture) one full interval from the current pair; their errors, relative to holding
-     * the newest picture ([holdError]), are smoothed, and the clearly better way generates from now on.
-     */
-    private void evaluate(int next, int holdError) {
-        int error = nativeExtrapolate(ring[1 - newest], ring[newest], output, 1f);
-        if (error != 0) throw new IllegalStateException("glExtrapolateTex2DQCOM error 0x" + Integer.toHexString(error));
-        diff(output, next);
-        final float driver = diffError / (float) holdError;
-        ensureMotion();
-        if (pairMean < 0f) measureMotion();
-        drawWarp(ring[newest], 1f, true);
-        diff(output, next);
-        final float warp = diffError / (float) holdError;
-        driverScore = driverScore < 0 ? driver : driverScore * .8f + driver * .2f;
-        warpScore = warpScore < 0 ? warp : warpScore * .8f + warp * .2f;
-        boolean warpBetter = useWarp ? !(driverScore * 100 < warpScore * SWITCH_PERCENT) : warpScore * 100 < driverScore * SWITCH_PERCENT;
-        if (warpBetter != useWarp) switches++;
-        useWarp = warpBetter;
-        if (pairMean >= FAST_MEAN) {
-            fastPairs++;
-            fastDriver += driver;
-            fastWarp += warp;
-        }
-    }
-
     /** Whether a generated frame belongs before the next picture. */
     boolean hasStep() { return frames >= 2 && nextStep < steps; }
 
@@ -424,20 +376,15 @@ final class FrameGenerator implements AutoCloseable {
             }
             ensureMotion();
             drawInterp(FrameGenerationDecisions.offset(next, refreshes, steps) / (float) refreshes);
-            stepsWarp++;
+            stepsInterpolated++;
             return output;
         }
+        // Without motion estimation: the driver's extrapolation past the newest picture
         float t = nextOffset() / (float) refreshes * damping;
         nextStep++;
-        if (useWarp) {
-            ensureMotion();
-            drawWarp(ring[newest], t, true);
-            stepsWarp++;
-        } else {
-            int error = nativeExtrapolate(ring[1 - newest], ring[newest], output, t);
-            if (error != 0) throw new IllegalStateException("glExtrapolateTex2DQCOM error 0x" + Integer.toHexString(error));
-            stepsDriver++;
-        }
+        int error = nativeExtrapolate(ring[1 - newest], ring[newest], output, t);
+        if (error != 0) throw new IllegalStateException("glExtrapolateTex2DQCOM error 0x" + Integer.toHexString(error));
+        stepsDriver++;
         return output;
     }
 
@@ -507,13 +454,12 @@ final class FrameGenerator implements AutoCloseable {
      * the driver's search cap and its largest vector per axis in luma px); the estimation's time; both ways' errors on fast pairs.
      */
     String generatedChanged() {
-        StringBuilder out = new StringBuilder().append(useWarp ? "warp" : "driver").append(" (errors vs hold: driver ")
-                .append(Math.round(driverScore * 100) / 100f).append(", warp ").append(Math.round(warpScore * 100) / 100f)
-                .append("; switches ").append(switches).append("), refinements ").append(refinements).append(", damped pairs ")
+        StringBuilder out = new StringBuilder().append((offered & OFFERS_MOTION_ESTIMATION) != 0 ? "interpolation" : "driver extrapolation")
+                .append(", refinements ").append(refinements).append(", damped pairs ")
                 .append(dampedPairs).append(", intervals");
         for (int i = 1; i < intervalRefreshes.length; i++) out.append(' ').append(i).append(':').append(intervalRefreshes[i]);
         out.append(", format 0x").append(Integer.toHexString(internalFormat));
-        out.append(", steps driver ").append(stepsDriver).append(" warp ").append(stepsWarp);
+        out.append(", steps interpolated ").append(stepsInterpolated).append(" driver ").append(stepsDriver);
         if (medianOff) out.append(", vector median off");
         else if (statBlocks > 0) {
             // Byte values back to luma px, then to picture px (the luma is about half the picture's size)
@@ -538,13 +484,10 @@ final class FrameGenerator implements AutoCloseable {
                     * width / Math.max(1, lumaWidth) / shiftMeasured * 10) / 10f).append(" px");
             if (chosenBlocks > 0) out.append(", unshifted kept ").append(Math.round(keptBlocks * 1000f / chosenBlocks) / 10f).append(" %");
         }
-        out.append(", fast pairs ").append(fastPairs);
-        if (fastPairs > 0) out.append(": driver ").append(Math.round(fastDriver / fastPairs * 100) / 100f).append(" warp ")
-                .append(Math.round(fastWarp / fastPairs * 100) / 100f);
-        stepsDriver = stepsWarp = statPairs = statBlocks = statChanged = statLengthSum = statCap = estimationNs = estimationCount = fastPairs = 0;
+        stepsDriver = stepsInterpolated = statPairs = statBlocks = statChanged = statLengthSum = statCap = estimationNs = estimationCount = 0;
         shiftedPairs = estimatedPairs = shiftMeasured = keptBlocks = chosenBlocks = secondNs = secondCount = 0;
         statLengthMax = statMaxX = statMaxY = 0;
-        fastDriver = fastWarp = shiftLengthSum = 0f;
+        shiftLengthSum = 0f;
         return out.toString();
     }
 
@@ -612,7 +555,6 @@ final class FrameGenerator implements AutoCloseable {
                 shiftedPairs++;
             }
         }
-        pairMean = -1f;
         filterMotion();
         fieldPicture = medianOff ? -1 : pictures;
         if (measured) measureMotion();
@@ -773,7 +715,7 @@ final class FrameGenerator implements AutoCloseable {
     }
 
     /**
-     * The current pair's vectors into the log's counts and [pairMean]: a byte picture of lengths, changes and the plain
+     * The current pair's vectors into the log's counts: a byte picture of lengths, changes and the plain
      * estimate's components, read back (one texel per block), then the shift and the choice of a pair that has both estimates.
      * Not without the median: the counts describe the filtered field.
      */
@@ -818,7 +760,6 @@ final class FrameGenerator implements AutoCloseable {
         statLengthSum += lengths;
         statBlocks += blocks;
         statPairs++;
-        pairMean = lengths * (STATS_LENGTH / 255f) / blocks;
         if (shiftActive) {
             // Which blocks kept the plain estimate
             GLES31.glUniform1i(GLES31.glGetUniformLocation(statsProgram, "what"), 2);

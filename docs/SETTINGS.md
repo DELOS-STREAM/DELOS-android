@@ -128,8 +128,6 @@ updates, diagnostic tools and provider credits separate. Every declared row occu
 - Display → **DELOS Tide** (`list_frame_generation`) carries a **BETA** badge and the Frame generation subtitle
   (`isBetaSetting`, `settingSubtitle`). The default is `"1"` (off); `"2"`, `"3"` and `"4"` select multipliers.
   It also supports per-app overrides. Behavior and limitations: [FRAME_GENERATION.md](FRAME_GENERATION.md).
-- Display → **Smoothest DELOS Tide** (`checkbox_frame_generation_interpolation`, default false) picks the Smoothest
-  mode (interpolation) instead of Lowest latency; hidden on a TV like DELOS Tide.
   `SettingsImpact.impact` has no case for this key, so it shows no impact chips; this is not a measured zero cost.
 - Controls → **Back for Game Bar and Task View** (`checkbox_back_game_bar`, default false) writes the current
   profile through `rememberBackGameBarValue`, shared with the tutorial. On PC streams, Back tap sends Guide and

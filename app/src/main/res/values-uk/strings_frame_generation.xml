@@ -14,7 +14,4 @@
     <string name="help_list_frame_generation_4">Три передбачені кадри на кадр гри: 30 → 120 fps.</string>
     <!-- The badge under the name of a beta feature (DELOS Tide, the upscaler) -->
     <string name="setting_badge_beta">Бета</string>
-    <string name="title_frame_generation_interpolation">DELOS Tide найплавніше</string>
-    <string name="summary_frame_generation_interpolation">Домальовує кадри між справжніми для плавнішого руху; кожен кадр з’являється трохи пізніше. Вимкнено: найменша затримка.</string>
-    <string name="help_checkbox_frame_generation_interpolation">DELOS Tide зазвичай передбачає наступний кадр із уже показаних, для найменшої затримки. Найплавніше натомість домальовує кадри між двома справжніми: рух стабільніший, але кожен кадр з’являється трохи пізніше (до одного кадру гри).</string>
 </resources>

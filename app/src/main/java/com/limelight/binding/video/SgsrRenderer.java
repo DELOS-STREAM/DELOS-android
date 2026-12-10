@@ -153,7 +153,6 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
     private final AtomicBoolean arrivalStatePending = new AtomicBoolean();
     // Frame generation (FrameGenerator): the multiplier asked for (1 = off) and the display refresh it fills; GL thread state below
     private volatile int frameGenMultiplier = 1;
-    private volatile boolean frameGenInterpolation;
     private volatile long displayPeriodNs;
     // The display's current refresh rate (read for every new picture: the rate read when the stage was made can be a passing one)
     private volatile java.util.function.DoubleSupplier displayRefreshHz;
@@ -310,9 +309,6 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
         displayRefreshHz = refreshHz;
         updateDisplayPeriod();
     }
-
-    /** DELOS Tide interpolates between the two newest pictures instead of extrapolating past the newest (FrameGenerator.setInterpolation). */
-    public void setFrameGenInterpolation(boolean on) { frameGenInterpolation = on; }
 
     private void updateDisplayPeriod() {
         final java.util.function.DoubleSupplier source = displayRefreshHz;
@@ -944,10 +940,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             LimeLog.info(state);
             DiagLog.i("FrameGen",state);
         }
-        if (frameGen != null) {
-            if (frameGen.multiplier() != multiplier) frameGen.setMultiplier(multiplier);
-            frameGen.setInterpolation(frameGenInterpolation);
-        }
+        if (frameGen != null && frameGen.multiplier() != multiplier) frameGen.setMultiplier(multiplier);
         return frameGen;
     }
 

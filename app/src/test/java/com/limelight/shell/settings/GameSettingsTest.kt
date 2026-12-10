@@ -746,13 +746,6 @@ class GameSettingsTest {
         }
     }
 
-    @Test fun frameGenSaveValuesKeepTheMultiplierAndTheMode() {
-        assertEquals(mapOf("list_frame_generation" to "3", "checkbox_frame_generation_interpolation" to true), frameGenSaveValues(3, true))
-        assertEquals(mapOf("list_frame_generation" to "1", "checkbox_frame_generation_interpolation" to false), frameGenSaveValues(7, false))
-        // Both keys are rows a game can override, so the menu's save reaches the per-app settings
-        assertTrue(frameGenSaveValues(2, true).keys.all { it in GameSettingsStore.DISPLAY_KEYS })
-    }
-
     @Test fun onlyAStreamLaunchedWithItsGameIdentityCanSaveForThatGame() {
         assertNotNull(GameSettingsStore.forLaunch(launched()))
         assertNull(GameSettingsStore.forLaunch(launched(snapshot = false)))

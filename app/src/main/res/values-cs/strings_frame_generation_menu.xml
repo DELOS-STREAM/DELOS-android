@@ -8,7 +8,4 @@
     <string name="stream_help_create">Stiskne na konzoli tlačítko Vytvořit: snímky obrazovky a klipy.</string>
     <string name="stream_menu_row_microphone">Mikrofon</string>
     <string name="stream_help_microphone">Posílá mikrofon tohoto zařízení do konzole pro hlasový chat; vypnutí ho ztlumí.</string>
-    <string name="frame_generation_mode_latency">Nejnižší latence</string>
-    <string name="frame_generation_mode_smooth">Nejplynulejší</string>
-    <string name="stream_help_frame_generation_mode">Nejplynulejší je klidnější, ale každý snímek ukáže o trochu později.</string>
 </resources>

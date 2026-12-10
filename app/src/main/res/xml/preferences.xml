@@ -197,12 +197,6 @@
             android:entries="@array/frame_generation_names"
             android:entryValues="@array/frame_generation_values"
             app:iconSpaceReserved="false" />
-        <CheckBoxPreference
-            android:defaultValue="false"
-            android:key="checkbox_frame_generation_interpolation"
-            android:title="@string/title_frame_generation_interpolation"
-            android:summary="@string/summary_frame_generation_interpolation"
-            app:iconSpaceReserved="false" />
         <ListPreference
             android:defaultValue="auto"
             android:entries="@array/vrr_names"

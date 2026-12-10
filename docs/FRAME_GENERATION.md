@@ -2,8 +2,9 @@
 
 ## Purpose
 
-Tide predicts extra pictures between decoded pictures of a game. The UI calls it "DELOS Tide" and marks it beta.
-This document specifies the shipped extrapolation paths, availability, settings, persistence and statistics.
+Tide makes extra pictures between decoded pictures of a game. The UI calls it "DELOS Tide" and marks it beta.
+This document specifies the shipped interpolation path, the driver-extrapolation fallback, availability, settings,
+persistence and statistics.
 
 ## Scope
 
@@ -14,21 +15,23 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
 
 ## Behavior
 
-1. Generation extrapolates from the two newest distinct game pictures. It does not wait for the next picture to
-   interpolate between past and future inputs. This is a scheduling property, not a measured input-latency claim.
-2. `FrameGenerator` supports two predictors:
-   - Driver extrapolation through `GL_QCOM_frame_extrapolation` (`glExtrapolateTex2DQCOM`).
-   - A warp of the newest picture along block vectors from `GL_QCOM_motion_estimation` (`glTexEstimateMotionQCOM`).
-     Motion estimation uses half-size luma textures aligned to the driver block size. The warp samples the newest
-     picture backward along the estimated motion.
-   When both are available, every other sufficiently moving picture evaluates how each predictor would have predicted
-   it from the preceding pair. Smoothed errors are relative to holding the previous picture. A predictor takes over only
-   when its error beats the current one by the `FrameGenerator.SWITCH_PERCENT` threshold (90%). With only one extension,
-   only that predictor is used.
+1. With `GL_QCOM_motion_estimation` (`glTexEstimateMotionQCOM`), generation interpolates between the two newest distinct
+   game pictures (#171; the owner chose it over extrapolation on 2026-12-10 and asked for no mode setting). A new
+   picture's refresh shows the first frame between it and the picture before (`FrameGenerator.generateAnchor`); the
+   following steps show the next times, and the picture itself comes as the last step. Each picture is therefore shown
+   (1 − 1/steps) of a game frame interval later: 17 ms at 30 fps with 2×, 25 ms with 4×. This is a scheduling
+   property, not a measured input-latency claim.
+2. The interpolated frame (`INTERP`): the pair's field read where the newer picture's content comes from at τ (two
+   fixed-point steps), the newer picture moved back by (1 − τ) of it, the older one forward by τ, blended τ : 1 − τ;
+   where the still mask says the content stands still, the two pictures unmoved, blended the same way. Motion estimation
+   uses half-size luma textures aligned to the driver block size. Tide bench, the device's own output on 59 Returnal
+   30 → 60 cases: gain over holding 0.518 (extrapolation about 0.37), PSNR 31.8 dB; 1.2 ms per frame on the Odin.
+   A driver with only `GL_QCOM_frame_extrapolation` (`glExtrapolateTex2DQCOM`) extrapolates past the newest picture
+   instead, with the damping below.
 3. The warp filters block vectors with a 3 × 3 vector median. Where supported, a second estimate pre-shifts the older luma
    using the preceding field's mean motion, clamped by `CAP_X`/`CAP_Y` (30/25 luma pixels). Each block keeps the candidate
    with the smaller image difference before the median pass. Unsupported optional passes are disabled independently;
-   they do not enable a non-driver predictor.
+   they do not change the way frames are made.
 4. The cadence follows distinct game pictures, not every decoded frame. `FrameGenerationDecisions.CELLS_X`/`CELLS_Y` define a
    64 × 36 difference grid. A picture repeats when changed cells do not exceed `MAX_CHANGED_CELLS` (`CELLS_X * CELLS_Y / 200`,
    about 0.5%). Immediately after a moving picture, a change below `REFINE_PERCENT` (35%) of that picture's changed-cell count is
@@ -40,8 +43,8 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
    instead of 33, or arrival jitter at 60 fps) is left out of the plan; two such intervals in a row that agree with each
    other are the game's new rate and the plan follows them at once (`FrameGenerationDecisions.smoothInterval`). Every
    generated step uses the same real-picture pair; generated pictures never feed back into prediction. The first
-   picture, a size/format change or a timestamp gap beyond `MAX_GAP_INTERVALS` resets the pair. A clear slowdown
-   reduces extrapolation distance instead of predicting the full previous motion.
+   picture, a size/format change or a timestamp gap beyond `MAX_GAP_INTERVALS` resets the pair. With driver
+   extrapolation, a clear slowdown reduces the extrapolation distance instead of predicting the full previous motion.
 6. `SgsrRenderer` schedules generated pictures on its GL thread with `Choreographer`. Late steps or steps facing a busy
    GPU are skipped; the display retains its last image. SDR uses presentation timestamps. HDR uses the shared native
    presentation path and, when needed, present-fence timing to place pictures on the game cadence.
@@ -61,7 +64,7 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
     `game / shown FPS` by `StreamStats`. `SgsrRenderer.takeFrameGenRates` derives both from counter deltas; the first
     reading and an inactive generator return no rates. This is not a count of independently measured display scans.
     The periodic `Frame generation:` log also reports generated pictures, late/GPU-busy steps, repeated decoded frames,
-    held pictures and predictor/vector diagnostics. A generation-only GPU-time row is not provided by this path.
+    held pictures and vector diagnostics. A generation-only GPU-time row is not provided by this path.
 
 ### Source read and the still mask (#171, 2026-12-10)
 
@@ -93,16 +96,14 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
 ## Settings
 
 `res/xml/preferences.xml`, `res/values/arrays.xml` and `PreferenceConfiguration.parseFrameGenMultiplier` define the
-stored choices. Invalid or missing values read as off.
+stored choices. Invalid or missing values read as off. There is no mode setting: interpolation is used wherever the
+driver offers motion estimation.
 
 | Key or control | Values | Default | Storage and effect |
 |---|---|---|---|
 | `list_frame_generation` | String `"1"` = off, `"2"` = 2×, `"3"` = 3×, `"4"` = 4× | `"1"` (off) | PC profile setting; `GameSettingsStore.KEYS` also allows a per-app override |
-| Stream menu Frame generation | On/off, a 2×/3×/4× choice and Mode (Lowest latency / Smoothest) | On/off follows the stream; remembered choice starts at its enabled multiplier or 2× when off | Applies live through `StreamSurfaceController.setFrameGenMultiplier` |
+| Stream menu Frame generation | On/off and a 2×/3×/4× choice | On/off follows the stream; remembered choice starts at its enabled multiplier or 2× when off | Applies live through `StreamSurfaceController.setFrameGenMultiplier` |
 | PlayStation `list_frame_generation` | Same string values | `"1"` (off) | Shared stream key in `PsPrefs.FILE` (`ps_settings`), separate from PC settings |
-| `checkbox_frame_generation_interpolation` | Boolean: false = Lowest latency (extrapolation), true = Smoothest (interpolation) | false | Next to the multiplier in PC, per-app and PlayStation settings; stream menu Mode row applies it live through `StreamSurfaceController.setFrameGenInterpolation` and saves it with the multiplier (`frameGenSaveValues`) |
-
-DELOS Tide has two modes. **Lowest latency** predicts the next picture from the ones already shown, so nothing waits. **Smoothest** fills in pictures between two real ones, which looks smoother but shows each picture a little later (up to one game frame).
 
 Persistence depends on the entry point:
 
@@ -112,7 +113,7 @@ Persistence depends on the entry point:
 | PC per-app Settings | Saved as `list_frame_generation` in that app's `GameSettingsStore` overrides |
 | PC stream menu | This stream only; `StreamMenu.GameHost.setFrameGenMultiplier` does not schedule a PC save |
 | PlayStation Settings | Saved to `PsPrefs` for console streams, not per game |
-| PlayStation stream menu | `frameGenSaveValues` writes `list_frame_generation` and `checkbox_frame_generation_interpolation`; `MenuAutoSave` sends it to `StreamMenu.savePlayStation` after `DELAY_MS` (500 ms) or flushes it when the menu closes or the stream ends |
+| PlayStation stream menu | `frameGenSaveValues` writes only `list_frame_generation`; `MenuAutoSave` sends it to `StreamMenu.savePlayStation` after `DELAY_MS` (500 ms) or flushes it when the menu closes or the stream ends |
 
 The same PlayStation menu save path preserves upscaler, sharpness and supersampling choices. Opening the menu without
 changing a value does not write settings. These changes do not modify a PC profile.
@@ -123,7 +124,7 @@ Paths are relative to `app/src/main/` unless otherwise stated.
 
 | Path | Role |
 |---|---|
-| `java/com/limelight/binding/video/FrameGenerator.java` | Pair history, cadence plan, driver/warp prediction, vector processing and counters |
+| `java/com/limelight/binding/video/FrameGenerator.java` | Pair history, cadence plan, interpolation (driver extrapolation without motion estimation), vector processing and counters |
 | `java/com/limelight/binding/video/FrameGenerator.java` (`FrameGenerationDecisions`) | The CPU decisions without a GL context: difference-grid reading, repeat and refinement, interval smoothing, steps and refresh offsets, damping (`MAX_GAP_INTERVALS` and the cell constants) |
 | `jni/pyrowave-renderer/sgsr_frame_generation.cpp` | Current-context QCOM capability probe, entry-point loading and JNI calls; the directory name does not imply PyroWave support |
 | `java/com/limelight/binding/video/SgsrRenderer.java` | GL-thread ownership, generated-step callbacks, SDR/HDR presentation, error handling and rate sampling |
@@ -160,7 +161,7 @@ in Settings above. These instructions do not record a completed device run.
 - Devices/drivers beyond the recorded Odin observations; support on a different Snapdragon is not established by its name.
 - A complete 2×/3×/4×, PC/PS, SDR/HDR visual and cadence matrix. The research records an HDR PS5 observation, not that matrix.
 - Input-to-photon latency versus off, generation-only GPU-time percentiles, power use and sustained thermal behavior.
-- Automated GPU correctness, predictor selection, repeat/refinement classification and generated-step scheduling coverage.
+- Automated GPU correctness, repeat/refinement classification and generated-step scheduling coverage.
 - The full per-app/profile/PlayStation persistence matrix on real hardware.
 
 ## Related

@@ -8,7 +8,4 @@
     <string name="stream_help_create">Натискає кнопку «Створити» на консолі: знімки екрана й кліпи.</string>
     <string name="stream_menu_row_microphone">Мікрофон</string>
     <string name="stream_help_microphone">Надсилає мікрофон цього пристрою на консоль для голосового чату; вимкнення глушить його.</string>
-    <string name="frame_generation_mode_latency">Найменша затримка</string>
-    <string name="frame_generation_mode_smooth">Найплавніше</string>
-    <string name="stream_help_frame_generation_mode">Найплавніше стабільніше, але показує кожен кадр трохи пізніше.</string>
 </resources>

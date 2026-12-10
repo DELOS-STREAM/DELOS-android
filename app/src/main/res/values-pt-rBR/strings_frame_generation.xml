@@ -14,7 +14,4 @@
     <string name="help_list_frame_generation_4">Três quadros previstos por quadro do jogo: 30 → 120 fps.</string>
     <!-- The badge under the name of a beta feature (DELOS Tide, the upscaler) -->
     <string name="setting_badge_beta">Beta</string>
-    <string name="title_frame_generation_interpolation">DELOS Tide mais fluido</string>
-    <string name="summary_frame_generation_interpolation">Preenche quadros entre imagens reais para um movimento mais fluido; cada imagem aparece um pouco depois. Desligado: menor latência.</string>
-    <string name="help_checkbox_frame_generation_interpolation">O DELOS Tide normalmente prevê a próxima imagem a partir das já mostradas, para a menor latência. Mais fluido preenche imagens entre duas reais: o movimento fica mais estável, mas cada imagem aparece um pouco depois (até um quadro do jogo).</string>
 </resources>

@@ -8,7 +8,4 @@
     <string name="stream_help_create">Presses the Create button on the console: screenshots and clips.</string>
     <string name="stream_menu_row_microphone">Microphone</string>
     <string name="stream_help_microphone">Sends this device\'s microphone to the console for voice chat; off mutes it.</string>
-    <string name="frame_generation_mode_latency">Lowest latency</string>
-    <string name="frame_generation_mode_smooth">Smoothest</string>
-    <string name="stream_help_frame_generation_mode">Smoothest is steadier but shows each picture a little later.</string>
 </resources>

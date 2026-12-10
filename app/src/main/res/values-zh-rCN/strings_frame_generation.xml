@@ -14,7 +14,4 @@
     <string name="help_list_frame_generation_4">每个游戏帧三个预测帧：30 → 120 fps。</string>
     <!-- The badge under the name of a beta feature (DELOS Tide, the upscaler) -->
     <string name="setting_badge_beta">测试版</string>
-    <string name="title_frame_generation_interpolation">DELOS Tide 最流畅</string>
-    <string name="summary_frame_generation_interpolation">在真实画面之间补帧，让运动更流畅；每一帧会稍晚显示。关闭：最低延迟。</string>
-    <string name="help_checkbox_frame_generation_interpolation">DELOS Tide 通常根据已显示的画面预测下一帧，以获得最低延迟。最流畅则在两帧真实画面之间补帧：运动更稳定，但每一帧会稍晚显示（最多一个游戏帧）。</string>
 </resources>

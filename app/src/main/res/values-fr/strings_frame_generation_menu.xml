@@ -8,7 +8,4 @@
     <string name="stream_help_create">Appuie sur la touche Créer de la console : captures et clips.</string>
     <string name="stream_menu_row_microphone">Micro</string>
     <string name="stream_help_microphone">Envoie le micro de cet appareil à la console pour le chat vocal ; désactivé, il est coupé.</string>
-    <string name="frame_generation_mode_latency">Latence minimale</string>
-    <string name="frame_generation_mode_smooth">Le plus fluide</string>
-    <string name="stream_help_frame_generation_mode">Le plus fluide est plus stable, mais affiche chaque image un peu plus tard.</string>
 </resources>

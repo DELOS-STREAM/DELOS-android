@@ -1111,7 +1111,6 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         stage.setPresentAtFrameTimestamp(prefs.framePacing == PreferenceConfiguration.FRAME_PACING_PHASE_LOCK ||
                 (prefs.framePacing == PreferenceConfiguration.FRAME_PACING_BALANCED && releasesAtRefresh()));
         stage.setFrameGeneration(frameGenStage() ? prefs.frameGenMultiplier : 1, this::displayRefreshHz);
-        stage.setFrameGenInterpolation(prefs.frameGenInterpolation);
     }
 
     /** Queues a live switch to the output stage the settings want now. Under codecRecoveryMonitor. */
@@ -1435,20 +1434,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     /** Frame generation's multiplier for this stream (1 = off). */
     public int getFrameGenMultiplier() { return prefs.frameGenMultiplier; }
-    /** Whether DELOS Tide interpolates (smoothest) instead of extrapolating (lowest latency). */
-    public boolean isFrameGenInterpolation() { return prefs.frameGenInterpolation; }
 
     /** Whether frame generation can run here: the GL output stage (not PyroWave's Vulkan one). */
     public boolean isFrameGenAvailable() { return pyroWave == null && SgsrRenderer.isSupported(context); }
-
-    /** The stream menu's DELOS Tide mode: interpolation (smoother, a picture shown up to one game frame later) or extrapolation, live. */
-    public void setFrameGenInterpolation(boolean on) {
-        synchronized (codecRecoveryMonitor) {
-            prefs.frameGenInterpolation = on;
-            SgsrRenderer current = sgsr;
-            if (current != null) current.setFrameGenInterpolation(on);
-        }
-    }
 
     /**
      * The stream menu's frame generation (1 = off, 2 to 4). A running output stage takes it at once and the surface asks for the new

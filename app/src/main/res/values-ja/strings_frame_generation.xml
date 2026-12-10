@@ -14,7 +14,4 @@
     <string name="help_list_frame_generation_4">ゲームの 1 フレームごとに予測フレーム 3 枚：30 → 120 fps。</string>
     <!-- The badge under the name of a beta feature (DELOS Tide, the upscaler) -->
     <string name="setting_badge_beta">ベータ</string>
-    <string name="title_frame_generation_interpolation">DELOS Tide 最も滑らか</string>
-    <string name="summary_frame_generation_interpolation">実際のフレームの間を補って動きを滑らかにします。各フレームは少し遅れて表示されます。オフ：最小遅延。</string>
-    <string name="help_checkbox_frame_generation_interpolation">DELOS Tide は通常、表示済みのフレームから次のフレームを予測し、遅延を最小にします。最も滑らかは実際の 2 フレームの間を補うため、動きは安定しますが各フレームが少し遅れて表示されます（最大でゲームの 1 フレーム）。</string>
 </resources>

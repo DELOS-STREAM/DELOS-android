@@ -135,9 +135,6 @@ internal interface StreamMenuHost {
     fun setFrameGenMultiplier(multiplier: Int) {}
     /** The multiplier the switch turns on next, without turning frame generation on. */
     fun setFrameGenChoice(multiplier: Int) {}
-    /** DELOS Tide's mode: interpolation (smoothest, each picture shown a little later) or extrapolation (lowest latency). */
-    val frameGenInterpolation: Boolean get() = false
-    fun setFrameGenInterpolation(on: Boolean) {}
 
     // More
     fun sendClipboard()

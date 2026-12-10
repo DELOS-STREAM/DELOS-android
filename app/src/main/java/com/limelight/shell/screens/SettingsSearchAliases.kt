@@ -21,7 +21,6 @@ internal object SearchAliases {
         "list_vrr" to "vrr arr adaptive refresh rate freesync g-sync variable",
         // Titled by its product name (DELOS Tide): what it is stays searchable
         "list_frame_generation" to "frame generation fg interpolation extrapolation",
-        "checkbox_frame_generation_interpolation" to "frame generation fg interpolation extrapolation tide",
         // Ambient mode: the words TV lighting goes by (DELOS for Apple SettingsSearch.swift)
         "checkbox_ambient_mode" to AMBIENT_TERMS,
         "list_ambient_style" to AMBIENT_TERMS,

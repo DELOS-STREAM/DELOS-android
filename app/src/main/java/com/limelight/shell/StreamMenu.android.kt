@@ -402,7 +402,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
     private fun liveValues(setting: MenuSavedSetting): Map<String, Any> = when (setting) {
         MenuSavedSetting.UPSCALER -> upscalerSaveValues(upscaler.isUpscalingRequested, game.prefConfig.sgsrMode.index(), game.prefConfig.sgsrSharpness, upscaler.supersamplingLevel)
         MenuSavedSetting.GYRO_SMOOTHING -> gyroSmoothingSaveValues(game.prefConfig.gyroSmoothing)
-        MenuSavedSetting.FRAME_GEN -> frameGenSaveValues(upscaler.frameGenMultiplier, upscaler.isFrameGenInterpolation)
+        MenuSavedSetting.FRAME_GEN -> frameGenSaveValues(upscaler.frameGenMultiplier)
         MenuSavedSetting.AMBIENT -> game.ambient.values()
     }
 
@@ -546,11 +546,6 @@ class StreamMenu(private val game: DelosStreamActivity) {
             this@StreamMenu.menuSettingChanged(MenuSavedSetting.FRAME_GEN)
         }
         override fun setFrameGenChoice(multiplier: Int) { frameGenLastChoice = multiplier.coerceIn(2, 4) }
-        override val frameGenInterpolation get() = upscaler.isFrameGenInterpolation
-        override fun setFrameGenInterpolation(on: Boolean) {
-            upscaler.setFrameGenInterpolation(on)
-            this@StreamMenu.menuSettingChanged(MenuSavedSetting.FRAME_GEN)
-        }
 
         override fun sendClipboard() { game.sendClipboard(true) }
         override fun getClipboard() { game.getClipboard(0) }
