@@ -343,6 +343,52 @@ final class FrameGenerator implements AutoCloseable {
      */
     void countPresented() { generated++; }
 
+    // ---- The DELOS Tide bench (debug instrumentation TideDumpInstrumentation, #171): today's outputs of the newest pair ----
+
+    /** Whether the driver offers frame extrapolation (the driver way) in this context. */
+    boolean benchHasDriver() { return (offered & OFFERS_EXTRAPOLATION) != 0; }
+
+    /** Whether the driver offers motion estimation (the warp way). */
+    boolean benchHasWarp() { return (offered & OFFERS_MOTION_ESTIMATION) != 0; }
+
+    /** The damping of the newest pair (the share of each step it extrapolates). */
+    float benchDamping() { return damping; }
+
+    /** The driver's extrapolation of the newest pair by [t] into the output texture, which it returns. */
+    int benchDriver(float t) {
+        int error = nativeExtrapolate(ring[1 - newest], ring[newest], output, t);
+        if (error != 0) throw new IllegalStateException("glExtrapolateTex2DQCOM error 0x" + Integer.toHexString(error));
+        return output;
+    }
+
+    /** The warp of the newest pair by [t] into the output texture, which it returns (estimates the pair's field first). */
+    int benchWarp(float t) {
+        ensureMotion();
+        drawWarp(ring[newest], t);
+        return output;
+    }
+
+    /**
+     * The field the warp samples (after the pre-shift choice and the median), oriented and in luma px, as x, y per block row by row
+     * from the first texture row; with [benchFieldInfo] its size, the luma size and the search block.
+     */
+    float[] benchField() {
+        ensureMotion();
+        int field = medianOff ? (shiftActive ? motionChosen : motion) : motionFiltered;
+        bindTarget(field, motionWidth, motionHeight);
+        java.nio.FloatBuffer pixels = ByteBuffer.allocateDirect(motionWidth * motionHeight * 16).order(ByteOrder.nativeOrder()).asFloatBuffer();
+        GLES31.glReadPixels(0, 0, motionWidth, motionHeight, GLES31.GL_RGBA, GLES31.GL_FLOAT, pixels);
+        float[] out = new float[motionWidth * motionHeight * 2];
+        for (int i = 0; i < motionWidth * motionHeight; i++) {
+            out[i * 2] = pixels.get(i * 4) * signX;
+            out[i * 2 + 1] = pixels.get(i * 4 + 1) * signY;
+        }
+        return out;
+    }
+
+    /** motionWidth, motionHeight, lumaWidth, lumaHeight, blockX, blockY, pre-shift used (1/0). */
+    int[] benchFieldInfo() { return new int[]{motionWidth, motionHeight, lumaWidth, lumaHeight, blockX, blockY, shiftActive ? 1 : 0}; }
+
     /**
      * For the log: the way in use, both ways' errors relative to holding the picture, the game's frame intervals in refreshes, and,
      * since the last call (which starts these counts over): the steps each way generated; the motion vectors of the measured pairs

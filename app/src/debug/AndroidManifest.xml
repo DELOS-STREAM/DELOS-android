@@ -2,6 +2,8 @@
     <!-- Headless real-device graphics checks. Never packaged in release builds. -->
     <instrumentation android:name="com.limelight.binding.video.PearlGpuInstrumentation"
         android:targetPackage="${applicationId}" android:label="Delos Pearl GPU checks" />
+    <instrumentation android:name="com.limelight.binding.video.TideDumpInstrumentation"
+        android:targetPackage="${applicationId}" android:label="Delos Tide bench dump" />
     <instrumentation android:name="com.limelight.binding.video.PyroWaveGpuInstrumentation"
         android:targetPackage="${applicationId}" android:label="Delos PyroWave Vulkan GPU checks" />
     <instrumentation android:name="com.limelight.shell.ui.IconFontInstrumentation"
