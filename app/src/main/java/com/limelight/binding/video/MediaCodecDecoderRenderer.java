@@ -1427,6 +1427,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             sgsrRequested = enabled;
             sgsrFailed = false;
             prefs.sgsrEnabled = enabled;
+            // With DELOS Tide on the running stage stays (its pass-through and Sharpen only share one geometry): only the
+            // sharpening changes, so it must reach that stage now; a new stage takes it when it is built
+            applySharpness();
             requestOutputSwitch(enabled ? "upscaler on" : "upscaler off");
         }
     }
