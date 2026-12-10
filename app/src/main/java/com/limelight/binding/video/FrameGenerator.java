@@ -73,7 +73,8 @@ final class FrameGenerator implements AutoCloseable {
     /**
      * Stage 1c, the zero candidate: per luma texel, whether holding still explains the pair better than the field's vector. Over the
      * 3 × 3 neighbourhood, the summed |newer − older| against |newer − older moved back by the vector|; still wins by 2/255 per
-     * sample. The driver's vectors never offer "no motion", so a character the camera follows, a HUD element or a still object next to
+     * sample (a soft step from 0 to 2/255 per sample, which the Tide bench preferred to a hard margin of 2). The driver's vectors
+     * never offer "no motion", so a character the camera follows, a HUD element or a still object next to
      * moving scenery took its neighbours' motion and was dragged. Measured on the Tide bench (Returnal, GTA 6 captures): still
      * pixels damaged by the warp 12 % -> 8.5 %, the gain over holding unchanged.
      */
@@ -83,7 +84,23 @@ final class FrameGenerator implements AutoCloseable {
             "void main(){ vec2 uv=gl_FragCoord.xy/lumaSize; float e0=0.0; float ev=0.0;\n" +
             " for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 q=uv+vec2(i,j)/lumaSize; float b=texture(newer,q).r;\n" +
             "  e0+=abs(b-texture(older,q).r); ev+=abs(b-texture(older,q-texture(motion,q).rg*scale).r); }\n" +
-            " color=vec4(e0+9.0*2.0/255.0<ev ? 1.0 : 0.0,0.0,0.0,1.0); }";
+            " color=vec4(clamp((ev-e0)/(9.0*2.0/255.0),0.0,1.0),0.0,0.0,1.0); }";
+    /**
+     * After the median, each block keeps the vector among its own and its eight neighbours' that explains the block best on the pair
+     * (16 samples of newer against older moved back by the vector, as [CHOOSE] tests): the median picks by agreement only and can
+     * hand a block its neighbours' motion at an edge or under a HUD element. Tide bench: edge gain +0.001..0.004, still pixels
+     * damaged −0.4..−0.5 points (with the soft still step), 169 reads per block.
+     */
+    private static final String BEST = "#version 310 es\n" +
+            "precision highp float; uniform sampler2D motion; uniform sampler2D older; uniform sampler2D newer; uniform vec2 block;\n" +
+            "uniform vec2 scale; out vec4 color;\n" +
+            "float miss(vec2 origin, vec2 v){ float e=0.0; for(int j=0;j<4;j++) for(int i=0;i<4;i++){\n" +
+            "  vec2 uv=origin+(vec2(i,j)*0.25+0.125)*block; e+=abs(texture(newer,uv).r-texture(older,uv-v*scale).r); } return e; }\n" +
+            "void main(){ ivec2 p=ivec2(gl_FragCoord.xy); ivec2 last=textureSize(motion,0)-ivec2(1); vec2 origin=vec2(p)*block;\n" +
+            " vec2 best=texelFetch(motion,p,0).rg; float least=miss(origin,best);\n" +
+            " for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ if(i==0 && j==0) continue;\n" +
+            "  vec2 v=texelFetch(motion,clamp(p+ivec2(i,j),ivec2(0),last),0).rg; float e=miss(origin,v); if(e<least){ least=e; best=v; } }\n" +
+            " color=vec4(best,0.0,1.0); }";
     // The still mask's soft edge: a 3 × 3 box, read bilinearly by the warp
     private static final String STILL_SOFT = "#version 310 es\n" +
             "precision highp float; uniform sampler2D raw; out vec4 color;\n" +
@@ -207,6 +224,9 @@ final class FrameGenerator implements AutoCloseable {
     // Stage 1c's still mask of the current pair at the luma size (raw and softened); off where its shaders cannot run
     private int stillRaw, still, stillProgram, stillSoftProgram;
     private boolean stillOff;
+    // The best-of-nine field of the current pair ([BEST]); off where its shader cannot run
+    private int motionBest, bestProgram;
+    private boolean bestOff, bestReady;
     private final ByteBuffer shiftPixel = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder());
 
     private FrameGenerator(int multiplier, int offered) {
@@ -496,6 +516,7 @@ final class FrameGenerator implements AutoCloseable {
      */
     private void ensureMotion() {
         if (motionReady) return;
+        bestReady = false;
         drawLuma(newest);
         drawLuma(1 - newest);
         shiftActive = prepareShift();
@@ -538,11 +559,35 @@ final class FrameGenerator implements AutoCloseable {
         if (measured) measureMotion();
         motionReady = true;
         if (!oriented) orient();
+        drawBest();
         drawStill();
     }
 
-    /** The field the warp samples: the median's, or the driver's own where the median cannot run. */
-    private int warpField() { return medianOff ? motion : motionFiltered; }
+    /** The field the warp samples: the best of nine after the median, the median's, or the driver's own where those cannot run. */
+    private int warpField() { return bestReady ? motionBest : medianOff ? motion : motionFiltered; }
+
+    /** The best-of-nine field of the current pair (after the orientation, which its vectors need). */
+    private void drawBest() {
+        if (bestOff) return;
+        try {
+            if (bestProgram == 0) bestProgram = SgsrRenderer.program(FULLSCREEN, BEST);
+            int source = warpField();
+            bindTarget(motionBest, motionWidth, motionHeight);
+            GLES31.glUseProgram(bestProgram);
+            sampler(bestProgram, 0, "motion", source);
+            sampler(bestProgram, 1, "older", luma[1 - newest]);
+            sampler(bestProgram, 2, "newer", luma[newest]);
+            GLES31.glUniform2f(GLES31.glGetUniformLocation(bestProgram, "block"), blockX / (float) lumaWidth, blockY / (float) lumaHeight);
+            GLES31.glUniform2f(GLES31.glGetUniformLocation(bestProgram, "scale"), signX / lumaWidth, signY / lumaHeight);
+            GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
+            GLES31.glActiveTexture(GLES31.GL_TEXTURE0);
+            bestReady = true;
+        } catch (RuntimeException e) {
+            // The warp goes on with the median's field
+            bestOff = true;
+            LimeLog.warning("Frame generation: best-of-nine off: " + e.getMessage());
+        }
+    }
 
     /** Stage 1c: the still mask of the current pair (after the orientation, which its vectors need). */
     private void drawStill() {
@@ -874,6 +919,7 @@ final class FrameGenerator implements AutoCloseable {
         motionChosen = texture(GLES30.GL_RGBA16F, motionWidth, motionHeight);
         motionFiltered = texture(GLES30.GL_RGBA16F, motionWidth, motionHeight);
         shiftTexture = texture(GLES30.GL_RGBA16F, 1, 1);
+        motionBest = texture(GLES30.GL_RGBA16F, motionWidth, motionHeight);
         stillRaw = texture(GLES30.GL_R8, lumaWidth, lumaHeight);
         still = texture(GLES30.GL_R8, lumaWidth, lumaHeight);
         LimeLog.info("Frame generation warp: luma " + lumaWidth + "x" + lumaHeight + ", search block " + blockX + "x" + blockY);
@@ -882,8 +928,9 @@ final class FrameGenerator implements AutoCloseable {
     private void deleteFrames() {
         if (ring[0] != 0) GLES31.glDeleteTextures(3, new int[]{ring[0], ring[1], output}, 0);
         ring[0] = ring[1] = output = 0;
-        if (luma[0] != 0) GLES31.glDeleteTextures(10, new int[]{luma[0], luma[1], lumaShifted, motion, motionShifted, motionChosen, motionFiltered, shiftTexture, stillRaw, still}, 0);
-        luma[0] = luma[1] = lumaShifted = motion = motionShifted = motionChosen = motionFiltered = shiftTexture = stillRaw = still = 0;
+        if (luma[0] != 0) GLES31.glDeleteTextures(11, new int[]{luma[0], luma[1], lumaShifted, motion, motionShifted, motionChosen, motionFiltered, shiftTexture, stillRaw, still, motionBest}, 0);
+        luma[0] = luma[1] = lumaShifted = motion = motionShifted = motionChosen = motionFiltered = shiftTexture = stillRaw = still = motionBest = 0;
+        bestReady = false;
         fieldPicture = -1;
         // The statistics picture has the motion field's size
         if (statsTexture != 0) GLES31.glDeleteTextures(1, new int[]{statsTexture}, 0);
@@ -894,7 +941,7 @@ final class FrameGenerator implements AutoCloseable {
     @Override
     public void close() {
         deleteFrames();
-        for (int program : new int[]{diffProgram, lumaProgram, warpProgram, medianProgram, statsProgram, shiftProgram, lumaShiftProgram, chooseProgram, stillProgram, stillSoftProgram}) if (program != 0) GLES31.glDeleteProgram(program);
+        for (int program : new int[]{diffProgram, lumaProgram, warpProgram, medianProgram, statsProgram, shiftProgram, lumaShiftProgram, chooseProgram, stillProgram, stillSoftProgram, bestProgram}) if (program != 0) GLES31.glDeleteProgram(program);
         if (diffTexture != 0) GLES31.glDeleteTextures(1, new int[]{diffTexture}, 0);
         if (framebuffer != 0) GLES31.glDeleteFramebuffers(1, new int[]{framebuffer}, 0);
         diffProgram = lumaProgram = warpProgram = medianProgram = statsProgram = shiftProgram = lumaShiftProgram = chooseProgram = diffTexture = framebuffer = 0;

@@ -75,6 +75,11 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
    stream, both HDR), the device's own output before and after: PSNR +0.3 to +0.5 dB, gain over holding equal or higher,
    still pixels changed by more than 4/255 down from 10.2–12.2 % to 8.7–11.1 %. Cost on the Odin (headless,
    `TideTimingInstrumentation`): the warp +0.2 ms per generated frame, the mask +0.7 ms per pair.
+4. After the median each block keeps the best of its own and its eight neighbours' vectors on the pair (`BEST`, the
+   [CHOOSE] test), and the still mask is a soft step (0 to 2/255 per sample). Device output on the same 178 cases: PSNR a
+   further +0.07 to +0.26 dB, still pixels damaged −0.3 to −0.4 points, LPIPS better; +0.5 ms per pair.
+5. What is left is mostly extrapolation's own limit: with the true next motion the gain over holding would be 0.62–0.71
+   (today 0.38–0.50), and a perfect choice among the driver's nine nearby vectors would add only about +0.06 at edges.
 
 ### Even steps, damping and the generated count (#172, 2026-12-06)
 
