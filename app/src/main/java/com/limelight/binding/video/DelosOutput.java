@@ -839,11 +839,15 @@ public final class DelosOutput implements AutoCloseable, OutputStageSwitch.Stage
                 // No step takes this refresh: a repeat with changed details is shown (the plan stays the picture's)
                 else if (kind == Tide.UPDATE) presentCachedNormal();
             } else {
-                // HDR: a picture that would show a refresh before its slot on the game's grid waits for it (pictureSlotNs)
-                final long slot = generator != null && kind == Tide.NEW_PICTURE ? pictureSlotNs(generator) : 0L;
+                // HDR: a picture that would show a refresh before its slot on the game's grid waits for it (pictureSlotNs). With
+                // interpolation every picture's first frame goes out from the next refresh callback, like the steps after it: a
+                // present from here reaches the display about a refresh sooner than one from the callback, so the gap between
+                // the two varied with the moment the picture arrived (1 or 2 refreshes at 60 fps on 120 Hz)
+                long slot = generator != null && kind == Tide.NEW_PICTURE ? pictureSlotNs(generator) : 0L;
+                if (slot == 0L && generator != null && kind == Tide.NEW_PICTURE && generator.interpolates() && tenBit && !pictureScheduled) slot = 1L;
                 if (slot > 0) {
                     heldPictureSlotNs = slot;
-                    heldPictures++;
+                    if (slot > 1L) heldPictures++;
                     scheduleFrameGen();
                 } else {
                     heldPictureSlotNs = 0L;
