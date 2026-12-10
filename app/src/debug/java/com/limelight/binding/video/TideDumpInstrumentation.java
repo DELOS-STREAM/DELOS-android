@@ -29,7 +29,7 @@ import java.nio.ByteOrder;
  * <p>Input in the app's external files folder: {@code tide/frames/<n>.png} and {@code tide/cases.txt}, one case per line:
  * {@code id z a b intervalMs t} (z, a, b picture names: the pair (a, b) with z before it, so the pre-shift has a previous field).
  * Output in {@code tide/out/}: {@code <id>_driver.png}, {@code <id>_warp.png} (the newest pair extrapolated by t times the pair's
- * damping, as the device would), {@code <id>_interp.png} (the interpolation halfway between a and b), {@code <id>_field.bin} (the warp's field: int width, int height, then x, y floats per block in
+ * damping, as the device would), {@code <id>_interp.png} (the interpolation between a and b at t), {@code <id>_field.bin} (the warp's field: int width, int height, then x, y floats per block in
  * luma px, row by row from the first texture row, which is the top row of the uploaded picture) and {@code meta.csv}. Run: {@code adb shell am instrument -w
  * io.github.meitoncz.delos.debug/com.limelight.binding.video.TideDumpInstrumentation}.
  */
@@ -102,7 +102,7 @@ public final class TideDumpInstrumentation extends Instrumentation {
                 int[] info = {0, 0, 0, 0, 0, 0, 0};
                 if (generator.benchHasWarp()) {
                     save(generator.benchWarp(used), w, h, fb[0], new File(out, id + "_warp.png"));
-                    save(generator.benchInterp(0.5f), w, h, fb[0], new File(out, id + "_interp.png"));
+                    save(generator.benchInterp(t), w, h, fb[0], new File(out, id + "_interp.png"));
                     float[] field = generator.benchField();
                     info = generator.benchFieldInfo();
                     try (DataOutputStream s = new DataOutputStream(new java.io.BufferedOutputStream(new FileOutputStream(new File(out, id + "_field.bin"))))) {

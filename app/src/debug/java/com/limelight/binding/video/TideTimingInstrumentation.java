@@ -38,7 +38,9 @@ public final class TideTimingInstrumentation extends Instrumentation {
             surface = EGL14.eglCreatePbufferSurface(display, configs[0], new int[]{EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE}, 0);
             check(EGL14.eglMakeCurrent(display, surface, surface, context), "EGL current");
             report.append("GPU: ").append(GLES31.glGetString(GLES31.GL_RENDERER)).append('\n');
-            report.append(time(1920, 1080));
+            report.append(time(1920, 1080, 24, "slow pan"));
+            // 96 px per picture: 48 luma px per frame, beyond the driver's search (the fast camera search runs)
+            report.append(time(1920, 1080, 96, "fast turn"));
             result.putString("stream", report.toString());
             finish(-1, result);
         } catch (Throwable e) {
@@ -54,11 +56,11 @@ public final class TideTimingInstrumentation extends Instrumentation {
         }
     }
 
-    private static String time(int w, int h) {
+    private static String time(int w, int h, int pan, String label) {
         FrameGenerator generator = FrameGenerator.create(2);
         check(generator != null && generator.benchHasWarp(), "the driver offers no motion estimation");
         int[] pictures = new int[4];
-        for (int k = 0; k < pictures.length; k++) pictures[k] = picture(w, h, k * 24);
+        for (int k = 0; k < pictures.length; k++) pictures[k] = picture(w, h, k * pan);
         final int pairs = 40;
         double[] pairMs = new double[pairs], stepMs = new double[pairs], interpMs = new double[pairs];
         long clock = 1_000_000_000L;
@@ -87,7 +89,7 @@ public final class TideTimingInstrumentation extends Instrumentation {
         Arrays.sort(pairMs);
         Arrays.sort(stepMs);
         Arrays.sort(interpMs);
-        return String.format(java.util.Locale.ROOT, "Tide %dx%d: first step of a pair (estimation + still mask + warp) median %.2f ms, p95 %.2f ms; "
+        return label + ": " + String.format(java.util.Locale.ROOT, "Tide %dx%d: first step of a pair (estimation + still mask + warp) median %.2f ms, p95 %.2f ms; "
                 + "further step (warp) median %.2f ms, p95 %.2f ms; interpolated step median %.2f ms, p95 %.2f ms%n", w, h, pairMs[pairs / 2],
                 pairMs[pairs * 95 / 100], stepMs[pairs / 2], stepMs[pairs * 95 / 100], interpMs[pairs / 2], interpMs[pairs * 95 / 100]);
     }

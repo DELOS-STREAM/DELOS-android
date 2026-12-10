@@ -84,6 +84,23 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
 5. What is left is mostly extrapolation's own limit: with the true next motion the gain over holding would be 0.62–0.71
    (today 0.38–0.50), and a perfect choice among the driver's nine nearby vectors would add only about +0.06 at edges.
 
+### Dense field and fast camera turns (#171, 2026-12-10)
+
+1. Interpolation reads a dense field at the luma size (`DENSE`): per texel, the vector among its block's and the eight
+   neighbouring blocks' whose two samples agree best at τ on 3 × 3 box-blurred luma, so vector edges follow the picture's
+   edges inside a block. It is drawn once per pair and time (+0.8 ms per pair on the Odin with 2×).
+2. On a fast pair (`TideCamera`: the previous pair's field has a mean vector length of 20 luma px or more, or 15 % of its
+   vectors at the driver's search edge), an own search of 32 × 32 luma px blocks over ±72 × ±56 luma px (1/8 size full
+   search, refined at 1/4, 1/2 and the luma size, 64 samples per block from 1/4 on) gives the camera's motion: a robust
+   homography fitted on the CPU to its 480 vectors (IRLS, falling back to affine, similarity and translation when a fit
+   leaves the search's reach). Each block then keeps the camera's motion, the search's local vector or its own vector,
+   whichever explains it as well as the best (the ladder), followed by the vector median. Slow pairs are unchanged.
+3. Measured from the device's own output on 59 Returnal 30 → 60 cases at the skipped frame's true time (the game does not
+   render its frames exactly halfway; at a real 30 fps base the midpoint is right): gain over holding 0.625 before,
+   0.634 with the dense field (0.518 → 0.527 at the midpoint). On the bench's 99 fast pairs (Odin fields) the ladder
+   lifts interpolation from 0.519 to 0.578 at the true time.
+4. Cost on the Odin (headless): about 6–8 ms more on a fast pair, of which about 2.4 ms is the CPU fit in a debug build.
+
 ### Even steps, damping and the generated count (#172, 2026-12-06)
 
 1. A multiplier that cannot spread its frames evenly over the refreshes of one game frame runs as the largest count that

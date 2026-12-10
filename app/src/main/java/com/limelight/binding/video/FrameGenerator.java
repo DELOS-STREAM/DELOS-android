@@ -43,7 +43,7 @@ final class FrameGenerator implements AutoCloseable {
      */
     private static final int CAP_X = 30, CAP_Y = 25;
 
-    private static final String FULLSCREEN = "#version 310 es\n" +
+    static final String FULLSCREEN = "#version 310 es\n" +
             "void main(){ vec2 p=vec2(float(gl_VertexID&1),float(gl_VertexID>>1)); gl_Position=vec4(p*2.0-1.0,0,1); }";
     // Per cell: R the largest difference (×8, the repeat test), G the mean difference (×4, the prediction error)
     private static final String DIFF = "#version 310 es\n" +
@@ -75,11 +75,35 @@ final class FrameGenerator implements AutoCloseable {
      */
     private static final String INTERP = "#version 310 es\n" +
             "precision highp float; uniform sampler2D older; uniform sampler2D newer; uniform sampler2D motion; uniform sampler2D still;\n" +
-            "uniform vec2 outSize; uniform vec2 scale; uniform float tau; uniform int stillOn; out vec4 color;\n" +
-            "void main(){ vec2 uv=gl_FragCoord.xy/outSize; float b=1.0-tau; vec2 x=uv+texture(motion,uv).rg*scale*b;\n" +
-            " x=uv+texture(motion,x).rg*scale*b; vec2 d=texture(motion,x).rg*scale; x=uv+d*b;\n" +
+            "uniform sampler2D dense; uniform vec2 outSize; uniform vec2 scale; uniform float tau; uniform int stillOn; uniform int denseOn;\n" +
+            "out vec4 color;\n" +
+            "void main(){ vec2 uv=gl_FragCoord.xy/outSize; float b=1.0-tau; vec2 d; vec2 x;\n" +
+            " if(denseOn==1){ d=texture(dense,uv).rg*scale; x=uv+d*b; } else {\n" +
+            "  x=uv+texture(motion,uv).rg*scale*b; x=uv+texture(motion,x).rg*scale*b; d=texture(motion,x).rg*scale; x=uv+d*b; }\n" +
             " vec4 c=mix(texture(older,uv-d*tau),texture(newer,x),tau);\n" +
             " if(stillOn==1) c=mix(c,mix(texture(older,uv),texture(newer,uv),tau),texture(still,uv).r); color=c; }";
+    // The luma blurred by a 3 × 3 box (the dense choice's cost compares blurred luma: codec noise does not pick the vector)
+    private static final String BLUR = "#version 310 es\n" +
+            "precision highp float; uniform sampler2D src; out vec4 color;\n" +
+            "void main(){ ivec2 p=ivec2(gl_FragCoord.xy); ivec2 last=textureSize(src,0)-ivec2(1); float s=0.0;\n" +
+            " for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++) s+=texelFetch(src,clamp(p+ivec2(i,j),ivec2(0),last),0).r;\n" +
+            " color=vec4(s/9.0,0.0,0.0,1.0); }";
+    /**
+     * Interpolation's dense field (#171): per luma texel, of its block's vector and its eight neighbours' (its own first on a tie),
+     * the one whose two samples agree best at [tau], |older(x − τv) − newer(x + (1 − τ)v)| on blurred luma, so vector edges follow
+     * the picture's edges inside a block. Centred at the output pixel, read there by INTERP without fixed-point steps. Tide bench
+     * (Odin fields, Returnal 30 → 60, at the skipped frame's true time): gain over holding 0.607 → 0.623.
+     */
+    private static final String DENSE = "#version 310 es\n" +
+            "precision highp float; uniform sampler2D motion; uniform sampler2D older; uniform sampler2D newer; uniform vec2 lumaSize;\n" +
+            "uniform vec2 blockPx; uniform vec2 scale; uniform float tau; out vec4 color;\n" +
+            "void main(){ vec2 uv=gl_FragCoord.xy/lumaSize; ivec2 b=ivec2(floor(gl_FragCoord.xy/blockPx)); ivec2 last=textureSize(motion,0)-ivec2(1);\n" +
+            " vec2 best=texelFetch(motion,clamp(b,ivec2(0),last),0).rg; vec2 d=best*scale;\n" +
+            " float least=abs(texture(older,uv-d*tau).r-texture(newer,uv+d*(1.0-tau)).r);\n" +
+            " for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ if(i==0 && j==0) continue;\n" +
+            "  vec2 v=texelFetch(motion,clamp(b+ivec2(i,j),ivec2(0),last),0).rg; d=v*scale;\n" +
+            "  float e=abs(texture(older,uv-d*tau).r-texture(newer,uv+d*(1.0-tau)).r); if(e<least){ least=e; best=v; } }\n" +
+            " color=vec4(best,0.0,1.0); }";
     /**
      * Stage 1c, the zero candidate: per luma texel, whether holding still explains the pair better than the field's vector. Over the
      * 3 × 3 neighbourhood, the summed |newer − older| against |newer − older moved back by the vector|; still wins by 2/255 per
@@ -145,7 +169,7 @@ final class FrameGenerator implements AutoCloseable {
     // The block vectors without their outliers: each block takes the vector median of its 3 × 3 neighbourhood, the neighbour's
     // vector (its own first) with the smallest summed distance to the other eight. The result is always a vector the driver
     // measured nearby, never a blend and never "no motion"
-    private static final String MEDIAN = "#version 310 es\n" +
+    static final String MEDIAN = "#version 310 es\n" +
             "precision highp float; uniform sampler2D motion; out vec4 color;\n" +
             "void main(){ ivec2 p=ivec2(gl_FragCoord.xy); ivec2 last=textureSize(motion,0)-ivec2(1); vec2 n[9];\n" +
             " for(int j=0;j<3;j++) for(int i=0;i<3;i++) n[j*3+i]=texelFetch(motion,clamp(p+ivec2(i-1,j-1),ivec2(0),last),0).rg;\n" +
@@ -231,9 +255,16 @@ final class FrameGenerator implements AutoCloseable {
     // The best-of-nine field of the current pair ([BEST]); off where its shader cannot run
     private int motionBest, bestProgram;
     private boolean bestOff, bestReady;
+    // Fast camera motion: the wide search, camera fit and ladder (TideCamera); off where it cannot run or the luma is too small
+    private TideCamera camera;
+    private boolean cameraOff, fastReady;
     // Interpolation: each new picture is shown one step late, the steps before it are made between it and the picture before;
     // whether the step just generated was the picture itself (not counted as generated)
     private int interpProgram;
+    // The dense field for interpolation at [denseTau] (negative: not drawn for this pair) and the blurred luma it compares
+    private int dense, blurred0, blurred1, blurProgram, denseProgram;
+    private boolean denseOff;
+    private float denseTau = -1f;
     private boolean stepWasPicture;
     private final ByteBuffer shiftPixel = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder());
 
@@ -484,6 +515,8 @@ final class FrameGenerator implements AutoCloseable {
                     * width / Math.max(1, lumaWidth) / shiftMeasured * 10) / 10f).append(" px");
             if (chosenBlocks > 0) out.append(", unshifted kept ").append(Math.round(keptBlocks * 1000f / chosenBlocks) / 10f).append(" %");
         }
+        if (camera != null) out.append(", camera search on ").append(camera.fastPairs()).append(" of ").append(camera.pairs()).append(" pairs");
+        if (cameraOff) out.append(", camera search off");
         stepsDriver = stepsInterpolated = statPairs = statBlocks = statChanged = statLengthSum = statCap = estimationNs = estimationCount = 0;
         shiftedPairs = estimatedPairs = shiftMeasured = keptBlocks = chosenBlocks = secondNs = secondCount = 0;
         statLengthMax = statMaxX = statMaxY = 0;
@@ -506,6 +539,7 @@ final class FrameGenerator implements AutoCloseable {
         intervalNs = lastIntervalNs = 0;
         steps = refreshes = nextStep = 1;
         motionReady = false;
+        if (camera != null) camera.forget();
         fieldPicture = -1;
     }
 
@@ -518,7 +552,8 @@ final class FrameGenerator implements AutoCloseable {
      */
     private void ensureMotion() {
         if (motionReady) return;
-        bestReady = false;
+        bestReady = fastReady = false;
+        denseTau = -1f;
         drawLuma(newest);
         drawLuma(1 - newest);
         shiftActive = prepareShift();
@@ -561,11 +596,32 @@ final class FrameGenerator implements AutoCloseable {
         motionReady = true;
         if (!oriented) orient();
         drawBest();
+        drawFast();
         drawStill();
     }
 
+    /** On a fast pair, the camera's ladder over the best-of-nine field (TideCamera). */
+    private void drawFast() {
+        if (cameraOff) return;
+        try {
+            if (camera == null) {
+                camera = new TideCamera(lumaWidth, lumaHeight, motionWidth, motionHeight, blockX, blockY);
+                if (!camera.usable()) {
+                    cameraOff = true;
+                    return;
+                }
+            }
+            fastReady = camera.draw(warpField(), luma[1 - newest], luma[newest], signX, signY, FULLSCREEN, MEDIAN);
+        } catch (RuntimeException e) {
+            // The warp goes on with the best-of-nine field
+            cameraOff = true;
+            fastReady = false;
+            LimeLog.warning("Frame generation: fast camera search off: " + e.getMessage());
+        }
+    }
+
     /** The field the warp samples: the best of nine after the median, the median's, or the driver's own where those cannot run. */
-    private int warpField() { return bestReady ? motionBest : medianOff ? motion : motionFiltered; }
+    private int warpField() { return fastReady ? camera.field() : bestReady ? motionBest : medianOff ? motion : motionFiltered; }
 
     /** The best-of-nine field of the current pair (after the orientation, which its vectors need). */
     private void drawBest() {
@@ -692,7 +748,7 @@ final class FrameGenerator implements AutoCloseable {
     }
 
     /** [texture] on texture unit [unit] as [program]'s sampler [name]. */
-    private static void sampler(int program, int unit, String name, int texture) {
+    static void sampler(int program, int unit, String name, int texture) {
         GLES31.glActiveTexture(GLES31.GL_TEXTURE0 + unit);
         GLES31.glBindTexture(GLES31.GL_TEXTURE_2D, texture);
         GLES31.glUniform1i(GLES31.glGetUniformLocation(program, name), unit);
@@ -842,6 +898,7 @@ final class FrameGenerator implements AutoCloseable {
 
     /** The frame at [tau] between the two newest pictures into the output texture ([INTERP]). */
     private void drawInterp(float tau) {
+        final boolean denseOn = drawDense(tau);
         if (interpProgram == 0) interpProgram = SgsrRenderer.program(FULLSCREEN, INTERP);
         bindTarget(output, width, height);
         GLES31.glUseProgram(interpProgram);
@@ -849,12 +906,53 @@ final class FrameGenerator implements AutoCloseable {
         sampler(interpProgram, 1, "newer", ring[newest]);
         sampler(interpProgram, 2, "motion", warpField());
         sampler(interpProgram, 3, "still", still);
+        sampler(interpProgram, 4, "dense", dense);
         GLES31.glUniform1i(GLES31.glGetUniformLocation(interpProgram, "stillOn"), !stillOff && still != 0 ? 1 : 0);
+        GLES31.glUniform1i(GLES31.glGetUniformLocation(interpProgram, "denseOn"), denseOn ? 1 : 0);
         GLES31.glUniform2f(GLES31.glGetUniformLocation(interpProgram, "outSize"), width, height);
         GLES31.glUniform2f(GLES31.glGetUniformLocation(interpProgram, "scale"), signX / lumaWidth, signY / lumaHeight);
         GLES31.glUniform1f(GLES31.glGetUniformLocation(interpProgram, "tau"), tau);
         GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
         GLES31.glActiveTexture(GLES31.GL_TEXTURE0);
+    }
+
+    /** The dense field of the current pair at [tau] (once per pair and time); false where it cannot run (INTERP reads the blocks). */
+    private boolean drawDense(float tau) {
+        if (denseOff) return false;
+        if (tau == denseTau) return true;
+        try {
+            if (denseProgram == 0) {
+                blurProgram = SgsrRenderer.program(FULLSCREEN, BLUR);
+                denseProgram = SgsrRenderer.program(FULLSCREEN, DENSE);
+            }
+            if (denseTau < 0f) {
+                GLES31.glUseProgram(blurProgram);
+                bindTarget(blurred0, lumaWidth, lumaHeight);
+                sampler(blurProgram, 0, "src", luma[1 - newest]);
+                GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
+                bindTarget(blurred1, lumaWidth, lumaHeight);
+                sampler(blurProgram, 0, "src", luma[newest]);
+                GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
+            }
+            bindTarget(dense, lumaWidth, lumaHeight);
+            GLES31.glUseProgram(denseProgram);
+            sampler(denseProgram, 0, "motion", warpField());
+            sampler(denseProgram, 1, "older", blurred0);
+            sampler(denseProgram, 2, "newer", blurred1);
+            GLES31.glUniform2f(GLES31.glGetUniformLocation(denseProgram, "lumaSize"), lumaWidth, lumaHeight);
+            GLES31.glUniform2f(GLES31.glGetUniformLocation(denseProgram, "blockPx"), blockX, blockY);
+            GLES31.glUniform2f(GLES31.glGetUniformLocation(denseProgram, "scale"), signX / lumaWidth, signY / lumaHeight);
+            GLES31.glUniform1f(GLES31.glGetUniformLocation(denseProgram, "tau"), tau);
+            GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
+            GLES31.glActiveTexture(GLES31.GL_TEXTURE0);
+            denseTau = tau;
+            return true;
+        } catch (RuntimeException e) {
+            // Interpolation goes on with the block field
+            denseOff = true;
+            LimeLog.warning("Frame generation: dense field off: " + e.getMessage());
+            return false;
+        }
     }
 
     /**
@@ -937,6 +1035,9 @@ final class FrameGenerator implements AutoCloseable {
         motionFiltered = texture(GLES30.GL_RGBA16F, motionWidth, motionHeight);
         shiftTexture = texture(GLES30.GL_RGBA16F, 1, 1);
         motionBest = texture(GLES30.GL_RGBA16F, motionWidth, motionHeight);
+        dense = texture(GLES30.GL_RGBA16F, lumaWidth, lumaHeight);
+        blurred0 = texture(GLES30.GL_R16F, lumaWidth, lumaHeight);
+        blurred1 = texture(GLES30.GL_R16F, lumaWidth, lumaHeight);
         stillRaw = texture(GLES30.GL_R8, lumaWidth, lumaHeight);
         still = texture(GLES30.GL_R8, lumaWidth, lumaHeight);
         LimeLog.info("Frame generation warp: luma " + lumaWidth + "x" + lumaHeight + ", search block " + blockX + "x" + blockY);
@@ -945,9 +1046,13 @@ final class FrameGenerator implements AutoCloseable {
     private void deleteFrames() {
         if (ring[0] != 0) GLES31.glDeleteTextures(3, new int[]{ring[0], ring[1], output}, 0);
         ring[0] = ring[1] = output = 0;
-        if (luma[0] != 0) GLES31.glDeleteTextures(11, new int[]{luma[0], luma[1], lumaShifted, motion, motionShifted, motionChosen, motionFiltered, shiftTexture, stillRaw, still, motionBest}, 0);
-        luma[0] = luma[1] = lumaShifted = motion = motionShifted = motionChosen = motionFiltered = shiftTexture = stillRaw = still = motionBest = 0;
+        if (luma[0] != 0) GLES31.glDeleteTextures(14, new int[]{luma[0], luma[1], lumaShifted, motion, motionShifted, motionChosen, motionFiltered, shiftTexture, stillRaw, still, motionBest, dense, blurred0, blurred1}, 0);
+        luma[0] = luma[1] = lumaShifted = motion = motionShifted = motionChosen = motionFiltered = shiftTexture = stillRaw = still = motionBest = dense = blurred0 = blurred1 = 0;
+        denseTau = -1f;
         bestReady = false;
+        if (camera != null) camera.close();
+        camera = null;
+        fastReady = false;
         fieldPicture = -1;
         // The statistics picture has the motion field's size
         if (statsTexture != 0) GLES31.glDeleteTextures(1, new int[]{statsTexture}, 0);
@@ -958,7 +1063,7 @@ final class FrameGenerator implements AutoCloseable {
     @Override
     public void close() {
         deleteFrames();
-        for (int program : new int[]{diffProgram, lumaProgram, warpProgram, medianProgram, statsProgram, shiftProgram, lumaShiftProgram, chooseProgram, stillProgram, stillSoftProgram, bestProgram, interpProgram}) if (program != 0) GLES31.glDeleteProgram(program);
+        for (int program : new int[]{diffProgram, lumaProgram, warpProgram, medianProgram, statsProgram, shiftProgram, lumaShiftProgram, chooseProgram, stillProgram, stillSoftProgram, bestProgram, interpProgram, blurProgram, denseProgram}) if (program != 0) GLES31.glDeleteProgram(program);
         if (diffTexture != 0) GLES31.glDeleteTextures(1, new int[]{diffTexture}, 0);
         if (framebuffer != 0) GLES31.glDeleteFramebuffers(1, new int[]{framebuffer}, 0);
         diffProgram = lumaProgram = warpProgram = medianProgram = statsProgram = shiftProgram = lumaShiftProgram = chooseProgram = diffTexture = framebuffer = 0;
