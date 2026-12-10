@@ -171,7 +171,7 @@ public final class DelosOutput implements AutoCloseable, OutputStageSwitch.Stage
     // for a busy GPU
     private int refreshesSinceReal;
     private long realVsyncNs;
-    private long frameGenLate, frameGenBusy, heldPictures;
+    private long frameGenLate, frameGenBusy, heldPictures, lateHolds;
     // A new picture waiting for its slot on the game's grid (0: none), and the latest frame callback's vsync
     private long heldPictureSlotNs, lastCallbackVsyncNs;
     // HDR: the newest picture's present sequence; how long a picture takes from its first callback to the display and a generated
@@ -823,7 +823,7 @@ public final class DelosOutput implements AutoCloseable, OutputStageSwitch.Stage
                         deferredDrawStartNs = drawStartNs;
                     }
                     if (++frameGenLogFrames % 600 == 0) LimeLog.info("Frame generation: " + generator.generated() + " generated ("
-                            + frameGenLate + " late, " + frameGenBusy + " GPU busy), " + heldPictures + " pictures held for the grid, "
+                            + frameGenLate + " late, " + frameGenBusy + " GPU busy), " + heldPictures + " pictures held for the grid (" + lateHolds + " late ones to move it), "
                             + generator.repeats() + " repeated frames of "
                             + frameGenLogFrames + "; changed cells " + generator.recentChangedCells() + "; " + generator.generatedChanged()
                             + shownGaps());
@@ -1062,7 +1062,8 @@ public final class DelosOutput implements AutoCloseable, OutputStageSwitch.Stage
     /**
      * HDR, 2× and more: where a new picture belongs on the game's refresh grid, the previous picture's display plus its planned
      * refreshes, when presenting it now would show it at least half a refresh before that (the console's frames arrive with network
-     * jitter); 0 to present it now. A picture is held at most about one refresh: the grid gives way to a later or much earlier one.
+     * jitter); 0 to present it now. A picture is held at most about one refresh: the grid gives way to a much earlier one, and to a
+     * later one except with interpolation, where a late picture is held one refresh more to move the grid.
      */
     private long pictureSlotNs(Tide generator) {
         final long period = displayPeriodNs;
@@ -1072,7 +1073,16 @@ public final class DelosOutput implements AutoCloseable, OutputStageSwitch.Stage
         final long now = System.nanoTime();
         final long nextVsync = lastCallbackVsyncNs + Math.max(0L, (now - lastCallbackVsyncNs + period - 1) / period) * period;
         final long asap = nextVsync + pictureLatencyNs;
-        return asap < slot - period / 2 && asap >= slot - period * 3 / 2 ? slot : 0L;
+        if (asap < slot - period / 2 && asap >= slot - period * 3 / 2) return slot;
+        // Interpolation (#171): the first frame of a pair is made before it is shown, a few milliseconds that, with the network's
+        // jitter, often cross a refresh at 60 fps on 120 Hz. Shown a refresh late it would leave one uneven gap, and the next one
+        // on time another; held one refresh more instead, it moves the grid a refresh later, where the following ones arrive in
+        // time and are held to it
+        if (generator.interpolates() && asap >= slot + period / 2 && asap < slot + period * 3 / 2) {
+            lateHolds++;
+            return asap + period;
+        }
+        return 0L;
     }
 
     /** Generation must never take the stream down: it stops for this stream, the decoded frames keep coming. */

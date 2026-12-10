@@ -48,6 +48,9 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
 6. `DelosOutput` schedules generated pictures on its GL thread with `Choreographer`. Late steps or steps facing a busy
    GPU are skipped; the display retains its last image. SDR uses presentation timestamps. HDR uses the shared native
    presentation path and, when needed, present-fence timing to place pictures on the game cadence.
+   With interpolation, a picture whose first frame misses its slot on the game's grid (the frame is made after the picture
+   arrives, which with network jitter at 60 fps on 120 Hz often crosses a refresh) is held one refresh more, moving the grid
+   a refresh later so the following pictures arrive in time; the `Frame generation` log counts these holds.
 7. `MediaCodecDecoderRenderer` requests a surface frame rate of the stream's target rate times the selected multiplier.
    This is a request, not a guarantee of a display mode or a measured output rate. The generation plan uses the display
    period and observed game-picture interval, so a repeated 30 fps game in a 60 fps stream does not become a 60 fps source.
