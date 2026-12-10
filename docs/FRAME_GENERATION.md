@@ -87,8 +87,11 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
 ### Dense field and fast camera turns (#171, 2026-12-10)
 
 1. Interpolation reads a dense field at the luma size (`DENSE`): per texel, the vector among its block's and the eight
-   neighbouring blocks' whose two samples agree best at τ on 3 × 3 box-blurred luma, so vector edges follow the picture's
-   edges inside a block. It is drawn once per pair and time (+0.8 ms per pair on the Odin with 2×).
+   neighbouring blocks' whose two samples agree best at τ, summed over the 3 × 3 texels around it, so vector edges follow
+   the picture's edges inside a block. It is drawn once per pair and time (about +1.5 ms per pair on the Odin with 2×).
+   Where the two samples clearly disagree (16 to 48 of 255 in luma: a double image, one sample hidden in its picture), the
+   frame takes the sample nearer its own picture unmoved instead of the blend; at the rim of a character the camera orbits
+   this fades the halo a little (bench: rim error −3 to −5 %), it does not remove it.
 2. On a fast pair (`TideCamera`: the previous pair's field has a mean vector length of 20 luma px or more, or 15 % of its
    vectors at the driver's search edge), an own search of 32 × 32 luma px blocks over ±72 × ±56 luma px (1/8 size full
    search, refined at 1/4, 1/2 and the luma size, 64 samples per block from 1/4 on) gives the camera's motion: a robust
@@ -97,7 +100,7 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
    whichever explains it as well as the best (the ladder), followed by the vector median. Slow pairs are unchanged.
 3. Measured from the device's own output on 59 Returnal 30 → 60 cases at the skipped frame's true time (the game does not
    render its frames exactly halfway; at a real 30 fps base the midpoint is right): gain over holding 0.625 before,
-   0.634 with the dense field (0.518 → 0.527 at the midpoint). On the bench's 99 fast pairs (Odin fields) the ladder
+   0.634 with the dense field (0.518 → 0.527 at the midpoint), 0.640 with the 3 × 3 cost and the double-image switch. On the bench's 99 fast pairs (Odin fields) the ladder
    lifts interpolation from 0.519 to 0.578 at the true time.
 4. Cost on the Odin (headless): about 6–8 ms more on a fast pair, of which about 2.4 ms is the CPU fit in a debug build.
 

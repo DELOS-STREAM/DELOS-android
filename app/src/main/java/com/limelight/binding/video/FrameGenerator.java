@@ -69,8 +69,9 @@ final class FrameGenerator implements AutoCloseable {
             " if(stillOn==1) c=mix(c,texture(src,uv),texture(still,uv).r); color=c; }";
     /**
      * Interpolation (#171): the pair's field read where the newer picture's content comes from at [tau] (the warp's two fixed-point
-     * steps), the newer picture moved back by (1 − tau) of it and the older one forward by tau, blended tau : 1 − tau; where the
-     * still mask says the content stands still, the two pictures unmoved, blended the same way. Tide bench (Returnal, 30 → 60):
+     * steps), the newer picture moved back by (1 − tau) of it and the older one forward by tau, blended tau : 1 − tau. Where the two
+     * samples clearly disagree (a double image: one of them is hidden in its picture), the one nearer its own picture unmoved
+     * instead of the blend; where the still mask says the content stands still, the two pictures unmoved, blended the same way. Tide bench (Returnal, 30 → 60):
      * gain over holding 0.48 against the extrapolation's 0.33 on the same field, PSNR +1.9 dB.
      */
     private static final String INTERP = "#version 310 es\n" +
@@ -80,29 +81,27 @@ final class FrameGenerator implements AutoCloseable {
             "void main(){ vec2 uv=gl_FragCoord.xy/outSize; float b=1.0-tau; vec2 d; vec2 x;\n" +
             " if(denseOn==1){ d=texture(dense,uv).rg*scale; x=uv+d*b; } else {\n" +
             "  x=uv+texture(motion,uv).rg*scale*b; x=uv+texture(motion,x).rg*scale*b; d=texture(motion,x).rg*scale; x=uv+d*b; }\n" +
-            " vec4 c=mix(texture(older,uv-d*tau),texture(newer,x),tau);\n" +
-            " if(stillOn==1) c=mix(c,mix(texture(older,uv),texture(newer,uv),tau),texture(still,uv).r); color=c; }";
-    // The luma blurred by a 3 × 3 box (the dense choice's cost compares blurred luma: codec noise does not pick the vector)
-    private static final String BLUR = "#version 310 es\n" +
-            "precision highp float; uniform sampler2D src; out vec4 color;\n" +
-            "void main(){ ivec2 p=ivec2(gl_FragCoord.xy); ivec2 last=textureSize(src,0)-ivec2(1); float s=0.0;\n" +
-            " for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++) s+=texelFetch(src,clamp(p+ivec2(i,j),ivec2(0),last),0).r;\n" +
-            " color=vec4(s/9.0,0.0,0.0,1.0); }";
+            " vec4 s0=texture(older,uv-d*tau); vec4 s1=texture(newer,x); vec4 c=mix(s0,s1,tau); vec4 o=texture(older,uv); vec4 n=texture(newer,uv);\n" +
+            " const vec3 Y=vec3(0.299,0.587,0.114); float y0=dot(s0.rgb,Y); float y1=dot(s1.rgb,Y);\n" +
+            " float k=clamp(0.5+(abs(y1-dot(n.rgb,Y))-abs(y0-dot(o.rgb,Y)))*255.0/16.0,0.0,1.0);\n" +
+            " c=mix(c,mix(s1,s0,k),clamp((abs(y0-y1)-16.0/255.0)*255.0/32.0,0.0,1.0));\n" +
+            " if(stillOn==1) c=mix(c,mix(o,n,tau),texture(still,uv).r); color=c; }";
     /**
      * Interpolation's dense field (#171): per luma texel, of its block's vector and its eight neighbours' (its own first on a tie),
-     * the one whose two samples agree best at [tau], |older(x − τv) − newer(x + (1 − τ)v)| on blurred luma, so vector edges follow
-     * the picture's edges inside a block. Centred at the output pixel, read there by INTERP without fixed-point steps. Tide bench
-     * (Odin fields, Returnal 30 → 60, at the skipped frame's true time): gain over holding 0.607 → 0.623.
+     * the one whose two samples agree best at [tau], |older(q − τv) − newer(q + (1 − τ)v)| summed over the 3 × 3 texels q around
+     * it, so vector edges follow the picture's edges inside a block. Centred at the output pixel, read there by INTERP without
+     * fixed-point steps. Tide bench (Odin fields, Returnal 30 → 60, at the skipped frame's true time): gain over holding 0.607 →
+     * 0.629, and the rim around a character the camera orbits a little cleaner.
      */
     private static final String DENSE = "#version 310 es\n" +
             "precision highp float; uniform sampler2D motion; uniform sampler2D older; uniform sampler2D newer; uniform vec2 lumaSize;\n" +
             "uniform vec2 blockPx; uniform vec2 scale; uniform float tau; out vec4 color;\n" +
+            "float cost(vec2 uv, vec2 d){ float e=0.0; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 q=uv+vec2(x,y)/lumaSize;\n" +
+            "  e+=abs(texture(older,q-d*tau).r-texture(newer,q+d*(1.0-tau)).r); } return e; }\n" +
             "void main(){ vec2 uv=gl_FragCoord.xy/lumaSize; ivec2 b=ivec2(floor(gl_FragCoord.xy/blockPx)); ivec2 last=textureSize(motion,0)-ivec2(1);\n" +
-            " vec2 best=texelFetch(motion,clamp(b,ivec2(0),last),0).rg; vec2 d=best*scale;\n" +
-            " float least=abs(texture(older,uv-d*tau).r-texture(newer,uv+d*(1.0-tau)).r);\n" +
+            " vec2 best=texelFetch(motion,clamp(b,ivec2(0),last),0).rg; float least=cost(uv,best*scale);\n" +
             " for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ if(i==0 && j==0) continue;\n" +
-            "  vec2 v=texelFetch(motion,clamp(b+ivec2(i,j),ivec2(0),last),0).rg; d=v*scale;\n" +
-            "  float e=abs(texture(older,uv-d*tau).r-texture(newer,uv+d*(1.0-tau)).r); if(e<least){ least=e; best=v; } }\n" +
+            "  vec2 v=texelFetch(motion,clamp(b+ivec2(i,j),ivec2(0),last),0).rg; float e=cost(uv,v*scale); if(e<least){ least=e; best=v; } }\n" +
             " color=vec4(best,0.0,1.0); }";
     /**
      * Stage 1c, the zero candidate: per luma texel, whether holding still explains the pair better than the field's vector. Over the
@@ -261,8 +260,8 @@ final class FrameGenerator implements AutoCloseable {
     // Interpolation: each new picture is shown one step late, the steps before it are made between it and the picture before;
     // whether the step just generated was the picture itself (not counted as generated)
     private int interpProgram;
-    // The dense field for interpolation at [denseTau] (negative: not drawn for this pair) and the blurred luma it compares
-    private int dense, blurred0, blurred1, blurProgram, denseProgram;
+    // The dense field for interpolation at [denseTau] (negative: not drawn for this pair)
+    private int dense, denseProgram;
     private boolean denseOff;
     private float denseTau = -1f;
     private boolean stepWasPicture;
@@ -938,24 +937,12 @@ final class FrameGenerator implements AutoCloseable {
         if (denseOff) return false;
         if (tau == denseTau) return true;
         try {
-            if (denseProgram == 0) {
-                blurProgram = SgsrRenderer.program(FULLSCREEN, BLUR);
-                denseProgram = SgsrRenderer.program(FULLSCREEN, DENSE);
-            }
-            if (denseTau < 0f) {
-                GLES31.glUseProgram(blurProgram);
-                bindTarget(blurred0, lumaWidth, lumaHeight);
-                sampler(blurProgram, 0, "src", luma[1 - newest]);
-                GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
-                bindTarget(blurred1, lumaWidth, lumaHeight);
-                sampler(blurProgram, 0, "src", luma[newest]);
-                GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
-            }
+            if (denseProgram == 0) denseProgram = SgsrRenderer.program(FULLSCREEN, DENSE);
             bindTarget(dense, lumaWidth, lumaHeight);
             GLES31.glUseProgram(denseProgram);
             sampler(denseProgram, 0, "motion", warpField());
-            sampler(denseProgram, 1, "older", blurred0);
-            sampler(denseProgram, 2, "newer", blurred1);
+            sampler(denseProgram, 1, "older", luma[1 - newest]);
+            sampler(denseProgram, 2, "newer", luma[newest]);
             GLES31.glUniform2f(GLES31.glGetUniformLocation(denseProgram, "lumaSize"), lumaWidth, lumaHeight);
             GLES31.glUniform2f(GLES31.glGetUniformLocation(denseProgram, "blockPx"), blockX, blockY);
             GLES31.glUniform2f(GLES31.glGetUniformLocation(denseProgram, "scale"), signX / lumaWidth, signY / lumaHeight);
@@ -1053,8 +1040,6 @@ final class FrameGenerator implements AutoCloseable {
         shiftTexture = texture(GLES30.GL_RGBA16F, 1, 1);
         motionBest = texture(GLES30.GL_RGBA16F, motionWidth, motionHeight);
         dense = texture(GLES30.GL_RGBA16F, lumaWidth, lumaHeight);
-        blurred0 = texture(GLES30.GL_R16F, lumaWidth, lumaHeight);
-        blurred1 = texture(GLES30.GL_R16F, lumaWidth, lumaHeight);
         stillRaw = texture(GLES30.GL_R8, lumaWidth, lumaHeight);
         still = texture(GLES30.GL_R8, lumaWidth, lumaHeight);
         LimeLog.info("Frame generation warp: luma " + lumaWidth + "x" + lumaHeight + ", search block " + blockX + "x" + blockY);
@@ -1063,8 +1048,8 @@ final class FrameGenerator implements AutoCloseable {
     private void deleteFrames() {
         if (ring[0] != 0) GLES31.glDeleteTextures(3, new int[]{ring[0], ring[1], output}, 0);
         ring[0] = ring[1] = output = 0;
-        if (luma[0] != 0) GLES31.glDeleteTextures(14, new int[]{luma[0], luma[1], lumaShifted, motion, motionShifted, motionChosen, motionFiltered, shiftTexture, stillRaw, still, motionBest, dense, blurred0, blurred1}, 0);
-        luma[0] = luma[1] = lumaShifted = motion = motionShifted = motionChosen = motionFiltered = shiftTexture = stillRaw = still = motionBest = dense = blurred0 = blurred1 = 0;
+        if (luma[0] != 0) GLES31.glDeleteTextures(12, new int[]{luma[0], luma[1], lumaShifted, motion, motionShifted, motionChosen, motionFiltered, shiftTexture, stillRaw, still, motionBest, dense}, 0);
+        luma[0] = luma[1] = lumaShifted = motion = motionShifted = motionChosen = motionFiltered = shiftTexture = stillRaw = still = motionBest = dense = 0;
         denseTau = -1f;
         bestReady = false;
         if (camera != null) camera.close();
@@ -1080,7 +1065,7 @@ final class FrameGenerator implements AutoCloseable {
     @Override
     public void close() {
         deleteFrames();
-        for (int program : new int[]{diffProgram, lumaProgram, warpProgram, medianProgram, statsProgram, shiftProgram, lumaShiftProgram, chooseProgram, stillProgram, stillSoftProgram, bestProgram, interpProgram, blurProgram, denseProgram}) if (program != 0) GLES31.glDeleteProgram(program);
+        for (int program : new int[]{diffProgram, lumaProgram, warpProgram, medianProgram, statsProgram, shiftProgram, lumaShiftProgram, chooseProgram, stillProgram, stillSoftProgram, bestProgram, interpProgram, denseProgram}) if (program != 0) GLES31.glDeleteProgram(program);
         if (diffTexture != 0) GLES31.glDeleteTextures(1, new int[]{diffTexture}, 0);
         if (framebuffer != 0) GLES31.glDeleteFramebuffers(1, new int[]{framebuffer}, 0);
         diffProgram = lumaProgram = warpProgram = medianProgram = statsProgram = shiftProgram = lumaShiftProgram = chooseProgram = diffTexture = framebuffer = 0;
