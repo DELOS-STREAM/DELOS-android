@@ -26,8 +26,8 @@
     <string name="stats_overlay_pyrowave">PyroWave</string>
     <string name="stats_overlay_colour">色彩转换</string>
     <string name="stats_overlay_sharpen">锐化</string>
-    <string name="stats_overlay_rtt">网络 RTT</string>
-    <string name="stats_overlay_variation">RTT 波动</string>
+    <string name="stats_overlay_rtt">Ping</string>
+    <string name="stats_overlay_variation">Ping 波动</string>
     <string name="stats_overlay_loss">帧丢失</string>
     <string name="stats_overlay_target">目标码率</string>
     <string name="stats_overlay_rate">接收速率</string>
@@ -45,7 +45,7 @@
     <string name="stats_overlay_inactive">关</string>
     <string name="stats_overlay_format">格式与输出</string>
     <string name="stats_overlay_page_cadence">节奏</string>
-    <string name="stats_overlay_page_timing">耗时 %1$d</string>
+    <string name="stats_overlay_page_timing">耗时</string>
     <string name="stats_overlay_sign">统计</string>
     <string name="stats_overlay_fps_drawn">绘制 FPS</string>
     <string name="stats_overlay_ms_latency">ms 总延迟</string>

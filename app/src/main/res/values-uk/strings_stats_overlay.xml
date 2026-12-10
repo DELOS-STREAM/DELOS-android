@@ -26,8 +26,8 @@
     <string name="stats_overlay_pyrowave">PyroWave</string>
     <string name="stats_overlay_colour">Перетворення кольору</string>
     <string name="stats_overlay_sharpen">Різкість</string>
-    <string name="stats_overlay_rtt">Мережевий RTT</string>
-    <string name="stats_overlay_variation">Коливання RTT</string>
+    <string name="stats_overlay_rtt">Ping</string>
+    <string name="stats_overlay_variation">Коливання пінгу</string>
     <string name="stats_overlay_loss">Втрата кадрів</string>
     <string name="stats_overlay_target">Цільовий бітрейт</string>
     <string name="stats_overlay_rate">Швидкість приймання</string>
@@ -45,7 +45,7 @@
     <string name="stats_overlay_inactive">Вимк.</string>
     <string name="stats_overlay_format">Формат і вивід</string>
     <string name="stats_overlay_page_cadence">Ритм</string>
-    <string name="stats_overlay_page_timing">Час %1$d</string>
+    <string name="stats_overlay_page_timing">Час</string>
     <string name="stats_overlay_sign">Статистика</string>
     <string name="stats_overlay_fps_drawn">FPS намальовано</string>
     <string name="stats_overlay_ms_latency">ms загальна затримка</string>

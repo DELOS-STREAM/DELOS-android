@@ -26,8 +26,8 @@
     <string name="stats_overlay_pyrowave">PyroWave</string>
     <string name="stats_overlay_colour">Převod barev</string>
     <string name="stats_overlay_sharpen">Doostření</string>
-    <string name="stats_overlay_rtt">Síťové RTT</string>
-    <string name="stats_overlay_variation">Kolísání RTT</string>
+    <string name="stats_overlay_rtt">Ping</string>
+    <string name="stats_overlay_variation">Kolísání pingu</string>
     <string name="stats_overlay_loss">Ztráta snímků</string>
     <string name="stats_overlay_target">Cílový datový tok</string>
     <string name="stats_overlay_rate">Rychlost příjmu</string>
@@ -45,7 +45,7 @@
     <string name="stats_overlay_inactive">Vyp</string>
     <string name="stats_overlay_format">Formát a výstup</string>
     <string name="stats_overlay_page_cadence">Rytmus</string>
-    <string name="stats_overlay_page_timing">Časování %1$d</string>
+    <string name="stats_overlay_page_timing">Časování</string>
     <string name="stats_overlay_sign">Statistiky</string>
     <string name="stats_overlay_fps_drawn">FPS vykresleno</string>
     <string name="stats_overlay_ms_latency">ms celková latence</string>

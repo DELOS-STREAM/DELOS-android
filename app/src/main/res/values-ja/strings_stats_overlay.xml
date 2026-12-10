@@ -26,8 +26,8 @@
     <string name="stats_overlay_pyrowave">PyroWave</string>
     <string name="stats_overlay_colour">色変換</string>
     <string name="stats_overlay_sharpen">シャープ化</string>
-    <string name="stats_overlay_rtt">ネットワークRTT</string>
-    <string name="stats_overlay_variation">RTT変動</string>
+    <string name="stats_overlay_rtt">Ping</string>
+    <string name="stats_overlay_variation">Ping変動</string>
     <string name="stats_overlay_loss">フレーム損失</string>
     <string name="stats_overlay_target">目標ビットレート</string>
     <string name="stats_overlay_rate">受信速度</string>
@@ -45,7 +45,7 @@
     <string name="stats_overlay_inactive">オフ</string>
     <string name="stats_overlay_format">形式と出力</string>
     <string name="stats_overlay_page_cadence">間隔</string>
-    <string name="stats_overlay_page_timing">処理時間 %1$d</string>
+    <string name="stats_overlay_page_timing">処理時間</string>
     <string name="stats_overlay_sign">統計</string>
     <string name="stats_overlay_fps_drawn">描画FPS</string>
     <string name="stats_overlay_ms_latency">ms 総遅延</string>

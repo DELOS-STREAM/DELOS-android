@@ -26,8 +26,8 @@
     <string name="stats_overlay_pyrowave">PyroWave</string>
     <string name="stats_overlay_colour">Conversão de cor</string>
     <string name="stats_overlay_sharpen">Nitidez</string>
-    <string name="stats_overlay_rtt">RTT da rede</string>
-    <string name="stats_overlay_variation">Variação do RTT</string>
+    <string name="stats_overlay_rtt">Ping</string>
+    <string name="stats_overlay_variation">Variação do ping</string>
     <string name="stats_overlay_loss">Perda de quadros</string>
     <string name="stats_overlay_target">Taxa de bits alvo</string>
     <string name="stats_overlay_rate">Taxa de recepção</string>
@@ -45,7 +45,7 @@
     <string name="stats_overlay_inactive">Não</string>
     <string name="stats_overlay_format">Formato e saída</string>
     <string name="stats_overlay_page_cadence">Cadência</string>
-    <string name="stats_overlay_page_timing">Tempos %1$d</string>
+    <string name="stats_overlay_page_timing">Tempos</string>
     <string name="stats_overlay_sign">Estatísticas</string>
     <string name="stats_overlay_fps_drawn">FPS desenhados</string>
     <string name="stats_overlay_ms_latency">ms de latência total</string>

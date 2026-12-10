@@ -224,12 +224,12 @@ internal class StreamStatsContent(
     /** The panel appearing and going (owner, 2026-12-05). */
     val presence = StatsPresence(shown = !hidden)
 
-    /** When Compact was turned on: its page clock starts there (every view of the capsule shows the same page). */
-    private var pageEpoch = System.nanoTime()
+    /** Compact's scrolling row; every view of the capsule shows it at the same place. */
+    private var ticker = StatsTicker()
 
-    /** Full or Compact; Compact starts again on its first page. */
+    /** Full or Compact; Compact's row starts again from its beginning. */
     fun setCompact(compact: Boolean) {
-        if (compact && !compactState.value) pageEpoch = System.nanoTime()
+        if (compact && !compactState.value) ticker = StatsTicker()
         compactState.value = compact
     }
 
@@ -237,8 +237,37 @@ internal class StreamStatsContent(
     internal fun Content(windowGlass: Boolean = false) {
         val snapshot = stats.value ?: return
         CompositionLocalProvider(com.limelight.shell.ui.LocalDelosColors provides colors) {
-            StatsOverlay(snapshot, compactState.value, position, colors, windowGlass, roll, pageEpoch, presence)
+            StatsOverlay(snapshot, compactState.value, position, colors, windowGlass, roll, ticker, presence)
         }
+    }
+}
+
+/**
+ * Where Compact's endless row stands (owner, 2026-12-10): it runs left at a steady speed, a swipe moves it by hand, and after the swipe
+ * it waits before running on. In stage pixels, shared by every view that draws the capsule (the stream's and the stream menu's copy):
+ * each frame advances it by the time since the last one, so two views drawing the same frame do not move it twice.
+ */
+internal class StatsTicker {
+    private var offset = 0f
+    private var lastNs = 0L
+    private var holdUntilNs = 0L
+    var dragging = false
+
+    /** Moves the row by a swipe of [delta] stage pixels (right is positive). */
+    fun drag(delta: Float) { offset -= delta }
+
+    /** The finger is lifted at [nowNs]: the row waits [holdNs] before it runs on. */
+    fun release(nowNs: Long, holdNs: Long) {
+        dragging = false
+        holdUntilNs = nowNs + holdNs
+    }
+
+    /** The row's offset at [nowNs] at [speed] stage pixels a second, within one copy of [length] stage pixels. */
+    fun advance(nowNs: Long, speed: Float, length: Float): Float {
+        if (lastNs != 0L && !dragging && nowNs >= holdUntilNs) offset += (nowNs - maxOf(lastNs, holdUntilNs)) / 1e9f * speed
+        lastNs = nowNs
+        if (length > 0f) offset = ((offset % length) + length) % length
+        return offset
     }
 }
 

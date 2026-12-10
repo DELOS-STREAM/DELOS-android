@@ -1,7 +1,6 @@
 package com.limelight.shell
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,6 +9,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -64,11 +67,11 @@ private val Number.spx: androidx.compose.ui.unit.Dp
     @Composable @androidx.compose.runtime.ReadOnlyComposable
     get() = (toFloat() * LocalStage.current.textScale).px
 
-/** Compact page tags in [StatsMetric.pages] order; the three timing pages are numbered. */
+/** The tags of Compact's row groups, by [StatsMetric.pages] section; the three timing sections share one. */
 @Composable
 private fun pageTag(section: Int): String = when (section) {
     0 -> stringResource(R.string.stats_overlay_page_cadence)
-    1, 2, 3 -> stringResource(R.string.stats_overlay_page_timing, section)
+    1, 2, 3 -> stringResource(R.string.stats_overlay_page_timing)
     4 -> stringResource(R.string.stats_overlay_link)
     5 -> stringResource(R.string.stats_overlay_recovery)
     6 -> stringResource(R.string.stats_overlay_picture)
@@ -82,7 +85,7 @@ private fun pageTag(section: Int): String = when (section) {
  */
 @Composable
 internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosition, colors: DelosColors, windowGlass: Boolean,
-                          roll: StatsRoll = remember { StatsRoll() }, pageEpoch: Long = remember { System.nanoTime() },
+                          roll: StatsRoll = remember { StatsRoll() }, ticker: StatsTicker = remember { StatsTicker() },
                           presence: StatsPresence = remember { StatsPresence(shown = true) }) {
     val safe = LocalStage.current.safe
     val margin = StreamMenuLayout.STATS_EDGE_INSET
@@ -134,7 +137,7 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
                 }
                 .clip(shape).let { if (windowGlass) it else it.glass(colors.bg.copy(alpha = .72f)) }
                 .background(wash).notchBorder(colors.line)
-            CompactStrip(plate, s, values, names, shown, colors, locale, pageEpoch) { presence.readings.value }
+            CompactStrip(plate, s, values, names, shown, colors, locale, ticker) { presence.readings.value }
         } else {
             val shape = RoundedCornerShape(18.spx)
             val plate = Modifier.graphicsLayer { alpha = presence.pill.value.coerceIn(0f, 1f) }
@@ -294,97 +297,118 @@ private val Number.fpx: androidx.compose.ui.unit.TextUnit
     @Composable @androidx.compose.runtime.ReadOnlyComposable
     get() = (toFloat() * LocalStage.current.dpPerPx / LocalDensity.current.fontScale).sp
 
-/** How long one Compact page stays before the next one cross-fades in. */
-private const val STATS_PAGE_MS = 5000L
+/** How fast Compact's row runs, in stage pixels per second (owner, 2026-12-10: "medium"). */
+private const val STATS_ROW_SPEED = 55f
+
+/** How long Compact's row waits after a swipe before it runs on (owner, 2026-12-10). */
+private const val STATS_ROW_HOLD_NS = 5_000_000_000L
+
+/** How far each end of Compact's row fades out, in stage pixels. */
+private const val STATS_ROW_FADE = 64f
 
 /**
- * The F capsule at its fixed stage size: a 64 px pill, labels 16 px, readings 22 px and the four pinned readings 24 px; at most
- * [StreamMenuLayout.STATS_COMPACT_PAGE_SLOTS] readings per page, spread over the width between the pins and the page marker.
+ * The F capsule at its fixed stage size: a 64 px pill, labels 16 px, readings 22 px and the four pinned readings 24 px, each pin's
+ * reading 8 px after its label. Every other reading the stream can have runs in one endless row to the left, faded at both ends
+ * (owner, 2026-12-10, instead of the five-second pages); a swipe moves it either way, and it runs on [STATS_ROW_HOLD_NS] after.
  */
 @Composable
 private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String>, names: List<String>, shown: Set<StatsMetric>,
-                         colors: DelosColors, locale: Locale,
-                         pageEpoch: Long, readings: () -> Float) {
+                         colors: DelosColors, locale: Locale, ticker: StatsTicker, readings: () -> Float) {
     val density = LocalDensity.current
-    val measurer = rememberTextMeasurer()
     val reduceMotion = LocalReducedMotion.current
+    val measurer = rememberTextMeasurer()
     val label = TextStyle(color = colors.text2, fontFamily = JetBrainsMono, fontSize = 16.fpx, lineHeight = 1.15.em)
     val reading = label.copy(fontSize = 22.fpx, fontWeight = FontWeight(650))
     val pinned = reading.copy(fontSize = 24.fpx)
     val zero = remember(reading, measurer) { measurer.measure("0", reading).size.width }
-    val pinZero = remember(pinned, measurer) { measurer.measure("0", pinned).size.width }
-    val labelWidths = remember(names, label, measurer) { names.map { measurer.measure(it, label).size.width } }
-    val datumGap = with(density) { 8.px.roundToPx() }
-    val sizes = remember(labelWidths, zero) { StatsMetric.entries.map { labelWidths[it.ordinal] + datumGap + zero * it.slots } }
 
     @Composable
     fun Datum(metric: StatsMetric, pin: Boolean) {
-        val text = values[metric.ordinal]
+        // With DELOS Tide the drawn pin reads the game's rate and the shown one, "FPS 60 / 120" (owner, 2026-12-10)
+        val tide = pin && metric == StatsMetric.DRAWN && s.gameFps >= 0f && s.shownFps >= 0f
+        val text = if (tide) "${statsNumber(s.gameFps, 0, 999, "", locale)} / ${statsNumber(s.shownFps, 0, 999, "", locale)}"
+            else values[metric.ordinal]
         val unavailable = text == "—" // l10n-ignore: unavailable data marker
         val style = if (pin) pinned else reading
         Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(names[metric.ordinal], style = label.copy(color = if (pin) colors.accent else colors.text2), maxLines = 1, softWrap = false)
-            BasicText(text, Modifier.width(with(density) { ((if (pin) pinZero else zero) * metric.slots).toDp() }),
-                style.copy(textAlign = TextAlign.Right, fontWeight = if (unavailable) FontWeight.Normal else style.fontWeight,
-                    color = if (unavailable) colors.text2 else statsColor(metric, s, colors)), maxLines = 1, softWrap = false)
+            BasicText(if (tide) "FPS" else names[metric.ordinal], // l10n-ignore: FPS is the same in every language
+                style = label.copy(color = if (pin) colors.accent else colors.text2), maxLines = 1, softWrap = false)
+            // A pin takes its reading's own width; the row's readings keep fixed slots, so the row never shifts under the eye
+            val slot = if (pin) Modifier else Modifier.width(with(density) { (zero * metric.slots).toDp() })
+            BasicText(text, slot, style.copy(textAlign = TextAlign.Right, fontWeight = if (unavailable) FontWeight.Normal else style.fontWeight,
+                color = if (unavailable) colors.text2 else statsColor(metric, s, colors)), maxLines = 1, softWrap = false)
         }
     }
     @Composable
     fun Divider() = Box(Modifier.width(1.px).height(28.px).background(colors.line))
 
-    BoxWithConstraints(modifier.fillMaxWidth().heightIn(min = StreamMenuLayout.STATS_COMPACT_HEIGHT.px).padding(horizontal = 28.px),
-        contentAlignment = Alignment.CenterStart) {
-        val available = with(density) { maxWidth.roundToPx() }
-        val sign = stringResource(R.string.stats_overlay_sign)
-        val tags = (0 until 8).map { pageTag(it).uppercase(locale) }
-        val tagStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 13.fpx, fontWeight = FontWeight(650), letterSpacing = .045.em)
-        val tagWidth = remember(tags, tagStyle, measurer) { tags.maxOf { measurer.measure(it, tagStyle).size.width } }
-        val signStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 15.fpx, fontWeight = FontWeight(650), letterSpacing = .07.em)
-        val signWidth = remember(sign, signStyle, measurer) { measurer.measure(sign, signStyle).size.width }
-        val pinWidths = StatsMetric.pins.sumOf { labelWidths[it.ordinal] + datumGap + pinZero * it.slots }
-        val fixed = with(density) { (24 + 10 + 4 * 20 + 2 * 20 + 1 * 2 + 70 + 20).px.roundToPx() }
-        val pageWidth = available - signWidth - pinWidths - fixed - tagWidth
-        val gap = with(density) { 32.px.roundToPx() }
-        val pages = remember(pageWidth, sizes, gap, shown) {
-            statsPages(pageWidth, gap, StreamMenuLayout.STATS_COMPACT_PAGE_SLOTS, { it in shown }) { sizes[it.ordinal] }
-        }
-        // The page follows one clock from [pageEpoch] (Compact turned on), so every view that draws the capsule (the stream's, the stream
-        // menu's copy) shows the same page and the copy that takes over carries on where the other one was
-        fun pageNow() = (((System.nanoTime() - pageEpoch) / 1_000_000 / STATS_PAGE_MS) % pages.size).toInt()
-        var page by remember(pages) { mutableIntStateOf(pageNow()) }
-        LaunchedEffect(pages) {
-            while (true) {
-                delay(STATS_PAGE_MS - (System.nanoTime() - pageEpoch) / 1_000_000 % STATS_PAGE_MS)
-                page = pageNow()
-            }
-        }
-        val rise = with(density) { Motion.RISE.px.toPx() }
-        Row(Modifier.fillMaxWidth().graphicsLayer {
+    val tagStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 13.fpx, fontWeight = FontWeight(650), letterSpacing = .045.em,
+        color = colors.accent2)
+    val signStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 15.fpx, fontWeight = FontWeight(650), letterSpacing = .07.em)
+    val groups = remember(shown) { statsRow { it in shown } }
+    val tags = groups.map { (section, _) -> pageTag(section).uppercase(locale) }
+    val stagePx = with(density) { 1.px.toPx() }
+    var unitWidth by remember { mutableIntStateOf(0) }
+    var windowWidth by remember { mutableIntStateOf(0) }
+    val runs = unitWidth > windowWidth && windowWidth > 0
+    // One clock for every view that draws the notch: only the layer redraws each frame, nothing recomposes
+    var frame by remember { mutableLongStateOf(0L) }
+    if (runs) LaunchedEffect(Unit) { while (true) withFrameNanos { frame = it } }
+    val rise = with(density) { Motion.RISE.px.toPx() }
+    Row(modifier.fillMaxWidth().heightIn(min = StreamMenuLayout.STATS_COMPACT_HEIGHT.px).padding(horizontal = 28.px)
+            .graphicsLayer {
                 val shown = readings()
                 alpha = shown.coerceIn(0f, 1f)
                 translationY = -(1f - shown.coerceAtMost(1f)) * rise
             },
-            horizontalArrangement = Arrangement.spacedBy(20.px), verticalAlignment = Alignment.CenterVertically) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
-                Symbol(Symbols.OVERLAY, 24.fpx, colors.accent)
-                BasicText(sign, style = signStyle.copy(color = colors.accent), maxLines = 1)
-            }
-            Divider()
-            Row(horizontalArrangement = Arrangement.spacedBy(20.px), verticalAlignment = Alignment.CenterVertically) {
-                StatsMetric.pins.forEach { Datum(it, pin = true) }
-            }
-            Divider()
-            Crossfade(page, Modifier.weight(1f), animationSpec = tween(if (reduceMotion) 0 else 290), label = "statsPage") { index ->
-                val (section, metrics) = pages[index.coerceAtMost(pages.size - 1)]
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(with(density) { tagWidth.toDp() })) {
-                        BasicText(tags[section], style = tagStyle.copy(color = colors.accent2), maxLines = 1, softWrap = false)
+        horizontalArrangement = Arrangement.spacedBy(20.px), verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
+            Symbol(Symbols.OVERLAY, 24.fpx, colors.accent)
+            BasicText(stringResource(R.string.stats_overlay_sign), style = signStyle.copy(color = colors.accent), maxLines = 1)
+        }
+        Divider()
+        Row(horizontalArrangement = Arrangement.spacedBy(20.px), verticalAlignment = Alignment.CenterVertically) {
+            StatsMetric.pins.forEach { Datum(it, pin = true) }
+        }
+        Divider()
+        val fade = STATS_ROW_FADE * stagePx
+        Box(Modifier.weight(1f).height(StreamMenuLayout.STATS_COMPACT_HEIGHT.px).clipToBounds()
+                .onSizeChanged { windowWidth = it.width }
+                .pointerInput(ticker) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { ticker.dragging = true },
+                        onDragEnd = { ticker.release(System.nanoTime(), STATS_ROW_HOLD_NS) },
+                        onDragCancel = { ticker.release(System.nanoTime(), STATS_ROW_HOLD_NS) },
+                    ) { change, amount ->
+                        change.consume()
+                        ticker.drag(amount / stagePx)
                     }
-                    metrics.forEach { Datum(it, pin = false) }
+                }
+                .let { box -> if (!runs) box else box.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+                    drawContent()
+                    val edge = (fade / size.width).coerceAtMost(.5f)
+                    drawRect(Brush.horizontalGradient(0f to Color.Transparent, edge to Color.Black, 1f - edge to Color.Black,
+                        1f to Color.Transparent), blendMode = BlendMode.DstIn)
+                } },
+            contentAlignment = Alignment.CenterStart) {
+            Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer {
+                    if (runs) {
+                        frame // redraw on every frame
+                        translationX = -ticker.advance(System.nanoTime(), if (reduceMotion) 0f else STATS_ROW_SPEED,
+                            unitWidth / stagePx) * stagePx
+                    }
+                }, verticalAlignment = Alignment.CenterVertically) {
+                // Two copies end to end: the second fills in behind the first, so the row has no end
+                for (copy in 0 until if (runs) 2 else 1) {
+                    Row(Modifier.padding(end = 32.px).let { if (copy == 0) it.onSizeChanged { size -> unitWidth = size.width } else it },
+                        horizontalArrangement = Arrangement.spacedBy(32.px), verticalAlignment = Alignment.CenterVertically) {
+                        groups.forEachIndexed { i, (_, metrics) ->
+                            BasicText(tags[i], style = tagStyle, maxLines = 1, softWrap = false)
+                            metrics.forEach { Datum(it, pin = false) }
+                        }
+                    }
                 }
             }
-            BasicText("${page + 1} / ${pages.size}", Modifier.widthIn(min = 70.px), // l10n-ignore: page counter
-                label.copy(fontSize = 14.fpx, textAlign = TextAlign.Right), maxLines = 1)
         }
     }
 }

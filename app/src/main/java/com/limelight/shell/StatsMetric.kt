@@ -45,26 +45,14 @@ internal fun statsApplicable(metric: StatsMetric, s: StreamStats, encrypted: Boo
     else -> true
 }
 
-/** Preserve page order and section identity when labels or the available width change; [shown] leaves readings out. */
-internal fun statsPages(width: Int, gap: Int, maxPerPage: Int = Int.MAX_VALUE, shown: (StatsMetric) -> Boolean = { true },
-                        measure: (StatsMetric) -> Int): List<Pair<Int, List<StatsMetric>>> = buildList {
-    for ((section, all) in StatsMetric.pages.withIndex()) {
-        val metrics = all.filter(shown)
-        if (metrics.isEmpty()) continue
-        var start = 0
-        var used = 0
-        for ((i, metric) in metrics.withIndex()) {
-            val next = measure(metric)
-            if (i > start && (used + gap + next > width || i - start >= maxPerPage)) {
-                add(section to metrics.subList(start, i))
-                start = i
-                used = next
-            } else {
-                used += if (i == start) next else gap + next
-            }
-        }
-        add(section to metrics.subList(start, metrics.size))
-    }
+/**
+ * Compact's row (owner, 2026-12-10): each group's [StatsMetric.pages] section (its tag) and the readings in it that [shown] lets
+ * through, the three timing sections as one group; a group left empty is dropped.
+ */
+internal fun statsRow(shown: (StatsMetric) -> Boolean): List<Pair<Int, List<StatsMetric>>> {
+    val p = StatsMetric.pages
+    return listOf(0 to p[0], 1 to p[1] + p[2] + p[3], 4 to p[4], 5 to p[5], 6 to p[6], 7 to p[7])
+        .map { (section, metrics) -> section to metrics.filter(shown) }.filter { it.second.isNotEmpty() }
 }
 
 /** A valid measured zero is different from an unavailable sample. */
