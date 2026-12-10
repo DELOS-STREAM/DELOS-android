@@ -57,7 +57,7 @@ public final class TideTimingInstrumentation extends Instrumentation {
     }
 
     private static String time(int w, int h, int pan, String label) {
-        FrameGenerator generator = FrameGenerator.create(2);
+        Tide generator = Tide.create(2);
         check(generator != null && generator.benchHasWarp(), "the driver offers no motion estimation");
         int[] pictures = new int[4];
         for (int k = 0; k < pictures.length; k++) pictures[k] = picture(w, h, k * pan);

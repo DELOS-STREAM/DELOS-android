@@ -166,12 +166,12 @@ final class TideCamera implements AutoCloseable {
         }
         bind(statTiles, tilesWidth, tilesHeight);
         GLES31.glUseProgram(statProgram);
-        FrameGenerator.sampler(statProgram, 0, "field", field);
+        Tide.sampler(statProgram, 0, "field", field);
         GLES31.glUniform2f(GLES31.glGetUniformLocation(statProgram, "cap"), CAP_X, CAP_Y);
         GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
         bind(statTexture, 1, 1);
         GLES31.glUseProgram(statSumProgram);
-        FrameGenerator.sampler(statSumProgram, 0, "tiles", statTiles);
+        Tide.sampler(statSumProgram, 0, "tiles", statTiles);
         GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
         statPending = true;
         if (!fast) return false;
@@ -203,15 +203,15 @@ final class TideCamera implements AutoCloseable {
         // The search's local vectors through the vector median
         bind(localTexture, gridWidth, gridHeight);
         GLES31.glUseProgram(medianProgram);
-        FrameGenerator.sampler(medianProgram, 0, "motion", search[3]);
+        Tide.sampler(medianProgram, 0, "motion", search[3]);
         GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
         // The ladder, then the median once more
         bind(ladderTexture, motionWidth, motionHeight);
         GLES31.glUseProgram(ladderProgram);
-        FrameGenerator.sampler(ladderProgram, 0, "own", field);
-        FrameGenerator.sampler(ladderProgram, 1, "local", localTexture);
-        FrameGenerator.sampler(ladderProgram, 2, "older", olderLuma);
-        FrameGenerator.sampler(ladderProgram, 3, "newer", newerLuma);
+        Tide.sampler(ladderProgram, 0, "own", field);
+        Tide.sampler(ladderProgram, 1, "local", localTexture);
+        Tide.sampler(ladderProgram, 2, "older", olderLuma);
+        Tide.sampler(ladderProgram, 3, "newer", newerLuma);
         GLES31.glUniform2f(GLES31.glGetUniformLocation(ladderProgram, "block"), blockX / (float) lumaWidth, blockY / (float) lumaHeight);
         GLES31.glUniform2f(GLES31.glGetUniformLocation(ladderProgram, "scale"), signX / lumaWidth, signY / lumaHeight);
         GLES31.glUniform2f(GLES31.glGetUniformLocation(ladderProgram, "sgn"), signX, signY);
@@ -222,7 +222,7 @@ final class TideCamera implements AutoCloseable {
         GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
         bind(output, motionWidth, motionHeight);
         GLES31.glUseProgram(medianProgram);
-        FrameGenerator.sampler(medianProgram, 0, "motion", ladderTexture);
+        Tide.sampler(medianProgram, 0, "motion", ladderTexture);
         GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
         GLES31.glActiveTexture(GLES31.GL_TEXTURE0);
         return true;
@@ -230,7 +230,7 @@ final class TideCamera implements AutoCloseable {
 
     private void pool(int source, int target, int level) {
         bind(target, levelWidth[level], levelHeight[level]);
-        FrameGenerator.sampler(poolProgram, 0, "src", source);
+        Tide.sampler(poolProgram, 0, "src", source);
         GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
     }
 
@@ -238,9 +238,9 @@ final class TideCamera implements AutoCloseable {
         final int rows = 2 * rangeY + 1;
         bind(rowsTexture, gridWidth, gridHeight * rows);
         GLES31.glUseProgram(searchProgram);
-        FrameGenerator.sampler(searchProgram, 0, "older", olderLevel);
-        FrameGenerator.sampler(searchProgram, 1, "newer", newerLevel);
-        FrameGenerator.sampler(searchProgram, 2, "base", base != 0 ? base : search[3]); // unused then; never the target
+        Tide.sampler(searchProgram, 0, "older", olderLevel);
+        Tide.sampler(searchProgram, 1, "newer", newerLevel);
+        Tide.sampler(searchProgram, 2, "base", base != 0 ? base : search[3]); // unused then; never the target
         GLES31.glUniform1i(GLES31.glGetUniformLocation(searchProgram, "blk"), blk);
         GLES31.glUniform1i(GLES31.glGetUniformLocation(searchProgram, "stride"), stride);
         GLES31.glUniform2i(GLES31.glGetUniformLocation(searchProgram, "range"), rangeX, rangeY);
@@ -248,7 +248,7 @@ final class TideCamera implements AutoCloseable {
         GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
         bind(target, gridWidth, gridHeight);
         GLES31.glUseProgram(rowsProgram);
-        FrameGenerator.sampler(rowsProgram, 0, "rowsBest", rowsTexture);
+        Tide.sampler(rowsProgram, 0, "rowsBest", rowsTexture);
         GLES31.glUniform1i(GLES31.glGetUniformLocation(rowsProgram, "rows"), rows);
         GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
     }
@@ -274,13 +274,13 @@ final class TideCamera implements AutoCloseable {
         localTexture = texture(GLES30.GL_RGBA16F, gridWidth, gridHeight, true);
         ladderTexture = texture(GLES30.GL_RGBA16F, motionWidth, motionHeight, false);
         output = texture(GLES30.GL_RGBA16F, motionWidth, motionHeight, true);
-        statProgram = SgsrRenderer.program(fullscreen, STAT);
-        statSumProgram = SgsrRenderer.program(fullscreen, STAT_SUM);
-        rowsProgram = SgsrRenderer.program(fullscreen, ROWS);
-        poolProgram = SgsrRenderer.program(fullscreen, POOL);
-        searchProgram = SgsrRenderer.program(fullscreen, SEARCH);
-        ladderProgram = SgsrRenderer.program(fullscreen, LADDER);
-        medianProgram = SgsrRenderer.program(fullscreen, median);
+        statProgram = DelosOutput.program(fullscreen, STAT);
+        statSumProgram = DelosOutput.program(fullscreen, STAT_SUM);
+        rowsProgram = DelosOutput.program(fullscreen, ROWS);
+        poolProgram = DelosOutput.program(fullscreen, POOL);
+        searchProgram = DelosOutput.program(fullscreen, SEARCH);
+        ladderProgram = DelosOutput.program(fullscreen, LADDER);
+        medianProgram = DelosOutput.program(fullscreen, median);
     }
 
     private static int texture(int format, int w, int h, boolean linear) {

@@ -432,9 +432,9 @@ class GameSettingsTest {
         val activity = Robolectric.buildActivity(DelosStreamActivity::class.java, intent).get()
         val config = PreferenceConfiguration.readPreferences(activity)
         assertTrue(config.enableHdr)
-        assertTrue(config.sgsrEnabled)
-        assertEquals(UpscalerMode.SHARPEN_ONLY, config.sgsrMode)
-        assertEquals(75, config.sgsrSharpness)
+        assertTrue(config.upscalerEnabled)
+        assertEquals(UpscalerMode.SHARPEN_ONLY, config.upscalerMode)
+        assertEquals(75, config.upscalerSharpness)
         assertEquals(SettingsTab.DISPLAY, spec("list_sgsr_quality").tab)
         assertEquals(listOf("pearl", "sharpen"), spec("list_sgsr_quality").choices.map { it.value })
         // The Settings list and the stream menu name every mode alike
@@ -563,33 +563,33 @@ class GameSettingsTest {
         val intent=Intent(context,DelosStreamActivity::class.java)
         GameSettingsStore.attach(intent,game().snapshot())
         val config=PreferenceConfiguration.readPreferences(Robolectric.buildActivity(DelosStreamActivity::class.java,intent).get())
-        assertTrue(config.sgsrEnabled)
+        assertTrue(config.upscalerEnabled)
         assertTrue(config.enableHdr)
-        assertEquals(UpscalerMode.SHARPEN_ONLY, config.sgsrMode)
-        assertNotEquals(UpscalerMode.SHARPEN_ONLY, PreferenceConfiguration.readPreferences(context).sgsrMode)
+        assertEquals(UpscalerMode.SHARPEN_ONLY, config.upscalerMode)
+        assertNotEquals(UpscalerMode.SHARPEN_ONLY, PreferenceConfiguration.readPreferences(context).upscalerMode)
         profiles.settings().edit().putString("list_sgsr_quality","unknown-future-mode").commit()
         val fallback=PreferenceConfiguration.readPreferences(context)
-        assertEquals(UpscalerMode.PEARL, fallback.sgsrMode)
+        assertEquals(UpscalerMode.PEARL, fallback.upscalerMode)
     }
 
     @Test fun theRemovedSgsrModesReadAsPearlAndSharpenOnlyIsStoredAsSharpen() {
         for (removed in listOf("standard", "high", "temporal", "temporal-quality")) {
             profiles.settings().edit().putString("list_sgsr_quality",removed).commit()
-            assertEquals(removed, UpscalerMode.PEARL, PreferenceConfiguration.readPreferences(context).sgsrMode)
+            assertEquals(removed, UpscalerMode.PEARL, PreferenceConfiguration.readPreferences(context).upscalerMode)
         }
         profiles.settings().edit().putString("list_sgsr_quality","sharpen").commit()
         val config=PreferenceConfiguration.readPreferences(context)
-        assertEquals(UpscalerMode.SHARPEN_ONLY, config.sgsrMode)
-        assertFalse(config.sgsrMode.scales())
+        assertEquals(UpscalerMode.SHARPEN_ONLY, config.upscalerMode)
+        assertFalse(config.upscalerMode.scales())
     }
 
     @Test fun sharpenOnlySavedForAGameIsReadBackByItsNextLaunchOnly() {
         GameSettingsStore.forLaunch(launched())!!.save(upscalerSaveValues(true, UpscalerMode.SHARPEN_ONLY.index(), 65, 2))
         val next = PreferenceConfiguration.readPreferences(launched())
-        assertTrue(next.sgsrEnabled)
-        assertEquals(UpscalerMode.SHARPEN_ONLY, next.sgsrMode)
-        assertEquals(65, next.sgsrSharpness)
-        assertEquals(UpscalerMode.PEARL, PreferenceConfiguration.readPreferences(launched(id = 2)).sgsrMode)
+        assertTrue(next.upscalerEnabled)
+        assertEquals(UpscalerMode.SHARPEN_ONLY, next.upscalerMode)
+        assertEquals(65, next.upscalerSharpness)
+        assertEquals(UpscalerMode.PEARL, PreferenceConfiguration.readPreferences(launched(id = 2)).upscalerMode)
     }
 
     private fun launched(pc: String = "pc-a", id: Int = 1, snapshot: Boolean = true): DelosStreamActivity {
@@ -630,24 +630,24 @@ class GameSettingsTest {
         GameSettingsStore.forLaunch(launched())!!.save(upscalerSaveValues(true, 0, 75, 2))
 
         val next = PreferenceConfiguration.readPreferences(launched())
-        assertTrue(next.sgsrEnabled)
-        assertEquals(UpscalerMode.PEARL, next.sgsrMode)
-        assertEquals(75, next.sgsrSharpness)
-        assertEquals(2, next.sgsrSupersamplingLevel)
+        assertTrue(next.upscalerEnabled)
+        assertEquals(UpscalerMode.PEARL, next.upscalerMode)
+        assertEquals(75, next.upscalerSharpness)
+        assertEquals(2, next.supersamplingLevel)
         val other = PreferenceConfiguration.readPreferences(launched(id = 2))
-        assertFalse(other.sgsrEnabled)
-        assertEquals(UpscalerMode.SHARPEN_ONLY, other.sgsrMode)
-        assertEquals(40, other.sgsrSharpness)
-        assertEquals(1, other.sgsrSupersamplingLevel)
+        assertFalse(other.upscalerEnabled)
+        assertEquals(UpscalerMode.SHARPEN_ONLY, other.upscalerMode)
+        assertEquals(40, other.upscalerSharpness)
+        assertEquals(1, other.supersamplingLevel)
 
         game().reset("list_sgsr_supersampling_level")
-        assertEquals(1, PreferenceConfiguration.readPreferences(launched()).sgsrSupersamplingLevel)
+        assertEquals(1, PreferenceConfiguration.readPreferences(launched()).supersamplingLevel)
         assertTrue(game().isCustom("checkbox_sgsr"))
         game().resetAll()
         assertTrue(game().overrides().isEmpty())
         val reset = PreferenceConfiguration.readPreferences(launched())
-        assertFalse(reset.sgsrEnabled)
-        assertEquals(40, reset.sgsrSharpness)
+        assertFalse(reset.upscalerEnabled)
+        assertEquals(40, reset.upscalerSharpness)
     }
 
     @Test fun theSavedLevelIsAnOrdinaryPerGameSetting() {
@@ -717,13 +717,13 @@ class GameSettingsTest {
     }
 
     @Test fun anUnknownStoredSupersamplingLevelFallsBackToOne() {
-        assertEquals(1, PreferenceConfiguration.readPreferences(context).sgsrSupersamplingLevel)
+        assertEquals(1, PreferenceConfiguration.readPreferences(context).supersamplingLevel)
         listOf("3", "0", "-1", "", "two", "2.0").forEach {
             profiles.settings().edit().putString("list_sgsr_supersampling_level", it).commit()
-            assertEquals("level $it", 1, PreferenceConfiguration.readPreferences(context).sgsrSupersamplingLevel)
+            assertEquals("level $it", 1, PreferenceConfiguration.readPreferences(context).supersamplingLevel)
         }
         profiles.settings().edit().putString("list_sgsr_supersampling_level", "2").commit()
-        assertEquals(2, PreferenceConfiguration.readPreferences(context).sgsrSupersamplingLevel)
+        assertEquals(2, PreferenceConfiguration.readPreferences(context).supersamplingLevel)
     }
 
     @Test fun upscalerSaveValuesAreClampedToWhatALaterLaunchReadsBack() {

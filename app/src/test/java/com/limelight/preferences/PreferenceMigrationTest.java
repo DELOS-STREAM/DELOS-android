@@ -270,8 +270,8 @@ public class PreferenceMigrationTest {
         // Other pads' gyroscope is off: the PC keeps an Xbox pad for them (PadArrival)
         assertFalse(config.gamepadMotionOtherPads);
         assertEquals(0, config.gyroSmoothing);
-        assertFalse(config.sgsrEnabled);
-        assertEquals(UpscalerMode.PEARL, config.sgsrMode);
+        assertFalse(config.upscalerEnabled);
+        assertEquals(UpscalerMode.PEARL, config.upscalerMode);
         assertFalse(config.asyncDecode);
         assertEquals(PreferenceConfiguration.getDefaultBitrate("1280x720", "60"), config.bitrate);
     }
@@ -292,7 +292,7 @@ public class PreferenceMigrationTest {
 
         PreferenceConfiguration config = read();
 
-        assertEquals(100, config.sgsrSharpness);
+        assertEquals(100, config.upscalerSharpness);
         assertEquals(0, config.gyroSmoothing);
     }
 

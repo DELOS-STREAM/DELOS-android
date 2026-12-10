@@ -71,7 +71,7 @@ public class StreamSurfaceControllerTest {
         when(view.getHolder()).thenReturn(holder);
         prefs.width = 1280;
         prefs.height = 720;
-        prefs.sgsrMode = UpscalerMode.PEARL;
+        prefs.upscalerMode = UpscalerMode.PEARL;
         controller = new StreamSurfaceController(Runnable::run, prefs, host);
         controller.setDecoder(decoder);
     }
@@ -123,7 +123,7 @@ public class StreamSurfaceControllerTest {
 
     @Test
     public void enablingSharpenOnlyKeepsTheStreamSize() {
-        prefs.sgsrMode = UpscalerMode.SHARPEN_ONLY;
+        prefs.upscalerMode = UpscalerMode.SHARPEN_ONLY;
         prefs.width = 0;
         when(decoder.getActiveVideoFormat()).thenReturn(SDR);
         controller.setUpscalingEnabled(true);
@@ -410,7 +410,7 @@ public class StreamSurfaceControllerTest {
 
     @Test
     public void anSdrScalingUpscalerStartsTheSurfaceLayoutSized() {
-        prefs.sgsrEnabled = true;
+        prefs.upscalerEnabled = true;
         controller.configureStreamSurface(view);
         verify(holder).setSizeFromLayout();
         verify(holder, never()).setFixedSize(org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt());

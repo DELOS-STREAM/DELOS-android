@@ -223,16 +223,16 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private boolean invertResolution;
     private int videoFormat;
     private volatile Surface renderTarget;
-    private volatile SgsrRenderer sgsr;
+    private volatile DelosOutput output;
     // Per-frame stage times for measuring where the render path spends its time; null while not wanted
     private volatile LatencyStages latency;
-    private volatile boolean sgsrFailed;
-    private volatile boolean sgsrRequested;
+    private volatile boolean outputFailed;
+    private volatile boolean upscalerRequested;
     // Delos: live output switches (OutputStageSwitch) run on their own thread, off the UI and the codec's threads; made on first use
     private java.util.concurrent.ExecutorService outputSwitchExecutor;
     // The live output switch (OutputStageSwitch) and the stage it replaced until the new output shows a picture
-    private final OutputStageSwitch<Surface, SgsrRenderer> outputSwitch = new OutputStageSwitch<>(new OutputSwitchHost());
-    private volatile boolean sgsrHdrActive;
+    private final OutputStageSwitch<Surface, DelosOutput> outputSwitch = new OutputStageSwitch<>(new OutputSwitchHost());
+    private volatile boolean outputHdrActive;
     // Delos: the Vulkan renderer of a PyroWave stream; MediaCodec stays unused while it exists
     // Written by setup() and cleanup(), read by the stream menu, the stats thread and the HDR callback
     private volatile PyroWaveRenderer pyroWave;
@@ -494,8 +494,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         this.activity = activity;
         this.surfaceHost = surfaceHost;
         this.prefs = prefs;
-        sgsrRequested = prefs.sgsrEnabled;
-        sgsrHdrActive = prefs.enableHdr;
+        upscalerRequested = prefs.upscalerEnabled;
+        outputHdrActive = prefs.enableHdr;
         this.crashListener = crashListener;
         this.consecutiveCrashCount = consecutiveCrashCount;
         this.glRenderer = glRenderer;
@@ -663,7 +663,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if (stopping) return false;
         PyroWaveRenderer pw = pyroWave;
         if (pw != null) return pw.hasPresentedFrame();
-        SgsrRenderer current = sgsr;
+        DelosOutput current = output;
         return current != null ? current.hasPresentedFrame() : firstFramePresented;
     }
 
@@ -686,7 +686,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if (!launchArrivalRequested || launchArrivalReducedMotion || launchArrivalComplete
                 || launchArrivalError != null || stopping) return;
         PyroWaveRenderer pw = pyroWave;
-        SgsrRenderer current = sgsr;
+        DelosOutput current = output;
         if (pw != null) {
             if (launchPreparedBackend == pw) return;
             launchPreparedBackend = pw;
@@ -701,7 +701,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 && renderTarget != null && renderTarget.isValid()) {
             DirectLaunchArrival arrival = new DirectLaunchArrival(this, context, renderTarget,
                     initialWidth, initialHeight, (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0,
-                    sgsrHdrActive);
+                    outputHdrActive);
             directLaunchArrival = arrival;
             launchPreparedBackend = arrival;
             arrival.prepare();
@@ -716,7 +716,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if (arrival != null) return arrival.isReady();
         PyroWaveRenderer pw = pyroWave;
         if (pw != null) return pw.isLaunchArrivalReady();
-        SgsrRenderer current = sgsr;
+        DelosOutput current = output;
         return current != null && current.isLaunchArrivalReady();
     }
 
@@ -737,7 +737,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if (arrival != null) { arrival.setProgress(launchArrivalProgress); return; }
         PyroWaveRenderer pw = pyroWave;
         if (pw != null) { pw.setLaunchArrivalProgress(launchArrivalProgress); return; }
-        SgsrRenderer current = sgsr;
+        DelosOutput current = output;
         if (current != null) current.setLaunchArrivalProgress(launchArrivalProgress);
     }
 
@@ -747,7 +747,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if (directLaunchArrival != null) return false;
         PyroWaveRenderer pw = pyroWave;
         if (pw != null) return pw.isLaunchArrivalComplete();
-        SgsrRenderer current = sgsr;
+        DelosOutput current = output;
         return current != null && current.isLaunchArrivalComplete();
     }
 
@@ -757,7 +757,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if (arrival != null) return arrival.getError();
         PyroWaveRenderer pw = pyroWave;
         if (pw != null) return pw.getLaunchArrivalError();
-        SgsrRenderer current = sgsr;
+        DelosOutput current = output;
         if (current == null && launchArrivalRequested && !launchArrivalReducedMotion
                 && launchActivationStartedNs != 0L
                 && System.nanoTime() - launchActivationStartedNs >= 1_500_000_000L) {
@@ -773,7 +773,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         launchArrivalProgress = -1f;
         DirectLaunchArrival arrival = directLaunchArrival;
         if (arrival != null) arrival.cancel();
-        SgsrRenderer current = sgsr;
+        DelosOutput current = output;
         if (current != null) current.setLaunchArrivalProgress(-1f);
         PyroWaveRenderer pw = pyroWave;
         if (pw != null) pw.setLaunchArrivalProgress(-1f);
@@ -781,7 +781,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     // Only the temporary worker calls these methods. The same monitor excludes codec reset/release;
     // input/output callbacks keep running, as permitted by MediaCodec.setOutputSurface().
-    boolean attachLaunchArrivalOutput(DirectLaunchArrival arrival, SgsrRenderer renderer) {
+    boolean attachLaunchArrivalOutput(DirectLaunchArrival arrival, DelosOutput renderer) {
         synchronized (codecRecoveryMonitor) {
             awaitLaunchSurfaceChange();
             if (stopping || directLaunchArrival != arrival || !decoderStarted || videoDecoder == null) return false;
@@ -806,7 +806,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         }
     }
 
-    void restoreLaunchArrivalOutput(DirectLaunchArrival arrival, SgsrRenderer renderer) {
+    void restoreLaunchArrivalOutput(DirectLaunchArrival arrival, DelosOutput renderer) {
         synchronized (codecRecoveryMonitor) {
             awaitLaunchSurfaceChange();
             if (directLaunchArrival != arrival || !decoderStarted || videoDecoder == null) return;
@@ -881,7 +881,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         // Direct output: timeNs is the frame's presentation, the end of the pacing and A/B figures
         PacingStats stats = pacingStats;
         AbFrames ab = abFrames;
-        if ((stats != null || ab != null) && sgsr == null) {
+        if ((stats != null || ab != null) && output == null) {
             if (stats != null) stats.onPresented(ptsUs, timeNs);
             if (ab != null) ab.onPresented(ptsUs, timeNs);
             // Kept live only for the figures: the startup bookkeeping below is done, skip its monitor
@@ -894,7 +894,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             if (arrival != null) arrival.onFrameRendered(ptsUs, timeNs);
             firstCodecFrameRendered = true;
             // A codec callback into OES is not proof of output presentation.
-            if (sgsr == null && (arrival == null || !arrival.isRedirected())) firstFramePresented = true;
+            if (output == null && (arrival == null || !arrival.isRedirected())) firstFramePresented = true;
             long delta = timeNs / 1000000L - ptsUs / 1000;
             if (USE_FRAME_RENDER_TIME && delta >= 0 && delta < 1000) {
                 activeWindowVideoStats.totalTimeMs += delta;
@@ -911,7 +911,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         DirectLaunchArrival arrival = directLaunchArrival;
         boolean handover = arrival != null && (arrival.isRedirected() || arrival.isAwaitingDirectFrame());
         boolean enabled = USE_FRAME_RENDER_TIME || !firstCodecFrameRendered || handover
-                || ((pacingStats != null || abFrames != null) && sgsr == null)
+                || ((pacingStats != null || abFrames != null) && output == null)
                 || outputSwitch.waitsForDirectFrame();
         if (frameRenderedListenerEnabled != null && frameRenderedListenerEnabled == enabled) return;
         videoDecoder.setOnFrameRenderedListener(enabled ? frameRenderedListener : null, null);
@@ -1002,29 +1002,29 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         }
         // Delos: an explicit codec reset changes output locally; the network session stays connected.
         // A stage a live switch replaced must not stay over the rebuilt output.
-        SgsrRenderer replaced = outputSwitch.takeRetiring();
+        DelosOutput replaced = outputSwitch.takeRetiring();
         if (replaced != null) replaced.closeAsync();
-        boolean stageWanted = sgsrRequested || frameGenStage();
-        if ((!stageWanted || sgsrFailed || sgsrOutputMismatch()) && sgsr != null) { sgsr.close(); sgsr = null; }
-        if (sgsr == null && !sgsrFailed && stageWanted) {
-            sgsr = createOutputStage(false);
-            if (sgsr == null) { sgsrFailed = true; sgsrRequested = false; }
+        boolean stageWanted = upscalerRequested || frameGenStage();
+        if ((!stageWanted || outputFailed || outputMismatch()) && output != null) { output.close(); output = null; }
+        if (output == null && !outputFailed && stageWanted) {
+            output = createOutputStage(false);
+            if (output == null) { outputFailed = true; upscalerRequested = false; }
         }
-        if (sgsrFailed && sgsr != null) { sgsr.close(); sgsr = null; }
+        if (outputFailed && output != null) { output.close(); output = null; }
         // Stage timestamps cost a few stores per frame: only while the overlay shows them or in debug builds
         if ((BuildConfig.DEBUG || prefs.enablePerfOverlay) && latency == null) latency = new LatencyStages();
         if ((BuildConfig.DEBUG || prefs.enablePerfOverlay) && pacingStats == null && isPhaseOrFastVsync()) {
             pacingStats = new PacingStats();
         }
-        if (sgsr != null) configureOutputStage(sgsr);
+        if (output != null) configureOutputStage(output);
         DirectLaunchArrival arrival = directLaunchArrival;
         // Error publication may race recovery; keep OES until its EGL detach is confirmed.
         boolean continueArrival = arrival != null && arrival.isRedirected()
                 && !arrival.isDetachedForCodecRecovery();
-        Surface decoderOutput = sgsr != null ? sgsr.getDecoderSurface()
+        Surface decoderOutput = output != null ? output.getDecoderSurface()
                 : continueArrival ? arrival.getDecoderSurface() : renderTarget;
         videoDecoder.configure(format, decoderOutput, null, 0);
-        LimeLog.info(sgsr != null ? "Delos video output: SGSR surface" : continueArrival
+        LimeLog.info(output != null ? "Delos video output: DELOS output surface" : continueArrival
                 ? "Delos video output: temporary stream arrival surface"
                 : "Delos video output: direct MediaCodec surface; no Delos sharpening shader");
 
@@ -1061,7 +1061,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             decoderStarted = true;
             frameRenderedListenerEnabled = null; // stop/reset may preserve or remove registration.
             if (arrival != null && (arrival.isRedirected() || arrival.isAwaitingDirectFrame())
-                    && !continueArrival && sgsr == null) {
+                    && !continueArrival && output == null) {
                 arrival.didRestoreDirect(lastTimestampUs, System.nanoTime());
             }
             updateFrameRenderedListener();
@@ -1080,31 +1080,31 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     }
 
     /** The GL output stage for the current settings, null when it is unavailable; {@code attachLater} for a live switch. */
-    private SgsrRenderer createOutputStage(boolean attachLater) {
-        return SgsrRenderer.create(context, surfaceHost, renderTarget, initialWidth, initialHeight,
+    private DelosOutput createOutputStage(boolean attachLater) {
+        return DelosOutput.create(context, surfaceHost, renderTarget, initialWidth, initialHeight,
                 outputSharpness(),
-                sgsrRequested ? prefs.sgsrMode.index() : UpscalerMode.SHARPEN_ONLY.index(),
-                prefs.sgsrSupersamplingLevel,
-                (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0, sgsrHdrActive, attachLater, () -> {
-            SgsrRenderer failed = sgsr;
+                upscalerRequested ? prefs.upscalerMode.index() : UpscalerMode.SHARPEN_ONLY.index(),
+                prefs.supersamplingLevel,
+                (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0, outputHdrActive, attachLater, () -> {
+            DelosOutput failed = output;
             String arrivalFailure = failed != null ? failed.getLaunchArrivalError() : null;
             if (arrivalFailure != null) {
-                // The steady SGSR path still works: cancellation restores it without a codec reset.
+                // The steady DELOS output path still works: cancellation restores it without a codec reset.
                 launchArrivalError = arrivalFailure;
                 return;
             }
             if (launchArrivalRequested && !launchArrivalReducedMotion) {
-                launchArrivalError = "Stream arrival SGSR output failed";
+                launchArrivalError = "Stream arrival DELOS output failed";
             }
-            sgsrFailed = true;
-            sgsrRequested = false;
+            outputFailed = true;
+            upscalerRequested = false;
             if (codecRecoveryType.compareAndSet(CR_RECOVERY_TYPE_NONE, CR_RECOVERY_TYPE_RESET)) {
-                codecRecoveryReason = "SGSR output failed";
+                codecRecoveryReason = "DELOS output failed";
             }
         });
     }
 
-    private void configureOutputStage(SgsrRenderer stage) {
+    private void configureOutputStage(DelosOutput stage) {
         stage.setLatencyStages(latency);
         stage.setOverloadListener(this::onUpscalerOverload);
         // The frame's render timestamp is its refresh with Phase lock and with Balanced's render-time release (#173)
@@ -1135,53 +1135,53 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     }
 
     private OutputStageSwitch.Action plannedOutputSwitch() {
-        return OutputStageSwitch.plan((sgsrRequested || frameGenStage()) && !sgsrFailed, sgsr != null, !sgsrOutputMismatch());
+        return OutputStageSwitch.plan((upscalerRequested || frameGenStage()) && !outputFailed, output != null, !outputMismatch());
     }
 
     /**
      * The decoder's side of a live output switch (OutputStageSwitch): the codec keeps decoding and moves its output, so it keeps
      * its reference frames and needs no IDR, and the window keeps its picture meanwhile. Runs on the output switch thread.
      */
-    private final class OutputSwitchHost implements OutputStageSwitch.Host<Surface, SgsrRenderer> {
-        @Override public OutputStageSwitch.Plan<SgsrRenderer> plan() {
+    private final class OutputSwitchHost implements OutputStageSwitch.Host<Surface, DelosOutput> {
+        @Override public OutputStageSwitch.Plan<DelosOutput> plan() {
             synchronized (codecRecoveryMonitor) {
                 awaitLaunchSurfaceChange();
-                return canSwitchOutputLive() ? new OutputStageSwitch.Plan<>(plannedOutputSwitch(), sgsr) : null;
+                return canSwitchOutputLive() ? new OutputStageSwitch.Plan<>(plannedOutputSwitch(), output) : null;
             }
         }
 
-        @Override public SgsrRenderer build() {
-            SgsrRenderer stage = createOutputStage(true);
+        @Override public DelosOutput build() {
+            DelosOutput stage = createOutputStage(true);
             if (stage != null) configureOutputStage(stage);
             return stage;
         }
 
         @Override public void buildFailed() {
             synchronized (codecRecoveryMonitor) {
-                sgsrFailed = true;
-                sgsrRequested = false;
+                outputFailed = true;
+                upscalerRequested = false;
                 // A stage of the other size has to go now
                 requestOutputSwitch("upscaler unavailable");
             }
         }
 
-        @Override public boolean claim(OutputStageSwitch.Plan<SgsrRenderer> plan) {
+        @Override public boolean claim(OutputStageSwitch.Plan<DelosOutput> plan) {
             synchronized (codecRecoveryMonitor) {
                 awaitLaunchSurfaceChange();
-                if (!canSwitchOutputLive() || sgsr != plan.running || plannedOutputSwitch() != plan.action) return false;
+                if (!canSwitchOutputLive() || output != plan.running || plannedOutputSwitch() != plan.action) return false;
                 launchSurfaceChangeInProgress = true;
             }
             LimeLog.info("Delos video output: live switch (" + plan.action + ")");
             return true;
         }
 
-        @Override public long moveCodec(Surface surface, SgsrRenderer next) {
+        @Override public long moveCodec(Surface surface, DelosOutput next) {
             synchronized (codecRecoveryMonitor) {
                 if (stopping || videoDecoder == null || !decoderStarted) {
                     throw new IllegalStateException("Decoder stopped during the output switch");
                 }
                 videoDecoder.setOutputSurface(surface);
-                sgsr = next;
+                output = next;
                 updateFrameRenderedListener();
                 phaseLock.reset();
                 refreshRelease.reset();
@@ -1191,24 +1191,24 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
         @Override public Surface window() { return renderTarget; }
 
-        @Override public void discard(SgsrRenderer stage) { stage.closeAsync(); }
+        @Override public void discard(DelosOutput stage) { stage.closeAsync(); }
 
-        @Override public void switched(SgsrRenderer next) {
+        @Override public void switched(DelosOutput next) {
             // With frame generation the display has to refresh at the generated rate, not the stream's
             try { applySurfaceFrameRate(renderTarget, next != null && frameGenStage() ? targetFps * prefs.frameGenMultiplier : targetFps); }
             catch (Throwable t) { LimeLog.warning("applySurfaceFrameRate failed: " + t); }
         }
 
-        @Override public void failed(RuntimeException error, List<SgsrRenderer> stages) {
+        @Override public void failed(RuntimeException error, List<DelosOutput> stages) {
             LimeLog.warning("Live output switch failed; resetting the decoder: " + error);
-            SgsrRenderer current;
+            DelosOutput current;
             synchronized (codecRecoveryMonitor) {
-                current = sgsr;
-                sgsr = null;
+                current = output;
+                output = null;
             }
             // No stage of this switch stays on the window: the reset builds the wanted output on it
             if (current != null && !stages.contains(current)) current.close();
-            for (SgsrRenderer stage : stages) stage.close();
+            for (DelosOutput stage : stages) stage.close();
             synchronized (codecRecoveryMonitor) {
                 if (!stopping) {
                     codecRecoveryAttempts = 0;
@@ -1250,10 +1250,10 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 videoDecoder.release();
                 videoDecoder = null;
             }
-            // The SGSR renderer made for this attempt; the connection never calls cleanup() when setup() fails
-            if (!configured && sgsr != null) {
-                sgsr.close();
-                sgsr = null;
+            // The DELOS output made for this attempt; the connection never calls cleanup() when setup() fails
+            if (!configured && output != null) {
+                output.close();
+                output = null;
             }
         }
         return configured;
@@ -1372,7 +1372,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                     metrics.widthPixels, metrics.heightPixels,
                     (format & MoonBridge.VIDEO_FORMAT_MASK_YUV444) != 0, prefs.fullRange, getPreferredColorSpace(),
                     (format & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0,
-                    getRequestedPyroWaveUpscalingMode(), prefs.sgsrSupersamplingLevel, outputSharpness() / 100f);
+                    getRequestedPyroWaveUpscalingMode(), prefs.supersamplingLevel, outputSharpness() / 100f);
             if (pyroWave == null) {
                 LimeLog.severe("Unable to create the PyroWave renderer");
                 return -1;
@@ -1387,9 +1387,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             return 0;
         }
 
-        // Delos: SGSR on SDR output draws into window-sized buffers; the surface was sized for the
+        // Delos: DELOS output on SDR output draws into window-sized buffers; the surface was sized for the
         // requested HDR, so size it again if the host settled on 8-bit. Sharpen only draws at the stream's size.
-        if (sgsrRequested && prefs.sgsrMode.scales() && prefs.enableHdr && (format & MoonBridge.VIDEO_FORMAT_MASK_10BIT) == 0 &&
+        if (upscalerRequested && prefs.upscalerMode.scales() && prefs.enableHdr && (format & MoonBridge.VIDEO_FORMAT_MASK_10BIT) == 0 &&
                 surfaceHost != null) {
             surfaceHost.useLayoutSizedStreamSurface();
         }
@@ -1407,39 +1407,39 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             if (stopping) return;
             PyroWaveRenderer pw = pyroWave;
             if (pw != null) {
-                sgsrRequested = enabled;
-                prefs.sgsrEnabled = enabled;
+                upscalerRequested = enabled;
+                prefs.upscalerEnabled = enabled;
                 pw.setUpscalingMode(getRequestedPyroWaveUpscalingMode());
                 applySharpness();
                 return;
             }
             if (directLaunchArrival != null
-                    && (enabled != sgsrRequested || sgsrOutputMismatch() || pendingUpscalingAfterArrival != null)) {
+                    && (enabled != upscalerRequested || outputMismatch() || pendingUpscalingAfterArrival != null)) {
                 // The temporary output owns the window: apply this explicit menu change after the direct handover is finished.
                 pendingUpscalingAfterArrival = enabled;
                 cancelLaunchArrival("Video output pipeline changed during stream arrival");
                 return;
             }
-            if (enabled == sgsrRequested && !sgsrFailed && !sgsrOutputMismatch()) return;
+            if (enabled == upscalerRequested && !outputFailed && !outputMismatch()) return;
             if (launchArrivalRequested && !launchArrivalComplete) {
                 cancelLaunchArrival("Video output pipeline changed during stream arrival");
             }
-            sgsrRequested = enabled;
-            sgsrFailed = false;
-            prefs.sgsrEnabled = enabled;
+            upscalerRequested = enabled;
+            outputFailed = false;
+            prefs.upscalerEnabled = enabled;
             // With DELOS Tide on the running stage stays (its pass-through and Sharpen only share one geometry): only the
             // sharpening changes, so it must reach that stage now; a new stage takes it when it is built
             applySharpness();
             requestOutputSwitch(enabled ? "upscaler on" : "upscaler off");
         }
     }
-    public boolean isUpscalingRequested() { return sgsrRequested; }
+    public boolean isUpscalingRequested() { return upscalerRequested; }
 
     /** Frame generation's multiplier for this stream (1 = off). */
     public int getFrameGenMultiplier() { return prefs.frameGenMultiplier; }
 
     /** Whether frame generation can run here: the GL output stage (not PyroWave's Vulkan one). */
-    public boolean isFrameGenAvailable() { return pyroWave == null && SgsrRenderer.isSupported(context); }
+    public boolean isFrameGenAvailable() { return pyroWave == null && DelosOutput.isSupported(context); }
 
     /**
      * The stream menu's frame generation (1 = off, 2 to 4). A running output stage takes it at once and the surface asks for the new
@@ -1449,14 +1449,14 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         synchronized (codecRecoveryMonitor) {
             if (stopping || pyroWave != null) return;
             prefs.frameGenMultiplier = Math.max(1, Math.min(4, multiplier));
-            SgsrRenderer current = sgsr;
+            DelosOutput current = output;
             if (current != null) {
                 current.setFrameGeneration(prefs.frameGenMultiplier, this::displayRefreshHz);
                 try { applySurfaceFrameRate(renderTarget, targetFps * prefs.frameGenMultiplier); }
                 catch (Throwable t) { LimeLog.warning("applySurfaceFrameRate failed: " + t); }
             }
             // With the upscaler on the stage stays; a failed one is not retried from here
-            if (sgsrRequested || sgsrFailed) return;
+            if (upscalerRequested || outputFailed) return;
             if (directLaunchArrival != null) {
                 if (pendingUpscalingAfterArrival == null) pendingUpscalingAfterArrival = false;
                 cancelLaunchArrival("Video output pipeline changed during stream arrival");
@@ -1472,17 +1472,17 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             switch (pw.getUpscalingMode()) {
                 case PyroWaveRenderer.UPSCALING_SGSR1_STANDARD: return UpscalerStatus.on(UpscalerMode.PEARL);
                 case PyroWaveRenderer.UPSCALING_SHARPEN_ONLY: return UpscalerStatus.on(UpscalerMode.SHARPEN_ONLY);
-                default: return sgsrRequested ? UpscalerStatus.UNAVAILABLE : UpscalerStatus.OFF;
+                default: return upscalerRequested ? UpscalerStatus.UNAVAILABLE : UpscalerStatus.OFF;
             }
         }
-        if (sgsrFailed) return UpscalerStatus.UNAVAILABLE;
-        if (sgsrRequested && sgsr == null) return UpscalerStatus.STARTING;
+        if (outputFailed) return UpscalerStatus.UNAVAILABLE;
+        if (upscalerRequested && output == null) return UpscalerStatus.STARTING;
         // A stage kept only for frame generation (sharpen only at 0) is no upscaler
-        if (!sgsrRequested && sgsr != null && !frameGenStage()) return UpscalerStatus.STOPPING;
-        return sgsr != null && sgsrRequested ? UpscalerStatus.ON : UpscalerStatus.OFF;
+        if (!upscalerRequested && output != null && !frameGenStage()) return UpscalerStatus.STOPPING;
+        return output != null && upscalerRequested ? UpscalerStatus.ON : UpscalerStatus.OFF;
     }
     public void setUpscalingSharpness(int value) {
-        prefs.sgsrSharpness = Math.max(0, Math.min(100, value));
+        prefs.upscalerSharpness = Math.max(0, Math.min(100, value));
         applySharpness();
     }
 
@@ -1497,11 +1497,11 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     }
 
     private int outputSharpness() {
-        return effectiveSharpness(sgsrRequested, prefs.sgsrMode, prefs.sgsrSharpness);
+        return effectiveSharpness(upscalerRequested, prefs.upscalerMode, prefs.upscalerSharpness);
     }
 
     private void applySharpness() {
-        SgsrRenderer current = sgsr;
+        DelosOutput current = output;
         if (current != null) current.setSharpness(outputSharpness());
         PyroWaveRenderer pw = pyroWave;
         if (pw != null) pw.setSharpness(outputSharpness() / 100f);
@@ -1509,34 +1509,34 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     public void setUpscalingMode(int index) {
         UpscalerMode mode = UpscalerMode.fromIndex(index);
-        prefs.sgsrMode = mode;
+        prefs.upscalerMode = mode;
         applySharpness();
         PyroWaveRenderer pw = pyroWave;
         if (pw != null) {
             pw.setUpscalingMode(getRequestedPyroWaveUpscalingMode());
             return;
         }
-        SgsrRenderer current = sgsr;
+        DelosOutput current = output;
         if (current == null) return;
-        if (sgsrOutputMismatch()) {
+        if (outputMismatch()) {
             // Sharpen only draws at the stream's size (a stream-sized surface and HDR layer), the other modes at
             // the display's: rebuild the output stage the way the Enabled switch does.
-            setUpscalingEnabled(sgsrRequested);
+            setUpscalingEnabled(upscalerRequested);
         } else {
             current.setMode(mode.index());
         }
     }
 
-    /** Whether the running SGSR stage was built for a different output size than the selected mode needs. */
-    private boolean sgsrOutputMismatch() {
-        SgsrRenderer current = sgsr;
+    /** Whether the running DELOS output was built for a different output size than the selected mode needs. */
+    private boolean outputMismatch() {
+        DelosOutput current = output;
         // Frame generation alone keeps a stream-sized sharpen-only stage
-        boolean sharpenGeometry = sgsrRequested ? prefs.sgsrMode == UpscalerMode.SHARPEN_ONLY : frameGenStage();
+        boolean sharpenGeometry = upscalerRequested ? prefs.upscalerMode == UpscalerMode.SHARPEN_ONLY : frameGenStage();
         return current != null && current.isSharpenGeometry() != sharpenGeometry;
     }
 
     /**
-     * Frame generation needs the GL output stage (SgsrRenderer); with the upscaler off the stage runs as a pass-through (sharpen
+     * Frame generation needs the GL output stage (DelosOutput); with the upscaler off the stage runs as a pass-through (sharpen
      * only at strength 0). docs/VIDEO_FRAME_GENERATION_RESEARCH.md, phase 1.
      */
     private boolean frameGenStage() {
@@ -1544,37 +1544,37 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     }
 
     private int getRequestedPyroWaveUpscalingMode() {
-        if (!sgsrRequested) return PyroWaveRenderer.UPSCALING_OFF;
+        if (!upscalerRequested) return PyroWaveRenderer.UPSCALING_OFF;
         // DELOS Pearl has no Vulkan version yet: PyroWave streams upscale with its SGSR 1 pass meanwhile
-        return prefs.sgsrMode == UpscalerMode.SHARPEN_ONLY
+        return prefs.upscalerMode == UpscalerMode.SHARPEN_ONLY
                 ? PyroWaveRenderer.UPSCALING_SHARPEN_ONLY : PyroWaveRenderer.UPSCALING_SGSR1_STANDARD;
     }
 
     public void setSupersamplingLevel(int level) {
-        prefs.sgsrSupersamplingLevel = level >= 2 ? 2 : 1;
-        SgsrRenderer current = sgsr;
-        if (current != null) current.setSupersamplingLevel(prefs.sgsrSupersamplingLevel);
+        prefs.supersamplingLevel = level >= 2 ? 2 : 1;
+        DelosOutput current = output;
+        if (current != null) current.setSupersamplingLevel(prefs.supersamplingLevel);
         PyroWaveRenderer pw = pyroWave;
-        if (pw != null) pw.setSupersamplingLevel(prefs.sgsrSupersamplingLevel);
+        if (pw != null) pw.setSupersamplingLevel(prefs.supersamplingLevel);
     }
 
     /** The level in effect: the requested one at once, or 1 once PyroWave found that 2 does not fit. */
     public int getSupersamplingLevel() {
         PyroWaveRenderer pw = pyroWave;
-        return pw != null ? pw.getSupersamplingLevel() : prefs.sgsrSupersamplingLevel;
+        return pw != null ? pw.getSupersamplingLevel() : prefs.supersamplingLevel;
     }
 
     public boolean isSupersamplingMode() {
         // Sharpen only never scales, so there is nothing to supersample whatever the stream's size
-        if (!prefs.sgsrMode.scales()) return false;
+        if (!prefs.upscalerMode.scales()) return false;
         PyroWaveRenderer pw = pyroWave;
         if (pw != null) return pw.isSupersampling();
-        SgsrRenderer current = sgsr;
+        DelosOutput current = output;
         if (current != null && current.isSupersampling()) return true;
         if (surfaceHost == null) return false;
         android.view.View view = surfaceHost.getStreamSurface();
         return view != null && view.getWidth() > 0 && view.getHeight() > 0 &&
-                SgsrDimensions.isNativeInput(initialWidth, initialHeight, view.getWidth(), view.getHeight());
+                DelosOutputDimensions.isNativeInput(initialWidth, initialHeight, view.getWidth(), view.getHeight());
     }
 
     // Delos: data received and sent since the last call in KB, -1 when unknown or on the first call
@@ -1686,17 +1686,17 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     }
 
     /**
-     * Whether the picture is on the output stage's own P010 layer (SgsrRenderer.ownsPictureLayer): a screenshot then reads the stage's
+     * Whether the picture is on the output stage's own P010 layer (DelosOutput.ownsPictureLayer): a screenshot then reads the stage's
      * frame ([readScreenshot]) instead of copying the stream window, which holds only a black frame under that layer.
      */
     public boolean screenshotFromStage() {
-        SgsrRenderer stage = sgsr;
+        DelosOutput stage = output;
         return stage != null && stage.ownsPictureLayer();
     }
 
-    /** The output stage's newest frame for a screenshot (SgsrRenderer.capturePicture); null without a stage. */
+    /** The output stage's newest frame for a screenshot (DelosOutput.capturePicture); null without a stage. */
     public void readScreenshot(java.util.function.Consumer<com.limelight.utils.StreamScreenshot.StagePicture> result) {
-        SgsrRenderer stage = sgsr;
+        DelosOutput stage = output;
         if (stage != null) stage.capturePicture(result);
         else result.accept(null);
     }
@@ -1704,10 +1704,10 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     /** The diagnostics recorder keeps its independent lifetime when the player hides the overlay. */
     public void setLiveStatsEnabled(boolean enabled) {
         synchronized (codecRecoveryMonitor) {
-            // The stage timestamps (SGSR present times, frame queue) start with the overlay too; they stay once running
+            // The stage timestamps (DELOS output present times, frame queue) start with the overlay too; they stay once running
             if (enabled && latency == null) {
                 latency = new LatencyStages();
-                SgsrRenderer stage = sgsr;
+                DelosOutput stage = output;
                 if (stage != null) stage.setLatencyStages(latency);
             }
             if (enabled && pacingStats == null && isPhaseOrFastVsync()) pacingStats = new PacingStats();
@@ -2022,9 +2022,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 .append(", ").append(initialWidth).append('x').append(initialHeight).append('@').append(refreshRate)
                 .append(", started=").append(decoderStarted)
                 .append(", asyncCodec=").append(useAsyncCodec)
-                .append(", output=").append(sgsr != null ? "SGSR" :
+                .append(", output=").append(output != null ? "DELOS output" :
                         arrival != null && arrival.isRedirected() ? "stream arrival" : "direct")
-                .append(", hdrMode=").append(sgsrHdrActive)
+                .append(", hdrMode=").append(outputHdrActive)
                 .append(", hdrMetadata=").append(currentHdrMetadata != null)
                 .append(", lastHdrModeChange=").append(hdrModeChangeMs != 0 ?
                         (SystemClock.uptimeMillis() - hdrModeChangeMs) + " ms ago" : "never")
@@ -2285,9 +2285,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         return hz > 1f ? (long) (1_000_000_000.0 / hz) : PHASE_IDLE_WAIT_NS;
     }
 
-    /** The SGSR output stage's frame-to-swap time, 0 for direct output. */
-    private long sgsrWorkNs() {
-        SgsrRenderer current = sgsr;
+    /** The DELOS output's frame-to-swap time, 0 for direct output. */
+    private long outputWorkNs() {
+        DelosOutput current = output;
         return current != null ? (long) (current.getFrameToSwapMs() * 1_000_000f) : 0L;
     }
 
@@ -2336,7 +2336,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 deadlineNs[i] = timelines[i].getDeadlineNanos();
                 if (timelines[i].getVsyncId() == preferredVsyncId) preferred = i;
             }
-            phaseLock.publishTimelines(presentNs, deadlineNs, count, preferred, displayPeriodNs(streamDisplay()), sgsrWorkNs());
+            phaseLock.publishTimelines(presentNs, deadlineNs, count, preferred, displayPeriodNs(streamDisplay()), outputWorkNs());
             afterPhaseLockRefresh();
             Choreographer.getInstance().postVsyncCallback(this);
         }
@@ -2356,7 +2356,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             holdPhaseLockOutput(info, index);
         }
         final PhaseLockDriver.Snapshot decision = phaseSnapshot;
-        phaseLock.decide(phaseHeldIndex >= 0, sgsrWorkNs(), decision);
+        phaseLock.decide(phaseHeldIndex >= 0, outputWorkNs(), decision);
         switch (decision.action) {
             case DRAW:
                 releasePhaseLocked(decision, stepNs);
@@ -2487,11 +2487,11 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
                                 if (prefs.framePacing == PreferenceConfiguration.FRAME_PACING_FAST_VSYNC) {
                                     nanoPacer.updatePacingMode(true, refreshRate, activity.getWindowManager().getDefaultDisplay().getRefreshRate());
-                                    // With SGSR the frame is on screen only after the GL thread has processed it: release earlier.
-                                    // Balanced's render-time release is not adjusted: SGSR draws the frame at once and presents
+                                    // With the DELOS output the frame is on screen only after the GL thread has processed it: release earlier.
+                                    // Balanced's render-time release is not adjusted: the DELOS output draws the frame at once and presents
                                     // it at its timestamp's refresh.
-                                    SgsrRenderer pacingSgsr = sgsr;
-                                    nanoPacer.setRenderWorkNs(pacingSgsr != null ? (long) (pacingSgsr.getFrameToSwapMs() * 1_000_000f) : 0L);
+                                    DelosOutput pacingOutput = output;
+                                    nanoPacer.setRenderWorkNs(pacingOutput != null ? (long) (pacingOutput.getFrameToSwapMs() * 1_000_000f) : 0L);
                                     nanoLatest.index = lastIndex;
                                     nanoLatest.ptsUs = presentationTimeUs;
                                     nanoLatest.dequeueNs = dequeueNs;
@@ -2596,10 +2596,10 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                     " forced=" + (phaseCounters[PhaseLockDriver.C_FORCED] - phaseCountersLogged[PhaseLockDriver.C_FORCED]) +
                     " work=" + (phaseCounters[PhaseLockDriver.C_WORK_NS] < 0 ? "unmeasured"
                             : PacingStats.ms(phaseCounters[PhaseLockDriver.C_WORK_NS])) +
-                    " sgsr->swap=" + PacingStats.ms(sgsrWorkNs());
+                    " output->swap=" + PacingStats.ms(outputWorkNs());
             System.arraycopy(phaseCounters, 0, phaseCountersLogged, 0, PhaseLockDriver.C_COUNT);
         }
-        android.util.Log.i(PacingStats.TAG, pacing.drainWindow(phaseLocked ? "phase-lock" : "fast-vsync", sgsr == null,
+        android.util.Log.i(PacingStats.TAG, pacing.drainWindow(phaseLocked ? "phase-lock" : "fast-vsync", output == null,
                 System.nanoTime(), displayPeriodNs(streamDisplay()), extra));
     }
 
@@ -2613,7 +2613,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private int overloadNotifiedModes;
 
     /**
-     * The SGSR output could not keep up with the stream's frame rate for about two seconds: one toast per stream and mode,
+     * The DELOS output could not keep up with the stream's frame rate for about two seconds: one toast per stream and mode,
      * nothing is changed automatically. The toast is posted to the UI thread by DelosToast.
      */
     private void onUpscalerOverload(int mode, boolean supersampling) {
@@ -2824,7 +2824,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         abLog(AbMetrics.INSTANCE.line(String.format(java.util.Locale.US, // l10n-ignore
                 "run: source=%s framePacing=%s presentation=%s output=%s async=%s lfr=%s %s %dx%d@%d display=%.2fHz", // l10n-ignore
                 abPlayStation ? "ps" : "gamestream", StreamAb.framePacingName(prefs.framePacing), legacyPacing ? "legacy" : "new",
-                sgsr != null ? "sgsr" : "direct", useAsyncCodec, preferLowerDelays, codec, initialWidth, initialHeight, targetFps,
+                output != null ? "delos" : "direct", useAsyncCodec, preferLowerDelays, codec, initialWidth, initialHeight, targetFps,
                 streamDisplay().getRefreshRate())));
     }
 
@@ -3014,19 +3014,19 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         // No UI joins: the worker releases GL/SurfaceTexture/HDR and shuts itself down after
         // codec release, even if preparation was still in flight when the surface disappeared.
         if (arrival != null) arrival.onDecoderReleased();
-        SgsrRenderer replaced = outputSwitch.takeRetiring();
+        DelosOutput replaced = outputSwitch.takeRetiring();
         if (replaced != null) replaced.close();
-        if (sgsr != null) { sgsr.close(); sgsr = null; }
+        if (output != null) { output.close(); output = null; }
     }
 
     @Override
     public void setHdrMode(boolean enabled, byte[] hdrMetadata) {
         lastHdrModeChangeMs = SystemClock.uptimeMillis();
-        sgsrHdrActive = enabled;
+        outputHdrActive = enabled;
         DirectLaunchArrival arrival = directLaunchArrival;
         if (arrival != null) arrival.setHdrMode(enabled);
-        SgsrRenderer currentSgsr = sgsr;
-        if (currentSgsr != null) currentSgsr.setHdrMode(enabled);
+        DelosOutput currentOutput = output;
+        if (currentOutput != null) currentOutput.setHdrMode(enabled);
         PyroWaveRenderer pw = pyroWave;
         if (pw != null) {
             // The renderer reads the host's metadata itself
@@ -3197,8 +3197,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
                 float decodeTimeMs = lastTwo.totalFramesReceived > 0 ?
                         (float)lastTwo.decoderTimeMs / lastTwo.totalFramesReceived : 0f;
-                SgsrRenderer activeSgsr = sgsr;
-                float processingTimeMs = activeSgsr != null ? activeSgsr.getGpuTimeMs() : 0f;
+                DelosOutput activeOutput = output;
+                float processingTimeMs = activeOutput != null ? activeOutput.getGpuTimeMs() : 0f;
                 long rttInfo = this.rttInfo.getAsLong();
                 // Delos: measured once for both overlays, in KB per stats window (about a second); -1 if unknown
                 float realtimeNetData = measureNetDataKb();
@@ -3252,26 +3252,26 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 // Delos: the same numbers for the Delos statistics panel
                 boolean hostLatency = lastTwo.framesWithHostProcessingLatency > 0;
                 // Frame generation: the game's own rate and the shown one ("60.0 / 120.0 FPS")
-                float[] frameGenRates = sgsr != null ? sgsr.takeFrameGenRates() : null;
+                float[] frameGenRates = output != null ? output.takeFrameGenRates() : null;
                 com.limelight.shell.StreamStats snapshot = new com.limelight.shell.StreamStats(
                         initialWidth, initialHeight, fps.totalFps, fps.receivedFps, fps.renderedFps,
                         (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_AV1) != 0 ? "AV1" : (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_H265) != 0 ? "HEVC" : "H.264",
                         (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0, decoder,
-                        sgsr != null ? sgsr.getScaleDescription() : null,
+                        output != null ? output.getScaleDescription() : null,
                         lastTwo.totalFrames > 0 ? (float) lastTwo.framesLost / lastTwo.totalFrames * 100 : -1f,
                         (int) (rttInfo >> 32), (int) rttInfo, decodeTimeMs, processingTimeMs,
                         hostLatency ? (float) lastTwo.minHostProcessingLatency / 10 : -1f,
                         hostLatency ? (float) lastTwo.maxHostProcessingLatency / 10 : -1f,
                         hostLatency ? (float) lastTwo.totalHostProcessingLatency / 10 / lastTwo.framesWithHostProcessingLatency : -1f,
                         realtimeNetData, frameTimes.onePercentLowFps(), null,
-                        sgsr != null ? sgsr.getSharpenCost() : null, null,
-                        sgsr != null ? sgsr.getFrameQueueStats() : null,
+                        output != null ? output.getSharpenCost() : null, null,
+                        output != null ? output.getFrameQueueStats() : null,
                         latencySummary != null ? latencySummary.stage(LatencyStages.AVAILABLE_TO_PRESENT) : null,
                         vrrActive,
                         frameGenRates != null ? frameGenRates[0] : -1f, frameGenRates != null ? frameGenRates[1] : -1f);
                 if (frameWindow != null && frameWindow.durationNs > 0) {
-                    // SGSR output: the display's own present times (EGL timestamps) instead of the MediaCodec render callback
-                    DisplayTimestampTracker.PresentWindow presents = activeSgsr != null ? activeSgsr.takePresentWindow() : null;
+                    // DELOS output: the display's own present times (EGL timestamps) instead of the MediaCodec render callback
+                    DisplayTimestampTracker.PresentWindow presents = activeOutput != null ? activeOutput.takePresentWindow() : null;
                     float[] intervals = presents != null ? presents.intervalsMs() : frameAb.presentIntervals();
                     StageSummary drawQueue = latencySummary != null ? latencySummary.stage(LatencyStages.AVAILABLE_TO_DRAW) : null;
                     snapshot.setMeasurements(new com.limelight.shell.StreamMeasurements(
@@ -3288,7 +3288,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                             presents != null ? (drawQueue != null ? Float.valueOf(drawQueue.avgMs) : null) : Float.valueOf(statsAverage(frameWindow.queue)),
                             presents != null ? (presents.renderMs() >= 0f ? Float.valueOf(presents.renderMs()) : null)
                                     : Float.valueOf(statsAverage(frameWindow.renderSync)),
-                            activeSgsr != null ? activeSgsr.getGenerationGpuMs() : null, null, diagBitrateKbps, null));
+                            activeOutput != null ? activeOutput.getGenerationGpuMs() : null, null, diagBitrateKbps, null));
                 }
                 perfListener.onPerfStats(snapshot);
             }

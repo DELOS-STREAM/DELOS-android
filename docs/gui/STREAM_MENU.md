@@ -11,7 +11,7 @@ context menu and the stream menu without a stream.
 
 | Covered here | Specified elsewhere |
 |---|---|
-| Upscaler page rows, Bitrate recommendation row, Link block and SGSR output rows of the statistics panel, automatic saving of the menu's changes | Codec-specific behavior and measured results: [STREAM_QUALITY.md](../STREAM_QUALITY.md), [SGSR2_VIDEO.md](../SGSR2_VIDEO.md) |
+| Upscaler page rows, Bitrate recommendation row, Link block and DELOS output rows of the statistics panel, automatic saving of the menu's changes | Codec-specific behavior and measured results: [STREAM_QUALITY.md](../STREAM_QUALITY.md), [SGSR2_VIDEO.md](../SGSR2_VIDEO.md) |
 | Stream menu: dock, tiles, head, caption, gradient, popover, row focus, navigation, touch, motion | Shared durations and easings (`Motion`): [MOTION_AND_COLORS.md](MOTION_AND_COLORS.md) |
 | Stream-menu entry points, delayed handlers, stream window flags, `ActiveKeyboardInput` | Delos Full keyboard: [FULL_KEYBOARD.md](FULL_KEYBOARD.md) |
 | Context menu preview (debug builds) | The context menu itself and Settings: [MENUS_AND_SETTINGS.md](MENUS_AND_SETTINGS.md) |
@@ -81,9 +81,9 @@ The overlay appears only once the stream has arrived: when the launch arrival ha
 
 Network RTT warns at 60 ms and shows an error at 100 ms; frame loss warns at 1.5% and shows an error at 5%. Drawn FPS warns below 85% of the target and shows an error below 60%; the 1% low warns below 60%. Rate comparisons require a positive target. Only the readings change color.
 
-### 1.5 Statistics panel, SGSR output rows
+### 1.5 Statistics panel, DELOS output rows
 
-The SGSR output rows are shown in the full panel, for MediaCodec streams whose output goes through the upscaler or
+The DELOS output rows are shown in the full panel, for MediaCodec streams whose output goes through the upscaler or
 Sharpen only. They use the same label/value style as the other rows.
 
 | Row | Position | Example | Meaning |

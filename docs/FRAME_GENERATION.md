@@ -17,7 +17,7 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
 
 1. With `GL_QCOM_motion_estimation` (`glTexEstimateMotionQCOM`), generation interpolates between the two newest distinct
    game pictures (#171; the owner chose it over extrapolation on 2026-12-10 and asked for no mode setting). A new
-   picture's refresh shows the first frame between it and the picture before (`FrameGenerator.generateAnchor`); the
+   picture's refresh shows the first frame between it and the picture before (`Tide.generateAnchor`); the
    following steps show the next times, and the picture itself comes as the last step. Each picture is therefore shown
    (1 − 1/steps) of a game frame interval later: 17 ms at 30 fps with 2×, 25 ms with 4×. This is a scheduling
    property, not a measured input-latency claim.
@@ -32,7 +32,7 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
    using the preceding field's mean motion, clamped by `CAP_X`/`CAP_Y` (30/25 luma pixels). Each block keeps the candidate
    with the smaller image difference before the median pass. Unsupported optional passes are disabled independently;
    they do not change the way frames are made.
-4. The cadence follows distinct game pictures, not every decoded frame. `FrameGenerationDecisions.CELLS_X`/`CELLS_Y` define a
+4. The cadence follows distinct game pictures, not every decoded frame. `TideDecisions.CELLS_X`/`CELLS_Y` define a
    64 × 36 difference grid. A picture repeats when changed cells do not exceed `MAX_CHANGED_CELLS` (`CELLS_X * CELLS_Y / 200`,
    about 0.5%). Immediately after a moving picture, a change below `REFINE_PERCENT` (35%) of that picture's changed-cell count is
    treated as a refinement. An exact repeat does not enter the input pair. Changed details replace the newest picture
@@ -41,27 +41,27 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
    3× adds at most two and 4× adds at most three. `onRealFrame` smooths the game interval and bounds the plan by the
    available display refreshes. An interval more than a quarter off the smoothed one (a 30 fps game's missed frame, 50 ms
    instead of 33, or arrival jitter at 60 fps) is left out of the plan; two such intervals in a row that agree with each
-   other are the game's new rate and the plan follows them at once (`FrameGenerationDecisions.smoothInterval`). Every
+   other are the game's new rate and the plan follows them at once (`TideDecisions.smoothInterval`). Every
    generated step uses the same real-picture pair; generated pictures never feed back into prediction. The first
    picture, a size/format change or a timestamp gap beyond `MAX_GAP_INTERVALS` resets the pair. With driver
    extrapolation, a clear slowdown reduces the extrapolation distance instead of predicting the full previous motion.
-6. `SgsrRenderer` schedules generated pictures on its GL thread with `Choreographer`. Late steps or steps facing a busy
+6. `DelosOutput` schedules generated pictures on its GL thread with `Choreographer`. Late steps or steps facing a busy
    GPU are skipped; the display retains its last image. SDR uses presentation timestamps. HDR uses the shared native
    presentation path and, when needed, present-fence timing to place pictures on the game cadence.
 7. `MediaCodecDecoderRenderer` requests a surface frame rate of the stream's target rate times the selected multiplier.
    This is a request, not a guarantee of a display mode or a measured output rate. The generation plan uses the display
    period and observed game-picture interval, so a repeated 30 fps game in a 60 fps stream does not become a 60 fps source.
-8. Tide needs the `SgsrRenderer` stage. With the upscaler off, enabling Tide adds a sharpen-only pass-through stage
+8. Tide needs the `DelosOutput` stage. With the upscaler off, enabling Tide adds a sharpen-only pass-through stage
    at sharpness 0 and turning it off removes that stage again, both as a live stage switch without a decoder reset or
    IDR (`OutputStageSwitch`, see [STREAM_QUALITY.md](STREAM_QUALITY.md)): the picture stays on screen throughout. With
    a stage running, a new multiplier applies to it directly.
-9. `MediaCodecDecoderRenderer.isFrameGenAvailable` checks that PyroWave is inactive and `SgsrRenderer.isSupported` succeeds.
-   This UI-level availability check does not prove driver-extension support. `FrameGenerator.create` checks the current
+9. `MediaCodecDecoderRenderer.isFrameGenAvailable` checks that PyroWave is inactive and `DelosOutput.isSupported` succeeds.
+   This UI-level availability check does not prove driver-extension support. `Tide.create` checks the current
    GL context through native initialization: at least one of the two QCOM extension strings and its loaded entry point
    is required. Neither extension means generation stays off. A runtime generation error closes the generator and
    disables generation for that stage; decoded pictures continue.
 10. The statistics show the game's distinct-picture rate and the combined game-plus-generated rate, formatted as
-    `game / shown FPS` by `StreamStats`. `SgsrRenderer.takeFrameGenRates` derives both from counter deltas; the first
+    `game / shown FPS` by `StreamStats`. `DelosOutput.takeFrameGenRates` derives both from counter deltas; the first
     reading and an inactive generator return no rates. This is not a count of independently measured display scans.
     The periodic `Frame generation:` log also reports generated pictures, late/GPU-busy steps, repeated decoded frames,
     held pictures and vector diagnostics. A generation-only GPU-time row is not provided by this path.
@@ -107,11 +107,11 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
 ### Even steps, damping and the generated count (#172, 2026-12-06)
 
 1. A multiplier that cannot spread its frames evenly over the refreshes of one game frame runs as the largest count that
-   can, when one above 1 exists (`FrameGenerationDecisions.steps`): 3x of a 30 fps game on a 120 Hz panel runs as 2x
+   can, when one above 1 exists (`TideDecisions.steps`): 3x of a 30 fps game on a 120 Hz panel runs as 2x
    (refreshes 0 and 2) instead of 0, 1, 3. Without an even count (40 fps on 120 Hz) the multiplier stays.
 2. Damping shortens a pair's steps only when its picture difference fell under half of the previous pair's, from the
    full way at half down to 60 % at no difference (`damping`); before, any pair under 70 % was damped down to 30 %.
-3. The overlay's generated rate counts frames handed to the display (`FrameGenerator.countPresented`), not frames drawn.
+3. The overlay's generated rate counts frames handed to the display (`Tide.countPresented`), not frames drawn.
 
 ## Settings
 
@@ -144,10 +144,10 @@ Paths are relative to `app/src/main/` unless otherwise stated.
 
 | Path | Role |
 |---|---|
-| `java/com/limelight/binding/video/FrameGenerator.java` | Pair history, cadence plan, interpolation (driver extrapolation without motion estimation), vector processing and counters |
-| `java/com/limelight/binding/video/FrameGenerator.java` (`FrameGenerationDecisions`) | The CPU decisions without a GL context: difference-grid reading, repeat and refinement, interval smoothing, steps and refresh offsets, damping (`MAX_GAP_INTERVALS` and the cell constants) |
+| `java/com/limelight/binding/video/Tide.java` | Pair history, cadence plan, interpolation (driver extrapolation without motion estimation), vector processing and counters |
+| `java/com/limelight/binding/video/Tide.java` (`TideDecisions`) | The CPU decisions without a GL context: difference-grid reading, repeat and refinement, interval smoothing, steps and refresh offsets, damping (`MAX_GAP_INTERVALS` and the cell constants) |
 | `jni/pyrowave-renderer/sgsr_frame_generation.cpp` | Current-context QCOM capability probe, entry-point loading and JNI calls; the directory name does not imply PyroWave support |
-| `java/com/limelight/binding/video/SgsrRenderer.java` | GL-thread ownership, generated-step callbacks, SDR/HDR presentation, error handling and rate sampling |
+| `java/com/limelight/binding/video/DelosOutput.java` | GL-thread ownership, generated-step callbacks, SDR/HDR presentation, error handling and rate sampling |
 | `java/com/limelight/binding/video/MediaCodecDecoderRenderer.java` | Stage creation, live multiplier, frame-rate request, availability and statistics forwarding |
 | `java/com/limelight/binding/video/StreamSurfaceController.java` | Stream/menu-facing renderer access |
 | `java/com/limelight/preferences/PreferenceConfiguration.java` | Default multiplier, stored-value parsing and preference read |
@@ -169,7 +169,7 @@ QCOM GPU output. Paths are relative to `app/src/test/java/com/limelight/`.
 | `binding/video/StreamSurfaceControllerTest.java` — `frameGenerationNeedsADecoder` | Unavailable/default-off before a decoder exists; forwards availability, multiplier and live changes to a decoder |
 | `shell/StreamMenuLayoutTest.kt` | Frame-generation page focus return, PlayStation dock caret placement and help-text layout |
 | `shell/settings/SettingsHelpChoiceTest.kt` | Every frame-generation value has its own help text, shown without the shared description |
-| `binding/video/FrameGenerationDecisionsTest.java` | Repeat and refinement detection, interval smoothing and gap reset, steps per multiplier, refresh offsets, damping |
+| `binding/video/TideDecisionsTest.java` | Repeat and refinement detection, interval smoothing and gap reset, steps per multiplier, refresh offsets, damping |
 
 Device verification compares off, 2×, 3× and 4× on a supported driver with a distinct-picture source rate below the
 panel refresh. The check records the source/game, device, Android and driver versions, SDR/HDR mode, statistics and

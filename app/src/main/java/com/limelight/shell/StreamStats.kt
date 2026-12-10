@@ -82,7 +82,7 @@ class StreamStats @JvmOverloads constructor(
     val hdr: Boolean,
     /** The decoder's name on the device. */
     val decoder: String,
-    /** Actual active SGSR target, null while post-processing is off. */
+    /** Actual active DELOS output target, null while post-processing is off. */
     val scaleDescription: String?,
     val lossPercent: Float,
     val networkMs: Int,
@@ -104,9 +104,9 @@ class StreamStats @JvmOverloads constructor(
     val sharpen: SharpenCost? = null,
     /** PyroWave only: the rolling reading of the link (null for other codecs and before the first sample); shown in the Link block. */
     val link: LinkReading? = null,
-    /** SGSR output only (null otherwise): the frames waiting at the start of a draw, their age and the skipped ones. */
+    /** DELOS output only (null otherwise): the frames waiting at the start of a draw, their age and the skipped ones. */
     val frameQueue: FrameQueueStats? = null,
-    /** SGSR output only: frame available to display present over the last second; null when the platform gives no present time. */
+    /** DELOS output only: frame available to display present over the last second; null when the platform gives no present time. */
     val renderLatency: StageSummary? = null,
     /** Variable refresh rate is active for this stream: the panel marks it next to the frame rate. */
     val vrr: Boolean = false,
@@ -180,7 +180,7 @@ internal fun sharpenPassText(cost: SharpenCost): String = buildString {
 }
 
 /**
- * The Frame queue row of the SGSR output stage: how many decoder frames were waiting when a draw started (1 means it
+ * The Frame queue row of the DELOS output: how many decoder frames were waiting when a draw started (1 means it
  * kept up), how long the newest had waited, and how many older frames were skipped per second because a newer one was
  * ready, and, when the GPU had too much work in flight, how many frames per second waited for it and were replaced
  * without being drawn ("12.0 GPU busy /s" means the GPU work per frame is longer than the frame interval).
@@ -193,7 +193,7 @@ internal fun frameQueueText(queue: FrameQueueStats): String = buildString {
 }
 
 /**
- * The Render latency row: how long a decoded frame took from the moment the SGSR output got it until the display
+ * The Render latency row: how long a decoded frame took from the moment the DELOS output got it until the display
  * presented it (average / 95th percentile / maximum over the last second). Shown only when the platform reports the
  * display's present time. It does not include the controller, network, host or decoding, so it is not the delay
  * between a button press and the changed picture.

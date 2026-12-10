@@ -10,7 +10,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * DELOS Tide, frame generation (docs/FRAME_GENERATION.md): between two pictures of the game the SGSR stage shows frames made
+ * DELOS Tide, frame generation (docs/FRAME_GENERATION.md): between two pictures of the game the DELOS output shows frames made
  * between the two newest ones (interpolation, #171), so a 30 fps game fills a 60 or 120 Hz display; each picture is shown one step
  * later for it ((1 − 1/steps) of a game frame interval).
  * <p>
@@ -21,20 +21,20 @@ import java.nio.ByteOrder;
  * The pace is the game's, not the stream's: a decoded frame that repeats the previous one (a 30 fps game in a 60 fps stream), or
  * refines it on fast motion, is recognised and left out of the pair, and a generated frame takes its refresh. Every step comes from
  * the same pair, at t = offset / refreshes of the game's frame interval, spread evenly over its refreshes (at most the chosen
- * multiplier per game frame); a generated frame is never fed back in. GL thread only (SgsrRenderer's), with its context current.
+ * multiplier per game frame); a generated frame is never fed back in. GL thread only (DelosOutput's), with its context current.
  */
-final class FrameGenerator implements AutoCloseable {
+final class Tide implements AutoCloseable {
     private static final int OFFERS_EXTRAPOLATION = 1, OFFERS_MOTION_ESTIMATION = 2;
     private static final int GL_MOTION_ESTIMATION_SEARCH_BLOCK_X_QCOM = 0x8C90, GL_MOTION_ESTIMATION_SEARCH_BLOCK_Y_QCOM = 0x8C91;
     /** The difference grid: cells of 4 × 4 samples each. */
-    private static final int CELLS_X = FrameGenerationDecisions.CELLS_X, CELLS_Y = FrameGenerationDecisions.CELLS_Y;
+    private static final int CELLS_X = TideDecisions.CELLS_X, CELLS_Y = TideDecisions.CELLS_Y;
     /**
      * A cell changed when one of its samples moved by more than about 3 / 255 (the shader scales the largest difference by 8). A frame
      * repeats the previous picture when at most [MAX_CHANGED_CELLS] cells changed (re-encoding noise), or, right after a picture that
      * moved, when fewer than [REFINE_PERCENT] % of the cells that picture changed did: on fast motion the console's encoder sends the
      * repeat as a refinement of the same picture (about 15–20 % of the cells, observed on the Odin), not a new one.
      */
-    private static final int MOVING_PAIR_CELLS = FrameGenerationDecisions.MOVING_PAIR_CELLS;
+    private static final int MOVING_PAIR_CELLS = TideDecisions.MOVING_PAIR_CELLS;
     /** The vector statistics' byte scales (luma px at 255), the change that counts as "the median changed it" (luma px), and how often a pair is measured. */
     private static final int STATS_LENGTH = 64, STATS_CHANGE = 16, STATS_CHANGED_PX = 2, STATS_EVERY = 8;
     /**
@@ -200,7 +200,7 @@ final class FrameGenerator implements AutoCloseable {
     private int frames;
     private int width, height, internalFormat;
     private long newestTimestampNs;
-    // The smoothed game interval that plans the steps, and the newest pair's own interval (FrameGenerationDecisions.smoothInterval)
+    // The smoothed game interval that plans the steps, and the newest pair's own interval (TideDecisions.smoothInterval)
     private long intervalNs, lastIntervalNs;
     private int steps, nextStep, refreshes;
     private final int[] query = new int[1];
@@ -223,7 +223,7 @@ final class FrameGenerator implements AutoCloseable {
     private final int[] intervalRefreshes = new int[7];
     private int framebuffer, diffProgram, diffTexture;
     private final ByteBuffer diffPixels = ByteBuffer.allocateDirect(CELLS_X * CELLS_Y * 4).order(ByteOrder.nativeOrder());
-    private final FrameGenerationDecisions.Difference difference = new FrameGenerationDecisions.Difference();
+    private final TideDecisions.Difference difference = new TideDecisions.Difference();
     // The warp: a luma copy per ring slot, the motion between the pair, and the vectors' orientation (found on a moving pair)
     private final int[] luma = new int[2];
     private int lumaWidth, lumaHeight, motion, lumaProgram, warpProgram;
@@ -269,17 +269,17 @@ final class FrameGenerator implements AutoCloseable {
     private boolean anchorReady;
     private final ByteBuffer shiftPixel = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder());
 
-    private FrameGenerator(int multiplier, int offered) {
+    private Tide(int multiplier, int offered) {
         this.multiplier = multiplier;
         this.offered = offered;
     }
 
     /** A generator when the driver offers frame extrapolation or motion estimation in the current context, null otherwise. */
-    static FrameGenerator create(int multiplier) {
+    static Tide create(int multiplier) {
         try {
             System.loadLibrary("moonlight-core");
             int offered = nativeInit();
-            return offered != 0 ? new FrameGenerator(multiplier, offered) : null;
+            return offered != 0 ? new Tide(multiplier, offered) : null;
         } catch (UnsatisfiedLinkError e) {
             return null;
         }
@@ -301,7 +301,7 @@ final class FrameGenerator implements AutoCloseable {
     void prepareAnchor() {
         if (anchorReady || !interpolates()) return;
         ensureMotion();
-        drawInterp(FrameGenerationDecisions.offset(1, refreshes, steps) / (float) refreshes);
+        drawInterp(TideDecisions.offset(1, refreshes, steps) / (float) refreshes);
         stepsInterpolated++;
         anchorReady = true;
     }
@@ -347,8 +347,8 @@ final class FrameGenerator implements AutoCloseable {
             recentChanged[recentCount++ % recentChanged.length] = changed;
             // A refinement directly follows its picture: after a repeat the next frame is the game's next picture, however little
             // it moved (a slowing camera, a small object on a still scene)
-            boolean refinement = FrameGenerationDecisions.refinement(changed, lastWasRepeat, lastPictureCells);
-            if (FrameGenerationDecisions.repeated(changed, refinement)) {
+            boolean refinement = TideDecisions.refinement(changed, lastWasRepeat, lastPictureCells);
+            if (TideDecisions.repeated(changed, refinement)) {
                 repeats++;
                 lastWasRepeat = true;
                 if (changed == 0) return REPEAT;
@@ -363,7 +363,7 @@ final class FrameGenerator implements AutoCloseable {
             previousPairError = pairError;
             pairError = holdError;
             // Only a clear slow-down (under 70 %): the difference sum varies a little from pair to pair at a steady speed
-            damping = FrameGenerationDecisions.damping(pairError, previousPairError);
+            damping = TideDecisions.damping(pairError, previousPairError);
             if (damping < 1f) dampedPairs++;
             // A cut or a sudden start (three times the difference of the pair before): the camera's motion so far says nothing
             // about the next pair, which is estimated without a pre-shift
@@ -377,12 +377,12 @@ final class FrameGenerator implements AutoCloseable {
         newest = slot;
         newestTimestampNs = timestampNs;
         steps = refreshes = nextStep = 1;
-        if (FrameGenerationDecisions.validPair(frames, interval, periodNs, intervalNs)) {
-            intervalNs = FrameGenerationDecisions.smoothInterval(intervalNs, interval, lastIntervalNs);
+        if (TideDecisions.validPair(frames, interval, periodNs, intervalNs)) {
+            intervalNs = TideDecisions.smoothInterval(intervalNs, interval, lastIntervalNs);
             lastIntervalNs = interval;
             // The smoothed interval: arrival jitter must not change the plan (and t) from one game frame to the next
-            refreshes = FrameGenerationDecisions.refreshes(intervalNs, periodNs);
-            steps = FrameGenerationDecisions.steps(refreshes, multiplier);
+            refreshes = TideDecisions.refreshes(intervalNs, periodNs);
+            steps = TideDecisions.steps(refreshes, multiplier);
             frames++;
             intervalRefreshes[Math.min(refreshes, intervalRefreshes.length - 1)]++;
         } else {
@@ -405,7 +405,7 @@ final class FrameGenerator implements AutoCloseable {
      * The refresh after the newest picture that the next step is shown on: the steps spread evenly over the refreshes of one game
      * frame interval (1 .. refreshes − 1).
      */
-    int nextOffset() { return FrameGenerationDecisions.offset(nextStep, refreshes, steps); }
+    int nextOffset() { return TideDecisions.offset(nextStep, refreshes, steps); }
 
     /** The next step is not shown (a decoded frame or a busy GPU came first, or its refresh has passed). */
     void skipStep() { nextStep++; }
@@ -422,7 +422,7 @@ final class FrameGenerator implements AutoCloseable {
                 return ring[newest];
             }
             ensureMotion();
-            drawInterp(FrameGenerationDecisions.offset(next, refreshes, steps) / (float) refreshes);
+            drawInterp(TideDecisions.offset(next, refreshes, steps) / (float) refreshes);
             stepsInterpolated++;
             return output;
         }
@@ -646,7 +646,7 @@ final class FrameGenerator implements AutoCloseable {
     private void drawBest() {
         if (bestOff) return;
         try {
-            if (bestProgram == 0) bestProgram = SgsrRenderer.program(FULLSCREEN, BEST);
+            if (bestProgram == 0) bestProgram = DelosOutput.program(FULLSCREEN, BEST);
             int source = warpField();
             bindTarget(motionBest, motionWidth, motionHeight);
             GLES31.glUseProgram(bestProgram);
@@ -670,8 +670,8 @@ final class FrameGenerator implements AutoCloseable {
         if (stillOff) return;
         try {
             if (stillProgram == 0) {
-                stillProgram = SgsrRenderer.program(FULLSCREEN, STILL);
-                stillSoftProgram = SgsrRenderer.program(FULLSCREEN, STILL_SOFT);
+                stillProgram = DelosOutput.program(FULLSCREEN, STILL);
+                stillSoftProgram = DelosOutput.program(FULLSCREEN, STILL_SOFT);
             }
             bindTarget(stillRaw, lumaWidth, lumaHeight);
             GLES31.glUseProgram(stillProgram);
@@ -700,7 +700,7 @@ final class FrameGenerator implements AutoCloseable {
     private void filterMotion() {
         if (medianOff) return;
         try {
-            if (medianProgram == 0) medianProgram = SgsrRenderer.program(FULLSCREEN, MEDIAN);
+            if (medianProgram == 0) medianProgram = DelosOutput.program(FULLSCREEN, MEDIAN);
             bindTarget(motionFiltered, motionWidth, motionHeight);
             if (!medianChecked) {
                 medianChecked = true;
@@ -728,9 +728,9 @@ final class FrameGenerator implements AutoCloseable {
     private boolean prepareShift() {
         if (preShiftOff || medianOff || !oriented || fieldPicture < 0 || pictures - fieldPicture > 1) return false;
         try {
-            if (shiftProgram == 0) shiftProgram = SgsrRenderer.program(FULLSCREEN, SHIFT);
-            if (lumaShiftProgram == 0) lumaShiftProgram = SgsrRenderer.program(FULLSCREEN, LUMA_SHIFT);
-            if (chooseProgram == 0) chooseProgram = SgsrRenderer.program(FULLSCREEN, CHOOSE);
+            if (shiftProgram == 0) shiftProgram = DelosOutput.program(FULLSCREEN, SHIFT);
+            if (lumaShiftProgram == 0) lumaShiftProgram = DelosOutput.program(FULLSCREEN, LUMA_SHIFT);
+            if (chooseProgram == 0) chooseProgram = DelosOutput.program(FULLSCREEN, CHOOSE);
             bindTarget(shiftTexture, 1, 1);
             if (!shiftChecked) {
                 shiftChecked = true;
@@ -797,7 +797,7 @@ final class FrameGenerator implements AutoCloseable {
     private void measureMotion() {
         if (statsOff || medianOff) return;
         try {
-            if (statsProgram == 0) statsProgram = SgsrRenderer.program(FULLSCREEN, STATS);
+            if (statsProgram == 0) statsProgram = DelosOutput.program(FULLSCREEN, STATS);
         } catch (RuntimeException e) {
             statsOff = true;
             LimeLog.warning("Frame generation: vector statistics off: " + e);
@@ -857,7 +857,7 @@ final class FrameGenerator implements AutoCloseable {
 
     /** The luma of ring slot [slot] into its luma texture, at the motion estimation's size. */
     private void drawLuma(int slot) {
-        if (lumaProgram == 0) lumaProgram = SgsrRenderer.program(FULLSCREEN, LUMA);
+        if (lumaProgram == 0) lumaProgram = DelosOutput.program(FULLSCREEN, LUMA);
         if (luma[0] == 0) allocateWarp();
         bindTarget(luma[slot], lumaWidth, lumaHeight);
         GLES31.glUseProgram(lumaProgram);
@@ -895,7 +895,7 @@ final class FrameGenerator implements AutoCloseable {
 
     /** [source] warped [t] pair intervals along the motion into the output texture; [held] applies the still mask (the newest picture). */
     private void drawWarp(int source, float t, boolean held) {
-        if (warpProgram == 0) warpProgram = SgsrRenderer.program(FULLSCREEN, WARP);
+        if (warpProgram == 0) warpProgram = DelosOutput.program(FULLSCREEN, WARP);
         bindTarget(output, width, height);
         GLES31.glUseProgram(warpProgram);
         GLES31.glActiveTexture(GLES31.GL_TEXTURE0);
@@ -918,7 +918,7 @@ final class FrameGenerator implements AutoCloseable {
     /** The frame at [tau] between the two newest pictures into the output texture ([INTERP]). */
     private void drawInterp(float tau) {
         final boolean denseOn = drawDense(tau);
-        if (interpProgram == 0) interpProgram = SgsrRenderer.program(FULLSCREEN, INTERP);
+        if (interpProgram == 0) interpProgram = DelosOutput.program(FULLSCREEN, INTERP);
         bindTarget(output, width, height);
         GLES31.glUseProgram(interpProgram);
         sampler(interpProgram, 0, "older", ring[1 - newest]);
@@ -940,7 +940,7 @@ final class FrameGenerator implements AutoCloseable {
         if (denseOff) return false;
         if (tau == denseTau) return true;
         try {
-            if (denseProgram == 0) denseProgram = SgsrRenderer.program(FULLSCREEN, DENSE);
+            if (denseProgram == 0) denseProgram = DelosOutput.program(FULLSCREEN, DENSE);
             bindTarget(dense, lumaWidth, lumaHeight);
             GLES31.glUseProgram(denseProgram);
             sampler(denseProgram, 0, "motion", warpField());
@@ -968,7 +968,7 @@ final class FrameGenerator implements AutoCloseable {
      */
     private void diff(int a, int b) {
         if (diffProgram == 0) {
-            diffProgram = SgsrRenderer.program(FULLSCREEN, DIFF);
+            diffProgram = DelosOutput.program(FULLSCREEN, DIFF);
             diffTexture = texture(GLES31.GL_RGBA8, CELLS_X, CELLS_Y);
         }
         bindTarget(diffTexture, CELLS_X, CELLS_Y);
@@ -1080,7 +1080,7 @@ final class FrameGenerator implements AutoCloseable {
 }
 
 /** CPU decisions shared by the renderer and deterministic JVM tests; no GL context or native library. */
-final class FrameGenerationDecisions {
+final class TideDecisions {
     static final int CELLS_X = 64, CELLS_Y = 36;
     static final int MOVING_PAIR_CELLS = 60;
     private static final int CHANGED_LEVEL = 24, MAX_CHANGED_CELLS = CELLS_X * CELLS_Y / 200, REFINE_PERCENT = 35;

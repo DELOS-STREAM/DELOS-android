@@ -11,7 +11,7 @@ shipped behavior, settings and implementation. The protocol basis is the
 Covered: discovery, wake, PSN sign-in, PIN registration, session init and ctrl, the Senkusha network test,
 the Takion connection, video reassembly with Reed-Solomon recovery, Opus audio, microphone input, controller input,
 wired DualSense haptics and adaptive triggers, the PlayStation shell and settings, reconnection and background sessions.
-Console streams use `DelosStreamActivity`, its decoder, SGSR upscalers, frame pacing, statistics and stream menu.
+Console streams use `DelosStreamActivity`, its decoder, upscalers, frame pacing, statistics and stream menu.
 [Frame generation](FRAME_GENERATION.md) specifies Tide; [STREAM_QUALITY.md](STREAM_QUALITY.md) specifies shared video processing.
 Internet play and PS4 hardware behavior are not verified. The protocol announces one controller and its feedback packets
 carry no controller index; multiple-controller support is outside this specification.
@@ -108,7 +108,7 @@ carry no controller index; multiple-controller support is outside this specifica
     reorder window would pay off).
 24. Faster start: the start screen searches for the paired consoles; a tap within a minute skips the search. A second
     reconnect in a row steps the session down to 720p.
-25. Tide generates extra pictures in PlayStation streams through the shared MediaCodec/SGSR path, for SDR and HDR.
+25. Tide generates extra pictures in PlayStation streams through the shared MediaCodec/DELOS output path, for SDR and HDR.
     It has the same driver requirements and 2×/3×/4× choices as [FRAME_GENERATION.md](FRAME_GENERATION.md).
 26. Upscaler, sharpness, supersampling, gyro smoothing and frame generation changed in the stream menu are saved to
     the stream's console model's file (`PsConnection.settings`) by `StreamMenu.savePlayStation`. `MenuAutoSave.DELAY_MS` is 500 ms after the last change;

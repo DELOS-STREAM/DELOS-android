@@ -298,7 +298,7 @@ Launch-parameter inspection is strictly read-only:
 6. Static/low-FPS sources reuse their latest real GPU frame for animation.
 7. Runtime failure is logged and cancels the effect rather than holding the loader indefinitely.
 8. Direct MediaCodec returns to its original surface after the temporary GLES pass.
-9. Existing SGSR and PyroWave paths apply arrival in their GPU presentation context.
+9. Existing DELOS output and PyroWave paths apply arrival in their GPU presentation context.
 10. Ten-bit/HDR keeps FP16/P010/PQ metadata without SDR conversion.
 11. Normal low-latency presentation and the accepted shell/exit/snapshot handover resume after cleanup.
 12. Reduced motion does not activate stream effects.

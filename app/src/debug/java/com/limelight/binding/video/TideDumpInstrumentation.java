@@ -23,7 +23,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * The DELOS Tide bench's dump tool (#171, stage 0): runs today's {@link FrameGenerator} headlessly over pictures pushed from the
+ * The DELOS Tide bench's dump tool (#171, stage 0): runs today's {@link Tide} headlessly over pictures pushed from the
  * bench and writes what it makes, so today's Tide is measured exactly, including the Qualcomm driver's closed parts.
  *
  * <p>Input in the app's external files folder: {@code tide/frames/<n>.png} and {@code tide/cases.txt}, one case per line:
@@ -75,7 +75,7 @@ public final class TideDumpInstrumentation extends Instrumentation {
     private static String dump(File dir) throws IOException {
         File frames = new File(dir, "frames"), out = new File(dir, "out");
         check(out.isDirectory() || out.mkdirs(), "output folder");
-        FrameGenerator generator = FrameGenerator.create(2);
+        Tide generator = Tide.create(2);
         check(generator != null, "the driver offers neither frame extrapolation nor motion estimation");
         int[] fb = new int[1];
         GLES31.glGenFramebuffers(1, fb, 0);

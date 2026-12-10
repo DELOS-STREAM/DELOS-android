@@ -35,7 +35,7 @@ final class Pearl {
 
     /**
      * Pearl's own sharpening (owner, 2026-12-06: part of the upscaler, not a setting): the bounded cross filter of the
-     * presentation pass (sgsr/supersample_present.frag) at a fixed 50 %, on the network's luma at the target's pixel spacing.
+     * presentation pass (delos/supersample_present.frag) at a fixed 50 %, on the network's luma at the target's pixel spacing.
      * The Sharpness setting adds its pass on top.
      */
     static final float OWN_SHARPNESS = 0.5f;
@@ -106,15 +106,15 @@ final class Pearl {
             List<String> group = pair ? hooks.subList(i, i + 2) : hooks.subList(i, i + 1);
             String[] groupSaves = (pair ? saves.subList(i, i + 2) : saves.subList(i, i + 1)).toArray(new String[0]);
             passes.add(new Pass(groupSaves, bindLists.get(i).toArray(new String[0]),
-                    SgsrRenderer.program(VERTEX, fragment(bindLists.get(i), group))));
+                    DelosOutput.program(VERTEX, fragment(bindLists.get(i), group))));
             i += group.size();
         }
         Pass last = passes.isEmpty() ? null : passes.get(passes.size() - 1);
         if (last == null || !"SUBCONV1".equals(last.saves[last.saves.length - 1]))
             throw new IllegalStateException("FSRCNNX shader layout");
-        lumaProgram = SgsrRenderer.program(VERTEX, LUMA);
+        lumaProgram = DelosOutput.program(VERTEX, LUMA);
         lumaSource = GLES31.glGetUniformLocation(lumaProgram, "source");
-        combineProgram = SgsrRenderer.program(VERTEX, COMBINE);
+        combineProgram = DelosOutput.program(VERTEX, COMBINE);
         combineSub = GLES31.glGetUniformLocation(combineProgram, "sub");
         combineSource = GLES31.glGetUniformLocation(combineProgram, "source");
         combineLowSize = GLES31.glGetUniformLocation(combineProgram, "lowSize");
