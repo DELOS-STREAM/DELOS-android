@@ -60,6 +60,19 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
     The periodic `Frame generation:` log also reports generated pictures, late/GPU-busy steps, repeated decoded frames,
     held pictures and predictor/vector diagnostics. A generation-only GPU-time row is not provided by this path.
 
+### Source read and the still mask (#171, 2026-12-10)
+
+1. The warp reads each output pixel's vector where its content comes from (`x + v(x)·t = p`, two fixed-point steps from
+   `p − v(p)·t`), so the leading edge of a moving object advances with it.
+2. Once per pair a still mask is drawn at the luma size (`STILL`, `STILL_SOFT`): where holding still explains the pair
+   better than the field's vector (3 × 3 summed luma differences, by 2/255 per sample), the generated frame shows the
+   newest picture unmoved. The driver's vectors never offer "no motion", so a character the camera follows, HUD elements
+   and still objects next to moving scenery were dragged by their neighbours' motion.
+3. Measured with the Tide bench on 178 cases from the Odin captures (Returnal at 60 fps, GTA 6 at 30 fps in a 60 fps
+   stream, both HDR), the device's own output before and after: PSNR +0.3 to +0.5 dB, gain over holding equal or higher,
+   still pixels changed by more than 4/255 down from 10.2–12.2 % to 8.7–11.1 %. Cost on the Odin (headless,
+   `TideTimingInstrumentation`): the warp +0.2 ms per generated frame, the mask +0.7 ms per pair.
+
 ### Even steps, damping and the generated count (#172, 2026-12-06)
 
 1. A multiplier that cannot spread its frames evenly over the refreshes of one game frame runs as the largest count that
