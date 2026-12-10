@@ -102,6 +102,8 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
     val resource = textResources()
     val encrypt = com.limelight.diag.StreamEncryption.last?.shortText(resource)
     val values = remember(s, active, inactive, encrypt) { statsValues(s, active, inactive, encrypt) }
+    // Readings this stream cannot have stay out of both overlays instead of showing a dash
+    val shown = remember(s, encrypt) { StatsMetric.entries.filter { statsApplicable(it, s, encrypt != null) }.toSet() }
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val base = TextStyle(color = colors.text, fontFamily = JetBrainsMono, fontSize = (if (compact) 15 else 16).tpx,
@@ -132,14 +134,14 @@ internal fun StatsOverlay(s: StreamStats, compact: Boolean, position: StatsPosit
                 }
                 .clip(shape).let { if (windowGlass) it else it.glass(colors.bg.copy(alpha = .72f)) }
                 .background(wash).notchBorder(colors.line)
-            CompactStrip(plate, s, values, names, colors, locale, pageEpoch) { presence.readings.value }
+            CompactStrip(plate, s, values, names, shown, colors, locale, pageEpoch) { presence.readings.value }
         } else {
             val shape = RoundedCornerShape(18.spx)
             val plate = Modifier.graphicsLayer { alpha = presence.pill.value.coerceIn(0f, 1f) }
                 .width(StreamMenuLayout.STATS_FULL_WIDTH.spx).clip(shape).background(colors.bg.copy(alpha = .62f))
                 .background(Brush.verticalGradient(0f to colors.accent.copy(alpha = STATS_WASH_ALPHA), 1f to Color.Transparent, endY = with(density) { 58.spx.toPx() }))
                 .border(1.spx, colors.line, shape).padding(horizontal = 16.spx, vertical = 12.spx)
-            FullPanel(plate, s, base, names, { m, size -> Value(m, size) }, colors, locale, roll)
+            FullPanel(plate, s, base, names, shown, { m, size -> Value(m, size) }, colors, locale, roll)
         }
     }
 }
@@ -165,7 +167,7 @@ private fun Kicker(text: String, size: Int, spacing: Float, color: Color, locale
 }
 
 @Composable
-private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names: List<String>,
+private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names: List<String>, shown: Set<StatsMetric>,
                       value: @Composable (StatsMetric, androidx.compose.ui.unit.TextUnit) -> Unit, colors: DelosColors, locale: Locale,
                       roll: StatsRoll) {
     @Composable
@@ -180,9 +182,11 @@ private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names
     }
     @Composable
     fun Group(title: Int, metrics: List<StatsMetric>, modifier: Modifier = Modifier, rules: Boolean = false) {
+        val visible = metrics.filter { it in shown }
+        if (visible.isEmpty()) return
         Column(modifier.fillMaxWidth()) {
             Box(Modifier.padding(bottom = 2.spx)) { Kicker(stringResource(title), 12, .08f, colors.accent2, locale) }
-            metrics.forEach { Datum(it, rules) }
+            visible.forEach { Datum(it, rules) }
         }
     }
     // Menu opens: the readings sink away band by band, then the box springs up to its header; menu closes: the box springs down, then
@@ -274,7 +278,7 @@ private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names
         Spacer(Modifier.height(6.spx))
         Column(Modifier.fillMaxWidth().band(3)) {
             Box(Modifier.padding(bottom = 2.spx)) { Kicker(stringResource(R.string.stats_overlay_format), 12, .08f, colors.accent2, locale) }
-            val format = StatsMetric.pages[6] + StatsMetric.pages[7]
+            val format = (StatsMetric.pages[6] + StatsMetric.pages[7]).filter { it in shown }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.spx)) {
                 for (column in 0..1) Column(Modifier.weight(1f)) {
                     format.filterIndexed { i, _ -> i % 2 == column }.forEach { Datum(it) }
@@ -298,7 +302,8 @@ private const val STATS_PAGE_MS = 5000L
  * [StreamMenuLayout.STATS_COMPACT_PAGE_SLOTS] readings per page, spread over the width between the pins and the page marker.
  */
 @Composable
-private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String>, names: List<String>, colors: DelosColors, locale: Locale,
+private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String>, names: List<String>, shown: Set<StatsMetric>,
+                         colors: DelosColors, locale: Locale,
                          pageEpoch: Long, readings: () -> Float) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
@@ -340,8 +345,8 @@ private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String
         val fixed = with(density) { (24 + 10 + 4 * 20 + 2 * 20 + 1 * 2 + 70 + 20).px.roundToPx() }
         val pageWidth = available - signWidth - pinWidths - fixed - tagWidth
         val gap = with(density) { 32.px.roundToPx() }
-        val pages = remember(pageWidth, sizes, gap) {
-            statsPages(pageWidth, gap, StreamMenuLayout.STATS_COMPACT_PAGE_SLOTS) { sizes[it.ordinal] }
+        val pages = remember(pageWidth, sizes, gap, shown) {
+            statsPages(pageWidth, gap, StreamMenuLayout.STATS_COMPACT_PAGE_SLOTS, { it in shown }) { sizes[it.ordinal] }
         }
         // The page follows one clock from [pageEpoch] (Compact turned on), so every view that draws the capsule (the stream's, the stream
         // menu's copy) shows the same page and the copy that takes over carries on where the other one was

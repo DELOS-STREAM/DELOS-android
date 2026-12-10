@@ -69,6 +69,25 @@ class StatsMetricTest {
         for (metric in StatsMetric.entries) assertEquals(metric.name, true, v[metric.ordinal].length <= metric.slots)
     }
 
+    @Test fun readingsAStreamCannotHaveAreLeftOutAndTheirEmptyPageWithThem() {
+        // A PC stream without the output stage, DELOS Tide, PyroWave or a host processing report
+        val pc = StreamStats(1920, 1080, 60f, 60f, 60f, "AV1", false, "c2.qti.av1.decoder", null, 0f, 3, 1, 1.4f, 0f,
+            -1f, -1f, -1f, 150000f)
+        val hidden = StatsMetric.entries.filterNot { statsApplicable(it, pc, encrypted = false) }.toSet()
+        assertEquals(setOf(StatsMetric.HOST, StatsMetric.UPSCALE, StatsMetric.GENERATION, StatsMetric.PYROWAVE, StatsMetric.COLOUR,
+            StatsMetric.SHARPEN, StatsMetric.REPAIRS, StatsMetric.KEYFRAME_WAITS, StatsMetric.GAME_SHOWN, StatsMetric.ENCRYPTION), hidden)
+        val pages = statsPages(10_000, 12, 4, { it !in hidden }) { it.slots * 10 }
+        assertEquals(StatsMetric.pages.flatten().filterNot { it in hidden }, pages.flatMap { it.second })
+        // The generation page and the console page have nothing left; the others keep their section, so their tags stay right
+        assertEquals(listOf(0, 1, 2, 4, 6, 7), pages.map { it.first }.distinct())
+
+        // The same stream from a PlayStation with DELOS Tide: the console's figures and Tide's readings come back
+        val ps = StreamStats(1920, 1080, 120f, 60f, 120f, "HEVC", true, "c2.qti.hevc.decoder", null, 0f, 3, 1, 1.4f, 0f,
+            2f, 4f, 3f, 150000f, gameFps = 60f, shownFps = 120f).apply { console = ConsoleStats(30000, 0, 0, 0) }
+        for (metric in listOf(StatsMetric.HOST, StatsMetric.GENERATION, StatsMetric.GAME_SHOWN, StatsMetric.REPAIRS, StatsMetric.KEYFRAME_WAITS))
+            assertEquals(metric.name, true, statsApplicable(metric, ps, encrypted = true))
+    }
+
     @Test fun aPageHoldsAtMostTheAllowedNumberOfReadingsAndLosesNone() {
         val pages = statsPages(10_000, 12, 4) { it.slots * 10 }
         assertEquals(true, pages.all { it.second.size <= 4 })

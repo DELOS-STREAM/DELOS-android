@@ -27,9 +27,30 @@ internal enum class StatsMetric(val slots: Int) {
     }
 }
 
-/** Preserve page order and section identity when labels or the available width change. */
-internal fun statsPages(width: Int, gap: Int, maxPerPage: Int = Int.MAX_VALUE, measure: (StatsMetric) -> Int): List<Pair<Int, List<StatsMetric>>> = buildList {
-    for ((section, metrics) in StatsMetric.pages.withIndex()) {
+/**
+ * Whether a reading can have a value in this stream (owner, 2026-12-10: a reading that cannot is hidden, not shown as a dash): the
+ * PC's processing time only when it reports it, the output stage's passes only while they run, the console's figures only in a
+ * PlayStation stream, encryption only when known. Readings that are merely not measured yet stay (a dash), and so do the pins.
+ */
+internal fun statsApplicable(metric: StatsMetric, s: StreamStats, encrypted: Boolean): Boolean = when (metric) {
+    StatsMetric.HOST -> s.hostMs >= 0f
+    StatsMetric.UPSCALE -> s.scaleDescription != null
+    StatsMetric.GENERATION -> s.gameFps >= 0f || (s.measurements?.generationMs ?: -1f) >= 0f
+    StatsMetric.GAME_SHOWN -> s.gameFps >= 0f && s.shownFps >= 0f
+    StatsMetric.PYROWAVE -> s.backlog != null
+    StatsMetric.COLOUR -> s.measurements?.colourMs != null
+    StatsMetric.SHARPEN -> s.sharpen?.gpuTimed == true
+    StatsMetric.REPAIRS, StatsMetric.KEYFRAME_WAITS -> s.console != null
+    StatsMetric.ENCRYPTION -> encrypted
+    else -> true
+}
+
+/** Preserve page order and section identity when labels or the available width change; [shown] leaves readings out. */
+internal fun statsPages(width: Int, gap: Int, maxPerPage: Int = Int.MAX_VALUE, shown: (StatsMetric) -> Boolean = { true },
+                        measure: (StatsMetric) -> Int): List<Pair<Int, List<StatsMetric>>> = buildList {
+    for ((section, all) in StatsMetric.pages.withIndex()) {
+        val metrics = all.filter(shown)
+        if (metrics.isEmpty()) continue
         var start = 0
         var used = 0
         for ((i, metric) in metrics.withIndex()) {
