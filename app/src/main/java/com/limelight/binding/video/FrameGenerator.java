@@ -71,6 +71,19 @@ final class FrameGenerator implements AutoCloseable {
             " x=uv-texture(motion,x).rg*scale*t; x=uv-texture(motion,x).rg*scale*t; vec4 c=texture(src,x);\n" +
             " if(stillOn==1) c=mix(c,texture(src,uv),texture(still,uv).r); color=c; }";
     /**
+     * Interpolation (#171): the pair's field read where the newer picture's content comes from at [tau] (the warp's two fixed-point
+     * steps), the newer picture moved back by (1 − tau) of it and the older one forward by tau, blended tau : 1 − tau; where the
+     * still mask says the content stands still, the two pictures unmoved, blended the same way. Tide bench (Returnal, 30 → 60):
+     * gain over holding 0.48 against the extrapolation's 0.33 on the same field, PSNR +1.9 dB.
+     */
+    private static final String INTERP = "#version 310 es\n" +
+            "precision highp float; uniform sampler2D older; uniform sampler2D newer; uniform sampler2D motion; uniform sampler2D still;\n" +
+            "uniform vec2 outSize; uniform vec2 scale; uniform float tau; uniform int stillOn; out vec4 color;\n" +
+            "void main(){ vec2 uv=gl_FragCoord.xy/outSize; float b=1.0-tau; vec2 x=uv+texture(motion,uv).rg*scale*b;\n" +
+            " x=uv+texture(motion,x).rg*scale*b; vec2 d=texture(motion,x).rg*scale; x=uv+d*b;\n" +
+            " vec4 c=mix(texture(older,uv-d*tau),texture(newer,x),tau);\n" +
+            " if(stillOn==1) c=mix(c,mix(texture(older,uv),texture(newer,uv),tau),texture(still,uv).r); color=c; }";
+    /**
      * Stage 1c, the zero candidate: per luma texel, whether holding still explains the pair better than the field's vector. Over the
      * 3 × 3 neighbourhood, the summed |newer − older| against |newer − older moved back by the vector|; still wins by 2/255 per
      * sample (a soft step from 0 to 2/255 per sample, which the Tide bench preferred to a hard margin of 2). The driver's vectors
@@ -227,6 +240,11 @@ final class FrameGenerator implements AutoCloseable {
     // The best-of-nine field of the current pair ([BEST]); off where its shader cannot run
     private int motionBest, bestProgram;
     private boolean bestOff, bestReady;
+    // Interpolation: each new picture is shown one step late, the steps before it are made between it and the picture before
+    // (setInterpolation); whether the step just generated was the picture itself (not counted as generated)
+    private volatile boolean interpolation;
+    private int interpProgram;
+    private boolean stepWasPicture;
     private final ByteBuffer shiftPixel = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder());
 
     private FrameGenerator(int multiplier, int offered) {
@@ -247,6 +265,27 @@ final class FrameGenerator implements AutoCloseable {
     }
 
     void setMultiplier(int multiplier) { this.multiplier = multiplier; }
+
+    /**
+     * Interpolation instead of extrapolation (#171): the generated frames lie between the two newest pictures, so each picture is
+     * shown (1 − 1/steps) of a game frame interval later (17 ms at 30 fps with 2×), and fast motion is not guessed beyond the newest
+     * picture. Needs the driver's motion estimation; without it the generator extrapolates.
+     */
+    void setInterpolation(boolean on) { interpolation = on; }
+
+    /**
+     * Whether the newest picture is shown interpolated: then the refresh it would take shows [generateAnchor] instead, and the
+     * picture itself comes as the last step ([generate] returns it).
+     */
+    boolean interpolates() { return interpolation && frames >= 2 && steps >= 2 && (offered & OFFERS_MOTION_ESTIMATION) != 0; }
+
+    /** Interpolation: the first frame between the two newest pictures, shown on the refresh the newest one would take. */
+    int generateAnchor() {
+        ensureMotion();
+        drawInterp(FrameGenerationDecisions.offset(1, refreshes, steps) / (float) refreshes);
+        stepsWarp++;
+        return output;
+    }
 
     int multiplier() { return multiplier; }
 
@@ -298,7 +337,7 @@ final class FrameGenerator implements AutoCloseable {
             damping = FrameGenerationDecisions.damping(pairError, previousPairError);
             if (damping < 1f) dampedPairs++;
             // Every other moving picture: which way would have predicted it better from the pair before it
-            if (frames >= 2 && changed >= MOVING_PAIR_CELLS && offered == (OFFERS_EXTRAPOLATION | OFFERS_MOTION_ESTIMATION)
+            if (!interpolation && frames >= 2 && changed >= MOVING_PAIR_CELLS && offered == (OFFERS_EXTRAPOLATION | OFFERS_MOTION_ESTIMATION)
                     && holdError > 0 && evaluations++ % 2 == 0) {
                 evaluate(source, holdError);
             }
@@ -375,6 +414,19 @@ final class FrameGenerator implements AutoCloseable {
 
     /** Generates the next step into the output texture and returns it; a driver error is returned as an exception. */
     int generate() {
+        stepWasPicture = false;
+        if (interpolates()) {
+            // Each step shows the content of the next step's time, the last one the newest picture itself
+            final int next = ++nextStep;
+            if (next >= steps) {
+                stepWasPicture = true;
+                return ring[newest];
+            }
+            ensureMotion();
+            drawInterp(FrameGenerationDecisions.offset(next, refreshes, steps) / (float) refreshes);
+            stepsWarp++;
+            return output;
+        }
         float t = nextOffset() / (float) refreshes * damping;
         nextStep++;
         if (useWarp) {
@@ -393,7 +445,7 @@ final class FrameGenerator implements AutoCloseable {
      * A generated frame reached the display queue (#172, S1): only these count, so the overlay's generated rate is frames handed
      * to the compositor, not frames drawn and then dropped for want of an output buffer.
      */
-    void countPresented() { generated++; }
+    void countPresented() { if (!stepWasPicture) generated++; }
 
     // ---- The DELOS Tide bench (debug instrumentation TideDumpInstrumentation, #171): today's outputs of the newest pair ----
 
@@ -410,6 +462,13 @@ final class FrameGenerator implements AutoCloseable {
     int benchDriver(float t) {
         int error = nativeExtrapolate(ring[1 - newest], ring[newest], output, t);
         if (error != 0) throw new IllegalStateException("glExtrapolateTex2DQCOM error 0x" + Integer.toHexString(error));
+        return output;
+    }
+
+    /** The interpolation between the newest pair at [tau] into the output texture, which it returns (estimates the field first). */
+    int benchInterp(float tau) {
+        ensureMotion();
+        drawInterp(tau);
         return output;
     }
 
@@ -840,6 +899,23 @@ final class FrameGenerator implements AutoCloseable {
         GLES31.glActiveTexture(GLES31.GL_TEXTURE0);
     }
 
+    /** The frame at [tau] between the two newest pictures into the output texture ([INTERP]). */
+    private void drawInterp(float tau) {
+        if (interpProgram == 0) interpProgram = SgsrRenderer.program(FULLSCREEN, INTERP);
+        bindTarget(output, width, height);
+        GLES31.glUseProgram(interpProgram);
+        sampler(interpProgram, 0, "older", ring[1 - newest]);
+        sampler(interpProgram, 1, "newer", ring[newest]);
+        sampler(interpProgram, 2, "motion", warpField());
+        sampler(interpProgram, 3, "still", still);
+        GLES31.glUniform1i(GLES31.glGetUniformLocation(interpProgram, "stillOn"), !stillOff && still != 0 ? 1 : 0);
+        GLES31.glUniform2f(GLES31.glGetUniformLocation(interpProgram, "outSize"), width, height);
+        GLES31.glUniform2f(GLES31.glGetUniformLocation(interpProgram, "scale"), signX / lumaWidth, signY / lumaHeight);
+        GLES31.glUniform1f(GLES31.glGetUniformLocation(interpProgram, "tau"), tau);
+        GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
+        GLES31.glActiveTexture(GLES31.GL_TEXTURE0);
+    }
+
     /**
      * Compares [a] and [b] on a 64 × 36 grid drawn on the GPU and read back (about 9 KB, one short wait for this pass): [diffChanged]
      * the cells that changed, [diffError] the summed mean difference.
@@ -941,7 +1017,7 @@ final class FrameGenerator implements AutoCloseable {
     @Override
     public void close() {
         deleteFrames();
-        for (int program : new int[]{diffProgram, lumaProgram, warpProgram, medianProgram, statsProgram, shiftProgram, lumaShiftProgram, chooseProgram, stillProgram, stillSoftProgram, bestProgram}) if (program != 0) GLES31.glDeleteProgram(program);
+        for (int program : new int[]{diffProgram, lumaProgram, warpProgram, medianProgram, statsProgram, shiftProgram, lumaShiftProgram, chooseProgram, stillProgram, stillSoftProgram, bestProgram, interpProgram}) if (program != 0) GLES31.glDeleteProgram(program);
         if (diffTexture != 0) GLES31.glDeleteTextures(1, new int[]{diffTexture}, 0);
         if (framebuffer != 0) GLES31.glDeleteFramebuffers(1, new int[]{framebuffer}, 0);
         diffProgram = lumaProgram = warpProgram = medianProgram = statsProgram = shiftProgram = lumaShiftProgram = chooseProgram = diffTexture = framebuffer = 0;

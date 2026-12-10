@@ -60,7 +60,7 @@ public final class TideTimingInstrumentation extends Instrumentation {
         int[] pictures = new int[4];
         for (int k = 0; k < pictures.length; k++) pictures[k] = picture(w, h, k * 24);
         final int pairs = 40;
-        double[] pairMs = new double[pairs], stepMs = new double[pairs];
+        double[] pairMs = new double[pairs], stepMs = new double[pairs], interpMs = new double[pairs];
         long clock = 1_000_000_000L;
         try {
             for (int i = 0; i < pairs + 4; i++) {
@@ -75,7 +75,10 @@ public final class TideTimingInstrumentation extends Instrumentation {
                 generator.benchWarp(0.75f); // another step of the same pair: the warp alone
                 GLES31.glFinish();
                 long c = System.nanoTime();
-                if (i >= 4) { pairMs[i - 4] = (b - a) / 1e6; stepMs[i - 4] = (c - b) / 1e6; }
+                generator.benchInterp(0.5f); // an interpolated step of the same pair
+                GLES31.glFinish();
+                long d = System.nanoTime();
+                if (i >= 4) { pairMs[i - 4] = (b - a) / 1e6; stepMs[i - 4] = (c - b) / 1e6; interpMs[i - 4] = (d - c) / 1e6; }
             }
         } finally {
             generator.close();
@@ -83,8 +86,10 @@ public final class TideTimingInstrumentation extends Instrumentation {
         }
         Arrays.sort(pairMs);
         Arrays.sort(stepMs);
+        Arrays.sort(interpMs);
         return String.format(java.util.Locale.ROOT, "Tide %dx%d: first step of a pair (estimation + still mask + warp) median %.2f ms, p95 %.2f ms; "
-                + "further step (warp) median %.2f ms, p95 %.2f ms%n", w, h, pairMs[pairs / 2], pairMs[pairs * 95 / 100], stepMs[pairs / 2], stepMs[pairs * 95 / 100]);
+                + "further step (warp) median %.2f ms, p95 %.2f ms; interpolated step median %.2f ms, p95 %.2f ms%n", w, h, pairMs[pairs / 2],
+                pairMs[pairs * 95 / 100], stepMs[pairs / 2], stepMs[pairs * 95 / 100], interpMs[pairs / 2], interpMs[pairs * 95 / 100]);
     }
 
     /** A textured picture shifted by [dx] px: blocks of noise the driver can match. */

@@ -153,6 +153,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
     private final AtomicBoolean arrivalStatePending = new AtomicBoolean();
     // Frame generation (FrameGenerator): the multiplier asked for (1 = off) and the display refresh it fills; GL thread state below
     private volatile int frameGenMultiplier = 1;
+    private volatile boolean frameGenInterpolation;
     private volatile long displayPeriodNs;
     // The display's current refresh rate (read for every new picture: the rate read when the stage was made can be a passing one)
     private volatile java.util.function.DoubleSupplier displayRefreshHz;
@@ -309,6 +310,9 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
         displayRefreshHz = refreshHz;
         updateDisplayPeriod();
     }
+
+    /** DELOS Tide interpolates between the two newest pictures instead of extrapolating past the newest (FrameGenerator.setInterpolation). */
+    public void setFrameGenInterpolation(boolean on) { frameGenInterpolation = on; }
 
     private void updateDisplayPeriod() {
         final java.util.function.DoubleSupplier source = displayRefreshHz;
@@ -837,7 +841,8 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
                 } else {
                     heldPictureSlotNs = 0L;
                     presentTimestampNs = presentAtFrameTimestamp ? texture.getTimestamp() : 0L;
-                    presentCachedNormal();
+                    // Generation that failed on the interpolated frame has stopped: the picture itself was shown
+                    if (!presentPicture(generator)) generator = null;
                     presentTimestampNs = 0L;
                     refreshesSinceReal = 0;
                     realSeq = lastHdrSequence;
@@ -939,7 +944,10 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             LimeLog.info(state);
             DiagLog.i("FrameGen",state);
         }
-        if (frameGen != null && frameGen.multiplier() != multiplier) frameGen.setMultiplier(multiplier);
+        if (frameGen != null) {
+            if (frameGen.multiplier() != multiplier) frameGen.setMultiplier(multiplier);
+            frameGen.setInterpolation(frameGenInterpolation);
+        }
         return frameGen;
     }
 
@@ -965,7 +973,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             // The held picture goes out on the callback that shows it on its slot (or on any once generation stopped)
             if (generator != null && frameTimeNanos + generatedLatencyNs < heldPictureSlotNs - period / 2) { scheduleFrameGen(); return; }
             heldPictureSlotNs = 0L;
-            try { presentCachedNormal(); }
+            try { presentPicture(generator); }
             catch (RuntimeException e) { LimeLog.warning("Frame generation: held picture not shown: " + e); return; }
             realSeq = lastHdrSequence;
             realFromDraw = false;
@@ -1176,6 +1184,25 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             if (meter != null) meter.endPass();
         }
         presentOutput();
+        return true;
+    }
+
+    /**
+     * A new picture on its refresh: itself, or with interpolation the first frame between it and the picture before (the picture
+     * comes as the last step). False when generation failed and stopped (the picture itself was shown then).
+     */
+    private boolean presentPicture(FrameGenerator generator) {
+        if (generator == null || !generator.interpolates()) { presentCachedNormal(); return true; }
+        final int picture = cachedSource;
+        try {
+            cachedSource = generator.generateAnchor();
+        } catch (RuntimeException e) {
+            stopFrameGeneration(generator,e);
+            presentCachedNormal();
+            return false;
+        }
+        try { presentCachedNormal(); }
+        finally { cachedSource = picture; }
         return true;
     }
 

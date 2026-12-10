@@ -359,6 +359,8 @@ public class PreferenceConfiguration {
     public int sgsrSupersamplingLevel;
     /** Frame generation: frames shown per decoded frame (1 = off, 2 to 4); docs/VIDEO_FRAME_GENERATION_RESEARCH.md. */
     public int frameGenMultiplier = 1;
+    /** DELOS Tide makes its frames between the two newest pictures (smoother, a picture shown up to one game frame later) instead of past the newest. */
+    public boolean frameGenInterpolation;
     public boolean absoluteMouseMode;
     public boolean enableAudioFx;
     public boolean lowLatencyAudio;
@@ -848,6 +850,7 @@ public class PreferenceConfiguration {
         config.sgsrSharpness = Math.max(0, Math.min(100, prefs.getInt("seekbar_sgsr_sharpness", 0)));
         config.sgsrSupersamplingLevel = parseSupersamplingLevel(prefs.getString("list_sgsr_supersampling_level", "1"));
         config.frameGenMultiplier = parseFrameGenMultiplier(prefs.getString("list_frame_generation", "1"));
+        config.frameGenInterpolation = prefs.getBoolean("checkbox_frame_generation_interpolation", false);
         config.preferLowerDelays = getPreferLowerDelays(prefs);
 
 
