@@ -811,6 +811,8 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
                 try {
                     updateDisplayPeriod();
                     kind = generator.onRealFrame(source,sampledWidth,sampledHeight,texture.getTimestamp(),displayPeriodNs);
+                    // Interpolation: the frame shown on this picture's refresh is made now, before its slot is chosen
+                    if (kind == FrameGenerator.NEW_PICTURE) generator.prepareAnchor();
                     if (++frameGenLogFrames % 600 == 0) LimeLog.info("Frame generation: " + generator.generated() + " generated ("
                             + frameGenLate + " late, " + frameGenBusy + " GPU busy), " + heldPictures + " pictures held for the grid, "
                             + generator.repeats() + " repeated frames of "
@@ -1194,7 +1196,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             presentCachedNormal();
             return false;
         }
-        try { presentCachedNormal(); }
+        try { if (presentCachedNormal()) generator.countAnchorPresented(); }
         finally { cachedSource = picture; }
         return true;
     }

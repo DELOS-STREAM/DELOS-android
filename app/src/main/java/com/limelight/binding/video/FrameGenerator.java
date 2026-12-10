@@ -266,6 +266,8 @@ final class FrameGenerator implements AutoCloseable {
     private boolean denseOff;
     private float denseTau = -1f;
     private boolean stepWasPicture;
+    // The output holds the newest pair's first interpolated frame, not yet shown (prepareAnchor)
+    private boolean anchorReady;
     private final ByteBuffer shiftPixel = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder());
 
     private FrameGenerator(int multiplier, int offered) {
@@ -293,13 +295,27 @@ final class FrameGenerator implements AutoCloseable {
      */
     boolean interpolates() { return frames >= 2 && steps >= 2 && (offered & OFFERS_MOTION_ESTIMATION) != 0; }
 
-    /** Interpolation: the first frame between the two newest pictures, shown on the refresh the newest one would take. */
-    int generateAnchor() {
+    /**
+     * Interpolation: draws the first frame between the two newest pictures as soon as the newest arrives (the motion takes a few
+     * milliseconds), so that it is ready when the refresh the picture would take comes, held for the game's grid or not.
+     */
+    void prepareAnchor() {
+        if (anchorReady || !interpolates()) return;
         ensureMotion();
         drawInterp(FrameGenerationDecisions.offset(1, refreshes, steps) / (float) refreshes);
         stepsInterpolated++;
+        anchorReady = true;
+    }
+
+    /** Interpolation: the first frame between the two newest pictures, shown on the refresh the newest one would take. */
+    int generateAnchor() {
+        prepareAnchor();
+        anchorReady = false;
         return output;
     }
+
+    /** The interpolated frame shown on a picture's refresh ([generateAnchor]) reached the display queue. */
+    void countAnchorPresented() { generated++; }
 
     int multiplier() { return multiplier; }
 
@@ -341,7 +357,7 @@ final class FrameGenerator implements AutoCloseable {
                 // a detail that changed is never held back until the next picture
                 if (refinement) refinements++;
                 GLES32.glCopyImageSubData(source, GLES31.GL_TEXTURE_2D, 0, 0, 0, 0, ring[newest], GLES31.GL_TEXTURE_2D, 0, 0, 0, 0, w, h, 1);
-                motionReady = false;
+                motionReady = anchorReady = false;
                 return UPDATE;
             }
             lastPictureCells = changed;
@@ -355,7 +371,7 @@ final class FrameGenerator implements AutoCloseable {
             if (previousPairError > 0 && pairError > previousPairError * 3L) fieldPicture = -1;
         }
         lastWasRepeat = false;
-        motionReady = false;
+        motionReady = anchorReady = false;
         int slot = newest < 0 ? 0 : 1 - newest;
         GLES32.glCopyImageSubData(source, GLES31.GL_TEXTURE_2D, 0, 0, 0, 0, ring[slot], GLES31.GL_TEXTURE_2D, 0, 0, 0, 0, w, h, 1);
         long interval = frames > 0 ? timestampNs - newestTimestampNs : 0;
@@ -398,6 +414,7 @@ final class FrameGenerator implements AutoCloseable {
     /** Generates the next step into the output texture and returns it; a driver error is returned as an exception. */
     int generate() {
         stepWasPicture = false;
+        anchorReady = false;
         if (interpolates()) {
             // Each step shows the content of the next step's time, the last one the newest picture itself
             final int next = ++nextStep;
@@ -538,7 +555,7 @@ final class FrameGenerator implements AutoCloseable {
         newest = -1;
         intervalNs = lastIntervalNs = 0;
         steps = refreshes = nextStep = 1;
-        motionReady = false;
+        motionReady = anchorReady = false;
         if (camera != null) camera.forget();
         fieldPicture = -1;
     }
