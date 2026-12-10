@@ -36,9 +36,12 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
    without advancing its cadence and are shown when no generated step takes that refresh.
 5. The selected multiplier is an upper bound on pictures shown per game picture: 2× adds at most one generated picture,
    3× adds at most two and 4× adds at most three. `onRealFrame` smooths the game interval and bounds the plan by the
-   available display refreshes. Every generated step uses the same real-picture pair; generated pictures never feed
-   back into prediction. The first picture, a size/format change or a timestamp gap beyond `MAX_GAP_INTERVALS` resets
-   the pair. A clear slowdown reduces extrapolation distance instead of predicting the full previous motion.
+   available display refreshes. An interval more than a quarter off the smoothed one (a 30 fps game's missed frame, 50 ms
+   instead of 33, or arrival jitter at 60 fps) is left out of the plan; two such intervals in a row that agree with each
+   other are the game's new rate and the plan follows them at once (`FrameGenerationDecisions.smoothInterval`). Every
+   generated step uses the same real-picture pair; generated pictures never feed back into prediction. The first
+   picture, a size/format change or a timestamp gap beyond `MAX_GAP_INTERVALS` resets the pair. A clear slowdown
+   reduces extrapolation distance instead of predicting the full previous motion.
 6. `SgsrRenderer` schedules generated pictures on its GL thread with `Choreographer`. Late steps or steps facing a busy
    GPU are skipped; the display retains its last image. SDR uses presentation timestamps. HDR uses the shared native
    presentation path and, when needed, present-fence timing to place pictures on the game cadence.

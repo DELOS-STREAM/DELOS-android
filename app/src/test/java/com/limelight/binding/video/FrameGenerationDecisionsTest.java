@@ -42,11 +42,63 @@ public class FrameGenerationDecisionsTest {
         assertTrue(FrameGenerationDecisions.validPair(1, 33, 8, 0));
         assertTrue(FrameGenerationDecisions.validPair(2, 99, 8, 33));
         assertFalse(FrameGenerationDecisions.validPair(2, 100, 8, 33));
-        assertEquals(32, FrameGenerationDecisions.smoothInterval(0, 32));
-        assertEquals(33, FrameGenerationDecisions.smoothInterval(32, 36));
+        assertEquals(32, FrameGenerationDecisions.smoothInterval(0, 32, 0));
+        assertEquals(33, FrameGenerationDecisions.smoothInterval(32, 36, 0));
         assertEquals(4, FrameGenerationDecisions.refreshes(33_333_333, 8_333_333));
         assertEquals(2, FrameGenerationDecisions.refreshes(33_333_333, 16_666_667));
         assertEquals(1, FrameGenerationDecisions.refreshes(1, 100));
+    }
+
+    private static final long PERIOD_120_HZ = 8_333_333;
+
+    /** The refreshes planned per pair, as FrameGenerator.onRealFrame plans them, for picture intervals in microseconds. */
+    private static int[] plannedRefreshes(long... intervalsUs) {
+        int frames = 1;
+        long smoothed = 0, last = 0;
+        int[] planned = new int[intervalsUs.length];
+        for (int i = 0; i < intervalsUs.length; i++) {
+            long interval = intervalsUs[i] * 1000;
+            assertTrue(FrameGenerationDecisions.validPair(frames, interval, PERIOD_120_HZ, smoothed));
+            smoothed = FrameGenerationDecisions.smoothInterval(smoothed, interval, last);
+            last = interval;
+            frames++;
+            planned[i] = FrameGenerationDecisions.refreshes(smoothed, PERIOD_120_HZ);
+        }
+        return planned;
+    }
+
+    private static void assertEvenPlans(int expected, int[] planned, int from) {
+        for (int i = from; i < planned.length; i++) assertEquals("pair " + i, expected, planned[i]);
+    }
+
+    @Test public void aThirtyFpsGameThatMissesAFrameKeepsItsEvenPlan() {
+        // PS5 GTA 6 in a 60 fps stream, captured on the Odin: game pictures 33 ms apart with arrival jitter, one 50 ms late
+        int[] planned = plannedRefreshes(32012, 34062, 33587, 32755, 32940, 32712, 34233, 34208, 32682, 33444, 33118, 50407,
+                32645, 34197, 33498, 32394, 34285, 32858, 33108, 33344, 34056, 33382, 32859, 33243, 34154);
+        assertEvenPlans(4, planned, 0);
+        // 4 refreshes: 2x and 4x show at every second or every refresh, evenly
+        assertEquals(2, FrameGenerationDecisions.steps(4, 2));
+        assertEquals(2, FrameGenerationDecisions.offset(1, 4, 2));
+        assertEquals(4, FrameGenerationDecisions.steps(4, 4));
+        for (int step = 1; step < 4; step++) assertEquals(step, FrameGenerationDecisions.offset(step, 4, 4));
+    }
+
+    @Test public void sixtyFpsArrivalJitterAndBurstsDoNotChangeThePlan() {
+        // Returnal at 60 fps, captured on the Odin: alternating arrival jitter, then a late picture followed by a burst
+        assertEvenPlans(2, plannedRefreshes(16158, 16659, 21305, 11979, 21112, 12157, 16705, 16232, 18239, 15822, 15953, 16686), 0);
+        assertEvenPlans(2, plannedRefreshes(16640, 20422, 19399, 10530, 37253, 2577, 9316, 17285, 16467, 17605, 15830, 20369,
+                13813), 0);
+    }
+
+    @Test public void aNewRateIsFollowedAfterTwoAgreeingIntervals() {
+        // The first pair after a pause spans the pause (Returnal, 625 ms): the plan is even again from the third pair
+        int[] planned = plannedRefreshes(625281, 15994, 17655, 16433, 16150, 22218, 11034, 17364);
+        assertEquals(75, planned[0]);
+        assertEquals(75, planned[1]);
+        assertEvenPlans(2, planned, 2);
+        // 30 fps to 60 and back: one interval of the new rate is a hitch, the second one is the new rate
+        planned = plannedRefreshes(33333, 33333, 33333, 16667, 16667, 16667, 33333, 33333, 33333);
+        assertArrayEquals(new int[] {4, 4, 4, 4, 2, 2, 2, 4, 4}, planned);
     }
 
     @Test public void multiplierCapsCountButStepsRemainSpreadAcrossTheGameInterval() {

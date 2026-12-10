@@ -150,7 +150,8 @@ final class FrameGenerator implements AutoCloseable {
     private int frames;
     private int width, height, internalFormat;
     private long newestTimestampNs;
-    private long intervalNs;
+    // The smoothed game interval that plans the steps, and the newest pair's own interval (FrameGenerationDecisions.smoothInterval)
+    private long intervalNs, lastIntervalNs;
     private int steps, nextStep, refreshes;
     private final int[] query = new int[1];
     private volatile int multiplier;
@@ -294,7 +295,8 @@ final class FrameGenerator implements AutoCloseable {
         newestTimestampNs = timestampNs;
         steps = refreshes = nextStep = 1;
         if (FrameGenerationDecisions.validPair(frames, interval, periodNs, intervalNs)) {
-            intervalNs = FrameGenerationDecisions.smoothInterval(intervalNs, interval);
+            intervalNs = FrameGenerationDecisions.smoothInterval(intervalNs, interval, lastIntervalNs);
+            lastIntervalNs = interval;
             // The smoothed interval: arrival jitter must not change the plan (and t) from one game frame to the next
             refreshes = FrameGenerationDecisions.refreshes(intervalNs, periodNs);
             steps = FrameGenerationDecisions.steps(refreshes, multiplier);
@@ -303,7 +305,7 @@ final class FrameGenerator implements AutoCloseable {
         } else {
             // The first frame, or one after a gap: no pair to extrapolate from yet
             frames = 1;
-            intervalNs = 0;
+            intervalNs = lastIntervalNs = 0;
             fieldPicture = -1;
         }
         pictures++;
@@ -479,7 +481,7 @@ final class FrameGenerator implements AutoCloseable {
     void reset() {
         frames = 0;
         newest = -1;
-        intervalNs = 0;
+        intervalNs = lastIntervalNs = 0;
         steps = refreshes = nextStep = 1;
         motionReady = false;
         fieldPicture = -1;
@@ -945,8 +947,24 @@ final class FrameGenerationDecisions {
         return frames > 0 && interval > 0 && period > 0 && (previousInterval == 0 || interval <= previousInterval * MAX_GAP_INTERVALS);
     }
 
-    static long smoothInterval(long previous, long interval) {
-        return previous == 0 ? interval : (previous * 3 + interval) / 4;
+    /**
+     * The game interval that plans the steps (#171): the smoothed one updated with the newest pair's [interval]. A 30 fps game
+     * misses its frame now and then (a picture one stream frame late, 50 ms instead of 33 in a 60 fps stream, about once a second
+     * in a PS5 capture), and arrival jitter is large against a 60 fps interval. An interval more than a quarter off the smoothed
+     * one is such a late or early picture and is left out, so it does not plan the next game frames for 5 refreshes instead of 4
+     * (uneven steps and gaps). Two such intervals in a row on the same side that agree with each other ([previousInterval], the
+     * pair before) are the game's new rate (30 to 60, after a menu, the first pairs): the plan follows them at once.
+     */
+    static long smoothInterval(long smoothed, long interval, long previousInterval) {
+        if (smoothed == 0) return interval;
+        final int side = side(interval, smoothed);
+        if (side == 0) return (smoothed * 3 + interval) / 4;
+        return previousInterval > 0 && side(previousInterval, smoothed) == side && side(interval, previousInterval) == 0 ? interval : smoothed;
+    }
+
+    /** -1, 0 or 1: [interval] more than a quarter shorter than [reference], within a quarter of it, more than a quarter longer. */
+    private static int side(long interval, long reference) {
+        return interval * 4 > reference * 5 ? 1 : interval * 4 < reference * 3 ? -1 : 0;
     }
 
     static int refreshes(long interval, long period) {
