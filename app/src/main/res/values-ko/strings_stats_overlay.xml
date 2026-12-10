@@ -14,7 +14,7 @@
     <string name="stats_overlay_low">하위 1%</string>
     <string name="stats_overlay_jitter">지터</string>
     <string name="stats_overlay_judder">끊김</string>
-    <string name="stats_overlay_complete">수신 완료 → 표시</string>
+    <string name="stats_overlay_total">총 지연</string>
     <string name="stats_overlay_host">호스트 처리</string>
     <string name="stats_overlay_decode">디코딩</string>
     <string name="stats_overlay_queue">프레임 큐</string>
@@ -48,6 +48,7 @@
     <string name="stats_overlay_page_timing">처리 시간 %1$d</string>
     <string name="stats_overlay_sign">통계</string>
     <string name="stats_overlay_fps_drawn">그린 FPS</string>
+    <string name="stats_overlay_ms_latency">ms 지연</string>
     <string name="stats_overlay_chart_target">목표 %1$s ms</string>
     <string name="stats_overlay_unmeasured">측정 안 됨</string>
 </resources>

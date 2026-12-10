@@ -14,7 +14,7 @@
     <string name="stats_overlay_low">Langsamste 1 %</string>
     <string name="stats_overlay_jitter">Jitter</string>
     <string name="stats_overlay_judder">Ruckler</string>
-    <string name="stats_overlay_complete">Vollständig → angezeigt</string>
+    <string name="stats_overlay_total">Gesamtlatenz</string>
     <string name="stats_overlay_host">Host-Verarbeitung</string>
     <string name="stats_overlay_decode">Dekodierung</string>
     <string name="stats_overlay_queue">Bildwarteschlange</string>
@@ -48,6 +48,7 @@
     <string name="stats_overlay_page_timing">Zeiten %1$d</string>
     <string name="stats_overlay_sign">Statistik</string>
     <string name="stats_overlay_fps_drawn">FPS gezeichnet</string>
+    <string name="stats_overlay_ms_latency">ms Latenz</string>
     <string name="stats_overlay_chart_target">Ziel %1$s ms</string>
     <string name="stats_overlay_unmeasured">Nicht gemessen</string>
 </resources>

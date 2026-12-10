@@ -74,6 +74,10 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             (frameId, out) -> this.hdrOutput != 0 ? nativeHdrFrameTimestamps(this.hdrOutput,(int) frameId,out) : -1;
     private boolean timestampsChecked, sdrTimestamps, statsFrameArmed;
     private long statsFrameArrivalNs;
+    // Interpolation (#191): the picture's own display time is measured when the picture itself is shown (the last step), not
+    // the interpolated frame on its refresh; its arrival and draw start wait here meanwhile (0: none)
+    private boolean deferTiming;
+    private long deferredArrivalNs, deferredDrawStartNs;
     private long statsDrawStartNs;
     // Phase lock: present each drawn frame at its buffer timestamp (the target refresh); GL thread only while drawing
     private volatile boolean presentAtFrameTimestamp;
@@ -811,8 +815,13 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
                 try {
                     updateDisplayPeriod();
                     kind = generator.onRealFrame(source,sampledWidth,sampledHeight,texture.getTimestamp(),displayPeriodNs);
-                    // Interpolation: the frame shown on this picture's refresh is made now, before its slot is chosen
-                    if (kind == FrameGenerator.NEW_PICTURE) generator.prepareAnchor();
+                    // Interpolation: the frame shown on this picture's refresh is made now, before its slot is chosen; the
+                    // picture's own arrival waits for its step, whose display time is the picture's
+                    if (kind == FrameGenerator.NEW_PICTURE) {
+                        generator.prepareAnchor();
+                        deferredArrivalNs = generator.interpolates() && latencyStages != null ? arrivalNs : 0L;
+                        deferredDrawStartNs = drawStartNs;
+                    }
                     if (++frameGenLogFrames % 600 == 0) LimeLog.info("Frame generation: " + generator.generated() + " generated ("
                             + frameGenLate + " late, " + frameGenBusy + " GPU busy), " + heldPictures + " pictures held for the grid, "
                             + generator.repeats() + " repeated frames of "
@@ -1023,16 +1032,25 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             if (acquireOutput()) {
                 drawProgram(cachedProgram,image,cachedWidth,cachedHeight,cachedSampledWidth,cachedSampledHeight,true,cachedReconstruction);
                 require(GLES31.glGetError()==GLES31.GL_NO_ERROR,"Frame generation draw");
+                // Interpolation's last step is the picture itself: its display time is the picture's (#191)
+                final boolean timed = generator.stepWasPicture() && deferredArrivalNs > 0L && latencyStages != null;
                 if (tenBit) {
                     // Phase lock: at its planned time; otherwise as soon as it can, which on this callback is the step's refresh
                     int sequence = nativePresentHdr(hdrOutput,hdrActive,scheduled ? target : 0L);
-                    if (sequence > 0) { trackShown(sequence,frameTimeNanos); generator.countPresented(); }
+                    if (sequence > 0) {
+                        trackShown(sequence,frameTimeNanos);
+                        generator.countPresented();
+                        if (timed) displayTimestamps.add(sequence, deferredArrivalNs, deferredDrawStartNs);
+                    }
                     hdrFrameAcquired = false;
                 } else {
+                    long frameId = timed && sdrTimestamps ? nativeFrameNextId() : -1;
                     EGLExt.eglPresentationTimeANDROID(display,window,target);
                     require(EGL14.eglSwapBuffers(display,window),"Frame generation swap");
                     generator.countPresented();
+                    if (frameId >= 0) displayTimestamps.add(frameId, deferredArrivalNs, deferredDrawStartNs);
                 }
+                if (timed) deferredArrivalNs = 0L;
             }
         } catch (RuntimeException e) {
             stopFrameGeneration(generator,e);
@@ -1196,8 +1214,9 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             presentCachedNormal();
             return false;
         }
+        deferTiming = true;
         try { if (presentCachedNormal()) generator.countAnchorPresented(); }
-        finally { cachedSource = picture; }
+        finally { cachedSource = picture; deferTiming = false; }
         return true;
     }
 
@@ -1250,7 +1269,7 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
                     gpuInFlight.add(sequence,submitNs,hdrFences);
                     if (frameGen != null) trackShown(sequence,0L);
                 }
-                if (stages != null) displayTimestamps.add(sequence, statsFrameArrivalNs, statsDrawStartNs);
+                if (stages != null) timeShown(sequence);
                 // A live switch's layer is shown by now: the window's stale picture under it can go (see clearParent)
                 if (parentClearAfter > 0 && --parentClearAfter == 0) clearParent(outputSurface);
             }
@@ -1264,7 +1283,8 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
                 if (fence >= 0) gpuInFlight.add(fence,submitNs,sdrFences);
                 else if (fence == -1) GLES31.glFinish();
             }
-            long frameId = stages != null && sdrTimestamps ? nativeFrameNextId() : -1;
+            // Interpolation: the picture's present is timed when the picture itself is shown
+            long frameId = stages != null && sdrTimestamps && !deferTiming ? nativeFrameNextId() : -1;
             // Phase lock: the frame's target refresh (the HDR SurfaceControl path presents as soon as it can)
             final long presentNowNs = System.nanoTime();
             final long presentAtNs = presentTimestampNs != 0L ? SgsrPacing.presentationTimeNs(presentTimestampNs,presentNowNs) : presentNowNs;
@@ -1279,6 +1299,11 @@ public final class SgsrRenderer implements AutoCloseable, OutputStageSwitch.Stag
             firstPresentListener = null;
             listener.run();
         }
+    }
+
+    /** A drawn picture's presentation into the display timestamps; with interpolation the picture's own step is timed instead. */
+    private void timeShown(long frameId) {
+        if (!deferTiming) displayTimestamps.add(frameId, statsFrameArrivalNs, statsDrawStartNs);
     }
 
     private void arrivalFramePresented(float progress) {

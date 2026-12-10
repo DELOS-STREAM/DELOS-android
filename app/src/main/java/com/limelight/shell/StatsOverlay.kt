@@ -46,7 +46,7 @@ import kotlin.math.roundToInt
 
 private val labels = listOf(
     R.string.stats_overlay_received, R.string.stats_overlay_decoded, R.string.stats_overlay_drawn, R.string.stats_overlay_low,
-    R.string.stats_overlay_jitter, R.string.stats_overlay_judder, R.string.stats_overlay_complete, R.string.stats_overlay_host,
+    R.string.stats_overlay_jitter, R.string.stats_overlay_judder, R.string.stats_overlay_total, R.string.stats_overlay_host,
     R.string.stats_overlay_decode, R.string.stats_overlay_queue, R.string.stats_overlay_wait, R.string.stats_overlay_handoff,
     R.string.stats_overlay_render, R.string.stats_overlay_upscale, R.string.stats_overlay_generation, R.string.stats_overlay_pyrowave,
     R.string.stats_overlay_colour, R.string.stats_overlay_sharpen, R.string.stats_overlay_rtt, R.string.stats_overlay_variation,
@@ -210,6 +210,13 @@ private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names
             val drawn = s.renderingFps.takeIf { it >= 0f }?.let { Math.round(it).coerceAtMost(999).toString() } ?: "—" // l10n-ignore: unavailable data marker
             val lead = base.copy(fontSize = 27.tpx, lineHeight = 1.em, fontWeight = FontWeight(650), shadow = null)
             val three = with(LocalDensity.current) { (rememberTextMeasurer().measure("000", lead).size.width).toDp() }
+            // The total latency beside the drawn frame rate (owner, 2026-12-10: the reading that matters most, in plain words)
+            val total = s.totalLatencyMs?.let { Math.round(it).coerceAtMost(999).toString() } ?: "—" // l10n-ignore: unavailable data marker
+            BasicText(total, Modifier.width(three).alignByBaseline(), lead.copy(textAlign = TextAlign.Right), maxLines = 1)
+            Spacer(Modifier.width(10.spx))
+            BasicText(stringResource(R.string.stats_overlay_ms_latency), Modifier.alignByBaseline(),
+                base.copy(fontSize = 13.tpx, color = colors.text2, fontWeight = FontWeight(450)), maxLines = 1)
+            Spacer(Modifier.width(18.spx))
             BasicText(drawn, Modifier.width(three).alignByBaseline(), lead.copy(textAlign = TextAlign.Right), maxLines = 1)
             Spacer(Modifier.width(10.spx))
             BasicText(stringResource(R.string.stats_overlay_fps_drawn), Modifier.alignByBaseline(),
@@ -228,7 +235,9 @@ private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names
         Spacer(Modifier.height(6.spx))
         // Frame time trace: the last 42 real presentation intervals around the target line; nothing drawn without present feedback
         val intervals = s.measurements?.presentIntervalsMs?.takeIf { it.size >= 2 }
-        val target = if (s.fps > 0f) 1000f / s.fps else 0f
+        // With DELOS Tide the measured presents are the game's pictures: their target is the game's own interval
+        val cadence = if (s.gameFps > 0f) s.gameFps else s.fps
+        val target = if (cadence > 0f) 1000f / cadence else 0f
         val small = base.copy(fontSize = 12.tpx, color = colors.text2)
         Column(Modifier.fillMaxWidth().band(0).padding(top = 4.spx, bottom = 5.spx)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 2.spx), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -246,7 +255,8 @@ private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names
                     val first = 42 - intervals.size
                     val path = Path()
                     intervals.forEachIndexed { i, v ->
-                        val point = Offset((first + i) * step, (28f - (v - target) * 1.48f) * unit)
+                        // Held inside the chart: a long gap must not cross the text above it
+                        val point = Offset((first + i) * step, (28f - (v - target) * 1.48f).coerceIn(1f, 42f) * unit)
                         if (i == 0) path.moveTo(point.x, point.y) else path.lineTo(point.x, point.y)
                     }
                     drawPath(path, colors.accent2, style = Stroke(1.55f * unit * 43f / 30f, cap = StrokeCap.Round, join = StrokeJoin.Round))
@@ -258,7 +268,8 @@ private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names
                 Group(R.string.stats_overlay_cadence, StatsMetric.entries.subList(0, 6), Modifier.band(1))
                 Group(R.string.stats_overlay_link, StatsMetric.entries.subList(18, 25), Modifier.band(2))
             }
-            Box(Modifier.weight(1f).band(1)) { Group(R.string.stats_overlay_timing, StatsMetric.entries.subList(6, 18), rules = true) }
+            // The total latency leads the header, not this list
+            Box(Modifier.weight(1f).band(1)) { Group(R.string.stats_overlay_timing, StatsMetric.entries.subList(7, 18), rules = true) }
         }
         Spacer(Modifier.height(6.spx))
         Column(Modifier.fillMaxWidth().band(3)) {
@@ -396,7 +407,7 @@ internal fun statsValues(s: StreamStats, active: String, inactive: String, encry
     fun bitrate(value: Float?, decimals: Int) = number(value, " Mb/s", decimals, 9999)
     return listOf(
         fps(s.incomingFps), fps(m?.decodedFps), fps(s.renderingFps), fps(m?.presentedOnePercentLowFps), fine(m?.jitterMs),
-        number(m?.judderPerSecond, " /s"), ms(m?.completeToPresentMs), ms(s.hostMs), fine(m?.decodeMs), fine(m?.queueMs),
+        number(m?.judderPerSecond, " /s"), ms(s.totalLatencyMs), ms(s.hostMs), fine(m?.decodeMs), fine(m?.queueMs),
         fine(m?.frameWaitMs), fine(m?.handOffMs), fine(m?.renderSyncMs), fine(s.processingMs.takeIf { s.scaleDescription != null }),
         fine(m?.generationMs), fine(s.decodeMs.takeIf { s.backlog != null }), fine(m?.colourMs), fine(s.sharpen?.takeIf { it.gpuTimed }?.passAvgMs),
         ms(s.networkMs), ms(s.networkVarianceMs), number(s.lossPercent, " %", 2, 100),

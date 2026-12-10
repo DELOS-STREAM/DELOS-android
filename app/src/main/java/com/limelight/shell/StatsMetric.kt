@@ -6,14 +6,14 @@ import java.util.Locale
 /** Widths are advances of JetBrains Mono's zero glyph, including the unit. */
 internal enum class StatsMetric(val slots: Int) {
     RECEIVED(7), DECODED(7), DRAWN(7), LOW(7), JITTER(9), JUDDER(7),
-    COMPLETE(8), HOST(8), DECODE(9), QUEUE(9), WAIT(9), HANDOFF(9), RENDER(9),
+    TOTAL(8), HOST(8), DECODE(9), QUEUE(9), WAIT(9), HANDOFF(9), RENDER(9),
     UPSCALE(9), GENERATION(9), PYROWAVE(9), COLOUR(9), SHARPEN(9),
     RTT(8), VARIATION(8), LOSS(8), TARGET(11), RECEIVE_RATE(11), REPAIRS(7), KEYFRAME_WAITS(6),
     RESOLUTION(11), CODEC(8), RANGE(7), DECODER(14), DISPLAY(7), VRR(4), GAME_SHOWN(13), ENCRYPTION(12);
 
     companion object {
-        /** On every Compact page (owner, 2026-12-06: the total latency, Complete → present, joined them). */
-        val pins = listOf(DRAWN, RTT, COMPLETE, LOSS)
+        /** On every Compact page (owner, 2026-12-06: the total latency joined them). */
+        val pins = listOf(DRAWN, RTT, TOTAL, LOSS)
         val pages = listOf(
             listOf(RECEIVED, DECODED, LOW, JITTER, JUDDER),
             listOf(HOST, DECODE, QUEUE),

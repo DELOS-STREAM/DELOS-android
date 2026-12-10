@@ -14,7 +14,7 @@
     <string name="stats_overlay_low">Найповільніший 1 %</string>
     <string name="stats_overlay_jitter">Джитер</string>
     <string name="stats_overlay_judder">Ривки</string>
-    <string name="stats_overlay_complete">Отримано → показано</string>
+    <string name="stats_overlay_total">Загальна затримка</string>
     <string name="stats_overlay_host">Обробка на хості</string>
     <string name="stats_overlay_decode">Декодування</string>
     <string name="stats_overlay_queue">Черга кадрів</string>
@@ -48,6 +48,7 @@
     <string name="stats_overlay_page_timing">Час %1$d</string>
     <string name="stats_overlay_sign">Статистика</string>
     <string name="stats_overlay_fps_drawn">FPS намальовано</string>
+    <string name="stats_overlay_ms_latency">ms затримки</string>
     <string name="stats_overlay_chart_target">ціль %1$s мс</string>
     <string name="stats_overlay_unmeasured">Не виміряно</string>
 </resources>

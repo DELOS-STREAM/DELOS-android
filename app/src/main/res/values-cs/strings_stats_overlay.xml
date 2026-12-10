@@ -14,7 +14,7 @@
     <string name="stats_overlay_low">Nejpomalejší 1 %</string>
     <string name="stats_overlay_jitter">Kolísání</string>
     <string name="stats_overlay_judder">Záškuby</string>
-    <string name="stats_overlay_complete">Úplný → zobrazený</string>
+    <string name="stats_overlay_total">Celková latence</string>
     <string name="stats_overlay_host">Zpracování na hostiteli</string>
     <string name="stats_overlay_decode">Dekódování</string>
     <string name="stats_overlay_queue">Fronta snímků</string>
@@ -48,6 +48,7 @@
     <string name="stats_overlay_page_timing">Časování %1$d</string>
     <string name="stats_overlay_sign">Statistiky</string>
     <string name="stats_overlay_fps_drawn">FPS vykresleno</string>
+    <string name="stats_overlay_ms_latency">ms latence</string>
     <string name="stats_overlay_chart_target">cíl %1$s ms</string>
     <string name="stats_overlay_unmeasured">Neměřeno</string>
 </resources>

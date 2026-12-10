@@ -2838,6 +2838,17 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     }
 
 
+    /**
+     * The output stage's complete → present (#191): the stage's own display timestamps start at the frame's arrival on its GL
+     * thread, so the codec's part before it (decode, frame wait, hand-off) is added; -1 while any part is unmeasured.
+     */
+    private static float stageCompleteToPresent(AbFrames.Window window, LatencyStages.Summary latency) {
+        StageSummary present = latency != null ? latency.stage(LatencyStages.AVAILABLE_TO_PRESENT) : null;
+        float decode = statsAverage(window.decode), wait = statsAverage(window.frameWait), handOff = statsAverage(window.handOff);
+        if (present == null || decode < 0f || wait < 0f || handOff < 0f) return -1f;
+        return decode + wait + handOff + present.avgMs;
+    }
+
     /** Estimate missed frame opportunities from validated presentation intervals, not display refresh repeats. */
     private static Float statsJudder(float[] intervals, int fps) {
         if (intervals == null || intervals.length < 2 || fps <= 0) return null;
@@ -3266,10 +3277,13 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                     snapshot.setMeasurements(new com.limelight.shell.StreamMeasurements(
                             frameWindow.decoded * 1e9f / frameWindow.durationNs,
                             statsAverage(frameWindow.decode), statsAverage(frameWindow.frameWait),
-                            statsAverage(frameWindow.handOff), presents != null ? -1f : statsAverage(frameWindow.completeToPresent),
+                            statsAverage(frameWindow.handOff),
+                            presents != null ? stageCompleteToPresent(frameWindow, latencySummary) : statsAverage(frameWindow.completeToPresent),
                             presents != null ? presents.lowFps() : frameAb.presentedOnePercentLowFps(),
                             receive.rateMbps(), receive.jitterMs(),
-                            streamDisplay().getRefreshRate(), intervals, statsJudder(intervals, targetFps),
+                            streamDisplay().getRefreshRate(), intervals,
+                            // With DELOS Tide the measured presents are the game's pictures, at the game's own rate
+                            statsJudder(intervals, frameGenRates != null && frameGenRates[0] > 0f ? Math.round(frameGenRates[0]) : targetFps),
                             // Boxed on both sides: a float on one would unbox the other side's null and crash
                             presents != null ? (drawQueue != null ? Float.valueOf(drawQueue.avgMs) : null) : Float.valueOf(statsAverage(frameWindow.queue)),
                             presents != null ? (presents.renderMs() >= 0f ? Float.valueOf(presents.renderMs()) : null)

@@ -32,6 +32,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 - **PlayStation frame pacing**: Phase lock is no longer offered for PlayStation streams, because it needs help from the host that a console cannot give. If you had it chosen, the console streams with Lowest latency; Fast V-Sync stays available.
 
 ### Fixed
+- **Total latency in the statistics:** The total latency now shows as "Total latency" next to the frame rate in Full and among the pinned readings in Compact, also with DELOS Pearl, Sharpen only and DELOS Tide and in PlayStation streams; with DELOS Tide it includes the small delay Tide adds. The frame-time chart stays inside its box, and with DELOS Tide it and the judder reading follow the game's own frame rate.
 - **Sharpen only with DELOS Tide:** Turning the upscaler on or off in the stream menu while DELOS Tide is on now switches the sharpening at once.
 - **DELOS Tide picture:** Characters the camera follows, the HUD and still objects next to moving scenery no longer get dragged along with the background, and the front edges of moving objects keep up.
 - **PlayStation resolution on 16:10 screens:** On a Steam Deck and other 16:10 screens the PlayStation settings showed 1920 × 1080 as unavailable and could not change it. They now offer the console's sizes on every screen.

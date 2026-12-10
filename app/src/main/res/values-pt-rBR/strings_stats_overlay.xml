@@ -14,7 +14,7 @@
     <string name="stats_overlay_low">1% mais lento</string>
     <string name="stats_overlay_jitter">Variação</string>
     <string name="stats_overlay_judder">Engasgos</string>
-    <string name="stats_overlay_complete">Completo → exibido</string>
+    <string name="stats_overlay_total">Latência total</string>
     <string name="stats_overlay_host">Processamento no host</string>
     <string name="stats_overlay_decode">Decodificação</string>
     <string name="stats_overlay_queue">Fila de quadros</string>
@@ -48,6 +48,7 @@
     <string name="stats_overlay_page_timing">Tempos %1$d</string>
     <string name="stats_overlay_sign">Estatísticas</string>
     <string name="stats_overlay_fps_drawn">FPS desenhados</string>
+    <string name="stats_overlay_ms_latency">ms de latência</string>
     <string name="stats_overlay_chart_target">meta %1$s ms</string>
     <string name="stats_overlay_unmeasured">Não medido</string>
 </resources>

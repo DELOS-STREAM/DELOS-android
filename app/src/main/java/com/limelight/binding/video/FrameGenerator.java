@@ -441,6 +441,9 @@ final class FrameGenerator implements AutoCloseable {
      */
     void countPresented() { if (!stepWasPicture) generated++; }
 
+    /** Whether the step [generate] returned last was the newest picture itself (interpolation's last step). */
+    boolean stepWasPicture() { return stepWasPicture; }
+
     // ---- The DELOS Tide bench (debug instrumentation TideDumpInstrumentation, #171): today's outputs of the newest pair ----
 
     /** Whether the driver offers frame extrapolation (the driver way) in this context. */

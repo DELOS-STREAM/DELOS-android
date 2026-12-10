@@ -57,7 +57,8 @@ class StatsMetricTest {
         assertEquals("—", v[StatsMetric.LOW.ordinal])
         assertEquals("0.53 ms", v[StatsMetric.JITTER.ordinal])
         assertEquals("1.41 ms", v[StatsMetric.DECODE.ordinal])
-        assertEquals("10.4 ms", v[StatsMetric.COMPLETE.ordinal])
+        // The client's 10.44 ms plus half the 3 ms round trip; the PC reports no processing time here
+        assertEquals("11.9 ms", v[StatsMetric.TOTAL.ordinal])
         assertEquals("—", v[StatsMetric.HOST.ordinal])
         assertEquals("—", v[StatsMetric.LOSS.ordinal])
         assertEquals("200 Mb/s", v[StatsMetric.TARGET.ordinal])

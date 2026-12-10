@@ -14,7 +14,7 @@
     <string name="stats_overlay_low">1% low</string>
     <string name="stats_overlay_jitter">Jitter</string>
     <string name="stats_overlay_judder">Judder</string>
-    <string name="stats_overlay_complete">Complete → present</string>
+    <string name="stats_overlay_total">Total latency</string>
     <string name="stats_overlay_host">Host processing</string>
     <string name="stats_overlay_decode">Decode</string>
     <string name="stats_overlay_queue">Frame queue</string>
@@ -48,6 +48,7 @@
     <string name="stats_overlay_page_timing">Timing %1$d</string>
     <string name="stats_overlay_sign">Stats</string>
     <string name="stats_overlay_fps_drawn">FPS drawn</string>
+    <string name="stats_overlay_ms_latency">ms latency</string>
     <string name="stats_overlay_chart_target">%1$s ms target</string>
     <string name="stats_overlay_unmeasured">Not measured</string>
 </resources>

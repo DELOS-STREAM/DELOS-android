@@ -14,7 +14,7 @@
     <string name="stats_overlay_low">最低 1%</string>
     <string name="stats_overlay_jitter">抖动</string>
     <string name="stats_overlay_judder">卡顿</string>
-    <string name="stats_overlay_complete">接收完成 → 呈现</string>
+    <string name="stats_overlay_total">总延迟</string>
     <string name="stats_overlay_host">主机处理</string>
     <string name="stats_overlay_decode">解码</string>
     <string name="stats_overlay_queue">帧队列</string>
@@ -48,6 +48,7 @@
     <string name="stats_overlay_page_timing">耗时 %1$d</string>
     <string name="stats_overlay_sign">统计</string>
     <string name="stats_overlay_fps_drawn">绘制 FPS</string>
+    <string name="stats_overlay_ms_latency">ms 延迟</string>
     <string name="stats_overlay_chart_target">目标 %1$s ms</string>
     <string name="stats_overlay_unmeasured">未测量</string>
 </resources>

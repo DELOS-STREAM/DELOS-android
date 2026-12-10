@@ -14,7 +14,7 @@
     <string name="stats_overlay_low">1 % les plus lentes</string>
     <string name="stats_overlay_jitter">Gigue</string>
     <string name="stats_overlay_judder">Saccades</string>
-    <string name="stats_overlay_complete">Complète → affichée</string>
+    <string name="stats_overlay_total">Latence totale</string>
     <string name="stats_overlay_host">Traitement côté hôte</string>
     <string name="stats_overlay_decode">Décodage</string>
     <string name="stats_overlay_queue">File des images</string>
@@ -48,6 +48,7 @@
     <string name="stats_overlay_page_timing">Temps %1$d</string>
     <string name="stats_overlay_sign">Stats</string>
     <string name="stats_overlay_fps_drawn">FPS affichés</string>
+    <string name="stats_overlay_ms_latency">ms de latence</string>
     <string name="stats_overlay_chart_target">cible %1$s ms</string>
     <string name="stats_overlay_unmeasured">Non mesuré</string>
 </resources>

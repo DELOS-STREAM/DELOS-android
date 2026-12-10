@@ -114,8 +114,16 @@ class StreamStats @JvmOverloads constructor(
     val gameFps: Float = -1f,
     val shownFps: Float = -1f,
 ) {
-    /** The delay summed up: network round trip, the PC's processing when it reports it, and decoding. */
-    val totalMs: Float get() = networkMs + maxOf(hostMs, 0f) + decodeMs + processingMs
+    /**
+     * The total latency (#191): from the host sending the frame to this display showing it, as half the network round trip,
+     * the PC's processing when it reports it, and the client's way from the complete frame to its display present (with or
+     * without the output stage and DELOS Tide). Null while the client's part is not measured.
+     */
+    val totalLatencyMs: Float?
+        get() {
+            val client = measurements?.completeToPresentMs?.takeIf { it >= 0f } ?: return null
+            return client + maxOf(networkMs, 0) / 2f + maxOf(hostMs, 0f)
+        }
 
     /** A PlayStation stream's own figures (F9), set by the stream activity; null for a PC stream. */
     var console: ConsoleStats? = null

@@ -14,7 +14,7 @@
     <string name="stats_overlay_low">下位1％</string>
     <string name="stats_overlay_jitter">ジッター</string>
     <string name="stats_overlay_judder">カクつき</string>
-    <string name="stats_overlay_complete">受信完了 → 表示</string>
+    <string name="stats_overlay_total">総遅延</string>
     <string name="stats_overlay_host">ホスト処理</string>
     <string name="stats_overlay_decode">デコード</string>
     <string name="stats_overlay_queue">フレームキュー</string>
@@ -48,6 +48,7 @@
     <string name="stats_overlay_page_timing">処理時間 %1$d</string>
     <string name="stats_overlay_sign">統計</string>
     <string name="stats_overlay_fps_drawn">描画FPS</string>
+    <string name="stats_overlay_ms_latency">ms 遅延</string>
     <string name="stats_overlay_chart_target">目標 %1$s ms</string>
     <string name="stats_overlay_unmeasured">未計測</string>
 </resources>
