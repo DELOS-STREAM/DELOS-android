@@ -22,8 +22,12 @@ class StatsMetricTest {
     }
 
     @Test fun decoderNamesFitTheirSlot() {
-        assertEquals("qti.av1", statsDecoderName("c2.qti.av1.decoder"))
-        assertEquals("exynos.hevc", statsDecoderName("OMX.Exynos.hevc.dec".replace("Exynos", "exynos")))
+        assertEquals("Qualcomm", statsDecoderName("c2.qti.av1.decoder"))
+        assertEquals("Qualcomm", statsDecoderName("c2.qti.hevc.decoder.low_latency"))
+        assertEquals("Samsung", statsDecoderName("OMX.Exynos.hevc.dec"))
+        assertEquals("MediaTek", statsDecoderName("c2.mtk.avc.decoder"))
+        assertEquals("Android", statsDecoderName("c2.android.av1.decoder"))
+        assertEquals("Acme", statsDecoderName("c2.acme.hevc.decoder"))
     }
 
     @Test fun readingsUseThePrototypeFormatsAndDashesForWhatWasNotMeasured() {
@@ -48,7 +52,7 @@ class StatsMetricTest {
         assertEquals("200 Mb/s", v[StatsMetric.TARGET.ordinal])
         assertEquals("148.2 Mb/s", v[StatsMetric.RECEIVE_RATE.ordinal])
         assertEquals("60 / 120 fps", v[StatsMetric.GAME_SHOWN.ordinal])
-        assertEquals("qti.hevc", v[StatsMetric.DECODER.ordinal])
+        assertEquals("Qualcomm", v[StatsMetric.DECODER.ordinal])
         assertEquals("—", v[StatsMetric.ENCRYPTION.ordinal])
         for (metric in StatsMetric.entries) assertEquals(metric.name, true, v[metric.ordinal].length <= metric.slots)
     }

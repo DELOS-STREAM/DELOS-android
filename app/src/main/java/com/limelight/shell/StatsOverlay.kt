@@ -307,8 +307,8 @@ private const val STATS_ROW_HOLD_NS = 5_000_000_000L
 private const val STATS_ROW_FADE = 64f
 
 /**
- * The F capsule at its fixed stage size: a 64 px pill, labels 16 px, readings 22 px and the four pinned readings 24 px, each pin's
- * reading 8 px after its label. Every other reading the stream can have runs in one endless row to the left, faded at both ends
+ * The F capsule at its fixed stage size: a 64 px pill, labels 16 px, readings 22 px and the four pinned readings 24 px, each
+ * reading 8 px after its label and 32 px (pins 20 px) before the next. Every other reading the stream can have runs in one endless row to the left, faded at both ends
  * (owner, 2026-12-10, instead of the five-second pages); a swipe moves it either way, and it runs on [STATS_ROW_HOLD_NS] after.
  */
 @Composable
@@ -316,11 +316,9 @@ private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String
                          colors: DelosColors, locale: Locale, ticker: StatsTicker, readings: () -> Float) {
     val density = LocalDensity.current
     val reduceMotion = LocalReducedMotion.current
-    val measurer = rememberTextMeasurer()
     val label = TextStyle(color = colors.text2, fontFamily = JetBrainsMono, fontSize = 16.fpx, lineHeight = 1.15.em)
     val reading = label.copy(fontSize = 22.fpx, fontWeight = FontWeight(650))
     val pinned = reading.copy(fontSize = 24.fpx)
-    val zero = remember(reading, measurer) { measurer.measure("0", reading).size.width }
 
     @Composable
     fun Datum(metric: StatsMetric, pin: Boolean) {
@@ -333,9 +331,8 @@ private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String
         Row(horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically) {
             BasicText(if (tide) "FPS" else names[metric.ordinal], // l10n-ignore: FPS is the same in every language
                 style = label.copy(color = if (pin) colors.accent else colors.text2), maxLines = 1, softWrap = false)
-            // A pin takes its reading's own width; the row's readings keep fixed slots, so the row never shifts under the eye
-            val slot = if (pin) Modifier else Modifier.width(with(density) { (zero * metric.slots).toDp() })
-            BasicText(text, slot, style.copy(textAlign = TextAlign.Right, fontWeight = if (unavailable) FontWeight.Normal else style.fontWeight,
+            // Every reading takes its own width: 8 px after its label, 32 px before the next one (owner, 2026-12-10)
+            BasicText(text, style = style.copy(textAlign = TextAlign.Right, fontWeight = if (unavailable) FontWeight.Normal else style.fontWeight,
                 color = if (unavailable) colors.text2 else statsColor(metric, s, colors)), maxLines = 1, softWrap = false)
         }
     }
@@ -449,5 +446,23 @@ internal fun statsValues(s: StreamStats, active: String, inactive: String, encry
 }
 
 /** A stable short decoder label for the 14-character slot: the codec framework prefix and the ".decoder" suffix dropped. */
-internal fun statsDecoderName(name: String): String = // l10n-ignore: MediaCodec name parts
-    name.removePrefix("c2.").removePrefix("OMX.").removeSuffix(".low_latency").removeSuffix(".decoder").removeSuffix(".dec")
+/** The decoder's maker, not its MediaCodec name ("c2.qti.hevc.decoder" → "Qualcomm"; owner, 2026-12-10: no code-like names). */
+internal fun statsDecoderName(name: String): String { // l10n-ignore: maker names are proper nouns
+    val vendor = name.lowercase(Locale.ROOT).removePrefix("c2.").removePrefix("omx.").substringBefore('.')
+    return when (vendor) {
+        "qti", "qcom" -> "Qualcomm" // l10n-ignore: maker name
+        "exynos", "sec" -> "Samsung" // l10n-ignore: maker name
+        "mtk", "mediatek" -> "MediaTek" // l10n-ignore: maker name
+        "android", "google" -> "Android" // l10n-ignore: maker name
+        "amlogic" -> "Amlogic" // l10n-ignore: maker name
+        "rk", "rockchip" -> "Rockchip" // l10n-ignore: maker name
+        "realtek", "rtk" -> "Realtek" // l10n-ignore: maker name
+        "nvidia" -> "NVIDIA" // l10n-ignore: maker name
+        "hisi" -> "HiSilicon" // l10n-ignore: maker name
+        "unisoc", "sprd" -> "Unisoc" // l10n-ignore: maker name
+        "imx" -> "NXP" // l10n-ignore: maker name
+        "brcm", "broadcom" -> "Broadcom" // l10n-ignore: maker name
+        "intel" -> "Intel" // l10n-ignore: maker name
+        else -> vendor.replaceFirstChar { it.titlecase(Locale.ROOT) }
+    }
+}
