@@ -1791,6 +1791,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
                         final String quitName = AppLaunchTitle.known(launch.appName);
                         String failure = null;
                         boolean quit = false;
+                        DiagLog.i(com.limelight.diag.QuitLog.TAG, "Quit from the stream menu");
                         for (int attempt = 0; attempt < 12 && !quit; attempt++) {
                             try {
                                 sleep(attempt == 0 ? 1000 : 1500);
