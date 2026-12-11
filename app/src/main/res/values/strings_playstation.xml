@@ -60,6 +60,8 @@
     <string name="ps_settings_auto_bitrate_description">The console picks the bitrate itself and lowers it when the network drops packets, then raises it again. Off: the fixed bitrate below is held.</string>
     <string name="ps_settings_unlock_bitrate_title">Unlock bitrate up to 200 Mbit/s</string>
     <string name="ps_settings_unlock_bitrate_description">Lets the fixed bitrate go up to 200 Mbit/s. A PS5 is reported to send about 50 Mbit/s at most, so more may not change the picture. Off: the fixed bitrate stays at 50 Mbit/s or less.</string>
+    <string name="ps_settings_keep_bitrate_title">Keep bitrate high</string>
+    <string name="ps_settings_keep_bitrate_description">Tells the console that every packet arrived, so it never lowers the bitrate set here during the stream. It still sends only what the picture needs: calm scenes use less. On a weak network the picture stutters instead of getting softer. Works with a fixed bitrate.</string>
     <string name="ps_settings_bitrate_zones">Green: what this resolution is sure to get. Orange: up to the most the console is reported to send at this resolution. Red: above it; the console may not deliver it.</string>
     <string name="ps_settings_video_queue_title">Video frame queue</string>
     <string name="ps_settings_video_queue_description">How many frames may wait for the decoder. Fewer means lower latency; more smooths out an uneven network.</string>

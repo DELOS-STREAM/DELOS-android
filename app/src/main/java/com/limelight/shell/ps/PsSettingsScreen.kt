@@ -217,6 +217,7 @@ private fun psRows(
     val res = textResources()
     val auto = values[PsPrefs.AUTO_BITRATE] as? Boolean ?: true
     val unlocked = values[PsPrefs.UNLOCK_BITRATE] as? Boolean ?: false
+    val keep = values[PsPrefs.KEEP_BITRATE] as? Boolean ?: false
     val maxBitrate = PsSettingsLogic.maxBitrate(unlocked)
     val height = (values["list_resolution"] as? String)?.substringAfter('x')?.toIntOrNull() ?: 1080
     val classic = tab.classic.mapNotNull { key -> catalog.all.firstOrNull { it.key == key } }
@@ -252,8 +253,9 @@ private fun psRows(
             val row = PsRow(spec.key, spec.icon, spec.label, spec.description,
                 if (bitrate) res.getString(R.string.ps_settings_bitrate_zones) else PsSettingsLogic.details(res, spec, values, choices), value,
                 enabled = caps != null && stream.enabled(spec, caps) && !(bitrate && auto), impact = impact(spec.key, values))
-            // Automatic bitrate sits right above the bitrate it replaces, the unlock right below it
-            if (bitrate) listOf(autoBitrateRow(res, auto, prefs), row, unlockBitrateRow(res, unlocked, !auto, prefs)) else listOf(row)
+            // Automatic bitrate sits right above the bitrate it replaces, the unlock and the keep switch below it
+            if (bitrate) listOf(autoBitrateRow(res, auto, prefs), row, unlockBitrateRow(res, unlocked, !auto, prefs),
+                keepBitrateRow(res, keep, !auto, prefs)) else listOf(row)
         }
     return (classic + psOnlyRows(tab, values, prefs)).sortedBy { tab.order(it.key) }
 }
@@ -278,6 +280,13 @@ private fun unlockBitrateRow(res: com.limelight.shell.platform.ShellText, on: Bo
             if (clamped != current) edit.putInt(BITRATE_KEY, clamped)
             edit.apply()
         }, enabled = enabled)
+}
+
+/** A fixed bitrate the console never lowers for lost packets (PsPrefs.KEEP_BITRATE); off while the console picks the bitrate. */
+private fun keepBitrateRow(res: com.limelight.shell.platform.ShellText, on: Boolean, enabled: Boolean, prefs: SharedPreferences): PsRow {
+    val text = res.getString(R.string.ps_settings_keep_bitrate_description)
+    return PsRow(PsPrefs.KEEP_BITRATE, Symbols.SPEED, res.getString(R.string.ps_settings_keep_bitrate_title), text, text,
+        RowValue.Toggle(on) { prefs.edit().putBoolean(PsPrefs.KEEP_BITRATE, it).apply() }, enabled = enabled)
 }
 
 /** The PlayStation-only rows of [tab], written straight to the [PsPrefs] keys; [values] makes them follow every change of the file. */

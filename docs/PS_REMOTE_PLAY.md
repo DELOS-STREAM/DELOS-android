@@ -60,8 +60,14 @@ carry no controller index; multiple-controller support is outside this specifica
 10. Bitrate: automatic by default (the console adapts to the reported loss, up to `PsPrefs.autoCeilingKbps`). A fixed
     bitrate is 2–50 Mbit/s, or 2–200 Mbit/s with `ps_unlock_bitrate`; turning the unlock off brings a higher value back to
     50. The slider's track is colored by resolution: green up to `PsPrefs.idealBitrateKbps` (30 Mbit/s at 1080p), orange up
-    to `autoCeilingKbps` (50 Mbit/s at 1080p), red above, with a milestone at each boundary. The figures rest on the
-    reported 30–50 Mbit/s of a PS5 at 1080p (protocol spec, section 9; not verified as a measured ceiling).
+    to `autoCeilingKbps` (50 Mbit/s at 1080p), red above, with a milestone at each boundary. The figures rest on early
+    reports of 30–50 Mbit/s from a PS5 at 1080p; newer reports see the console follow a request up to about 100 Mbit/s
+    (protocol spec 7.2, #190), not yet measured with DELOS.
+    The bitrate is a ceiling, not a constant rate: the console's encoder is variable-bitrate and sends what the picture
+    needs below it, and no part of the protocol asks for a constant rate. With a fixed bitrate, `ps_keep_bitrate` (Keep
+    bitrate high, row under the unlock, off by default and unavailable while the bitrate is automatic) makes every
+    congestion report say that all units arrived (`PsLossReport.NONE`), so the console never lowers its target during the
+    stream; on a lossy network that shows as stutter instead of a softer picture.
 11. Console address: every start runs a broadcast search that stops at the paired console's answer (host id = paired MAC), so
     a console that moved to another address (Wi-Fi to Ethernet, a new lease) is found and its address stored.
 12. Senkusha (spec 6.4, `PsSenkusha`): UDP 9297, Takion v7 without encryption; protocol request, empty BIG, ten echo pings
@@ -98,8 +104,10 @@ carry no controller index; multiple-controller support is outside this specifica
     all three are stored in the PlayStation settings. Values per game are not possible: a PS5's discovery
     answer names no running title during Remote Play (observed on the Odin in two streams, 2026-11-23). Turn rates under
     1.5 deg/s, before the sensitivity, move nothing.
-21. Bitrate policy: with automatic bitrate and `ps_visible_loss` on (default) the congestion report carries only the loss FEC
-    could not repair, so harmless loss does not lower the bitrate.
+21. Bitrate policy (`PsPrefs.lossReport` → `PsLossReport`): with automatic bitrate and `ps_visible_loss` on (default) the
+    congestion report carries only the loss FEC could not repair, so harmless loss does not lower the bitrate; with it off,
+    the measured loss. A fixed bitrate reports the loss held at 3 % of the units received, or none with `ps_keep_bitrate`.
+    The console's target (CONNECTIONQUALITY) is logged at the start and on every change of 5 % or more.
 22. Statistics panel: the console's target bitrate, frames FEC repaired / lost, keyframe waits; frames carry their first
     unit's arrival so the receive-to-decode figures include reassembly.
 23. Receive path: the receive thread runs at URGENT_DISPLAY; one AES call per packet keystream on per-thread buffers; the
@@ -148,6 +156,7 @@ The shared `list_frame_generation` key defaults to `"1"` (off); see [FRAME_GENER
 | `ps_dualsense_usb` | Boolean | `true` | Delos drives a USB DualSense, including voice-coil haptics, triggers and light bar |
 | `ps_sound_on_device` | Boolean | `true` | Keeps stream audio on the device instead of the USB DualSense |
 | `ps_unlock_bitrate` | Boolean | `false` | Raises fixed-bitrate maximum from `MAX_BITRATE_KBPS` (50,000 kbit/s) to `UNLOCKED_MAX_BITRATE_KBPS` (200,000 kbit/s); minimum is `MIN_BITRATE_KBPS` (2,000 kbit/s) |
+| `ps_keep_bitrate` | Boolean | `false` | With a fixed bitrate, congestion reports carry no loss so the console never lowers its target; ignored with automatic bitrate |
 | `ps_gyro_aim_sensitivity` | Legacy `"low"`, `"normal"`, `"high"` | Not an active setting | Migrates once to the two axis keys with factors 0.5, 1 or 2; removed after migration |
 
 
@@ -225,6 +234,8 @@ Tide verification is specified in [FRAME_GENERATION.md](FRAME_GENERATION.md#veri
 - Audio listening through `PsOpus` and microphone voice chat on a console.
 - A separate PS5 game/device test record for wired DualSense haptics and adaptive triggers. The release records support
   in PC and PlayStation streams; the named Returnal hardware check is for Vibepollo, not a PS5.
+- Whether a higher fixed bitrate raises a PS5's real rate with DELOS, and whether `ps_keep_bitrate` changes the console's
+  target on a real network (#190: a GTA 6 capture at a 50 Mbit/s ceiling averaged 11 Mbit/s; experiments in the issue).
 
 ## Related
 

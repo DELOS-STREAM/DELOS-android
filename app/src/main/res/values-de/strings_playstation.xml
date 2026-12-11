@@ -59,6 +59,8 @@
     <string name="ps_settings_auto_bitrate_description">Die Konsole wählt die Bitrate selbst, senkt sie bei Paketverlust und hebt sie danach wieder an. Aus: Die feste Bitrate darunter gilt.</string>
     <string name="ps_settings_unlock_bitrate_title">Bitrate bis 200 Mbit/s freischalten</string>
     <string name="ps_settings_unlock_bitrate_description">Die feste Bitrate darf bis 200 Mbit/s gehen. Eine PS5 sendet Berichten zufolge höchstens etwa 50 Mbit/s, mehr ändert das Bild also eventuell nicht. Aus: Die feste Bitrate bleibt bei 50 Mbit/s oder darunter.</string>
+    <string name="ps_settings_keep_bitrate_title">Bitrate hoch halten</string>
+    <string name="ps_settings_keep_bitrate_description">Meldet der Konsole, dass jedes Paket angekommen ist, sodass sie die hier eingestellte Bitrate während des Streams nie senkt. Sie sendet trotzdem nur, was das Bild braucht: Ruhige Szenen brauchen weniger. In einem schwachen Netz ruckelt das Bild, statt weicher zu werden. Gilt für eine feste Bitrate.</string>
     <string name="ps_settings_bitrate_zones">Grün: was diese Auflösung sicher bekommt. Orange: bis zum Höchstwert, den die Konsole bei dieser Auflösung Berichten zufolge sendet. Rot: darüber; die Konsole liefert es eventuell nicht.</string>
     <string name="ps_settings_video_queue_title">Bildwarteschlange</string>
     <string name="ps_settings_video_queue_description">Wie viele Bilder auf den Decoder warten dürfen. Weniger bedeutet geringere Latenz, mehr gleicht ein ungleichmäßiges Netzwerk aus.</string>
