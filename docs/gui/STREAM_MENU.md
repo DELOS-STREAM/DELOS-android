@@ -28,7 +28,7 @@ PC streams do not show this row. The existing setting labels and per-choice help
 
 ### 1.1 Upscaling
 
-- SGSR upscaling and independent sharpening are implemented.
+- DELOS Pearl upscaling (with its own sharpening) and Sharpen only are implemented.
 - Codec-specific behavior and measured results are documented in [STREAM_QUALITY.md](../STREAM_QUALITY.md) and
   [SGSR2_VIDEO.md](../SGSR2_VIDEO.md).
 - Current quality/performance acceptance is tracked only in [#19](https://github.com/DELOS-STREAM/DELOS-android/issues/19).
@@ -41,8 +41,8 @@ The Upscaler page of the stream menu changes a row with one press.
 |---|---|---|
 | **Enabled** | The on/off toggle for the upscaler and Sharpen only alike. | Always |
 | **Supersampling quality** | The supersampling quality. | Only while the stream matches the display and the mode scales |
-| **Mode** | SGSR 1 (Normal), SGSR 1 High Quality, SGSR2-DV, SGSR2-DV (Quality), **Sharpen only**. | Always |
-| **Sharpness** | The sharpness slider. | Always |
+| **Mode** | **Pearl**, **Sharpen only**. | Always |
+| **Sharpness** | The sharpness slider: DELOS Pearl's gated extra sharpening, or Sharpen only's strength above its 50 %. | Always |
 
 - The supersampling quality, mode and sharpness rows show the value just requested, not the one the renderer applied
   on its last frame. A fallback from 2× to 1× corrects the row afterwards.

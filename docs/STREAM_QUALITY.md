@@ -656,14 +656,15 @@ checks, multipliers and limitations.
 
 Since 2026-12-06 the upscaler is called **DELOS Pearl** (owner: the feature carries the name, like DELOS Tide; the
 subtitle under the name says "Upscaler"). Its modes are **Pearl** (setting value `pearl`) and
-[Sharpen only](#sharpen-only-mode). Pearl runs igv's pretrained FSRCNNX network; its pipeline, licence and the
-comparison that chose it over SGSR 1, SGSR2-DV, Lanczos and XLSR are in [PEARL.md](PEARL.md). The SGSR 1 and
-SGSR2-DV modes were removed with it (owner, 2026-12-06: one winning upscaler, as DELOS Tide is the one frame
-generator); a stored `standard`, `high`, `temporal` or `temporal-quality` reads as Pearl. SGSR2-DV's design and
-measurements stay in [SGSR2_VIDEO.md](SGSR2_VIDEO.md) as a record. The setting requires OpenGL ES 3.1.
+[Sharpen only](#sharpen-only-mode). Pearl is DELOS's own edge-adaptive upscaler with a deblocking pre-pass and a
+noise-gated sharpen (owner, 2026-12-11, after the MetalFX study; it replaced the FSRCNNX network Pearl ran from
+2026-12-06); its pipeline, constants and evidence are in [PEARL.md](PEARL.md). The SGSR 1 and SGSR2-DV modes were
+removed with Pearl's arrival (owner, 2026-12-06: one winning upscaler, as DELOS Tide is the one frame generator); a stored
+`standard`, `high`, `temporal` or `temporal-quality` reads as Pearl. SGSR2-DV's design and measurements stay in
+[SGSR2_VIDEO.md](SGSR2_VIDEO.md) as a record. The setting requires OpenGL ES 3.1.
 
 `DelosOutput` owns its EGL context on a dedicated thread. MediaCodec renders into a SurfaceTexture;
-a first pass resolves its transform/crop to a 2D image, then Pearl reconstructs at the display size.
+a first pass resolves its transform/crop to a 2D image, then Pearl reconstructs and sharpens at the internal size.
 SDR uses an RGBA8 intermediate and the final SurfaceView. The SurfaceView retains aspect-ratio and
 input geometry, while interface/statistics/virtual-controls overlays remain outside the filter.
 The surface is sized when the stream starts from the requested HDR; if the host then settles on 8-bit
@@ -708,8 +709,9 @@ A stream started without its launch identity writes to the profile.
 PyroWave uses native Vulkan shaders rather than the GLES stage and has no Pearl yet: while Pearl is chosen it
 upscales with its SGSR 1 (Normal) pass (`MediaCodecDecoderRenderer.getRequestedPyroWaveUpscalingMode`); the
 Vulkan port of Pearl replaces it. All modes retain FP16 intermediates and use the existing HDR/P010 bridge.
-Independent bounded sharpening runs only during presentation; zero bypasses the sharpening filter,
-and Off disables reconstruction and sharpening. With Tide on, the MediaCodec stage stays for frame generation
+On MediaCodec streams Pearl sharpens inside its own last pass (the Sharpness setting is its gated extra sharpening);
+PyroWave's independent bounded sharpening runs during presentation. Zero adds no extra sharpening, and Off disables
+reconstruction and sharpening. With Tide on, the MediaCodec stage stays for frame generation
 as a zero-sharpness pass-through. Unsupported GPU-P010 processing reports direct rendering, not a false active mode.
 
 The statistics overlay includes the measured post-decoding processing time of the upscaler in
@@ -719,8 +721,10 @@ input-to-photon latency.
 
 ### Sharpness
 
-Sharpness controls only an independent final bounded cross filter in the presentation pass after Pearl (and after
-PyroWave's SGSR 1 pass). The values below date from SGSR 1 (see
+On MediaCodec streams Sharpness is DELOS Pearl's gated extra sharpening, inside Pearl's last pass: 0 adds none (Pearl's
+own gated limited sharpen stays), 100 is Sharpen only's filter at 50 % behind Pearl's noise gate, linear in between
+([PEARL.md](PEARL.md#sharpness)); the presentation pass after Pearl only resamples. On PyroWave streams it still controls
+the independent final bounded cross filter after the SGSR 1 pass, with the values below from SGSR 1 (see
 [Evidence (2026-11-07): SGSR 1 reconstruction gain and Sharpness](#evidence-2026-11-07-sgsr-1-reconstruction-gain-and-sharpness)).
 
 | Quantity | Value |
@@ -734,12 +738,8 @@ PyroWave's SGSR 1 pass). The values below date from SGSR 1 (see
 **0 bypasses only the final sharpener: the reconstruction remains active.** Upscaler Off bypasses
 both. The mapping does not change Sharpen only's CAS mapping.
 
-GLES reuses the supersampling RGB target for one reconstruction draw and a separate cross-filter presentation
-draw, avoiding five complete reconstruction evaluations per output pixel. Ordinary spatial upscaling therefore
-also needs the intermediate when final filtering is active, although no additional target type exists. HDR
-reconstruction remains encoded RGB/PQ until the final P010 conversion. Native uses its compute intermediate and
-final presentation/pack pass. Extra GLES storage, bandwidth and GPU cost are not measured. The comparison that
-checks this mapping is in
+For PyroWave, Native uses its compute intermediate and final presentation/pack pass. The comparison that checks this
+mapping is in
 [SGSR 1 gain and Sharpness device procedure (not run)](#sgsr-1-gain-and-sharpness-device-procedure-not-run).
 
 ### Sharpen only mode
@@ -747,7 +747,7 @@ checks this mapping is in
 Issue [#67](https://github.com/DELOS-STREAM/DELOS-android/issues/67). **Sharpen only** is the second Upscaler mode (setting value
 `sharpen`, Mode row position 2) for sharpness without scaling: the internal size is the stream's resolution whatever
 the supersampling level, and the only picture change is one contrast-adaptive sharpen pass using the existing
-sharpness value (0 leaves the picture unchanged). The Sharpness slider keeps working with Pearl as before.
+sharpness value (0 leaves the picture unchanged).
 The Enabled toggle, the Mode row and Sharpness work live; the supersampling quality has no meaning in this mode, so
 the stream menu hides that row and Settings disables it with "Not used by Sharpen only.". The mode is saved and
 restored globally and per game like the others (`list_sgsr_quality=sharpen`);
