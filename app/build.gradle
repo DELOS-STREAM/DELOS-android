@@ -119,10 +119,23 @@ android {
             // -Pdelos.readableProfile: names kept and no R8 optimisation, for attributing a profile (slower than release)
             if (project.hasProperty('delos.readableProfile')) proguardFile 'proguard-bench.pro'
         }
+        // Fork only (internet play): a release build under its own package, so it installs next to the official DELOS. Signed
+        // outside the repository with the fork's own key.
+        remote {
+            initWith release
+            applicationIdSuffix ".remote"
+            versionNameSuffix "-remote"
+            resValue "string", "app_label", "Delos Remote"
+            matchingFallbacks = ['release']
+        }
     }
     // The bench build has the release build's code (the stubs in place of the debug-only previews)
     sourceSets {
         bench {
+            java.srcDir 'src/release/java'
+            kotlin.srcDir 'src/release/java'
+        }
+        remote {
             java.srcDir 'src/release/java'
             kotlin.srcDir 'src/release/java'
         }
