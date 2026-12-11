@@ -13,7 +13,7 @@ the Takion connection, video reassembly with Reed-Solomon recovery, Opus audio, 
 wired DualSense haptics and adaptive triggers, the PlayStation shell and settings, reconnection and background sessions.
 Console streams use `DelosStreamActivity`, its decoder, upscalers, frame pacing, statistics and stream menu.
 [Frame generation](FRAME_GENERATION.md) specifies Tide; [STREAM_QUALITY.md](STREAM_QUALITY.md) specifies shared video processing.
-Internet play and PS4 hardware behavior are not verified. The protocol announces one controller and its feedback packets
+Internet play was verified with a PS5 over mobile data (Android, 2026-12-11); PS4 hardware behavior is not verified. The protocol announces one controller and its feedback packets
 carry no controller index; multiple-controller support is outside this specification.
 
 ## Behavior
@@ -67,7 +67,10 @@ carry no controller index; multiple-controller support is outside this specifica
     needs below it, and no part of the protocol asks for a constant rate. A switch that made every congestion report
     claim no loss with a fixed bitrate (Keep bitrate high) was tried and removed pending a PS5 measurement (#190).
 11. Console address: every start runs a broadcast search that stops at the paired console's answer (host id = paired MAC), so
-    a console that moved to another address (Wi-Fi to Ethernet, a new lease) is found and its address stored.
+    a console that moved to another address (Wi-Fi to Ethernet, a new lease) is found and its address stored. The stored
+    address is asked directly at the same time, so a device behind another router or a phone's hotspot on the console's
+    network still finds it. A console found by the start screen in the last minute is used only while an interface of this
+    device is on its subnet. Without an answer, Android tries internet play when a PSN sign-in for it exists.
 12. Senkusha (spec 6.4, `PsSenkusha`): UDP 9297, Takion v7 without encryption; protocol request, empty BIG, ten echo pings
     for the round trip, binary searches for the largest packet from (MTU probes) and to (pings with don't-fragment) the
     console. The results go to the launch spec, message fragmentation (the smaller MTU) and don't-fragment on the stream
@@ -163,7 +166,9 @@ Paths in the first two groups are relative to `app/src/main/java/com/limelight/`
 
 | Path | Role |
 |---|---|
-| `ps/PsClients.kt` | TCP registration client, session init and ctrl connection |
+| `ps/PsClients.kt` | TCP registration client, session init and ctrl connection over a `PsCtrlTransport` (TCP on the LAN) |
+| `ps/PsRoute.kt` | How a session reaches the console: `PsLanRoute` (wake, TCP ctrl), the internet route registered by Android (`PsRoutes`), and the session id wait both share |
+| `ps/remote/` | Internet play (spec: [research/ps-remote-play-internet.md](research/ps-remote-play-internet.md)): PSN tokens, API and push signalling, STUN, hole punch, RUDP, internet registration, the session flow (`PsRemoteSession`) and its route with its loader steps (`PsInternetRoute`) |
 | `ps/PsConnection.kt` | `StreamConnection` implementation, decoder/audio feeder, input, reconnection and haptics routing |
 | `ps/PsConstants.kt` | Generated interoperability constants; `tools/ps/gen_constants.py` verifies source-table checksums |
 | `ps/PsCrypto.kt` | Targets, RP crypt, registration/session key derivation and byte helpers |
@@ -218,6 +223,12 @@ The PS unit tests are in `app/src/test/java/com/limelight/ps/`; console-store te
 | `PsRegistrationErrorsLoopbackTest` | Registration error answers from a scripted console |
 | `PsStreamReliabilityLoopbackTest` | A silent console, resend until acked, a bad MAC dropped, the heartbeat timer and disconnect |
 | `PsConsoleStoreTest` | Console identity, rename/address updates, persistence, account id and debug-bench import |
+| `PsRouteTest` | The LAN route, the session id wait (LOGIN shortening the first wait over the internet) and the client-made session id |
+| `remote/PsInternetRegistrationTest` | Internet registration test vectors (PS5, PS4) and the request's host and keys |
+| `remote/PsRudpTest` | RUDP framing, counters across exchanges, ctrl re-send until acknowledged, re-sent frames dropped, FINISH |
+| `remote/PsHolePunchTest` | Candidate table, check packet layout, a loopback hole with OFFER/RESULT/ACCEPT, no answer after the rounds |
+| `remote/PsStunAndCtrlTransportTest` | STUN parsing and port increment, ctrl over another transport (host header, PS5 counter step) |
+| `remote/PsnSignallingTest` | PSN bodies and answers, session messages (Sony's invalid JSON), tokens, notification queue and auto-RESULT |
 
 These tests exercise protocol logic or loopback peers, not a physical console. They do not establish hardware results.
 Device verification covers pairing and wake, stream playback, controller and touchpad input, audio and microphone,

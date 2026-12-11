@@ -106,7 +106,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             }
         } catch (e: Exception) {
             PsLog.w(TAG, "connect", e)
-            val failedStage = if (stream == null) STAGE_WAKE else STAGE_STREAM
+            // Internet play names its step and the reason on the result screen (PsRoute)
+            val failedStage = route?.failedStage(e) ?: if (stream == null) STAGE_WAKE else STAGE_STREAM
             abandonSession()
             if (running) listener.stageFailed(failedStage, 0, (e as? PsException)?.stageErrorCode ?: -1)
         }
@@ -142,47 +143,67 @@ class PsConnection(context: Context, private val consoleId: String, private val 
      * every retry: a single burst of UDP from a handheld whose Wi-Fi is just waking can be lost, and the console never answers it.
      */
     private fun openSession(c: com.limelight.shell.ps.PsConsole, ctrlTries: Int, stepDown: Boolean = false, beforeStream: () -> Unit = {}) {
-        val address = locate(c)
-        val request = request(c.console.target, stepDown)
+        // Internet play (PsRoutes) when the console is not found on this network and the platform has it
+        val route = find(c)?.let { PsLanRoute(it, c.console, ctrlTries) }
+            ?: PsRoutes.internet?.invoke(appContext, c, listener::stageStarting, listener::displayMessage)
+            ?: PsLanRoute(InetAddress.getByName(c.address), c.console, ctrlTries)
+        this.route = route
+        route.open()
+        val address = route.address
+        val request = request(route.target, stepDown)
         var opened: PsCtrl? = null
         var lastError: Exception? = null
-        for (attempt in 0 until ctrlTries) {
-            if (!running) { opened?.close(); return }
-            try { PsDiscovery.wake(address, c.console.target.ps5, c.console.registKey) }
-            catch (e: Exception) { PsLog.w(TAG, "wake ${address.hostAddress}", e) }
-            try { opened = PsCtrl(address, PS_PORT, c.console, request.codec).also { it.open() }; break }
+        for (attempt in 0 until route.ctrlTries) {
+            if (!running) { opened?.close(); route.close(); return }
+            try { opened = route.ctrl(request.codec).also { it.open() }; break }
             catch (e: Exception) {
-                if (e is PsException && e.sessionRefused) throw e
+                if (e is PsException && e.sessionRefused) { route.close(); throw e }
                 lastError = e
-                PsLog.i(TAG, "ctrl ${address.hostAddress}, try ${attempt + 1}/$ctrlTries: ${e.message}")
-                Thread.sleep(2000)
+                PsLog.i(TAG, "ctrl ${address.hostAddress}, try ${attempt + 1}/${route.ctrlTries}: ${e.message}")
+                route.ctrlFailed()
             }
         }
-        val session = opened ?: throw lastError ?: PsException("no session")
+        val session = opened ?: run { route.close(); throw lastError ?: PsException("no session") }
         ctrl = session
         if (!running) { abandonSession(); return }
-        var sessionId: String? = null
-        val ready = Object()
+        val ids = PsSessionIdWait(route.lateSessionId)
         thread(name = "ps-ctrl") {
-            runCatching { session.readLoop { type, payload -> if (type == PsCtrl.SESSION_ID) { sessionId = PsCtrl.sessionId(payload); synchronized(ready) { ready.notifyAll() } } } }
+            runCatching { session.readLoop { type, payload -> route.onCtrlMessage(type, payload); ids.onMessage(type, payload) } }
+                .onFailure { PsLog.i(TAG, "ctrl read ended: ${it.message}") }
         }
-        synchronized(ready) { if (sessionId == null) ready.wait(10_000) }
-        val id = sessionId ?: throw NoSessionId()
-        session.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, 1, 0x59)); session.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, 1, 0x59)); session.send(PsCtrl.DISPLAY_DEVICES, ByteArray(4))
+        // Over the internet the console sends its session id only once the data hole exists (spec 9.11): the wait ends without it
+        val early = ids.await(SESSION_ID_MS, shortenOnLogin = true)
+        if (early == null && !route.lateSessionId) throw NoSessionId()
+        if (early != null) sendSessionFeatures(session)
         if (!running) { abandonSession(); return }
         beforeStream()
         ps5 = c.console.target.ps5
+        // Internet play: the data hole replaces UDP 9297 and 9296 (spec 9.11); Senkusha measures that path at every connection
+        val data = route.openData()
+        val id = early ?: (ids.await(LATE_SESSION_ID_MS, shortenOnLogin = false) ?: PsSessionIdWait.ownSessionId().also { PsLog.i(TAG, "no session id from the console: using our own") }).also { sendSessionFeatures(session) }
+        if (!running) { abandonSession(); return }
         // The network test (6.4, #122): once per console while the app runs (a failure too, so a console that does not answer it
         // costs its wait once); a reconnect reuses the result
-        val net = synchronized(NETWORK) { NETWORK[c.id] } ?: PsSenkusha(address).run().also { n -> synchronized(NETWORK) { NETWORK[c.id] = n } }
+        val net = if (data != null) PsSenkusha(address, data).run()
+            else synchronized(NETWORK) { NETWORK[c.id] } ?: PsSenkusha(address).run().also { n -> synchronized(NETWORK) { NETWORK[c.id] = n } }
         val measured = request.copy(mtuIn = net.mtuIn, mtuOut = net.mtuOut, rttMs = net.rttMs, dontFragment = net.measured)
         if (!running) { abandonSession(); return }
+        route.beforeStream()
         val s = PsStream(address, c.console.target, id, session.crypt, measured, streamListener(measured),
-            keyframeOnLoss = psPrefs.getBoolean(PsPrefs.KEYFRAME_ON_LOSS, false), lossReport = PsPrefs.lossReport(psPrefs))
+            keyframeOnLoss = psPrefs.getBoolean(PsPrefs.KEYFRAME_ON_LOSS, false), lossReport = PsPrefs.lossReport(psPrefs), connected = data)
         stream = s
         s.start()
+        this.route = null
         // stop() ran meanwhile: it closed what it saw, this session is closed here
         if (!running) abandonSession()
+    }
+
+    /** The route of the session being opened, for the failure detail; null once the stream runs. */
+    @Volatile private var route: PsRoute? = null
+
+    /** What follows the session id on ctrl (protocol 4.5, "After SESSION_ID"). */
+    private fun sendSessionFeatures(session: PsCtrl) {
+        session.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, 1, 0x59)); session.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, 1, 0x59)); session.send(PsCtrl.DISPLAY_DEVICES, ByteArray(4))
     }
 
     /**
@@ -236,13 +257,15 @@ class PsConnection(context: Context, private val consoleId: String, private val 
      * Where the console is now: a broadcast search that stops at its answer (its host id is the paired MAC), so a console that
      * moved to another address (Wi-Fi to Ethernet, a new lease; owner, 2026-11-22) is still found and remembered there. A
      * console in rest mode answers too. Without an answer within 1.5 s the stored address is used. An answer the start screen
-     * found in the last minute ([prefetch], F6) is used without searching again.
+     * found in the last minute ([prefetch], F6) is used without searching again. Null without an answer: the caller then tries
+     * internet play, or the stored address.
      */
-    private fun locate(c: com.limelight.shell.ps.PsConsole): InetAddress {
+    private fun find(c: com.limelight.shell.ps.PsConsole): InetAddress? {
         synchronized(FOUND) { FOUND[c.id] }?.let { (address, at) ->
-            if (SystemClock.uptimeMillis() - at < FOUND_MS) return address
+            // Only while this device is still on that network (Wi-Fi turned off since: internet play instead)
+            if (SystemClock.uptimeMillis() - at < FOUND_MS && onLink(address)) return address
         }
-        return search(appContext, c) ?: InetAddress.getByName(c.address)
+        return search(appContext, c)
     }
 
     /**
@@ -1010,7 +1033,6 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         // The stage names the loader tells a line for (StreamLoader.STAGE_LINES)
         private const val STAGE_WAKE = "PlayStation wake"
         private const val STAGE_STREAM = "Remote Play session"
-        private const val PS_PORT = 9295
         private const val SILENCE_MS = 10_000L
         /** No packet for this long shows the poor-connection notice. */
         private const val POOR_MS = 2_500L
@@ -1048,11 +1070,31 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             synchronized(FOUND) { FOUND[c.id] = address to SystemClock.uptimeMillis() }
         }
 
+        /** Whether an interface of this device that is up has [address]'s subnet (the console found there is still reachable). */
+        private fun onLink(address: InetAddress): Boolean = runCatching {
+            val target = address.address
+            java.net.NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }.any { nif ->
+                nif.interfaceAddresses.any { ia ->
+                    val own = ia.address.address
+                    val bits = ia.networkPrefixLength.toInt()
+                    own.size == target.size && bits in 1..32 && (0 until bits).all { i ->
+                        ((own[i / 8].toInt() shr (7 - i % 8)) and 1) == ((target[i / 8].toInt() shr (7 - i % 8)) and 1)
+                    }
+                }
+            }
+        }.getOrDefault(true)
+
         /** The broadcast search for [c] (see [locate]); stores a new address. Null without an answer. */
         private fun search(context: Context, c: com.limelight.shell.ps.PsConsole): InetAddress? {
+            val wanted = { h: PsHost -> h.hostId.equals(c.id, ignoreCase = true) }
+            // The stored address is also asked directly, at the same time: a device behind another router or a phone's hotspot on
+            // the console's network does not reach it by broadcast, but its NAT carries a unicast search and the session after it
+            val direct = runCatching { InetAddress.getByName(c.address) }.getOrNull()?.takeIf { !it.isAnyLocalAddress && !it.isLoopbackAddress }
+            var unicast: List<PsHost> = emptyList()
+            val asking = direct?.let { a -> thread(name = "ps-search-direct") { unicast = runCatching { PsDiscovery.search(a, 1500, wanted) }.getOrDefault(emptyList()) } }
             val answers = runCatching {
-                PsDiscovery.search(InetAddress.getByName("255.255.255.255"), 1500) { it.hostId.equals(c.id, ignoreCase = true) }
-            }.getOrDefault(emptyList())
+                PsDiscovery.search(InetAddress.getByName("255.255.255.255"), 1500, wanted)
+            }.getOrDefault(emptyList()) + run { asking?.join(2500); unicast }
             val found = answers.firstOrNull { it.hostId.equals(c.id, ignoreCase = true) }
             if (found == null) {
                 PsLog.i(TAG, "console not found by search (${answers.size} answers, host ids ${answers.map { it.hostId }}, paired ${c.id})")
@@ -1102,6 +1144,10 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         private const val TAP_PULSE_MS = 80L
         /** How many times a start opens the session again when a waking console sends no session id (10 s each). */
         private const val SESSION_ID_TRIES = 3
+        /** How long the session id is awaited after ctrl. */
+        private const val SESSION_ID_MS = 10_000L
+        /** After the data hole, the reference waits this long for the console's id before making its own (spec 9.11). */
+        private const val LATE_SESSION_ID_MS = 5_000L
         /** How often a stream without a DualSense on USB looks for one again when haptics arrive. */
         private const val HAPTICS_RETRY_MS = 2_000L
 

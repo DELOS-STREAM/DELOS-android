@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ps_remote_not_signed_in">%1$s não está nesta rede. Para jogar nele fora de casa, pareie de novo e escolha Entrar.</string>
+    <string name="ps_remote_step_sign_in">jogo pela internet: entrada na PSN</string>
+    <string name="ps_remote_step_find">jogo pela internet: procurando o console na PSN</string>
+    <string name="ps_remote_step_session">jogo pela internet: sessão da PSN</string>
+    <string name="ps_remote_step_wake">jogo pela internet: acordando o console pela PSN</string>
+    <string name="ps_remote_step_ctrl_hole">jogo pela internet: conectando ao console (controle)</string>
+    <string name="ps_remote_step_register">jogo pela internet: registro no console</string>
+    <string name="ps_remote_step_ctrl">jogo pela internet: abrindo a sessão</string>
+    <string name="ps_remote_step_data_hole">jogo pela internet: conectando ao console (stream)</string>
+    <string name="ps_remote_step_switch">jogo pela internet: iniciando o stream</string>
+    <string name="ps_remote_failed">%1$s (%2$s)</string>
+</resources>

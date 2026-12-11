@@ -72,6 +72,7 @@ com/limelight/ps/PsOAuth.kt
 com/limelight/ps/PsOpus.kt
 com/limelight/ps/PsProto.kt
 com/limelight/ps/PsRegistration.kt
+com/limelight/ps/PsRoute.kt
 com/limelight/ps/PsSenkusha.kt
 com/limelight/ps/PsSession.kt
 com/limelight/ps/PsSessionPark.kt
@@ -423,3 +424,5 @@ com/limelight/binding/video/AmbientSettings.kt
 com/limelight/binding/video/AmbientGlow.kt
 com/limelight/binding/video/AmbientGeometry.kt
 com/limelight/shell/screens/AmbientPreview.kt
+com/limelight/binding/audio/AudioReading.kt
+com/limelight/shell/settings/AutoAudioChoice.kt

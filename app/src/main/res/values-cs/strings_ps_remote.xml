@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ps_remote_not_signed_in">%1$s není v této síti. Pro hraní mimo domov ji znovu spáruj a zvol Přihlásit se.</string>
+    <string name="ps_remote_step_sign_in">hra přes internet: přihlášení k PSN</string>
+    <string name="ps_remote_step_find">hra přes internet: hledání konzole na PSN</string>
+    <string name="ps_remote_step_session">hra přes internet: relace PSN</string>
+    <string name="ps_remote_step_wake">hra přes internet: probouzení konzole přes PSN</string>
+    <string name="ps_remote_step_ctrl_hole">hra přes internet: připojování ke konzoli (ovládání)</string>
+    <string name="ps_remote_step_register">hra přes internet: registrace u konzole</string>
+    <string name="ps_remote_step_ctrl">hra přes internet: otevírání relace</string>
+    <string name="ps_remote_step_data_hole">hra přes internet: připojování ke konzoli (stream)</string>
+    <string name="ps_remote_step_switch">hra přes internet: spouštění streamu</string>
+    <string name="ps_remote_failed">%1$s (%2$s)</string>
+</resources>

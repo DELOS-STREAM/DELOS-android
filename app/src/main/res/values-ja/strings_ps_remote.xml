@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ps_remote_not_signed_in">%1$s はこのネットワーク上にありません。外出先からプレイするには、もう一度登録して「サインイン」を選んでください。</string>
+    <string name="ps_remote_step_sign_in">インターネット経由のプレイ: PSN にサインイン</string>
+    <string name="ps_remote_step_find">インターネット経由のプレイ: PSN でコンソールを検索</string>
+    <string name="ps_remote_step_session">インターネット経由のプレイ: PSN セッション</string>
+    <string name="ps_remote_step_wake">インターネット経由のプレイ: PSN 経由でコンソールを起動</string>
+    <string name="ps_remote_step_ctrl_hole">インターネット経由のプレイ: コンソールに接続中（コントロール）</string>
+    <string name="ps_remote_step_register">インターネット経由のプレイ: コンソールに登録中</string>
+    <string name="ps_remote_step_ctrl">インターネット経由のプレイ: セッションを開いています</string>
+    <string name="ps_remote_step_data_hole">インターネット経由のプレイ: コンソールに接続中（ストリーム）</string>
+    <string name="ps_remote_step_switch">インターネット経由のプレイ: ストリームを開始しています</string>
+    <string name="ps_remote_failed">%1$s (%2$s)</string>
+</resources>
