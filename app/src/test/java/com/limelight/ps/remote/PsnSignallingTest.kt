@@ -9,9 +9,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.util.Base64
 
 /** PSN bodies, session messages and the notification queue (spec 9.2-9.6). */
+@RunWith(RobolectricTestRunner::class)
 class PsnSignallingTest {
     @Test fun sessionMessagesRoundTripAndSonysMissingValueIsRepaired() {
         val m = PsnSessionMessage(PsnSessionMessage.OFFER, 3, sid = 77, peerSid = 88, natType = 2,

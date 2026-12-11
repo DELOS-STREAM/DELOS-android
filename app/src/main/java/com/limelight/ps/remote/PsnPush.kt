@@ -56,9 +56,12 @@ open class PsnNotifications(private val sendMessage: (PsnSessionMessage) -> Unit
     private val messages = ArrayList<PsnSessionMessage>()
     private val seen = HashSet<String>()
     @Volatile private var failure: String? = null
+    @Volatile private var logged = 0
 
     fun deliver(text: String) {
         val n = PsnNotification.parse(text) ?: return
+        // Kinds only (no ids, no bodies), bounded: which notifications came is what a failed wait needs (rule K5)
+        if (logged++ < LOG_LINES) PsLog.i(TAG, "notification ${n.dataType.substringAfter("sys:")}")
         if (n.dataType == PsnNotification.SESSION_MESSAGE) {
             val m = n.text("/body/data/sessionMessage/payload")?.let(PsnSessionMessage::parse) ?: return
             if (m.action == PsnSessionMessage.OFFER || m.action == PsnSessionMessage.ACCEPT) {
@@ -84,7 +87,10 @@ open class PsnNotifications(private val sendMessage: (PsnSessionMessage) -> Unit
             if (i >= 0) return list.removeAt(i)
             failure?.let { throw PsException("PSN push: $it") }
             val left = until - System.currentTimeMillis()
-            if (left <= 0) throw PsException("PSN: no $what in time")
+            if (left <= 0) {
+                PsLog.i(TAG, "waited ${timeoutMs / 1000} s for $what; queued: ${queue.map { it.dataType.substringAfter("sys:") }}")
+                throw PsException("PSN: no $what in time")
+            }
             lock.wait(left)
         }
         @Suppress("UNREACHABLE_CODE") throw IllegalStateException()
@@ -98,7 +104,10 @@ open class PsnNotifications(private val sendMessage: (PsnSessionMessage) -> Unit
 
     override fun await(timeoutMs: Long, what: String, wanted: (PsnSessionMessage) -> Boolean): PsnSessionMessage = take(messages, timeoutMs, what, wanted)
 
-    companion object { private const val TAG = "PsnPush" }
+    companion object {
+        private const val TAG = "PsnPush"
+        private const val LOG_LINES = 40
+    }
 }
 
 /** The push WebSocket (9.4 step 2): every frame goes to [notifications]. */

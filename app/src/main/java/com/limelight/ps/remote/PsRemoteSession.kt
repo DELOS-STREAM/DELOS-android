@@ -80,6 +80,7 @@ class PsRemoteSession private constructor(
             api.startPs5(consoleDuid, accountId, id, data1, data2)
             notifications.await(PsnNotification.MEMBER_CREATED, PSN_MS, "console in the session (is it on, with Remote Play enabled?)") {
                 it.text("/body/data/members/0/deviceUniqueId").equals(consoleDuid, ignoreCase = true)
+                    .also { match -> PsLog.i(TAG, "member joined, the console: $match") }
             }
             val custom = notifications.await(PsnNotification.CUSTOM_DATA1, PSN_MS, "customData1").text("/body/data/customData1")
                 ?.let(PsnApi::customData1) ?: throw PsException("PSN: unreadable customData1")
