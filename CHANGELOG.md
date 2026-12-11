@@ -39,6 +39,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 - **DELOS Tide picture:** Characters the camera follows, the HUD and still objects next to moving scenery no longer get dragged along with the background, and the front edges of moving objects keep up.
 - **PlayStation resolution on 16:10 screens:** On a Steam Deck and other 16:10 screens the PlayStation settings showed 1920 × 1080 as unavailable and could not change it. They now offer the console's sizes on every screen.
 - **Quit confirmation:** Links that open a game without its title now show the name from the PC when available, or a generic confirmation.
+- **Games started from a link:** A game started from a link or shortcut now opens with the DELOS tunnel, like a game started in the app, instead of sliding in from the side.
 - **Screenshots in HDR streams**: Taking a screenshot no longer fails in an HDR stream with sharpening or the upscaler on, such as a PS5 stream.
 - **Switching the upscaler or frame generation**: Turning them on or off in the stream menu no longer makes the picture go black, or an HDR picture flash brighter, for a moment; the game stays on screen and the change shows at once.
 - **Video resolution on 16:10 screens**: On a Steam Deck or a 16:10 tablet the resolution no longer shows "360p (unavailable)" at first; it starts at the screen's own HD size (1280 × 800).
