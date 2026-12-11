@@ -286,7 +286,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
      */
     private fun find(c: com.limelight.shell.ps.PsConsole): InetAddress? {
         synchronized(FOUND) { FOUND[c.id] }?.let { (address, at) ->
-            if (SystemClock.uptimeMillis() - at < FOUND_MS) return address
+            // Only while this device is still on that network (Wi-Fi turned off since: internet play instead)
+            if (SystemClock.uptimeMillis() - at < FOUND_MS && onLink(address)) return address
         }
         return search(appContext, c)
     }
@@ -1093,6 +1094,20 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             val address = search(context.applicationContext, c) ?: return
             synchronized(FOUND) { FOUND[c.id] = address to SystemClock.uptimeMillis() }
         }
+
+        /** Whether an interface of this device that is up has [address]'s subnet (the console found there is still reachable). */
+        private fun onLink(address: InetAddress): Boolean = runCatching {
+            val target = address.address
+            java.net.NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }.any { nif ->
+                nif.interfaceAddresses.any { ia ->
+                    val own = ia.address.address
+                    val bits = ia.networkPrefixLength.toInt()
+                    own.size == target.size && bits in 1..32 && (0 until bits).all { i ->
+                        ((own[i / 8].toInt() shr (7 - i % 8)) and 1) == ((target[i / 8].toInt() shr (7 - i % 8)) and 1)
+                    }
+                }
+            }
+        }.getOrDefault(true)
 
         /** The broadcast search for [c] (see [locate]); stores a new address. Null without an answer. */
         private fun search(context: Context, c: com.limelight.shell.ps.PsConsole): InetAddress? {
