@@ -21,6 +21,9 @@ import java.security.SecureRandom
 import java.util.UUID
 import kotlin.concurrent.thread
 
+/** The steps of an internet connection, for the loader and the failure detail. */
+enum class PsRemoteStep { SIGN_IN, FIND, SESSION, WAKE, CTRL_HOLE, REGISTER, CTRL, DATA_HOLE, SWITCH }
+
 /**
  * A PS5 reached over the internet (docs/research/ps-remote-play-internet.md): PSN session and start, the ctrl hole, and the
  * registration over RUDP happen in [open]. Then [ctrl] gives the ctrl channel, [openData] punches the data hole once the session id
@@ -58,7 +61,8 @@ class PsRemoteSession private constructor(
     @Volatile private var switchSeen = false
     @Volatile private var closed = false
 
-    private fun open(token: String) {
+    private fun open(token: String, progress: (PsRemoteStep) -> Unit) {
+        progress(PsRemoteStep.SESSION)
         lanAddress = lanAddress()
         // 9.4 push, 9.5 create
         push.connect(api.pushServer(), token)
@@ -72,6 +76,7 @@ class PsRemoteSession private constructor(
         val ctrlSocket = holeSocket()
         try {
             val ctrlCandidates = candidates(ctrlSocket, allocation = true)
+            progress(PsRemoteStep.WAKE)
             api.startPs5(consoleDuid, accountId, id, data1, data2)
             notifications.await(PsnNotification.MEMBER_CREATED, PSN_MS, "console in the session (is it on, with Remote Play enabled?)") {
                 it.text("/body/data/members/0/deviceUniqueId").equals(consoleDuid, ignoreCase = true)
@@ -79,10 +84,12 @@ class PsRemoteSession private constructor(
             val custom = notifications.await(PsnNotification.CUSTOM_DATA1, PSN_MS, "customData1").text("/body/data/customData1")
                 ?.let(PsnApi::customData1) ?: throw PsException("PSN: unreadable customData1")
             // 9.8 ctrl hole
+            progress(PsRemoteStep.CTRL_HOLE)
             consoleAddress = PsHolePunch(ctrlSocket, ids, ctrlCandidates, notifications, accountId, rng).run()
             val r = PsRudp(ctrlSocket, rng)
             rudp = r
             // 9.9 registration
+            progress(PsRemoteStep.REGISTER)
             registered = register(r, custom)
             PsLog.i(TAG, "registered over the internet")
         } catch (e: Exception) {
@@ -192,9 +199,9 @@ class PsRemoteSession private constructor(
          * Opens a session with the PS5 [consoleDuid] through PSN with the access token [token]: up to the registration (9.4-9.9).
          * Blocking for up to about a minute and a half; closes what it opened when it fails.
          */
-        fun open(token: String, consoleDuid: String, api: PsnApi = PsnApi(token)): PsRemoteSession {
+        fun open(token: String, consoleDuid: String, api: PsnApi = PsnApi(token), progress: (PsRemoteStep) -> Unit = {}): PsRemoteSession {
             val s = PsRemoteSession(api, consoleDuid.lowercase(), PsTarget.PS5_1)
-            try { s.open(token) } catch (e: Exception) { s.close(); throw e }
+            try { s.open(token, progress) } catch (e: Exception) { s.close(); throw e }
             return s
         }
 

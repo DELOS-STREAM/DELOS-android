@@ -14,6 +14,7 @@ import com.limelight.nvstream.jni.MoonBridge
 import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.shell.ps.PsConsoleStore
 import com.limelight.ps.remote.PsRemotePlay
+import com.limelight.ps.remote.PsRemoteStep
 import java.net.InetAddress
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -107,7 +108,9 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             }
         } catch (e: Exception) {
             PsLog.w(TAG, "connect", e)
-            val failedStage = if (stream == null) STAGE_WAKE else STAGE_STREAM
+            // Internet play names its step and the reason on the result screen (ps/remote)
+            val failedStage = remoteStep?.let { appContext.getString(com.limelight.R.string.ps_remote_failed, it, e.message ?: e.javaClass.simpleName) }
+                ?: if (stream == null) STAGE_WAKE else STAGE_STREAM
             abandonSession()
             if (running) listener.stageFailed(failedStage, 0, (e as? PsException)?.stageErrorCode ?: -1)
         }
@@ -145,7 +148,10 @@ class PsConnection(context: Context, private val consoleId: String, private val 
     private fun openSession(c: com.limelight.shell.ps.PsConsole, ctrlTries: Int, stepDown: Boolean = false, beforeStream: () -> Unit = {}) {
         // Internet play (ps/remote) when the console is not found on this network and the PSN sign-in for it was made
         val lan = find(c)
-        val remote = if (lan == null && PsRemotePlay.available(appContext)) PsRemotePlay.open(appContext, c.id, listOfNotNull(c.name, c.console.nickname)) else null
+        remoteStep = null
+        if (lan == null && !PsRemotePlay.available(appContext)) listener.displayMessage(appContext.getString(com.limelight.R.string.ps_remote_not_signed_in, c.name))
+        val remote = if (lan == null && PsRemotePlay.available(appContext))
+            PsRemotePlay.open(appContext, c.id, listOfNotNull(c.name, c.console.nickname), ::remoteProgress) else null
         val address = lan ?: remote?.consoleAddress?.address ?: InetAddress.getByName(c.address)
         val request = request(remote?.registered?.target ?: c.console.target, stepDown)
         var opened: PsCtrl? = null
@@ -156,6 +162,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                 try { PsDiscovery.wake(address, c.console.target.ps5, c.console.registKey) }
                 catch (e: Exception) { PsLog.w(TAG, "wake ${address.hostAddress}", e) }
             }
+            if (remote != null) remoteProgress(PsRemoteStep.CTRL)
             try { opened = (remote?.ctrl(request.codec) ?: PsCtrl(address, PS_PORT, c.console, request.codec)).also { it.open() }; break }
             catch (e: Exception) {
                 if (e is PsException && e.sessionRefused) { remote?.close(); throw e }
@@ -182,6 +189,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         beforeStream()
         ps5 = c.console.target.ps5
         // Internet play: the data hole replaces UDP 9297 and 9296 (spec 9.11); Senkusha measures that path at every connection
+        if (remote != null) remoteProgress(PsRemoteStep.DATA_HOLE)
         val data = remote?.openData()
         // The network test (6.4, #122): once per console while the app runs (a failure too, so a console that does not answer it
         // costs its wait once); a reconnect reuses the result
@@ -189,11 +197,12 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             else synchronized(NETWORK) { NETWORK[c.id] } ?: PsSenkusha(address).run().also { n -> synchronized(NETWORK) { NETWORK[c.id] = n } }
         val measured = request.copy(mtuIn = net.mtuIn, mtuOut = net.mtuOut, rttMs = net.rttMs, dontFragment = net.measured)
         if (!running) { abandonSession(); return }
-        remote?.switchToStream()
+        if (remote != null) { remoteProgress(PsRemoteStep.SWITCH); remote.switchToStream() }
         val s = PsStream(address, c.console.target, id, session.crypt, measured, streamListener(measured),
             keyframeOnLoss = psPrefs.getBoolean(PsPrefs.KEYFRAME_ON_LOSS, false), lossReport = PsPrefs.lossReport(psPrefs), connected = data)
         stream = s
         s.start()
+        remoteStep = null
         // stop() ran meanwhile: it closed what it saw, this session is closed here
         if (!running) abandonSession()
     }
@@ -239,6 +248,26 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             }
         }
         return false
+    }
+
+    /** The internet step running now (its loader line), for the failure detail; null on the LAN. */
+    @Volatile private var remoteStep: String? = null
+
+    private fun remoteProgress(step: PsRemoteStep) {
+        val text = appContext.getString(when (step) {
+            PsRemoteStep.SIGN_IN -> com.limelight.R.string.ps_remote_step_sign_in
+            PsRemoteStep.FIND -> com.limelight.R.string.ps_remote_step_find
+            PsRemoteStep.SESSION -> com.limelight.R.string.ps_remote_step_session
+            PsRemoteStep.WAKE -> com.limelight.R.string.ps_remote_step_wake
+            PsRemoteStep.CTRL_HOLE -> com.limelight.R.string.ps_remote_step_ctrl_hole
+            PsRemoteStep.REGISTER -> com.limelight.R.string.ps_remote_step_register
+            PsRemoteStep.CTRL -> com.limelight.R.string.ps_remote_step_ctrl
+            PsRemoteStep.DATA_HOLE -> com.limelight.R.string.ps_remote_step_data_hole
+            PsRemoteStep.SWITCH -> com.limelight.R.string.ps_remote_step_switch
+        })
+        remoteStep = text
+        PsLog.i(TAG, "internet step: $step")
+        listener.stageStarting(text)
     }
 
     // Reconnects in a row that brought no packet, and whether one came since the last reconnect

@@ -18,10 +18,12 @@ object PsRemotePlay {
      * Opens a session with the paired console [consoleId], named [names] (DELOS name, console nickname) for finding it among the
      * account's consoles. Blocking; throws [PsException] or [PsnSignInNeeded].
      */
-    fun open(context: Context, consoleId: String, names: List<String>): PsRemoteSession {
+    fun open(context: Context, consoleId: String, names: List<String>, progress: (PsRemoteStep) -> Unit = {}): PsRemoteSession {
+        progress(PsRemoteStep.SIGN_IN)
         val store = PsnTokenStore.get(context)
         val tokens = store.validTokens() ?: throw PsnSignInNeeded("no PSN sign-in for internet play")
         val api = PsnApi(tokens.access)
+        progress(PsRemoteStep.FIND)
         val duid = store.consoleDuid(consoleId) ?: run {
             val consoles = api.consoles()
             val found = PsRemoteSession.match(consoles, names)
@@ -30,6 +32,6 @@ object PsRemotePlay {
             found.duid
         }
         PsLog.i(TAG, "opening an internet session")
-        return PsRemoteSession.open(tokens.access, duid, api)
+        return PsRemoteSession.open(tokens.access, duid, api, progress)
     }
 }

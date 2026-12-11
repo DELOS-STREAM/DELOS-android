@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Internet play of a PlayStation (ps/remote): the steps the loader shows and the failure detail. -->
+<resources>
+    <string name="ps_remote_not_signed_in">%1$s is not on this network. To play it away from home, pair it again and choose Sign in.</string>
+    <string name="ps_remote_step_sign_in">internet play: PSN sign-in</string>
+    <string name="ps_remote_step_find">internet play: finding the console on PSN</string>
+    <string name="ps_remote_step_session">internet play: PSN session</string>
+    <string name="ps_remote_step_wake">internet play: waking the console through PSN</string>
+    <string name="ps_remote_step_ctrl_hole">internet play: connecting to the console (control)</string>
+    <string name="ps_remote_step_register">internet play: registering with the console</string>
+    <string name="ps_remote_step_ctrl">internet play: opening the session</string>
+    <string name="ps_remote_step_data_hole">internet play: connecting to the console (stream)</string>
+    <string name="ps_remote_step_switch">internet play: starting the stream</string>
+    <string name="ps_remote_failed">%1$s (%2$s)</string>
+</resources>
