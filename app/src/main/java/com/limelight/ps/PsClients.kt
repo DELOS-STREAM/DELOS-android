@@ -228,6 +228,7 @@ class PsCtrl(private val transport: PsCtrlTransport, val console: PsRegisteredCo
         const val HEARTBEAT_REQ = 0x00FE
         const val HEARTBEAT_REP = 0x01FE
         const val LOGIN_PIN_REQ = 0x0004
+        const val LOGIN = 0x0005
         const val GOTO_BED = 0x0050
         const val MIC_TOGGLE = 0x0036
         const val MIC_CONNECT = 0x0030

@@ -175,6 +175,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         ctrl = session
         if (!running) { abandonSession(); return }
         var sessionId: String? = null
+        loggedInAt = 0L
         val ready = Object()
         thread(name = "ps-ctrl") {
             var logged = 0
@@ -182,11 +183,14 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                 if (remote != null && logged++ < 20) PsLog.i(TAG, "internet ctrl message 0x%04x, %d bytes".format(type, payload.size))
                 remote?.onCtrlMessage(type)
                 if (type == PsCtrl.SESSION_ID) { sessionId = PsCtrl.sessionId(payload); synchronized(ready) { ready.notifyAll() } }
+                // Over the internet the console answers ctrl with LOGIN (0 = success) and may send no SESSION_ID at all
+                if (type == PsCtrl.LOGIN && remote != null) {
+                    PsLog.i(TAG, "internet login result %s".format(payload.firstOrNull()?.let { it.toInt() and 0xFF } ?: "none"))
+                    if (payload.firstOrNull()?.toInt() == 0) synchronized(ready) { loggedInAt = SystemClock.elapsedRealtime(); ready.notifyAll() }
+                }
             } }.onFailure { if (remote != null) PsLog.w(TAG, "internet ctrl read", it) }
         }
-        // Over the internet the console takes longer: the official app can take a minute or two in all
-        synchronized(ready) { if (sessionId == null) ready.wait(if (remote != null) REMOTE_SESSION_ID_MS else 10_000) }
-        val id = sessionId ?: throw NoSessionId()
+        val id = awaitSessionId(ready, { sessionId }, remote != null) ?: throw NoSessionId()
         session.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, 1, 0x59)); session.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, 1, 0x59)); session.send(PsCtrl.DISPLAY_DEVICES, ByteArray(4))
         if (!running) { abandonSession(); return }
         beforeStream()
@@ -208,6 +212,30 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         remoteStep = null
         // stop() ran meanwhile: it closed what it saw, this session is closed here
         if (!running) abandonSession()
+    }
+
+    /** When an internet console reported a successful LOGIN (elapsed ms), or 0; set by the ctrl reader under the wait's lock. */
+    @Volatile private var loggedInAt = 0L
+
+    /**
+     * The console's session id. On the LAN it is awaited [SESSION_ID_MS]. Over the internet the console may answer ctrl with LOGIN and
+     * no SESSION_ID, then wait for the data hole and close ctrl after about 30 s (field test 2026-12-11): after [SESSION_ID_MS], or
+     * [REMOTE_AFTER_LOGIN_MS] after a successful LOGIN, the client builds its own id as section 4.5 allows.
+     */
+    private fun awaitSessionId(ready: Object, current: () -> String?, internet: Boolean): String? {
+        val until = SystemClock.elapsedRealtime() + SESSION_ID_MS
+        synchronized(ready) {
+            while (current() == null) {
+                val deadline = if (internet && loggedInAt > 0) minOf(until, loggedInAt + REMOTE_AFTER_LOGIN_MS) else until
+                val left = deadline - SystemClock.elapsedRealtime()
+                if (left <= 0) break
+                ready.wait(left)
+            }
+        }
+        current()?.let { return it }
+        if (!internet) return null
+        PsLog.i(TAG, "internet: no session id from the console, using our own")
+        return ownSessionId()
     }
 
     /**
@@ -1164,7 +1192,12 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         /** How many times a start opens the session again when a waking console sends no session id (10 s each). */
         private const val SESSION_ID_TRIES = 3
         /** How long an internet session waits for its session id. */
-        private const val REMOTE_SESSION_ID_MS = 45_000L
+        private const val SESSION_ID_MS = 10_000L
+        private const val REMOTE_AFTER_LOGIN_MS = 2_000L
+
+        /** A client-made session id (4.5 fallback): decimal monotonic seconds, then base64 of 48 random bytes. */
+        internal fun ownSessionId(rng: java.security.SecureRandom = java.security.SecureRandom()): String =
+            (System.nanoTime() / 1_000_000_000L).toString() + java.util.Base64.getEncoder().encodeToString(ByteArray(48).also(rng::nextBytes))
         /** How often a stream without a DualSense on USB looks for one again when haptics arrive. */
         private const val HAPTICS_RETRY_MS = 2_000L
 

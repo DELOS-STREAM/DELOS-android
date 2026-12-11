@@ -215,7 +215,7 @@ class PsRudp(private val socket: DatagramSocket, private val rng: SecureRandom =
                     0x12 -> 8
                     0x26 -> 6
                     0x36, 0x02 -> 2
-                    0x24 -> { trace("ack frame, %d bytes".format(f.data.size)); null }
+                    0x24 -> { trace("ack frame, %d bytes, acks %d".format(f.data.size, if (f.data.size >= 4) PsRudpFrame.u16(f.data, 2) else -1)); null }
                     0xC0 -> { trace("FINISH"); finished = true; null }
                     else -> 4
                 }
@@ -224,11 +224,11 @@ class PsRudp(private val socket: DatagramSocket, private val rng: SecureRandom =
                 ack = true
                 if (f.data.size < 2) continue
                 ackCounter = (f.counter + 1) and 0xFFFF
-                if (!fresh(f.counter)) { trace("re-sent frame 0x%02x, counter %d, dropped".format(f.subtype, f.counter)); continue }
+                if (!fresh(f.counter)) { trace("re-sent frame 0x%02x, counter %d, dropped (head %s)".format(f.subtype, f.counter, hex(f.data, 16))); continue }
                 val m = f.data.copyOfRange(minOf(start, f.data.size), f.data.size)
                 val valid = m.size >= 8 && u32(m, 0).toLong() and 0xFFFFFFFFL == (m.size - 8).toLong()
                 trace("ctrl frame 0x%02x, %d bytes, counter %d, message %s".format(f.subtype, f.data.size, f.counter,
-                    if (valid) "type 0x%04x".format(PsRudpFrame.u16(m, 4)) else "none (head ${f.data.copyOf(minOf(12, f.data.size)).joinToString("") { "%02x".format(it) }})"))
+                    if (valid) "type 0x%04x".format(PsRudpFrame.u16(m, 4)) else "none (head ${hex(f.data, 12)})"))
                 if (message == null && valid) message = m
             }
             if (ack) runCatching { send(ackFrame()) }
@@ -261,5 +261,7 @@ class PsRudp(private val socket: DatagramSocket, private val rng: SecureRandom =
         private val RELEASING = setOf(0x12, 0x26, 0x36, 0x24)
 
         private fun u32(b: ByteArray, at: Int) = ByteBuffer.wrap(b, at, 4).int
+        /** The first [n] bytes in hex: RUDP framing and encrypted ctrl bytes only, never keys or tokens. */
+        private fun hex(b: ByteArray, n: Int) = b.copyOf(minOf(n, b.size)).joinToString("") { "%02x".format(it) }
     }
 }
