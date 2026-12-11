@@ -2,14 +2,14 @@
 <!-- Internet play of a PlayStation (ps/remote): the steps the loader shows and the failure detail. -->
 <resources>
     <string name="ps_remote_not_signed_in">%1$s is not on this network. To play it away from home, pair it again and choose Sign in.</string>
-    <string name="ps_remote_step_sign_in">internet play %1$d/%2$d: PSN sign-in</string>
-    <string name="ps_remote_step_find">internet play %1$d/%2$d: finding the console on PSN</string>
-    <string name="ps_remote_step_session">internet play %1$d/%2$d: PSN session</string>
-    <string name="ps_remote_step_wake">internet play %1$d/%2$d: waking the console through PSN</string>
-    <string name="ps_remote_step_ctrl_hole">internet play %1$d/%2$d: connecting to the console (control)</string>
-    <string name="ps_remote_step_register">internet play %1$d/%2$d: registering with the console</string>
-    <string name="ps_remote_step_ctrl">internet play %1$d/%2$d: opening the session</string>
-    <string name="ps_remote_step_data_hole">internet play %1$d/%2$d: connecting to the console (stream)</string>
-    <string name="ps_remote_step_switch">internet play %1$d/%2$d: starting the stream</string>
+    <string name="ps_remote_step_sign_in">internet play: PSN sign-in</string>
+    <string name="ps_remote_step_find">internet play: finding the console on PSN</string>
+    <string name="ps_remote_step_session">internet play: PSN session</string>
+    <string name="ps_remote_step_wake">internet play: waking the console through PSN</string>
+    <string name="ps_remote_step_ctrl_hole">internet play: connecting to the console (control)</string>
+    <string name="ps_remote_step_register">internet play: registering with the console</string>
+    <string name="ps_remote_step_ctrl">internet play: opening the session</string>
+    <string name="ps_remote_step_data_hole">internet play: connecting to the console (stream)</string>
+    <string name="ps_remote_step_switch">internet play: starting the stream</string>
     <string name="ps_remote_failed">%1$s (%2$s)</string>
 </resources>

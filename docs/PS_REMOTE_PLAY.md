@@ -168,7 +168,7 @@ Paths in the first two groups are relative to `app/src/main/java/com/limelight/`
 |---|---|
 | `ps/PsClients.kt` | TCP registration client, session init and ctrl connection over a `PsCtrlTransport` (TCP on the LAN) |
 | `ps/PsRoute.kt` | How a session reaches the console: `PsLanRoute` (wake, TCP ctrl), the internet route registered by Android (`PsRoutes`), and the session id wait both share |
-| `ps/remote/` | Internet play (spec: [research/ps-remote-play-internet.md](research/ps-remote-play-internet.md)): PSN tokens, API and push signalling, STUN, hole punch, RUDP, internet registration, the session flow (`PsRemoteSession`) and its route with numbered steps (`PsInternetRoute`) |
+| `ps/remote/` | Internet play (spec: [research/ps-remote-play-internet.md](research/ps-remote-play-internet.md)): PSN tokens, API and push signalling, STUN, hole punch, RUDP, internet registration, the session flow (`PsRemoteSession`) and its route with its loader steps (`PsInternetRoute`) |
 | `ps/PsConnection.kt` | `StreamConnection` implementation, decoder/audio feeder, input, reconnection and haptics routing |
 | `ps/PsConstants.kt` | Generated interoperability constants; `tools/ps/gen_constants.py` verifies source-table checksums |
 | `ps/PsCrypto.kt` | Targets, RP crypt, registration/session key derivation and byte helpers |

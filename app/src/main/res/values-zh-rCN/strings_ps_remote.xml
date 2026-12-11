@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ps_remote_not_signed_in">%1$s 不在此网络中。要在外面游玩，请重新配对并选择“登录”。</string>
-    <string name="ps_remote_step_sign_in">通过互联网游玩 %1$d/%2$d：登录 PSN</string>
-    <string name="ps_remote_step_find">通过互联网游玩 %1$d/%2$d：在 PSN 上查找主机</string>
-    <string name="ps_remote_step_session">通过互联网游玩 %1$d/%2$d：PSN 会话</string>
-    <string name="ps_remote_step_wake">通过互联网游玩 %1$d/%2$d：通过 PSN 唤醒主机</string>
-    <string name="ps_remote_step_ctrl_hole">通过互联网游玩 %1$d/%2$d：正在连接主机（控制）</string>
-    <string name="ps_remote_step_register">通过互联网游玩 %1$d/%2$d：正在向主机注册</string>
-    <string name="ps_remote_step_ctrl">通过互联网游玩 %1$d/%2$d：正在打开会话</string>
-    <string name="ps_remote_step_data_hole">通过互联网游玩 %1$d/%2$d：正在连接主机（串流）</string>
-    <string name="ps_remote_step_switch">通过互联网游玩 %1$d/%2$d：正在开始串流</string>
+    <string name="ps_remote_step_sign_in">通过互联网游玩：登录 PSN</string>
+    <string name="ps_remote_step_find">通过互联网游玩：在 PSN 上查找主机</string>
+    <string name="ps_remote_step_session">通过互联网游玩：PSN 会话</string>
+    <string name="ps_remote_step_wake">通过互联网游玩：通过 PSN 唤醒主机</string>
+    <string name="ps_remote_step_ctrl_hole">通过互联网游玩：正在连接主机（控制）</string>
+    <string name="ps_remote_step_register">通过互联网游玩：正在向主机注册</string>
+    <string name="ps_remote_step_ctrl">通过互联网游玩：正在打开会话</string>
+    <string name="ps_remote_step_data_hole">通过互联网游玩：正在连接主机（串流）</string>
+    <string name="ps_remote_step_switch">通过互联网游玩：正在开始串流</string>
     <string name="ps_remote_failed">%1$s (%2$s)</string>
 </resources>

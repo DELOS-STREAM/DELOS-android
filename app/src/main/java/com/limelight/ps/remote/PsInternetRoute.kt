@@ -14,7 +14,7 @@ import java.net.InetAddress
 
 /**
  * Internet play as a [PsRoute] (docs/research/ps-remote-play-internet.md): the PSN session, the holes and the registration are made
- * when it opens; ctrl, the data hole and the switch follow PsConnection's steps. Each step shows its numbered loader line, and a
+ * when it opens; ctrl, the data hole and the switch follow PsConnection's steps. Each step shows its loader line, and a
  * failure names the step it stopped at.
  */
 class PsInternetRoute private constructor(private val context: Context, private val stage: (String) -> Unit) : PsRoute {
@@ -30,7 +30,7 @@ class PsInternetRoute private constructor(private val context: Context, private 
     override val lateSessionId: Boolean get() = true
 
     private fun progress(s: PsRemoteStep) {
-        val text = context.getString(s.text, s.ordinal + 1, PsRemoteStep.entries.size)
+        val text = context.getString(s.text)
         step = text
         PsLog.i(TAG, "internet step: $s")
         stage(text)

@@ -7,7 +7,7 @@ import java.net.InetAddress
 /**
  * How a session reaches the console: on the local network ([PsLanRoute]) or, on Android, over the internet through PSN
  * (ps/remote, docs/research/ps-remote-play-internet.md). PsConnection runs the same steps on both; a route only says how the
- * console is woken and reached, and the internet route reports its numbered steps.
+ * console is woken and reached, and the internet route reports its steps.
  */
 interface PsRoute : AutoCloseable {
     /** The console's address for ctrl, Senkusha and the stream. */
