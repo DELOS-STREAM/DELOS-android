@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ps_remote_not_signed_in">%1$s не в цій мережі. Щоб грати на ній поза домом, сполучи її знову й вибери Увійти.</string>
+    <string name="ps_remote_step_sign_in">гра через інтернет %1$d/%2$d: вхід у PSN</string>
+    <string name="ps_remote_step_find">гра через інтернет %1$d/%2$d: пошук консолі в PSN</string>
+    <string name="ps_remote_step_session">гра через інтернет %1$d/%2$d: сеанс PSN</string>
+    <string name="ps_remote_step_wake">гра через інтернет %1$d/%2$d: пробудження консолі через PSN</string>
+    <string name="ps_remote_step_ctrl_hole">гра через інтернет %1$d/%2$d: підключення до консолі (керування)</string>
+    <string name="ps_remote_step_register">гра через інтернет %1$d/%2$d: реєстрація на консолі</string>
+    <string name="ps_remote_step_ctrl">гра через інтернет %1$d/%2$d: відкриття сеансу</string>
+    <string name="ps_remote_step_data_hole">гра через інтернет %1$d/%2$d: підключення до консолі (стрим)</string>
+    <string name="ps_remote_step_switch">гра через інтернет %1$d/%2$d: запуск стриму</string>
+    <string name="ps_remote_failed">%1$s (%2$s)</string>
+</resources>
