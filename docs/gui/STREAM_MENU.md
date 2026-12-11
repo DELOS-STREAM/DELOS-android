@@ -42,7 +42,7 @@ The Upscaler page of the stream menu changes a row with one press.
 | **Enabled** | The on/off toggle for the upscaler and Sharpen only alike. | Always |
 | **Supersampling quality** | The supersampling quality. | Only while the stream matches the display and the mode scales |
 | **Mode** | **Pearl**, **Sharpen only**. | Always |
-| **Sharpness** | The sharpness slider: DELOS Pearl's gated extra sharpening, or Sharpen only's strength above its 50 %. | Always |
+| **Sharpness** | The sharpness slider: more detail on top of DELOS Pearl's own look, or Sharpen only's strength above its 50 %. | Always |
 
 - The supersampling quality, mode and sharpness rows show the value just requested, not the one the renderer applied
   on its last frame. A fallback from 2× to 1× corrects the row afterwards.

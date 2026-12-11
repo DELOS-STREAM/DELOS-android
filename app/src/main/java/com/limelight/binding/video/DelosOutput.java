@@ -786,8 +786,8 @@ public final class DelosOutput implements AutoCloseable, OutputStageSwitch.Stage
                 } catch (Exception e) { throw new IllegalStateException("Sharpen only",e); }
                 selectedProgram = sharpenProgram;
             } else {
-                // DELOS Pearl reconstructs and sharpens at the internal size (the Sharpness setting is its gated extra
-                // sharpening); the presentation pass only resamples to the display
+                // DELOS Pearl reconstructs at the internal size (its detail step sharpens at the stream size; the Sharpness
+                // setting strengthens it); the presentation pass only resamples to the display
                 ensureSupersampleTarget(internalWidth,internalHeight);
                 try {
                     if (pearl == null) pearl = new Pearl(diagnosticContext,tenBit);

@@ -709,7 +709,7 @@ A stream started without its launch identity writes to the profile.
 PyroWave uses native Vulkan shaders rather than the GLES stage and has no Pearl yet: while Pearl is chosen it
 upscales with its SGSR 1 (Normal) pass (`MediaCodecDecoderRenderer.getRequestedPyroWaveUpscalingMode`); the
 Vulkan port of Pearl replaces it. All modes retain FP16 intermediates and use the existing HDR/P010 bridge.
-On MediaCodec streams Pearl sharpens inside its own last pass (the Sharpness setting is its gated extra sharpening);
+On MediaCodec streams Pearl sharpens inside its own detail pass at the stream size (the Sharpness setting strengthens it);
 PyroWave's independent bounded sharpening runs during presentation. Zero adds no extra sharpening, and Off disables
 reconstruction and sharpening. With Tide on, the MediaCodec stage stays for frame generation
 as a zero-sharpness pass-through. Unsupported GPU-P010 processing reports direct rendering, not a false active mode.
@@ -721,9 +721,10 @@ input-to-photon latency.
 
 ### Sharpness
 
-On MediaCodec streams Sharpness is DELOS Pearl's gated extra sharpening, inside Pearl's last pass: 0 adds none (Pearl's
-own gated limited sharpen stays), 100 is Sharpen only's filter at 50 % behind Pearl's noise gate, linear in between
-([PEARL.md](PEARL.md#sharpness)); the presentation pass after Pearl only resamples. On PyroWave streams it still controls
+On MediaCodec streams Sharpness strengthens DELOS Pearl's detail pass at the stream size, on top of Pearl's own look: 0
+keeps that look (Sharpen only's filter at 70 % and clarity 0.3, behind Pearl's noise gate), 100 is Sharpen only's
+filter at full strength with clarity 0.45, linear in between ([PEARL.md](PEARL.md#sharpness)); the presentation pass
+after Pearl only resamples. On PyroWave streams it still controls
 the independent final bounded cross filter after the SGSR 1 pass, with the values below from SGSR 1 (see
 [Evidence (2026-11-07): SGSR 1 reconstruction gain and Sharpness](#evidence-2026-11-07-sgsr-1-reconstruction-gain-and-sharpness)).
 

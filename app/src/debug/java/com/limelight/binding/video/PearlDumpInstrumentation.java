@@ -23,7 +23,8 @@ import java.util.Locale;
 /**
  * DELOS Pearl's dump tool (#116): runs {@link Pearl} headlessly over pictures pushed to the device and writes what it makes,
  * so the device's output can be compared with the CPU reference ({@link PearlFilter}) and the bench's
- * {@code build/sr-bench/metalfx/combo.py} ({@code delos(lr, H, W, cas=0.5 * sharpness)} with {@code fsr1.APPROX = False}).
+ * {@code build/sr-bench/metalfx/clarity.py} ({@code pearl2(lr, H, W, s=0.7 + 0.3 * sharpness, c=0.3 + 0.15 * sharpness,
+ * cpos="stream", stops=None)}, exact reciprocals).
  *
  * <p>Input: {@code pearl/in/<name>.png} in the app's external files folder (8-bit RGB, the picture's top row first). Output:
  * {@code pearl/out/<name>_s<sharpness>.png} per Sharpness. Arguments: {@code -e size WxH} (the target size; default twice

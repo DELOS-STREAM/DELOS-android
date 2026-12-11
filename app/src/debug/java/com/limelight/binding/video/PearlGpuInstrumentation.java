@@ -15,7 +15,7 @@ import java.util.Arrays;
 /**
  * Runs DELOS Pearl ({@link Pearl}) headlessly on a device and reports its GPU time per frame for the usual stream sizes,
  * without an Activity, decoder or stream: {@code adb shell am instrument -w <app>/com.limelight.binding.video.PearlGpuInstrumentation},
- * at Sharpness 0 and 100 (the extra sharpening reads more pixels). {@link PearlDumpInstrumentation} writes its pictures.
+ * at Sharpness 0 and 100 (the same passes; only their strengths differ). {@link PearlDumpInstrumentation} writes its pictures.
  */
 public final class PearlGpuInstrumentation extends Instrumentation {
     private static final int WARMUP = 10, FRAMES = 60;

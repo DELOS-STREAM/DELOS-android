@@ -1,6 +1,6 @@
 #version 310 es
 // Copyright (c) 2026 DELOS team. GPL-3.0-or-later.
-// DELOS Pearl, pass 2 of 3, at the target's size: the edge-adaptive upscale of the deblocked stream picture. Twelve
+// DELOS Pearl, pass 3 of 3, at the target's size: the edge-adaptive upscale of the detailed stream picture. Twelve
 // source pixels around the 2x2 quad of the target position; the gradient of a cheap luma gives the edge's direction and
 // how much of an edge it is, the Lanczos-2-like kernel narrows across the edge and lengthens along it, and the result
 // is clamped to the quad's range so this pass never rings. PearlFilter.upscalePixel is the CPU reference and explains

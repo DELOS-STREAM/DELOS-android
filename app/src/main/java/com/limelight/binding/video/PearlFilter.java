@@ -2,15 +2,17 @@ package com.limelight.binding.video;
 
 /**
  * DELOS Pearl's three steps as plain arithmetic (#116, owner 2026-12-11): the CPU reference of the GLES passes
- * {@code assets/delos/pearl_deblock.frag}, {@code pearl_upscale.frag} and {@code pearl_sharpen.frag} that {@link Pearl}
+ * {@code assets/delos/pearl_deblock.frag}, {@code pearl_detail.frag} and {@code pearl_upscale.frag} that {@link Pearl}
  * runs, and the one place their constants are explained. Keep the shaders and this class in step: PearlFilterTest
  * checks that they carry the same constants.
  *
- * <p>The design follows the published idea of FidelityFX Super Resolution 1 (an edge-adaptive upscale followed by a
- * limited contrast-adaptive sharpen), which the local MetalFX study of 2026-12-11 measured to be what MetalFX Spatial
- * runs, and adds two steps for stream video that the study found to remove its compression artefacts without losing
- * sharpness: a light deblocking of the decoder's 8 px block grid before scaling, and a noise gate that leaves areas of
- * very low contrast (noise, banding steps, mosquito) unsharpened. The code is our own.
+ * <p>The upscale follows the published idea of FidelityFX Super Resolution 1's edge-adaptive upscale, which the local
+ * MetalFX study of 2026-12-11 measured to be what MetalFX Spatial runs. Around it, three steps for stream video: a light
+ * deblocking of the decoder's 8 px block grid, then the detail step at the stream's size, before scaling: Sharpen
+ * only's contrast-adaptive sharpen and a clarity lift of mid-sized local contrast, both behind a noise gate that leaves
+ * areas of very low contrast (noise, banding steps, mosquito) alone. Sharpening at the stream's size lifts the
+ * stream's own finest detail; a sharpen after the upscale works on frequencies the enlarged picture hardly has, which is
+ * why the first version of this design looked softer than Sharpen only (clarity study, 2026-12-11). The code is our own.
  *
  * <p>All values stay in the stream's encoding (SDR gamma, or the PQ/HLG code values of HDR video), 0..1, per colour
  * channel, as every presentation filter of the app does; the thresholds are code-value steps.
@@ -25,9 +27,9 @@ final class PearlFilter {
     /** The most a border pixel moves towards the other side. */
     static final float BLOCK_SHIFT = 0.03f;
 
-    /** Below this luma range of the five-pixel cross nothing is sharpened ... */
+    /** Below this luma range of the five-pixel cross the detail step changes nothing ... */
     static final float GATE_LOW = 1f / 255f;
-    /** ... above this, sharpening is full; in between it fades in smoothly. */
+    /** ... above this it works in full; in between it fades in smoothly. */
     static final float GATE_HIGH = 6f / 255f;
 
     /** The upscale's kernel: its second lobe's term at no edge (reach sqrt 2) and on a clear edge (reach ~2.2). */
@@ -37,19 +39,27 @@ final class PearlFilter {
     static final float WINDOW = 0.4f;
     /** A gradient shorter than this (squared) has no direction: the kernel stays round. */
     static final float DIRECTION_FLOOR = 1f / 32768f;
-    /** Keeps the edge-length and sharpening ratios finite where their divisor is 0 (the numerator is then 0 too). */
+    /** Keeps the edge-length ratios finite where their divisor is 0 (the numerator is then 0 too). */
     static final float RATIO_FLOOR = 1e-6f;
 
-    /** The limited sharpen's strength in stops below its maximum: 0.2, the strength MetalFX runs (study, 2026-12-11). */
-    static final float SHARPEN_STOPS = 0.2f;
-    /** The largest negative lobe of the limited sharpen (0.25 - 1/16): the divisor 1 + 4 lobe never falls below 1/4. */
-    static final float SHARPEN_LIMIT = 0.1875f;
-
     /**
-     * The extra sharpening at the top of the Sharpness setting: SharpenOnly's contrast-adaptive sharpen at 50 %, behind
-     * the noise gate (the study's C5, the iPad's MetalFX look without its artefact gain).
+     * The detail step's sharpen: Sharpen only's contrast-adaptive filter ({@link SharpenOnly#channel}) at this strength
+     * at Sharpness 0 (peak lobe 0.2 x sqrt 0.7 = 0.167) ...
      */
-    static final float EXTRA_MAX = 0.5f;
+    static final float DETAIL_BASE = 0.7f;
+    /** ... and at Sharpness 100: Sharpen only's full strength (peak lobe 0.2). */
+    static final float DETAIL_MAX = 1f;
+    /** The clarity lift's amount at Sharpness 0 ... */
+    static final float CLARITY_BASE = 0.3f;
+    /** ... and at Sharpness 100. */
+    static final float CLARITY_MAX = 0.45f;
+    /** The clarity's local mean: this mip level of the deblocked picture (2x2 box averages, twice: a 4 px footprint). */
+    static final int CLARITY_LEVEL = 2;
+    /**
+     * The clarity's soft limit: a luma difference d from the local mean lifts by amount x d / (1 + |d| / knee), linear
+     * for texture, never more than amount x knee (at most 0.027 at Sharpness 100) on strong edges and HUD outlines.
+     */
+    static final float CLARITY_KNEE = 0.06f;
 
     /** BT.709 luma: what the deblocking and the noise gate judge. */
     static final float[] LUMA = {0.2126f, 0.7152f, 0.0722f};
@@ -88,9 +98,14 @@ final class PearlFilter {
         }
     }
 
-    /** The Sharpness setting (0..1) as the strength of the gated extra sharpening: linear, 0 adds none. */
-    static float extraStrength(float sharpness) {
-        return EXTRA_MAX * Math.max(0f, Math.min(1f, sharpness));
+    /** The Sharpness setting (0..1) as the detail step's sharpen strength: linear from DETAIL_BASE to DETAIL_MAX. */
+    static float detailStrength(float sharpness) {
+        return DETAIL_BASE + (DETAIL_MAX - DETAIL_BASE) * Math.max(0f, Math.min(1f, sharpness));
+    }
+
+    /** The Sharpness setting (0..1) as the clarity amount: linear from CLARITY_BASE to CLARITY_MAX. */
+    static float clarityAmount(float sharpness) {
+        return CLARITY_BASE + (CLARITY_MAX - CLARITY_BASE) * Math.max(0f, Math.min(1f, sharpness));
     }
 
     /** Hermite fade from 0 to 1 between the gate's thresholds, as GLSL's smoothstep. */
@@ -132,7 +147,97 @@ final class PearlFilter {
         }
     }
 
-    // ---------------------------------------------------------------- step 2: edge-adaptive upscale
+    // ---------------------------------------------------------------- step 2: detail, at the stream's size
+
+    /** The detail step with the Sharpness setting's strength and clarity amount. */
+    static Picture detail(Picture in, float sharpness) {
+        return detail(in, detailStrength(sharpness), clarityAmount(sharpness));
+    }
+
+    /**
+     * Every pixel of the deblocked picture: Sharpen only's filter at {@code strength}, then the clarity lift of its luma
+     * against the local mean ({@link #clarityLift}, added to R, G and B alike), both faded in by the noise gate of the
+     * pixel's cross; clamped to 0..1.
+     */
+    static Picture detail(Picture in, float strength, float clarity) {
+        Mip mean = Mip.of(in, CLARITY_LEVEL);
+        Picture out = new Picture(in.width, in.height);
+        float[] rgb = new float[3];
+        for (int y = 0; y < in.height; y++) {
+            for (int x = 0; x < in.width; x++) {
+                float g = gate(crossLumaRange(in, x, y));
+                for (int c = 0; c < 3; c++) {
+                    float e = in.at(c, x, y);
+                    float cas = SharpenOnly.channel(e, in.at(c, x, y - 1), in.at(c, x - 1, y), in.at(c, x + 1, y),
+                            in.at(c, x, y + 1), strength);
+                    rgb[c] = e + (cas - e) * g;
+                }
+                float luma = rgb[0] * LUMA[0] + rgb[1] * LUMA[1] + rgb[2] * LUMA[2];
+                float lift = clarityLift(luma - mean.sample((x + 0.5f) / in.width, (y + 0.5f) / in.height), clarity) * g;
+                for (int c = 0; c < 3; c++) out.set(c, x, y, Math.max(0f, Math.min(1f, rgb[c] + lift)));
+            }
+        }
+        return out;
+    }
+
+    /** The clarity lift of a luma difference {@code diff} from the local mean: soft-limited by {@link #CLARITY_KNEE}. */
+    static float clarityLift(float diff, float amount) {
+        return amount * diff / (1f + Math.abs(diff) / CLARITY_KNEE);
+    }
+
+    /**
+     * One mip level's luma, as glGenerateMipmap makes the levels of the deblocked picture: each level half the size of
+     * the last (rounded down, at least 1), each pixel the mean of the 2x2 below it (an odd last row or column is left
+     * out; how a driver filters odd sizes is its own choice, the difference is a fraction of a pixel of the 4 px mean),
+     * read bilinearly with the edge pixel repeated, as textureLod reads it.
+     */
+    static final class Mip {
+        final int width, height;
+        final float[] luma;
+
+        private Mip(int width, int height, float[] luma) {
+            this.width = width;
+            this.height = height;
+            this.luma = luma;
+        }
+
+        static Mip of(Picture p, int level) {
+            int w = p.width, h = p.height;
+            float[] l = new float[w * h];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) l[y * w + x] = p.luma(x, y);
+            for (int k = 0; k < level; k++) {
+                int nw = Math.max(1, w / 2), nh = Math.max(1, h / 2);
+                float[] n = new float[nw * nh];
+                for (int y = 0; y < nh; y++) {
+                    int y0 = Math.min(2 * y, h - 1), y1 = Math.min(2 * y + 1, h - 1);
+                    for (int x = 0; x < nw; x++) {
+                        int x0 = Math.min(2 * x, w - 1), x1 = Math.min(2 * x + 1, w - 1);
+                        n[y * nw + x] = (l[y0 * w + x0] + l[y0 * w + x1] + l[y1 * w + x0] + l[y1 * w + x1]) * 0.25f;
+                    }
+                }
+                w = nw;
+                h = nh;
+                l = n;
+            }
+            return new Mip(w, h, l);
+        }
+
+        private float at(int x, int y) {
+            return luma[Math.max(0, Math.min(height - 1, y)) * width + Math.max(0, Math.min(width - 1, x))];
+        }
+
+        /** Bilinear read at the normalised position (u, v), 0..1 across the picture. */
+        float sample(float u, float v) {
+            float sx = u * width - 0.5f, sy = v * height - 0.5f;
+            int x = (int) Math.floor(sx), y = (int) Math.floor(sy);
+            float ax = sx - x, ay = sy - y;
+            float top = at(x, y) + (at(x + 1, y) - at(x, y)) * ax;
+            float bottom = at(x, y + 1) + (at(x + 1, y + 1) - at(x, y + 1)) * ax;
+            return top + (bottom - top) * ay;
+        }
+    }
+
+    // ---------------------------------------------------------------- step 3: edge-adaptive upscale
 
     /** The luma the upscale analyses: 0.5 R + G + 0.5 B (twice a rough luma, cheap and colour-blind enough). */
     static float analysisLuma(Picture p, int x, int y) {
@@ -226,73 +331,14 @@ final class PearlFilter {
         return window * shape * shape;
     }
 
-    // ---------------------------------------------------------------- step 3: gated limited sharpen
-
-    /**
-     * The final picture: every pixel's limited sharpen behind the noise gate, then, for a Sharpness above 0, the gated
-     * extra sharpening of that result ({@link #extraStrength}).
-     */
-    static Picture sharpen(Picture in, float sharpness) {
-        Picture base = new Picture(in.width, in.height);
-        float[] rgb = new float[3];
-        for (int y = 0; y < in.height; y++) {
-            for (int x = 0; x < in.width; x++) {
-                limitedSharpen(in, x, y, rgb);
-                float g = gate(crossLumaRange(in, x, y));
-                for (int c = 0; c < 3; c++) {
-                    float e = in.at(c, x, y);
-                    base.set(c, x, y, e + (rgb[c] - e) * g);
-                }
-            }
-        }
-        float strength = extraStrength(sharpness);
-        Picture out = new Picture(in.width, in.height);
-        for (int y = 0; y < in.height; y++) {
-            for (int x = 0; x < in.width; x++) {
-                float g = strength > 0f ? gate(crossLumaRange(base, x, y)) : 0f;
-                for (int c = 0; c < 3; c++) {
-                    float o = base.at(c, x, y);
-                    if (g > 0f) {
-                        float cas = SharpenOnly.channel(o, base.at(c, x, y - 1), base.at(c, x - 1, y),
-                                base.at(c, x + 1, y), base.at(c, x, y + 1), strength);
-                        o += (cas - o) * g;
-                    }
-                    out.set(c, x, y, Math.max(0f, Math.min(1f, o)));
-                }
-            }
-        }
-        return out;
-    }
-
     /** The luma range (max - min) of the pixel and its four neighbours: the noise gate's measure of contrast. */
     static float crossLumaRange(Picture p, int x, int y) {
         float e = p.luma(x, y), b = p.luma(x, y - 1), d = p.luma(x - 1, y), f = p.luma(x + 1, y), h = p.luma(x, y + 1);
         return Math.max(Math.max(Math.max(e, b), Math.max(d, f)), h) - Math.min(Math.min(Math.min(e, b), Math.min(d, f)), h);
     }
 
-    /**
-     * The limited sharpen of one pixel without the gate: e minus a lobe of its four neighbours, normalised. The lobe is
-     * the strongest that keeps every channel inside 0..1 (it shrinks to 0 next to black or white), at most
-     * {@link #SHARPEN_LIMIT}, then {@link #SHARPEN_STOPS} weaker. One lobe for all three channels, so colour does not shift.
-     */
-    static void limitedSharpen(Picture p, int x, int y, float[] rgb) {
-        float lobe = -Float.MAX_VALUE;
-        for (int c = 0; c < 3; c++) {
-            float e = p.at(c, x, y), b = p.at(c, x, y - 1), d = p.at(c, x - 1, y), f = p.at(c, x + 1, y), h = p.at(c, x, y + 1);
-            float mn = Math.min(Math.min(b, d), Math.min(f, h)), mx = Math.max(Math.max(b, d), Math.max(f, h));
-            float toLow = Math.min(mn, e) / Math.max(4f * mx, RATIO_FLOOR);
-            float toHigh = (1f - Math.max(mx, e)) / Math.min(4f * mn - 4f, -RATIO_FLOOR);
-            lobe = Math.max(lobe, Math.max(-toLow, toHigh));
-        }
-        lobe = Math.max(-SHARPEN_LIMIT, Math.min(0f, lobe)) * (float) Math.pow(2.0, -SHARPEN_STOPS);
-        for (int c = 0; c < 3; c++) {
-            float ring = p.at(c, x, y - 1) + p.at(c, x - 1, y) + p.at(c, x + 1, y) + p.at(c, x, y + 1);
-            rgb[c] = (lobe * ring + p.at(c, x, y)) / (4f * lobe + 1f);
-        }
-    }
-
-    /** The whole of DELOS Pearl: deblock, upscale to the target size, gated sharpen with the Sharpness setting (0..1). */
+    /** The whole of DELOS Pearl: deblock, detail with the Sharpness setting (0..1), upscale to the target size. */
     static Picture run(Picture stream, int outWidth, int outHeight, float sharpness) {
-        return sharpen(upscale(deblock(stream), outWidth, outHeight), sharpness);
+        return upscale(detail(deblock(stream), sharpness), outWidth, outHeight);
     }
 }
