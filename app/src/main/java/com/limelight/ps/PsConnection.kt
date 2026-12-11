@@ -184,7 +184,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                 if (type == PsCtrl.SESSION_ID) { sessionId = PsCtrl.sessionId(payload); synchronized(ready) { ready.notifyAll() } }
             } }.onFailure { if (remote != null) PsLog.w(TAG, "internet ctrl read", it) }
         }
-        synchronized(ready) { if (sessionId == null) ready.wait(10_000) }
+        // Over the internet the console takes longer: the official app can take a minute or two in all
+        synchronized(ready) { if (sessionId == null) ready.wait(if (remote != null) REMOTE_SESSION_ID_MS else 10_000) }
         val id = sessionId ?: throw NoSessionId()
         session.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, 1, 0x59)); session.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, 1, 0x59)); session.send(PsCtrl.DISPLAY_DEVICES, ByteArray(4))
         if (!running) { abandonSession(); return }
@@ -1147,6 +1148,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         private const val TAP_PULSE_MS = 80L
         /** How many times a start opens the session again when a waking console sends no session id (10 s each). */
         private const val SESSION_ID_TRIES = 3
+        /** How long an internet session waits for its session id. */
+        private const val REMOTE_SESSION_ID_MS = 45_000L
         /** How often a stream without a DualSense on USB looks for one again when haptics arrive. */
         private const val HAPTICS_RETRY_MS = 2_000L
 

@@ -154,11 +154,12 @@ class PsnPush(private val notifications: PsnNotifications) : AutoCloseable {
         private const val TAG = "PsnPush"
         private const val OPEN_MS = 20_000L
         /**
-         * Pings every 10 s: OkHttp fails the socket when a ping's pong has not come by the next ping, so a dead link is noticed
-         * after 10 to 20 s (9.4 step 3 asks for 20 s without any frame).
+         * No WebSocket pings: OkHttp fails the socket as soon as one pong is late, and PSN's push server answers late on a mobile
+         * link (first field test, 4G: "didn't receive pong within 10000ms"). The socket lives only while a session is set up and
+         * left; the server keeps it alive itself (X-PSN-KEEP-ALIVE-STATUS-TYPE).
          */
         val DEFAULT_CLIENT: OkHttpClient by lazy {
-            OkHttpClient.Builder().pingInterval(10, TimeUnit.SECONDS).readTimeout(0, TimeUnit.SECONDS).build()
+            OkHttpClient.Builder().readTimeout(0, TimeUnit.SECONDS).build()
         }
     }
 }
