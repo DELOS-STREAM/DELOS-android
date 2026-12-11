@@ -190,14 +190,20 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                 }
             } }.onFailure { if (remote != null) PsLog.w(TAG, "internet ctrl read", it) }
         }
-        val id = awaitSessionId(ready, { sessionId }, remote != null) ?: throw NoSessionId()
-        session.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, 1, 0x59)); session.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, 1, 0x59)); session.send(PsCtrl.DISPLAY_DEVICES, ByteArray(4))
+        // Over the internet the console sends its session id only once the data hole exists (spec 9.11): the wait ends without it
+        val early = awaitSessionId(ready, { sessionId }, remote != null, SESSION_ID_MS)
+        if (remote == null && early == null) throw NoSessionId()
+        if (early != null) sendSessionFeatures(session)
         if (!running) { abandonSession(); return }
         beforeStream()
         ps5 = c.console.target.ps5
         // Internet play: the data hole replaces UDP 9297 and 9296 (spec 9.11); Senkusha measures that path at every connection
         if (remote != null) remoteProgress(PsRemoteStep.DATA_HOLE)
         val data = remote?.openData()
+        val id = early ?: (awaitSessionId(ready, { sessionId }, false, REMOTE_LATE_SESSION_ID_MS)
+            ?: ownSessionId().also { PsLog.i(TAG, "internet: no session id from the console, using our own") })
+            .also { sendSessionFeatures(session) }
+        if (!running) { abandonSession(); return }
         // The network test (6.4, #122): once per console while the app runs (a failure too, so a console that does not answer it
         // costs its wait once); a reconnect reuses the result
         val net = if (data != null) PsSenkusha(address, data).run()
@@ -218,24 +224,26 @@ class PsConnection(context: Context, private val consoleId: String, private val 
     @Volatile private var loggedInAt = 0L
 
     /**
-     * The console's session id. On the LAN it is awaited [SESSION_ID_MS]. Over the internet the console may answer ctrl with LOGIN and
-     * no SESSION_ID, then wait for the data hole and close ctrl after about 30 s (field test 2026-12-11): after [SESSION_ID_MS], or
-     * [REMOTE_AFTER_LOGIN_MS] after a successful LOGIN, the client builds its own id as section 4.5 allows.
+     * The console's session id, awaited [ms]. Over the internet ([internet]) the console may answer ctrl with LOGIN and no SESSION_ID
+     * until the data hole exists (field test 2026-12-11, spec 9.11): with [shortenOnLogin], a successful LOGIN shortens the wait to
+     * [REMOTE_AFTER_LOGIN_MS].
      */
-    private fun awaitSessionId(ready: Object, current: () -> String?, internet: Boolean): String? {
-        val until = SystemClock.elapsedRealtime() + SESSION_ID_MS
+    private fun awaitSessionId(ready: Object, current: () -> String?, shortenOnLogin: Boolean, ms: Long): String? {
+        val until = SystemClock.elapsedRealtime() + ms
         synchronized(ready) {
             while (current() == null) {
-                val deadline = if (internet && loggedInAt > 0) minOf(until, loggedInAt + REMOTE_AFTER_LOGIN_MS) else until
+                val deadline = if (shortenOnLogin && loggedInAt > 0) minOf(until, loggedInAt + REMOTE_AFTER_LOGIN_MS) else until
                 val left = deadline - SystemClock.elapsedRealtime()
                 if (left <= 0) break
                 ready.wait(left)
             }
         }
-        current()?.let { return it }
-        if (!internet) return null
-        PsLog.i(TAG, "internet: no session id from the console, using our own")
-        return ownSessionId()
+        return current()
+    }
+
+    /** What follows the session id on ctrl (protocol 4.5, "After SESSION_ID"). */
+    private fun sendSessionFeatures(session: PsCtrl) {
+        session.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, 1, 0x59)); session.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, 1, 0x59)); session.send(PsCtrl.DISPLAY_DEVICES, ByteArray(4))
     }
 
     /**
@@ -1194,6 +1202,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         /** How long an internet session waits for its session id. */
         private const val SESSION_ID_MS = 10_000L
         private const val REMOTE_AFTER_LOGIN_MS = 2_000L
+        /** After the data hole, the reference waits this long for the console's id before making its own (spec 9.11). */
+        private const val REMOTE_LATE_SESSION_ID_MS = 5_000L
 
         /** A client-made session id (4.5 fallback): decimal monotonic seconds, then base64 of 48 random bytes. */
         internal fun ownSessionId(rng: java.security.SecureRandom = java.security.SecureRandom()): String =
