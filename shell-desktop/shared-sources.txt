@@ -72,6 +72,7 @@ com/limelight/ps/PsOAuth.kt
 com/limelight/ps/PsOpus.kt
 com/limelight/ps/PsProto.kt
 com/limelight/ps/PsRegistration.kt
+com/limelight/ps/PsRoute.kt
 com/limelight/ps/PsSenkusha.kt
 com/limelight/ps/PsSession.kt
 com/limelight/ps/PsSessionPark.kt

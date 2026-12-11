@@ -13,8 +13,6 @@ import com.limelight.nvstream.input.ControllerPacket
 import com.limelight.nvstream.jni.MoonBridge
 import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.shell.ps.PsConsoleStore
-import com.limelight.ps.remote.PsRemotePlay
-import com.limelight.ps.remote.PsRemoteStep
 import java.net.InetAddress
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -108,9 +106,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             }
         } catch (e: Exception) {
             PsLog.w(TAG, "connect", e)
-            // Internet play names its step and the reason on the result screen (ps/remote)
-            val failedStage = remoteStep?.let { appContext.getString(com.limelight.R.string.ps_remote_failed, it, e.message ?: e.javaClass.simpleName) }
-                ?: if (stream == null) STAGE_WAKE else STAGE_STREAM
+            // Internet play names its step and the reason on the result screen (PsRoute)
+            val failedStage = route?.failedStage(e) ?: if (stream == null) STAGE_WAKE else STAGE_STREAM
             abandonSession()
             if (running) listener.stageFailed(failedStage, 0, (e as? PsException)?.stageErrorCode ?: -1)
         }
@@ -146,63 +143,44 @@ class PsConnection(context: Context, private val consoleId: String, private val 
      * every retry: a single burst of UDP from a handheld whose Wi-Fi is just waking can be lost, and the console never answers it.
      */
     private fun openSession(c: com.limelight.shell.ps.PsConsole, ctrlTries: Int, stepDown: Boolean = false, beforeStream: () -> Unit = {}) {
-        // Internet play (ps/remote) when the console is not found on this network and the PSN sign-in for it was made
-        val lan = find(c)
-        remoteStep = null
-        if (lan == null && !PsRemotePlay.available(appContext)) listener.displayMessage(appContext.getString(com.limelight.R.string.ps_remote_not_signed_in, c.name))
-        val remote = if (lan == null && PsRemotePlay.available(appContext))
-            PsRemotePlay.open(appContext, c.id, listOfNotNull(c.name, c.console.nickname), ::remoteProgress) else null
-        val address = lan ?: remote?.consoleAddress?.address ?: InetAddress.getByName(c.address)
-        val request = request(remote?.registered?.target ?: c.console.target, stepDown)
+        // Internet play (PsRoutes) when the console is not found on this network and the platform has it
+        val route = find(c)?.let { PsLanRoute(it, c.console, ctrlTries) }
+            ?: PsRoutes.internet?.invoke(appContext, c, listener::stageStarting, listener::displayMessage)
+            ?: PsLanRoute(InetAddress.getByName(c.address), c.console, ctrlTries)
+        this.route = route
+        route.open()
+        val address = route.address
+        val request = request(route.target, stepDown)
         var opened: PsCtrl? = null
         var lastError: Exception? = null
-        for (attempt in 0 until (if (remote != null) 1 else ctrlTries)) {
-            if (!running) { opened?.close(); remote?.close(); return }
-            if (remote == null) {
-                try { PsDiscovery.wake(address, c.console.target.ps5, c.console.registKey) }
-                catch (e: Exception) { PsLog.w(TAG, "wake ${address.hostAddress}", e) }
-            }
-            if (remote != null) remoteProgress(PsRemoteStep.CTRL)
-            try { opened = (remote?.ctrl(request.codec) ?: PsCtrl(address, PS_PORT, c.console, request.codec)).also { it.open() }; break }
+        for (attempt in 0 until route.ctrlTries) {
+            if (!running) { opened?.close(); route.close(); return }
+            try { opened = route.ctrl(request.codec).also { it.open() }; break }
             catch (e: Exception) {
-                if (e is PsException && e.sessionRefused) { remote?.close(); throw e }
+                if (e is PsException && e.sessionRefused) { route.close(); throw e }
                 lastError = e
-                PsLog.i(TAG, "ctrl ${address.hostAddress}, try ${attempt + 1}/$ctrlTries: ${e.message}")
-                if (remote == null) Thread.sleep(2000)
+                PsLog.i(TAG, "ctrl ${address.hostAddress}, try ${attempt + 1}/${route.ctrlTries}: ${e.message}")
+                route.ctrlFailed()
             }
         }
-        val session = opened ?: run { remote?.close(); throw lastError ?: PsException("no session") }
+        val session = opened ?: run { route.close(); throw lastError ?: PsException("no session") }
         ctrl = session
         if (!running) { abandonSession(); return }
-        var sessionId: String? = null
-        loggedInAt = 0L
-        val ready = Object()
+        val ids = PsSessionIdWait(route.lateSessionId)
         thread(name = "ps-ctrl") {
-            var logged = 0
-            runCatching { session.readLoop { type, payload ->
-                if (remote != null && logged++ < 20) PsLog.i(TAG, "internet ctrl message 0x%04x, %d bytes".format(type, payload.size))
-                remote?.onCtrlMessage(type)
-                if (type == PsCtrl.SESSION_ID) { sessionId = PsCtrl.sessionId(payload); synchronized(ready) { ready.notifyAll() } }
-                // Over the internet the console answers ctrl with LOGIN (0 = success) and may send no SESSION_ID at all
-                if (type == PsCtrl.LOGIN && remote != null) {
-                    PsLog.i(TAG, "internet login result %s".format(payload.firstOrNull()?.let { it.toInt() and 0xFF } ?: "none"))
-                    if (payload.firstOrNull()?.toInt() == 0) synchronized(ready) { loggedInAt = SystemClock.elapsedRealtime(); ready.notifyAll() }
-                }
-            } }.onFailure { if (remote != null) PsLog.w(TAG, "internet ctrl read", it) }
+            runCatching { session.readLoop { type, payload -> route.onCtrlMessage(type, payload); ids.onMessage(type, payload) } }
+                .onFailure { PsLog.i(TAG, "ctrl read ended: ${it.message}") }
         }
         // Over the internet the console sends its session id only once the data hole exists (spec 9.11): the wait ends without it
-        val early = awaitSessionId(ready, { sessionId }, remote != null, SESSION_ID_MS)
-        if (remote == null && early == null) throw NoSessionId()
+        val early = ids.await(SESSION_ID_MS, shortenOnLogin = true)
+        if (early == null && !route.lateSessionId) throw NoSessionId()
         if (early != null) sendSessionFeatures(session)
         if (!running) { abandonSession(); return }
         beforeStream()
         ps5 = c.console.target.ps5
         // Internet play: the data hole replaces UDP 9297 and 9296 (spec 9.11); Senkusha measures that path at every connection
-        if (remote != null) remoteProgress(PsRemoteStep.DATA_HOLE)
-        val data = remote?.openData()
-        val id = early ?: (awaitSessionId(ready, { sessionId }, false, REMOTE_LATE_SESSION_ID_MS)
-            ?: ownSessionId().also { PsLog.i(TAG, "internet: no session id from the console, using our own") })
-            .also { sendSessionFeatures(session) }
+        val data = route.openData()
+        val id = early ?: (ids.await(LATE_SESSION_ID_MS, shortenOnLogin = false) ?: PsSessionIdWait.ownSessionId().also { PsLog.i(TAG, "no session id from the console: using our own") }).also { sendSessionFeatures(session) }
         if (!running) { abandonSession(); return }
         // The network test (6.4, #122): once per console while the app runs (a failure too, so a console that does not answer it
         // costs its wait once); a reconnect reuses the result
@@ -210,36 +188,18 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             else synchronized(NETWORK) { NETWORK[c.id] } ?: PsSenkusha(address).run().also { n -> synchronized(NETWORK) { NETWORK[c.id] = n } }
         val measured = request.copy(mtuIn = net.mtuIn, mtuOut = net.mtuOut, rttMs = net.rttMs, dontFragment = net.measured)
         if (!running) { abandonSession(); return }
-        if (remote != null) { remoteProgress(PsRemoteStep.SWITCH); remote.switchToStream() }
+        route.beforeStream()
         val s = PsStream(address, c.console.target, id, session.crypt, measured, streamListener(measured),
             keyframeOnLoss = psPrefs.getBoolean(PsPrefs.KEYFRAME_ON_LOSS, false), lossReport = PsPrefs.lossReport(psPrefs), connected = data)
         stream = s
         s.start()
-        remoteStep = null
+        this.route = null
         // stop() ran meanwhile: it closed what it saw, this session is closed here
         if (!running) abandonSession()
     }
 
-    /** When an internet console reported a successful LOGIN (elapsed ms), or 0; set by the ctrl reader under the wait's lock. */
-    @Volatile private var loggedInAt = 0L
-
-    /**
-     * The console's session id, awaited [ms]. Over the internet ([internet]) the console may answer ctrl with LOGIN and no SESSION_ID
-     * until the data hole exists (field test 2026-12-11, spec 9.11): with [shortenOnLogin], a successful LOGIN shortens the wait to
-     * [REMOTE_AFTER_LOGIN_MS].
-     */
-    private fun awaitSessionId(ready: Object, current: () -> String?, shortenOnLogin: Boolean, ms: Long): String? {
-        val until = SystemClock.elapsedRealtime() + ms
-        synchronized(ready) {
-            while (current() == null) {
-                val deadline = if (shortenOnLogin && loggedInAt > 0) minOf(until, loggedInAt + REMOTE_AFTER_LOGIN_MS) else until
-                val left = deadline - SystemClock.elapsedRealtime()
-                if (left <= 0) break
-                ready.wait(left)
-            }
-        }
-        return current()
-    }
+    /** The route of the session being opened, for the failure detail; null once the stream runs. */
+    @Volatile private var route: PsRoute? = null
 
     /** What follows the session id on ctrl (protocol 4.5, "After SESSION_ID"). */
     private fun sendSessionFeatures(session: PsCtrl) {
@@ -287,26 +247,6 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             }
         }
         return false
-    }
-
-    /** The internet step running now (its loader line), for the failure detail; null on the LAN. */
-    @Volatile private var remoteStep: String? = null
-
-    private fun remoteProgress(step: PsRemoteStep) {
-        val text = appContext.getString(when (step) {
-            PsRemoteStep.SIGN_IN -> com.limelight.R.string.ps_remote_step_sign_in
-            PsRemoteStep.FIND -> com.limelight.R.string.ps_remote_step_find
-            PsRemoteStep.SESSION -> com.limelight.R.string.ps_remote_step_session
-            PsRemoteStep.WAKE -> com.limelight.R.string.ps_remote_step_wake
-            PsRemoteStep.CTRL_HOLE -> com.limelight.R.string.ps_remote_step_ctrl_hole
-            PsRemoteStep.REGISTER -> com.limelight.R.string.ps_remote_step_register
-            PsRemoteStep.CTRL -> com.limelight.R.string.ps_remote_step_ctrl
-            PsRemoteStep.DATA_HOLE -> com.limelight.R.string.ps_remote_step_data_hole
-            PsRemoteStep.SWITCH -> com.limelight.R.string.ps_remote_step_switch
-        }, step.ordinal + 1, PsRemoteStep.entries.size)
-        remoteStep = text
-        PsLog.i(TAG, "internet step: $step")
-        listener.stageStarting(text)
     }
 
     // Reconnects in a row that brought no packet, and whether one came since the last reconnect
@@ -1093,7 +1033,6 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         // The stage names the loader tells a line for (StreamLoader.STAGE_LINES)
         private const val STAGE_WAKE = "PlayStation wake"
         private const val STAGE_STREAM = "Remote Play session"
-        private const val PS_PORT = 9295
         private const val SILENCE_MS = 10_000L
         /** No packet for this long shows the poor-connection notice. */
         private const val POOR_MS = 2_500L
@@ -1147,9 +1086,15 @@ class PsConnection(context: Context, private val consoleId: String, private val 
 
         /** The broadcast search for [c] (see [locate]); stores a new address. Null without an answer. */
         private fun search(context: Context, c: com.limelight.shell.ps.PsConsole): InetAddress? {
+            val wanted = { h: PsHost -> h.hostId.equals(c.id, ignoreCase = true) }
+            // The stored address is also asked directly, at the same time: a device behind another router or a phone's hotspot on
+            // the console's network does not reach it by broadcast, but its NAT carries a unicast search and the session after it
+            val direct = runCatching { InetAddress.getByName(c.address) }.getOrNull()?.takeIf { !it.isAnyLocalAddress && !it.isLoopbackAddress }
+            var unicast: List<PsHost> = emptyList()
+            val asking = direct?.let { a -> thread(name = "ps-search-direct") { unicast = runCatching { PsDiscovery.search(a, 1500, wanted) }.getOrDefault(emptyList()) } }
             val answers = runCatching {
-                PsDiscovery.search(InetAddress.getByName("255.255.255.255"), 1500) { it.hostId.equals(c.id, ignoreCase = true) }
-            }.getOrDefault(emptyList())
+                PsDiscovery.search(InetAddress.getByName("255.255.255.255"), 1500, wanted)
+            }.getOrDefault(emptyList()) + run { asking?.join(2500); unicast }
             val found = answers.firstOrNull { it.hostId.equals(c.id, ignoreCase = true) }
             if (found == null) {
                 PsLog.i(TAG, "console not found by search (${answers.size} answers, host ids ${answers.map { it.hostId }}, paired ${c.id})")
@@ -1199,15 +1144,10 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         private const val TAP_PULSE_MS = 80L
         /** How many times a start opens the session again when a waking console sends no session id (10 s each). */
         private const val SESSION_ID_TRIES = 3
-        /** How long an internet session waits for its session id. */
+        /** How long the session id is awaited after ctrl. */
         private const val SESSION_ID_MS = 10_000L
-        private const val REMOTE_AFTER_LOGIN_MS = 2_000L
         /** After the data hole, the reference waits this long for the console's id before making its own (spec 9.11). */
-        private const val REMOTE_LATE_SESSION_ID_MS = 5_000L
-
-        /** A client-made session id (4.5 fallback): decimal monotonic seconds, then base64 of 48 random bytes. */
-        internal fun ownSessionId(rng: java.security.SecureRandom = java.security.SecureRandom()): String =
-            (System.nanoTime() / 1_000_000_000L).toString() + java.util.Base64.getEncoder().encodeToString(ByteArray(48).also(rng::nextBytes))
+        private const val LATE_SESSION_ID_MS = 5_000L
         /** How often a stream without a DualSense on USB looks for one again when haptics arrive. */
         private const val HAPTICS_RETRY_MS = 2_000L
 

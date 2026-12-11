@@ -112,6 +112,10 @@
       "line": 69,
       "branch": 53
     },
+    "com.limelight.ps.remote": {
+      "line": 61,
+      "branch": 48
+    },
     "com.limelight.shell": {
       "line": 16,
       "branch": 10

@@ -1,5 +1,6 @@
 package com.limelight.ps.remote
 
+import com.limelight.R
 import com.limelight.ps.PsAccountId
 import com.limelight.ps.PsCodec
 import com.limelight.ps.PsCtrl
@@ -22,7 +23,11 @@ import java.util.UUID
 import kotlin.concurrent.thread
 
 /** The steps of an internet connection, for the loader and the failure detail. */
-enum class PsRemoteStep { SIGN_IN, FIND, SESSION, WAKE, CTRL_HOLE, REGISTER, CTRL, DATA_HOLE, SWITCH }
+enum class PsRemoteStep(val text: Int) {
+    SIGN_IN(R.string.ps_remote_step_sign_in), FIND(R.string.ps_remote_step_find), SESSION(R.string.ps_remote_step_session),
+    WAKE(R.string.ps_remote_step_wake), CTRL_HOLE(R.string.ps_remote_step_ctrl_hole), REGISTER(R.string.ps_remote_step_register),
+    CTRL(R.string.ps_remote_step_ctrl), DATA_HOLE(R.string.ps_remote_step_data_hole), SWITCH(R.string.ps_remote_step_switch),
+}
 
 /**
  * A PS5 reached over the internet (docs/research/ps-remote-play-internet.md): PSN session and start, the ctrl hole, and the
