@@ -362,7 +362,12 @@ a console.
 
 ## 9.11 Data socket, Senkusha and the switch
 
-1. After ctrl has received its session id, build the data OFFER and run 9.8 again. The console sends a second OFFER [OBS].
+1. Do **not** wait for SESSION_ID before the data hole [OBS]. After the ctrl response, wait up to 10 s for SESSION_ID, a login
+   PIN request or a ctrl failure; whatever comes (timeout included), build the data OFFER and run 9.8 again (the console sends a
+   second OFFER). Then wait 5 s more for SESSION_ID; if none, make a fallback session id (decimal seconds of a monotonic clock
+   followed by base64 of 48 random bytes) and go on. The console seems to send SESSION_ID only once the data hole exists, and
+   ends ctrl with FINISH after about 30 s without it [OBS in DELOS field test]. The feature messages of the LAN flow are sent
+   when SESSION_ID arrives or the fallback id is set. LOGIN and other console messages use the normal remote counter.
 2. Run Senkusha (6.4) on the data socket, which is already connected to the console: no port 9297.
 3. Send the ctrl message type `0x000D` with a 16-byte random payload, **not encrypted** (DATA payload =
    `00 00 00 10 00 0D 00 00` + 16 random bytes) [OBS]. Wait for ctrl message `0x0034` (SWITCH_TO_STREAM_CONNECTION, empty payload).
