@@ -149,6 +149,11 @@ accept both; this is the numeric PSN account id used below). Then wait (30 s) fo
 This command also wakes a console in rest mode [OBS] (with "Stay connected to the internet" and "Enable turning on PS5 from network").
 Then wait 30 s for both: "member created" whose `deviceUniqueId` equals the console duid, and "customData1 updated".
 A timeout here means the console is off, unreachable or has Remote Play disabled.
+Details [OBS]: either notification may arrive first; the 30 s timer restarts after each one; the start command is never re-sent
+and is the same whether the console is awake or in rest mode. After each notification the reference also sends
+`GET https://web.np.playstation.com/api/sessionManager/v1/remotePlaySessions` with header
+`X-PSN-SESSION-MANAGER-SESSION-IDS: <sessionId>` (answer only logged). The `deviceUniqueId` is compared as bytes after hex
+decoding (case does not matter).
 
 **customData1.** The string is base64 of base64 text. Decode base64 once, decode the result as base64 again: at least 16 bytes
 (up to 20 seen); keep the first 16 [OBS].
