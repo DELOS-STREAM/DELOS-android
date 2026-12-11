@@ -332,6 +332,25 @@ acknowledgement with value v releases every kept frame whose counter + 1 ≤ v (
 
 Accept a ctrl message only when its 4-byte length field equals the remaining size minus 8 [OBS].
 
+**Clarifications (2026-12-11, answers to the implementer) [OBS].**
+
+1. Each INIT, COOKIE, SESSION and DATA carries the counter's current value, then the counter advances: the first INIT carries
+   the initial random value itself, the COOKIE carries initial + 1. The SESSION frame and its DATA sub-message carry the same
+   value (one step only).
+2. ACK carries the next value we would use (not yet used by any frame).
+3. One RUDP instance for the whole connection: registration, session init and ctrl share the same tag and the same counter,
+   which keeps counting. Each of the three still starts with its own INIT and COOKIE.
+4. The reference reads the HTTP response from **one** DATA frame (the first frame or sub-message whose subtype low nibble is 2
+   or 6) and does not concatenate frames. For registration, if that frame holds less than header + `Content-Length`, it is a
+   failure. That DATA frame is not acknowledged separately: the ACK of step 4 (ack counter = its counter + 1) covers it.
+5. In this exchange the payload always starts at data offset 2, whatever the subtype. The per-subtype offsets apply only to
+   ctrl messages received after the ctrl response.
+6. `E` uses the HMAC key of the target, as everywhere in 3.2: PS5 1.0 → `HMAC_KEY_PS5`, PS4 10.0 → `HMAC_KEY_PS4`
+   (not pre-10). The vectors were computed that way.
+7. Our sid, our hashed id, data1 and data2 are made once per connection and used for both holes.
+8. After our ACCEPT the reference waits only for the console's ACCEPT. Any other session message meanwhile (a RESULT for our
+   ACCEPT included) is dropped. Whether the console sends that RESULT is [UNVERIFIED]; do not wait for it.
+
 **Crypt counter quirks [OBS].** For a PS5 over RUDP, the local RP-crypt counter of ctrl is advanced by one extra step right after
 the ctrl request is built. The LOGIN_PIN reply over RUDP is encrypted with (counter − 1) of the value it takes. Verify both on
 a console.
