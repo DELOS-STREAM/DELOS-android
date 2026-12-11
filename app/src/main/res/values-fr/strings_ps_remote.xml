@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ps_remote_not_signed_in">%1$s n\'est pas sur ce réseau. Pour y jouer hors de chez toi, appaire-la à nouveau et choisis Se connecter.</string>
-    <string name="ps_remote_step_sign_in">jeu à distance : connexion à PSN</string>
-    <string name="ps_remote_step_find">jeu à distance : recherche de la console sur PSN</string>
-    <string name="ps_remote_step_session">jeu à distance : session PSN</string>
-    <string name="ps_remote_step_wake">jeu à distance : réveil de la console par PSN</string>
-    <string name="ps_remote_step_ctrl_hole">jeu à distance : connexion à la console (contrôle)</string>
-    <string name="ps_remote_step_register">jeu à distance : enregistrement auprès de la console</string>
-    <string name="ps_remote_step_ctrl">jeu à distance : ouverture de la session</string>
-    <string name="ps_remote_step_data_hole">jeu à distance : connexion à la console (flux)</string>
-    <string name="ps_remote_step_switch">jeu à distance : démarrage du flux</string>
+    <string name="ps_remote_step_sign_in">jeu à distance %1$d/%2$d : connexion à PSN</string>
+    <string name="ps_remote_step_find">jeu à distance %1$d/%2$d : recherche de la console sur PSN</string>
+    <string name="ps_remote_step_session">jeu à distance %1$d/%2$d : session PSN</string>
+    <string name="ps_remote_step_wake">jeu à distance %1$d/%2$d : réveil de la console par PSN</string>
+    <string name="ps_remote_step_ctrl_hole">jeu à distance %1$d/%2$d : connexion à la console (contrôle)</string>
+    <string name="ps_remote_step_register">jeu à distance %1$d/%2$d : enregistrement auprès de la console</string>
+    <string name="ps_remote_step_ctrl">jeu à distance %1$d/%2$d : ouverture de la session</string>
+    <string name="ps_remote_step_data_hole">jeu à distance %1$d/%2$d : connexion à la console (flux)</string>
+    <string name="ps_remote_step_switch">jeu à distance %1$d/%2$d : démarrage du flux</string>
     <string name="ps_remote_failed">%1$s (%2$s)</string>
 </resources>

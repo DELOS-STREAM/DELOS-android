@@ -130,6 +130,7 @@ class PsRudp(private val socket: DatagramSocket, private val rng: SecureRandom =
         val sub = PsRudpFrame.build(PsRudpFrame.DATA, ByteBuffer.allocate(2 + request.size).putShort(c.toShort()).put(request).array())
         val session = PsRudpFrame.build(PsRudpFrame.SESSION, ByteBuffer.allocate(4).putShort(c.toShort()).putShort(ackCounter.toShort()).array(), sub)
         val data = request(session, RESPONSE_MS, 3, "response") { (it.subtype and 0x0F) in RESPONSE_NIBBLES && it.data.size >= 2 }
+        PsLog.i(TAG, "response frame 0x%02x, %d bytes, counter %d".format(data.subtype, data.data.size, data.counter))
         ackCounter = (data.counter + 1) and 0xFFFF
         synchronized(lock) { lastConsoleCounter = data.counter }
         send(ackFrame())
@@ -214,8 +215,8 @@ class PsRudp(private val socket: DatagramSocket, private val rng: SecureRandom =
                     0x12 -> 8
                     0x26 -> 6
                     0x36, 0x02 -> 2
-                    0x24 -> null
-                    0xC0 -> { finished = true; null }
+                    0x24 -> { trace("ack frame, %d bytes".format(f.data.size)); null }
+                    0xC0 -> { trace("FINISH"); finished = true; null }
                     else -> 4
                 }
                 if (f.subtype in RELEASING && f.data.size >= 4) acknowledged(PsRudpFrame.u16(f.data, 2))
@@ -223,15 +224,22 @@ class PsRudp(private val socket: DatagramSocket, private val rng: SecureRandom =
                 ack = true
                 if (f.data.size < 2) continue
                 ackCounter = (f.counter + 1) and 0xFFFF
-                if (!fresh(f.counter)) continue
+                if (!fresh(f.counter)) { trace("re-sent frame 0x%02x, counter %d, dropped".format(f.subtype, f.counter)); continue }
                 val m = f.data.copyOfRange(minOf(start, f.data.size), f.data.size)
-                if (message == null && m.size >= 8 && u32(m, 0).toLong() and 0xFFFFFFFFL == (m.size - 8).toLong()) message = m
+                val valid = m.size >= 8 && u32(m, 0).toLong() and 0xFFFFFFFFL == (m.size - 8).toLong()
+                trace("ctrl frame 0x%02x, %d bytes, counter %d, message %s".format(f.subtype, f.data.size, f.counter,
+                    if (valid) "type 0x%04x".format(PsRudpFrame.u16(m, 4)) else "none (head ${f.data.copyOf(minOf(12, f.data.size)).joinToString("") { "%02x".format(it) }})"))
+                if (message == null && valid) message = m
             }
             if (ack) runCatching { send(ackFrame()) }
             if (message != null) return message
         }
         return null
     }
+
+    /** The first [TRACE_LINES] ctrl events go to the log, for diagnosing internet play on a console (bounded, rule K5). */
+    private var traced = 0
+    private fun trace(line: String) { if (traced++ < TRACE_LINES) PsLog.i(TAG, line) }
 
     override fun close() {
         synchronized(lock) { closed = true; lock.notifyAll() }
@@ -247,6 +255,7 @@ class PsRudp(private val socket: DatagramSocket, private val rng: SecureRandom =
         private const val RESEND_CHECK_MS = 100L
         private const val MAX_TRIES = 25
         private const val MAX_IN_FLIGHT = 16
+        private const val TRACE_LINES = 40
         private const val IN_FLIGHT_WAIT_MS = 10_000L
         private val RESPONSE_NIBBLES = setOf(2, 6)
         private val RELEASING = setOf(0x12, 0x26, 0x36, 0x24)

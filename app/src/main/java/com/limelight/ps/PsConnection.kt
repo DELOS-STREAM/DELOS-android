@@ -177,10 +177,12 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         var sessionId: String? = null
         val ready = Object()
         thread(name = "ps-ctrl") {
+            var logged = 0
             runCatching { session.readLoop { type, payload ->
+                if (remote != null && logged++ < 20) PsLog.i(TAG, "internet ctrl message 0x%04x, %d bytes".format(type, payload.size))
                 remote?.onCtrlMessage(type)
                 if (type == PsCtrl.SESSION_ID) { sessionId = PsCtrl.sessionId(payload); synchronized(ready) { ready.notifyAll() } }
-            } }
+            } }.onFailure { if (remote != null) PsLog.w(TAG, "internet ctrl read", it) }
         }
         synchronized(ready) { if (sessionId == null) ready.wait(10_000) }
         val id = sessionId ?: throw NoSessionId()
@@ -264,7 +266,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             PsRemoteStep.CTRL -> com.limelight.R.string.ps_remote_step_ctrl
             PsRemoteStep.DATA_HOLE -> com.limelight.R.string.ps_remote_step_data_hole
             PsRemoteStep.SWITCH -> com.limelight.R.string.ps_remote_step_switch
-        })
+        }, step.ordinal + 1, PsRemoteStep.entries.size)
         remoteStep = text
         PsLog.i(TAG, "internet step: $step")
         listener.stageStarting(text)

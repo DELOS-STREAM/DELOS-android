@@ -65,7 +65,7 @@ class PsRemoteSession private constructor(
         progress(PsRemoteStep.SESSION)
         lanAddress = lanAddress()
         // 9.4 push, 9.5 create
-        push.connect(api.pushServer(), token)
+        connectPush(token)
         val pushContext = UUID.randomUUID().toString().lowercase()
         val (id, account) = api.createSession(pushContext)
         sessionId = id
@@ -96,6 +96,23 @@ class PsRemoteSession private constructor(
             runCatching { ctrlSocket.close() }
             throw e
         }
+    }
+
+    /** The push socket, tried [PUSH_TRIES] times: a mobile link can lose the first handshake. */
+    private fun connectPush(token: String) {
+        var last: Exception? = null
+        repeat(PUSH_TRIES) { attempt ->
+            try {
+                val started = System.currentTimeMillis()
+                push.connect(api.pushServer(), token)
+                PsLog.i(TAG, "push connected in ${System.currentTimeMillis() - started} ms (try ${attempt + 1})")
+                return
+            } catch (e: PsException) {
+                last = e
+                PsLog.i(TAG, "push try ${attempt + 1}/$PUSH_TRIES: ${e.message}")
+            }
+        }
+        throw last ?: PsException("PSN push: no connection")
     }
 
     private fun register(r: PsRudp, customData1: ByteArray): PsRegisteredConsole {
@@ -157,7 +174,7 @@ class PsRemoteSession private constructor(
         closed = true
         rudp?.close()
         runCatching { dataSocket?.close() }
-        thread(name = "ps-remote-close", isDaemon = true) {
+        closing = thread(name = "ps-remote-close", isDaemon = true) {
             sessionId?.let { id ->
                 runCatching {
                     api.leave(id)
@@ -174,10 +191,13 @@ class PsRemoteSession private constructor(
         override val ctrlCounterSkip: Int get() = if (target.ps5) 1 else 0
         private val r get() = rudp ?: throw PsException("no RUDP")
 
-        override fun sessionInit(request: ByteArray): PsHttpResponse = parseResponse(r.exchange(request, finish = true)).first
+        override fun sessionInit(request: ByteArray): PsHttpResponse = parseResponse(r.exchange(request, finish = true)).first.also {
+            PsLog.i(TAG, "session init answer ${it.status}, headers ${it.headers.keys.sorted()}")
+        }
 
         override fun openCtrl(request: ByteArray): PsHttpResponse {
             val response = parseResponse(r.exchange(request, finish = false)).first
+            PsLog.i(TAG, "ctrl answer ${response.status}, headers ${response.headers.keys.sorted()}")
             if (response.status == 200) r.startCtrl()
             return response
         }
@@ -190,6 +210,9 @@ class PsRemoteSession private constructor(
     companion object {
         private const val TAG = "PsRemote"
         private const val PSN_MS = 30_000L
+        private const val PUSH_TRIES = 3
+        private const val CLOSE_WAIT_MS = 6_000L
+        @Volatile private var closing: Thread? = null
         private const val LEAVE_MS = 3_000L
         private const val SWITCH_MS = 10_000L
         const val SWITCH_REQUEST = 0x000D
@@ -200,6 +223,8 @@ class PsRemoteSession private constructor(
          * Blocking for up to about a minute and a half; closes what it opened when it fails.
          */
         fun open(token: String, consoleDuid: String, api: PsnApi = PsnApi(token), progress: (PsRemoteStep) -> Unit = {}): PsRemoteSession {
+            // A session closed just before (a retry) leaves PSN and closes its push socket first: PSN may refuse a second one
+            closing?.join(CLOSE_WAIT_MS)
             val s = PsRemoteSession(api, consoleDuid.lowercase(), PsTarget.PS5_1)
             try { s.open(token, progress) } catch (e: Exception) { s.close(); throw e }
             return s

@@ -74,6 +74,9 @@ open class PsnNotifications(private val sendMessage: (PsnSessionMessage) -> Unit
     /** The push connection failed: every waiting step fails too. */
     fun fail(reason: String) = synchronized(lock) { failure = reason; lock.notifyAll() }
 
+    /** A new push connection is being made: an earlier one's failure no longer counts. */
+    fun reset() = synchronized(lock) { failure = null }
+
     private fun <T> take(list: MutableList<T>, timeoutMs: Long, what: String, wanted: (T) -> Boolean): T = synchronized(lock) {
         val until = System.currentTimeMillis() + timeoutMs
         while (true) {
@@ -100,7 +103,7 @@ open class PsnNotifications(private val sendMessage: (PsnSessionMessage) -> Unit
 
 /** The push WebSocket (9.4 step 2): every frame goes to [notifications]. */
 class PsnPush(private val notifications: PsnNotifications) : AutoCloseable {
-    private var socket: WebSocket? = null
+    @Volatile private var socket: WebSocket? = null
     private val opened = Object()
     @Volatile private var open = false
 
@@ -118,14 +121,20 @@ class PsnPush(private val notifications: PsnNotifications) : AutoCloseable {
             .header("X-PSN-RECONNECTION", "false")
             .build()
         var error: String? = null
+        notifications.reset()
+        open = false
         socket = client.newWebSocket(request, object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: Response) { synchronized(opened) { open = true; opened.notifyAll() } }
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                PsLog.i(TAG, "push open (HTTP ${response.code}, protocol ${response.header("Sec-WebSocket-Protocol")})")
+                synchronized(opened) { open = true; opened.notifyAll() }
+            }
             override fun onMessage(webSocket: WebSocket, text: String) = notifications.deliver(text)
             override fun onMessage(webSocket: WebSocket, bytes: ByteString) = notifications.deliver(bytes.utf8())
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { notifications.fail("closed ($code)") }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { if (webSocket === socket) notifications.fail("closed ($code)") }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                synchronized(opened) { error = "${response?.code ?: ""} ${t.message}".trim(); opened.notifyAll() }
-                notifications.fail(t.message ?: "failure")
+                PsLog.w(TAG, "push failure (HTTP ${response?.code})", t)
+                synchronized(opened) { error = listOfNotNull(response?.code?.let { "HTTP $it" }, t.javaClass.simpleName, t.message).joinToString(" "); opened.notifyAll() }
+                if (webSocket === socket) notifications.fail(t.message ?: "failure")
             }
         })
         synchronized(opened) {
@@ -136,13 +145,14 @@ class PsnPush(private val notifications: PsnNotifications) : AutoCloseable {
                 opened.wait(left)
             }
         }
-        if (!open) { close(); throw PsException("PSN push: ${error ?: "no connection"}") }
+        if (!open) { close(); throw PsException("PSN push: ${error ?: "no answer in ${OPEN_MS / 1000} s"}") }
     }
 
     override fun close() { runCatching { socket?.close(1000, null) }; socket = null }
 
     companion object {
-        private const val OPEN_MS = 15_000L
+        private const val TAG = "PsnPush"
+        private const val OPEN_MS = 20_000L
         /**
          * Pings every 10 s: OkHttp fails the socket when a ping's pong has not come by the next ping, so a dead link is noticed
          * after 10 to 20 s (9.4 step 3 asks for 20 s without any frame).
