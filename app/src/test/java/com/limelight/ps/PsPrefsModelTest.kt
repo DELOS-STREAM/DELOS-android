@@ -59,16 +59,10 @@ class PsPrefsModelTest {
         fun told() = PsPrefs.lossReport(prefs).counts(received = 100, measured = 10, visible = 2)
         // Automatic, the default: only the loss the picture shows
         assertEquals(100 to 2, told())
-        // Keep bitrate high means nothing while the console picks the bitrate
-        prefs.edit().putBoolean(PsPrefs.KEEP_BITRATE, true).commit()
-        assertEquals(100 to 2, told())
         prefs.edit().putBoolean(PsPrefs.VISIBLE_LOSS, false).commit()
         assertEquals(100 to 10, told())
-        // A fixed bitrate kept high: every unit arrived, so the console never steps down
+        // A fixed bitrate: the loss held at 3 %
         prefs.edit().putBoolean(PsPrefs.AUTO_BITRATE, false).commit()
-        assertEquals(110 to 0, told())
-        // A fixed bitrate without it: the loss held at 3 %
-        prefs.edit().putBoolean(PsPrefs.KEEP_BITRATE, false).commit()
         assertEquals(100 to 3, told())
     }
 }

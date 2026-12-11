@@ -76,7 +76,7 @@ class PsSettingsLogicTest {
             "checkbox_prevent_packet_loss", "checkbox_enable_pip", "checkbox_enable_rumble", "list_rumble_feel",
             "controller_rumble_intensity", "checkbox_vibrate_fallback", "seekbar_deadzone", "checkbox_gamepad_motion_fallback",
             "checkbox_force_device_motion", "seekbar_gyro_smoothing", "checkbox_flip_face_buttons",
-            "ps_auto_bitrate", "ps_unlock_bitrate", "ps_keep_bitrate", "ps_keyframe_on_loss", "ps_visible_loss", "ps_video_queue",
+            "ps_auto_bitrate", "ps_unlock_bitrate", "ps_keyframe_on_loss", "ps_visible_loss", "ps_video_queue",
             "ps_sound_on_device", "ps_audio_buffer", "ps_swap_channels", "ps_microphone", "ps_dualsense_usb",
             "ps_touchscreen_touchpad", "ps_gyro_aim", "ps_gyro_aim_h", "ps_gyro_aim_v",
             "checkbox_ambient_mode", "list_ambient_style", "seekbar_ambient_opacity", "seekbar_ambient_blur",

@@ -48,16 +48,13 @@ enum class PsLossReport {
     /** Automatic bitrate that follows the picture, not the air (F2, owner 2026-11-23): only the loss FEC could not repair. */
     VISIBLE,
     /** A fixed bitrate: sporadic Wi-Fi loss, which FEC hides, goes out as at most 3 % so it does not lower the target. */
-    HELD,
-    /** Keep bitrate high (#190): every unit reported received, no loss, so the target never steps down (chiaki-ng's 0 % maximum). */
-    NONE;
+    HELD;
 
     /** The received and lost counts one report carries for [received] units, [measured] missing ones and the [visible] loss. */
     fun counts(received: Int, measured: Int, visible: Int): Pair<Int, Int> = when (this) {
         MEASURED -> received to measured
         VISIBLE -> received to visible
         HELD -> received to measured.coerceAtMost(received * 3 / 100)
-        NONE -> received + measured to 0
     }
 }
 

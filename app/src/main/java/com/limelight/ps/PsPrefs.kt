@@ -86,12 +86,6 @@ object PsPrefs {
     const val UNLOCK_BITRATE = "ps_unlock_bitrate"
 
     /**
-     * Boolean, default false, a fixed bitrate only: the congestion reports tell the console no packet was lost, so it never lowers
-     * its bitrate target during the stream (#190). The console's encoder still sends only what the picture needs below it.
-     */
-    const val KEEP_BITRATE = "ps_keep_bitrate"
-
-    /**
      * The range of a fixed bitrate. Remote Play takes the bitrate as a ceiling. The locked maximum rests on early reports of 30–50
      * Mbit/s from a PS5 at 1080p60; newer ones see the console's target follow a request up to about 100 Mbit/s (protocol spec 7.2,
      * #190, not yet measured here), so more than 50 is offered only unlocked.
@@ -104,7 +98,7 @@ object PsPrefs {
 
     /** What the stream's congestion reports tell the console about loss, from the bitrate settings. */
     fun lossReport(prefs: SharedPreferences): PsLossReport = when {
-        !autoBitrate(prefs) -> if (prefs.getBoolean(KEEP_BITRATE, false)) PsLossReport.NONE else PsLossReport.HELD
+        !autoBitrate(prefs) -> PsLossReport.HELD
         prefs.getBoolean(VISIBLE_LOSS, true) -> PsLossReport.VISIBLE
         else -> PsLossReport.MEASURED
     }

@@ -64,10 +64,8 @@ carry no controller index; multiple-controller support is outside this specifica
     reports of 30–50 Mbit/s from a PS5 at 1080p; newer reports see the console follow a request up to about 100 Mbit/s
     (protocol spec 7.2, #190), not yet measured with DELOS.
     The bitrate is a ceiling, not a constant rate: the console's encoder is variable-bitrate and sends what the picture
-    needs below it, and no part of the protocol asks for a constant rate. With a fixed bitrate, `ps_keep_bitrate` (Keep
-    bitrate high, row under the unlock, off by default and unavailable while the bitrate is automatic) makes every
-    congestion report say that all units arrived (`PsLossReport.NONE`), so the console never lowers its target during the
-    stream; on a lossy network that shows as stutter instead of a softer picture.
+    needs below it, and no part of the protocol asks for a constant rate. A switch that made every congestion report
+    claim no loss with a fixed bitrate (Keep bitrate high) was tried and removed pending a PS5 measurement (#190).
 11. Console address: every start runs a broadcast search that stops at the paired console's answer (host id = paired MAC), so
     a console that moved to another address (Wi-Fi to Ethernet, a new lease) is found and its address stored.
 12. Senkusha (spec 6.4, `PsSenkusha`): UDP 9297, Takion v7 without encryption; protocol request, empty BIG, ten echo pings
@@ -106,7 +104,7 @@ carry no controller index; multiple-controller support is outside this specifica
     1.5 deg/s, before the sensitivity, move nothing.
 21. Bitrate policy (`PsPrefs.lossReport` → `PsLossReport`): with automatic bitrate and `ps_visible_loss` on (default) the
     congestion report carries only the loss FEC could not repair, so harmless loss does not lower the bitrate; with it off,
-    the measured loss. A fixed bitrate reports the loss held at 3 % of the units received, or none with `ps_keep_bitrate`.
+    the measured loss. A fixed bitrate reports the loss held at 3 % of the units received.
     The console's target (CONNECTIONQUALITY) is logged at the start and on every change of 5 % or more.
 22. Statistics panel: the console's target bitrate, frames FEC repaired / lost, keyframe waits; frames carry their first
     unit's arrival so the receive-to-decode figures include reassembly.
@@ -156,7 +154,6 @@ The shared `list_frame_generation` key defaults to `"1"` (off); see [FRAME_GENER
 | `ps_dualsense_usb` | Boolean | `true` | Delos drives a USB DualSense, including voice-coil haptics, triggers and light bar |
 | `ps_sound_on_device` | Boolean | `true` | Keeps stream audio on the device instead of the USB DualSense |
 | `ps_unlock_bitrate` | Boolean | `false` | Raises fixed-bitrate maximum from `MAX_BITRATE_KBPS` (50,000 kbit/s) to `UNLOCKED_MAX_BITRATE_KBPS` (200,000 kbit/s); minimum is `MIN_BITRATE_KBPS` (2,000 kbit/s) |
-| `ps_keep_bitrate` | Boolean | `false` | With a fixed bitrate, congestion reports carry no loss so the console never lowers its target; ignored with automatic bitrate |
 | `ps_gyro_aim_sensitivity` | Legacy `"low"`, `"normal"`, `"high"` | Not an active setting | Migrates once to the two axis keys with factors 0.5, 1 or 2; removed after migration |
 
 
@@ -234,8 +231,8 @@ Tide verification is specified in [FRAME_GENERATION.md](FRAME_GENERATION.md#veri
 - Audio listening through `PsOpus` and microphone voice chat on a console.
 - A separate PS5 game/device test record for wired DualSense haptics and adaptive triggers. The release records support
   in PC and PlayStation streams; the named Returnal hardware check is for Vibepollo, not a PS5.
-- Whether a higher fixed bitrate raises a PS5's real rate with DELOS, and whether `ps_keep_bitrate` changes the console's
-  target on a real network (#190: a GTA 6 capture at a 50 Mbit/s ceiling averaged 11 Mbit/s; experiments in the issue).
+- Whether a higher fixed bitrate raises a PS5's real rate with DELOS, and whether reporting no loss with a fixed bitrate
+  changes the console's target on a real network (#190: a GTA 6 capture at a 50 Mbit/s ceiling averaged 11 Mbit/s; experiments in the issue).
 
 ## Related
 
