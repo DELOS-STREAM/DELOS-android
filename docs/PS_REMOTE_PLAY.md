@@ -163,7 +163,8 @@ Paths in the first two groups are relative to `app/src/main/java/com/limelight/`
 
 | Path | Role |
 |---|---|
-| `ps/PsClients.kt` | TCP registration client, session init and ctrl connection |
+| `ps/PsClients.kt` | TCP registration client, session init and ctrl connection over a `PsCtrlTransport` (TCP on the LAN) |
+| `ps/remote/` | Internet play (spec: [research/ps-remote-play-internet.md](research/ps-remote-play-internet.md)): PSN tokens, API and push signalling, STUN, hole punch, RUDP, internet registration and the session flow (`PsRemoteSession`) |
 | `ps/PsConnection.kt` | `StreamConnection` implementation, decoder/audio feeder, input, reconnection and haptics routing |
 | `ps/PsConstants.kt` | Generated interoperability constants; `tools/ps/gen_constants.py` verifies source-table checksums |
 | `ps/PsCrypto.kt` | Targets, RP crypt, registration/session key derivation and byte helpers |
@@ -218,6 +219,11 @@ The PS unit tests are in `app/src/test/java/com/limelight/ps/`; console-store te
 | `PsRegistrationErrorsLoopbackTest` | Registration error answers from a scripted console |
 | `PsStreamReliabilityLoopbackTest` | A silent console, resend until acked, a bad MAC dropped, the heartbeat timer and disconnect |
 | `PsConsoleStoreTest` | Console identity, rename/address updates, persistence, account id and debug-bench import |
+| `remote/PsInternetRegistrationTest` | Internet registration test vectors (PS5, PS4) and the request's host and keys |
+| `remote/PsRudpTest` | RUDP framing, counters across exchanges, ctrl re-send until acknowledged, re-sent frames dropped, FINISH |
+| `remote/PsHolePunchTest` | Candidate table, check packet layout, a loopback hole with OFFER/RESULT/ACCEPT, no answer after the rounds |
+| `remote/PsStunAndCtrlTransportTest` | STUN parsing and port increment, ctrl over another transport (host header, PS5 counter step) |
+| `remote/PsnSignallingTest` | PSN bodies and answers, session messages (Sony's invalid JSON), tokens, notification queue and auto-RESULT |
 
 These tests exercise protocol logic or loopback peers, not a physical console. They do not establish hardware results.
 Device verification covers pairing and wake, stream playback, controller and touchpad input, audio and microphone,

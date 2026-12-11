@@ -16,12 +16,15 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.limelight.ps.PsAccountId
 import com.limelight.ps.PsOAuth
+import com.limelight.ps.remote.PsnAuth
+import com.limelight.ps.remote.PsnTokenStore
 import kotlin.concurrent.thread
 
 /**
  * Sony's PSN sign-in page on its own, full screen, with nothing of the shell over it (spec 3.1). The redirect with the code is
  * caught and never loaded; the code becomes the account id here and is returned as [EXTRA_ACCOUNT] (base64), or a message as
- * [EXTRA_ERROR]. Back goes back in the page, then cancels. Started through [Contract].
+ * [EXTRA_ERROR]. Back goes back in the page, then cancels. Started through [Contract]. The same sign-in keeps the PSN tokens for
+ * internet play (ps/remote, PsnTokenStore), bound to a client duid made for it.
  */
 class PsSignInActivity : Activity() {
     private var web: WebView? = null
@@ -34,6 +37,7 @@ class PsSignInActivity : Activity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         CookieManager.getInstance().removeAllCookies(null)
+        val duid = PsnAuth.newDuid()
         val view = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
@@ -42,7 +46,11 @@ class PsSignInActivity : Activity() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val code = PsOAuth.codeFrom(request.url.toString()) ?: return false
                     thread {
-                        val result = runCatching { PsAccountId.toBase64(PsOAuth.accountId(code)) }
+                        val result = runCatching {
+                            val (tokens, account) = PsnAuth.exchange(code, duid)
+                            PsnTokenStore.get(applicationContext).tokens = tokens
+                            PsAccountId.toBase64(account)
+                        }
                         runOnUiThread {
                             result.onSuccess { setResult(RESULT_OK, Intent().putExtra(EXTRA_ACCOUNT, it)) }
                                 .onFailure { setResult(RESULT_OK, Intent().putExtra(EXTRA_ERROR, it.message.orEmpty())) }
@@ -52,7 +60,7 @@ class PsSignInActivity : Activity() {
                     return true
                 }
             }
-            loadUrl(PsOAuth.authorizeUrl())
+            loadUrl(PsOAuth.authorizeUrl(duid))
         }
         web = view
         setContentView(view)

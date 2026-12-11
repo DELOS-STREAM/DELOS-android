@@ -13,6 +13,7 @@ import com.limelight.nvstream.input.ControllerPacket
 import com.limelight.nvstream.jni.MoonBridge
 import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.shell.ps.PsConsoleStore
+import com.limelight.ps.remote.PsRemotePlay
 import java.net.InetAddress
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -142,29 +143,37 @@ class PsConnection(context: Context, private val consoleId: String, private val 
      * every retry: a single burst of UDP from a handheld whose Wi-Fi is just waking can be lost, and the console never answers it.
      */
     private fun openSession(c: com.limelight.shell.ps.PsConsole, ctrlTries: Int, stepDown: Boolean = false, beforeStream: () -> Unit = {}) {
-        val address = locate(c)
-        val request = request(c.console.target, stepDown)
+        // Internet play (ps/remote) when the console is not found on this network and the PSN sign-in for it was made
+        val lan = find(c)
+        val remote = if (lan == null && PsRemotePlay.available(appContext)) PsRemotePlay.open(appContext, c.id, listOfNotNull(c.name, c.console.nickname)) else null
+        val address = lan ?: remote?.consoleAddress?.address ?: InetAddress.getByName(c.address)
+        val request = request(remote?.registered?.target ?: c.console.target, stepDown)
         var opened: PsCtrl? = null
         var lastError: Exception? = null
-        for (attempt in 0 until ctrlTries) {
-            if (!running) { opened?.close(); return }
-            try { PsDiscovery.wake(address, c.console.target.ps5, c.console.registKey) }
-            catch (e: Exception) { PsLog.w(TAG, "wake ${address.hostAddress}", e) }
-            try { opened = PsCtrl(address, PS_PORT, c.console, request.codec).also { it.open() }; break }
+        for (attempt in 0 until (if (remote != null) 1 else ctrlTries)) {
+            if (!running) { opened?.close(); remote?.close(); return }
+            if (remote == null) {
+                try { PsDiscovery.wake(address, c.console.target.ps5, c.console.registKey) }
+                catch (e: Exception) { PsLog.w(TAG, "wake ${address.hostAddress}", e) }
+            }
+            try { opened = (remote?.ctrl(request.codec) ?: PsCtrl(address, PS_PORT, c.console, request.codec)).also { it.open() }; break }
             catch (e: Exception) {
-                if (e is PsException && e.sessionRefused) throw e
+                if (e is PsException && e.sessionRefused) { remote?.close(); throw e }
                 lastError = e
                 PsLog.i(TAG, "ctrl ${address.hostAddress}, try ${attempt + 1}/$ctrlTries: ${e.message}")
-                Thread.sleep(2000)
+                if (remote == null) Thread.sleep(2000)
             }
         }
-        val session = opened ?: throw lastError ?: PsException("no session")
+        val session = opened ?: run { remote?.close(); throw lastError ?: PsException("no session") }
         ctrl = session
         if (!running) { abandonSession(); return }
         var sessionId: String? = null
         val ready = Object()
         thread(name = "ps-ctrl") {
-            runCatching { session.readLoop { type, payload -> if (type == PsCtrl.SESSION_ID) { sessionId = PsCtrl.sessionId(payload); synchronized(ready) { ready.notifyAll() } } } }
+            runCatching { session.readLoop { type, payload ->
+                remote?.onCtrlMessage(type)
+                if (type == PsCtrl.SESSION_ID) { sessionId = PsCtrl.sessionId(payload); synchronized(ready) { ready.notifyAll() } }
+            } }
         }
         synchronized(ready) { if (sessionId == null) ready.wait(10_000) }
         val id = sessionId ?: throw NoSessionId()
@@ -172,13 +181,17 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         if (!running) { abandonSession(); return }
         beforeStream()
         ps5 = c.console.target.ps5
+        // Internet play: the data hole replaces UDP 9297 and 9296 (spec 9.11); Senkusha measures that path at every connection
+        val data = remote?.openData()
         // The network test (6.4, #122): once per console while the app runs (a failure too, so a console that does not answer it
         // costs its wait once); a reconnect reuses the result
-        val net = synchronized(NETWORK) { NETWORK[c.id] } ?: PsSenkusha(address).run().also { n -> synchronized(NETWORK) { NETWORK[c.id] = n } }
+        val net = if (data != null) PsSenkusha(address, data).run()
+            else synchronized(NETWORK) { NETWORK[c.id] } ?: PsSenkusha(address).run().also { n -> synchronized(NETWORK) { NETWORK[c.id] = n } }
         val measured = request.copy(mtuIn = net.mtuIn, mtuOut = net.mtuOut, rttMs = net.rttMs, dontFragment = net.measured)
         if (!running) { abandonSession(); return }
+        remote?.switchToStream()
         val s = PsStream(address, c.console.target, id, session.crypt, measured, streamListener(measured),
-            keyframeOnLoss = psPrefs.getBoolean(PsPrefs.KEYFRAME_ON_LOSS, false), lossReport = PsPrefs.lossReport(psPrefs))
+            keyframeOnLoss = psPrefs.getBoolean(PsPrefs.KEYFRAME_ON_LOSS, false), lossReport = PsPrefs.lossReport(psPrefs), connected = data)
         stream = s
         s.start()
         // stop() ran meanwhile: it closed what it saw, this session is closed here
@@ -236,13 +249,14 @@ class PsConnection(context: Context, private val consoleId: String, private val 
      * Where the console is now: a broadcast search that stops at its answer (its host id is the paired MAC), so a console that
      * moved to another address (Wi-Fi to Ethernet, a new lease; owner, 2026-11-22) is still found and remembered there. A
      * console in rest mode answers too. Without an answer within 1.5 s the stored address is used. An answer the start screen
-     * found in the last minute ([prefetch], F6) is used without searching again.
+     * found in the last minute ([prefetch], F6) is used without searching again. Null without an answer: the caller then tries
+     * internet play, or the stored address.
      */
-    private fun locate(c: com.limelight.shell.ps.PsConsole): InetAddress {
+    private fun find(c: com.limelight.shell.ps.PsConsole): InetAddress? {
         synchronized(FOUND) { FOUND[c.id] }?.let { (address, at) ->
             if (SystemClock.uptimeMillis() - at < FOUND_MS) return address
         }
-        return search(appContext, c) ?: InetAddress.getByName(c.address)
+        return search(appContext, c)
     }
 
     /**
