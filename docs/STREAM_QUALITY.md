@@ -658,10 +658,14 @@ Since 2026-12-06 the upscaler is called **DELOS Pearl** (owner: the feature carr
 subtitle under the name says "Upscaler"). Its modes are **Pearl** (setting value `pearl`) and
 [Sharpen only](#sharpen-only-mode). Pearl is DELOS's own edge-adaptive upscaler with a deblocking pre-pass and a
 noise-gated sharpen (owner, 2026-12-11, after the MetalFX study; it replaced the FSRCNNX network Pearl ran from
-2026-12-06); its pipeline, constants and evidence are in [PEARL.md](PEARL.md). The SGSR 1 and SGSR2-DV modes were
+2026-12-06), steered per pixel by a tiny trained network at half the stream's size that picks how strongly each part
+of the picture is deblocked, smoothed, sharpened and lifted (owner, 2026-12-11: run `g6r`; the weights are one
+generated file, `assets/delos/pearl_net.json`, so a retrained net replaces them without code changes); its pipeline,
+constants, cost and evidence are in [PEARL.md](PEARL.md). The SGSR 1 and SGSR2-DV modes were
 removed with Pearl's arrival (owner, 2026-12-06: one winning upscaler, as DELOS Tide is the one frame generator); a stored
 `standard`, `high`, `temporal` or `temporal-quality` reads as Pearl. SGSR2-DV's design and measurements stay in
-[SGSR2_VIDEO.md](SGSR2_VIDEO.md) as a record. The setting requires OpenGL ES 3.1.
+[SGSR2_VIDEO.md](SGSR2_VIDEO.md) as a record. The setting requires OpenGL ES 3.1; Pearl also needs float colour buffers
+(OpenGL ES 3.2 or `EXT_color_buffer_half_float`) for the net.
 
 `DelosOutput` owns its EGL context on a dedicated thread. MediaCodec renders into a SurfaceTexture;
 a first pass resolves its transform/crop to a 2D image, then Pearl reconstructs and sharpens at the internal size.
@@ -722,8 +726,8 @@ input-to-photon latency.
 ### Sharpness
 
 On MediaCodec streams Sharpness strengthens DELOS Pearl's detail pass at the stream size, on top of Pearl's own look: 0
-keeps that look (Sharpen only's filter at 70 % and clarity 0.3, behind Pearl's noise gate), 100 is Sharpen only's
-filter at full strength with clarity 0.45, linear in between ([PEARL.md](PEARL.md#sharpness)); the presentation pass
+keeps the net's own strengths, 100 adds 0.3 to its sharpen strength (capped at 1.4) and 0.15 to its clarity at every
+pixel, linear in between ([PEARL.md](PEARL.md#sharpness)); the presentation pass
 after Pearl only resamples. On PyroWave streams it still controls
 the independent final bounded cross filter after the SGSR 1 pass, with the values below from SGSR 1 (see
 [Evidence (2026-11-07): SGSR 1 reconstruction gain and Sharpness](#evidence-2026-11-07-sgsr-1-reconstruction-gain-and-sharpness)).
