@@ -540,10 +540,10 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
             });
         }
 
-        // Warn the user if they're on a metered connection
+        // Warn the user if they're on a metered connection (a console stream says it itself, with its metered bitrate: PsConnection)
         ConnectivityManager connMgr = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
         boolean isMetered = connMgr.isActiveNetworkMetered();
-        if (isMetered) {
+        if (isMetered && psConsoleId == null) {
             displayTransientMessage(getResources().getString(R.string.conn_metered));
         }
 
