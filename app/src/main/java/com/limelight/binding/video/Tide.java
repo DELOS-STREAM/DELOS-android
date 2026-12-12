@@ -79,6 +79,12 @@ final class Tide implements AutoCloseable {
     private int framebuffer, diffProgram, diffTexture;
     private final ByteBuffer diffPixels = ByteBuffer.allocateDirect(CELLS_X * CELLS_Y * 4).order(ByteOrder.nativeOrder());
     private final TideDecisions.Difference difference = new TideDecisions.Difference();
+    // The repeat test ([classify]): the difference grid's samples of a decoded frame, each at its texel centre in a
+    // CELLS_X·4 × CELLS_Y·4 picture (what [DIFF] reads of a full picture), and which of the two holds the newest kept frame's
+    private static final String SAMPLES = "#version 310 es\nprecision highp float; uniform sampler2D src; out vec4 color;\n" +
+            "void main(){ color=vec4(texture(src,gl_FragCoord.xy/vec2(" + CELLS_X * 4 + ".0," + CELLS_Y * 4 + ".0)).rgb,1.0); }";
+    private final int[] samples = new int[2];
+    private int keptSamples = -1, sampleProgram;
     // The warp: a luma copy per ring slot, the motion between the pair, and the vectors' orientation (found on a moving pair)
     private final int[] luma = new int[2];
     private int lumaWidth, lumaHeight, motion, lumaProgram, warpProgram;
@@ -186,18 +192,28 @@ final class Tide implements AutoCloseable {
     int plannedRefreshes() { return refreshes; }
 
     /**
-     * A decoded frame was drawn into [source] ([w] × [h]). A new picture becomes the newest of the pair and the steps until the next
-     * one are planned from the interval to the previous picture and the display refresh ([periodNs]). A repeat changes no plan:
-     * when it differs at all (a refinement on fast motion, a small HUD change on a still scene) it replaces the newest picture and
-     * returns [UPDATE] (to be shown when no generated step takes its refresh), an identical one returns [REPEAT].
+     * The repeat test of a decoded frame in [source], before the output's upscaler (any size: the test reads the same fixed
+     * grid of samples, [SAMPLES]): [NEW_PICTURE], an identical repeat of the newest picture ([REPEAT]: nothing to draw for it,
+     * the upscaler can skip it), or the same picture with changed details ([UPDATE]: a refinement on fast motion, a small HUD change
+     * on a still scene). Its result goes to [onRealFrame] unless it is a repeat. Only the grid's samples of the newest kept frame
+     * are held for the test, so it costs two small passes and one short read, wherever it runs.
      */
-    int onRealFrame(int source, int w, int h, long timestampNs, long periodNs) {
-        GLES31.glBindTexture(GLES31.GL_TEXTURE_2D, source);
-        GLES31.glGetTexLevelParameteriv(GLES31.GL_TEXTURE_2D, 0, GLES31.GL_TEXTURE_INTERNAL_FORMAT, query, 0);
-        final int format = query[0];
-        if (w != width || h != height || format != internalFormat || ring[0] == 0) allocate(w, h, format);
-        if (frames > 0) {
-            diff(source, ring[newest]);
+    int classify(int source) {
+        if (samples[0] == 0) {
+            sampleProgram = DelosOutput.program(FULLSCREEN, SAMPLES);
+            samples[0] = texture(GLES30.GL_RGBA16F, CELLS_X * 4, CELLS_Y * 4);
+            samples[1] = texture(GLES30.GL_RGBA16F, CELLS_X * 4, CELLS_Y * 4);
+        }
+        final int current = keptSamples == 0 ? 1 : 0;
+        bindTarget(samples[current], CELLS_X * 4, CELLS_Y * 4);
+        GLES31.glUseProgram(sampleProgram);
+        sampler(sampleProgram, 0, "src", source);
+        GLES31.glDrawArrays(GLES31.GL_TRIANGLE_STRIP, 0, 4);
+        final int previous = keptSamples;
+        keptSamples = current;
+        if (frames > 0 && previous >= 0) {
+            // DIFF reads each cell's samples at the texel centres of these grids: the values the frames have there
+            diff(samples[current], samples[previous]);
             final int changed = diffChanged, holdError = diffError;
             recentChanged[recentCount++ % recentChanged.length] = changed;
             // A refinement directly follows its picture: after a repeat the next frame is the game's next picture, however little
@@ -206,12 +222,11 @@ final class Tide implements AutoCloseable {
             if (TideDecisions.repeated(changed, refinement)) {
                 repeats++;
                 lastWasRepeat = true;
-                if (changed == 0) return REPEAT;
-                // The same picture with changed details: it replaces the newest of the pair (its motion is estimated again), so
-                // a detail that changed is never held back until the next picture
+                if (changed == 0) {
+                    keptSamples = previous;
+                    return REPEAT;
+                }
                 if (refinement) refinements++;
-                GLES32.glCopyImageSubData(source, GLES31.GL_TEXTURE_2D, 0, 0, 0, 0, ring[newest], GLES31.GL_TEXTURE_2D, 0, 0, 0, 0, w, h, 1);
-                motionReady = anchorReady = false;
                 return UPDATE;
             }
             lastPictureCells = changed;
@@ -225,6 +240,28 @@ final class Tide implements AutoCloseable {
             if (previousPairError > 0 && pairError > previousPairError * 3L) fieldPicture = -1;
         }
         lastWasRepeat = false;
+        return NEW_PICTURE;
+    }
+
+    /**
+     * The output picture of a decoded frame that [classify] found to be [kind] was drawn into [source] ([w] × [h]). A new picture
+     * becomes the newest of the pair and the steps until the next one are planned from the interval to the previous picture and the
+     * display refresh ([periodNs]). A repeat changes no plan: with changed details ([UPDATE]) it replaces the newest picture (to be
+     * shown when no generated step takes its refresh; its motion is estimated again), so a detail that changed is never held back
+     * until the next picture. Returns what the frame is to the pair: a [REPEAT] is nothing, and after a new output size every
+     * frame starts a new pair.
+     */
+    int onRealFrame(int kind, int source, int w, int h, long timestampNs, long periodNs) {
+        GLES31.glBindTexture(GLES31.GL_TEXTURE_2D, source);
+        GLES31.glGetTexLevelParameteriv(GLES31.GL_TEXTURE_2D, 0, GLES31.GL_TEXTURE_INTERNAL_FORMAT, query, 0);
+        final int format = query[0];
+        if (w != width || h != height || format != internalFormat || ring[0] == 0) allocate(w, h, format);
+        if (kind == REPEAT && frames > 0) return REPEAT;
+        if (kind == UPDATE && frames > 0) {
+            GLES32.glCopyImageSubData(source, GLES31.GL_TEXTURE_2D, 0, 0, 0, 0, ring[newest], GLES31.GL_TEXTURE_2D, 0, 0, 0, 0, w, h, 1);
+            motionReady = anchorReady = false;
+            return UPDATE;
+        }
         motionReady = anchorReady = false;
         int slot = newest < 0 ? 0 : 1 - newest;
         GLES32.glCopyImageSubData(source, GLES31.GL_TEXTURE_2D, 0, 0, 0, 0, ring[slot], GLES31.GL_TEXTURE_2D, 0, 0, 0, 0, w, h, 1);
@@ -923,10 +960,13 @@ final class Tide implements AutoCloseable {
     @Override
     public void close() {
         deleteFrames();
-        for (int program : new int[]{diffProgram, lumaProgram, warpProgram, medianProgram, statsProgram, shiftProgram, lumaShiftProgram, chooseProgram, stillProgram, stillSoftProgram, bestProgram, interpProgram, denseProgram}) if (program != 0) GLES31.glDeleteProgram(program);
+        for (int program : new int[]{diffProgram, sampleProgram, lumaProgram, warpProgram, medianProgram, statsProgram, shiftProgram, lumaShiftProgram, chooseProgram, stillProgram, stillSoftProgram, bestProgram, interpProgram, denseProgram}) if (program != 0) GLES31.glDeleteProgram(program);
         if (diffTexture != 0) GLES31.glDeleteTextures(1, new int[]{diffTexture}, 0);
+        if (samples[0] != 0) GLES31.glDeleteTextures(2, samples, 0);
         if (framebuffer != 0) GLES31.glDeleteFramebuffers(1, new int[]{framebuffer}, 0);
-        diffProgram = lumaProgram = warpProgram = medianProgram = statsProgram = shiftProgram = lumaShiftProgram = chooseProgram = diffTexture = framebuffer = 0;
+        diffProgram = sampleProgram = lumaProgram = warpProgram = medianProgram = statsProgram = shiftProgram = lumaShiftProgram = chooseProgram = diffTexture = framebuffer = 0;
+        samples[0] = samples[1] = 0;
+        keptSamples = -1;
     }
 
     private static native int nativeInit();

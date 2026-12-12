@@ -18,6 +18,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 - **Ambient mode**: The black bars around the game can show a soft background made from the game itself: a blurred copy of the picture, or a glow from its bright edges. Turn it on in Settings → Appearance (or the PlayStation settings' Appearance tab) or in the stream menu under More → Visuals.
 
 ### Changed
+- **DELOS Tide with supersampling:** DELOS Tide runs more smoothly when DELOS Pearl supersamples the picture, and a game running at 30 fps in a 60 fps stream no longer makes Pearl work twice for every picture.
 - **Gentler DELOS Pearl on small screens:** When a 720p stream plays on a screen of 1080p or less, Pearl now sharpens a little less on its own, so the picture no longer looks over-sharpened. Larger streams and screens look as before, and Sharpness still adds on top.
 - **DELOS Pearl and DELOS Tide help:** The help now says plainly that both are made by the DELOS team: Pearl is an upscaler steered by a small network the team trained, Tide makes frames in between two real ones.
 - **Recently played on Android TV:** The DELOS row on the Android TV and Google TV home screen now shows the last ten games you played on each PC, newest first, with their wide covers (or their name on their colors when they have none). Select one to start it. Removed games and PCs leave the row.

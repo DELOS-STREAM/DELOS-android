@@ -36,7 +36,9 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
    64 × 36 difference grid. A picture repeats when changed cells do not exceed `MAX_CHANGED_CELLS` (`CELLS_X * CELLS_Y / 200`,
    about 0.5%). Immediately after a moving picture, a change below `REFINE_PERCENT` (35%) of that picture's changed-cell count is
    treated as a refinement. An exact repeat does not enter the input pair. Changed details replace the newest picture
-   without advancing its cadence and are shown when no generated step takes that refresh.
+   without advancing its cadence and are shown when no generated step takes that refresh. The test (`Tide.classify`) reads the
+   decoded frame before the upscaler, so DELOS Pearl does not run for an exact repeat while the cached picture's sizes, mode,
+   Sharpness and HDR state are unchanged.
 5. The selected multiplier is an upper bound on pictures shown per game picture: 2× adds at most one generated picture,
    3× adds at most two and 4× adds at most three. `onRealFrame` smooths the game interval and bounds the plan by the
    available display refreshes. An interval more than a quarter off the smoothed one (a 30 fps game's missed frame, 50 ms
@@ -115,6 +117,20 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
 2. Damping shortens a pair's steps only when its picture difference fell under half of the previous pair's, from the
    full way at half down to 60 % at no difference (`damping`); before, any pair under 70 % was damped down to 30 %.
 3. The overlay's generated rate counts frames handed to the display (`Tide.countPresented`), not frames drawn.
+
+### Cost with supersampling and repeated frames (2026-12-12)
+
+1. With supersampling, Tide works on the picture at the display's size: Pearl's supersampled picture is resampled to the display
+   once per picture (`DelosOutput.downscaleForGeneration`, the presentation pass), and the presentation then shows it and every
+   generated frame unscaled. Before, the pair, the motion estimation's luma (half the picture's size) and every generated frame
+   were at the supersampled size (1440p on a 1080p display: 1.8 times the pixels).
+2. A 30 fps game in a 60 fps stream decodes every picture twice. The repeat arrives on the refresh where the picture itself is
+   shown as interpolation's last step; Pearl ran again for it before, and the GPU it held could make that step miss its refresh.
+   The repeat test now runs before Pearl (item 4 above), on two small sample pictures of the grid (`CELLS_X`·4 × `CELLS_Y`·4).
+3. Measured on the Odin before the change (`TideTimingInstrumentation` chain, headless, synthetic 1080p stream, 30 fps game in a
+   60 fps stream, 2× at 120 Hz, 1080p → 1440p → 1080p, median ms with the GPU drained around each event): a new picture's refresh
+   18.0 (SDR, slow pan), 26.4 (SDR, fast turn), 21.0 (HDR, slow pan), 28.8 (HDR, fast turn); the repeat's refresh, the repeat
+   and the picture's step together, 7.2 (SDR) and 8.8 (HDR). The refresh lasts 8.33 ms.
 
 ## Settings
 
