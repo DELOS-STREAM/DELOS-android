@@ -20,6 +20,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 - **Ambient mode**: The black bars around the game can show a soft background made from the game itself: a blurred copy of the picture, or a glow from its bright edges. Turn it on in Settings → Appearance (or the PlayStation settings' Appearance tab) or in the stream menu under More → Visuals.
 
 ### Changed
+- **PlayStation bitrate unlock up to 100 Mbit/s:** Unlock bitrate now goes up to 100 Mbit/s instead of 200, because a PS5 does not send more than about that. Its description now says so.
 - **PlayStation resolution stays yours:** A PlayStation stream always uses the resolution you picked. It no longer drops to 720p by itself after repeated connection drops.
 - **No more "too heavy" message during a stream:** If your device drops frames with DELOS Pearl, supersampling or DELOS Tide, Settings now tells you afterwards in the help of those settings, with what to lower. The note goes away once a stream with the same settings runs smoothly.
 - **DELOS Tide with supersampling:** DELOS Tide runs more smoothly when DELOS Pearl supersamples the picture, and a game running at 30 fps in a 60 fps stream no longer makes Pearl work twice for every picture.
