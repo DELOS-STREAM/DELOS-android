@@ -43,6 +43,8 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 - **PlayStation frame pacing**: Phase lock is no longer offered for PlayStation streams, because it needs help from the host that a console cannot give. If you had it chosen, the console streams with Lowest latency; Fast V-Sync stays available.
 
 ### Fixed
+- **Game info only opens on purpose:** Scrolling with a trackpad (such as the Steam Deck's) or a mouse wheel over a game's cover no longer opens its game info; the swipe up is for touch screens. Click the Game info label on the cover instead.
+- **Game info gallery with a trackpad or mouse:** A swipe on a trackpad (on the Steam Deck the left one) or a tilt of the mouse wheel now moves the screenshots and the similar games by exactly one item. They no longer fly far ahead or past the first or last item.
 - **PlayStation sign-in:** Sony's sign-in page now fades in and out like the rest of DELOS instead of sliding in from the side. Turning on Play over the internet shows the same sign-in screen as pairing a console.
 - **PlayStation internet play:** The connecting steps now show playful lines of their own instead of plain step names, and a failure still names the step. The controller's B button cancels the start again. Over the internet the stream keeps your resolution, recovers from lost frames faster and buffers a frame more, so it plays smoother on a long connection.
 - **PlayStation after a network change:** Coming back to a stream you left in the background after switching networks (from a hotspot to home Wi-Fi, for example) now starts a fresh connection with the usual animation instead of dropping you back to the console list, and a failed start you already got past no longer asks you to report a problem later.
