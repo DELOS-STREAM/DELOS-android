@@ -69,7 +69,10 @@ carry no controller index; multiple-controller support is outside this specifica
     claim no loss with a fixed bitrate (Keep bitrate high) was tried and removed pending a PS5 measurement (#190).
     On a network Android marks as metered (`ConnectivityManager.isActiveNetworkMetered`; DELOS for Linux: NetworkManager's
     `Metered`; `PsRoutes.metered`, read at every session, so a handover too), the request is at most `ps_metered_bitrate` (default 5 Mbit/s, about 2.3 GB per hour), for a fixed
-    bitrate and for the automatic ceiling alike, on the LAN (a metered hotspot) and over the internet. The start shows a
+    bitrate and for the automatic ceiling alike, on the LAN (a metered hotspot) and over the internet. Whether a metered
+    session is automatic or fixed is its own switch, `ps_metered_auto_bitrate` (default on; `PsPrefs.autoBitrate(prefs, metered)`),
+    so a player can hold a fixed bitrate at home and let the console adapt on mobile data; the loss report
+    (`PsPrefs.lossReport`) follows the session's choice. The start shows a
     notice with the cap and the data an hour uses at most; the PC streams' metered warning is not shown for a console.
 11. Console address and route (`PsRoutes.plan`): every start runs a broadcast search that stops at the paired console's
     answer (host id = paired MAC), so a console that moved to another address (Wi-Fi to Ethernet, a new lease) is found and
@@ -113,8 +116,8 @@ carry no controller index; multiple-controller support is outside this specifica
     out on their own thread with a bounded queue; at most 64 unread notifications are kept.
 
     Over the internet the stream is tuned for a long path (`PsPrefs`, `PsConnection.streamSize`; the LAN keeps the
-    settings as they are): at most 720p (`INTERNET_MAX_HEIGHT`; there is no resolution setting of its own for the internet,
-    so a 1080p choice streams at 720p and the upscaler enlarges it), a keyframe asked for at every lost frame
+    settings as they are): the resolution stays the player's choice on every route and network, never lowered
+    automatically (owner, 2026-12-12; a reconnect after repeated drops no longer steps down to 720p either), a keyframe asked for at every lost frame
     (`keyframeOnLoss`, as the `ps_keyframe_on_loss` setting does on the LAN), and one more frame in the video queue and in
     the audio buffer (start and most). The protocol has no FEC setting for the client: the console picks the FEC units per
     frame, and the launch spec's `bwLoss` (0.001 in every known client) has no documented effect, so it is not changed.
@@ -214,6 +217,7 @@ The shared `list_frame_generation` key defaults to `"1"` (off); see [FRAME_GENER
 | `ps_sound_on_device` | Boolean | `true` | Keeps stream audio on the device instead of the USB DualSense; hidden without USB host (DELOS for Linux) |
 | `ps_unlock_bitrate` | Boolean | `false` | Raises fixed-bitrate maximum from `MAX_BITRATE_KBPS` (50,000 kbit/s) to `UNLOCKED_MAX_BITRATE_KBPS` (200,000 kbit/s); minimum is `MIN_BITRATE_KBPS` (2,000 kbit/s) |
 | `ps_metered_bitrate` | Integer kbit/s; `MIN_BITRATE_KBPS`–`MAX_BITRATE_KBPS` (2,000–50,000), UI step `METERED_BITRATE_STEP_KBPS` (1,000) | `METERED_BITRATE_DEFAULT_KBPS` (5,000) | `PsPrefs.sessionBitrateKbps`: on a metered network the request is at most this, for a fixed bitrate and the automatic ceiling |
+| `ps_metered_auto_bitrate` | Boolean | `true` | `PsPrefs.autoBitrate(prefs, metered)`: on a metered network the session is automatic (ceiling at most `ps_metered_bitrate`) when on, fixed (at most `ps_metered_bitrate`) when off; `ps_auto_bitrate` decides only on other networks. On by default: adapting below the cap never uses more data than holding it |
 | `ps_internet_handover` | Boolean (PS5 file only) | `false` | A LAN stream's reconnect may continue over internet play when the console is not found on the new network; needs internet play on |
 | Play over the internet | Not a preference: on while `PsnTokenStore` keeps a sealed sign-in (`ps_psn`) | Off | Android only, PS5 settings only; on opens pairing's sign-in screen, whose sign-in keeps the tokens, off signs this device out of PSN (item 11) |
 | `ps_gyro_aim_sensitivity` | Legacy `"low"`, `"normal"`, `"high"` | Not an active setting | Migrates once to the two axis keys with factors 0.5, 1 or 2; removed after migration |

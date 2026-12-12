@@ -170,7 +170,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
      * stream's reconnect that may continue over the internet (PsPrefs.INTERNET_HANDOVER).
      */
     private fun openSession(
-        c: com.limelight.shell.ps.PsConsole, ctrlTries: Int, stepDown: Boolean = false, internet: Boolean = true,
+        c: com.limelight.shell.ps.PsConsole, ctrlTries: Int, internet: Boolean = true,
         handover: Boolean = false, beforeStream: () -> Unit = {},
     ) {
         val play = PsRoutes.internet
@@ -200,7 +200,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             }
             this.route = route
             try {
-                val (session, request) = openCtrl(route, stepDown) ?: run { route.close(); return }
+                val (session, request) = openCtrl(route) ?: run { route.close(); return }
                 opened = Triple(route, session, request)
                 break
             } catch (e: Exception) {
@@ -237,7 +237,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         route.beforeStream()
         val internet = route !is PsLanRoute
         val s = PsStream(route.address, c.console.target, id, session.crypt, measured, streamListener(measured, internet),
-            keyframeOnLoss = PsPrefs.keyframeOnLoss(psPrefs, internet), lossReport = PsPrefs.lossReport(psPrefs), connected = data)
+            keyframeOnLoss = PsPrefs.keyframeOnLoss(psPrefs, internet), lossReport = PsPrefs.lossReport(psPrefs, metered()), connected = data)
         stream = s
         s.start()
         internetSession = internet
@@ -252,9 +252,9 @@ class PsConnection(context: Context, private val consoleId: String, private val 
      * Opens [route] and its ctrl session, retried [PsRoute.ctrlTries] times; with the stream request for the route's target. Null
      * when [stop] ran meanwhile. Throws when the route or every try failed.
      */
-    private fun openCtrl(route: PsRoute, stepDown: Boolean): Pair<PsCtrl, PsStreamRequest>? {
+    private fun openCtrl(route: PsRoute): Pair<PsCtrl, PsStreamRequest>? {
         route.open()
-        val request = request(route.target, stepDown, internet = route !is PsLanRoute)
+        val request = request(route.target)
         var lastError: Exception? = null
         for (attempt in 0 until route.ctrlTries) {
             if (!running) return null
@@ -304,11 +304,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         val until = SystemClock.uptimeMillis() + if (internet) RECONNECT_INTERNET_MS else RECONNECT_MS
         while (running && SystemClock.uptimeMillis() < until) {
             try {
-                // Automatic step-down (F8): a second reconnect in a row asks for 720p at most (the upscaler upscales it); the
-                // decoder takes the new size from the session's parameter sets
-                val stepDown = consecutiveReconnects >= 2
-                if (stepDown) PsLog.i(TAG, "reconnecting at 720p at most after repeated drops")
-                openSession(c, ctrlTries = 3, stepDown = stepDown, internet = internet, handover = handover)
+                // The resolution is always the player's choice (owner, 2026-12-12): a reconnect never lowers it
+                openSession(c, ctrlTries = 3, internet = internet, handover = handover)
                 if (stream != null) {
                     lastPacketMs = SystemClock.uptimeMillis()
                     feeder?.lost()
@@ -351,19 +348,20 @@ class PsConnection(context: Context, private val consoleId: String, private val 
     /**
      * The stream the settings ask for, within what Remote Play offers (docs/research/ps-remote-play-protocol.md, 9). The bitrate is the
      * console's ceiling: a fixed one is held, the automatic one is the most this size takes and the console moves below it. On a
-     * metered network neither goes past the metered bitrate ([PsPrefs.METERED_BITRATE]), read again at every session (a handover).
-     * Over the [internet] the size is [PsPrefs.INTERNET_MAX_HEIGHT] at most.
+     * metered network neither goes past the metered bitrate ([PsPrefs.METERED_BITRATE]), and automatic or fixed is the metered choice
+     * ([PsPrefs.METERED_AUTO_BITRATE]), read again at every session (a handover).
      */
-    private fun request(target: PsTarget, stepDown: Boolean = false, internet: Boolean = false): PsStreamRequest {
-        val (w, h) = streamSize(prefs.height, target.ps5, stepDown, internet)
+    private fun request(target: PsTarget): PsStreamRequest {
+        val (w, h) = streamSize(prefs.height, target.ps5)
         val codec = when {
             prefs.videoFormat == PreferenceConfiguration.FormatOption.FORCE_H264 || !target.ps5 -> PsCodec.H264
             prefs.enableHdr -> PsCodec.HEVC_HDR
             else -> PsCodec.HEVC
         }
-        val chosen = if (PsPrefs.autoBitrate(psPrefs)) PsPrefs.autoCeilingKbps(h)
+        val metered = metered()
+        val chosen = if (PsPrefs.autoBitrate(psPrefs, metered)) PsPrefs.autoCeilingKbps(h)
             else prefs.bitrate.coerceIn(PsPrefs.MIN_BITRATE_KBPS, PsPrefs.maxBitrateKbps(psPrefs))
-        val bitrate = PsPrefs.sessionBitrateKbps(chosen, metered(), PsPrefs.meteredBitrateKbps(psPrefs))
+        val bitrate = PsPrefs.sessionBitrateKbps(chosen, metered, PsPrefs.meteredBitrateKbps(psPrefs))
         return PsStreamRequest(width = w, height = h, fps = if (prefs.fps >= 60) 60 else 30, bitrateKbps = bitrate, codec = codec)
     }
 
@@ -1204,16 +1202,12 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         private val RESOLUTIONS = listOf(640 to 360, 960 to 540, 1280 to 720, 1920 to 1080)
 
         /**
-         * The size a stream asks for when the settings pick [height] lines: at most 1080p on a PS5 ([ps5]) and 720p on a PS4, after
-         * repeated drops ([stepDown]) or over the [internet] ([PsPrefs.INTERNET_MAX_HEIGHT]).
+         * The size a stream asks for when the settings pick [height] lines: at most 1080p on a PS5 ([ps5]) and 720p on a PS4. The
+         * player's choice on every route and network: never lowered automatically (owner, 2026-12-12).
          */
-        internal fun streamSize(height: Int, ps5: Boolean, stepDown: Boolean, internet: Boolean): Pair<Int, Int> {
+        internal fun streamSize(height: Int, ps5: Boolean): Pair<Int, Int> {
             val size = RESOLUTIONS.lastOrNull { it.second <= height } ?: RESOLUTIONS.first()
-            val maxHeight = when {
-                stepDown || !ps5 -> 720
-                internet -> PsPrefs.INTERNET_MAX_HEIGHT
-                else -> 1080
-            }
+            val maxHeight = if (ps5) 1080 else 720
             return if (size.second > maxHeight) RESOLUTIONS.last { it.second <= maxHeight } else size
         }
 

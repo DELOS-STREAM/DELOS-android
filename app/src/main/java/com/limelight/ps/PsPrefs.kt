@@ -29,12 +29,6 @@ object PsPrefs {
      */
     fun keyframeOnLoss(prefs: SharedPreferences, internet: Boolean): Boolean = internet || prefs.getBoolean(KEYFRAME_ON_LOSS, false)
 
-    /**
-     * The tallest stream internet play asks for: no setting of its own picks the internet's resolution, so a 1080p choice streams
-     * at 720p there (less data to lose on a long path; the upscaler upscales it). The LAN keeps the chosen resolution.
-     */
-    const val INTERNET_MAX_HEIGHT = 720
-
     /** "low" | "normal" | "high", default "low": the audio jitter buffer (frames buffered before playback starts, and at most). */
     const val AUDIO_BUFFER = "ps_audio_buffer"
 
@@ -108,9 +102,16 @@ object PsPrefs {
 
     fun autoBitrate(prefs: SharedPreferences): Boolean = prefs.getBoolean(AUTO_BITRATE, true)
 
-    /** What the stream's congestion reports tell the console about loss, from the bitrate settings. */
-    fun lossReport(prefs: SharedPreferences): PsLossReport = when {
-        !autoBitrate(prefs) -> PsLossReport.HELD
+    /** Whether a session on a network [metered] or not uses automatic bitrate: [METERED_AUTO_BITRATE] on a metered one, else [AUTO_BITRATE]. */
+    fun autoBitrate(prefs: SharedPreferences, metered: Boolean): Boolean =
+        sessionAutoBitrate(autoBitrate(prefs), prefs.getBoolean(METERED_AUTO_BITRATE, true), metered)
+
+    /** The session's choice: [meteredAuto] on a [metered] network, [auto] on any other. */
+    fun sessionAutoBitrate(auto: Boolean, meteredAuto: Boolean, metered: Boolean): Boolean = if (metered) meteredAuto else auto
+
+    /** What the stream's congestion reports tell the console about loss, from the bitrate settings in force on a [metered] network or not. */
+    fun lossReport(prefs: SharedPreferences, metered: Boolean): PsLossReport = when {
+        !autoBitrate(prefs, metered) -> PsLossReport.HELD
         prefs.getBoolean(VISIBLE_LOSS, true) -> PsLossReport.VISIBLE
         else -> PsLossReport.MEASURED
     }
@@ -140,12 +141,20 @@ object PsPrefs {
 
     /**
      * Int kbit/s, [MIN_BITRATE_KBPS]..[MAX_BITRATE_KBPS] in steps of [METERED_BITRATE_STEP_KBPS], default [METERED_BITRATE_DEFAULT_KBPS]:
-     * the most a stream asks for on a network Android calls metered (mobile data, some hotspots), on the LAN or over the internet,
+     * the most a stream asks for on a network marked as metered (mobile data, some hotspots), on the LAN or over the internet,
      * as the PC streams' bitrate on metered networks. 5 Mbit/s is about 2.3 GB per hour.
      */
     const val METERED_BITRATE = "ps_metered_bitrate"
     const val METERED_BITRATE_DEFAULT_KBPS = 5_000
     const val METERED_BITRATE_STEP_KBPS = 1_000
+
+    /**
+     * Boolean, default true: on a metered network a session uses automatic bitrate, its ceiling at most [METERED_BITRATE], whatever
+     * [AUTO_BITRATE] says for other networks (owner, 2026-12-12: fixed at home, automatic on mobile data). On by default: the console
+     * then drops below the cap when the network struggles, which never uses more data than a fixed bitrate at the cap.
+     * Off: the fixed bitrate, at most [METERED_BITRATE].
+     */
+    const val METERED_AUTO_BITRATE = "ps_metered_auto_bitrate"
 
     fun meteredBitrateKbps(prefs: SharedPreferences): Int =
         prefs.getInt(METERED_BITRATE, METERED_BITRATE_DEFAULT_KBPS).coerceIn(MIN_BITRATE_KBPS, MAX_BITRATE_KBPS)

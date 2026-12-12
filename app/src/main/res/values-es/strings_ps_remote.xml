@@ -32,7 +32,9 @@
     <string name="ps_settings_internet_play_description">Juega con tu PS5 fuera de casa a través de PSN. Al activarlo se abre el inicio de sesión de Sony, y la sesión se guarda cifrada en este dispositivo. Al desactivarlo, este dispositivo cierra la sesión de PSN; en los ajustes de tu cuenta de PSN puedes cerrar la sesión en todos los dispositivos. Ambas redes deben permitir una conexión directa. No es una función oficial de Sony.</string>
     <string name="ps_settings_internet_handover_title">Seguir jugando si se pierde el Wi-Fi</string>
     <string name="ps_settings_internet_handover_description">Si un stream iniciado en casa pierde el Wi-Fi, continúa por internet a través de PSN, por ejemplo con datos móviles. Desactivado: el stream espera a la red de casa. Requiere Jugar por internet.</string>
-    <string name="ps_settings_metered_bitrate_description">Lo máximo que usa un stream de PlayStation en una red que Android marca como de datos limitados, como los datos móviles o algunos puntos de acceso, en casa o por internet. Los valores bajos usan menos datos. 5 Mbps son unos 2,3 GB por hora.</string>
+    <string name="ps_settings_metered_bitrate_description">Lo máximo que usa un stream de PlayStation en una red marcada como de uso medido (datos móviles, punto de acceso), en casa o por internet. Los valores bajos usan menos datos. 5 Mbps son unos 2,3 GB por hora.</string>
+    <string name="ps_settings_metered_auto_bitrate_title">Tasa de bits automática en redes de uso medido</string>
+    <string name="ps_settings_metered_auto_bitrate_description">En una red marcada como de uso medido (datos móviles, punto de acceso), la consola elige la tasa de bits, como máximo la de redes de uso medido, y la baja cuando la red tiene problemas. Desactivada: la tasa fija, como máximo ese valor. Las demás redes siguen la tasa de bits automática.</string>
     <string-array name="stream_loader_lines_ps_internet_sign_in">
         <item>Enseñando el pase de PSN en la puerta</item>
         <item>Buscándonos en la lista de invitados de PSN</item>

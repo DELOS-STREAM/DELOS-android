@@ -32,7 +32,9 @@
     <string name="ps_settings_internet_play_description">Jogue no seu PS5 fora de casa pela PSN. Ao ativar, abre a entrada da Sony, e a entrada fica guardada criptografada neste dispositivo. Ao desativar, este dispositivo sai da PSN; nas configurações da sua conta PSN você pode sair de todos os dispositivos. As duas redes precisam permitir uma conexão direta. Não é um recurso oficial da Sony.</string>
     <string name="ps_settings_internet_handover_title">Continuar jogando se o Wi-Fi cair</string>
     <string name="ps_settings_internet_handover_description">Quando um stream iniciado em casa perde o Wi-Fi, ele continua pela internet via PSN, por exemplo com dados móveis. Desativado: o stream espera pela rede de casa. Requer Jogar pela internet.</string>
-    <string name="ps_settings_metered_bitrate_description">O máximo que um stream do PlayStation usa em uma rede que o Android marca como de franquia, como dados móveis ou alguns hotspots, em casa ou pela internet. Valores menores usam menos dados. 5 Mbps são cerca de 2,3 GB por hora.</string>
+    <string name="ps_settings_metered_bitrate_description">O máximo que um stream do PlayStation usa em uma rede marcada como limitada (dados móveis, hotspot), em casa ou pela internet. Valores menores usam menos dados. 5 Mbps são cerca de 2,3 GB por hora.</string>
+    <string name="ps_settings_metered_auto_bitrate_title">Taxa de bits automática em redes limitadas</string>
+    <string name="ps_settings_metered_auto_bitrate_description">Em uma rede marcada como limitada (dados móveis, hotspot), o console escolhe a taxa de bits, no máximo a de redes limitadas, e a reduz quando a rede tem problemas. Desligado: a taxa fixa, no máximo esse valor. As outras redes seguem a taxa de bits automática.</string>
     <string-array name="stream_loader_lines_ps_internet_sign_in">
         <item>Mostrando o passe da PSN na porta</item>
         <item>Procurando nosso nome na lista de convidados da PSN</item>

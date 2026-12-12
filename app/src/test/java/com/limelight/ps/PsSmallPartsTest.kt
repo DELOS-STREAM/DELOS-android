@@ -119,14 +119,12 @@ class PsSmallPartsTest {
         assertEquals(2, PsPrefs.videoQueue(p))
     }
 
-    @Test fun theInternetRouteStreamsAt720pWithFasterRecoveryAndOneMoreFrameOfBuffer() {
+    @Test fun theInternetRouteKeepsTheChosenSizeWithFasterRecoveryAndOneMoreFrameOfBuffer() {
         val p = prefs()
-        // A 1080p choice: 720p over the internet, 1080p on the LAN; a smaller choice stays as it is
-        assertEquals(1280 to 720, PsConnection.streamSize(1080, ps5 = true, stepDown = false, internet = true))
-        assertEquals(1920 to 1080, PsConnection.streamSize(1080, ps5 = true, stepDown = false, internet = false))
-        assertEquals(960 to 540, PsConnection.streamSize(540, ps5 = true, stepDown = false, internet = true))
-        assertEquals(1280 to 720, PsConnection.streamSize(1080, ps5 = true, stepDown = true, internet = false))
-        assertEquals(1280 to 720, PsConnection.streamSize(1080, ps5 = false, stepDown = false, internet = false))
+        // The chosen size on every route (owner, 2026-12-12); only a PS4 stops at 720p
+        assertEquals(1920 to 1080, PsConnection.streamSize(1080, ps5 = true))
+        assertEquals(960 to 540, PsConnection.streamSize(540, ps5 = true))
+        assertEquals(1280 to 720, PsConnection.streamSize(1080, ps5 = false))
         // A lost frame asks for a keyframe at once over the internet, even with the setting off
         assertTrue(PsPrefs.keyframeOnLoss(p, internet = true))
         assertFalse(PsPrefs.keyframeOnLoss(p, internet = false))

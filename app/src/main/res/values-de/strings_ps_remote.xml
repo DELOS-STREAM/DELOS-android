@@ -32,7 +32,9 @@
     <string name="ps_settings_internet_play_description">Spiele deine PS5 unterwegs über PSN. Beim Einschalten öffnet sich die Anmeldung von Sony, und die Anmeldung wird verschlüsselt auf diesem Gerät gespeichert. Ausschalten meldet dieses Gerät von PSN ab; in den Einstellungen deines PSN-Kontos kannst du alle Geräte abmelden. Beide Netzwerke müssen eine direkte Verbindung erlauben. Dies ist keine offizielle Funktion von Sony.</string>
     <string name="ps_settings_internet_handover_title">Weiterspielen, wenn das WLAN wegfällt</string>
     <string name="ps_settings_internet_handover_description">Verliert ein zu Hause gestarteter Stream das WLAN, läuft er über das Internet und PSN weiter, zum Beispiel mit mobilen Daten. Aus: Der Stream wartet auf das Heimnetz. Benötigt Über das Internet spielen.</string>
-    <string name="ps_settings_metered_bitrate_description">Die höchste Bitrate eines PlayStation-Streams in einem Netzwerk, das Android als getaktet einstuft, etwa mobile Daten oder manche Hotspots, zu Hause oder über das Internet. Niedrigere Werte verbrauchen weniger Daten. 5 Mbps sind etwa 2,3 GB pro Stunde.</string>
+    <string name="ps_settings_metered_bitrate_description">Die höchste Bitrate eines PlayStation-Streams in einem als getaktet markierten Netzwerk (mobile Daten, Hotspot), zu Hause oder über das Internet. Niedrigere Werte verbrauchen weniger Daten. 5 Mbps sind etwa 2,3 GB pro Stunde.</string>
+    <string name="ps_settings_metered_auto_bitrate_title">Automatische Bitrate in getakteten Netzwerken</string>
+    <string name="ps_settings_metered_auto_bitrate_description">In einem als getaktet markierten Netzwerk (mobile Daten, Hotspot) wählt die Konsole die Bitrate selbst, höchstens bis zur Bitrate für getaktete Netzwerke, und senkt sie, wenn das Netzwerk Probleme hat. Aus: die feste Bitrate, höchstens bis zu diesem Wert. Andere Netzwerke folgen der automatischen Bitrate.</string>
     <string-array name="stream_loader_lines_ps_internet_sign_in">
         <item>Zeige den PSN-Pass an der Tür</item>
         <item>Suche uns auf der PSN-Gästeliste</item>

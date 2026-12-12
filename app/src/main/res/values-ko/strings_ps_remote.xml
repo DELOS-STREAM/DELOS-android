@@ -32,7 +32,9 @@
     <string name="ps_settings_internet_play_description">밖에서 PSN을 통해 PS5를 플레이해요. 켜면 Sony 로그인이 열리고, 로그인은 이 기기에 암호화되어 저장돼요. 끄면 이 기기가 PSN에서 로그아웃해요. PSN 계정 설정에서 모든 기기를 로그아웃할 수 있어요. 두 네트워크 모두 직접 연결을 허용해야 해요. Sony의 공식 기능이 아니에요.</string>
     <string name="ps_settings_internet_handover_title">Wi-Fi가 끊겨도 계속 플레이</string>
     <string name="ps_settings_internet_handover_description">집에서 시작한 스트림이 Wi-Fi를 잃으면 모바일 데이터 등으로 인터넷과 PSN을 통해 계속돼요. 끄면 스트림이 집 네트워크를 기다려요. 인터넷으로 플레이가 필요해요.</string>
-    <string name="ps_settings_metered_bitrate_description">Android가 종량제로 표시한 네트워크(모바일 데이터, 일부 핫스폿 등)에서 PlayStation 스트림이 사용하는 최대값이에요. 집에서도 인터넷으로도 적용돼요. 값이 낮을수록 데이터를 적게 써요. 5 Mbps는 시간당 약 2.3 GB예요.</string>
+    <string name="ps_settings_metered_bitrate_description">종량제로 표시된 네트워크(모바일 데이터, 핫스폿)에서 PlayStation 스트림이 사용하는 최대값이에요. 집에서도 인터넷으로도 적용돼요. 값이 낮을수록 데이터를 적게 써요. 5 Mbps는 시간당 약 2.3 GB예요.</string>
+    <string name="ps_settings_metered_auto_bitrate_title">종량제 네트워크에서 자동 비트레이트</string>
+    <string name="ps_settings_metered_auto_bitrate_description">종량제로 표시된 네트워크(모바일 데이터, 핫스폿)에서는 본체가 비트레이트를 직접 고르고, 종량제 네트워크 비트레이트를 넘지 않으며, 네트워크가 불안정하면 낮춰요. 끄면 고정 비트레이트를 쓰고 그 값을 넘지 않아요. 다른 네트워크는 자동 비트레이트 설정을 따라요.</string>
     <string-array name="stream_loader_lines_ps_internet_sign_in">
         <item>입구에서 PSN 출입증을 보여주는 중</item>
         <item>PSN 초대 명단에서 이름을 찾는 중</item>

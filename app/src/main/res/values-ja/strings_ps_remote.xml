@@ -32,7 +32,9 @@
     <string name="ps_settings_internet_play_description">外出先から PSN 経由で PS5 をプレイします。オンにすると Sony のサインインが開き、サインインはこのデバイスに暗号化して保存されます。オフにするとこのデバイスは PSN からサインアウトします。PSN アカウントの設定ですべてのデバイスをサインアウトできます。両方のネットワークで直接接続が可能である必要があります。これは Sony の公式機能ではありません。</string>
     <string name="ps_settings_internet_handover_title">Wi-Fi が切れてもプレイを続ける</string>
     <string name="ps_settings_internet_handover_description">自宅で始めたストリームが Wi-Fi を失うと、モバイルデータなどでインターネットと PSN 経由で続きます。オフ: ストリームは自宅のネットワークを待ちます。「インターネット経由でプレイ」が必要です。</string>
-    <string name="ps_settings_metered_bitrate_description">Android が従量制とみなすネットワーク（モバイルデータや一部のテザリングなど）で、PlayStation のストリームが使う上限です。自宅でもインターネット経由でも適用されます。値が低いほどデータ使用量が減ります。5 Mbps は 1 時間あたり約 2.3 GB です。</string>
+    <string name="ps_settings_metered_bitrate_description">従量制としてマークされたネットワーク（モバイルデータ、テザリング）で、PlayStation のストリームが使う上限です。自宅でもインターネット経由でも適用されます。値が低いほどデータ使用量が減ります。5 Mbps は 1 時間あたり約 2.3 GB です。</string>
+    <string name="ps_settings_metered_auto_bitrate_title">従量制ネットワークでの自動ビットレート</string>
+    <string name="ps_settings_metered_auto_bitrate_description">従量制としてマークされたネットワーク（モバイルデータ、テザリング）では、本体がビットレートを自動で選び、従量制ネットワークのビットレートを上限とし、回線が不安定なときは下げます。オフ：固定ビットレートを使い、上限はその値です。ほかのネットワークは自動ビットレートの設定に従います。</string>
     <string-array name="stream_loader_lines_ps_internet_sign_in">
         <item>PSN のパスを入口で見せています</item>
         <item>PSN のゲストリストで名前を確認中</item>

@@ -32,7 +32,9 @@
     <string name="ps_settings_internet_play_description">Joue à ta PS5 hors de chez toi via PSN. L\'activer ouvre la connexion de Sony, et la connexion est gardée chiffrée sur cet appareil. La désactiver déconnecte cet appareil de PSN ; les paramètres de ton compte PSN permettent de déconnecter tous les appareils. Les deux réseaux doivent permettre une connexion directe. Ce n\'est pas une fonction officielle de Sony.</string>
     <string name="ps_settings_internet_handover_title">Continuer à jouer si le Wi-Fi coupe</string>
     <string name="ps_settings_internet_handover_description">Quand un stream lancé à la maison perd le Wi-Fi, il continue par internet via PSN, par exemple avec les données mobiles. Désactivé : le stream attend le réseau de la maison. Nécessite Jouer par internet.</string>
-    <string name="ps_settings_metered_bitrate_description">Le débit maximal d\'un stream PlayStation sur un réseau qu\'Android considère comme limité, comme les données mobiles ou certains points d\'accès, à la maison ou par internet. Une valeur plus basse consomme moins de données. 5 Mbps font environ 2,3 Go par heure.</string>
+    <string name="ps_settings_metered_bitrate_description">Le débit maximal d\'un stream PlayStation sur un réseau marqué comme limité (données mobiles, point d\'accès), à la maison ou par internet. Une valeur plus basse consomme moins de données. 5 Mbps font environ 2,3 Go par heure.</string>
+    <string name="ps_settings_metered_auto_bitrate_title">Débit automatique sur réseaux limités</string>
+    <string name="ps_settings_metered_auto_bitrate_description">Sur un réseau marqué comme limité (données mobiles, point d\'accès), la console choisit le débit, au plus le débit des réseaux limités, et le baisse quand le réseau peine. Désactivé : le débit fixe, au plus cette valeur. Les autres réseaux suivent le débit automatique.</string>
     <string-array name="stream_loader_lines_ps_internet_sign_in">
         <item>Je montre mon pass PSN à l’entrée</item>
         <item>Je cherche mon nom sur la liste des invités PSN</item>

@@ -11,6 +11,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 ## [Unreleased]
 
 ### Added
+- **PlayStation automatic bitrate on mobile data:** A new switch, Automatic bitrate on metered networks, lets the console adapt the bitrate on mobile data and hotspots while you keep a fixed bitrate at home. It is on by default and never goes above your bitrate for metered networks.
 - **Surround sound on Auto:** A new Auto choice for Surround sound asks the PC for 7.1 or 5.1 when your device can play it: an HDMI or USB sound system, or spatial audio on headphones or speakers. Otherwise it stays stereo. The statistics show the sound you get, such as "7.1 spatial".
 - **PlayStation internet play (not verified on a console yet):** Turn on Play over the internet in the PlayStation settings to play your PS5 from anywhere through PSN; on mobile data the stream keeps to a lower bitrate you can set, and an optional switch keeps a home stream going when Wi-Fi drops. Both networks must allow a direct connection. (by [@Seth-0](https://github.com/Seth-0), [#193](https://github.com/DELOS-STREAM/DELOS-android/pull/193))
 - **Smoother DELOS Tide:** DELOS Tide now makes its extra frames between two real pictures of the game instead of guessing ahead, so motion is much smoother and steadier. Each picture shows a little later for it (about 17 ms at 30 fps). Fast camera turns no longer bend the surroundings as much, and edges inside moving scenery stay cleaner.
@@ -18,6 +19,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 - **Ambient mode**: The black bars around the game can show a soft background made from the game itself: a blurred copy of the picture, or a glow from its bright edges. Turn it on in Settings → Appearance (or the PlayStation settings' Appearance tab) or in the stream menu under More → Visuals.
 
 ### Changed
+- **PlayStation resolution stays yours:** A PlayStation stream always uses the resolution you picked. It no longer drops to 720p by itself after repeated connection drops.
 - **DELOS Tide with supersampling:** DELOS Tide runs more smoothly when DELOS Pearl supersamples the picture, and a game running at 30 fps in a 60 fps stream no longer makes Pearl work twice for every picture.
 - **Gentler DELOS Pearl on small screens:** When a 720p stream plays on a screen of 1080p or less, Pearl now sharpens a little less on its own, so the picture no longer looks over-sharpened. Larger streams and screens look as before, and Sharpness still adds on top.
 - **DELOS Pearl and DELOS Tide help:** The help now says plainly that both are made by the DELOS team: Pearl is an upscaler steered by a small network the team trained, Tide makes frames in between two real ones.
@@ -40,7 +42,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 
 ### Fixed
 - **PlayStation sign-in:** Sony's sign-in page now fades in and out like the rest of DELOS instead of sliding in from the side. Turning on Play over the internet shows the same sign-in screen as pairing a console.
-- **PlayStation internet play:** The connecting steps now show playful lines of their own instead of plain step names, and a failure still names the step. The controller's B button cancels the start again. Over the internet the stream uses 720p, recovers from lost frames faster and buffers a frame more, so it plays smoother on a long connection.
+- **PlayStation internet play:** The connecting steps now show playful lines of their own instead of plain step names, and a failure still names the step. The controller's B button cancels the start again. Over the internet the stream keeps your resolution, recovers from lost frames faster and buffers a frame more, so it plays smoother on a long connection.
 - **PlayStation after a network change:** Coming back to a stream you left in the background after switching networks (from a hotspot to home Wi-Fi, for example) now starts a fresh connection with the usual animation instead of dropping you back to the console list, and a failed start you already got past no longer asks you to report a problem later.
 - **Shorter diagnostic log for rumble:** Rumble no longer fills the diagnostic log with a line for every vibration, so the start of a stream stays in it.
 - **Clipboard errors:** When sending or getting the clipboard fails, the message no longer shows technical details, which could include the copied text.

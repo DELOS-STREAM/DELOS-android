@@ -32,7 +32,9 @@
     <string name="ps_settings_internet_play_description">Hraj na PS5 mimo domov přes PSN. Zapnutí otevře přihlášení Sony a přihlášení se uloží v tomto zařízení, šifrovaně. Vypnutí zařízení odhlásí z PSN; v nastavení účtu PSN můžeš odhlásit všechna zařízení. Obě sítě musí povolit přímé spojení. Nejde o oficiální funkci Sony.</string>
     <string name="ps_settings_internet_handover_title">Hrát dál, když vypadne Wi-Fi</string>
     <string name="ps_settings_internet_handover_description">Když stream spuštěný doma ztratí Wi-Fi, pokračuje přes internet a PSN, třeba na mobilních datech. Vypnuto: stream čeká na domácí síť. Vyžaduje Hrát přes internet.</string>
-    <string name="ps_settings_metered_bitrate_description">Nejvyšší datový tok streamu z PlayStationu v síti, kterou Android označí jako měřenou, třeba mobilní data nebo některé hotspoty, doma i přes internet. Nižší hodnota spotřebuje méně dat. 5 Mbps je asi 2,3 GB za hodinu.</string>
+    <string name="ps_settings_metered_bitrate_description">Nejvyšší datový tok streamu z PlayStationu v síti označené jako měřená (mobilní data, hotspot), doma i přes internet. Nižší hodnota spotřebuje méně dat. 5 Mbps je asi 2,3 GB za hodinu.</string>
+    <string name="ps_settings_metered_auto_bitrate_title">Automatický datový tok v měřených sítích</string>
+    <string name="ps_settings_metered_auto_bitrate_description">V síti označené jako měřená (mobilní data, hotspot) si konzole volí datový tok sama, nejvýš do datového toku pro měřené sítě, a při potížích sítě ho sníží. Vypnuto: pevný datový tok, nejvýš do této hodnoty. Ostatní sítě se řídí Automatickým datovým tokem.</string>
     <string-array name="stream_loader_lines_ps_internet_sign_in">
         <item>Ukazuju u dveří průkazku PSN</item>
         <item>Hledám nás na seznamu hostů PSN</item>
