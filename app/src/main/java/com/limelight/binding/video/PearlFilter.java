@@ -235,10 +235,10 @@ final class PearlFilter {
     }
 
     /**
-     * One mip level's luma, as glGenerateMipmap makes the levels of the deblocked picture: each level half the size of
-     * the last (rounded down, at least 1), each pixel the mean of the 2x2 below it (an odd last row or column is left
-     * out; how a driver filters odd sizes is its own choice, the difference is a fraction of a pixel of the 4 px mean),
-     * read bilinearly with the edge pixel repeated, as textureLod reads it.
+     * One mip level's luma, as Pearl's mean pass ({@code pearl_mean.frag}) makes it of the deblocked and the smoothed
+     * picture: each level half the size of the last (rounded down, at least 1), each pixel the mean of the 2x2 below it
+     * (an odd last row or column is left out), read bilinearly with the edge pixel repeated, as a linearly filtered
+     * texture read gives it.
      */
     static final class Mip {
         final int width, height;

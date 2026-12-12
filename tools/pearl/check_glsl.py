@@ -6,8 +6,8 @@ stream copy's usual orientation). Optionally times the passes.
 
   build/sr-bench/.venv/bin/python tools/pearl/check_glsl.py [--time]
 
-Precision: "float" runs every texture as RGBA32F (the arithmetic alone); "device" as the app stores them on an SDR
-stream (RGBA8 stream pictures, RGBA16F net textures).
+Precision: "float" runs every texture as 32-bit float (the arithmetic alone); "device" as the app stores them on an
+SDR stream (RGBA8 stream pictures, RGB10_A2 deblock mix, RGBA16F net textures, R16F local means).
 """
 import json, pathlib, sys
 
@@ -68,17 +68,14 @@ def program(name):
     return ctx.program(vertex_shader=VS, fragment_shader="#version 410 core\n" + src)
 
 
-P = {n: program(f"pearl_{n}.frag") for n in ("deblock", "net_features", "net_context", "net_heads", "smooth", "detail",
-                                              "upscale")}
+P = {n: program(f"pearl_{n}.frag") for n in ("deblock", "mean", "net_features", "net_context", "net_heads", "mix",
+                                              "smooth", "detail", "upscale")}
 
 
-def texture(w, h, dtype, data=None, linear=False, mips=False):
-    t = ctx.texture((w, h), 4, data, dtype=dtype)
+def texture(w, h, dtype, data=None, linear=False, components=4, internal_format=None):
+    t = ctx.texture((w, h), components, data, dtype=dtype, internal_format=internal_format)
     t.repeat_x = t.repeat_y = False
     t.filter = (moderngl.LINEAR, moderngl.LINEAR) if linear else (moderngl.NEAREST, moderngl.NEAREST)
-    if mips:
-        t.build_mipmaps(0, 2)
-        t.filter = (moderngl.LINEAR_MIPMAP_NEAREST, moderngl.LINEAR)
     return t
 
 
@@ -89,17 +86,22 @@ class Pearl:
         sd, nd = ("f1", "f2") if device else ("f4", "f4")
         hw, hh = (w + 1) // 2, (h + 1) // 2
         self.w, self.h, self.ow, self.oh, self.hw, self.hh = w, h, ow, oh, hw, hh
-        self.deblocked, self.smoothed, self.detailed = (texture(w, h, sd) for _ in range(3))
+        self.deblocked, self.smoothed = texture(w, h, sd, linear=True), texture(w, h, sd, linear=True)
+        # The deblock mix: RGB10_A2 on an SDR device (GL_RGB10_A2)
+        self.mixed = texture(w, h, "f1", linear=True, internal_format=0x8059) if device else texture(w, h, nd, linear=True)
+        self.detailed = texture(w, h, sd)
+        self.mw, self.mh = max(1, max(1, w // 2) // 2), max(1, max(1, h // 2) // 2)
+        self.mean = texture(self.mw, self.mh, nd, linear=True, components=1)
         self.f = [texture(hw, hh, nd) for _ in range(2)]
         self.c = [texture(hw, hh, nd) for _ in range(2)]
         self.params, self.clarity = texture(hw, hh, nd, linear=True), texture(hw, hh, nd, linear=True)
         self.residual = texture(hw, hh, nd)
         self.out = texture(ow, oh, "f4")
-        self.fbo = {k: ctx.framebuffer(v) for k, v in (("deblock", [self.deblocked]), ("features", self.f),
-                                                         ("context", self.c),
+        self.fbo = {k: ctx.framebuffer(v) for k, v in (("deblock", [self.deblocked]), ("mean", [self.mean]),
+                                                         ("features", self.f), ("context", self.c),
                                                          ("heads", [self.params, self.clarity, self.residual]),
-                                                         ("smooth", [self.smoothed]), ("detail", [self.detailed]),
-                                                         ("upscale", [self.out]))}
+                                                         ("mix", [self.mixed]), ("smooth", [self.smoothed]),
+                                                         ("detail", [self.detailed]), ("upscale", [self.out]))}
         self.sd = sd
 
     def draw(self, name, size, textures, **uniforms):
@@ -116,19 +118,19 @@ class Pearl:
         ctx.vertex_array(prog, []).render(moderngl.TRIANGLE_STRIP, vertices=4)
 
     def passes(self, source, flipped, hdr, sharpness, bpp):
-        full, half = (self.w, self.h), (self.hw, self.hh)
-        mips = lambda t: (t.build_mipmaps(0, 2), setattr(t, "filter", (moderngl.LINEAR_MIPMAP_NEAREST, moderngl.LINEAR)))
+        full, half, quarter = (self.w, self.h), (self.hw, self.hh), (self.mw, self.mh)
         return [lambda: self.draw("deblock", full, {"source": source}, topRowLast=flipped),
-                lambda: mips(self.deblocked),
-                lambda: self.draw("features", half, {"deblocked": self.deblocked}, topRowLast=flipped, hdr=float(hdr),
-                                  l1Bias=l1_bias(WEIGHTS, bpp, self.ow, self.oh, self.h)),
+                lambda: self.draw("mean", quarter, {"picture": self.deblocked}),
+                lambda: self.draw("features", half, {"deblocked": self.deblocked, "mean": self.mean}, topRowLast=flipped,
+                                  hdr=float(hdr), l1Bias=l1_bias(WEIGHTS, bpp, self.ow, self.oh, self.h)),
                 lambda: self.draw("context", half, {"layer0": self.f[0], "layer1": self.f[1]}),
                 lambda: self.draw("heads", half, {"layer0": self.c[0], "layer1": self.c[1]}),
-                lambda: self.draw("smooth", full, {"source": source, "deblocked": self.deblocked, "parameters": self.params},
+                lambda: self.draw("mix", full, {"source": source, "deblocked": self.deblocked, "parameters": self.params},
                                   topRowLast=flipped),
-                lambda: mips(self.smoothed),
+                lambda: self.draw("smooth", full, {"mixed": self.mixed, "parameters": self.params}, topRowLast=flipped),
+                lambda: self.draw("mean", quarter, {"picture": self.smoothed}),
                 lambda: self.draw("detail", full, {"source": self.smoothed, "parameters": self.params,
-                                                "clarity": self.clarity, "residual": self.residual},
+                                                "clarity": self.clarity, "residual": self.residual, "mean": self.mean},
                                   topRowLast=flipped, sharpness=float(sharpness)),
                 lambda: self.draw("upscale", (self.ow, self.oh), {"source": self.detailed},
                                   scale=(self.w / self.ow, self.h / self.oh))]
@@ -208,7 +210,8 @@ def timing():
                     for f in fs: f()
                 if i >= 20: ts.append(q.elapsed / 1e6)
             return float(np.median(ts))
-        names = ("deblock", "mips", "net features", "net context", "net heads", "smooth", "mips", "detail", "upscale")
+        names = ("deblock", "deblock mean", "net features", "net context", "net heads", "mix", "smooth", "smooth mean",
+                 "detail", "upscale")
         each = ", ".join(f"{n} {median([f]):.3f}" for n, f in zip(names, passes))
         print(f"{w}x{h} -> {ow}x{oh}: all {median(passes):.3f} ms; {each}")
 

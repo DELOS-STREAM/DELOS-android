@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
@@ -394,7 +395,6 @@ public class PearlFilterTest {
         detail.put("GATE_HIGH", PearlFilter.GATE_HIGH);
         detail.put("MAX_PEAK", SharpenOnly.MAX_PEAK);
         detail.put("MIN_MAX", SharpenOnly.MIN_MAX);
-        detail.put("CLARITY_LEVEL", (float) PearlFilter.CLARITY_LEVEL);
         detail.put("CLARITY_KNEE", PearlFilter.CLARITY_KNEE);
         detail.put("DETAIL_MAX", PearlNet.DETAIL_MAX);
         detail.put("GATE_SCALE", PearlNet.GATE_SCALE);
@@ -405,17 +405,15 @@ public class PearlFilterTest {
         assertConstants(Pearl.DETAIL, detail);
         assertLuma(Pearl.DETAIL);
 
-        Map<String, Float> smooth = new HashMap<>();
-        smooth.put("BLOCK", (float) PearlFilter.BLOCK);
-        smooth.put("DEBLOCK_MAX", PearlNet.DEBLOCK_MAX);
-        smooth.put("SMOOTH_MAX", PearlNet.SMOOTH_MAX);
-        assertConstants(Pearl.SMOOTH, smooth);
+        assertConstants(Pearl.MIX, Collections.singletonMap("DEBLOCK_MAX", PearlNet.DEBLOCK_MAX));
+        assertConstants(Pearl.SMOOTH, Collections.singletonMap("SMOOTH_MAX", PearlNet.SMOOTH_MAX));
+        assertConstants(Pearl.MEAN, Collections.singletonMap("CLARITY_LEVEL", (float) PearlFilter.CLARITY_LEVEL));
+        assertLuma(Pearl.MEAN);
 
         Map<String, Float> features = new HashMap<>();
         features.put("FEATURES", (float) PearlNet.FEATURES);
         features.put("FEATURE_SCALE", PearlNet.FEATURE_SCALE);
         features.put("GRID", (float) PearlNet.GRID);
-        features.put("CLARITY_LEVEL", (float) PearlFilter.CLARITY_LEVEL);
         assertConstants(Pearl.NET_FEATURES, features);
         assertLuma(Pearl.NET_FEATURES);
         // The net shaders take their weights at the marker line

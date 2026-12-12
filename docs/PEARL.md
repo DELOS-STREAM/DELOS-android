@@ -34,7 +34,7 @@ version: a tiny trained network that steers the same filter per pixel ([The net]
 
 ## Pipeline
 
-Seven passes after the stream copy, each the GLSL twin of a step of `PearlFilter` or `PearlNet` (the CPU references
+Nine passes after the stream copy, each the GLSL twin of a step of `PearlFilter` or `PearlNet` (the CPU references
 that document the constants; `PearlFilterTest` checks the shaders carry the same ones, `PearlNetTest` checks the CPU
 reference against the PyTorch Pearl the net was trained through). All values stay in the stream's encoding (SDR gamma,
 or HDR PQ/HLG code values), per colour channel.
@@ -42,11 +42,13 @@ or HDR PQ/HLG code values), per colour channel.
 | Pass | Size | What it does |
 |---|---|---|
 | Stream copy | stream | The decoder's picture resolved to a 2D texture (RGBA8; RGBA16F for ten-bit video), drawn upright: with the usual flipped SurfaceTexture transform the picture's top row is the texture's last row (`transform[5] < 0`), which the deblocking needs to find the grid |
-| Deblock (`delos/pearl_deblock.frag`) | stream | At every 8 px block border (columns, then rows, counted from the picture's left and top) where the BT.709 luma step is below 0.06 and both sides are flat (below 0.012 to the next pixel), the two border pixels move towards each other by the H.264 in-loop filter's estimate, (4 (q0 − p0) + (p1 − q1)) / 8, at most 0.03. Luma decides, R, G and B move. Real edges, texture and steps off the grid stay. `glGenerateMipmap` then makes its mip levels 1 and 2 (2×2 box means; `GL_TEXTURE_MAX_LEVEL` 2) for the net's features |
-| Net (`delos/pearl_net_features.frag`, `pearl_net_context.frag`, `pearl_net_heads.frag`) | half the stream | [The net](#the-net): features of the deblocked picture's 2×2 blocks, three small layers, and nine raw outputs per half-size pixel into three RGBA16F textures (the parameter heads, the clarity head, the four residual heads). Written with the picture's top row first, whatever the stream copy's orientation |
-| Smooth (`delos/pearl_smooth.frag`) | stream | The deblocked picture mixed into the stream picture by the net's deblock map k (0..2: x1 = stream + k (deblocked − stream)), then a 3×3 blur (1 2 1 × 1 2 1) of x1 mixed in by the net's smoothing map m (0..1). The maps are read bilinearly at each pixel's centre. `glGenerateMipmap` makes its mip levels 1 and 2 |
-| Detail (`delos/pearl_detail.frag`) | stream | Sharpen only's contrast-adaptive filter on the smoothed picture at the net's strength s (0..1.4, peak lobe 0.2 · √s), then the clarity lift: the result's luma minus the smoothed picture's mip level 2 read bilinearly (a 4 px local mean), d, adds c · d / (1 + \|d\| / 0.06) to R, G and B alike (c from the net, 0..0.8; never more than c · 0.06). Both are faded in by the noise gate: smoothstep of the five-pixel cross's BT.709 luma range from 1/255 to 6/255, both thresholds scaled by the net's gate map (¼..4), so flat-area noise, banding steps and mosquito are not lifted. Then the net's residual (±6/255 per pixel) is added to R, G and B. Clamped to 0..1 |
-| Upscale (`delos/pearl_upscale.frag`) | upscaler's internal size | Twelve source pixels around the target position's 2×2 quad. The gradient of a 0.5 R + G + 0.5 B luma, weighted bilinearly over the quad, gives the edge's direction; how steadily each quad pixel's neighbours step gives how much of an edge it is. The Lanczos-2-like kernel (two polynomial factors) narrows across the edge and lengthens along it as that grows, its negative lobe deepening; the result is clamped to the quad's range so this pass never rings. Straight into the DELOS output's internal picture |
+| Deblock (`delos/pearl_deblock.frag`) | stream | At every 8 px block border (columns, then rows, counted from the picture's left and top) where the BT.709 luma step is below 0.06 and both sides are flat (below 0.012 to the next pixel), the two border pixels move towards each other by the H.264 in-loop filter's estimate, (4 (q0 − p0) + (p1 − q1)) / 8, at most 0.03. Luma decides, R, G and B move. Real edges, texture and steps off the grid stay. Every pixel runs the same code on the 4×4 window of its borders (a GPU wave always straddles the grid, so branches would make it run every path) |
+| Mean (`delos/pearl_mean.frag`) | a quarter of the stream | The luma of mip level 2 (each texel the mean of the 4×4 block below it, an odd last row or column left out, as `PearlFilter.Mip`) in one pass of four bilinear reads at the corners of the block's 2×2 groups (weights of exactly ½), into R16F. Made of the deblocked picture for the net's features, and of the smoothed one for the clarity |
+| Net (`delos/pearl_net_features.frag`, `pearl_net_context.frag`, `pearl_net_heads.frag`) | half the stream | [The net](#the-net): features of the deblocked picture's 2×2 blocks, three small layers, and nine raw outputs per half-size pixel into three textures (RGBA16F: the parameter heads and the four residual heads; R16F: the clarity head). Written with the picture's top row first, whatever the stream copy's orientation |
+| Deblock mix (`delos/pearl_mix.frag`) | stream | The deblocked picture mixed into the stream picture by the net's deblock map k (0..2: x1 = stream + k (deblocked − stream)), read bilinearly at each pixel's centre, into RGB10_A2 (two bits more than the 8-bit pictures: the mix falls between code values; RGBA16F for ten-bit video). Off the grid's borders x1 is the stream picture |
+| Smooth (`delos/pearl_smooth.frag`) | stream | A 3×3 blur (1 2 1 × 1 2 1) of x1 as four bilinear reads at the pixel's corners (each the mean of the 2×2 there), mixed in by the net's smoothing map m (0..1), read bilinearly at the pixel's centre. Mixing once per pixel in its own pass instead of in each of the blur's nine taps |
+| Detail (`delos/pearl_detail.frag`) | stream | Sharpen only's contrast-adaptive filter on the smoothed picture at the net's strength s (0..1.4, peak lobe 0.2 · √s), then the clarity lift: the result's luma minus the smoothed picture's mean (mip level 2, read bilinearly: a 4 px local mean), d, adds c · d / (1 + \|d\| / 0.06) to R, G and B alike (c from the net, 0..0.8; never more than c · 0.06). Both are faded in by the noise gate: smoothstep of the five-pixel cross's BT.709 luma range from 1/255 to 6/255, both thresholds scaled by the net's gate map (¼..4), so flat-area noise, banding steps and mosquito are not lifted. Then the net's residual (±6/255 per pixel) is added to R, G and B. Clamped to 0..1 |
+| Upscale (`delos/pearl_upscale.frag`) | upscaler's internal size | Twelve source pixels around the target position's 2×2 quad. The gradient of a 0.5 R + G + 0.5 B luma, weighted bilinearly over the quad, gives the edge's direction; how steadily each quad pixel's neighbours step gives how much of an edge it is. The Lanczos-2-like kernel (two polynomial factors) narrows across the edge and lengthens along it as that grows, its negative lobe deepening; the result is clamped to the quad's range so this pass never rings. The colours and the kernel's weights are half precision, the edge analysis full precision (below, [Cost](#cost)). Straight into the DELOS output's internal picture |
 | Presentation (`delos/supersample_present.frag`) | display | Bilinear resample of Pearl's picture (the downscale with supersampling); no sharpening of its own |
 
 The output sizes and supersampling are the DELOS output's (`DelosOutputDimensions`). The stage's GPU time, read from
@@ -154,15 +156,62 @@ The tool stops without writing if black does not stay black.
 
 ### Cost
 
-Mac (M6) GPU time over OpenGL 4.1 (`tools/pearl/check_glsl.py --time`, RGBA8 stream pictures, RGBA16F net textures,
-median of 200 frames; the timer is noisy, best of two runs), against the fixed Pearl before the net (main at
-f1ba78a8f): 1080p → 2752×1548 2.92 ms against 1.39 (deblock 0.41, net 0.19 + 0.18 + 0.23, smooth 0.45, detail 0.30,
-upscale 0.90), 1080p → 2160p 4.24 against 2.13, 720p → 1080p 1.03 against 0.57. The net's three passes cost about
-what the deblocking does; the smoothing pass is the largest addition (it reads the deblock map only next to the grid's
-borders: away from them the deblocked picture is the stream picture). `gq1` (2026-12-12) runs the same passes plus a
-six-float uniform per frame; measured in the same session (two runs each): 1080p → 2752×1548 3.18–3.21 ms against
-`g6r`'s 3.14–3.23 (net 0.18 + 0.18 + 0.23), 1080p → 2160p 3.92–3.93 against 3.80–3.97, 720p → 1080p 1.05–1.09 against
-0.97–1.13: the same within the timer's noise.
+Odin (Adreno 740), `PearlGpuInstrumentation` (2026-12-12, three rounds of each build in one session, the builds
+alternating): the fixed Pearl before the net (f1ba78a8f), the learned Pearl as it first shipped (`gq1`, 64cd0e94a) and
+the learned Pearl with the fast passes. Latency is the median wall time of a frame with the GPU drained after each
+(Sharpness 0 and 100 alike), back to back the time per frame of 60 frames drained once (the GPU's throughput):
+
+| Stream → output | Before the net: latency (back to back) | `gq1` | Fast passes |
+|---|---|---|---|
+| 540p → 1080p | 2.59 ms (1.77) | 3.92 ms (2.50) | 2.45 ms (1.79) |
+| 720p → 1080p | 3.16 ms (2.18) | 4.89 ms (3.31) | 3.18 ms (2.37) |
+| 720p → 1440p | 3.96 ms (2.90) | 5.64 ms (4.01) | 3.59 ms (2.96) |
+| 1080p → 1440p | 5.44 ms (4.23) | 8.61 ms (6.62) | 5.42 ms (4.79) |
+
+Each pass's GPU time (timer queries, median, Sharpness 0), `gq1` → fast passes; `glGenerateMipmap`'s work did not show
+in the timer:
+
+| Pass | 540p → 1080p | 720p → 1080p | 720p → 1440p | 1080p → 1440p |
+|---|---|---|---|---|
+| Deblock | 0.55 → 0.19 | 0.95 → 0.32 | 0.95 → 0.32 | 1.92 → 0.72 |
+| Mean of the deblocked picture (mip levels before) | – → 0.03 | – → 0.06 | – → 0.06 | – → 0.14 |
+| Net (features, context, heads) | 0.29 → 0.25 | 0.51 → 0.43 | 0.50 → 0.43 | 0.94 → 0.88 |
+| Deblock mix and smooth (one pass before) | 0.30 → 0.20 | 0.50 → 0.38 | 0.50 → 0.39 | 1.02 → 0.90 |
+| Mean of the smoothed picture (mip levels before) | – → 0.03 | – → 0.06 | – → 0.06 | – → 0.13 |
+| Detail | 0.16 → 0.14 | 0.28 → 0.25 | 0.28 → 0.25 | 0.57 → 0.57 |
+| Upscale | 0.99 → 0.76 | 0.99 → 0.76 | 1.77 → 1.34 | 1.60 → 1.36 |
+| Sum | 2.28 → 1.60 | 3.23 → 2.27 | 4.01 → 2.85 | 6.06 → 4.69 |
+
+Before the net the passes summed to 1.48, 1.91, 2.89 and 3.86 ms (deblock 0.49–1.92, detail 0.09–0.34, upscale
+0.90–1.77). What made the learned Pearl as fast as the fixed one, each change kept only where the Odin's timer showed
+it; the output stays within the checks below:
+
+- The deblocking runs the same code for every pixel on the 4×4 window of its borders (16 reads, five border tests):
+  the old per-pixel branches made every GPU wave run every path (a wave always straddles the 8 px grid). A version
+  with `textureGather` (12 reads) and one with early exits for pixels off the borders were slower (0.90 and 0.93 ms
+  against 0.80 at 1080p).
+- The deblock mix runs once per pixel in its own pass instead of in each of the smoothing blur's nine taps, and the
+  blur is four bilinear reads at the pixel's corners. The mix is stored as RGB10_A2 (0.53 + 0.36 ms at 1080p against
+  0.58 + 0.43 with RGBA16F).
+- The local means are one small pass each (four bilinear reads per texel at a quarter of the size) instead of
+  `glGenerateMipmap`, into R16F; the net's clarity head is R16F too.
+- The net's passes work on four channels at a time (vec4 weights built from the same constants): 10 % less.
+- The upscale adds each tap's offset in the kernel's frame as multiples of two vectors (5 %), and keeps the colours
+  and the kernel's weights in half precision (8 %; the edge analysis stays in full precision, see the pipeline).
+  Fully half precision was 23 % faster but broke the edge analysis (its floors underflow: 70–160 code values in
+  single output pixels); hardware-clamped offset reads (`textureLodOffset`) were 3 % slower than `texelFetch`.
+- Each pass draws into its own framebuffer, attached once per stream size, and Pearl flushes the GPU's queue three
+  times per frame (after the deblocking, the net and the smoothing): the driver spends 50–90 µs of CPU time per pass,
+  and without the flushes the GPU started only once the whole frame was issued (latency 2.46–5.36 ms with two
+  flushes, 3.19–6.47 with none, in single runs). Telling the driver that each pass overwrites its target
+  (`glInvalidateFramebuffer`) changed nothing.
+
+Mac (M6) GPU time over OpenGL 4.1 (`tools/pearl/check_glsl.py --time`, the app's storage, median of 200 frames, two
+runs each in one session): 1080p → 2752×1548 2.79–2.85 ms against `gq1`'s 3.00–3.29, 1080p → 2160p 3.68–3.75 against
+3.80–4.04, 720p → 1080p 0.95–0.97 against 1.13–1.15. Before the fast passes: against the fixed Pearl before the net
+(main at f1ba78a8f): 1080p → 2752×1548 2.92 ms against 1.39 (deblock 0.41, net 0.19 + 0.18 + 0.23, smooth 0.45,
+detail 0.30, upscale 0.90), 1080p → 2160p 4.24 against 2.13, 720p → 1080p 1.03 against 0.57; `gq1` (2026-12-12) ran the
+same passes as `g6r` plus a six-float uniform per frame, the same within the timer's noise.
 
 ### HDR
 
@@ -348,6 +397,13 @@ size; the mip generation was not captured by the GL timer (two levels, a third o
 - Odd stream sizes: the half size rounds up and the last column (row) pairs with itself, in the shaders and the CPU
   reference alike (the PyTorch copy takes even sizes only); a flipped stream copy whose height is not a multiple of 4
   makes a different mip level 2 than the CPU reference's top-first one.
+- The fast passes (2026-12-12): `check_glsl.py` with float textures as before (the golden pictures within 3.6e-7
+  detailed and 3.0e-5 output; the 256×144 picture: detailed within 0.001 code values, output within 0.053). With the
+  app's storage (now RGB10_A2 deblock mix and R16F means; the Mac ignores half precision) 0.265–0.290 code values on
+  average against `gq1`'s 0.270–0.298 in the same run, at most 2.6–5.4 detailed (`gq1` 2.3–4.4) and 6.9–13.3 in single
+  output pixels (`gq1` 7.2–13.3). On the Odin (`PearlDumpInstrumentation`, four stream frames at 540p, 720p and 1080p
+  → 1440p, Sharpness 0 and 100, 0.16 bpp) against PyTorch's 8-bit output: 0.08–0.18 code values on average, at most
+  15–28 in single pixels, `gq1` 0.09–0.19 and 15–28; the two builds differ by 0.05–0.09 on average.
 
 ## Evidence (2026-12-11): the MetalFX study
 
@@ -371,7 +427,9 @@ Returnal, 1080p at 10 Mbps → 2880×1620:
 
 - GPU time: `adb shell am instrument -w io.github.meitoncz.delos.debug/com.limelight.binding.video.PearlGpuInstrumentation`
   reports median and p95 wall time per frame (`glFinish` after each) for 540p → 1080p, 720p → 1080p, 720p → 1440p and
-  1080p → 1440p, at Sharpness 0 and 100.
+  1080p → 1440p, at Sharpness 0 and 100; then, at Sharpness 0, the time per frame of 60 frames back to back, the CPU
+  time to issue a frame (and each pass), and each pass's GPU time (GL_EXT_disjoint_timer_query, else `glFinish`
+  around each pass).
 - Output: push 8-bit RGB PNGs to `/sdcard/Android/data/io.github.meitoncz.delos.debug/files/pearl/in/`, run
   `adb shell am instrument -w [-e size 1920x1080] [-e sharpness 0,100] [-e bpp 0.16] io.github.meitoncz.delos.debug/com.limelight.binding.video.PearlDumpInstrumentation`
   and pull `files/pearl/out/<name>_s<sharpness>.png` (default: twice the picture's size, Sharpness 0 and 100, 0.16
@@ -391,10 +449,9 @@ fraction of the cost.
 
 ## Not verified
 
-- Everything on a device: the Odin's output against the reference (`PearlDumpInstrumentation`), its GPU time
-  (about 2 ms at 1080p output on the Adreno 740 [INFERENCE: the fixed Pearl's estimated 1 ms times the Mac's ratio of
-  2.1 with the net]), float colour buffers and `glGenerateMipmap` on RGBA16F there, a real stream's look and frame
-  pacing.
+- A real stream's look and frame pacing on a device, and HDR (ten-bit) streams there: the Odin checks above ran
+  headless on 8-bit pictures. The flushes' gain was measured headless; in a stream the frame's other passes share the
+  queue [INFERENCE: the same gain, as the frame is issued the same way].
 - That every device's SurfaceTexture transform flips rows as the Odin's does; with an unflipped one the deblocking
   follows it (`transform[5]`), with a crop at the top the grid would be off [INFERENCE: decoders crop at the bottom].
 - HDR on a device; the PQ measurements are code values at 8 bits, not a ten-bit stream.
