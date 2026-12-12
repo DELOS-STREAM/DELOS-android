@@ -46,6 +46,8 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 - **PlayStation frame pacing**: Phase lock is no longer offered for PlayStation streams, because it needs help from the host that a console cannot give. If you had it chosen, the console streams with Lowest latency; Fast V-Sync stays available.
 
 ### Fixed
+- **PC that no longer accepts this device:** When the PC refuses to start a game because it no longer recognizes this device's pairing (error 401), DELOS now says so and tells you to check the device in the host's web UI or pair again, instead of a vague connection error. ([#184](https://github.com/DELOS-STREAM/DELOS-android/issues/184))
+- **Reports after DELOS stopped responding:** A problem report after DELOS froze now includes where it got stuck, so the freeze can be found and fixed. ([#185](https://github.com/DELOS-STREAM/DELOS-android/issues/185))
 - **Game info only opens on purpose:** Scrolling with a trackpad (such as the Steam Deck's) or a mouse wheel over a game's cover no longer opens its game info; the swipe up is for touch screens. Click the Game info label on the cover instead.
 - **Full-screen screenshots and videos with a trackpad or mouse:** In the full-screen viewer, a swipe on a trackpad (on the Steam Deck the left one) or a tilt of the mouse wheel now moves to exactly the next or previous screenshot or video. It no longer flies far ahead, and it stops at the first and last one.
 - **PlayStation sign-in:** Sony's sign-in page now fades in and out like the rest of DELOS instead of sliding in from the side. Turning on Play over the internet shows the same sign-in screen as pairing a console.
