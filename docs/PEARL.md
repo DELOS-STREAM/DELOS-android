@@ -27,7 +27,8 @@ version: a tiny trained network that steers the same filter per pixel ([The net]
    and clarity, linearly (see [Sharpness](#sharpness)); in Sharpen only it adds to that mode's own 50 %
    (`effectiveSharpness`: 50 + setting / 2). Without the upscaler (frame generation's pass-through) nothing is
    sharpened.
-4. The help texts describe it in plain words: sharp upscaling that hides compression blocks.
+4. The help texts describe it in plain words as the DELOS team's own upscaler: a small neural network the team trained
+   adapts it to each part of the picture and to the stream's bitrate, so it cleans up compression and keeps texture sharp.
 5. The code is DELOS's own. The upscale follows the published idea of AMD FidelityFX Super Resolution 1's
    edge-adaptive 12-tap upscale, which the study measured to be what MetalFX Spatial runs; no third-party code or
    licence is involved.
