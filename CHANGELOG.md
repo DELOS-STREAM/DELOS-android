@@ -11,6 +11,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 ## [Unreleased]
 
 ### Added
+- **Camera cutout:** Phones with a camera hole or notch get a new Camera cutout setting under Display → Picture. Beside the cutout keeps the game next to the camera with a black strip along it, and Native resolution then streams exactly the part you see; Whole screen draws the game under the camera as before. (requested on Discord, [#166](https://github.com/DELOS-STREAM/DELOS-android/issues/166))
 - **PlayStation automatic bitrate on mobile data:** A new switch, Automatic bitrate on metered networks, lets the console adapt the bitrate on mobile data and hotspots while you keep a fixed bitrate at home. It is on by default and never goes above your bitrate for metered networks.
 - **Surround sound on Auto:** A new Auto choice for Surround sound asks the PC for 7.1 or 5.1 when your device can play it: an HDMI or USB sound system, or spatial audio on headphones or speakers. Otherwise it stays stereo. The statistics show the sound you get, such as "7.1 spatial".
 - **PlayStation internet play (not verified on a console yet):** Turn on Play over the internet in the PlayStation settings to play your PS5 from anywhere through PSN; on mobile data the stream keeps to a lower bitrate you can set, and an optional switch keeps a home stream going when Wi-Fi drops. Both networks must allow a direct connection. (by [@Seth-0](https://github.com/Seth-0), [#193](https://github.com/DELOS-STREAM/DELOS-android/pull/193))
