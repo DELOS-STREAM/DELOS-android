@@ -186,6 +186,8 @@
     <string name="help_note_hdr_edr">Steam DeckのデスクトップではKDEはEDR（拡張レンジ）のみに対応し、完全なHDRには対応していません。ゲームモードでは完全なHDRを使えます。</string>
     <string name="help_note_pyrowave_modes">PyroWave では、DELOS Pearl が PyroWave に対応するまで Pearl は従来の SGSR 1 フィルターを使います。</string>
     <string name="help_note_sharpen_only">シャープ化のみモードでは画像をアップスケールしないため、このオプションは効果がありません。</string>
+    <string name="help_note_frame_budget">前回、この端末はこの設定でフレームを落としました。DELOS Tide または DELOS Pearl をオフにするか、フレームレートを下げてください。</string>
+    <string name="help_note_frame_budget_supersampling">前回、この端末はこの設定でフレームを落としました。スーパーサンプリングを下げる（1.33×）か、DELOS Pearl または DELOS Tide をオフにしてください。</string>
 
     <string name="stream_help_resume">このメニューを閉じて、ストリームを続けます。</string>
     <string name="stream_help_keyboard">Delos の画面キーボードを開閉します：十字キーで移動、%1$sで入力、%2$sで閉じます。Androidのシステムキーボードではありません（その他）。</string>

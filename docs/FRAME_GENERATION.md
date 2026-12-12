@@ -169,6 +169,28 @@ It does not run on PyroWave's Vulkan path. [STREAM_QUALITY.md](STREAM_QUALITY.md
    18.0 (SDR, slow pan), 26.4 (SDR, fast turn), 21.0 (HDR, slow pan), 28.8 (HDR, fast turn); the repeat's refresh, the repeat
    and the picture's step together, 7.2 (SDR) and 8.8 (HDR). The refresh lasts 8.33 ms.
 
+### Frame budget note (2026-12-12)
+
+No toast, popup or message appears during a stream when the DELOS output cannot keep up (the earlier "Upscaler is too heavy"
+toast fired on an iPad that kept every frame). Instead each stream measures it and Settings says it afterwards, the same rule on
+Android, DELOS for Linux and DELOS for Apple (`FrameBudget.java`):
+
+1. Each statistics window of the output (about a second) gives the frames due, the stream's frames plus Tide's generated
+   refreshes (shown, late and GPU-busy steps), and the frames missed: a stream frame dropped because the GPU was still busy
+   (`FrameQueueStats.busySkipped`) and a generated refresh that came late or found the GPU busy (the "late" and "GPU busy"
+   counts of the "Frame generation:" log line). Windows with fewer than 20 frames (a paused stream) do not count.
+2. The windows are kept per combination: the output refresh rate the stream asks for (frame rate × Tide multiplier), the
+   upscaler's mode or off, the supersampling level where the mode scales (else 0) and the Tide multiplier, for example
+   `120hz-pearl-ss2-tide2`. A live change in the stream menu starts another combination.
+3. At the end of the stream a combination measured for at least 30 s gets a verdict: more than 5 % of its frames missed is a
+   miss, else it kept its budget. A miss is stored for the device (`FrameBudgetStore`, file `delos_frame_budget`, shared by all
+   profiles and hosts) with whether supersampling ran; a kept budget removes it; a shorter run leaves the previous result.
+4. While the settings shown (PC, per-app or PlayStation) form a combination with a stored miss, the help of the DELOS Pearl,
+   supersampling and DELOS Tide rows ends with a note (`help_note_frame_budget_supersampling` when supersampling ran, else
+   `help_note_frame_budget`): this device dropped frames with these settings last time, and what to lower.
+5. The GPU time per frame is not part of the rule: it read above the refresh interval on a device that showed every frame.
+   A GPU that really cannot keep up drops frames, and those are counted.
+
 ## Settings
 
 `res/xml/preferences.xml`, `res/values/arrays.xml` and `PreferenceConfiguration.parseFrameGenMultiplier` define the
@@ -206,6 +228,8 @@ Paths are relative to `app/src/main/` unless otherwise stated.
 | `java/com/limelight/binding/video/TideMotion.java` | The own motion's GL passes (luma pyramids, flow) on GPUs without the driver's motion estimation |
 | `java/com/limelight/binding/video/TideFlow.java` | The own motion's constants, sizes and CPU reference (shared with DELOS for Linux) |
 | `java/com/limelight/binding/video/TideMotionSwitch.kt` | Debug builds' hidden `tide_motion` switch forcing the own motion |
+| `java/com/limelight/binding/video/FrameBudget.java` | The frame budget rule: combination key, per-stream tally and verdicts (shared with DELOS for Linux) |
+| `java/com/limelight/shell/settings/FrameBudgetStore.kt` | The device's stored misses and the Settings note of the Pearl, supersampling and Tide rows |
 | `java/com/limelight/binding/video/TideCamera.java`, `TideCameraFit.java` | The fast-camera search's GL passes; its constants and robust CPU fit (shared with DELOS for Linux like `TideDecisions`) |
 | `jni/pyrowave-renderer/sgsr_frame_generation.cpp` | Current-context QCOM capability probe, entry-point loading and JNI calls; the directory name does not imply PyroWave support |
 | `java/com/limelight/binding/video/DelosOutput.java` | GL-thread ownership, generated-step callbacks, SDR/HDR presentation, error handling and rate sampling |
@@ -227,6 +251,8 @@ QCOM GPU output. Paths are relative to `app/src/test/java/com/limelight/`.
 
 | Test | Coverage |
 |---|---|
+| `binding/video/FrameBudgetTest.java` | The frame budget rule: 5 % over 30 s, short runs, quiet windows, live changes, the combination key |
+| `shell/settings/FrameBudgetNoteTest.kt` | The Settings note from fake measured streams: which rows, which combination, cleared by a later stream that kept the budget |
 | `binding/video/StreamSurfaceControllerTest.java` — `frameGenerationNeedsADecoder` | Unavailable/default-off before a decoder exists; forwards availability, multiplier and live changes to a decoder |
 | `shell/StreamMenuLayoutTest.kt` | Frame-generation page focus return, PlayStation dock caret placement and help-text layout |
 | `shell/settings/SettingsHelpChoiceTest.kt` | Every frame-generation value has its own help text, shown without the shared description |

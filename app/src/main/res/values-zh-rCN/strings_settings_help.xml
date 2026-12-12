@@ -192,6 +192,8 @@
     <string name="help_note_pyrowave_modes">使用 PyroWave 时，在 DELOS Pearl 支持 PyroWave 之前，Pearl 使用旧的 SGSR 1 滤镜。</string>
     <!-- Sharpen only: an upscaler mode -->
     <string name="help_note_sharpen_only">在“仅锐化”模式下，此选项无效，因为该模式不会放大画面。</string>
+    <string name="help_note_frame_budget">上次使用这些设置时，此设备出现了丢帧。请尝试关闭 DELOS Tide 或 DELOS Pearl，或降低帧率。</string>
+    <string name="help_note_frame_budget_supersampling">上次使用这些设置时，此设备出现了丢帧。请尝试降低超采样（1.33×），或关闭 DELOS Pearl 或 DELOS Tide。</string>
     <string name="stream_help_resume">关闭此菜单并继续串流。</string>
     <string name="stream_help_keyboard">打开或关闭 Delos 屏幕键盘：方向键移动，%1$s输入，%2$s关闭。不是Android系统键盘（更多）。</string>
     <string name="stream_help_overlay">在完整统计、精简统计、关闭之间循环切换。1%% Low FPS 涵盖约十秒内最慢的那些帧。</string>

@@ -102,8 +102,7 @@ public final class DelosOutput implements AutoCloseable, OutputStageSwitch.Stage
     // The newest frame is held back while the GPU is busy; retried every millisecond until it can be drawn
     private boolean heldFrame, retryPosted;
     private final Runnable retryTask = () -> { retryPosted = false; draw(); };
-    private final OverloadDetector overloadDetector = new OverloadDetector();
-    private volatile OverloadListener overloadListener;
+    private volatile BudgetListener budgetListener;
     private volatile boolean firstFramePresented;
     private int supersamplePresentProgram;
     private int sharpenProgram;
@@ -173,7 +172,9 @@ public final class DelosOutput implements AutoCloseable, OutputStageSwitch.Stage
     // for a busy GPU
     private int refreshesSinceReal;
     private long realVsyncNs;
-    private long frameGenLate, frameGenBusy, heldPictures, lateHolds;
+    private long frameGenLate, frameGenBusy, frameGenShown, heldPictures, lateHolds;
+    // DELOS Tide's counters at the previous statistics window (the frame budget's deltas)
+    private long budgetLate, budgetBusy, budgetShown;
     // A new picture waiting for its slot on the game's grid (0: none), and the latest frame callback's vsync
     private long heldPictureSlotNs, lastCallbackVsyncNs;
     // HDR: the newest picture's present sequence; how long a picture takes from its first callback to the display and a generated
@@ -754,7 +755,6 @@ public final class DelosOutput implements AutoCloseable, OutputStageSwitch.Stage
             int quality = mode;
             if (drawnQuality == null || drawnQuality != quality) {
                 drawnQuality = quality;
-                overloadDetector.reset();
                 LimeLog.info("DELOS output quality: " + UpscalerMode.fromIndex(quality).value());
             }
             final boolean sharpenOnly = quality == SHARPEN_ONLY;
@@ -1078,6 +1078,7 @@ public final class DelosOutput implements AutoCloseable, OutputStageSwitch.Stage
                     if (sequence > 0) {
                         trackShown(sequence,frameTimeNanos);
                         generator.countPresented();
+                        frameGenShown++;
                         if (timed) displayTimestamps.add(sequence, deferredArrivalNs, deferredDrawStartNs);
                     }
                     hdrFrameAcquired = false;
@@ -1086,6 +1087,7 @@ public final class DelosOutput implements AutoCloseable, OutputStageSwitch.Stage
                     EGLExt.eglPresentationTimeANDROID(display,window,target);
                     require(EGL14.eglSwapBuffers(display,window),"Frame generation swap");
                     generator.countPresented();
+                    frameGenShown++;
                     if (frameId >= 0) displayTimestamps.add(frameId, deferredArrivalNs, deferredDrawStartNs);
                 }
                 if (timed) deferredArrivalNs = 0L;
@@ -1445,25 +1447,29 @@ public final class DelosOutput implements AutoCloseable, OutputStageSwitch.Stage
      */
     public float getFrameToSwapMs() { return frameToSwapMs; }
 
-    /** Called from the GL thread when the upscaler could not keep up with the frame rate for about two seconds. */
-    public interface OverloadListener {
-        void onOverload(int mode, boolean supersampling);
+    /** Called on the GL thread with each statistics window (about a second) of the output: the frame budget's measurement ([FrameBudget]). */
+    public interface BudgetListener {
+        /**
+         * [expected] frames were due in [seconds] (the stream's frames and DELOS Tide's generated refreshes), [missed] of them were not
+         * shown in time (dropped for a busy GPU, or a generated refresh that came late or found the GPU busy).
+         */
+        void onWindow(float seconds, int expected, int missed, boolean supersampling);
     }
 
-    public void setOverloadListener(OverloadListener listener) { overloadListener = listener; }
+    public void setBudgetListener(BudgetListener listener) { budgetListener = listener; }
 
-    /** A finished statistics window: log it and let the overload detector look at it. */
+    /** A finished statistics window: log it and hand the frame budget its counts. */
     private void onQueueWindow(FrameQueueStats window) {
         if (arrivalOnly) return;
         android.util.Log.d(FrameQueue.TAG,window.describe());
-        if (overloadDetector.onWindow(window)) {
-            String overload = "overload: GPU " + window.gpuAvgMs + " ms per frame at "
-                    + window.arrivedPerSecond() + " frames/s, " + window.busySkippedPerSecond()
-                    + " frames/s dropped because the GPU was busy, mode " + mode + ", supersampling " + supersampling;
-            android.util.Log.w(FrameQueue.TAG,overload);
-            DiagLog.w(FrameQueue.TAG,overload);
-            OverloadListener listener = overloadListener;
-            if (listener != null) listener.onOverload(mode,supersampling);
+        final long late = frameGenLate - budgetLate, busy = frameGenBusy - budgetBusy, shown = frameGenShown - budgetShown;
+        budgetLate = frameGenLate;
+        budgetBusy = frameGenBusy;
+        budgetShown = frameGenShown;
+        BudgetListener listener = budgetListener;
+        if (listener != null) {
+            listener.onWindow(window.windowSeconds, (int) (window.arrived + shown + late + busy),
+                    (int) (window.busySkipped + late + busy), supersampling);
         }
     }
 

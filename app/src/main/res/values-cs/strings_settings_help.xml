@@ -190,6 +190,8 @@
     <string name="help_note_hdr_edr">Na ploše Steam Decku nabízí KDE jen EDR (rozšířený rozsah), ne plné HDR. Herní režim má plné HDR.</string>
     <string name="help_note_pyrowave_modes">S PyroWave používá Pearl starší filtr SGSR 1, dokud DELOS Pearl nebude i pro PyroWave.</string>
     <string name="help_note_sharpen_only">Tato volba nemá žádný vliv v režimu Jen zostření, který obraz nezvětšuje.</string>
+    <string name="help_note_frame_budget">Minule toto zařízení s tímto nastavením vynechávalo snímky. Zkus vypnout DELOS Tide nebo DELOS Pearl, nebo sniž snímkovou frekvenci.</string>
+    <string name="help_note_frame_budget_supersampling">Minule toto zařízení s tímto nastavením vynechávalo snímky. Zkus slabší supersampling (1,33×), nebo vypni DELOS Pearl či DELOS Tide.</string>
 
     <!-- Stream menu help -->
     <string name="stream_help_resume">Zavře toto menu a pokračuje ve streamu.</string>
