@@ -37,6 +37,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 - **PlayStation frame pacing**: Phase lock is no longer offered for PlayStation streams, because it needs help from the host that a console cannot give. If you had it chosen, the console streams with Lowest latency; Fast V-Sync stays available.
 
 ### Fixed
+- **PlayStation sign-in:** Sony's sign-in page now fades in and out like the rest of DELOS instead of sliding in from the side. Turning on Play over the internet shows the same sign-in screen as pairing a console.
 - **Clipboard errors:** When sending or getting the clipboard fails, the message no longer shows technical details, which could include the copied text.
 - **PlayStation sound setting:** Sound on this device no longer shows in the PlayStation settings on devices that cannot take a USB controller, where it did nothing.
 - **Controller after a game start:** When you cancel a start or come back from a stream and the game is no longer where it was in the row, the controller now lands on the screen instead of on nothing.
