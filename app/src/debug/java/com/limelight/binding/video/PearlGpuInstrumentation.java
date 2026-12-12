@@ -94,7 +94,7 @@ public final class PearlGpuInstrumentation extends Instrumentation {
             double[] ms = new double[FRAMES];
             for (int i = 0; i < WARMUP + FRAMES; i++) {
                 long start = System.nanoTime();
-                pearl.render(source, w, h, false, framebuffer, ow, oh, sharpness, false);
+                pearl.render(source, w, h, false, framebuffer, ow, oh, sharpness, false, PearlQuality.normalised(0.16f));
                 GLES31.glFinish();
                 if (i >= WARMUP) ms[i - WARMUP] = (System.nanoTime() - start) / 1e6;
             }

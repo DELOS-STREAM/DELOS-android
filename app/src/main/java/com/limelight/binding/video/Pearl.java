@@ -23,7 +23,8 @@ import java.nio.charset.StandardCharsets;
  *     strengths plus what the Sharpness setting adds, and the net's residual;</li>
  *     <li>{@link #UPSCALE} into the caller's framebuffer: the edge-adaptive 12-tap upscale.</li>
  * </ol>
- * The net's weights are {@link PearlNet#WEIGHTS}: they become the net shaders' constants here, when Pearl starts.
+ * The net's weights are {@link PearlNet#WEIGHTS}: they become the net shaders' constants here, when Pearl starts; layer
+ * 1's bias, with the stream's bit rate and the upscale's scale folded in, is set every frame.
  * Values stay in the stream's encoding (SDR gamma or HDR PQ/HLG code values); the stream-size pictures are RGBA8 for SDR,
  * as the study's measurements used, and RGBA16F for ten-bit video, like the stream copy. The net's half-size textures
  * are RGBA16F, so Pearl needs float colour buffers (OpenGL ES 3.2 or EXT_color_buffer_half_float / _float).
@@ -41,9 +42,12 @@ final class Pearl {
             "void main(){ vec2 p=vec2(float(gl_VertexID&1),float(gl_VertexID>>1)); gl_Position=vec4(p*2.0-1.0,0,1); }";
 
     private final boolean tenBit;
+    private final PearlNet net;
+    // Layer 1's bias of this frame (PearlNet.l1Bias)
+    private final float[] l1Bias;
     private final int[] programs = new int[7];
     private final int deblockProgram, featuresProgram, contextProgram, headsProgram, smoothProgram, detailProgram, upscaleProgram;
-    private final int deblockTopRowLast, featuresTopRowLast, featuresHdr, smoothTopRowLast, detailTopRowLast, detailSharpness;
+    private final int deblockTopRowLast, featuresTopRowLast, featuresHdr, featuresL1Bias, smoothTopRowLast, detailTopRowLast, detailSharpness;
     private final int upscaleScale;
     private final int framebuffer, featuresFramebuffer, contextFramebuffer, headsFramebuffer;
     private int deblocked, smoothed, detailed;
@@ -56,7 +60,9 @@ final class Pearl {
     Pearl(Context app, boolean tenBit) throws IOException {
         this.tenBit = tenBit;
         requireFloatColorBuffers();
-        String weights = PearlNet.parse(asset(app, PearlNet.WEIGHTS)).glsl();
+        net = PearlNet.parse(asset(app, PearlNet.WEIGHTS));
+        l1Bias = new float[net.channels];
+        String weights = net.glsl();
         String[] names = {DEBLOCK, NET_FEATURES, NET_CONTEXT, NET_HEADS, SMOOTH, DETAIL, UPSCALE};
         try {
             for (int i = 0; i < names.length; i++)
@@ -82,6 +88,7 @@ final class Pearl {
         deblockTopRowLast = GLES31.glGetUniformLocation(deblockProgram, "topRowLast");
         featuresTopRowLast = GLES31.glGetUniformLocation(featuresProgram, "topRowLast");
         featuresHdr = GLES31.glGetUniformLocation(featuresProgram, "hdr");
+        featuresL1Bias = GLES31.glGetUniformLocation(featuresProgram, "l1Bias");
         smoothTopRowLast = GLES31.glGetUniformLocation(smoothProgram, "topRowLast");
         detailTopRowLast = GLES31.glGetUniformLocation(detailProgram, "topRowLast");
         detailSharpness = GLES31.glGetUniformLocation(detailProgram, "sharpness");
@@ -196,9 +203,10 @@ final class Pearl {
      * Upscales the stream picture {@code source} ({@code w} x {@code h}) into the framebuffer {@code outputFramebuffer} of
      * {@code outW} x {@code outH}. {@code topRowLast}: the picture's top row is the texture's last row (where the decoder's
      * block grid starts). {@code sharpness}: the Sharpness setting, 0..1. {@code hdr}: the stream is HDR video.
+     * {@code qn}: the net's bit-rate input ({@link PearlQuality#qn}); the scale input follows from the sizes.
      */
     void render(int source, int w, int h, boolean topRowLast, int outputFramebuffer, int outW, int outH, float sharpness,
-                boolean hdr) {
+                boolean hdr, float qn) {
         if (w != streamWidth || h != streamHeight) {
             allocate(w, h);
             streamWidth = w;
@@ -221,6 +229,7 @@ final class Pearl {
         GLES31.glUseProgram(featuresProgram);
         GLES31.glUniform1i(featuresTopRowLast, flipped);
         GLES31.glUniform1f(featuresHdr, hdr ? 1f : 0f);
+        GLES31.glUniform1fv(featuresL1Bias, l1Bias.length, net.l1Bias(qn, PearlNet.sn(outH, h), l1Bias), 0);
         draw();
 
         GLES31.glBindFramebuffer(GLES31.GL_FRAMEBUFFER, contextFramebuffer);

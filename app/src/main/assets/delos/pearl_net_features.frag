@@ -3,6 +3,8 @@
 // DELOS Pearl's net, pass 1 of 3, at half the stream's size: the features of the deblocked picture's 2x2 block, then the
 // net's first 1x1 layer with ReLU. PearlNet.features and PearlNet.heads are the CPU reference and explain the
 // features; keep the two in step. The weights come from PearlNet.WEIGHTS: Pearl puts them in place of the marker line.
+// Layer 1's bias is a uniform: the net's two inputs that are constant over a frame (the stream's bit rate and the
+// upscale's scale) are folded into it on the CPU (PearlNet.l1Bias).
 // The net's textures hold the picture's top row first, whatever the stream copy's orientation.
 precision highp float;
 precision highp int;
@@ -21,6 +23,8 @@ const int GRID = 4;
 const int CLARITY_LEVEL = 2;
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 // PEARL_NET_WEIGHTS
+// Layer 1's bias with the bit rate and the scale folded in, per channel
+uniform float l1Bias[CHANNELS];
 
 ivec2 size;
 
@@ -62,7 +66,7 @@ void main() {
     f[9] = hdr;
     float a[8] = float[8](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
     for (int o = 0; o < CHANNELS; o++) {
-        float v = L1_BIAS[o];
+        float v = l1Bias[o];
         for (int k = 0; k < FEATURES; k++) v += L1_WEIGHT[o * FEATURES + k] * f[k];
         a[o] = max(v, 0.0);
     }

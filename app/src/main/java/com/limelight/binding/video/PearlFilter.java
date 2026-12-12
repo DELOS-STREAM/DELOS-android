@@ -392,16 +392,18 @@ final class PearlFilter {
 
     /**
      * The whole of DELOS Pearl: deblock, the net's parameters (with the Sharpness setting, 0..1, on top), smoothing,
-     * detail, upscale to the target size. {@code hdr}: the stream is HDR video (PQ code values).
+     * detail, upscale to the target size. {@code hdr}: the stream is HDR video (PQ code values). {@code qn}: the net's
+     * bit-rate input ({@link PearlNet#qn}); the scale input follows from the sizes.
      */
-    static Picture run(Picture stream, int outWidth, int outHeight, float sharpness, PearlNet net, boolean hdr) {
-        return upscale(detailed(stream, sharpness, net, hdr), outWidth, outHeight);
+    static Picture run(Picture stream, int outWidth, int outHeight, float sharpness, PearlNet net, boolean hdr, float qn) {
+        return upscale(detailed(stream, sharpness, net, hdr, qn, PearlNet.sn(outHeight, stream.height)), outWidth, outHeight);
     }
 
-    /** Pearl up to the upscale: the detailed picture at the stream's size. */
-    static Picture detailed(Picture stream, float sharpness, PearlNet net, boolean hdr) {
+    /** Pearl up to the upscale: the detailed picture at the stream's size, the net at inputs {@code qn} and {@code sn}. */
+    static Picture detailed(Picture stream, float sharpness, PearlNet net, boolean hdr, float qn, float sn) {
         Picture deblocked = deblock(stream);
-        float[][] z = net.heads(PearlNet.features(deblocked, hdr), PearlNet.half(stream.width), PearlNet.half(stream.height));
+        float[][] z = net.heads(PearlNet.features(deblocked, hdr), PearlNet.half(stream.width), PearlNet.half(stream.height),
+                qn, sn);
         Params p = PearlNet.params(z, stream.width, stream.height, sharpness);
         return detail(smooth(stream, deblocked, p), p);
     }
