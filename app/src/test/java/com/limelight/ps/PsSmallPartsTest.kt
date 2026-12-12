@@ -119,6 +119,28 @@ class PsSmallPartsTest {
         assertEquals(2, PsPrefs.videoQueue(p))
     }
 
+    @Test fun theInternetRouteStreamsAt720pWithFasterRecoveryAndOneMoreFrameOfBuffer() {
+        val p = prefs()
+        // A 1080p choice: 720p over the internet, 1080p on the LAN; a smaller choice stays as it is
+        assertEquals(1280 to 720, PsConnection.streamSize(1080, ps5 = true, stepDown = false, internet = true))
+        assertEquals(1920 to 1080, PsConnection.streamSize(1080, ps5 = true, stepDown = false, internet = false))
+        assertEquals(960 to 540, PsConnection.streamSize(540, ps5 = true, stepDown = false, internet = true))
+        assertEquals(1280 to 720, PsConnection.streamSize(1080, ps5 = true, stepDown = true, internet = false))
+        assertEquals(1280 to 720, PsConnection.streamSize(1080, ps5 = false, stepDown = false, internet = false))
+        // A lost frame asks for a keyframe at once over the internet, even with the setting off
+        assertTrue(PsPrefs.keyframeOnLoss(p, internet = true))
+        assertFalse(PsPrefs.keyframeOnLoss(p, internet = false))
+        p.edit().putBoolean(PsPrefs.KEYFRAME_ON_LOSS, true).commit()
+        assertTrue(PsPrefs.keyframeOnLoss(p, internet = false))
+        // One more frame of video and audio buffer over the internet, on top of the chosen size
+        assertEquals(3, PsPrefs.videoQueue(p, internet = true))
+        assertEquals(3 to 7, PsPrefs.audioBuffer(p, internet = true))
+        p.edit().putString(PsPrefs.VIDEO_QUEUE, "many").putString(PsPrefs.AUDIO_BUFFER, "high").commit()
+        assertEquals(9, PsPrefs.videoQueue(p, internet = true))
+        assertEquals(8, PsPrefs.videoQueue(p, internet = false))
+        assertEquals(7 to 13, PsPrefs.audioBuffer(p, internet = true))
+    }
+
     @Test fun settingsClampAndUnlock() {
         val p = prefs()
         PsPrefs.setGyroAim(p, horizontal = true, percent = 1000)

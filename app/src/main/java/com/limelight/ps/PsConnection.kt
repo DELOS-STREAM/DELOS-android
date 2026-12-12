@@ -125,20 +125,39 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         runCatching { ctrl?.close() }; ctrl = null
     }
 
-    /** A session this console left in the background: it streams again at once, from a keyframe (#121). */
+    /**
+     * A session this console left in the background: it streams again at once, from a keyframe (#121). Not taken back when this
+     * device is on another network now (PsSessionPark.take), or when no packet of it arrives within [RESUME_PACKET_MS]: the
+     * start then opens a new session, LAN first, in the same loader.
+     */
     private fun resumeParked(c: com.limelight.shell.ps.PsConsole): Boolean {
-        val (s, session, saved) = PsSessionPark.take(c.id) ?: return false
+        val network = PsRoutes.localAddress()
+        val taken = PsSessionPark.take(c.id, network) ?: return false
+        val s = taken.stream
+        fun dropIt(why: String): Boolean {
+            PsLog.i(TAG, "parked session not taken back: $why")
+            runCatching { s.close() }; runCatching { taken.ctrl?.close() }
+            return false
+        }
         // A parked session that went quiet (the console or the Wi-Fi gone while it waited) is not taken back
-        if (!s.alive || s.quietMs > PARK_QUIET_MS) { runCatching { s.close() }; runCatching { session?.close() }; return false }
-        val (request, info) = saved
-        ctrl = session
+        if (!s.alive || s.quietMs > PARK_QUIET_MS) return dropIt("quiet for ${s.quietMs} ms")
+        s.requestKeyframe()
+        val until = SystemClock.uptimeMillis() + RESUME_PACKET_MS
+        while (s.quietMs > FRESH_PACKET_MS) {
+            if (!running) return dropIt("the start was left")
+            if (SystemClock.uptimeMillis() > until) return dropIt("no packet within $RESUME_PACKET_MS ms")
+            try { Thread.sleep(50) } catch (_: InterruptedException) { return dropIt("the start was left") }
+        }
+        ctrl = taken.ctrl
         stream = s
         ps5 = c.console.target.ps5
+        internetSession = taken.internet
+        sessionNetwork = network
         listener.stageComplete(STAGE_WAKE)
         listener.stageStarting(STAGE_STREAM)
-        val l = streamListener(request)
+        val l = streamListener(taken.request, taken.internet)
         s.listener = l
-        l.onStreamInfo(info.width, info.height, info.videoHeader, info.audioHeader)
+        l.onStreamInfo(taken.info.width, taken.info.height, taken.info.videoHeader, taken.info.audioHeader)
         s.requestKeyframe()
         return true
     }
@@ -216,11 +235,14 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         val measured = request.copy(mtuIn = net.mtuIn, mtuOut = net.mtuOut, rttMs = net.rttMs, dontFragment = net.measured)
         if (!running) { abandonSession(); return }
         route.beforeStream()
-        val s = PsStream(route.address, c.console.target, id, session.crypt, measured, streamListener(measured),
-            keyframeOnLoss = psPrefs.getBoolean(PsPrefs.KEYFRAME_ON_LOSS, false), lossReport = PsPrefs.lossReport(psPrefs), connected = data)
+        val internet = route !is PsLanRoute
+        val s = PsStream(route.address, c.console.target, id, session.crypt, measured, streamListener(measured, internet),
+            keyframeOnLoss = PsPrefs.keyframeOnLoss(psPrefs, internet), lossReport = PsPrefs.lossReport(psPrefs), connected = data)
         stream = s
         s.start()
-        internetSession = route !is PsLanRoute
+        internetSession = internet
+        // Where this device was when the session opened: a parked session is taken back only on the same network
+        sessionNetwork = PsRoutes.localAddress()
         this.route = null
         // stop() ran meanwhile: it closed what it saw, this session is closed here
         if (!running) abandonSession()
@@ -232,7 +254,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
      */
     private fun openCtrl(route: PsRoute, stepDown: Boolean): Pair<PsCtrl, PsStreamRequest>? {
         route.open()
-        val request = request(route.target, stepDown)
+        val request = request(route.target, stepDown, internet = route !is PsLanRoute)
         var lastError: Exception? = null
         for (attempt in 0 until route.ctrlTries) {
             if (!running) return null
@@ -251,6 +273,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
     @Volatile private var route: PsRoute? = null
     /** Whether the running stream came over the internet: only then may a reconnect take the internet route ([reconnect]). */
     @Volatile private var internetSession = false
+    /** This device's address when the running session opened (PsRoutes.localAddress), for PsSessionPark. */
+    @Volatile private var sessionNetwork: String? = null
 
     /** What follows the session id on ctrl (protocol 4.5, "After SESSION_ID"). */
     private fun sendSessionFeatures(session: PsCtrl) {
@@ -328,11 +352,10 @@ class PsConnection(context: Context, private val consoleId: String, private val 
      * The stream the settings ask for, within what Remote Play offers (docs/research/ps-remote-play-protocol.md, 9). The bitrate is the
      * console's ceiling: a fixed one is held, the automatic one is the most this size takes and the console moves below it. On a
      * metered network neither goes past the metered bitrate ([PsPrefs.METERED_BITRATE]), read again at every session (a handover).
+     * Over the [internet] the size is [PsPrefs.INTERNET_MAX_HEIGHT] at most.
      */
-    private fun request(target: PsTarget, stepDown: Boolean = false): PsStreamRequest {
-        val size = RESOLUTIONS.lastOrNull { it.second <= prefs.height } ?: RESOLUTIONS.first()
-        val maxHeight = if (stepDown) 720 else if (target.ps5) 1080 else 720
-        val (w, h) = if (size.second > maxHeight) RESOLUTIONS.last { it.second <= maxHeight } else size
+    private fun request(target: PsTarget, stepDown: Boolean = false, internet: Boolean = false): PsStreamRequest {
+        val (w, h) = streamSize(prefs.height, target.ps5, stepDown, internet)
         val codec = when {
             prefs.videoFormat == PreferenceConfiguration.FormatOption.FORCE_H264 || !target.ps5 -> PsCodec.H264
             prefs.enableHdr -> PsCodec.HEVC_HDR
@@ -347,7 +370,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
     /** Whether the device's network is metered now (mobile data); never on a platform without the check ([PsRoutes.metered]). */
     private fun metered(): Boolean = PsRoutes.metered?.invoke(appContext) == true
 
-    private fun streamListener(request: PsStreamRequest) = object : PsStreamListener {
+    private fun streamListener(request: PsStreamRequest, internet: Boolean) = object : PsStreamListener {
         override fun onStreamInfo(width: Int, height: Int, videoHeader: ByteArray, audioHeader: ByteArray?) {
             // A new session after a reconnect: the decoder keeps running, the feeder takes the parameter sets and waits for a keyframe
             if (started) { feeder?.profile(width, height, videoHeader); feeder?.lost(); return }
@@ -361,9 +384,9 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             val v = video ?: return
             if (v.setup(format, width, height, request.fps) != 0) { listener.stageFailed(STAGE_STREAM, 0, -1); return }
             v.start()
-            feeder = VideoFeeder(v, request.codec != PsCodec.H264, videoHeader, PsPrefs.videoQueue(psPrefs)).also { it.start() }
+            feeder = VideoFeeder(v, request.codec != PsCodec.H264, videoHeader, PsPrefs.videoQueue(psPrefs, internet)).also { it.start() }
             if (audioHeader != null) {
-                runCatching { AudioSource(audioHeader).also { it.start(); audioSource = it } }.onFailure { PsLog.w(TAG, "audio: ${it.message}") }
+                runCatching { AudioSource(audioHeader, internet).also { it.start(); audioSource = it } }.onFailure { PsLog.w(TAG, "audio: ${it.message}") }
             }
             if (request.codec.hdr) listener.setHdrMode(true, null)
             listener.setMotionEventState(activePad.toShort(), MoonBridge.LI_MOTION_TYPE_GYRO, MOTION_RATE_HZ)
@@ -481,7 +504,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             // Nothing stays held in the game while nobody plays: sticks centred, buttons and triggers released
             synchronized(padLock) { pad = PsControllerState(); touches.clear() }
             s.updateController(PsControllerState())
-            PsSessionPark.park(consoleId, s, ctrl, request, info)
+            PsSessionPark.park(consoleId, s, ctrl, request, info, internetSession, sessionNetwork)
         }
         else { s?.close(); ctrl?.close() }
         stream = null
@@ -974,7 +997,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
      * write paces it). A unit that is late by more than a frame is concealed by Opus when later units are there; only after
      * [AUDIO_GAP_MS] without any unit does the buffer start over. Mono becomes stereo, and the channels can be swapped.
      */
-    private inner class AudioSource(header: ByteArray) : AutoCloseable {
+    private inner class AudioSource(header: ByteArray, internet: Boolean) : AutoCloseable {
         private val channels = u(header[0])
         private val rate = ByteBuffer.wrap(header, 2, 4).order(ByteOrder.BIG_ENDIAN).int
         private val frameSamples = ByteBuffer.wrap(header, 6, 4).order(ByteOrder.BIG_ENDIAN).int.takeIf { it > 0 } ?: 480
@@ -997,7 +1020,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         private val worker = Thread(::run, "ps-audio")
 
         init {
-            PsPrefs.audioBuffer(psPrefs).let { (start, max) -> startFrames = start; maxFrames = max }
+            PsPrefs.audioBuffer(psPrefs, internet).let { (start, max) -> startFrames = start; maxFrames = max }
             val renderer = audio ?: throw IllegalStateException("no audio renderer")
             if (renderer.setup(MoonBridge.AUDIO_CONFIGURATION_STEREO, rate, frameSamples) != 0) throw IllegalStateException("audio renderer setup")
             renderer.start()
@@ -1109,6 +1132,9 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         private const val MAX_QUIET_RECONNECTS = 3
         /** A parked session silent for longer than this is closed instead of taken back. */
         private const val PARK_QUIET_MS = 5_000L
+        /** A parked session taken back must show it still streams: a packet at most [FRESH_PACKET_MS] old within this long. */
+        private const val RESUME_PACKET_MS = 2_000L
+        private const val FRESH_PACKET_MS = 1_000L
 
         /** Closes a console session parked in the background: another stream (a PC's) starts and the console's must not compete. */
         @JvmStatic
@@ -1176,6 +1202,20 @@ class PsConnection(context: Context, private val consoleId: String, private val 
 
         /** The stream sizes Remote Play offers (9), smallest first. */
         private val RESOLUTIONS = listOf(640 to 360, 960 to 540, 1280 to 720, 1920 to 1080)
+
+        /**
+         * The size a stream asks for when the settings pick [height] lines: at most 1080p on a PS5 ([ps5]) and 720p on a PS4, after
+         * repeated drops ([stepDown]) or over the [internet] ([PsPrefs.INTERNET_MAX_HEIGHT]).
+         */
+        internal fun streamSize(height: Int, ps5: Boolean, stepDown: Boolean, internet: Boolean): Pair<Int, Int> {
+            val size = RESOLUTIONS.lastOrNull { it.second <= height } ?: RESOLUTIONS.first()
+            val maxHeight = when {
+                stepDown || !ps5 -> 720
+                internet -> PsPrefs.INTERNET_MAX_HEIGHT
+                else -> 1080
+            }
+            return if (size.second > maxHeight) RESOLUTIONS.last { it.second <= maxHeight } else size
+        }
 
         private val BUTTONS = listOf(
             ControllerPacket.A_FLAG to PsButton.CROSS, ControllerPacket.B_FLAG to PsButton.CIRCLE,

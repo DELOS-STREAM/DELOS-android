@@ -23,6 +23,18 @@ object PsPrefs {
     /** Boolean, default false: ask the console for a keyframe whenever a frame is lost, not only when one cannot be rebuilt. */
     const val KEYFRAME_ON_LOSS = "ps_keyframe_on_loss"
 
+    /**
+     * Whether a stream asks for a keyframe at every lost frame: the setting, and always over the [internet], where a round trip of
+     * 100-200 ms makes waiting for a repair cost more than the keyframe.
+     */
+    fun keyframeOnLoss(prefs: SharedPreferences, internet: Boolean): Boolean = internet || prefs.getBoolean(KEYFRAME_ON_LOSS, false)
+
+    /**
+     * The tallest stream internet play asks for: no setting of its own picks the internet's resolution, so a 1080p choice streams
+     * at 720p there (less data to lose on a long path; the upscaler upscales it). The LAN keeps the chosen resolution.
+     */
+    const val INTERNET_MAX_HEIGHT = 720
+
     /** "low" | "normal" | "high", default "low": the audio jitter buffer (frames buffered before playback starts, and at most). */
     const val AUDIO_BUFFER = "ps_audio_buffer"
 
@@ -246,17 +258,23 @@ object PsPrefs {
 
     private const val VIBRATE_FALLBACK = "checkbox_vibrate_fallback"
 
-    /** Audio frames (10 ms each) buffered before playback starts, and the most kept before the oldest are dropped. */
-    fun audioBuffer(prefs: SharedPreferences): Pair<Int, Int> = when (prefs.getString(AUDIO_BUFFER, "low")) {
-        "normal" -> 3 to 8
-        "high" -> 6 to 12
-        else -> 2 to 6
+    /**
+     * Audio frames (10 ms each) buffered before playback starts, and the most kept before the oldest are dropped; one more of
+     * each over the [internet], whose jitter is larger than a home network's.
+     */
+    fun audioBuffer(prefs: SharedPreferences, internet: Boolean = false): Pair<Int, Int> {
+        val (start, max) = when (prefs.getString(AUDIO_BUFFER, "low")) {
+            "normal" -> 3 to 8
+            "high" -> 6 to 12
+            else -> 2 to 6
+        }
+        return if (internet) start + 1 to max + 1 else start to max
     }
 
-    /** Frames waiting for the decoder at most. */
-    fun videoQueue(prefs: SharedPreferences): Int = when (prefs.getString(VIDEO_QUEUE, "few")) {
+    /** Frames waiting for the decoder at most; one more over the [internet], so a burst after a jitter spike is not dropped. */
+    fun videoQueue(prefs: SharedPreferences, internet: Boolean = false): Int = when (prefs.getString(VIDEO_QUEUE, "few")) {
         "normal" -> 4
         "many" -> 8
         else -> 2
-    }
+    } + if (internet) 1 else 0
 }

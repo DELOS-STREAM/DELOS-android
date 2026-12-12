@@ -39,6 +39,9 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 
 ### Fixed
 - **PlayStation sign-in:** Sony's sign-in page now fades in and out like the rest of DELOS instead of sliding in from the side. Turning on Play over the internet shows the same sign-in screen as pairing a console.
+- **PlayStation internet play:** The connecting steps now show playful lines of their own instead of plain step names, and a failure still names the step. The controller's B button cancels the start again. Over the internet the stream uses 720p, recovers from lost frames faster and buffers a frame more, so it plays smoother on a long connection.
+- **PlayStation after a network change:** Coming back to a stream you left in the background after switching networks (from a hotspot to home Wi-Fi, for example) now starts a fresh connection with the usual animation instead of dropping you back to the console list, and a failed start you already got past no longer asks you to report a problem later.
+- **Shorter diagnostic log for rumble:** Rumble no longer fills the diagnostic log with a line for every vibration, so the start of a stream stays in it.
 - **Clipboard errors:** When sending or getting the clipboard fails, the message no longer shows technical details, which could include the copied text.
 - **PlayStation sound setting:** Sound on this device no longer shows in the PlayStation settings on devices that cannot take a USB controller, where it did nothing.
 - **Controller after a game start:** When you cancel a start or come back from a stream and the game is no longer where it was in the row, the controller now lands on the screen instead of on nothing.
