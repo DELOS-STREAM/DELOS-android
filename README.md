@@ -24,9 +24,9 @@
 
 </div>
 
-An Android game streaming client built for gaming handhelds. It streams from a PC, built and tested with [Vibepollo](https://github.com/Nonary/Vibepollo) ([Apollo](https://github.com/ClassicOldSong/Apollo) and [Sunshine](https://github.com/LizardByte/Sunshine) use the same protocol and are expected to work; they are not tested yet), and from a PlayStation 5 through Remote Play on the home network.
+An Android game streaming client built for gaming handhelds. It streams from a PC, built and tested with [Vibepollo](https://github.com/Nonary/Vibepollo) ([Apollo](https://github.com/ClassicOldSong/Apollo) and [Sunshine](https://github.com/LizardByte/Sunshine) use the same protocol and are expected to work; they are not tested yet), and from a PlayStation 5 through Remote Play on the home network or, not yet tested on a console, over the internet.
 
-> Delos is developed and tested by one person on one handheld. Reports from other devices are welcome.
+> Delos is developed by the small DELOS team and tested on a few devices ([docs/NOT_VERIFIED.md](docs/NOT_VERIFIED.md)). Reports from other devices are welcome.
 
 ## ✨ What is Delos?
 
