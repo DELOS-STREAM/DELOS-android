@@ -393,8 +393,8 @@ private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String
                 .let { box -> if (!runs) box else box.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
                     drawContent()
                     val edge = (fade / size.width).coerceAtMost(.5f)
-                    drawRect(Brush.horizontalGradient(0f to Color.Transparent, edge to Color.Black, 1f - edge to Color.Black,
-                        1f to Color.Transparent), blendMode = BlendMode.DstIn)
+                    drawRect(Brush.horizontalGradient(*blockSafeStops(0f to Color.Transparent, edge to Color.Black, 1f - edge to Color.Black,
+                        1f to Color.Transparent)), blendMode = BlendMode.DstIn)
                 } },
             contentAlignment = Alignment.CenterStart) {
             Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer {
