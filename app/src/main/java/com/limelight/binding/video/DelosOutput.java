@@ -984,7 +984,8 @@ public final class DelosOutput implements AutoCloseable, OutputStageSwitch.Stage
             frameGen = Tide.create(multiplier);
             frameGenUnavailable = frameGen == null;
             String state = frameGen != null ? "Frame generation on: up to " + multiplier + " frames per game frame"
-                    : "Frame generation unavailable: the GPU driver has neither frame extrapolation nor motion estimation";
+                    + (frameGen.ownMotion() ? ", own motion" : ", driver motion")
+                    : "Frame generation unavailable: no driver motion estimation and the GPU cannot run the own motion's passes";
             LimeLog.info(state);
             DiagLog.i("FrameGen",state);
         }

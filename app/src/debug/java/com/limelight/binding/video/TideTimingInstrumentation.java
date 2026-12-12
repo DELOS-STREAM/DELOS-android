@@ -14,11 +14,16 @@ import java.util.Arrays;
 
 /**
  * DELOS Tide's GPU time per pair and per generated frame, headless, on synthetic moving pictures (#171): the warp way's motion
- * estimation (driver estimate, median, still mask) once per pair, then the warp per step. Run: {@code adb shell am instrument -w
- * io.github.meitoncz.delos.debug/com.limelight.binding.video.TideTimingInstrumentation}.
+ * estimation (driver estimate or the own motion, median, still mask) once per pair, then the warp per step. Run: {@code adb shell
+ * am instrument -w [-e motion own] io.github.meitoncz.delos.debug/com.limelight.binding.video.TideTimingInstrumentation} ({@code own}:
+ * the own motion where the driver has its own, TideMotionSwitch).
  */
 public final class TideTimingInstrumentation extends Instrumentation {
-    @Override public void onCreate(Bundle arguments) { super.onCreate(arguments); start(); }
+    @Override public void onCreate(Bundle arguments) {
+        super.onCreate(arguments);
+        TideMotionSwitch.set("own".equals(arguments.getString("motion")));
+        start();
+    }
 
     @Override public void onStart() {
         Bundle result = new Bundle();
@@ -64,7 +69,7 @@ public final class TideTimingInstrumentation extends Instrumentation {
 
     private static String time(int w, int h, int pan, String label) {
         Tide generator = Tide.create(2);
-        check(generator != null && generator.benchHasWarp(), "the driver offers no motion estimation");
+        check(generator != null && generator.benchHasWarp(), "no motion estimation: neither the driver's nor the own motion");
         int[] pictures = new int[4];
         for (int k = 0; k < pictures.length; k++) pictures[k] = picture(w, h, k * pan);
         final int pairs = 40;
@@ -95,7 +100,7 @@ public final class TideTimingInstrumentation extends Instrumentation {
         Arrays.sort(pairMs);
         Arrays.sort(stepMs);
         Arrays.sort(interpMs);
-        return label + ": " + String.format(java.util.Locale.ROOT, "Tide %dx%d: first step of a pair (estimation + still mask + warp) median %.2f ms, p95 %.2f ms; "
+        return label + (generator.ownMotion() ? " (own motion)" : " (driver motion)") + ": " + String.format(java.util.Locale.ROOT, "Tide %dx%d: first step of a pair (estimation + still mask + warp) median %.2f ms, p95 %.2f ms; "
                 + "further step (warp) median %.2f ms, p95 %.2f ms; interpolated step median %.2f ms, p95 %.2f ms%n", w, h, pairMs[pairs / 2],
                 pairMs[pairs * 95 / 100], stepMs[pairs / 2], stepMs[pairs * 95 / 100], interpMs[pairs / 2], interpMs[pairs * 95 / 100]);
     }
