@@ -27,7 +27,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 - **Sharper default resolution on big screens:** Until you pick a resolution, tablets, TVs and computer monitors now stream at 1080p in their own shape. Phones and handhelds keep a lighter 720p size.
 - **DELOS Pearl cleans compression ringing and flicker better:** Pearl now calms the ringing next to edges, keeps still parts of the picture steady from frame to frame, and with DELOS Tide on keeps fine detail across frames. A repeated frame shows the last picture again instead of being worked on twice.
 - **DELOS Pearl's new network, Nacre:** Pearl is now guided by Nacre, a new version of our own small neural network. It sharpens edges a little less than before, with less halo around them, and keeps the fine texture of surfaces, on small and big screens alike.
-- **Lighter statistics:** The moving row of the Compact statistics now moves 30 times a second instead of at every screen refresh, so watching the statistics takes less from your device while you play.
+- **Lighter statistics:** The moving row of the Compact statistics now moves an even 30 times a second and rests in between instead of waking at every screen refresh, so watching the statistics takes less from your device while you play.
 - **PlayStation bitrate unlock:** Unlock bitrate now goes up to 100 Mbit/s instead of 200, because a PS5 never sends more.
 - **PlayStation resolution stays yours:** A PlayStation stream always keeps the resolution you picked instead of dropping to 720p after repeated connection drops.
 - **No more "too heavy" message during a stream:** If your device drops frames with DELOS Pearl, supersampling or DELOS Tide, the help of those settings tells you afterwards what to lower.
