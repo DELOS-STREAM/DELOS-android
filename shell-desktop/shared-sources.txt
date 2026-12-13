@@ -248,6 +248,7 @@ com/limelight/binding/video/StreamQpParser.java
 com/limelight/binding/video/PearlFilter.java
 com/limelight/binding/video/PearlSteps.java
 com/limelight/binding/video/TideDecisions.java
+com/limelight/binding/video/TideAnchorPacer.java
 com/limelight/binding/video/TideShaders.java
 com/limelight/binding/video/TideCameraFit.java
 com/limelight/binding/video/TideFlow.java
