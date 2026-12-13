@@ -41,7 +41,10 @@ of nearest height. The stream still sends `list_resolution`. Device rules (`norm
 every ratio, so loading never changes it; the unset default (1280 × 720) and a size the decoder cannot handle take the
 closest size the ratio offers (`AspectRatios.closest`; 1280 × 800 on a 16:10 screen). A new profile leaves the resolution
 unset, and the shell gives it that closest size as it starts (`StreamSettingsStore.pickDefaultResolution`), so the first
-stream uses the screen's own shape without Settings being opened; a chosen resolution stays. A saved size the ratio does not offer
+stream uses the screen's own shape without Settings being opened; a chosen resolution stays. That default is the HD class in
+the screen's shape on every platform (owner, 2026-12-13; DELOS for Apple `StreamResolution.forDisplay`, Linux through this code):
+1280 × 720 on 16:9 screens of any size (1080p, 1440p, 5K, 4K TV), 1600 × 720 on 20:9, 1564 × 720 on an iPhone Pro Max,
+1280 × 960 on 4:3 (iPad), 1280 × 800 on 16:10 (Steam Deck). A saved size the ratio does not offer
 shows by its exact size with "(unavailable)". Global and per-app settings; not PlayStation (fixed 16:9 sizes).
 
 **Camera cutout** (`list_display_cutout`, `CameraCutout.kt`, #166, a Discord request): **Whole screen** (`whole`, default)

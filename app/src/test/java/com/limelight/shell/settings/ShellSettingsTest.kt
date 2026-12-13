@@ -305,6 +305,34 @@ class ShellSettingsTest {
         profiles.streamProfiles.close()
     }
 
+    /**
+     * The default of a profile that never chose a resolution is one rule on every platform (owner, 2026-12-13; DELOS for Apple
+     * `StreamResolution.forDisplay`, Linux through this code): the HD class in the screen's own shape, never the screen's full size.
+     */
+    @Test fun theDefaultResolutionIsTheHdClassInTheScreensShapeOnEveryDevice() {
+        val profiles = ProfileStore(context)
+        profiles.create("Player", 0)
+        listOf(
+            Triple(1920, 1080, 1280 to 720), // AYN Odin 2, 1080p monitor
+            Triple(2400, 1080, 1600 to 720), // 20:9 phone
+            Triple(2752, 2064, 1280 to 960), // iPad Pro 13"
+            Triple(2868, 1320, 1564 to 720), // iPhone 17 Pro Max
+            Triple(3840, 2160, 1280 to 720), // 4K TV, Apple TV 4K
+            Triple(2560, 1440, 1280 to 720), // 1440p monitor
+            Triple(5120, 2880, 1280 to 720), // 5K monitor
+            Triple(1280, 800, 1280 to 800), // Steam Deck
+        ).forEach { (width, height, expected) ->
+            profiles.settings().edit().remove("list_resolution").commit()
+            val screen = SettingsCapabilities(listOf(NativeResolution(width, height)), 3840, 60f, hdr = false, brokenHdr = false,
+                hevc = true, av1 = false, hidden = emptySet(), nativeWidth = width, nativeHeight = height)
+            val stream = StreamSettingsStore(catalog, profiles::settings)
+            stream.pickDefaultResolution(context.resources, screen)
+            PreferenceConfiguration.readPreferences(context).let { assertEquals("${width}x$height", expected, it.width to it.height) }
+            stream.close()
+        }
+        profiles.streamProfiles.close()
+    }
+
     @Test fun automaticBitrateUsesRequestedSdrChromaButHdrAlwaysUses420() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         prefs.edit().putString("video_format", "pyrowave").putString("list_resolution", "1920x1080")
