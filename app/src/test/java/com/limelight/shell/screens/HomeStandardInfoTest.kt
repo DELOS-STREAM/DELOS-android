@@ -29,6 +29,18 @@ class HomeStandardInfoTest {
     }
 
     @Test
+    fun aLowerWideStageMovesTheRowUpAndKeepsTheTitleClearOfTheBar() {
+        // A 2608 x 1200 phone is a 2205 x 1015 stage: the full-size covers end as far above the bottom as at 1080, and the title
+        // box shrinks before it would touch the status bar or the row
+        for (scale in scales) {
+            assertEquals("scale $scale", 1015f - HomeStandard.rowTop(scale, 1015f), 1080f - HomeStandard.rowTop(scale), .001f)
+            val l = HomeStandard.layout(scale, stageHeight = 1015f)
+            assertTrue("scale $scale gap ${l.titleGap}", l.titleGap >= HomeCompact.GAP_STATUS - .01f)
+            assertTrue("scale $scale box ${l.titleBox}", l.titleBox > 0f)
+        }
+    }
+
+    @Test
     fun theLogoIsCentredWithTheLeastAirAboveAndUnder() {
         for (scale in scales) {
             val l = HomeStandard.layout(scale)

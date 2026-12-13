@@ -26,6 +26,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 - **Ambient mode:** The black bars around the game can show a soft background made from the game itself, blurred or glowing. Turn it on in Settings → Appearance or in the stream menu under More → Visuals.
 
 ### Changed
+- **Tablet library layout:** On taller screens such as 4:3 tablets, the row of games now stays at the bottom of the screen and the game background grows to fill more of it, like on DELOS for Apple. ([#96](https://github.com/DELOS-STREAM/DELOS-android/issues/96), [#98](https://github.com/DELOS-STREAM/DELOS-android/issues/98))
 - **Sharper default resolution on big screens:** Until you pick a resolution, tablets, TVs and computer monitors now stream at 1080p in their own shape. Phones and handhelds keep a lighter 720p size.
 - **DELOS Pearl cleans compression ringing and flicker better:** Pearl now calms the ringing next to edges, keeps still parts of the picture steady from frame to frame, and with DELOS Tide on keeps fine detail across frames. A repeated frame shows the last picture again instead of being worked on twice.
 - **DELOS Pearl's new network, Nacre:** Pearl is now guided by Nacre, a new version of our own small neural network. It sharpens edges a little less than before, with less halo around them, and keeps the fine texture of surfaces, on small and big screens alike.
