@@ -3,7 +3,7 @@ package com.limelight.binding.input.razer;
 import java.util.Arrays;
 
 /**
- * One click of an interface cue ({@link RazerHaptics#clicks}): its frame and when it plays, in ms after the cue. Pure Java,
+ * One click of an interface cue: its frame ({@link RazerHaptics#clickReport}) and when it plays, in ms after the cue. Pure Java,
  * shared with DELOS for Linux; DELOS for Apple has the same {@code RazerClick}.
  */
 public final class RazerClick {

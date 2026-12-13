@@ -158,7 +158,7 @@ class RazerHapticsStreamTest {
         assertTrue(transport.sent.isEmpty())
     }
 
-    private val click = RazerHaptics.clickReport(1.0, true, true)!!
+    private val click = RazerHaptics.clickReport(RazerClickKind.FIRM, true)
 
     private fun assertSent(vararg reports: ByteArray) {
         assertEquals(reports.size, transport.sent.size)

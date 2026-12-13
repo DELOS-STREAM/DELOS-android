@@ -1,8 +1,5 @@
 package com.limelight.binding.input.razer;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * The haptics of the Razer Kishi V3 Pro and V3 Pro XL (docs/RUMBLE.md, "Razer Kishi haptics"). The motors are not driven
  * by the gamepad interface: they sit on a separate USB HID interface, "Razer HD Haptics Specifications" (usage page 0x0E),
@@ -204,53 +201,51 @@ public final class RazerHaptics {
 
     /** Frequency index of an interface click: about 131 Hz, where both grips respond strongly (measured, DELOS-android#284). */
     public static final int CLICK_FREQUENCY = 35;
-    /** Frequency index of a firm click's low body: about 59 Hz, the other strong point of both grips. */
+    /** Frequency index of a firm click's low body and of a soft click: about 59 Hz, the other strong point of both grips. */
     public static final int CLICK_BODY_FREQUENCY = 10;
-    /**
-     * How long an interface pulse lasts at least to play a firm click: a confirmation's (CueHaptics' 70 ms). Shorter pulses
-     * (a move's 50 ms, an error's two 60 ms) play a tick.
-     */
-    public static final int CLICK_FIRM_MS = 70;
+    /** Amplitude code of a soft click: softer than a tick's full 63, still well inside the useful 4...40 and above. */
+    public static final int SOFT_CLICK_AMPLITUDE = 44;
+    /** A swipe's four keyframes: a gentle rise and fall of strength while the pitch rises from about 88 to 219 Hz. */
+    public static final RazerPair[] SWIPE_KEYFRAMES = {new RazerPair(28, 20), new RazerPair(40, 35), new RazerPair(40, 50), new RazerPair(28, 65)};
 
     /**
-     * An interface cue's pulses as clicks (owner, 2026-12-13: the cues felt like coarse rumble on the Kishi, a click was
-     * wanted; a first click of one 7.5 ms keyframe was much too weak): each pulse of [timings] (ms) at [amplitudes] (0-255)
-     * becomes one frame at its start ({@link #clickReport}), firm from {@link #CLICK_FIRM_MS}. A move ticks, a confirmation
-     * clicks firmly and an error ticks twice. The stream sends the silent frame after each ({@link RazerHapticsStream#playOnce}).
+     * One interface click of [kind] as a 30 ms frame, the same on both grips (owner, 2026-12-13: the cues felt like coarse
+     * rumble on the Kishi, a click was wanted; a first click of one 7.5 ms keyframe was much too weak). On a Kishi V3 Pro XL
+     * ([sensa]): a tick is the first two keyframes at full strength at {@link #CLICK_FREQUENCY} (a burst of about 15 ms, as
+     * strong as half a frame of rumble); a firm click adds a fading third keyframe and a low body of two keyframes at
+     * {@link #CLICK_BODY_FREQUENCY} (a second band); a soft click is three fading keyframes at {@link #CLICK_BODY_FREQUENCY}
+     * and {@link #SOFT_CLICK_AMPLITUDE}; a swipe sweeps its pitch up through the four keyframes ({@link #SWIPE_KEYFRAMES}).
+     * The V3 Pro's actuators are not measured: it gets one frame of rumble at the heavy frequency on both grips, softer for a
+     * soft click and a swipe. The stream sends the silent frame after it ({@link RazerHapticsStream#playOnce}).
      */
-    public static List<RazerClick> clicks(long[] timings, int[] amplitudes, boolean sensa) {
-        List<RazerClick> clicks = new ArrayList<>();
-        long at = 0;
-        for (int i = 0; i < timings.length; i++) {
-            long milliseconds = timings[i];
-            int amplitude = i < amplitudes.length ? Math.max(0, Math.min(255, amplitudes[i])) : 0;
-            byte[] report = milliseconds > 0 ? clickReport(amplitude / 255.0, milliseconds >= CLICK_FIRM_MS, sensa) : null;
-            if (report != null) clicks.add(new RazerClick(at, report));
-            at += milliseconds;
-        }
-        return clicks;
-    }
-
-    /**
-     * One click at [level] (0...1) as a 30 ms frame, the same on both grips; null when it is too weak to move the actuator.
-     * On a Kishi V3 Pro XL ([sensa]) a tick is the first two keyframes at {@link #CLICK_FREQUENCY} (a burst of about 15 ms, as
-     * strong as half a frame of rumble), and a [firm] click adds a fading third keyframe and a low body of two keyframes at
-     * {@link #CLICK_BODY_FREQUENCY} (a second band). The V3 Pro's actuators are not measured: it gets the shortest pulse its
-     * proven frame shape gives, one frame of rumble at the heavy frequency on both grips.
-     */
-    public static byte[] clickReport(double level, boolean firm, boolean sensa) {
+    public static byte[] clickReport(RazerClickKind kind, boolean sensa) {
         if (!sensa) {
-            int amplitude = (int) Math.round(Math.max(0, Math.min(1, level)) * 255);
-            return audible(amplitude, 0) ? report(amplitude, 0) : null;
+            int level;
+            switch (kind) {
+                case SOFT: level = 176; break;
+                case SWIPE: level = 128; break;
+                default: level = 255; break;
+            }
+            return report(level, 0);
         }
-        int code = amplitudeCode(level);
-        if (code == 0) return null;
-        RazerPair click = new RazerPair(code, CLICK_FREQUENCY);
-        if (!firm) return report(new RazerPair[]{click, click}, new RazerPair[]{click, click});
-        RazerPair fade = new RazerPair(code / 2, CLICK_FREQUENCY);
-        RazerPair body = new RazerPair(code, CLICK_BODY_FREQUENCY);
-        RazerPair[][] bands = {{click, click, fade}, {body, body}};
-        return report(bands, bands);
+        RazerPair full = new RazerPair(MAX_FRAME_AMPLITUDE, CLICK_FREQUENCY);
+        switch (kind) {
+            case TICK:
+                return report(new RazerPair[]{full, full}, new RazerPair[]{full, full});
+            case FIRM: {
+                RazerPair fade = new RazerPair(MAX_FRAME_AMPLITUDE / 2, CLICK_FREQUENCY);
+                RazerPair body = new RazerPair(MAX_FRAME_AMPLITUDE, CLICK_BODY_FREQUENCY);
+                RazerPair[][] bands = {{full, full, fade}, {body, body}};
+                return report(bands, bands);
+            }
+            case SOFT: {
+                RazerPair soft = new RazerPair(SOFT_CLICK_AMPLITUDE, CLICK_BODY_FREQUENCY);
+                RazerPair fade = new RazerPair(SOFT_CLICK_AMPLITUDE / 2, CLICK_BODY_FREQUENCY);
+                return report(new RazerPair[]{soft, soft, fade}, new RazerPair[]{soft, soft, fade});
+            }
+            default:
+                return report(SWIPE_KEYFRAMES, SWIPE_KEYFRAMES);
+        }
     }
 
     /** Whether [length] bytes read from the interface are the pad's answer to a frame (input report 1, command 0x0E). */

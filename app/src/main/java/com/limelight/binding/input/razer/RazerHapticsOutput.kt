@@ -86,13 +86,12 @@ class RazerHapticsOutput private constructor(context: Context) {
         }
 
         /**
-         * Plays an interface cue's [timings] (ms) of [amplitudes] (0-255) as clicks ([RazerHaptics.clicks]): one short frame
-         * at the start of each pulse, the silent frame after it. A new cue replaces the clicks of one still playing; the
-         * rumble levels stay as they are. False when no Kishi is open.
+         * Plays an interface cue's [clicks] (their frames each at its time, [RazerClick]), with the silent frame after each. A
+         * new cue replaces the clicks of one still playing; the rumble levels stay as they are. False when no Kishi is open.
          */
-        fun click(timings: LongArray, amplitudes: IntArray): Boolean {
+        fun click(clicks: List<RazerClick>): Boolean {
             if (!ready) return false
-            output.click(timings, amplitudes)
+            output.click(clicks)
             return true
         }
 
@@ -192,10 +191,10 @@ class RazerHapticsOutput private constructor(context: Context) {
         handler.post { opened?.stream?.playWaveform(pcm, sampleRate, strength) }
     }
 
-    private fun click(timings: LongArray, amplitudes: IntArray) {
+    private fun click(clicks: List<RazerClick>) {
         handler.removeCallbacksAndMessages(CLICK)
         val start = SystemClock.uptimeMillis()
-        for (click in RazerHaptics.clicks(timings, amplitudes, sensa)) {
+        for (click in clicks) {
             handler.postAtTime({ opened?.stream?.playOnce(click.report) }, CLICK, start + click.milliseconds)
         }
     }
