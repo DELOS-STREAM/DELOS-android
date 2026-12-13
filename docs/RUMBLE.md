@@ -284,7 +284,8 @@ plays Razer's own 30 ms frames. The protocol comes from [Mokomis/rumblebridge](h
 - **Laboratory**: patterns and presets play on a connected Kishi too (through the same playback), the Kishi's controller
   row plays one second, and Continuous controller vibration includes it.
 - **DELOS for Apple**: the macOS app opens the same interface through IOKit (`IOHIDManager`, non-exclusive) with the same
-  encoder and rules, ported 1:1. iPadOS cannot open it without a DriverKit driver (DELOS-apple issue).
+  encoder and rules, ported 1:1. On an iPad (M-series) DELOS ships its own DriverKit driver that claims the interface; the
+  user turns it on once in Settings → DELOS → Drivers. The iPhone cannot run drivers.
 - **DELOS for Linux**: the stream writes the same frames to the interface's `hidraw` node (`RazerHaptics.java` and
   `RazerHapticsStream.java` are shared sources); the package's udev rule gives the logged-in user access.
 
