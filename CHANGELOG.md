@@ -49,6 +49,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 - **PlayStation frame pacing:** Phase lock is no longer offered for PlayStation streams, because a console cannot support it; if you had it chosen, the stream uses Lowest latency.
 
 ### Fixed
+- **Pressing a focused row:** The highlight around a focused settings row or list item now squeezes together with the row when you press it, instead of staying behind.
 - **Tutorial on tall phones:** The "How do you play?" cards no longer cover Select and Skip the tutorial on phones with a long, narrow screen. The cards shrink a little when space is short, and the page keeps a clear gap above the buttons on every screen.
 - **First stream on a new device:** A new install on a phone or tablet whose screen is not 16:9 now streams in the screen's own shape right away, instead of 16:9 at 1280 × 720.
 - **PSN sign-in after pairing another account:** Pairing a PlayStation with a different PSN account now signs the old account out of PSN, so turning on internet play later never uses the old account.
