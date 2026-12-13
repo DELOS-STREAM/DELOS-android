@@ -25,7 +25,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 
 ### Changed
 - **DELOS Pearl cleans compression ringing and flicker better:** Pearl now calms the ringing next to edges, keeps still parts of the picture steady from frame to frame, and with DELOS Tide on keeps fine detail across frames. A repeated frame shows the last picture again instead of being worked on twice.
-- **DELOS Pearl's new network, Nacre:** Pearl is now guided by Nacre, a new version of our own small neural network. It knows how big your screen is, so small screens get a gentler, calmer picture and big screens stay just as sharp with less noise in flat areas.
+- **DELOS Pearl's new network, Nacre:** Pearl is now guided by Nacre, a new version of our own small neural network. It sharpens edges a little less than before, with less halo around them, and keeps the fine texture of surfaces, on small and big screens alike.
 - **Lighter statistics:** The moving row of the Compact statistics now moves 30 times a second instead of at every screen refresh, so watching the statistics takes less from your device while you play.
 - **PlayStation bitrate unlock:** Unlock bitrate now goes up to 100 Mbit/s instead of 200, because a PS5 never sends more.
 - **PlayStation resolution stays yours:** A PlayStation stream always keeps the resolution you picked instead of dropping to 720p after repeated connection drops.
