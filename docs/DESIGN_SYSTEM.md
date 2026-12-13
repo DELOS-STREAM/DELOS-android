@@ -80,6 +80,14 @@ There is no complete named text-style scale in Android `ui/Fonts.android.kt` and
 
 Focus-ring room is part of layout, not decoration. Use the existing spacing functions and preserve overflow room; the normative calculation and examples remain in [Focus spacing](GUI.md#focus-spacing) and engineering rule K8 in [Engineering rules](ENGINEERING_RULES.md).
 
+### Content area
+
+Owner rule (2026-12-13), every screen and shape: the main content never enters the header (the status bar, or the top edge where a screen has none) or the footer (the hint bar), and keeps a clear gap of at least `Compact.MARGIN` (48 stage px) to both. The content area is the window minus header, footer, the cutout and that gap on each side; a block's extent includes its focused element's growth and ring (`FocusLook.reach`). A block that does not fit adapts proportionally: its large parts (cards, artwork, icons) scale by one factor while text and gaps keep their size; only where that would make the parts collide does the whole block scale. A 12 px gap is not enough.
+
+| Use | Android source | Apple counterpart | Gaps |
+|---|---|---|---|
+| "How do you play?" (tutorial input page): kicker, heading, note and the two choice cards, centred in the content area; cards and icons scale until a card's title would come within 24 px of its icon, then the whole block | `screens/TutorialInputFit.kt · TutorialInputFit`, `screens/TutorialScreen.kt · InputPage`, `screens/TutorialParts.kt · TutorialChoiceCard(scale)` | `TutorialScreen.swift · InputPage`, `TutorialInputFit.swift` | Compact stages keep their stacked cards; the focus glow (blur) may reach past the gap, the ring does not |
+
 ### Glass and blur
 
 | Surface / level | Android source and value | Apple counterpart | Gaps |
