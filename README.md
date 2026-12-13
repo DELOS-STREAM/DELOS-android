@@ -38,21 +38,25 @@ Delos streams games from your PC or your PlayStation 5 to an Android handheld. I
 |---|---|---|
 | 🖥️ | **Hosts** | [Vibepollo](https://github.com/Nonary/Vibepollo) (recommended, and the host Delos is tested with, on Windows). [Apollo](https://github.com/ClassicOldSong/Apollo), [Sunshine](https://github.com/LizardByte/Sunshine) and hosts on Linux use the same protocol and are expected to work, but are not tested yet: reports are welcome. |
 | 🎮 | **PlayStation** | A PlayStation 5 through Remote Play on the home network, tested with one PS5. A PS4 and play over the internet are not tested. |
-| 📱 | **Devices** | Android 10 or newer, made for gaming handhelds (landscape). Developed and tested on one 1080p handheld (AYN Odin 2 Portal Max, Android 13) with a Windows host. |
+| 📱 | **Devices** | Android 10 or newer, made for gaming handhelds; phones, tablets and Android TV / Google TV work too. Developed and tested on one 1080p handheld (AYN Odin 2 Portal Max, Android 13) and one Google TV (TCL, Android 14) with a Windows host. |
+| 🍎 | **Other systems** | [DELOS for Apple](https://github.com/DELOS-STREAM/DELOS-apple) (iPhone, iPad, Mac, Apple TV) and [DELOS for Linux](https://github.com/DELOS-STREAM/DELOS-linux) (Steam Deck and Linux desktops, preview) share the version number and most features. |
 
 ## 🎮 Highlights
 
 | | Area&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | What you get |
 |---|---|---|
-| 🎮 | **PlayStation Remote Play** | Your PS5 next to your PCs: pair once with the console's PIN, then play in the same stream screen with HEVC up to 1080p at 60 fps, the upscaler and the stream menu. HDR is not verified; see [the verification limits](docs/PS_REMOTE_PLAY.md#not-verified). Settings of its own, rest mode wake-up, and a return straight into the stream within five minutes after a switch to another app. |
+| 🎮 | **PlayStation Remote Play** | Your PS5 next to your PCs: pair once with the console's PIN, then play in the same stream screen with HEVC up to 1080p at 60 fps, DELOS Pearl, DELOS Tide and the stream menu. HDR is not verified; see [the verification limits](docs/PS_REMOTE_PLAY.md#not-verified). Settings of its own, rest mode wake-up, and a return straight into the stream within five minutes after a switch to another app. Play over the internet through PSN, with a lower bitrate on mobile data, is not verified on a console yet. |
 | 📚 | **Library** | A console-like shelf for games, Desktop and programs; every screen works with the controller, touch works too. |
 | 🖼️ | **Artwork and facts** | Covers, wide covers, backgrounds, logos and animated heroes from SteamGridDB with your own key; genres, themes, HowLongToBeat time and native-HDR badges; filter by genre, theme, HDR and length. Genres, themes and HDR facts come through a small Delos metadata service; a build without it does not show them. |
-| 🔍 | **DELOS Pearl (beta)** | Sharp upscaling that hides compression blocks, or sharpen only. |
-| 🎞️ | **DELOS Tide (beta)** | Frame generation: 2×, 3× or 4× generated frames between the game's pictures, in PC and PlayStation streams. Needs a Snapdragon graphics driver with frame extrapolation; fast camera turns can warp. |
+| 🔍 | **DELOS Pearl (beta)** | Our own upscaler, guided by Nacre 2, a small neural network trained by the DELOS team: it keeps edges, text and fine detail sharp while calming compression blocks and noise. Sharpen only and supersampling are there too; PyroWave streams use the older upscaler for now. |
+| 🎞️ | **DELOS Tide (beta)** | Frame generation: 2×, 3× or 4× extra frames between the game's pictures, in PC and PlayStation streams. Best on Snapdragon (Adreno) graphics, whose driver supplies the motion; other graphics chips work the motion out themselves (not verified on such a device yet). Fast camera turns can warp. |
+| 🌅 | **Ambient mode** | The black bars around the picture show a soft background made from the game, blurred or glowing, and Remove letterboxing cuts off the bars a game draws inside its own picture, such as in cutscenes. Not verified in a stream on a device yet. |
 | 🌊 | **PyroWave** | Native decoder for the open, low-latency PyroWave codec when your host (Vibepollo) encodes it. |
 | 📶 | **Link test** | Measures the real link to the PC and recommends a bitrate for your codec (Vibepollo). |
 | 🎚️ | **Per-app settings** | Every app can override stream, display and controller settings; small chips show the estimated GPU, latency and network cost of each value. |
-| 🕹️ | **Handheld feel** | Rumble feel presets for small motors (chosen by feel on one handheld), gyro with smoothing, motion sensors for the PC. A wired DualSense plays haptics and adaptive triggers in PC and PlayStation streams. |
+| 🕹️ | **Handheld feel** | Rumble feel presets for small motors (chosen by feel on one handheld), gyro with smoothing, motion sensors for the PC and short haptic taps in the menus. A wired DualSense plays haptics and adaptive triggers in PC and PlayStation streams. A wired Razer Kishi V3 Pro or Pro XL rumbles, and the Pro XL plays PS5 and PC DualSense haptics as detailed vibration (not verified with the XL on Android yet). |
+| 🔊 | **Sound** | Stereo, 5.1 and 7.1 surround, or Auto, which picks what your device can play; low-latency audio for TV boxes. |
+| 📐 | **Every screen** | Layouts for handhelds, phones, 4:3 tablets and TVs; a Camera cutout setting for phones with a notch or camera hole; a row of recently played games on the Android TV home screen. Until you pick a resolution, tablets, TVs and monitors stream at 1080p and phones and handhelds at 720p, in the screen's own shape. |
 | 🔄 | **Variable refresh rate** | Auto, on or off for displays that report adaptive refresh (Android 16). Not yet tested on real VRR hardware. |
 | 🖥️ | **Dual screen** | A companion for dual-screen handhelds. Not yet tested on a real one. |
 | 🎨 | **Look** | Eight palettes, sixteen avatars and profiles, animated backgrounds, interface sounds. |
@@ -78,7 +82,7 @@ The goal is to maintain Delos for the long term, build a community around it and
 
 ## 📜 License and credits
 
-Delos is licensed under the [GNU General Public License v3.0](LICENSE), like Moonlight and Artemis. It stands on the work of many people, above all the Moonlight authors and ClassicOldSong; the full list is in [docs/CREDITS.md](docs/CREDITS.md).
+Delos is made by the DELOS team, led by [@Meitoncz](https://github.com/Meitoncz), with [@waspsoton](https://github.com/waspsoton) on Linux, and licensed under the [GNU General Public License v3.0](LICENSE), like Moonlight and Artemis. It stands on the work of many people, above all the Moonlight authors, ClassicOldSong (Artemis and Apollo) and Nonary (Vibepollo); the full list is in [docs/CREDITS.md](docs/CREDITS.md).
 
 ## ™️ PlayStation notice
 
