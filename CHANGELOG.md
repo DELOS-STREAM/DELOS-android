@@ -11,6 +11,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 ## [Unreleased]
 
 ### Added
+- **Remove letterboxing:** With Ambient mode on, DELOS can cut off the black bars a game draws inside its own picture, such as in film-style cutscenes, and fill that space with the ambient background instead. Turn it on under Ambient mode in Settings → Appearance or in the stream menu.
 - **Kishi V3 Pro XL feels PS5 haptics:** On the Razer Kishi V3 Pro XL, a PS5 game's DualSense haptics now play as detailed vibration in both grips, with a deep rumble underneath, instead of plain rumble. Games on a PC through Vibepollo that use DualSense haptics play the same way. The Rumble feel choice is hidden for PlayStation streams while the XL is plugged in, because it does not apply.
 - **Razer Kishi V3 Pro / Pro XL vibrate in DELOS:** Plugged in by cable, these controllers now rumble in your games. Allow USB access once when Android asks. If the controller pauses after you change its own vibration strength, the rumble comes back when it wakes up. With Interface haptics on, the Kishi also gives the menus' short taps, like other controllers.
 - **Camera cutout:** Phones with a camera hole or notch get a Camera cutout setting under Display → Picture. Beside the cutout keeps the game next to the camera, and Whole screen draws it under the camera as before. (requested on Discord, [#166](https://github.com/DELOS-STREAM/DELOS-android/issues/166))
