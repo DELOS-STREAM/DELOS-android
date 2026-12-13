@@ -11,6 +11,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 ## [Unreleased]
 
 ### Added
+- **Razer Kishi V3 Pro / Pro XL vibrate in DELOS:** Plugged in by cable, these controllers now rumble in your games. Allow USB access once when Android asks.
 - **Camera cutout:** Phones with a camera hole or notch get a Camera cutout setting under Display → Picture. Beside the cutout keeps the game next to the camera, and Whole screen draws it under the camera as before. (requested on Discord, [#166](https://github.com/DELOS-STREAM/DELOS-android/issues/166))
 - **PlayStation internet play (not verified on a console yet):** Turn on Play over the internet in the PlayStation settings to play your PS5 from anywhere through PSN; both networks must allow a direct connection. On mobile data the stream keeps to a lower bitrate you can set, and an optional switch keeps a home stream going when Wi-Fi drops. (by [@Seth-0](https://github.com/Seth-0), [#193](https://github.com/DELOS-STREAM/DELOS-android/pull/193))
 - **Internet play while pairing:** When you pair a PS5, tick Also play over the internet and the same Sony sign-in turns on internet play too, so you sign in only once.
