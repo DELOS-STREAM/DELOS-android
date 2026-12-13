@@ -448,8 +448,8 @@ class Feedback(private val context: Context) {
 
     /**
      * A wired Razer Kishi V3 Pro (XL) lists no vibrator: its motors sit behind its own haptics interface
-     * ([RazerHapticsOutput]), which the cues hold while [watchKishi] is on and the haptics are on, so a cue pulses it like
-     * any controller's motors. Held only then: the interface stays free for other apps while DELOS is in the background.
+     * ([RazerHapticsOutput]), which the cues hold while [watchKishi] is on and the haptics are on, so each pulse of a cue
+     * plays there as a short click ([RazerHapticsOutput.Hold.click]). Held only then: the interface stays free for other apps while DELOS is in the background.
      */
     private var kishi: RazerHapticsOutput.Hold? = null
     private var kishiWanted = false
@@ -471,7 +471,7 @@ class Feedback(private val context: Context) {
 
     private fun kishiPulses(): Rumbler? {
         val hold = kishi?.takeIf { it.ready } ?: return null
-        return Rumbler { buzz -> hold.pulse(buzz.timings, buzz.amplitudes) }
+        return Rumbler { buzz -> hold.click(buzz.timings, buzz.amplitudes) }
     }
 
     @RequiresApi(Build.VERSION_CODES.S)

@@ -79,4 +79,37 @@ class RazerHapticsTest {
         assertFalse(RazerHaptics.isEcho(on, 64))
         assertFalse(RazerHaptics.isEcho(echo, 4))
     }
+
+    private val tick = RazerPair(63, 35).let { RazerHaptics.report(arrayOf(it, it), arrayOf(it, it)) }
+
+    @Test
+    fun aMoveTicksAndAConfirmationClicksFirmlyTheSameOnBothGrips() {
+        // CueHaptics' move (50 ms) and confirmation (70 ms) at full strength: one frame each, both grips alike at ~131 Hz;
+        // the tick fills the first two keyframes, the firm click adds a fading third and a ~59 Hz body as a second band
+        assertEquals(listOf(RazerClick(0, tick)), RazerHaptics.clicks(longArrayOf(0, 50), intArrayOf(0, 255), true))
+        val click = RazerPair(63, 35)
+        val body = RazerPair(63, 10)
+        val firm = arrayOf(arrayOf(click, click, RazerPair(31, 35)), arrayOf(body, body))
+        assertEquals(listOf(RazerClick(0, RazerHaptics.report(firm, firm))),
+            RazerHaptics.clicks(longArrayOf(0, 70), intArrayOf(0, 255), true))
+    }
+
+    @Test
+    fun anErrorTicksTwiceAtTheStartOfEachPulse() {
+        val clicks = RazerHaptics.clicks(longArrayOf(0, 60, 80, 60), intArrayOf(0, 255, 0, 255), true)
+        assertEquals(listOf(RazerClick(0, tick), RazerClick(140, tick)), clicks)
+    }
+
+    @Test
+    fun aPulseTooWeakToMoveTheActuatorDoesNotClick() {
+        assertTrue(RazerHaptics.clicks(longArrayOf(0, 50), intArrayOf(0, 0), true).isEmpty())
+        assertTrue(RazerHaptics.clicks(longArrayOf(0, 50), intArrayOf(0, 2), false).isEmpty())
+    }
+
+    @Test
+    fun aKishiWithoutSensaGetsOneFrameOfRumbleOnBothGrips() {
+        // The V3 Pro's actuators are not measured: the shortest pulse of the proven frame shape, the heavy frequency on both
+        assertEquals(listOf(RazerClick(0, RazerHaptics.report(255, 0))),
+            RazerHaptics.clicks(longArrayOf(0, 70), intArrayOf(0, 255), false))
+    }
 }

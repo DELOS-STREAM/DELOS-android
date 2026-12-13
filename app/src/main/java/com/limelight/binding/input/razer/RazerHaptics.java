@@ -1,5 +1,8 @@
 package com.limelight.binding.input.razer;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The haptics of the Razer Kishi V3 Pro and V3 Pro XL (docs/RUMBLE.md, "Razer Kishi haptics"). The motors are not driven
  * by the gamepad interface: they sit on a separate USB HID interface, "Razer HD Haptics Specifications" (usage page 0x0E),
@@ -197,6 +200,57 @@ public final class RazerHaptics {
     /** The silent frame: sent once when the rumble stops. */
     public static byte[] silentReport() {
         return report(0, 0);
+    }
+
+    /** Frequency index of an interface click: about 131 Hz, where both grips respond strongly (measured, DELOS-android#284). */
+    public static final int CLICK_FREQUENCY = 35;
+    /** Frequency index of a firm click's low body: about 59 Hz, the other strong point of both grips. */
+    public static final int CLICK_BODY_FREQUENCY = 10;
+    /**
+     * How long an interface pulse lasts at least to play a firm click: a confirmation's (CueHaptics' 70 ms). Shorter pulses
+     * (a move's 50 ms, an error's two 60 ms) play a tick.
+     */
+    public static final int CLICK_FIRM_MS = 70;
+
+    /**
+     * An interface cue's pulses as clicks (owner, 2026-12-13: the cues felt like coarse rumble on the Kishi, a click was
+     * wanted; a first click of one 7.5 ms keyframe was much too weak): each pulse of [timings] (ms) at [amplitudes] (0-255)
+     * becomes one frame at its start ({@link #clickReport}), firm from {@link #CLICK_FIRM_MS}. A move ticks, a confirmation
+     * clicks firmly and an error ticks twice. The stream sends the silent frame after each ({@link RazerHapticsStream#playOnce}).
+     */
+    public static List<RazerClick> clicks(long[] timings, int[] amplitudes, boolean sensa) {
+        List<RazerClick> clicks = new ArrayList<>();
+        long at = 0;
+        for (int i = 0; i < timings.length; i++) {
+            long milliseconds = timings[i];
+            int amplitude = i < amplitudes.length ? Math.max(0, Math.min(255, amplitudes[i])) : 0;
+            byte[] report = milliseconds > 0 ? clickReport(amplitude / 255.0, milliseconds >= CLICK_FIRM_MS, sensa) : null;
+            if (report != null) clicks.add(new RazerClick(at, report));
+            at += milliseconds;
+        }
+        return clicks;
+    }
+
+    /**
+     * One click at [level] (0...1) as a 30 ms frame, the same on both grips; null when it is too weak to move the actuator.
+     * On a Kishi V3 Pro XL ([sensa]) a tick is the first two keyframes at {@link #CLICK_FREQUENCY} (a burst of about 15 ms, as
+     * strong as half a frame of rumble), and a [firm] click adds a fading third keyframe and a low body of two keyframes at
+     * {@link #CLICK_BODY_FREQUENCY} (a second band). The V3 Pro's actuators are not measured: it gets the shortest pulse its
+     * proven frame shape gives, one frame of rumble at the heavy frequency on both grips.
+     */
+    public static byte[] clickReport(double level, boolean firm, boolean sensa) {
+        if (!sensa) {
+            int amplitude = (int) Math.round(Math.max(0, Math.min(1, level)) * 255);
+            return audible(amplitude, 0) ? report(amplitude, 0) : null;
+        }
+        int code = amplitudeCode(level);
+        if (code == 0) return null;
+        RazerPair click = new RazerPair(code, CLICK_FREQUENCY);
+        if (!firm) return report(new RazerPair[]{click, click}, new RazerPair[]{click, click});
+        RazerPair fade = new RazerPair(code / 2, CLICK_FREQUENCY);
+        RazerPair body = new RazerPair(code, CLICK_BODY_FREQUENCY);
+        RazerPair[][] bands = {{click, click, fade}, {body, body}};
+        return report(bands, bands);
     }
 
     /** Whether [length] bytes read from the interface are the pad's answer to a frame (input report 1, command 0x0E). */
