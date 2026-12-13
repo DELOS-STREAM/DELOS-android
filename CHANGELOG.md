@@ -45,6 +45,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 - **PlayStation frame pacing:** Phase lock is no longer offered for PlayStation streams, because a console cannot support it; if you had it chosen, the stream uses Lowest latency.
 
 ### Fixed
+- **Texts for every system:** Help texts that DELOS also shows on Linux no longer talk about Android: the mouse pointer setting is now called Local mouse pointer, and the language, clock, background and version texts speak of the system.
 - **Settings lists at their ends:** Scrolling to the first or last row of any settings list now goes all the way, so the row and its glow are never half under the faded edge.
 - **PC that no longer accepts this device:** When the PC refuses to start a game because it no longer knows this device's pairing, DELOS now says so and tells you to check the device in the host's web UI or pair again. ([#184](https://github.com/DELOS-STREAM/DELOS-android/issues/184))
 - **Reports after DELOS stopped responding:** A problem report after DELOS froze now shows where it got stuck, so the freeze can be found and fixed. ([#185](https://github.com/DELOS-STREAM/DELOS-android/issues/185))
