@@ -37,6 +37,8 @@
     <string name="settings_device_benchmark_description">Mede de novo como o DELOS Pearl e o DELOS Tide rodam neste dispositivo e atualiza quais opções cabem. Vale a pena depois de uma atualização do sistema ou se o streaming parecer mais lento.</string>
     <string name="device_benchmark_frame_rate">Taxa de quadros</string>
     <string name="device_benchmark_scroll">Rolar</string>
+    <string name="device_benchmark_size">Tamanho</string>
+    <string name="device_benchmark_budget">%1$s ms por quadro · tela de %2$d Hz</string>
     <string name="device_benchmark_results">Resultados</string>
     <string name="device_benchmark_fps">%1$d fps</string>
     <string name="device_benchmark_max_fps">máx. %1$d fps</string>

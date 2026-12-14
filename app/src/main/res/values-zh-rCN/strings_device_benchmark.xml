@@ -37,6 +37,8 @@
     <string name="settings_device_benchmark_description">重新测量 DELOS Pearl 和 DELOS Tide 在此设备上的运行情况，并更新哪些选项够用。系统更新后或串流变慢时值得运行一次。</string>
     <string name="device_benchmark_frame_rate">帧率</string>
     <string name="device_benchmark_scroll">滚动</string>
+    <string name="device_benchmark_size">尺寸</string>
+    <string name="device_benchmark_budget">每帧 %1$s ms · %2$d Hz 屏幕</string>
     <string name="device_benchmark_results">结果</string>
     <string name="device_benchmark_fps">%1$d fps</string>
     <string name="device_benchmark_max_fps">最高 %1$d fps</string>

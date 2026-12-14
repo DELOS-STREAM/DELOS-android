@@ -37,6 +37,10 @@
     <string name="settings_device_benchmark_description">Measures again how well DELOS Pearl and DELOS Tide run on this device and updates which options fit. Worth doing after a system update or if streaming feels slower.</string>
     <string name="device_benchmark_frame_rate">Frame rate</string>
     <string name="device_benchmark_scroll">Scroll</string>
+    <!-- Hint: D-pad ← → shows the result for another stream size -->
+    <string name="device_benchmark_size">Size</string>
+    <!-- The result's short note on a small screen: the time a frame has and the screen's refresh rate, e.g. "16.7 ms per frame · 120 Hz screen" -->
+    <string name="device_benchmark_budget">%1$s ms per frame · %2$d Hz screen</string>
     <string name="device_benchmark_results">Results</string>
     <string name="device_benchmark_fps">%1$d fps</string>
     <string name="device_benchmark_max_fps">max %1$d fps</string>

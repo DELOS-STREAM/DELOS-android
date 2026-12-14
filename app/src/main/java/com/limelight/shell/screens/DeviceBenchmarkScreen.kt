@@ -25,6 +25,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.unit.IntOffset
+import com.limelight.shell.ui.EaseOut
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -79,6 +88,7 @@ import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.settings.DeviceBenchmark
 import com.limelight.shell.settings.GpuFitStore
 import com.limelight.shell.ui.Compact
+import com.limelight.shell.ui.compact
 import com.limelight.shell.ui.FocusSpacing
 import com.limelight.shell.ui.PILL_HEIGHT
 import com.limelight.shell.ui.Cue
@@ -228,6 +238,7 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
                 if (controls.switch) Hint(Glyph.X, res.getString(R.string.device_benchmark_sdr_short) + " / " + // l10n-ignore: a separator
                     res.getString(R.string.device_benchmark_hdr_short)) else null,
                 if (controls.scroll) Hint(Glyph.DPAD_VERTICAL, res.getString(R.string.device_benchmark_scroll)) else null,
+                if (controls.pages) Hint(Glyph.DPAD_HORIZONTAL, res.getString(R.string.device_benchmark_size)) else null,
                 // The focused button shows its A: the first hint a narrow bar leaves out
                 Hint(Glyph.A, res.getString(R.string.shell_hint_select), keep = HintKeep.REDUNDANT), Hint(Glyph.B, res.getString(R.string.device_benchmark_skip), tappable = true))
             BenchPhase.Cannot -> listOf(Hint(Glyph.A, res.getString(R.string.device_benchmark_continue)))
@@ -445,19 +456,30 @@ private enum class TableRange { BOTH, SDR, HDR }
  * `build/bench-fit-proto/a.html`): each is composed exactly as it would be shown, with its gaps at their floors, and measured (its size
  * follows the fonts, the text and the interface size); when none fits, the one reaching least past the area is shown, never squeezed. In
  * the A layouts the table shows one range, [hdr] or SDR, switched by the SDR | HDR switch ([onRange]; X on the page); C2 scrolls its
- * groups (D-pad ↑ / ↓). [onControls] tells the page which of the two is shown (their hints).
+ * groups (D-pad ↑ / ↓); 2A and 2A2 show one size per page (D-pad ← →), opening on the own size. [onControls] tells the page which of
+ * these is shown (their hints).
  */
 @Composable
 private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchmark.Row>, twoRanges: Boolean, hdr: Boolean, onRange: (Boolean) -> Unit,
                         onControls: (ResultControls) -> Unit, shown: Int, ownFps: Int, frameRates: List<Int>, onShown: (Int) -> Unit, onAgain: () -> Unit) {
     val stage = LocalStage.current
     val res = textResources()
+    val feedback = LocalFeedback.current
     val focus = remember { FocusRequester() }
+    // The pager's page (2A, 2A2): the own size first; it stays while the frame rate changes
+    var page by remember(outcome) { mutableIntStateOf(BenchmarkResultFit.firstPage(rows.indexOfFirst { it.own }, rows.size)) }
+    val onPage: (Int) -> Unit = { next ->
+        if (next != page) {
+            page = next
+            feedback.play(Cue.TAB)
+        }
+    }
     val texts = ResultTexts(
         title = res.getString(R.string.device_benchmark_done),
         note = res.getString(R.string.device_benchmark_done_note, shown, outcome.display.refreshHz.roundToInt(), "%.1f".format(1000f / shown)).let {
             if (shown == ownFps) it else it + " " + res.getString(R.string.device_benchmark_your_fps, ownFps)
         },
+        budget = res.getString(R.string.device_benchmark_budget, "%.1f".format(1000f / shown), outcome.display.refreshHz.roundToInt()),
         ranges = listOf(res.getString(R.string.device_benchmark_sdr_short), res.getString(R.string.device_benchmark_hdr_short)),
         // The own row names its range when the result has both
         own = res.getString(R.string.device_benchmark_your_setting).let {
@@ -480,7 +502,8 @@ private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchm
         // The widest contents of the columns and the frame rate row (not placed, so never seen or focused)
         val probes = subcompose(ResultSlot.PROBE) { ResultProbes(texts, frameRates, table) }.map { it.measure(Constraints()) }
         val cells = BenchmarkResultFit.Cells(sizeColumn = probes[PROBE_SIZES].width / k, oneCell = probes[PROBE_ONE_CELLS].width / k,
-            bothCell = if (twoRanges) probes[PROBE_BOTH_CELLS].width / k else null)
+            bothCell = if (twoRanges) probes[PROBE_BOTH_CELLS].width / k else null, fixedColumn = probes[PROBE_PAGER_FIXED].width / k,
+            sizeLine = probes[PROBE_SIZE_LINES].width / k)
         val tabsWidth = probes[PROBE_TABS].width.toDp()
         // C2's groups, each as high as it lays out at its column width (its body shows whole groups and a peek of the next)
         var groups: List<Float> = emptyList()
@@ -493,7 +516,7 @@ private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchm
             }
             val measured = subcompose(fit.layout) {
                 ResultLayout(fit, BenchmarkResultFit.FLOOR_HEAD, BenchmarkResultFit.FLOOR_FOOT, null, body, groups, texts, noteMax, tabsWidth, frameRates,
-                    shown, onShown, table, range, heat, switch, null, onAgain)
+                    shown, onShown, table, range, heat, switch, page, onPage, null, onAgain)
             }.single().measure(Constraints())
             BenchmarkResultFit.Need(fit, measured.width / k, measured.height / k, give = if (body != null) body - groups.first() else 0f)
         }
@@ -504,11 +527,12 @@ private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchm
         val body = if (c2) BenchmarkResultFit.body(groups, least + height - need.height) else null
         val (above, below) = BenchmarkResultFit.gaps(need.height - least + (body ?: 0f), height)
         val slideHeight = constraints.maxHeight.toDp()
-        val controls = ResultControls(switch = switch != null && need.fit.layout.oneRange, scroll = body != null && body < groups.sum())
+        val controls = ResultControls(switch = switch != null && need.fit.layout.oneRange, scroll = body != null && body < groups.sum(),
+            pages = need.fit.layout.pager && rows.size > 1)
         // The shown slide at its natural height: it fills the slide when it fits; when nothing does it runs on below, never squeezed
         val slide = subcompose(ResultSlot.SHOWN) {
             ResultLayout(need.fit, above, below, slideHeight, body, groups, texts, noteMax, tabsWidth, frameRates, shown, onShown, table, range, heat,
-                switch, focus, onAgain)
+                switch, page, onPage, focus, onAgain)
             SideEffect { onControls(controls) }
         }.single().measure(Constraints(minWidth = constraints.maxWidth, maxWidth = constraints.maxWidth))
         layout(constraints.maxWidth, constraints.maxHeight) { slide.place(0, 0) }
@@ -518,15 +542,18 @@ private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchm
 /** The result slide's own subcomposition slots, besides one per measured [BenchmarkResultFit.Layout]. */
 private enum class ResultSlot { PROBE, GROUPS, SHOWN }
 
-/** What the result slide shows besides its table that the page's hint bar names: the SDR | HDR [switch] (X), C2's [scroll] (D-pad ↑ / ↓). */
-private data class ResultControls(val switch: Boolean, val scroll: Boolean) {
+/**
+ * What the result slide shows besides its table that the page's hint bar names: the SDR | HDR [switch] (X), C2's [scroll] (D-pad ↑ / ↓),
+ * the pager's [pages] (D-pad ← →).
+ */
+private data class ResultControls(val switch: Boolean, val scroll: Boolean, val pages: Boolean) {
     companion object {
-        val NONE = ResultControls(switch = false, scroll = false)
+        val NONE = ResultControls(switch = false, scroll = false, pages = false)
     }
 }
 
-/** The result slide's texts: [own] is the own size's tag. */
-private class ResultTexts(val title: String, val note: String, val ranges: List<String>, val own: String)
+/** The result slide's texts: [budget] is 2A2's short note (a frame's time and the screen's rate), [own] the own size's tag. */
+private class ResultTexts(val title: String, val note: String, val budget: String, val ranges: List<String>, val own: String)
 
 /** What a result table shows: [rows], whether they carry HDR results ([twoRanges]) and the own size's tag ([own]). */
 private class ResultTableData(val rows: List<DeviceBenchmark.Row>, val twoRanges: Boolean, val own: String)
@@ -535,11 +562,14 @@ private class ResultTableData(val rows: List<DeviceBenchmark.Row>, val twoRanges
 private const val PROBE_TABS = 0
 private const val PROBE_ONE_CELLS = 1
 private const val PROBE_SIZES = 2
-private const val PROBE_BOTH_CELLS = 3
+private const val PROBE_PAGER_FIXED = 3
+private const val PROBE_SIZE_LINES = 4
+private const val PROBE_BOTH_CELLS = 5
 
 /**
  * What the layouts' columns and the heading's frame rate row are sized by, for measuring only (in the PROBE_ order): the frame rate row's
- * natural width, the widest one-line cell or tool heading, the widest size or own tag and, with HDR, the widest SDR / HDR line.
+ * natural width, the widest one-line cell or tool heading, the widest size or own tag, the pager's fixed column (its arrows and position
+ * bars, the tool headings), the widest size line with its own tag and, with HDR, the widest SDR / HDR line.
  */
 @Composable
 private fun ResultProbes(texts: ResultTexts, frameRates: List<Int>, table: ResultTableData) {
@@ -558,6 +588,13 @@ private fun ResultProbes(texts: ResultTexts, frameRates: List<Int>, table: Resul
         table.rows.forEach { SizeText(it) }
         Tag(table.own)
     }
+    Column {
+        PagerCorner(table.rows.size, 0, null)
+        TOOLS.forEach { (icon, name) -> ToolHeading(icon, name) }
+    }
+    Column {
+        table.rows.forEach { SizeLine(it, table.own) }
+    }
     if (table.twoRanges) Column {
         TOOLS.forEach { (icon, name) -> ToolHeading(icon, name) }
         table.rows.forEach { row ->
@@ -570,15 +607,15 @@ private fun ResultProbes(texts: ResultTexts, frameRates: List<Int>, table: Resul
 }
 
 /**
- * The result slide as [fit] builds it: E1, the A layouts and C2 stacked (heading, [above], table, [below], the foot), W side by side,
- * centred in [slideHeight]. The table's range is [range] in the A layouts, both in E1, W and C2; [switch] is null without HDR. C2's
- * groups ([groups] high) scroll in a [body] that high. [focus] null: composed only to be measured (no slide height, no focus, no
- * entrance, the switch at its widest).
+ * The result slide as [fit] builds it: E1, 1C, the A layouts, 2A, 2A2 and C2 stacked (heading, [above], table, [below], the foot), W side
+ * by side, centred in [slideHeight]. The table's range is [range] in the A layouts, both elsewhere; [switch] is null without HDR. C2's
+ * groups ([groups] high) scroll in a [body] that high; the pager (2A, 2A2) shows [page] and turns with [onPage]. [focus] null: composed
+ * only to be measured (no slide height, no focus, no entrance, the switch at its widest).
  */
 @Composable
 private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float, slideHeight: Dp?, body: Float?, groups: List<Float>, texts: ResultTexts,
                          noteMax: Float, tabsWidth: Dp, frameRates: List<Int>, shown: Int, onShown: (Int) -> Unit, table: ResultTableData, range: TableRange,
-                         heat: Float, switch: (@Composable (Boolean) -> Unit)?, focus: FocusRequester?, onAgain: () -> Unit) {
+                         heat: Float, switch: (@Composable (Boolean) -> Unit)?, page: Int, onPage: (Int) -> Unit, focus: FocusRequester?, onAgain: () -> Unit) {
     val res = textResources()
     val layout = fit.layout
     val measuring = focus == null
@@ -589,13 +626,16 @@ private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float
     val enter: @Composable Modifier.(Int) -> Modifier = { if (measuring) this else staggerEntrance(it, baseDelay = 0, step = ENTRANCE_STEP) }
     val shownRange = if (layout.oneRange) range else if (table.twoRanges) TableRange.BOTH else TableRange.SDR
     val heading: @Composable (Boolean, Boolean) -> Unit = { start, withSwitch ->
-        ResultHeading(texts, noteMax, start, tabsWidth, frameRates, shown, onShown, measuring, if (withSwitch && switch != null) {
+        ResultHeading(texts, noteMax, start, tabsWidth, frameRates, shown, onShown, measuring, switch = if (withSwitch && switch != null) {
             { switch(measuring) }
         } else null)
     }
     val resultTable: @Composable () -> Unit = {
-        if (body != null && scroller != null) ResultScrollTable(table, texts.ranges, fit, body, groups, scroller, Modifier.enter(2))
-        else ResultTable(table, shownRange, fit.first, fit.column, fit.padding, Modifier.enter(2))
+        when {
+            body != null && scroller != null -> ResultScrollTable(table, texts.ranges, fit, body, groups, scroller, Modifier.enter(2))
+            layout.pager -> ResultPager(table, texts.ranges, fit, page, if (measuring) null else onPage, Modifier.enter(2))
+            else -> ResultTable(table, shownRange, fit.first, fit.column, fit.padding, Modifier.enter(2))
+        }
     }
     val heatLine: @Composable () -> Unit = { Box(Modifier.enter(3)) { HeatLine(heat) } }
     // No button glyph in the pill (owner, 2026-12-14): the hint bar names A and B; no Continue, R1 is the device slide
@@ -604,6 +644,8 @@ private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float
             PillButton(res.getString(R.string.device_benchmark_again), Symbols.REFRESH, onAgain, when {
                 focus == null -> Modifier
                 scroller != null -> Modifier.focusRequester(focus).dpadScroll(scroller)
+                // The pager turns with D-pad ← → while Run again keeps the focus
+                layout.pager -> Modifier.focusRequester(focus).dpadPages(page, table.rows.size, onPage)
                 else -> Modifier.focusRequester(focus)
             })
         }
@@ -625,9 +667,22 @@ private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float
         }
         return
     }
+    // A note stacked over the heat line beside Run again (1C: the full note; 2A2: the short one)
+    val footStack: @Composable (String) -> Unit = { note ->
+        Column(Modifier.enter(3), verticalArrangement = Arrangement.spacedBy(BenchmarkResultFit.FOOT_STACK.px)) {
+            BasicText(note, style = noteStyle(true), maxLines = 1, softWrap = false)
+            HeatLine(heat)
+        }
+    }
     // Stacked: the free height shared between the two gaps (as SpaceBetween), neither below its floor
     Column(if (measuring) Modifier else Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        heading(false, layout.switchInHeadingRow())
+        when (layout) {
+            BenchmarkResultFit.Layout.P1C -> HeadlineRow(texts.title, fit.tableWidth, tabsWidth, frameRates, shown, onShown, measuring)
+            BenchmarkResultFit.Layout.P2A, BenchmarkResultFit.Layout.P2A2 ->
+                ResultHeading(texts, noteMax, false, tabsWidth, frameRates, shown, onShown, measuring, small = true,
+                    note = layout == BenchmarkResultFit.Layout.P2A)
+            else -> heading(false, layout.switchInHeadingRow())
+        }
         Spacer(Modifier.height(above.px))
         resultTable()
         if (layout == BenchmarkResultFit.Layout.E1 || layout == BenchmarkResultFit.Layout.A3 || layout == BenchmarkResultFit.Layout.C2) {
@@ -636,8 +691,13 @@ private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float
         }
         Spacer(Modifier.height(below.px))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BenchmarkResultFit.FOOT_GAP.px)) {
-            if (layout == BenchmarkResultFit.Layout.A1 || layout == BenchmarkResultFit.Layout.A2) heatLine()
-            if (layout == BenchmarkResultFit.Layout.A3 && switch != null) Box(Modifier.enter(3)) { switch(measuring) }
+            when (layout) {
+                BenchmarkResultFit.Layout.A1, BenchmarkResultFit.Layout.A2, BenchmarkResultFit.Layout.P2A -> heatLine()
+                BenchmarkResultFit.Layout.A3 -> if (switch != null) Box(Modifier.enter(3)) { switch(measuring) }
+                BenchmarkResultFit.Layout.P1C -> footStack(texts.note)
+                BenchmarkResultFit.Layout.P2A2 -> footStack(texts.budget)
+                else -> {}
+            }
             again()
         }
     }
@@ -647,31 +707,19 @@ private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float
 private fun BenchmarkResultFit.Layout.switchInHeadingRow(): Boolean = this == BenchmarkResultFit.Layout.A1 || this == BenchmarkResultFit.Layout.A2
 
 /**
- * The title, the note (wrapped at [noteMax]) and the frame rate tabs ([tabsWidth] wide), centred or along the [start] edge (W); [switch]
- * stands after the tabs behind a thin divider (A1, A2).
+ * The title ([small]: the start screen's small heading, 2A and 2A2), the [note] (wrapped at [noteMax]) and the frame rate tabs
+ * ([tabsWidth] wide), centred or along the [start] edge (W); [switch] stands after the tabs behind a thin divider (A1, A2).
  */
 @Composable
 private fun ResultHeading(texts: ResultTexts, noteMax: Float, start: Boolean, tabsWidth: Dp, frameRates: List<Int>, shown: Int, onShown: (Int) -> Unit,
-                          measuring: Boolean, switch: (@Composable () -> Unit)?) {
+                          measuring: Boolean, small: Boolean = false, note: Boolean = true, switch: (@Composable () -> Unit)? = null) {
     val colors = LocalDelosColors.current
-    val stage = LocalStage.current
-    val res = textResources()
     val enter: @Composable Modifier.(Int) -> Modifier = { if (measuring) this else staggerEntrance(it, baseDelay = 0, step = ENTRANCE_STEP) }
     Column(horizontalAlignment = if (start) Alignment.Start else Alignment.CenterHorizontally) {
-        BasicText(texts.title, Modifier.enter(0), style = titleStyle(start))
-        BasicText(texts.note, Modifier.padding(top = BenchmarkResultFit.TITLE_NOTE.px).widthIn(max = noteMax.px).enter(1), style = noteStyle(start))
+        BasicText(texts.title, Modifier.enter(0), style = titleStyle(start, small))
+        if (note) BasicText(texts.note, Modifier.padding(top = BenchmarkResultFit.TITLE_NOTE.px).widthIn(max = noteMax.px).enter(1), style = noteStyle(start))
         Row(Modifier.padding(top = BenchmarkResultFit.NOTE_TABS.px).enter(2), verticalAlignment = Alignment.CenterVertically) {
-            // The settings' tab row: L2 / R2 badges and the gliding selection (owner, 2026-12-14: the same look as everywhere else), as
-            // wide as its tabs
-            Box(Modifier.width(tabsWidth)) {
-                TabRow(0f, SettingsLayout.TABS_HEIGHT.px, left = 0f, right = stage.stageWidth) {
-                    ShoulderLabel("L2")
-                    frameRates.forEach { rate ->
-                        TabPill(null, res.getString(R.string.device_benchmark_fps, rate), rate == shown, Modifier.padding(horizontal = 5.px)) { onShown(rate) }
-                    }
-                    ShoulderLabel("R2")
-                }
-            }
+            FrameRateTabs(tabsWidth, frameRates, shown, onShown)
             if (switch != null) {
                 Box(Modifier.padding(horizontal = BenchmarkResultFit.SWITCH_MARGIN.px).width(BenchmarkResultFit.SWITCH_DIVIDER.px).height(40.px)
                     .background(colors.line))
@@ -681,9 +729,45 @@ private fun ResultHeading(texts: ResultTexts, noteMax: Float, start: Boolean, ta
     }
 }
 
+/**
+ * 1C's heading on one line: the title at the start, the frame rate tabs at the end ([HEADLINE_GAP][BenchmarkResultFit.HEADLINE_GAP] apart
+ * at least), the line at least [minWidth] (the table's) wide; the R2 badge's border ends on the line's edge.
+ */
 @Composable
-private fun titleStyle(start: Boolean) = TextStyle(color = LocalDelosColors.current.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold,
-    fontSize = 56.tpx, letterSpacing = (-.01).em, textAlign = if (start) TextAlign.Start else TextAlign.Center)
+private fun HeadlineRow(title: String, minWidth: Float, tabsWidth: Dp, frameRates: List<Int>, shown: Int, onShown: (Int) -> Unit, measuring: Boolean) {
+    val enter: @Composable Modifier.(Int) -> Modifier = { if (measuring) this else staggerEntrance(it, baseDelay = 0, step = ENTRANCE_STEP) }
+    Row(Modifier.widthIn(min = minWidth.px), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        BasicText(title, Modifier.enter(0), style = titleStyle(start = true))
+        Box(Modifier.padding(start = BenchmarkResultFit.HEADLINE_GAP.px).offset(x = SHOULDER_OUTSET.px).enter(1)) {
+            FrameRateTabs(tabsWidth, frameRates, shown, onShown)
+        }
+    }
+}
+
+/**
+ * The settings' tab row for the frame rates: L2 / R2 badges and the gliding selection (owner, 2026-12-14: the same look as everywhere
+ * else), [tabsWidth] (its tabs') wide.
+ */
+@Composable
+private fun FrameRateTabs(tabsWidth: Dp, frameRates: List<Int>, shown: Int, onShown: (Int) -> Unit) {
+    val stage = LocalStage.current
+    val res = textResources()
+    Box(Modifier.width(tabsWidth)) {
+        TabRow(0f, SettingsLayout.TABS_HEIGHT.px, left = 0f, right = stage.stageWidth) {
+            ShoulderLabel("L2")
+            frameRates.forEach { rate ->
+                TabPill(null, res.getString(R.string.device_benchmark_fps, rate), rate == shown, Modifier.padding(horizontal = 5.px)) { onShown(rate) }
+            }
+            ShoulderLabel("R2")
+        }
+    }
+}
+
+/** The result's title: 56 px, or [small] the start screen's small heading (44, compact 42; owner 2026-12-14, 2A). */
+@Composable
+private fun titleStyle(start: Boolean, small: Boolean = false) = TextStyle(color = LocalDelosColors.current.text, fontFamily = Unbounded,
+    fontWeight = FontWeight.SemiBold, fontSize = (if (!small) 56 else if (LocalStage.current.compact) 42 else 44).tpx, letterSpacing = (-.01).em,
+    textAlign = if (start) TextAlign.Start else TextAlign.Center)
 
 @Composable
 private fun noteStyle(start: Boolean) = TextStyle(color = LocalDelosColors.current.text2, fontFamily = Figtree, fontSize = 24.tpx,
@@ -816,6 +900,146 @@ private fun ResultScrollTable(table: ResultTableData, ranges: List<String>, fit:
                     .background(colors.text3.copy(alpha = .7f)),
             )
         }
+    }
+}
+
+/** The pager's slide from page to page (the prototype's 520 ms on `--ease-out`). */
+private const val PAGER_SLIDE = 520
+
+/** The pager's corner: its arrows, the gap around the position bars and the bars (each [PAGER_BAR] × 6, [PAGER_BAR_GAP] apart). */
+private const val PAGER_ARROW = 44f
+private const val PAGER_CORNER_GAP = 12f
+private const val PAGER_BAR = 18f
+private const val PAGER_BAR_GAP = 6f
+
+/** An arrow at the end the pager cannot turn past is drawn this faint; a position bar of a page not shown this. */
+private const val PAGER_ARROW_OFF = .28f
+private const val PAGER_BAR_OFF = .45f
+
+/**
+ * 2A's and 2A2's pager card (owner, 2026-12-14; prototype `build/bench-fit2-proto/p2.html`, 2A): a fixed first column ([fit]'s first: the
+ * corner with the arrows and the position bars, the tool headings) and, clipped to one page, every size's page side by side (its size and
+ * own tag, the SDR | HDR tags, one line per cell in each range's column), moved to [page] on [EaseOut]; a page starts after the gutter, so
+ * the next page's tone-dot glow never shows at the edge. [onPage] null: composed only to be measured.
+ */
+@Composable
+private fun ResultPager(table: ResultTableData, ranges: List<String>, fit: BenchmarkResultFit.Fit, page: Int, onPage: ((Int) -> Unit)?,
+                        modifier: Modifier = Modifier) {
+    val colors = LocalDelosColors.current
+    val reduced = LocalReducedMotion.current
+    val k = LocalStage.current.dpPerPx * LocalDensity.current.density
+    val count = table.rows.size
+    val pageWidth = fit.gutter + fit.columns * fit.column
+    val at = animateFloatAsState(page.toFloat(), if (reduced || onPage == null) snap<Float>() else tween(PAGER_SLIDE, easing = EaseOut), label = "benchPage")
+    val offset = { -at.value * pageWidth * k }
+    val shownRanges = if (table.twoRanges) listOf(TableRange.SDR, TableRange.HDR) else listOf(TableRange.SDR)
+    val line: @Composable () -> Unit = {
+        Row {
+            Box(Modifier.width(fit.first.px).height(1.px).background(colors.line))
+            Box(Modifier.padding(start = fit.gutter.px).width((fit.columns * fit.column).px).height(1.px).background(colors.line))
+        }
+    }
+    val shape = RoundedCornerShape(34.px)
+    Column(modifier.clip(shape).glass(colors.surface).border(1.px, colors.line, shape).padding(horizontal = fit.padding.px, vertical = 12.px)) {
+        PagerRow(fit, pageWidth, count, offset, Modifier.heightIn(min = 56.px), fixed = { PagerCorner(count, page, onPage) }) { i ->
+            SizeLine(table.rows[i], table.own)
+        }
+        if (table.twoRanges) PagerRow(fit, pageWidth, count, offset, Modifier.padding(bottom = 8.px), fixed = {}) {
+            Row {
+                ranges.forEach { range -> Box(Modifier.width(fit.column.px)) { Tag(range, Modifier.widthIn(min = RANGE_TAG.px), small = true) } }
+            }
+        }
+        TOOLS.forEachIndexed { tool, (icon, name) ->
+            line()
+            PagerRow(fit, pageWidth, count, offset, Modifier, vertical = 10f, fixed = { ToolHeading(icon, name) }) { i ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    shownRanges.forEach { range -> Box(Modifier.width(fit.column.px)) { ResultCell(cells(table.rows[i], range)[tool]) } }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One row of the pager card: its [fixed] cell [fit]'s first column wide and, clipped to a page [pageWidth] wide, every page's [cell] side
+ * by side at [offset] (layout px, read while placing). [vertical] pads inside the clip, so a tone dot's glow is not cut at the row's edges.
+ */
+@Composable
+private fun PagerRow(fit: BenchmarkResultFit.Fit, pageWidth: Float, count: Int, offset: () -> Float, modifier: Modifier, vertical: Float = 0f,
+                     fixed: @Composable () -> Unit, cell: @Composable (Int) -> Unit) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(fit.first.px).padding(vertical = vertical.px)) { fixed() }
+        Box(Modifier.width(pageWidth.px).clipToBounds()) {
+            Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset { IntOffset(offset().roundToInt(), 0) },
+                verticalAlignment = Alignment.CenterVertically) {
+                repeat(count) { i ->
+                    Box(Modifier.width(pageWidth.px).padding(start = fit.gutter.px, top = vertical.px, bottom = vertical.px)) { cell(i) }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The pager's corner: a glass arrow each way ([PAGER_ARROW] px, faint where the pager ends) around a position bar per page, the shown
+ * one gold; a tap on an arrow turns the page ([onPage]; null: not tappable).
+ */
+@Composable
+private fun PagerCorner(count: Int, page: Int, onPage: ((Int) -> Unit)?) {
+    val colors = LocalDelosColors.current
+    val reduced = LocalReducedMotion.current
+    val fade = if (reduced) snap<Float>() else tween<Float>(Motion.FADE, easing = Motion.Ease)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PAGER_CORNER_GAP.px)) {
+        PagerArrow(Symbols.CHEVRON_LEFT, BenchmarkResultFit.turn(page, -1, count), onPage)
+        Row(horizontalArrangement = Arrangement.spacedBy(PAGER_BAR_GAP.px)) {
+            repeat(count) { i ->
+                val on by animateFloatAsState(if (i == page) 1f else 0f, fade, label = "pagerBar")
+                // A small mark, not a surface: the bar fades whole, from text3 at .45 to the gold of the shown page
+                Box(Modifier.width(PAGER_BAR.px).height(6.px).graphicsLayer { alpha = PAGER_BAR_OFF + (1f - PAGER_BAR_OFF) * on }
+                    .clip(RoundedCornerShape(3.px)).background(androidx.compose.ui.graphics.lerp(colors.text3, colors.accent, on)))
+            }
+        }
+        PagerArrow(Symbols.CHEVRON_RIGHT, BenchmarkResultFit.turn(page, 1, count), onPage)
+    }
+}
+
+/** One of the pager's arrows: it turns to [target] on a tap, faint when there is none. */
+@Composable
+private fun PagerArrow(icon: String, target: Int?, onPage: ((Int) -> Unit)?) {
+    val colors = LocalDelosColors.current
+    val reduced = LocalReducedMotion.current
+    val alpha by animateFloatAsState(if (target != null) 1f else PAGER_ARROW_OFF, if (reduced) snap<Float>() else tween(Motion.FADE, easing = Motion.Ease),
+        label = "pagerArrow")
+    Box(
+        Modifier.size(PAGER_ARROW.px).graphicsLayer { this.alpha = alpha }.clip(CircleShape).glass(colors.surface2).border(1.px, colors.line, CircleShape)
+            .then(if (onPage != null && target != null) Modifier.pointerInput(target) { detectTapGestures { onPage(target) } } else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Symbol(icon, 24.tpx, colors.text)
+    }
+}
+
+/**
+ * D-pad ← → turn a pager of [count] pages from [page] ([onPage]) while the focus stays on this element; a press the pager cannot turn
+ * further passes on to the focus.
+ */
+private fun Modifier.dpadPages(page: Int, count: Int, onPage: (Int) -> Unit): Modifier = onPreviewKeyEvent { event ->
+    val by = when (event.key) {
+        Key.DirectionLeft -> -1
+        Key.DirectionRight -> 1
+        else -> 0
+    }
+    val next = BenchmarkResultFit.turn(page, by, count) ?: return@onPreviewKeyEvent false
+    if (event.type == KeyEventType.KeyDown) onPage(next)
+    true
+}
+
+/** A size with its own tag on one line (the pager's page heading). */
+@Composable
+private fun SizeLine(row: DeviceBenchmark.Row, own: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.px)) {
+        SizeText(row)
+        if (row.own) Tag(own)
     }
 }
 

@@ -5,12 +5,13 @@ import com.limelight.shell.ui.PILL_HEIGHT
 import kotlin.math.floor
 
 /**
- * How the device benchmark's result slide fits its content area (owner, 2026-12-14; prototype `build/bench-fit-proto/a.html`, variant A
- * "range switch"; docs/DESIGN_SYSTEM.md L4–L6). Each [Layout] in turn is built ([build]: its table's columns for the area) and measured as
- * the slide would lay it out, every gap at its floor; the first that fits the slide's area is shown ([choose]). Text never shrinks, so the
- * breakpoints come from the measured slide (they grow with the interface size and the fonts), not from numbers per device. When none fits,
- * [choose] falls back to A3 or C2 (or the one reaching least past the area), every block at its size and its gaps at their floors: it may
- * run into the side margins or into the room below the slide, never squeezed. Stage pixels.
+ * How the device benchmark's result slide fits its content area (owner, 2026-12-14; prototypes `build/bench-fit-proto/a.html`, variant A
+ * "range switch", and `build/bench-fit2-proto/` variants 1C and 2A; docs/DESIGN_SYSTEM.md L4–L6). Each [Layout] in turn is built ([build]:
+ * its table's columns for the area) and measured as the slide would lay it out, every gap at its floor; the first that fits the slide's
+ * area is shown ([choose]). Text never shrinks, so the breakpoints come from the measured slide (they grow with the interface size and the
+ * fonts), not from numbers per device. When none fits, [choose] falls back to A3 or C2 (or the one reaching least past the area), every
+ * block at its size and its gaps at their floors: it may run into the side margins or into the room below the slide, never squeezed.
+ * Stage pixels.
  */
 internal object BenchmarkResultFit {
     /**
@@ -24,6 +25,12 @@ internal object BenchmarkResultFit {
         /** Side by side on very wide stages: heading, frame rates and Run again on the left, E1's table and the heat line on the right. */
         W(false),
 
+        /**
+         * 1C (owner, 2026-12-14; prototype `build/bench-fit2-proto/p1.html`): the title and the frame rates on one line (at least as wide
+         * as the table), E1's table with its columns as wide as their widest cell, the note and the heat line stacked beside Run again.
+         */
+        P1C(false),
+
         /** One range at a time, one line per cell, E1's column widths; the switch right of the frame rates, the heat line beside Run again. */
         A1(true),
 
@@ -34,11 +41,24 @@ internal object BenchmarkResultFit {
         A3(true),
 
         /**
+         * 2A (owner, 2026-12-14; prototype `build/bench-fit2-proto/p2.html`): the small title, one size per page in a pager card (the tool
+         * headings and the arrows fixed, SDR | HDR side by side on each page; D-pad ← → from Run again or the arrows turn it), the heat
+         * line beside Run again.
+         */
+        P2A(false),
+
+        /** 2A without the note: the time a frame has and the screen's refresh rate stacked over the heat line beside Run again. */
+        P2A2(false),
+
+        /**
          * The last resort (owner, 2026-12-14; prototype `c.html`, C2): no size column, each size a group (its size and tag on a line,
          * its three E1 cells under it), the tool headings fixed on top and the groups scrolling inside the card, which takes the height
          * left (whole groups and a peek of the next under a fade); D-pad ↑ / ↓ from Run again moves a plate over the groups.
          */
-        C2(false),
+        C2(false);
+
+        /** The layouts that show one size per page ([P2A], [P2A2]). */
+        val pager: Boolean get() = this == P2A || this == P2A2
     }
 
     /** The page dots above the slides and their gap to the slide: the slide's area is the content area less these. */
@@ -67,6 +87,14 @@ internal object BenchmarkResultFit {
     const val SWITCH_DIVIDER = 1f
     const val SWITCH_MARGIN = 26f
 
+    /** 1C: least room between the title and the frame rates; the note above the heat line beside Run again. */
+    const val HEADLINE_GAP = 48f
+    const val FOOT_STACK = 6f
+
+    /** The pager card (2A, 2A2): its side padding, and the room before each page (a tone dot's glow of the next page stays out of view). */
+    const val PAGER_PADDING = 28f
+    const val PAGER_GUTTER = 16f
+
     /** W: between the two columns, and heading → Run again in the left one. */
     const val SPLIT_GAP = 96f
     const val SPLIT_STACK = 56f
@@ -91,13 +119,18 @@ internal object BenchmarkResultFit {
 
     /**
      * The widest contents of the table's columns, measured: [sizeColumn] (a size or the own tag), [oneCell] (a one-line cell or a tool
-     * heading), [bothCell] (an SDR / HDR line of an E1 cell or a tool heading; null with one range).
+     * heading), [bothCell] (an SDR / HDR line of an E1 cell or a tool heading; null with one range), [fixedColumn] (the pager's fixed
+     * column: its arrows with the position bars, or a tool heading) and [sizeLine] (a size with its own tag on one line, a pager's page
+     * heading).
      */
-    data class Cells(val sizeColumn: Float, val oneCell: Float, val bothCell: Float?)
+    data class Cells(val sizeColumn: Float, val oneCell: Float, val bothCell: Float?, val fixedColumn: Float, val sizeLine: Float)
 
-    /** A layout's table for an area: its [first] column, result [column]s and [padding]. */
-    data class Fit(val layout: Layout, val first: Float, val column: Float, val padding: Float) {
-        val tableWidth: Float get() = 2f * padding + first + 3f * column
+    /**
+     * A layout's table for an area: its [first] column, [columns] result columns [column] wide and [padding]; a pager's page is [gutter]
+     * and its columns wide.
+     */
+    data class Fit(val layout: Layout, val first: Float, val column: Float, val padding: Float, val columns: Int = 3, val gutter: Float = 0f) {
+        val tableWidth: Float get() = 2f * padding + first + gutter + columns * column
     }
 
     /**
@@ -109,9 +142,18 @@ internal object BenchmarkResultFit {
     /**
      * [layout]'s table for an area [width] wide, or null when its fixed columns (E1, W, A1) are narrower than their widest cell (a long
      * translation, a large interface size). A2, A3 and C2 always build: columns narrower than their widest cell widen to it, and the
-     * slide then no longer fits the width. C2 has no size column; its cells are E1's (both ranges) when there is HDR.
+     * slide then no longer fits the width. C2 has no size column; its cells are E1's (both ranges) when there is HDR. 1C's columns are E1's
+     * at least, as wide as their widest cell. A pager's columns are its ranges (SDR | HDR, or SDR alone), each the widest one-line cell
+     * wide, its page at least its heading wide.
      */
     fun build(layout: Layout, cells: Cells, width: Float): Fit? = when (layout) {
+        Layout.P1C -> Fit(layout, maxOf(WIDE_FIRST, cells.sizeColumn + COLUMN_AIR), maxOf(WIDE_COLUMN, (cells.bothCell ?: cells.oneCell) + COLUMN_AIR),
+            WIDE_PADDING)
+        Layout.P2A, Layout.P2A2 -> {
+            val ranges = if (cells.bothCell != null) 2 else 1
+            val page = maxOf(ranges * (cells.oneCell + COLUMN_AIR), cells.sizeLine + COLUMN_AIR)
+            Fit(layout, cells.fixedColumn + COLUMN_AIR, page / ranges, PAGER_PADDING, ranges, PAGER_GUTTER)
+        }
         Layout.C2 -> {
             val shared = floor((width - 2f * NARROW_PADDING) / 3f)
             Fit(layout, 0f, minOf(WIDE_COLUMN, shared).coerceAtLeast((cells.bothCell ?: cells.oneCell) + COLUMN_AIR), NARROW_PADDING)
@@ -131,8 +173,8 @@ internal object BenchmarkResultFit {
     /**
      * The layout for an area [width] × [height] from the measured [needs] (in [Layout]'s order; read lazily, so the rest is not
      * measured once one fits): the first that fits. When none does (owner, 2026-12-14): A3 if its height fits (it reaches into the side
-     * margins, as on a square screen), else C2 if its height fits once its body gives up the peek (AYN Thor's lower screen), else the one
-     * that reaches least past the area on any edge (half its excess width per side, or its excess height below), the earlier on a tie.
+     * margins), else C2 if its height fits once its body gives up the peek, else the one that reaches least past the area on any edge
+     * (half its excess width per side, or its excess height below), the earlier on a tie.
      */
     fun choose(needs: Sequence<Need>, width: Float, height: Float): Need {
         val tried = mutableListOf<Need>()
@@ -144,6 +186,12 @@ internal object BenchmarkResultFit {
             ?: tried.firstOrNull { it.fit.layout == Layout.C2 && it.height - it.give <= height }
             ?: tried.minBy { maxOf((it.width - width) / 2f, it.height - it.give - height) }
     }
+
+    /** The page a pager of [count] sizes opens on: the own size ([own], -1 without one), else the first. */
+    fun firstPage(own: Int, count: Int): Int = if (own in 0 until count) own else 0
+
+    /** The page [by] pages on from [page] of [count], or null when there is none (the D-pad press then passes on to the focus). */
+    fun turn(page: Int, by: Int, count: Int): Int? = (page + by).takeIf { by != 0 && it in 0 until count }
 
     /** C2's least body for groups [groups] high (their lines included): the first whole and [PEEK_MIN] of the next. */
     fun minBody(groups: List<Float>): Float = if (groups.size < 2) groups.sum() else groups[0] + minOf(PEEK_MIN, groups[1])
