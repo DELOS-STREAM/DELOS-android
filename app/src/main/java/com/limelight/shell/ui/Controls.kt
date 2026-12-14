@@ -114,6 +114,17 @@ private const val CENTER_RING_ROOM = 24f
 @Composable
 fun CenterColumn(gap: Float, modifier: Modifier = Modifier, minGap: Float = 0f, content: @Composable ColumnScope.() -> Unit) {
     val stage = LocalStage.current
+    if (!stage.compact) {
+        // Standard shapes show the whole column at once, never a scrolling one, centred on the stage with its original spacing: the owner's
+        // reference for the gaps to the status and hint bars (2026-12-14, docs/DESIGN_SYSTEM.md "Content area")
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            // Its headline and circles enter one after the other (docs/GUI.md, "Motion")
+            EntranceScope {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(maxOf(gap, minGap).px), content = content)
+            }
+        }
+        return
+    }
     val scroll = rememberScrollState()
     val k = stage.dpPerPx * LocalDensity.current.density
     val bringIntoView = rememberMarginBringIntoView(scroll, before = CENTER_FOCUS_ROOM * k, after = CENTER_FOCUS_ROOM * k, stagePx = k)
@@ -156,7 +167,7 @@ fun Heading(title: String, sub: String? = null, small: Boolean = false) {
     Column(Modifier.staggerEntrance(), horizontalAlignment = Alignment.CenterHorizontally) {
         BasicText(
             title,
-            style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (small) (if (stage.compact) 42 else 52) else if (stage.compact) 48 else 64).tpx, letterSpacing = (-.01).em, textAlign = TextAlign.Center),
+            style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (small) (if (stage.compact) 42 else 44) else if (stage.compact) 48 else 64).tpx, letterSpacing = (-.01).em, textAlign = TextAlign.Center),
             // A compact stage keeps a long headline 72 px from both edges: it wraps onto a second line instead
             modifier = if (stage.compact) Modifier.widthIn(max = (stage.stageWidth - 2f * Compact.SIDE).px) else Modifier,
         )

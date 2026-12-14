@@ -101,6 +101,8 @@ DELOS is laid out like a carefully built responsive web app: every screen comes 
 
 **L8 Checked on every shape, no compromise.** DELOS must look right and work fully on every Android device, not on one test device (owner, 2026-12-14). Each screen is verified on every supported screen shape (docs/gui/SCREEN_SHAPES.md) with full-size screenshots: 16:9, 16:10, 4:3, square 1:1 handhelds, very wide phone displays in landscape (20:9 and wider), both displays of the dual-screen handhelds (AYN Thor: the main screen and the small lower screen with its companion screens), and every interface size. An automated layout check asserts L1–L4 on all of them so a violation fails the build.
 
+**L9 Responsive layout beats old OS versions.** Responsive layout is a top priority (owner, 2026-12-14). When a layout tool that the rules need (e.g. SwiftUI `ViewThatFits`) requires a newer OS than the minimum DELOS supports, the minimum is raised; a weaker layout is never built to keep an old OS. Current minimums: iOS, iPadOS and tvOS 18.0, macOS 15.0.
+
 | Use | Android source | Apple counterpart | Gaps |
 |---|---|---|---|
 | Device benchmark result slide: layouts E1, W, A1, A2, A3, the first that fits with its gaps at or above their floors (breakpoints in the catalog's "Device benchmark page" row); A3 at its floors when none fits | `screens/BenchmarkResultFit.kt · BenchmarkResultFit`, `screens/DeviceBenchmarkScreen.kt · ResultSlide` | Port pending | Breakpoints measured with English at interface size 1; real Compose text metrics may move 16:10 (0 px to spare) to A1 |
