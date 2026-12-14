@@ -243,6 +243,9 @@ decide on every device.
    and both consoles' sizes (`prewarmGpuFit`), and in Settings (PC, per-app or PlayStation) any other size once its values
    rest for 600 ms; while a size is being measured its rows show a pulsing yellow dot and the help a "Running the background
    benchmark…" pill.
+   No benchmark runs while a stream runs, PC or PlayStation (`GpuBenchmarkGate`, owner 2026-12-14: its full load beside a
+   stream made the picture stutter): it waits until the stream ended, and a stream that starts stops a running one before
+   its next step; it is then measured again after the stream.
 4. The costs are stored per set of sizes (stream, Pearl's internal size, display, SDR/HDR) with the display's landscape size
    and highest refresh rate (`GpuFitStore`, file `delos_gpu_fit`) until the benchmark revision changes; a device benchmark
    replaces earlier costs.
