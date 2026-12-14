@@ -561,7 +561,7 @@ internal class DockGeometry(
         }
 
         /** A compact stage: the popover's margin, which is also the least margin of everything else. */
-        const val COMPACT_MARGIN = 48f
+        const val COMPACT_MARGIN = com.limelight.shell.ui.Compact.MARGIN
 
         /**
          * A compact stage: the first tile's distance from the left edge with the row at its start (and the last one's from the right edge
