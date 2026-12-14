@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +31,8 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,6 +56,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import com.limelight.R
 import com.limelight.binding.video.GpuFit
@@ -82,6 +89,7 @@ import com.limelight.shell.ui.pageSlide
 import com.limelight.shell.ui.LocalStage
 import com.limelight.shell.ui.LogoMark
 import com.limelight.shell.ui.PillButton
+import com.limelight.shell.ui.SegmentedSwitch
 import com.limelight.shell.ui.StatusTone
 import com.limelight.shell.ui.Symbol
 import com.limelight.shell.ui.Symbols
@@ -133,6 +141,8 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
     var finished by remember { mutableStateOf<DeviceBenchmarkOutcome?>(null) }
     // The result's slide: 0 the result, 1 the device it ran on
     var slide by remember { mutableIntStateOf(0) }
+    // Whether the result shows its SDR | HDR switch (its hint, X)
+    var rangeSwitch by remember { mutableStateOf(false) }
     val stop = remember { AtomicBoolean(false) }
     LaunchedEffect(Unit) { store.markDeviceBenchmarkSeen() }
     LaunchedEffect(runKey) {
@@ -192,7 +202,8 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
                         phase = BenchPhase.Done(it)
                     }
                 }
-                is BenchPhase.Done -> DonePage(p.outcome, slide, onSlide = { slide = it }, onDone = leave, onAgain = { runKey++ })
+                is BenchPhase.Done -> DonePage(p.outcome, slide, rangeSwitch, onRangeSwitch = { rangeSwitch = it }, onSlide = { slide = it },
+                    onDone = leave, onAgain = { runKey++ })
                 BenchPhase.Cannot -> CannotPage(onContinue = leave)
             }
         }
@@ -200,8 +211,11 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
             BenchPhase.Running -> listOf(Hint(Glyph.B, res.getString(R.string.device_benchmark_skip), tappable = true))
             is BenchPhase.Done -> if (slide == 1) listOf(Hint(Glyph.L1, res.getString(R.string.device_benchmark_results)),
                 Hint(Glyph.A, res.getString(R.string.device_details_ok)))
-            else listOf(Hint(Glyph.L2, res.getString(R.string.device_benchmark_frame_rate), pair = Glyph.R2),
+            else listOfNotNull(Hint(Glyph.L2, res.getString(R.string.device_benchmark_frame_rate), pair = Glyph.R2),
                 Hint(Glyph.R1, res.getString(R.string.device_details_your_device)),
+                // Only while the result shows one range with its switch
+                if (rangeSwitch) Hint(Glyph.X, res.getString(R.string.device_benchmark_sdr_short) + " / " + // l10n-ignore: a separator
+                    res.getString(R.string.device_benchmark_hdr_short)) else null,
                 Hint(Glyph.A, res.getString(R.string.shell_hint_select)), Hint(Glyph.B, res.getString(R.string.device_benchmark_skip), tappable = true))
             BenchPhase.Cannot -> listOf(Hint(Glyph.A, res.getString(R.string.device_benchmark_continue)))
         }
@@ -311,10 +325,12 @@ private fun RunningPage(done: Float, label: String, secondsLeft: Int?, onFull: (
 
 /**
  * The result in two slides under their page dots (F2). [slide] 0: "Benchmark done", the stream it was measured for, a glass table per
- * size, HDR and heat, Continue (to slide 1) and Run again. [slide] 1: the device it ran on ([DeviceDetailsPage]) with OK ([onDone]).
+ * size, HDR and heat, and Run again. [slide] 1: the device it ran on ([DeviceDetailsPage]) with OK ([onDone]). [rangeSwitch]: the result
+ * shows its SDR | HDR switch ([onRangeSwitch] reports it), which X toggles.
  */
 @Composable
-private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, onSlide: (Int) -> Unit, onDone: () -> Unit, onAgain: () -> Unit) {
+private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, rangeSwitch: Boolean, onRangeSwitch: (Boolean) -> Unit, onSlide: (Int) -> Unit,
+                     onDone: () -> Unit, onAgain: () -> Unit) {
     val res = textResources()
     val context = LocalContext.current
     val store = remember(context) { GpuFitStore(context) }
@@ -357,6 +373,16 @@ private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, onSlide: (Int)
     }
     // Every size in SDR and, when measured, HDR (owner, 2026-12-14, prototype E1: SDR above HDR in each cell)
     val twoRanges = rows.any { it.hdr != null }
+    // The range a one-range table shows: the own setting's first (HDR when the profile streams HDR); X or a tap switches it
+    var hdr by rememberSaveable { mutableStateOf(outcome.plan.own?.tenBit == true) }
+    DisposableEffect(shell, slide, rangeSwitch) {
+        val toggle: () -> Unit = {
+            hdr = !hdr
+            feedback.play(Cue.TAB)
+        }
+        if (slide == 0 && rangeSwitch) shell.onScreenX = toggle
+        onDispose { if (shell.onScreenX === toggle) shell.onScreenX = null }
+    }
     // The dots stay; the slides glide between them like the tutorial's pages (owner, 2026-12-14: no plain switch, either way). Both
     // slides fill the same height (owner, 2026-12-14): the dots stay at the top, the titles start at one line and the buttons end at
     // one line, so nothing jumps; nothing is clipped while they glide
@@ -366,7 +392,7 @@ private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, onSlide: (Int)
         // The slides reach SLIDE_OVERFLOW further down than their place, so the layer a slide fades in holds the buttons' ring and glow;
         // the slide's content keeps its place (it pads that much at the bottom)
         val overflow = SLIDE_OVERFLOW.px
-        AnimatedContent(slide, Modifier.weight(1f).fillMaxWidth().padding(top = 22.px).layout { measurable, constraints ->
+        AnimatedContent(slide, Modifier.weight(1f).fillMaxWidth().padding(top = BenchmarkResultFit.DOTS_GAP.px).layout { measurable, constraints ->
                 val extra = overflow.roundToPx()
                 val placeable = measurable.measure(constraints.copy(minHeight = constraints.minHeight + extra, maxHeight = constraints.maxHeight + extra))
                 layout(placeable.width, placeable.height - extra) { placeable.place(0, 0) }
@@ -379,7 +405,7 @@ private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, onSlide: (Int)
                 if (shownSlide == 1) {
                     DeviceDetailsPage(res.getString(R.string.device_details_your_device), res.getString(R.string.device_details_benchmark_note), details, onDone,
                         fill = true)
-                } else ResultSlide(outcome, rows, twoRanges, shown, ownFps, frameRates, { shown = it }, onAgain)
+                } else ResultSlide(outcome, rows, twoRanges, hdr, { hdr = it }, onRangeSwitch, shown, ownFps, frameRates, { shown = it }, onAgain)
             }
         }
     }
@@ -396,99 +422,325 @@ internal object DeviceBenchmarkPreview {
  */
 private const val SLIDE_OVERFLOW = 150f
 
-/** The result slide: what was measured, the frame rate tabs (L2 / R2), the table, heat and Run again ([onAgain]); R1 is the device slide. */
+/** Which results a table shows: SDR above HDR in each cell (E1, W), or one range, one line per cell (A1–A3, and every table without HDR). */
+private enum class TableRange { BOTH, SDR, HDR }
+
+/**
+ * The result slide: what was measured, the frame rate tabs (L2 / R2), the table, heat and Run again ([onAgain]); R1 is the device slide.
+ * Its layout is the first of [BenchmarkResultFit.Layout] that fits the slide's area with full gaps (owner, 2026-12-14; prototype
+ * `build/bench-fit-proto/a.html`): the blocks are measured first (their size follows the text and the interface size), then the layout is
+ * built from them. In the A layouts the table shows one range, [hdr] or SDR, switched by the SDR | HDR switch ([onRange]; X on the
+ * page); [onSwitchShown] tells the page whether the switch is shown (its hint).
+ */
 @Composable
-private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchmark.Row>, twoRanges: Boolean, shown: Int, ownFps: Int,
-                        frameRates: List<Int>, onShown: (Int) -> Unit, onAgain: () -> Unit) {
-    val colors = LocalDelosColors.current
+private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchmark.Row>, twoRanges: Boolean, hdr: Boolean, onRange: (Boolean) -> Unit,
+                        onSwitchShown: (Boolean) -> Unit, shown: Int, ownFps: Int, frameRates: List<Int>, onShown: (Int) -> Unit, onAgain: () -> Unit) {
     val stage = LocalStage.current
     val res = textResources()
-    val fps = shown.toFloat()
     val focus = remember { FocusRequester() }
-    // Back from the device slide, Run again has the focus again
-    InitialFocus(focus)
-    // Wider than the prototype's 300 + 3 × 270 (owner, 2026-12-14: room for the size with its "Your setting" tag, and air); narrower
-    // result columns on a compact stage
-    // Two ranges per cell take a tag each: wider result columns, the size column as narrow as its tag allows
-    val firstColumn = if (twoRanges) 300f else 380f
-    val column = minOf(if (twoRanges) 320f else 290f, (stage.stageWidth - 2f * Compact.SIDE - 80f - firstColumn) / 3f)
-    // The heading, the table and the buttons spread over the slide's height, like the device slide's (DeviceDetailsPage fill)
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
-      Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        BasicText(res.getString(R.string.device_benchmark_done), Modifier.staggerEntrance(0, baseDelay = 0, step = ENTRANCE_STEP),
-            style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 56.tpx, letterSpacing = (-.01).em, textAlign = TextAlign.Center))
-        val note = res.getString(R.string.device_benchmark_done_note, shown, outcome.display.refreshHz.roundToInt(), "%.1f".format(1000f / fps))
-        BasicText(if (shown == ownFps) note else note + " " + res.getString(R.string.device_benchmark_your_fps, ownFps),
-            Modifier.padding(top = 10.px).staggerEntrance(1, baseDelay = 0, step = ENTRANCE_STEP),
-            style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 24.tpx, textAlign = TextAlign.Center))
-        // The settings' tab row: L1 / R1 badges and the gliding selection (owner, 2026-12-14: the same look as everywhere else)
-        Box(Modifier.padding(top = 22.px).staggerEntrance(2, baseDelay = 0, step = ENTRANCE_STEP)) {
-            TabRow(0f, SettingsLayout.TABS_HEIGHT.px, left = 0f, right = stage.stageWidth) {
-                ShoulderLabel("L2")
-                frameRates.forEach { rate ->
-                    TabPill(null, res.getString(R.string.device_benchmark_fps, rate), rate == shown, Modifier.padding(horizontal = 5.px)) { onShown(rate) }
+    val texts = ResultTexts(
+        title = res.getString(R.string.device_benchmark_done),
+        note = res.getString(R.string.device_benchmark_done_note, shown, outcome.display.refreshHz.roundToInt(), "%.1f".format(1000f / shown)).let {
+            if (shown == ownFps) it else it + " " + res.getString(R.string.device_benchmark_your_fps, ownFps)
+        },
+        ranges = listOf(res.getString(R.string.device_benchmark_sdr_short), res.getString(R.string.device_benchmark_hdr_short)),
+        // The own row names its range when the result has both
+        own = res.getString(R.string.device_benchmark_your_setting).let {
+            if (twoRanges && outcome.plan.own?.tenBit == true) "$it · ${res.getString(R.string.device_benchmark_hdr_short)}" else it // l10n-ignore: a separator
+        },
+    )
+    val range = if (twoRanges && hdr) TableRange.HDR else TableRange.SDR
+    val table = ResultTableData(rows, twoRanges, texts.own)
+    val switch: @Composable (Boolean) -> Unit = { measuring ->
+        SegmentedSwitch(texts.ranges, if (hdr) 1 else 0, { onRange(it == 1) }, glyph = Glyph.X, keepGlyphRoom = measuring)
+    }
+    DisposableEffect(Unit) { onDispose { onSwitchShown(false) } }
+    SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
+        // Stage px → layout px
+        val k = stage.dpPerPx * density
+        val width = constraints.maxWidth / k - 2f * Compact.SIDE - stage.safe.left - stage.safe.right
+        val height = constraints.maxHeight / k
+        val noteMax = minOf(BenchmarkResultFit.NOTE_MAX, width)
+        // The blocks as they would stand (not placed, never focused: an unplaced node takes no focus), each at its natural size
+        val probes = subcompose("probe") {
+            ResultProbes(texts, frameRates, outcome.result.heat, table, range, res.getString(R.string.device_benchmark_again)) { switch(true) }
+        }
+        val placed = probes.mapIndexed { i, probe ->
+            probe.measure(if (i == PROBE_NOTE) Constraints(maxWidth = (noteMax * k).roundToInt()) else Constraints())
+        }
+        fun size(i: Int) = BenchmarkResultFit.Size(placed[i].width / k, placed[i].height / k)
+        val blocks = BenchmarkResultFit.Blocks(
+            title = size(PROBE_TITLE), note = size(PROBE_NOTE), tabs = size(PROBE_TABS),
+            rangeSwitch = if (twoRanges) size(PROBE_SWITCH) else null,
+            bothTable = if (twoRanges) size(PROBE_BOTH_TABLE).height else null, oneTable = size(PROBE_ONE_TABLE).height,
+            heat = size(PROBE_HEAT), pill = size(PROBE_PILL), sizeColumn = size(PROBE_SIZES).width, oneCell = size(PROBE_ONE_CELLS).width,
+            bothCell = if (twoRanges) size(PROBE_BOTH_CELLS).width else size(PROBE_ONE_CELLS).width,
+        )
+        val fit = BenchmarkResultFit.pick(blocks, width, height)
+        val (above, below) = BenchmarkResultFit.gaps(fit, height)
+        val tabsWidth = placed[PROBE_TABS].width.toDp()
+        val slide = subcompose("slide") {
+            ResultLayout(fit, above, below, texts, noteMax, tabsWidth, frameRates, shown, onShown, table, range, outcome.result.heat,
+                if (twoRanges) switch else null, focus, onAgain)
+            SideEffect { onSwitchShown(twoRanges && fit.layout.oneRange) }
+        }.map { it.measure(constraints) }
+        layout(constraints.maxWidth, constraints.maxHeight) { slide.forEach { it.place(0, 0) } }
+    }
+}
+
+/** The result slide's texts: [own] is the own size's tag. */
+private class ResultTexts(val title: String, val note: String, val ranges: List<String>, val own: String)
+
+/** What a result table shows: [rows], whether they carry HDR results ([twoRanges]) and the own size's tag ([own]). */
+private class ResultTableData(val rows: List<DeviceBenchmark.Row>, val twoRanges: Boolean, val own: String)
+
+/** The order of [ResultProbes]' blocks. */
+private const val PROBE_TITLE = 0
+private const val PROBE_NOTE = 1
+private const val PROBE_TABS = 2
+private const val PROBE_HEAT = 3
+private const val PROBE_PILL = 4
+private const val PROBE_ONE_TABLE = 5
+private const val PROBE_ONE_CELLS = 6
+private const val PROBE_SIZES = 7
+private const val PROBE_BOTH_TABLE = 8
+private const val PROBE_BOTH_CELLS = 9
+private const val PROBE_SWITCH = 10
+
+/**
+ * The result slide's blocks for measuring only (in the PROBE_ order): the title, the note, the frame rate row, the heat line, Run again,
+ * the one-line table, the widest one-line cell or tool heading, the widest size or own tag; with HDR also the E1 table, its widest
+ * SDR / HDR line and the switch (with its glyph whatever the input, so the layout does not change with it).
+ */
+@Composable
+private fun ResultProbes(texts: ResultTexts, frameRates: List<Int>, heat: Float, table: ResultTableData, range: TableRange, again: String,
+                         switch: @Composable () -> Unit) {
+    val res = textResources()
+    BasicText(texts.title, style = titleStyle(start = false))
+    BasicText(texts.note, style = noteStyle(start = false))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ShoulderLabel("L2")
+        frameRates.forEach { rate -> TabPill(null, res.getString(R.string.device_benchmark_fps, rate), false, Modifier.padding(horizontal = 5.px)) {} }
+        ShoulderLabel("R2")
+    }
+    HeatLine(heat)
+    PillButton(again, Symbols.REFRESH, {})
+    val wide = BenchmarkResultFit
+    ResultTable(table, range, wide.WIDE_FIRST, wide.WIDE_COLUMN, wide.WIDE_PADDING)
+    Column {
+        TOOLS.forEach { (icon, name) -> ToolHeading(icon, name) }
+        val ranges = if (table.twoRanges) listOf(TableRange.SDR, TableRange.HDR) else listOf(TableRange.SDR)
+        table.rows.forEach { row -> ranges.forEach { r -> cells(row, r).forEach { ResultCell(it) } } }
+    }
+    Column {
+        table.rows.forEach { SizeText(it) }
+        Tag(table.own)
+    }
+    if (table.twoRanges) {
+        ResultTable(table, TableRange.BOTH, wide.WIDE_FIRST, wide.WIDE_COLUMN, wide.WIDE_PADDING)
+        Column {
+            TOOLS.forEach { (icon, name) -> ToolHeading(icon, name) }
+            table.rows.forEach { row ->
+                cells(row, TableRange.SDR).zip(cells(row, TableRange.HDR)).forEach { (sdr, high) ->
+                    RangeLine(texts.ranges[0], sdr)
+                    RangeLine(texts.ranges[1], high)
                 }
-                ShoulderLabel("R2")
             }
         }
-      }
-      Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(
-            Modifier.staggerEntrance(2, baseDelay = 0, step = ENTRANCE_STEP).clip(RoundedCornerShape(34.px))
-                .glass(colors.surface).border(1.px, colors.line, RoundedCornerShape(34.px))
-                .padding(horizontal = 40.px, vertical = 16.px),
-        ) {
-            Row(Modifier.height(58.px), verticalAlignment = Alignment.CenterVertically) {
-                val head = TextStyle(color = colors.text2, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 22.tpx)
-                BasicText(res.getString(R.string.device_benchmark_stream_size), Modifier.width(firstColumn.px), style = head)
-                listOf(Symbols.DELOS_PEARL to R.string.title_sgsr, Symbols.DELOS_TIDE to R.string.title_frame_generation, Symbols.UPSCALER to R.string.device_benchmark_both)
-                    .forEach { (icon, name) ->
-                        Row(Modifier.width(column.px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.px)) {
-                            Symbol(icon, 28.tpx, colors.accent2)
-                            BasicText(res.getString(name), style = head)
-                        }
-                    }
-            }
-            rows.forEach { row ->
-                Box(Modifier.width((firstColumn + 3 * column).px).height(1.px).background(colors.line))
-                Row(Modifier.height((if (twoRanges) 104f else 80f).px), verticalAlignment = Alignment.CenterVertically) {
-                    // The own tag under the size (owner, 2026-12-14: beside it, it was squeezed against the first result)
-                    Column(Modifier.width(firstColumn.px), verticalArrangement = Arrangement.spacedBy(6.px)) {
-                        BasicText("${row.size.streamWidth} × ${row.size.streamHeight}", // l10n-ignore: a resolution's numbers
-                            style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 26.tpx))
-                        if (row.own) {
-                            val own = res.getString(R.string.device_benchmark_your_setting)
-                            // The own row names its range when the table shows both
-                            Tag(if (twoRanges && outcome.plan.own?.tenBit == true) "$own · ${res.getString(R.string.device_benchmark_hdr_short)}" else own) // l10n-ignore: a separator
-                        }
-                    }
-                    val hdr = row.hdr
-                    if (hdr == null) listOf(row.pearl, row.tide, row.both).forEach { cell -> ResultCell(cell, column) }
-                    else listOf(row.pearl to hdr.pearl, row.tide to hdr.tide, row.both to hdr.both).forEach { (sdr, high) ->
-                        Column(Modifier.width(column.px), verticalArrangement = Arrangement.spacedBy(8.px)) {
-                            listOf(R.string.device_benchmark_sdr_short to sdr, R.string.device_benchmark_hdr_short to high).forEach { (range, cell) ->
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
-                                    Tag(res.getString(range), Modifier.widthIn(min = RANGE_TAG.px), small = true)
-                                    ResultCell(cell, column - RANGE_TAG - 10f, small = true)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        Row(Modifier.padding(top = 22.px).staggerEntrance(3, baseDelay = 0, step = ENTRANCE_STEP), horizontalArrangement = Arrangement.spacedBy(40.px)) {
-            val heat = outcome.result.heat
-            if (heat <= DeviceBenchmark.HEAT_HOLDS) ExtraLine(StatusTone.OK, res.getString(R.string.device_benchmark_heat_holds))
-            else ExtraLine(StatusTone.WARN, res.getString(R.string.device_benchmark_heat_slower, ((heat - 1f) * 100f).roundToInt()))
-        }
-      }
-        Row(Modifier.popEntrance(4, baseDelay = 0, step = ENTRANCE_STEP), horizontalArrangement = Arrangement.spacedBy(24.px),
-            verticalAlignment = Alignment.CenterVertically) {
-            // No button glyph in the pills (owner, 2026-12-14): the hint bar names A and B; no Continue, R1 is the device slide
+        switch()
+    }
+}
+
+/**
+ * The result slide as [fit] builds it: E1 and the A layouts stacked (heading, [above], table, [below], the foot), W side by side. The
+ * table's range is [range] in the A layouts, both in E1 and W; [switch] is null without HDR.
+ */
+@Composable
+private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float, texts: ResultTexts, noteMax: Float, tabsWidth: Dp,
+                         frameRates: List<Int>, shown: Int, onShown: (Int) -> Unit, table: ResultTableData, range: TableRange, heat: Float,
+                         switch: (@Composable (Boolean) -> Unit)?, focus: FocusRequester, onAgain: () -> Unit) {
+    val res = textResources()
+    val layout = fit.layout
+    // Back from the device slide, and after a change between the stacked and the side by side layout (a new button), Run again has the focus
+    InitialFocus(focus, key = layout == BenchmarkResultFit.Layout.W)
+    val shownRange = if (layout.oneRange) range else if (table.twoRanges) TableRange.BOTH else TableRange.SDR
+    val heading: @Composable (Boolean, Boolean) -> Unit = { start, withSwitch ->
+        ResultHeading(texts, noteMax, start, tabsWidth, frameRates, shown, onShown, if (withSwitch && switch != null) {
+            { switch(false) }
+        } else null)
+    }
+    val resultTable: @Composable () -> Unit = {
+        ResultTable(table, shownRange, fit.first, fit.column, fit.padding, Modifier.staggerEntrance(2, baseDelay = 0, step = ENTRANCE_STEP))
+    }
+    val heatLine: @Composable () -> Unit = { Box(Modifier.staggerEntrance(3, baseDelay = 0, step = ENTRANCE_STEP)) { HeatLine(heat) } }
+    // No button glyph in the pill (owner, 2026-12-14): the hint bar names A and B; no Continue, R1 is the device slide
+    val again: @Composable () -> Unit = {
+        Box(Modifier.popEntrance(4, baseDelay = 0, step = ENTRANCE_STEP)) {
             PillButton(res.getString(R.string.device_benchmark_again), Symbols.REFRESH, onAgain, Modifier.focusRequester(focus))
         }
     }
+    if (layout == BenchmarkResultFit.Layout.W) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(BenchmarkResultFit.SPLIT_GAP.px, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(horizontalAlignment = Alignment.Start) {
+                heading(true, false)
+                Spacer(Modifier.height(BenchmarkResultFit.SPLIT_STACK.px))
+                again()
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                resultTable()
+                Spacer(Modifier.height(BenchmarkResultFit.HEAT_GAP.px))
+                heatLine()
+            }
+        }
+        return
+    }
+    // Stacked: the free height shared between the two gaps (as SpaceBetween), neither below its floor
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        heading(false, layout.switchInHeadingRow())
+        Spacer(Modifier.height(above.px))
+        resultTable()
+        if (layout == BenchmarkResultFit.Layout.E1 || layout == BenchmarkResultFit.Layout.A3) {
+            Spacer(Modifier.height(BenchmarkResultFit.HEAT_GAP.px))
+            heatLine()
+        }
+        Spacer(Modifier.height(below.px))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BenchmarkResultFit.FOOT_GAP.px)) {
+            if (layout == BenchmarkResultFit.Layout.A1 || layout == BenchmarkResultFit.Layout.A2) heatLine()
+            if (layout == BenchmarkResultFit.Layout.A3 && switch != null) Box(Modifier.staggerEntrance(3, baseDelay = 0, step = ENTRANCE_STEP)) { switch(false) }
+            again()
+        }
+    }
+}
+
+/** A1 and A2 put the switch in the heading's frame rate row; A3 beside Run again. */
+private fun BenchmarkResultFit.Layout.switchInHeadingRow(): Boolean = this == BenchmarkResultFit.Layout.A1 || this == BenchmarkResultFit.Layout.A2
+
+/**
+ * The title, the note (wrapped at [noteMax]) and the frame rate tabs ([tabsWidth] wide), centred or along the [start] edge (W); [switch]
+ * stands after the tabs behind a thin divider (A1, A2).
+ */
+@Composable
+private fun ResultHeading(texts: ResultTexts, noteMax: Float, start: Boolean, tabsWidth: Dp, frameRates: List<Int>, shown: Int, onShown: (Int) -> Unit,
+                          switch: (@Composable () -> Unit)?) {
+    val colors = LocalDelosColors.current
+    val stage = LocalStage.current
+    val res = textResources()
+    Column(horizontalAlignment = if (start) Alignment.Start else Alignment.CenterHorizontally) {
+        BasicText(texts.title, Modifier.staggerEntrance(0, baseDelay = 0, step = ENTRANCE_STEP), style = titleStyle(start))
+        BasicText(texts.note, Modifier.padding(top = BenchmarkResultFit.TITLE_NOTE.px).widthIn(max = noteMax.px)
+            .staggerEntrance(1, baseDelay = 0, step = ENTRANCE_STEP), style = noteStyle(start))
+        Row(Modifier.padding(top = BenchmarkResultFit.NOTE_TABS.px).staggerEntrance(2, baseDelay = 0, step = ENTRANCE_STEP),
+            verticalAlignment = Alignment.CenterVertically) {
+            // The settings' tab row: L2 / R2 badges and the gliding selection (owner, 2026-12-14: the same look as everywhere else), as
+            // wide as its tabs
+            Box(Modifier.width(tabsWidth)) {
+                TabRow(0f, SettingsLayout.TABS_HEIGHT.px, left = 0f, right = stage.stageWidth) {
+                    ShoulderLabel("L2")
+                    frameRates.forEach { rate ->
+                        TabPill(null, res.getString(R.string.device_benchmark_fps, rate), rate == shown, Modifier.padding(horizontal = 5.px)) { onShown(rate) }
+                    }
+                    ShoulderLabel("R2")
+                }
+            }
+            if (switch != null) {
+                Box(Modifier.padding(horizontal = BenchmarkResultFit.SWITCH_MARGIN.px).width(BenchmarkResultFit.SWITCH_DIVIDER.px).height(40.px)
+                    .background(colors.line))
+                switch()
+            }
+        }
+    }
+}
+
+@Composable
+private fun titleStyle(start: Boolean) = TextStyle(color = LocalDelosColors.current.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold,
+    fontSize = 56.tpx, letterSpacing = (-.01).em, textAlign = if (start) TextAlign.Start else TextAlign.Center)
+
+@Composable
+private fun noteStyle(start: Boolean) = TextStyle(color = LocalDelosColors.current.text2, fontFamily = Figtree, fontSize = 24.tpx,
+    textAlign = if (start) TextAlign.Start else TextAlign.Center)
+
+/** The tools of the table's columns: DELOS Pearl, DELOS Tide and both together. */
+private val TOOLS = listOf(Symbols.DELOS_PEARL to R.string.title_sgsr, Symbols.DELOS_TIDE to R.string.title_frame_generation,
+    Symbols.UPSCALER to R.string.device_benchmark_both)
+
+/** A row's three cells in [range] (SDR, or HDR where it was measured). */
+private fun cells(row: DeviceBenchmark.Row, range: TableRange): List<DeviceBenchmark.Cell> {
+    val r = if (range == TableRange.HDR) row.hdr ?: row else row
+    return listOf(r.pearl, r.tide, r.both)
+}
+
+/**
+ * The result's glass table: the size column [first] wide, three result columns [column] wide, [padding] at the sides; rows grow with the
+ * interface size. [range] BOTH: SDR above HDR in each cell (owner, 2026-12-14, prototype E1); else one line per cell.
+ */
+@Composable
+private fun ResultTable(table: ResultTableData, range: TableRange, first: Float, column: Float, padding: Float, modifier: Modifier = Modifier) {
+    val colors = LocalDelosColors.current
+    val res = textResources()
+    Column(
+        modifier.clip(RoundedCornerShape(34.px)).glass(colors.surface).border(1.px, colors.line, RoundedCornerShape(34.px))
+            .padding(horizontal = padding.px, vertical = 16.px),
+    ) {
+        Row(Modifier.heightIn(min = 58.px), verticalAlignment = Alignment.CenterVertically) {
+            BasicText(res.getString(R.string.device_benchmark_stream_size), Modifier.width(first.px), style = headingStyle(), maxLines = 1, softWrap = false)
+            TOOLS.forEach { (icon, name) -> Box(Modifier.width(column.px)) { ToolHeading(icon, name) } }
+        }
+        val ranges = listOf(res.getString(R.string.device_benchmark_sdr_short), res.getString(R.string.device_benchmark_hdr_short))
+        table.rows.forEach { row ->
+            Box(Modifier.width((first + 3 * column).px).height(1.px).background(colors.line))
+            Row(Modifier.heightIn(min = (if (range == TableRange.BOTH) 104f else 80f).px), verticalAlignment = Alignment.CenterVertically) {
+                // The own tag under the size (owner, 2026-12-14: beside it, it was squeezed against the first result)
+                Column(Modifier.width(first.px), verticalArrangement = Arrangement.spacedBy(6.px)) {
+                    SizeText(row)
+                    if (row.own) Tag(table.own)
+                }
+                if (range == TableRange.BOTH) cells(row, TableRange.SDR).zip(cells(row, TableRange.HDR)).forEach { (sdr, high) ->
+                    Column(Modifier.width(column.px), verticalArrangement = Arrangement.spacedBy(8.px)) {
+                        RangeLine(ranges[0], sdr)
+                        RangeLine(ranges[1], high)
+                    }
+                } else cells(row, range).forEach { cell -> Box(Modifier.width(column.px)) { ResultCell(cell) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun headingStyle() = TextStyle(color = LocalDelosColors.current.text2, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 22.tpx)
+
+/** A tool's column heading: its accent2 icon and name. */
+@Composable
+private fun ToolHeading(icon: String, name: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.px)) {
+        Symbol(icon, 28.tpx, LocalDelosColors.current.accent2)
+        BasicText(textResources().getString(name), style = headingStyle(), maxLines = 1, softWrap = false)
+    }
+}
+
+/** A row's stream size. */
+@Composable
+private fun SizeText(row: DeviceBenchmark.Row) {
+    BasicText("${row.size.streamWidth} × ${row.size.streamHeight}", // l10n-ignore: a resolution's numbers
+        style = TextStyle(color = LocalDelosColors.current.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 26.tpx),
+        maxLines = 1, softWrap = false)
+}
+
+/** One range's line of an E1 cell: its SDR / HDR tag and the result. */
+@Composable
+private fun RangeLine(range: String, cell: DeviceBenchmark.Cell) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
+        Tag(range, Modifier.widthIn(min = RANGE_TAG.px), small = true)
+        ResultCell(cell)
+    }
+}
+
+/** Whether the chip holds its speed once warm, or how much slower it gets. */
+@Composable
+private fun HeatLine(heat: Float) {
+    val res = textResources()
+    if (heat <= DeviceBenchmark.HEAT_HOLDS) ExtraLine(StatusTone.OK, res.getString(R.string.device_benchmark_heat_holds))
+    else ExtraLine(StatusTone.WARN, res.getString(R.string.device_benchmark_heat_slower, ((heat - 1f) * 100f).roundToInt()))
 }
 
 /**
@@ -504,7 +756,7 @@ private fun SlideDots(slide: Int, onSlide: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
     ShoulderLabel("L1")
     Row(
-        Modifier.height(56.px).clip(shape).glass(colors.surface2).border(1.px, colors.line, shape).padding(horizontal = 21.px),
+        Modifier.height(BenchmarkResultFit.DOTS.px).clip(shape).glass(colors.surface2).border(1.px, colors.line, shape).padding(horizontal = 21.px),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(SLIDES) { i ->
@@ -538,21 +790,25 @@ private fun Tag(text: String, modifier: Modifier = Modifier, small: Boolean = fa
         maxLines = 1, softWrap = false)
 }
 
+/**
+ * A result in one line at its natural width (E1's cell line, 21 / 17 px): the tone dot, the verdict, its ms or the highest frame rate
+ * where it fits.
+ */
 @Composable
-private fun ResultCell(cell: DeviceBenchmark.Cell, width: Float, small: Boolean = false) {
+private fun ResultCell(cell: DeviceBenchmark.Cell) {
     val colors = LocalDelosColors.current
     val res = textResources()
     val tone = cell.fit.tone()
-    Row(Modifier.width(width.px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((if (small) 10f else 14f).px)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
         ToneDot(tone)
-        BasicText(word(res, cell), style = TextStyle(color = tone.color(), fontFamily = Figtree, fontWeight = FontWeight.Medium, fontSize = (if (small) 21 else 24).tpx),
+        BasicText(word(res, cell), style = TextStyle(color = tone.color(), fontFamily = Figtree, fontWeight = FontWeight.Medium, fontSize = 21.tpx),
             maxLines = 1, softWrap = false)
         cell.ms?.takeIf { cell.fit != GpuFit.Fit.TOO_SLOW || cell.maxFps == null }
-            ?.let { BasicText(res.getString(R.string.device_benchmark_ms, "%.1f".format(it)), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = (if (small) 17 else 19).tpx),
+            ?.let { BasicText(res.getString(R.string.device_benchmark_ms, "%.1f".format(it)), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 17.tpx),
                 maxLines = 1, softWrap = false) }
         // What helps: the highest frame rate offered where it fits
         cell.maxFps?.let { BasicText(res.getString(R.string.device_benchmark_max_fps, it),
-            style = TextStyle(color = colors.text2, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = (if (small) 17 else 19).tpx), maxLines = 1, softWrap = false) }
+            style = TextStyle(color = colors.text2, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 17.tpx), maxLines = 1, softWrap = false) }
     }
 }
 
