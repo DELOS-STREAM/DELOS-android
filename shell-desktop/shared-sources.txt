@@ -440,6 +440,7 @@ com/limelight/shell/ui/HintKinds.kt
 com/limelight/shell/ui/HyperspaceTunnel.kt
 com/limelight/shell/ui/ImeAvoidance.kt
 com/limelight/shell/ui/ImpactChips.kt
+com/limelight/shell/ui/InsetGroup.kt
 com/limelight/shell/ui/InputKindVisibility.kt
 com/limelight/shell/ui/LaunchOverlay.kt
 com/limelight/shell/ui/Layers.kt
