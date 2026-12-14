@@ -17,7 +17,6 @@
     <string name="device_benchmark_continue">Weiter</string>
     <string name="device_benchmark_again">Erneut ausführen</string>
     <string name="device_benchmark_note_running">Du kannst ihn überspringen und später unter Einstellungen → Anzeige ausführen.</string>
-    <string name="device_benchmark_note_done">Du kannst den Benchmark jederzeit unter Einstellungen → Anzeige erneut ausführen.</string>
     <string name="device_benchmark_done">Benchmark fertig</string>
     <!-- The stream the result is for: its frame rate, the screen's refresh rate and the time a frame has, e.g. "60 fps on this 120 Hz screen: 16.7 ms per frame" -->
     <string name="device_benchmark_done_note">Gemessen für %1$d fps auf diesem %2$d-Hz-Bildschirm: %3$s ms pro Bild.</string>

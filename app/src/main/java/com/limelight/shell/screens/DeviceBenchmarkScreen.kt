@@ -238,7 +238,8 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
         }
         val note = when (phase) {
             BenchPhase.Running -> res.getString(R.string.device_benchmark_note_running)
-            is BenchPhase.Done -> res.getString(if (slide == 1) R.string.device_details_benchmark_footer else R.string.device_benchmark_note_done)
+            // The result slide has no note (owner, 2026-12-14): its bar keeps every button hint
+            is BenchPhase.Done -> if (slide == 1) res.getString(R.string.device_details_benchmark_footer) else null
             BenchPhase.Cannot -> null
         }
         // Zoomed by the interface scale like the shell's hint bar, so ScreenFooter.PAGE_HINT_BAR holds its height

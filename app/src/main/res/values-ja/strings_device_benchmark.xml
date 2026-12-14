@@ -17,7 +17,6 @@
     <string name="device_benchmark_continue">続ける</string>
     <string name="device_benchmark_again">もう一度実行</string>
     <string name="device_benchmark_note_running">スキップして、あとで 設定 → 表示 から実行できます。</string>
-    <string name="device_benchmark_note_done">ベンチマークはいつでも 設定 → 表示 から再実行できます。</string>
     <string name="device_benchmark_done">ベンチマーク完了</string>
     <!-- The stream the result is for: its frame rate, the screen's refresh rate and the time a frame has, e.g. "60 fps on this 120 Hz screen: 16.7 ms per frame" -->
     <string name="device_benchmark_done_note">%2$d Hz のこの画面で %1$d fps として測定：1フレームあたり %3$s ms。</string>
