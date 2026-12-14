@@ -90,6 +90,8 @@ data class DeviceDetails(
             "SM8650" to "Snapdragon 8 Gen 3", // l10n-ignore: chip names
             "SM8635" to "Snapdragon 8s Gen 3", // l10n-ignore: chip names
             "SM8550" to "Snapdragon 8 Gen 2", // l10n-ignore: chip names
+            // The same chip in its IoT edition, as AYN's Odin 2 family reports it
+            "QCS8550" to "Snapdragon 8 Gen 2", // l10n-ignore: chip names
             "SM8475" to "Snapdragon 8+ Gen 1", // l10n-ignore: chip names
             "SM8450" to "Snapdragon 8 Gen 1", // l10n-ignore: chip names
             "SM8350" to "Snapdragon 888", // l10n-ignore: chip names

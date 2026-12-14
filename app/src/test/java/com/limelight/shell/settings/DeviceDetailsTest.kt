@@ -9,6 +9,7 @@ class DeviceDetailsTest {
 
     @Test fun snapdragonIdsGetTheirMarketingName() {
         assertEquals("Snapdragon 8 Gen 2", DeviceDetails.chipName("QTI", "SM8550"))
+        assertEquals("Snapdragon 8 Gen 2", DeviceDetails.chipName("QTI", "QCS8550"))
         assertEquals("Snapdragon 8 Elite", DeviceDetails.chipName("QTI", "SM8750"))
         assertEquals("Dimensity 9000", DeviceDetails.chipName("Mediatek", "MT6983"))
     }
