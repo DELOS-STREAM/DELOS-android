@@ -95,7 +95,7 @@ DELOS is laid out like a carefully built responsive web app: every screen comes 
 
 **L5 Text keeps its size.** Font sizes follow only the interface-size setting (`textScale`), never a lack of room.
 
-**L6 Change the layout, do not squeeze it.** When a screen does not fit its content area with full gaps, it switches to another layout variant (breakpoints by the content area's width and height), as a responsive web page does: e.g. a two-row cell becomes one row, a table shows one size at a time with switching, cards stack. Every screen with more than one variant names them and the breakpoint where each applies.
+**L6 Change the layout, do not squeeze it.** When a screen does not fit its content area with full gaps, it switches to another layout variant (breakpoints by the content area's width and height), as a responsive web page does: e.g. a two-row cell becomes one row, a table shows one size at a time with switching, cards stack. Every screen with more than one variant names them and the breakpoint where each applies. A new variant always starts as an HTML prototype on the shared base that the owner approves before it is built (owner, 2026-12-14); it then enters the code with a test of its breakpoint and its row here.
 
 **L7 Limited scaling only for large decorative parts.** Within one layout variant, large parts (cards, artwork, icons) may scale by one shared factor within fixed bounds while text and gaps keep their size; only where that would make the parts collide does the whole block scale, and never below a readable size: below that, L6 applies.
 
