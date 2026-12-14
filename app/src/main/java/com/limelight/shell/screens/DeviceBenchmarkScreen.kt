@@ -91,6 +91,7 @@ import com.limelight.shell.ui.Figtree
 import com.limelight.shell.ui.Glyph
 import com.limelight.shell.ui.Hint
 import com.limelight.shell.ui.HintBar
+import com.limelight.shell.ui.HintKeep
 import com.limelight.shell.ui.ScreenFooter
 import com.limelight.shell.ui.ScreenHeader
 import com.limelight.shell.ui.ScreenInsets
@@ -231,7 +232,8 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
                 if (controls.switch) Hint(Glyph.X, res.getString(R.string.device_benchmark_sdr_short) + " / " + // l10n-ignore: a separator
                     res.getString(R.string.device_benchmark_hdr_short)) else null,
                 if (controls.scroll) Hint(Glyph.DPAD_VERTICAL, res.getString(R.string.device_benchmark_scroll)) else null,
-                Hint(Glyph.A, res.getString(R.string.shell_hint_select)), Hint(Glyph.B, res.getString(R.string.device_benchmark_skip), tappable = true))
+                // The focused button shows its A: the first hint a narrow bar leaves out
+                Hint(Glyph.A, res.getString(R.string.shell_hint_select), keep = HintKeep.REDUNDANT), Hint(Glyph.B, res.getString(R.string.device_benchmark_skip), tappable = true))
             BenchPhase.Cannot -> listOf(Hint(Glyph.A, res.getString(R.string.device_benchmark_continue)))
         }
         val note = when (phase) {

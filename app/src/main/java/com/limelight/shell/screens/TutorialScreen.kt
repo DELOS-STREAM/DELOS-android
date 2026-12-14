@@ -859,16 +859,16 @@ private fun Modifier.bottomSwipe(onOpen: () -> Unit): Modifier = pointerInput(Un
     }
 }
 
-/** The hint bar of a page: the lesson's own button and Skip (Y; a tap for a finger). */
+/** The hint bar of a page: the lesson's own button and Skip (Y; a tap for a finger), both essential: a narrow bar keeps them. */
 @Composable
 private fun TutorialHints(page: Page, lesson: Lesson?, touch: Boolean, skip: () -> Unit, modifier: Modifier) {
     val hints = when (page) {
         Page.Intro, Page.End -> return
-        Page.Input -> listOf(Hint(Glyph.A, stringResource(R.string.shell_hint_select)), Hint(Glyph.Y, stringResource(R.string.tutorial_skip_all), tappable = true))
-        is Page.Opening -> listOf(Hint(Glyph.A, stringResource(R.string.tutorial_continue)), Hint(Glyph.Y, stringResource(R.string.tutorial_skip), tappable = true))
+        Page.Input -> listOf(Hint(Glyph.A, stringResource(R.string.shell_hint_select)), Hint(Glyph.Y, stringResource(R.string.tutorial_skip_all), tappable = true, keep = HintKeep.ESSENTIAL))
+        is Page.Opening -> listOf(Hint(Glyph.A, stringResource(R.string.tutorial_continue)), Hint(Glyph.Y, stringResource(R.string.tutorial_skip), tappable = true, keep = HintKeep.ESSENTIAL))
         is Page.Learn -> listOfNotNull(
-            lesson?.takeIf { !touch }?.let { Hint(it.glyphs.first(), stringResource(it.action)) },
-            Hint(Glyph.Y, stringResource(R.string.tutorial_skip), tappable = true),
+            lesson?.takeIf { !touch }?.let { Hint(it.glyphs.first(), stringResource(it.action), keep = HintKeep.ESSENTIAL) },
+            Hint(Glyph.Y, stringResource(R.string.tutorial_skip), tappable = true, keep = HintKeep.ESSENTIAL),
         )
     }.adaptedTo(ControllerGlyphs.kind)
     // Zoomed by the interface scale like the shell's hint bar, so ScreenFooter.PAGE_HINT_BAR holds its height
