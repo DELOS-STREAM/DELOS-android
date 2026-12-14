@@ -33,7 +33,12 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.IntOffset
-import com.limelight.shell.ui.EaseOut
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import com.limelight.shell.ui.stagePx
+import kotlin.math.abs
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -903,8 +908,11 @@ private fun ResultScrollTable(table: ResultTableData, ranges: List<String>, fit:
     }
 }
 
-/** The pager's slide from page to page (the prototype's 520 ms on `--ease-out`). */
-private const val PAGER_SLIDE = 520
+/**
+ * The pager's fade at the page clip's left and right edge while it turns (stage px; owner, 2026-12-14: a turn should fade at the sides).
+ * It grows with how far the pages are from rest, so the card stands crisp when still.
+ */
+private const val PAGER_EDGE_FADE = 72f
 
 /** The pager's corner: its arrows, the gap around the position bars and the bars (each [PAGER_BAR] × 6, [PAGER_BAR_GAP] apart). */
 private const val PAGER_ARROW = 44f
@@ -919,7 +927,8 @@ private const val PAGER_BAR_OFF = .45f
 /**
  * 2A's and 2A2's pager card (owner, 2026-12-14; prototype `build/bench-fit2-proto/p2.html`, 2A): a fixed first column ([fit]'s first: the
  * corner with the arrows and the position bars, the tool headings) and, clipped to one page, every size's page side by side (its size and
- * own tag, the SDR | HDR tags, one line per cell in each range's column), moved to [page] on [EaseOut]; a page starts after the gutter, so
+ * own tag, the SDR | HDR tags, one line per cell in each range's column), moved to [page] on the geometry spring, fading at the clip's
+ * sides and page by page while it turns ([PagerTurn]); a page starts after the gutter, so
  * the next page's tone-dot glow never shows at the edge. [onPage] null: composed only to be measured.
  */
 @Composable
@@ -930,8 +939,11 @@ private fun ResultPager(table: ResultTableData, ranges: List<String>, fit: Bench
     val k = LocalStage.current.dpPerPx * LocalDensity.current.density
     val count = table.rows.size
     val pageWidth = fit.gutter + fit.columns * fit.column
-    val at = animateFloatAsState(page.toFloat(), if (reduced || onPage == null) snap<Float>() else tween(PAGER_SLIDE, easing = EaseOut), label = "benchPage")
+    // The physical geometry spring (Motion.GEO_*): the pages glide and settle like the rest of the app's moving geometry
+    val at = animateFloatAsState(page.toFloat(), if (reduced || onPage == null) snap<Float>()
+        else spring(dampingRatio = Motion.GEO_DAMPING, stiffness = Motion.GEO_STIFFNESS, visibilityThreshold = .001f), label = "benchPage")
     val offset = { -at.value * pageWidth * k }
+    val turn = PagerTurn(at = { at.value }, rest = page.toFloat())
     val shownRanges = if (table.twoRanges) listOf(TableRange.SDR, TableRange.HDR) else listOf(TableRange.SDR)
     val line: @Composable () -> Unit = {
         Row {
@@ -941,17 +953,17 @@ private fun ResultPager(table: ResultTableData, ranges: List<String>, fit: Bench
     }
     val shape = RoundedCornerShape(34.px)
     Column(modifier.clip(shape).glass(colors.surface).border(1.px, colors.line, shape).padding(horizontal = fit.padding.px, vertical = 12.px)) {
-        PagerRow(fit, pageWidth, count, offset, Modifier.heightIn(min = 56.px), fixed = { PagerCorner(count, page, onPage) }) { i ->
+        PagerRow(fit, pageWidth, count, offset, turn, Modifier.heightIn(min = 56.px), fixed = { PagerCorner(count, page, onPage) }) { i ->
             SizeLine(table.rows[i], table.own)
         }
-        if (table.twoRanges) PagerRow(fit, pageWidth, count, offset, Modifier.padding(bottom = 8.px), fixed = {}) {
+        if (table.twoRanges) PagerRow(fit, pageWidth, count, offset, turn, Modifier.padding(bottom = 8.px), fixed = {}) {
             Row {
                 ranges.forEach { range -> Box(Modifier.width(fit.column.px)) { Tag(range, Modifier.widthIn(min = RANGE_TAG.px), small = true) } }
             }
         }
         TOOLS.forEachIndexed { tool, (icon, name) ->
             line()
-            PagerRow(fit, pageWidth, count, offset, Modifier, vertical = 10f, fixed = { ToolHeading(icon, name) }) { i ->
+            PagerRow(fit, pageWidth, count, offset, turn, Modifier, vertical = 10f, fixed = { ToolHeading(icon, name) }) { i ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     shownRanges.forEach { range -> Box(Modifier.width(fit.column.px)) { ResultCell(cells(table.rows[i], range)[tool]) } }
                 }
@@ -960,20 +972,44 @@ private fun ResultPager(table: ResultTableData, ranges: List<String>, fit: Bench
     }
 }
 
+/** Where the pager is while it turns: [at] the animated page (read while drawing), [rest] the page it settles on. */
+private class PagerTurn(val at: () -> Float, val rest: Float) {
+    /** 0 at rest, 1 from a third of a page away: how strongly the edges fade. */
+    fun moving(): Float = (abs(at() - rest) * 3f).coerceIn(0f, 1f)
+
+    /** A page's opacity: whole where it stands, gone a page away, so the leaving page fades out as the next fades in. */
+    fun alpha(i: Int): Float = (1f - abs(i - at())).coerceIn(0f, 1f)
+}
+
 /**
  * One row of the pager card: its [fixed] cell [fit]'s first column wide and, clipped to a page [pageWidth] wide, every page's [cell] side
- * by side at [offset] (layout px, read while placing). [vertical] pads inside the clip, so a tone dot's glow is not cut at the row's edges.
+ * by side at [offset] (layout px, read while placing). While it [turn]s the clip fades at both sides ([PAGER_EDGE_FADE]) and each page
+ * fades with its distance. [vertical] pads inside the clip, so a tone dot's glow is not cut at the row's edges.
  */
 @Composable
-private fun PagerRow(fit: BenchmarkResultFit.Fit, pageWidth: Float, count: Int, offset: () -> Float, modifier: Modifier, vertical: Float = 0f,
-                     fixed: @Composable () -> Unit, cell: @Composable (Int) -> Unit) {
+private fun PagerRow(fit: BenchmarkResultFit.Fit, pageWidth: Float, count: Int, offset: () -> Float, turn: PagerTurn, modifier: Modifier,
+                     vertical: Float = 0f, fixed: @Composable () -> Unit, cell: @Composable (Int) -> Unit) {
+    val stage = LocalStage.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(fit.first.px).padding(vertical = vertical.px)) { fixed() }
-        Box(Modifier.width(pageWidth.px).clipToBounds()) {
+        Box(
+            Modifier.width(pageWidth.px).clipToBounds()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    val fade = stagePx(PAGER_EDGE_FADE, stage) * turn.moving()
+                    if (fade > .5f) {
+                        val edge = (fade / size.width).coerceAtMost(.5f)
+                        drawRect(Brush.horizontalGradient(0f to Color.Transparent, edge to Color.Black, 1f - edge to Color.Black, 1f to Color.Transparent),
+                            blendMode = BlendMode.DstIn)
+                    }
+                },
+        ) {
             Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset { IntOffset(offset().roundToInt(), 0) },
                 verticalAlignment = Alignment.CenterVertically) {
                 repeat(count) { i ->
-                    Box(Modifier.width(pageWidth.px).padding(start = fit.gutter.px, top = vertical.px, bottom = vertical.px)) { cell(i) }
+                    Box(Modifier.width(pageWidth.px).graphicsLayer { alpha = turn.alpha(i) }
+                        .padding(start = fit.gutter.px, top = vertical.px, bottom = vertical.px)) { cell(i) }
                 }
             }
         }
