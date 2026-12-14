@@ -1765,8 +1765,14 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 stage != null ? stage.getFrameQueueStats() : null, null, vrrActive,
                 frameGenRates != null ? frameGenRates[0] : -1f, frameGenRates != null ? frameGenRates[1] : -1f);
         snapshot.setAudio(com.limelight.binding.audio.SurroundAuto.getReading());
+        // The client's part of the total latency: a complete frame to its present (PyroWave's own clock), plus the output stage's draw
+        // while DELOS Pearl or DELOS Tide runs (owner, 2026-12-14: total latency always shows)
+        long presented = stats[PyroWaveRenderer.STAT_PRESENT_AGE_FRAMES];
+        float clientMs = presented > 0 ? backlog.presentAgeAvgMs : -1f;
+        SharpenCost stageCost = stage != null ? stage.getSharpenCost() : null;
+        if (clientMs >= 0f && stageCost != null && stageCost.passAvgMs > 0f) clientMs += stageCost.passAvgMs;
         snapshot.setMeasurements(new com.limelight.shell.StreamMeasurements(
-                gpuFrames > 0 ? gpuFrames / seconds : -1f, -1f, -1f, -1f, -1f, -1f, -1f, -1f,
+                gpuFrames > 0 ? gpuFrames / seconds : -1f, -1f, -1f, -1f, clientMs, -1f, -1f, -1f,
                 streamDisplay().getRefreshRate(), null, null, null, null,
                 stage != null ? stage.getGenerationGpuMs() : null, null, diagBitrateKbps, null));
         perfListener.onPerfStats(snapshot);
