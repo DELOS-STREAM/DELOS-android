@@ -753,6 +753,8 @@ fun Shell(
                 else toggleContext()
                 ShellKeys.KEYCODE_BUTTON_L1 -> if (shell.layer == null) shell.onShoulder?.invoke(-1)
                 ShellKeys.KEYCODE_BUTTON_R1 -> if (shell.layer == null) shell.onShoulder?.invoke(1)
+                ShellKeys.KEYCODE_BUTTON_L2 -> if (shell.layer == null) shell.onTrigger?.invoke(-1)
+                ShellKeys.KEYCODE_BUTTON_R2 -> if (shell.layer == null) shell.onTrigger?.invoke(1)
             }
         }
         onDispose {

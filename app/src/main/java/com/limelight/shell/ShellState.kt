@@ -418,6 +418,9 @@ class ShellState(initial: Screen) {
     /** L1 / R1 handler of the current screen (settings tabs), -1 / +1. */
     var onShoulder: ((Int) -> Unit)? = null
 
+    /** L2 / R2 handler of the current screen (the benchmark result's frame rate), -1 / +1. */
+    var onTrigger: ((Int) -> Unit)? = null
+
     /** The artwork page's Y (filter sheet) and X (search for another name, or reset filters while the sheet is open), and whether its sheet is open. */
     var onArtworkFilter: (() -> Unit)? = null
     var onArtworkSearch: (() -> Unit)? = null

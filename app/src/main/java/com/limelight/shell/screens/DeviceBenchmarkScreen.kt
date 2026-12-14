@@ -163,8 +163,8 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
         stop.set(true)
         shell.navigate(screen.back)
     }
-    // B on the device slide comes back to the result (F2)
-    val back: () -> Unit = { if (phase is BenchPhase.Done && slide == 1) slide = 0 else leave() }
+    // B leaves from either slide (owner, 2026-12-14: no Back on the device slide; L1 / R1 move between the slides)
+    val back: () -> Unit = { leave() }
     BackHandler { back() }
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().padding(bottom = 110.px), contentAlignment = Alignment.Center) {
@@ -181,9 +181,10 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
         }
         val hints = when (phase) {
             BenchPhase.Running -> listOf(Hint(Glyph.B, res.getString(R.string.device_benchmark_skip), tappable = true))
-            is BenchPhase.Done -> if (slide == 1) listOf(Hint(Glyph.A, res.getString(R.string.device_details_ok)),
-                Hint(Glyph.B, res.getString(R.string.shell_hint_back), tappable = true))
-            else listOf(Hint(Glyph.L1, res.getString(R.string.device_benchmark_frame_rate), pair = Glyph.R1),
+            is BenchPhase.Done -> if (slide == 1) listOf(Hint(Glyph.L1, res.getString(R.string.device_benchmark_results)),
+                Hint(Glyph.A, res.getString(R.string.device_details_ok)))
+            else listOf(Hint(Glyph.L2, res.getString(R.string.device_benchmark_frame_rate), pair = Glyph.R2),
+                Hint(Glyph.R1, res.getString(R.string.device_details_your_device)),
                 Hint(Glyph.A, res.getString(R.string.shell_hint_select)), Hint(Glyph.B, res.getString(R.string.device_benchmark_skip), tappable = true))
             BenchPhase.Cannot -> listOf(Hint(Glyph.A, res.getString(R.string.device_benchmark_continue)))
         }
@@ -306,18 +307,28 @@ private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, onSlide: (Int)
     var shown by remember(outcome) { mutableIntStateOf(ownFps) }
     // Read while the result shows, so the device slide has it at once
     val details = rememberDeviceDetails()
-    // L1 / R1 move the frame rate on the result slide only
+    // L1 / R1 move between the two slides, L2 / R2 the frame rate on the result slide (owner, 2026-12-14)
     DisposableEffect(shell, frameRates, slide) {
-        if (slide != 0) return@DisposableEffect onDispose { }
-        val handler: (Int) -> Unit = { dir ->
+        val slides: (Int) -> Unit = { dir ->
+            val next = (slide + dir).coerceIn(0, SLIDES - 1)
+            if (next != slide) {
+                onSlide(next)
+                feedback.play(Cue.TAB)
+            }
+        }
+        val rates: (Int) -> Unit = { dir ->
             val next = frameRates[(frameRates.indexOf(shown) + dir).coerceIn(0, frameRates.lastIndex)]
-            if (next != shown) {
+            if (slide == 0 && next != shown) {
                 shown = next
                 feedback.play(Cue.TAB)
             }
         }
-        shell.onShoulder = handler
-        onDispose { if (shell.onShoulder === handler) shell.onShoulder = null }
+        shell.onShoulder = slides
+        shell.onTrigger = rates
+        onDispose {
+            if (shell.onShoulder === slides) shell.onShoulder = null
+            if (shell.onTrigger === rates) shell.onTrigger = null
+        }
     }
     val fps = shown.toFloat()
     val multiplier = maxOf(2, outcome.stream?.frameGenMultiplier ?: 2)
@@ -335,10 +346,14 @@ private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, onSlide: (Int)
         AnimatedContent(slide, Modifier.weight(1f).fillMaxWidth().padding(top = 22.px),
             transitionSpec = { pageSlide(targetState > initialState, reduced) using SizeTransform(clip = false) },
             contentAlignment = Alignment.TopCenter, label = "benchmarkSlide") { shownSlide ->
-            if (shownSlide == 1) {
-                DeviceDetailsPage(res.getString(R.string.device_details_your_device), res.getString(R.string.device_details_benchmark_note), details, onDone,
-                    fill = true)
-            } else ResultSlide(outcome, rows, twoRanges, shown, ownFps, frameRates, { shown = it }, { onSlide(1) }, onAgain)
+            // While a slide fades it is drawn in its own layer, which cuts whatever reaches past its edge: the buttons stand on the
+            // bottom edge, so their focus ring and glow need room inside the slide (owner, 2026-12-14: the button looked cut off)
+            Box(Modifier.fillMaxSize().padding(bottom = SLIDE_OVERFLOW.px)) {
+                if (shownSlide == 1) {
+                    DeviceDetailsPage(res.getString(R.string.device_details_your_device), res.getString(R.string.device_details_benchmark_note), details, onDone,
+                        fill = true)
+                } else ResultSlide(outcome, rows, twoRanges, shown, ownFps, frameRates, { shown = it }, onAgain)
+            }
         }
     }
 }
@@ -346,16 +361,19 @@ private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, onSlide: (Int)
 /** Where the result's page dots stand below the top of the screen. */
 private const val SLIDES_TOP = 40f
 
-/** The result slide: what was measured, the frame rate tabs, the table, heat, Continue ([onNext]) and Run again ([onAgain]). */
+/** Room under a slide's buttons for their focus ring and glow while the slide fades in its own layer. */
+private const val SLIDE_OVERFLOW = 36f
+
+/** The result slide: what was measured, the frame rate tabs (L2 / R2), the table, heat and Run again ([onAgain]); R1 is the device slide. */
 @Composable
 private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchmark.Row>, twoRanges: Boolean, shown: Int, ownFps: Int,
-                        frameRates: List<Int>, onShown: (Int) -> Unit, onNext: () -> Unit, onAgain: () -> Unit) {
+                        frameRates: List<Int>, onShown: (Int) -> Unit, onAgain: () -> Unit) {
     val colors = LocalDelosColors.current
     val stage = LocalStage.current
     val res = textResources()
     val fps = shown.toFloat()
     val focus = remember { FocusRequester() }
-    // Back from the device slide, Continue has the focus again
+    // Back from the device slide, Run again has the focus again
     InitialFocus(focus)
     // Wider than the prototype's 300 + 3 × 270 (owner, 2026-12-14: room for the size with its "Your setting" tag, and air); narrower
     // result columns on a compact stage
@@ -374,11 +392,11 @@ private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchm
         // The settings' tab row: L1 / R1 badges and the gliding selection (owner, 2026-12-14: the same look as everywhere else)
         Box(Modifier.padding(top = 22.px).staggerEntrance(2, baseDelay = 0, step = ENTRANCE_STEP)) {
             TabRow(0f, SettingsLayout.TABS_HEIGHT.px, left = 0f, right = stage.stageWidth) {
-                ShoulderLabel("L1")
+                ShoulderLabel("L2")
                 frameRates.forEach { rate ->
                     TabPill(null, res.getString(R.string.device_benchmark_fps, rate), rate == shown, Modifier.padding(horizontal = 5.px)) { onShown(rate) }
                 }
-                ShoulderLabel("R1")
+                ShoulderLabel("R2")
             }
         }
       }
@@ -435,9 +453,8 @@ private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchm
       }
         Row(Modifier.popEntrance(4, baseDelay = 0, step = ENTRANCE_STEP), horizontalArrangement = Arrangement.spacedBy(24.px),
             verticalAlignment = Alignment.CenterVertically) {
-            // No button glyph in the pills (owner, 2026-12-14): the hint bar names A and B
-            PillButton(res.getString(R.string.device_benchmark_continue), Symbols.ARROW_FORWARD, onNext, Modifier.focusRequester(focus), primary = true)
-            PillButton(res.getString(R.string.device_benchmark_again), Symbols.REFRESH, onAgain)
+            // No button glyph in the pills (owner, 2026-12-14): the hint bar names A and B; no Continue, R1 is the device slide
+            PillButton(res.getString(R.string.device_benchmark_again), Symbols.REFRESH, onAgain, Modifier.focusRequester(focus))
         }
     }
 }
@@ -451,6 +468,9 @@ private fun SlideDots(slide: Int, onSlide: (Int) -> Unit) {
     val colors = LocalDelosColors.current
     val reduced = LocalReducedMotion.current
     val shape = RoundedCornerShape(28.px)
+    // The settings' L1 / R1 badges beside the dots: they move between the slides (owner, 2026-12-14)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+    ShoulderLabel("L1")
     Row(
         Modifier.height(56.px).clip(shape).glass(colors.surface2).border(1.px, colors.line, shape).padding(horizontal = 21.px),
         verticalAlignment = Alignment.CenterVertically,
@@ -466,6 +486,8 @@ private fun SlideDots(slide: Int, onSlide: (Int) -> Unit) {
                 Box(Modifier.height(12.px).width(width.px).clip(RoundedCornerShape(6.px)).background(if (on) colors.accent else colors.text3))
             }
         }
+    }
+    ShoulderLabel("R1")
     }
 }
 

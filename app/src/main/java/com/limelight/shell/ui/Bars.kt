@@ -669,6 +669,8 @@ sealed interface Glyph {
         val Y = Pad(GlyphRole.NORTH)
         val L1 = Pad(GlyphRole.LEFT_SHOULDER)
         val R1 = Pad(GlyphRole.RIGHT_SHOULDER)
+        val L2 = Pad(GlyphRole.LEFT_TRIGGER)
+        val R2 = Pad(GlyphRole.RIGHT_TRIGGER)
         val MENU_LEFT = Pad(GlyphRole.MENU_LEFT)
         val MENU_RIGHT = Pad(GlyphRole.MENU_RIGHT)
 
