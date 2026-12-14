@@ -123,13 +123,15 @@ fun StartScreen(profiles: Profiles, store: ProfileStore, pcs: List<Pc>, startup:
     StartWorldPager(switchMode, overlay = {
         Box(Modifier.fillMaxSize()) {
             val compact = stage.compact
-            // The profile stays on the hint bar's line; the mode switch stays on the status bar's line (below it on compact stages).
+            // The profile stays on the hint bar's line; the mode switch stays on the status bar's line (zoomed by the interface scale), and on
+            // a compact stage it is the content's first row, where the settings' tab row stands
             profiles.current?.let {
                 ProfileChip(profiles, store, Modifier.align(Alignment.BottomStart)
-                    .padding(start = ((if (compact) Compact.SIDE else 72f) + stage.safe.left).px, bottom = ((if (compact) 12f else 22f) + stage.safe.bottom).px), shrink = compact)
+                    .padding(start = (Compact.SIDE + stage.safe.left).px, bottom = ((if (compact) 12f else 22f) + stage.safe.bottom).px), shrink = compact)
             }
             if (com.limelight.shell.ps.PLAYSTATION_SUPPORTED) com.limelight.shell.ps.PsModeSwitch(com.limelight.shell.ps.PsMode.preview, directSwitch,
-                y = stage.safe.top + if (compact) Compact.STATUS_BAR + 12f else (104f - SettingsLayout.TABS_HEIGHT) / 2f)
+                y = if (compact) SettingsLayout.tabsY(stage)
+                else stage.safe.top + (Compact.STATUS_BAR * stage.textScale - SettingsLayout.TABS_HEIGHT) / 2f)
         }
     }) { ps ->
         if (ps) {

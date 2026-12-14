@@ -97,60 +97,50 @@ import androidx.compose.ui.layout.layout
 import com.limelight.shell.data.rememberAvatarGradient
 import com.limelight.shell.data.rememberAvatarImage
 
-/** A compact stage's centred column that scrolls: the focused element stays this far from the cut edges (a circle's glow reaches about 80 px), which fade over [CENTER_FADE]. */
+/** A centred column that scrolls: the focused element stays this far from the cut edges (a circle's glow reaches about 80 px), which fade over [CENTER_FADE]. */
 private const val CENTER_FOCUS_ROOM = 96f
-private const val CENTER_FADE = 48f
+private const val CENTER_FADE = Compact.MARGIN
+
+/** Room inside the scrolling column above its first and under its last element, for a focused element's growth and ring (the scroll cuts there). */
+private const val CENTER_RING_ROOM = 24f
 
 /**
- * `.center-col`: a centered column. A compact stage scales [gap] with the stage, but never under [minGap] (the focus rule's gap of the
- * column's focusable children, where its scaled gap would bring them too close).
+ * `.center-col`: a centered column in the content area (docs/DESIGN_SYSTEM.md L1–L2: clear of the status and hint bars, which the interface
+ * scale zooms, by the rule's gap). A compact stage scales [gap] with the stage, but never under [minGap] (the focus rule's gap of the
+ * column's focusable children, where its scaled gap would bring them too close). What is too tall for the area (the avatar picker's rows on
+ * a short stage) scrolls: the focused element keeps its glow's reach from the cut edges, which fade while there is more beyond them.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CenterColumn(gap: Float, modifier: Modifier = Modifier, minGap: Float = 0f, content: @Composable ColumnScope.() -> Unit) {
     val stage = LocalStage.current
-    if (stage.compact) {
-        // A compact stage is short: the column keeps clear of the status and hint bars (which the interface scale zooms), its gaps shrink
-        // with the stage, and what is still too tall (the avatar picker's rows) scrolls: the focused element keeps its glow's reach from
-        // the cut edges, which fade while there is more beyond them. The column is as wide as the stage, so nothing is cut at its sides
-        val scroll = rememberScrollState()
-        val k = stage.dpPerPx * LocalDensity.current.density
-        val bringIntoView = rememberMarginBringIntoView(scroll, before = CENTER_FOCUS_ROOM * k, after = CENTER_FOCUS_ROOM * k, stagePx = k)
-        val more by remember(scroll) { derivedStateOf { (scroll.value > 0) to (scroll.value < scroll.maxValue) } }
-        val topFade by animateFloatAsState(if (more.first) 1f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "centerTopFade")
-        val bottomFade by animateFloatAsState(if (more.second) 1f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "centerBottomFade")
-        val scrolls = scroll.maxValue in 1 until Int.MAX_VALUE
-        Box(
-            modifier.fillMaxSize().padding(
-                top = (Compact.STATUS_BAR * stage.textScale + stage.safe.top).px, bottom = (Compact.HINT_BAR * stage.textScale + stage.safe.bottom).px,
-            ),
-            contentAlignment = Alignment.Center,
-        ) {
-            EntranceScope {
-                CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .then(
-                                if (scrolls) Modifier.fadeMask(stage, vertical = true, startClear = 0f, startSolid = CENTER_FADE * topFade, endSolid = CENTER_FADE * bottomFade, endClear = 0f)
-                                else Modifier
-                            )
-                            .smoothWheelScrolling(scroll)
-                            .verticalScroll(scroll)
-                            .padding(horizontal = Compact.MARGIN.px, vertical = 24.px),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(maxOf(gap * stage.compactScale, minGap).px),
-                        content = content,
-                    )
-                }
-            }
-        }
-        return
-    }
-    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val scroll = rememberScrollState()
+    val k = stage.dpPerPx * LocalDensity.current.density
+    val bringIntoView = rememberMarginBringIntoView(scroll, before = CENTER_FOCUS_ROOM * k, after = CENTER_FOCUS_ROOM * k, stagePx = k)
+    val more by remember(scroll) { derivedStateOf { (scroll.value > 0) to (scroll.value < scroll.maxValue) } }
+    val topFade by animateFloatAsState(if (more.first) 1f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "centerTopFade")
+    val bottomFade by animateFloatAsState(if (more.second) 1f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "centerBottomFade")
+    val scrolls = scroll.maxValue in 1 until Int.MAX_VALUE
+    // The column is as wide as the stage, so nothing is cut at its sides
+    Box(modifier.fillMaxSize().contentAreaPadding(), contentAlignment = Alignment.Center) {
         // Its headline and circles enter one after the other (docs/GUI.md, "Motion")
         EntranceScope {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(maxOf(gap, minGap).px), content = content)
+            CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (scrolls) Modifier.fadeMask(stage, vertical = true, startClear = 0f, startSolid = CENTER_FADE * topFade, endSolid = CENTER_FADE * bottomFade, endClear = 0f)
+                            else Modifier
+                        )
+                        .smoothWheelScrolling(scroll)
+                        .verticalScroll(scroll)
+                        .padding(horizontal = Compact.MARGIN.px, vertical = CENTER_RING_ROOM.px),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(maxOf(gap * stage.compactScale, minGap).px),
+                    content = content,
+                )
+            }
         }
     }
 }

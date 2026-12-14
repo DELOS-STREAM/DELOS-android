@@ -77,6 +77,7 @@ import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.limelight.shell.ui.contentAreaPadding
 
 /** The tutorial's three chapters (owner, 2026-11-24): getting around, playing, the PlayStation's own buttons. */
 internal enum class Chapter(val title: Int, val note: Int) {
@@ -420,7 +421,9 @@ private fun InputPage(touch: Boolean, onPick: (Boolean) -> Unit) {
         }
     }
     if (stage.compact) {
-        Column(Modifier.fillMaxSize().padding(top = 100.px), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        // Centred in the content area (L1–L2): no status bar above, the page's own hint bar below
+        Column(Modifier.fillMaxSize().contentAreaPadding(ScreenHeader.EDGE, ScreenFooter.PAGE_HINT_BAR), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center) {
             kicker()
             Box(Modifier.padding(top = 18.px)) { heading() }
             Box(Modifier.padding(top = 18.px)) { note() }

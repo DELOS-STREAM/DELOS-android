@@ -1,5 +1,9 @@
 package com.limelight.shell.ui
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+
 /**
  * The content area (docs/DESIGN_SYSTEM.md, "Content area and responsive layout", rules L1–L3): the window minus the header, the
  * footer, the display cutout and [ScreenInsets.GAP] of clear space toward both, less the focused element's reach. Every screen,
@@ -59,3 +63,15 @@ fun contentArea(
 /** This stage's [ContentArea]. */
 fun StageMetrics.contentArea(header: ScreenHeader, footer: ScreenFooter, reach: Float = 0f): ContentArea =
     contentArea(stageHeight, textScale, safe.top, safe.bottom, header, footer, reach)
+
+/**
+ * Pads a full-size host to this stage's content area: its top and bottom limits for content whose focused element reaches [reach] (a
+ * centred column, card or dialog between the status bar and the hint bar).
+ */
+@Composable
+fun Modifier.contentAreaPadding(
+    header: ScreenHeader = ScreenHeader.STATUS_BAR, footer: ScreenFooter = ScreenFooter.HINT_BAR, reach: Float = 0f,
+): Modifier {
+    val area = LocalStage.current.contentArea(header, footer, reach)
+    return padding(top = area.top.px, bottom = area.bottom.px)
+}
