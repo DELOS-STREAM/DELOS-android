@@ -428,9 +428,10 @@ private enum class TableRange { BOTH, SDR, HDR }
 /**
  * The result slide: what was measured, the frame rate tabs (L2 / R2), the table, heat and Run again ([onAgain]); R1 is the device slide.
  * Its layout is the first of [BenchmarkResultFit.Layout] that fits the slide's area with full gaps (owner, 2026-12-14; prototype
- * `build/bench-fit-proto/a.html`): the blocks are measured first (their size follows the text and the interface size), then the layout is
- * built from them. In the A layouts the table shows one range, [hdr] or SDR, switched by the SDR | HDR switch ([onRange]; X on the
- * page); [onSwitchShown] tells the page whether the switch is shown (its hint).
+ * `build/bench-fit-proto/a.html`): each is composed exactly as it would be shown, with its gaps at their floors, and measured (its size
+ * follows the fonts, the text and the interface size); when none fits, the one reaching least past the area is shown, never squeezed. In
+ * the A layouts the table shows one range, [hdr] or SDR, switched by the SDR | HDR switch ([onRange]; X on the page); [onSwitchShown]
+ * tells the page whether the switch is shown (its hint).
  */
 @Composable
 private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchmark.Row>, twoRanges: Boolean, hdr: Boolean, onRange: (Boolean) -> Unit,
@@ -451,9 +452,10 @@ private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchm
     )
     val range = if (twoRanges && hdr) TableRange.HDR else TableRange.SDR
     val table = ResultTableData(rows, twoRanges, texts.own)
-    val switch: @Composable (Boolean) -> Unit = { measuring ->
+    val switch: (@Composable (Boolean) -> Unit)? = if (!twoRanges) null else { measuring ->
         SegmentedSwitch(texts.ranges, if (hdr) 1 else 0, { onRange(it == 1) }, glyph = Glyph.X, keepGlyphRoom = measuring)
     }
+    val heat = outcome.result.heat
     DisposableEffect(Unit) { onDispose { onSwitchShown(false) } }
     SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
         // Stage px → layout px
@@ -461,32 +463,33 @@ private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchm
         val width = constraints.maxWidth / k - 2f * Compact.SIDE - stage.safe.left - stage.safe.right
         val height = constraints.maxHeight / k
         val noteMax = minOf(BenchmarkResultFit.NOTE_MAX, width)
-        // The blocks as they would stand (not placed, never focused: an unplaced node takes no focus), each at its natural size
-        val probes = subcompose("probe") {
-            ResultProbes(texts, frameRates, outcome.result.heat, table, range, res.getString(R.string.device_benchmark_again)) { switch(true) }
+        // The widest contents of the columns and the frame rate row (not placed, so never seen or focused)
+        val probes = subcompose(ResultSlot.PROBE) { ResultProbes(texts, frameRates, table) }.map { it.measure(Constraints()) }
+        val cells = BenchmarkResultFit.Cells(sizeColumn = probes[PROBE_SIZES].width / k, oneCell = probes[PROBE_ONE_CELLS].width / k,
+            bothCell = if (twoRanges) probes[PROBE_BOTH_CELLS].width / k else null)
+        val tabsWidth = probes[PROBE_TABS].width.toDp()
+        // Each layout as it would be shown, its gaps at their floors, measured at its natural size; only until one fits
+        val needs = BenchmarkResultFit.Layout.entries.asSequence().mapNotNull { BenchmarkResultFit.build(it, cells, width) }.map { fit ->
+            val measured = subcompose(fit.layout) {
+                ResultLayout(fit, BenchmarkResultFit.FLOOR_HEAD, BenchmarkResultFit.FLOOR_FOOT, null, texts, noteMax, tabsWidth, frameRates, shown, onShown,
+                    table, range, heat, switch, null, onAgain)
+            }.single().measure(Constraints())
+            BenchmarkResultFit.Need(fit, measured.width / k, measured.height / k)
         }
-        val placed = probes.mapIndexed { i, probe ->
-            probe.measure(if (i == PROBE_NOTE) Constraints(maxWidth = (noteMax * k).roundToInt()) else Constraints())
-        }
-        fun size(i: Int) = BenchmarkResultFit.Size(placed[i].width / k, placed[i].height / k)
-        val blocks = BenchmarkResultFit.Blocks(
-            title = size(PROBE_TITLE), note = size(PROBE_NOTE), tabs = size(PROBE_TABS),
-            rangeSwitch = if (twoRanges) size(PROBE_SWITCH) else null,
-            bothTable = if (twoRanges) size(PROBE_BOTH_TABLE).height else null, oneTable = size(PROBE_ONE_TABLE).height,
-            heat = size(PROBE_HEAT), pill = size(PROBE_PILL), sizeColumn = size(PROBE_SIZES).width, oneCell = size(PROBE_ONE_CELLS).width,
-            bothCell = if (twoRanges) size(PROBE_BOTH_CELLS).width else size(PROBE_ONE_CELLS).width,
-        )
-        val fit = BenchmarkResultFit.pick(blocks, width, height)
-        val (above, below) = BenchmarkResultFit.gaps(fit, height)
-        val tabsWidth = placed[PROBE_TABS].width.toDp()
-        val slide = subcompose("slide") {
-            ResultLayout(fit, above, below, texts, noteMax, tabsWidth, frameRates, shown, onShown, table, range, outcome.result.heat,
-                if (twoRanges) switch else null, focus, onAgain)
-            SideEffect { onSwitchShown(twoRanges && fit.layout.oneRange) }
-        }.map { it.measure(constraints) }
-        layout(constraints.maxWidth, constraints.maxHeight) { slide.forEach { it.place(0, 0) } }
+        val need = BenchmarkResultFit.choose(needs, width, height)
+        val (above, below) = BenchmarkResultFit.gaps(need.height, height)
+        val slideHeight = constraints.maxHeight.toDp()
+        // The shown slide at its natural height: it fills the slide when it fits; when nothing does it runs on below, never squeezed
+        val slide = subcompose(ResultSlot.SHOWN) {
+            ResultLayout(need.fit, above, below, slideHeight, texts, noteMax, tabsWidth, frameRates, shown, onShown, table, range, heat, switch, focus, onAgain)
+            SideEffect { onSwitchShown(switch != null && need.fit.layout.oneRange) }
+        }.single().measure(Constraints(minWidth = constraints.maxWidth, maxWidth = constraints.maxWidth))
+        layout(constraints.maxWidth, constraints.maxHeight) { slide.place(0, 0) }
     }
 }
+
+/** The result slide's own subcomposition slots, besides one per measured [BenchmarkResultFit.Layout]. */
+private enum class ResultSlot { PROBE, SHOWN }
 
 /** The result slide's texts: [own] is the own size's tag. */
 private class ResultTexts(val title: String, val note: String, val ranges: List<String>, val own: String)
@@ -495,38 +498,23 @@ private class ResultTexts(val title: String, val note: String, val ranges: List<
 private class ResultTableData(val rows: List<DeviceBenchmark.Row>, val twoRanges: Boolean, val own: String)
 
 /** The order of [ResultProbes]' blocks. */
-private const val PROBE_TITLE = 0
-private const val PROBE_NOTE = 1
-private const val PROBE_TABS = 2
-private const val PROBE_HEAT = 3
-private const val PROBE_PILL = 4
-private const val PROBE_ONE_TABLE = 5
-private const val PROBE_ONE_CELLS = 6
-private const val PROBE_SIZES = 7
-private const val PROBE_BOTH_TABLE = 8
-private const val PROBE_BOTH_CELLS = 9
-private const val PROBE_SWITCH = 10
+private const val PROBE_TABS = 0
+private const val PROBE_ONE_CELLS = 1
+private const val PROBE_SIZES = 2
+private const val PROBE_BOTH_CELLS = 3
 
 /**
- * The result slide's blocks for measuring only (in the PROBE_ order): the title, the note, the frame rate row, the heat line, Run again,
- * the one-line table, the widest one-line cell or tool heading, the widest size or own tag; with HDR also the E1 table, its widest
- * SDR / HDR line and the switch (with its glyph whatever the input, so the layout does not change with it).
+ * What the layouts' columns and the heading's frame rate row are sized by, for measuring only (in the PROBE_ order): the frame rate row's
+ * natural width, the widest one-line cell or tool heading, the widest size or own tag and, with HDR, the widest SDR / HDR line.
  */
 @Composable
-private fun ResultProbes(texts: ResultTexts, frameRates: List<Int>, heat: Float, table: ResultTableData, range: TableRange, again: String,
-                         switch: @Composable () -> Unit) {
+private fun ResultProbes(texts: ResultTexts, frameRates: List<Int>, table: ResultTableData) {
     val res = textResources()
-    BasicText(texts.title, style = titleStyle(start = false))
-    BasicText(texts.note, style = noteStyle(start = false))
     Row(verticalAlignment = Alignment.CenterVertically) {
         ShoulderLabel("L2")
         frameRates.forEach { rate -> TabPill(null, res.getString(R.string.device_benchmark_fps, rate), false, Modifier.padding(horizontal = 5.px)) {} }
         ShoulderLabel("R2")
     }
-    HeatLine(heat)
-    PillButton(again, Symbols.REFRESH, {})
-    val wide = BenchmarkResultFit
-    ResultTable(table, range, wide.WIDE_FIRST, wide.WIDE_COLUMN, wide.WIDE_PADDING)
     Column {
         TOOLS.forEach { (icon, name) -> ToolHeading(icon, name) }
         val ranges = if (table.twoRanges) listOf(TableRange.SDR, TableRange.HDR) else listOf(TableRange.SDR)
@@ -536,51 +524,49 @@ private fun ResultProbes(texts: ResultTexts, frameRates: List<Int>, heat: Float,
         table.rows.forEach { SizeText(it) }
         Tag(table.own)
     }
-    if (table.twoRanges) {
-        ResultTable(table, TableRange.BOTH, wide.WIDE_FIRST, wide.WIDE_COLUMN, wide.WIDE_PADDING)
-        Column {
-            TOOLS.forEach { (icon, name) -> ToolHeading(icon, name) }
-            table.rows.forEach { row ->
-                cells(row, TableRange.SDR).zip(cells(row, TableRange.HDR)).forEach { (sdr, high) ->
-                    RangeLine(texts.ranges[0], sdr)
-                    RangeLine(texts.ranges[1], high)
-                }
+    if (table.twoRanges) Column {
+        TOOLS.forEach { (icon, name) -> ToolHeading(icon, name) }
+        table.rows.forEach { row ->
+            cells(row, TableRange.SDR).zip(cells(row, TableRange.HDR)).forEach { (sdr, high) ->
+                RangeLine(texts.ranges[0], sdr)
+                RangeLine(texts.ranges[1], high)
             }
         }
-        switch()
     }
 }
 
 /**
- * The result slide as [fit] builds it: E1 and the A layouts stacked (heading, [above], table, [below], the foot), W side by side. The
- * table's range is [range] in the A layouts, both in E1 and W; [switch] is null without HDR.
+ * The result slide as [fit] builds it: E1 and the A layouts stacked (heading, [above], table, [below], the foot), W side by side, centred
+ * in [slideHeight]. The table's range is [range] in the A layouts, both in E1 and W; [switch] is null without HDR. [focus] null: composed
+ * only to be measured (no slide height, no focus, no entrance, the switch at its widest).
  */
 @Composable
-private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float, texts: ResultTexts, noteMax: Float, tabsWidth: Dp,
+private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float, slideHeight: Dp?, texts: ResultTexts, noteMax: Float, tabsWidth: Dp,
                          frameRates: List<Int>, shown: Int, onShown: (Int) -> Unit, table: ResultTableData, range: TableRange, heat: Float,
-                         switch: (@Composable (Boolean) -> Unit)?, focus: FocusRequester, onAgain: () -> Unit) {
+                         switch: (@Composable (Boolean) -> Unit)?, focus: FocusRequester?, onAgain: () -> Unit) {
     val res = textResources()
     val layout = fit.layout
+    val measuring = focus == null
     // Back from the device slide, and after a change between the stacked and the side by side layout (a new button), Run again has the focus
-    InitialFocus(focus, key = layout == BenchmarkResultFit.Layout.W)
+    if (focus != null) InitialFocus(focus, key = layout == BenchmarkResultFit.Layout.W)
+    val enter: @Composable Modifier.(Int) -> Modifier = { if (measuring) this else staggerEntrance(it, baseDelay = 0, step = ENTRANCE_STEP) }
     val shownRange = if (layout.oneRange) range else if (table.twoRanges) TableRange.BOTH else TableRange.SDR
     val heading: @Composable (Boolean, Boolean) -> Unit = { start, withSwitch ->
-        ResultHeading(texts, noteMax, start, tabsWidth, frameRates, shown, onShown, if (withSwitch && switch != null) {
-            { switch(false) }
+        ResultHeading(texts, noteMax, start, tabsWidth, frameRates, shown, onShown, measuring, if (withSwitch && switch != null) {
+            { switch(measuring) }
         } else null)
     }
-    val resultTable: @Composable () -> Unit = {
-        ResultTable(table, shownRange, fit.first, fit.column, fit.padding, Modifier.staggerEntrance(2, baseDelay = 0, step = ENTRANCE_STEP))
-    }
-    val heatLine: @Composable () -> Unit = { Box(Modifier.staggerEntrance(3, baseDelay = 0, step = ENTRANCE_STEP)) { HeatLine(heat) } }
+    val resultTable: @Composable () -> Unit = { ResultTable(table, shownRange, fit.first, fit.column, fit.padding, Modifier.enter(2)) }
+    val heatLine: @Composable () -> Unit = { Box(Modifier.enter(3)) { HeatLine(heat) } }
     // No button glyph in the pill (owner, 2026-12-14): the hint bar names A and B; no Continue, R1 is the device slide
     val again: @Composable () -> Unit = {
-        Box(Modifier.popEntrance(4, baseDelay = 0, step = ENTRANCE_STEP)) {
-            PillButton(res.getString(R.string.device_benchmark_again), Symbols.REFRESH, onAgain, Modifier.focusRequester(focus))
+        Box(if (measuring) Modifier else Modifier.popEntrance(4, baseDelay = 0, step = ENTRANCE_STEP)) {
+            PillButton(res.getString(R.string.device_benchmark_again), Symbols.REFRESH, onAgain, if (focus != null) Modifier.focusRequester(focus) else Modifier)
         }
     }
     if (layout == BenchmarkResultFit.Layout.W) {
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(BenchmarkResultFit.SPLIT_GAP.px, Alignment.CenterHorizontally),
+        Row((if (slideHeight != null) Modifier.fillMaxWidth().heightIn(min = slideHeight) else Modifier),
+            horizontalArrangement = Arrangement.spacedBy(BenchmarkResultFit.SPLIT_GAP.px, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically) {
             Column(horizontalAlignment = Alignment.Start) {
                 heading(true, false)
@@ -596,7 +582,7 @@ private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float
         return
     }
     // Stacked: the free height shared between the two gaps (as SpaceBetween), neither below its floor
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(if (measuring) Modifier else Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         heading(false, layout.switchInHeadingRow())
         Spacer(Modifier.height(above.px))
         resultTable()
@@ -607,7 +593,7 @@ private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float
         Spacer(Modifier.height(below.px))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BenchmarkResultFit.FOOT_GAP.px)) {
             if (layout == BenchmarkResultFit.Layout.A1 || layout == BenchmarkResultFit.Layout.A2) heatLine()
-            if (layout == BenchmarkResultFit.Layout.A3 && switch != null) Box(Modifier.staggerEntrance(3, baseDelay = 0, step = ENTRANCE_STEP)) { switch(false) }
+            if (layout == BenchmarkResultFit.Layout.A3 && switch != null) Box(Modifier.enter(3)) { switch(measuring) }
             again()
         }
     }
@@ -622,16 +608,15 @@ private fun BenchmarkResultFit.Layout.switchInHeadingRow(): Boolean = this == Be
  */
 @Composable
 private fun ResultHeading(texts: ResultTexts, noteMax: Float, start: Boolean, tabsWidth: Dp, frameRates: List<Int>, shown: Int, onShown: (Int) -> Unit,
-                          switch: (@Composable () -> Unit)?) {
+                          measuring: Boolean, switch: (@Composable () -> Unit)?) {
     val colors = LocalDelosColors.current
     val stage = LocalStage.current
     val res = textResources()
+    val enter: @Composable Modifier.(Int) -> Modifier = { if (measuring) this else staggerEntrance(it, baseDelay = 0, step = ENTRANCE_STEP) }
     Column(horizontalAlignment = if (start) Alignment.Start else Alignment.CenterHorizontally) {
-        BasicText(texts.title, Modifier.staggerEntrance(0, baseDelay = 0, step = ENTRANCE_STEP), style = titleStyle(start))
-        BasicText(texts.note, Modifier.padding(top = BenchmarkResultFit.TITLE_NOTE.px).widthIn(max = noteMax.px)
-            .staggerEntrance(1, baseDelay = 0, step = ENTRANCE_STEP), style = noteStyle(start))
-        Row(Modifier.padding(top = BenchmarkResultFit.NOTE_TABS.px).staggerEntrance(2, baseDelay = 0, step = ENTRANCE_STEP),
-            verticalAlignment = Alignment.CenterVertically) {
+        BasicText(texts.title, Modifier.enter(0), style = titleStyle(start))
+        BasicText(texts.note, Modifier.padding(top = BenchmarkResultFit.TITLE_NOTE.px).widthIn(max = noteMax.px).enter(1), style = noteStyle(start))
+        Row(Modifier.padding(top = BenchmarkResultFit.NOTE_TABS.px).enter(2), verticalAlignment = Alignment.CenterVertically) {
             // The settings' tab row: L2 / R2 badges and the gliding selection (owner, 2026-12-14: the same look as everywhere else), as
             // wide as its tabs
             Box(Modifier.width(tabsWidth)) {
