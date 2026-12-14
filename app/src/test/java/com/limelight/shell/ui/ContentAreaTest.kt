@@ -7,27 +7,30 @@ import org.junit.Test
 
 class ContentAreaTest {
     @Test
-    fun theShellsBarsLeaveTheRulesGapAtInterfaceScaleOne() {
+    fun theGapsAreMeasuredFromTheBarsVisibleContent() {
         val area = contentArea(1080f, 1f, 0f, 0f, ScreenHeader.STATUS_BAR, ScreenFooter.HINT_BAR)
-        // 104 + 48 below the top, 92 + 48 above the bottom (docs/DESIGN_SYSTEM.md L1)
-        assertEquals(152f, area.top, 0f)
-        assertEquals(140f, area.bottom, 0f)
-        assertEquals(788f, area.height, 0f)
+        // The mode pill's lowest pixel is 84 from the top, the hint glyphs' tops at 1003 (docs/DESIGN_SYSTEM.md L1, owner 2026-12-14)
+        assertEquals(Compact.STATUS_BAR - ScreenInsets.STATUS_BAR_INSET, 84f, 0f)
+        assertEquals(1080f - (Compact.HINT_BAR - ScreenInsets.HINT_BAR_INSET), 1003f, 0f)
+        assertEquals(84f + 64f, area.top, 0f)
+        assertEquals((1080f - 1003f) + 56f, area.bottom, 0f)
     }
 
     @Test
-    fun aLargerInterfaceScaleAndACutoutPushTheLimitsInward() {
-        val area = contentArea(1080f, 1.3f, 30f, 20f, ScreenHeader.STATUS_BAR, ScreenFooter.HINT_BAR)
-        assertEquals(30f + 104f * 1.3f + 48f, area.top, .001f)
-        assertEquals(20f + 92f * 1.3f + 48f, area.bottom, .001f)
+    fun theVisibleInsetsZoomWithTheInterfaceScaleAndTheCutoutComesOnTop() {
+        for (scale in listOf(1.15f, 1.3f)) {
+            val area = contentArea(1080f, scale, 30f, 20f, ScreenHeader.STATUS_BAR, ScreenFooter.HINT_BAR)
+            assertEquals(30f + 84f * scale + 64f, area.top, .001f)
+            assertEquals(20f + 77f * scale + 56f, area.bottom, .001f)
+        }
     }
 
     @Test
     fun aPagesOwnHintBarCountsItsLiftAndTheFocusReachComesOnTop() {
         // The tutorial and the benchmark: no status bar, their hint bar 24 above the edge; the benchmark's pill rings reach 7 px
         val area = contentArea(1080f, 1f, 0f, 0f, ScreenHeader.EDGE, ScreenFooter.PAGE_HINT_BAR, reach = 7f)
-        assertEquals(48f + 7f, area.top, 0f)
-        assertEquals(24f + 92f + 48f + 7f, area.bottom, 0f)
+        assertEquals(64f + 7f, area.top, 0f)
+        assertEquals(24f + 77f + 56f + 7f, area.bottom, 0f)
     }
 
     @Test

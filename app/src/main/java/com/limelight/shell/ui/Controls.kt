@@ -115,9 +115,9 @@ private const val CENTER_RING_ROOM = 24f
 fun CenterColumn(gap: Float, modifier: Modifier = Modifier, minGap: Float = 0f, content: @Composable ColumnScope.() -> Unit) {
     val stage = LocalStage.current
     if (!stage.compact) {
-        // Standard shapes show the whole column at once, never a scrolling one, centred on the stage with its original spacing: the owner's
-        // reference for the gaps to the status and hint bars (2026-12-14, docs/DESIGN_SYSTEM.md "Content area")
-        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        // Standard shapes show the whole column at once, never a scrolling one, centred in the content area with its original spacing
+        // (owner, 2026-12-14, docs/DESIGN_SYSTEM.md "Content area"; the start screens never scroll, L10)
+        Box(modifier.fillMaxSize().contentAreaPadding(), contentAlignment = Alignment.Center) {
             // Its headline and circles enter one after the other (docs/GUI.md, "Motion")
             EntranceScope {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(maxOf(gap, minGap).px), content = content)

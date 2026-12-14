@@ -13,7 +13,7 @@ class ContextMenuPlacementTest {
     private val stageW = 1920f
     private val stageH = 1080f
 
-    /** The content area's limits at 1080 (docs/DESIGN_SYSTEM.md L1): 152 from the top, 140 from the bottom. */
+    /** The content area's limits at 1080 (docs/DESIGN_SYSTEM.md L1): 148 from the top, 133 from the bottom. */
     private val top = l.area(stageH).top
     private val bottom = l.area(stageH).bottom
 
@@ -158,8 +158,8 @@ class ContextMenuPlacementTest {
             val area = l.area(h, scale)
             val bottom = area.bottom
             val top = area.top
-            assertEquals(92f * scale + 48f, bottom, .001f)
-            assertEquals(104f * scale + 48f, top, .001f)
+            assertEquals(77f * scale + 56f, bottom, .001f)
+            assertEquals(84f * scale + 64f, top, .001f)
             val maxHeight = l.maxHeight(h, top, bottom)
             assertEquals(h - top - bottom, maxHeight, .001f)
             // The game menu: a header and six rows are about 540 high; a card as tall as the room allows, beside every place a cover can be
@@ -168,18 +168,18 @@ class ContextMenuPlacementTest {
                 for (below in listOf(false, true)) {
                     val p = placeContextMenu(anchor, 470f, card, below, w, h, l.COMPACT_MARGIN, top, bottom)
                     val name = "$w x $h at $scale, anchor $anchor, below $below"
-                    // The rule's 48 px under the status bar, which is 104 px zoomed by the interface scale
-                    assertTrue("$name top ${p.y}", p.y >= 104f * scale + 48f - .01f)
+                    // The rule's 64 px under the status bar's visible content, 84 px zoomed by the interface scale
+                    assertTrue("$name top ${p.y}", p.y >= 84f * scale + 64f - .01f)
                     assertTrue("$name left ${p.x}", p.x >= 48f - .01f)
                     assertTrue("$name right", p.x + 470f <= w - 48f + .01f)
-                    // The rule's 48 px to the hint bar, which is 92 px zoomed by the interface scale
-                    assertTrue("$name bottom ${p.y + card}", p.y + card <= h - 92f * scale - 48f + .01f)
+                    // The rule's 56 px to the hint glyphs, 77 px above the bottom zoomed by the interface scale
+                    assertTrue("$name bottom ${p.y + card}", p.y + card <= h - 77f * scale - 56f + .01f)
                 }
             }
             assertTrue("$w x $h at $scale leaves a card of at least two and a half rows: $maxHeight", maxHeight >= 110f + 2.5f * 68f)
         }
         // The cutout at the bottom comes on top
-        assertEquals(92f + 20f + 48f, l.area(1080f, 1f, safeBottom = 20f).bottom, 0f)
+        assertEquals(77f + 20f + 56f, l.area(1080f, 1f, safeBottom = 20f).bottom, 0f)
     }
 
     @Test
@@ -205,7 +205,7 @@ class ContextMenuPlacementTest {
 
     @Test
     fun theOtherShapesTakeTheContentAreaByDefault() {
-        assertEquals(788f, l.maxHeight(1080f, top, bottom), 0f)
+        assertEquals(799f, l.maxHeight(1080f, top, bottom), 0f)
         val anchor = Rect(150f, 500f, 450f, 950f)
         assertEquals(placeContextMenu(anchor, 500f, 600f, false, stageW, stageH), placeContextMenu(anchor, 500f, 600f, false, stageW, stageH, l.MARGIN_X, top, bottom))
     }

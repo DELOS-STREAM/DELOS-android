@@ -12,10 +12,10 @@ internal class StandardInfo(val titleTop: Float, val titleBox: Float, val titleG
 
 /**
  * The 16:9 home (and the wide and tall shapes, which share its numbers), interface scale [scale] zooming the texts and the bars: the covers'
- * row at the bottom of the content area (its focused ring [ScreenInsets.GAP] above the hint bar, docs/DESIGN_SYSTEM.md L1), the info row
+ * row at the bottom of the content area (its focused ring [ScreenInsets.GAP_BOTTOM] above the hint glyphs, docs/DESIGN_SYSTEM.md L1), the info row
  * (the badges, scrolling, and the streaming-time block at its right end, [HomeCompact.INFO_ROW_HEIGHT] x scale high) [INFO_RING_GAP] above
  * the focused cover's ring, and the title box of up to [TITLE_BOX] (a logo of [LOGO_HEIGHT] with 10 px of air) centred in the room
- * between the status bar and the row, at least [ScreenInsets.GAP] from both. There is no label.
+ * between the status bar's visible content and the row, at least [ScreenInsets.GAP_TOP] from both. There is no label.
  */
 internal object HomeStandard {
     /** The row's padding above the covers (room for the focused cover's growth, ring and glow). */
@@ -39,7 +39,7 @@ internal object HomeStandard {
      */
     fun rowTop(scale: Float, stageHeight: Float = DESIGN_HEIGHT, safeBottom: Float = 0f): Float {
         val cover = HomeCompact.COVER_HEIGHT
-        return stageHeight - ScreenInsets.footer(ScreenFooter.HINT_BAR, scale, safeBottom) - ScreenInsets.GAP - HomeCompact.ringReach(cover) - cover - ROW_PAD
+        return stageHeight - ScreenInsets.footerContent(ScreenFooter.HINT_BAR, scale, safeBottom) - ScreenInsets.GAP_BOTTOM - HomeCompact.ringReach(cover) - cover - ROW_PAD
     }
 
     /** Where the focused cover's ring begins (its growth and the 10 px ring included). */
@@ -52,12 +52,12 @@ internal object HomeStandard {
 
     /** The layout at [scale]; [safeTop] and [safeBottom] are the display cutout. */
     fun layout(scale: Float, safeTop: Float = 0f, stageHeight: Float = DESIGN_HEIGHT, safeBottom: Float = 0f): StandardInfo {
-        val statusBottom = ScreenInsets.header(ScreenHeader.STATUS_BAR, scale, safeTop)
+        val statusBottom = ScreenInsets.headerContent(ScreenHeader.STATUS_BAR, scale, safeTop)
         val height = HomeCompact.blockHeight(scale)
         val room = infoTop(scale, stageHeight, safeBottom) - statusBottom
         // The box keeps its size unless the room is smaller than it and the content area's gap on both sides (L1); a smaller box shrinks the
         // logo (L7); a room too small for a readable logo needs a layout variant (L6)
-        val box = minOf(TITLE_BOX, room - 2f * ScreenInsets.GAP).coerceAtLeast(0f)
+        val box = minOf(TITLE_BOX, room - 2f * ScreenInsets.GAP_TOP).coerceAtLeast(0f)
         val gap = (room - box) / 2f
         return StandardInfo(statusBottom + gap, box, gap, height)
     }

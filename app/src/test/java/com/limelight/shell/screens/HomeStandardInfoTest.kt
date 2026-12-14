@@ -12,11 +12,11 @@ class HomeStandardInfoTest {
 
     @Test
     fun theFocusedRingEndsAtTheContentAreasBottom() {
-        // The covers (90 px under the row's top, 450 high) and their focused ring end 48 px above the hint bar (docs/DESIGN_SYSTEM.md L1),
+        // The covers (90 px under the row's top, 450 high) and their focused ring end 56 px above the hint glyphs (docs/DESIGN_SYSTEM.md L1),
         // which grows with the interface scale and stands on the cutout
         val ring = HomeCompact.ringReach(HomeCompact.COVER_HEIGHT)
-        assertEquals(1080f - 92f - 48f, HomeStandard.rowTop(1f) + HomeStandard.ROW_PAD + HomeCompact.COVER_HEIGHT + ring, .001f)
-        assertEquals(1080f - 92f * 1.15f - 48f, HomeStandard.rowTop(1.15f) + HomeStandard.ROW_PAD + HomeCompact.COVER_HEIGHT + ring, .001f)
+        assertEquals(1080f - 77f - 56f, HomeStandard.rowTop(1f) + HomeStandard.ROW_PAD + HomeCompact.COVER_HEIGHT + ring, .001f)
+        assertEquals(1080f - 77f * 1.15f - 56f, HomeStandard.rowTop(1.15f) + HomeStandard.ROW_PAD + HomeCompact.COVER_HEIGHT + ring, .001f)
         assertEquals(HomeStandard.rowTop(1f) - 30f, HomeStandard.rowTop(1f, safeBottom = 30f), .001f)
     }
 
@@ -40,7 +40,7 @@ class HomeStandardInfoTest {
         for (scale in scales) {
             assertEquals("scale $scale", 1015f - HomeStandard.rowTop(scale, 1015f), 1080f - HomeStandard.rowTop(scale), .001f)
             val l = HomeStandard.layout(scale, stageHeight = 1015f)
-            assertTrue("scale $scale gap ${l.titleGap}", l.titleGap >= ScreenInsets.GAP - .01f)
+            assertTrue("scale $scale gap ${l.titleGap}", l.titleGap >= ScreenInsets.GAP_TOP - .01f)
             assertTrue("scale $scale box ${l.titleBox}", l.titleBox > 0f)
         }
     }
@@ -49,26 +49,26 @@ class HomeStandardInfoTest {
     fun theLogoIsCentredWithTheLeastAirAboveAndUnder() {
         for (scale in scales) {
             val l = HomeStandard.layout(scale)
-            val statusBottom = Compact.STATUS_BAR * scale
+            val statusBottom = (Compact.STATUS_BAR - ScreenInsets.STATUS_BAR_INSET) * scale
             // Centred: the same gap from the status bar to the box and from the box to the row
             assertEquals("scale $scale", l.titleTop - statusBottom, l.titleGap, .01f)
             assertEquals("scale $scale row", HomeStandard.infoTop(scale), l.titleTop + l.titleBox + l.titleGap, .01f)
             // The logo's box keeps the content area's gap from the bar (L1) and, centred, from the row
-            assertTrue("scale $scale box to the bar ${l.titleGap}", l.titleGap >= ScreenInsets.GAP - .01f)
+            assertTrue("scale $scale box to the bar ${l.titleGap}", l.titleGap >= ScreenInsets.GAP_TOP - .01f)
             assertTrue("scale $scale gap ${l.titleGap}", l.titleGap >= HomeCompact.GAP_TITLE - .01f)
         }
     }
 
     /**
-     * The logo's box gives up what the content area's gaps take: at 1080 it is 156 at interface scale 1 and shrinks with every step of it
+     * The logo's box gives up what the content area's gaps take: at 1080 it is 151 at interface scale 1 and shrinks with every step of it
      * (a layout variant is needed there, docs/DESIGN_SYSTEM.md L6); the 4:3 stage keeps the full 200 at every scale.
      */
     @Test
     fun theLogoKeepsItsFullSizeWhereTheRoomHoldsItAndTheGaps() {
-        assertEquals(156.15f, HomeStandard.layout(1f).titleBox, .01f)
+        assertEquals(151.15f, HomeStandard.layout(1f).titleBox, .01f)
         for (scale in scales) {
             val l = HomeStandard.layout(scale)
-            assertEquals("scale $scale", minOf(200f, HomeStandard.infoTop(scale) - Compact.STATUS_BAR * scale - 2f * ScreenInsets.GAP), l.titleBox, .01f)
+            assertEquals("scale $scale", minOf(200f, HomeStandard.infoTop(scale) - (Compact.STATUS_BAR - ScreenInsets.STATUS_BAR_INSET) * scale - 2f * ScreenInsets.GAP_TOP), l.titleBox, .01f)
             assertEquals("scale $scale 4:3", 200f, HomeStandard.layout(scale, stageHeight = 1440f).titleBox, 0f)
         }
         assertEquals(180f, HomeStandard.LOGO_HEIGHT, 0f)
@@ -88,6 +88,6 @@ class HomeStandardInfoTest {
     fun aCutoutShrinksTheBoxOnlyWhenTheRoomIsUsedUp() {
         val l = HomeStandard.layout(1.3f, safeTop = 40f)
         assertTrue("box ${l.titleBox}", l.titleBox < 200f && l.titleBox > 0f)
-        assertEquals(ScreenInsets.GAP, l.titleGap, .01f)
+        assertEquals(ScreenInsets.GAP_TOP, l.titleGap, .01f)
     }
 }

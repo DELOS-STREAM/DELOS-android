@@ -29,8 +29,8 @@ class BenchmarkResultFitTest {
     @Test
     fun everyShapeGetsTheFirstLayoutThatFitsWithFullGaps() {
         assertEquals(Layout.A1, pick(hdr, 1920f, 1080f).layout)
-        // 16:10 holds the full table with its gaps at the floors
-        assertEquals(Layout.E1, pick(hdr, 1920f, 1200f).layout)
+        // 16:10 had 0 px to spare for the full table; the 64 px gap from the top edge takes it to A1 (owner's 64 / 56 rule, 2026-12-14)
+        assertEquals(Layout.A1, pick(hdr, 1920f, 1200f).layout)
         assertEquals(Layout.E1, pick(hdr, 1860f, 1395f).layout)
         assertEquals(Layout.A3, pick(hdr, 1116f, 1116f).layout)
         assertEquals(Layout.A2, pick(hdr, 1240f, 1080f).layout)

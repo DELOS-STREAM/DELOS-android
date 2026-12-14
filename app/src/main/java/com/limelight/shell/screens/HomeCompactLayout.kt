@@ -59,12 +59,13 @@ internal object HomeCompact {
 
     /**
      * The least gaps: status bar to title, title to the info row, info row to the focused cover's ring, ring to hint bar. The two at the bars
-     * are the content area's ([ScreenInsets.GAP], docs/DESIGN_SYSTEM.md L1) and never give way.
+     * are the content area's ([ScreenInsets.GAP_TOP] and [ScreenInsets.GAP_BOTTOM] from the bars' visible content, docs/DESIGN_SYSTEM.md
+     * L1) and never give way.
      */
-    const val GAP_STATUS = ScreenInsets.GAP
+    const val GAP_STATUS = ScreenInsets.GAP_TOP
     const val GAP_TITLE = 16f
     const val GAP_CHIPS = 24f
-    const val GAP_HINT = ScreenInsets.GAP
+    const val GAP_HINT = ScreenInsets.GAP_BOTTOM
 
     /**
      * The info row: the streaming-time block (docs/GUI.md) at its start, and the badges, which is an eyebrow line of 14 over a value line
@@ -171,8 +172,9 @@ internal object HomeCompact {
      * title box (up to [TITLE_BOX_MAX]) and is shared between the gaps by [SHARE_STATUS] (above and under the title, each) : [SHARE_CHIPS] : [SHARE_HINT].
      */
     fun layout(stageWidth: Float, stageHeight: Float, scale: Float = 1f, safeTop: Float = 0f, safeBottom: Float = 0f): HomeCompactLayout {
-        val statusBottom = ScreenInsets.header(ScreenHeader.STATUS_BAR, scale, safeTop)
-        val hintTop = stageHeight - ScreenInsets.footer(ScreenFooter.HINT_BAR, scale, safeBottom)
+        // The bars' visible content, which the gaps are measured from
+        val statusBottom = ScreenInsets.headerContent(ScreenHeader.STATUS_BAR, scale, safeTop)
+        val hintTop = stageHeight - ScreenInsets.footerContent(ScreenFooter.HINT_BAR, scale, safeBottom)
         val room = hintTop - statusBottom
         val above = blockAbove(stageWidth - 2f * Compact.SIDE, scale)
         val info = infoHeight(scale, above)

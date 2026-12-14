@@ -247,7 +247,8 @@ fun SideMenuLayer(
         // reaches, the cutout included (docs/DESIGN_SYSTEM.md L1–L2)
         val stage = LocalStage.current
         val footer = if (stage.compact) ScreenFooter.HINT_BAR else ScreenFooter.EDGE
-        val bottom = if (stage.compact) ScreenInsets.footer(footer, stage.textScale, stage.safe.bottom).px else 0.px
+        val panelBottom = if (stage.compact) ScreenInsets.footer(footer, stage.textScale, stage.safe.bottom) else 0f
+        val bottom = panelBottom.px
         val area = stage.contentArea(ScreenHeader.EDGE, footer)
         val width = sideMenuWidth().px
         // The panel reaches this far past the left edge, so a panel pulled beyond fully open shows more of itself, never a gap
@@ -268,7 +269,7 @@ fun SideMenuLayer(
                     .focusTrap(visible)
                     .backdropBlur(haze, 28f, colors.surface3)
                     .padding(start = overhang + (40f + stage.safe.left).px, end = 40.px, top = area.top.px,
-                        bottom = (if (stage.compact) ScreenInsets.GAP else area.bottom).px),
+                        bottom = (area.bottom - panelBottom).px),
                 verticalArrangement = Arrangement.spacedBy(10.px),
             ) {
                 EntranceScope {

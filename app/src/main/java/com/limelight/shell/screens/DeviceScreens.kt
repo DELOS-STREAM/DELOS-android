@@ -187,12 +187,38 @@ fun StartScreen(profiles: Profiles, store: ProfileStore, pcs: List<Pc>, startup:
  * [SETTINGS]), for as long as the app runs: coming back to the start screen puts it there again, else on the first circle.
  */
 /**
- * Both sides of the start screen stand this much higher than the middle (owner, 2026-12-06): the PlayStation notice under its
- * button keeps clear of the hint bar, and the PC side stands exactly as high, so both stay level.
+ * Both sides of the start screen keep the room of their settings pill's notice free at the content area's bottom (owner, 2026-12-06):
+ * the notice hangs under the pill without taking part in the centring, and the PC side stands exactly as high, so both stay level.
+ * A compact stage keeps its own lift.
  */
 internal val StartLift: Modifier
     @Composable @androidx.compose.runtime.ReadOnlyComposable
-    get() = Modifier.padding(bottom = (if (LocalStage.current.compact) 40 else 96).px)
+    get() = Modifier.padding(bottom = (if (LocalStage.current.compact) StartBlock.COMPACT_LIFT else StartBlock.NOTICE_ROOM).px)
+
+/**
+ * The start screen's block on a standard stage (docs/DESIGN_SYSTEM.md L10: it never scrolls): the heading with its status line, the
+ * circles and the settings pill, centred in the content area less [NOTICE_ROOM], with the notice hanging in that room.
+ */
+internal object StartBlock {
+    /**
+     * The pill's notice under it: the 48 px gap and its two lines (the 16:9 reference: pill bottom 836, notice bottom 948, which is
+     * 55 above the hint glyphs; the rule's 56 takes the one pixel).
+     */
+    const val NOTICE_ROOM = 111f
+
+    /** A compact stage's lift under its scrolling column (unchanged; L10's compact variant needs an approved prototype). */
+    const val COMPACT_LIFT = 40f
+
+    /** The block's height from the heading's top to the pill's bottom at interface scale 1 (the 16:9 reference: 148 to 836). */
+    const val REFERENCE_HEIGHT = 688f
+
+    /** Where a block [height] high starts on a standard stage with [area]: centred in the area less [NOTICE_ROOM]. */
+    fun top(area: com.limelight.shell.ui.ContentArea, height: Float = REFERENCE_HEIGHT): Float =
+        area.top + (area.height - NOTICE_ROOM - height) / 2f
+
+    /** Whether the block and its notice fit [area] without scrolling. */
+    fun fits(area: com.limelight.shell.ui.ContentArea, height: Float = REFERENCE_HEIGHT): Boolean = area.fits(height + NOTICE_ROOM)
+}
 
 /**
  * The start screen's smaller heading with the room of one status line under it, on both sides, so they keep the heading, circles and
