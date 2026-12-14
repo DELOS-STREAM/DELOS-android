@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
+import androidx.compose.foundation.layout.wrapContentHeight
 import com.limelight.shell.ContextMenu
 import com.limelight.shell.data.Avatar
 import androidx.compose.foundation.Image
@@ -120,7 +121,10 @@ fun CenterColumn(gap: Float, modifier: Modifier = Modifier, minGap: Float = 0f, 
         Box(modifier.fillMaxSize().contentAreaPadding(), contentAlignment = Alignment.Center) {
             // Its headline and circles enter one after the other (docs/GUI.md, "Motion")
             EntranceScope {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(maxOf(gap, minGap).px), content = content)
+                // Measured at its full height: a block taller than the area overflows visibly (the layout check flags it, L10) instead of
+                // clipping its children
+                Column(Modifier.wrapContentHeight(unbounded = true), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(maxOf(gap, minGap).px), content = content)
             }
         }
         return

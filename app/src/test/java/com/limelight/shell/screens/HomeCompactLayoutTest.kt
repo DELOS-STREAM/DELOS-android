@@ -149,14 +149,14 @@ class HomeCompactLayoutTest {
     fun theNumbersOfTheSixStages() {
         // Cover scale at interface scale 1: the width rule where the stage is tall for its width, the comfortable gaps on the lower ones,
         // the least gaps on the lowest (all with the content area's 64 / 56 px to both bars' visible content)
-        val expected = mapOf("1099x957" to .6554f, "1488x893" to .7138f, "1191x893" to .7138f, "1108x831" to .5833f, "1051x1051" to .624f, "1082x722" to .45f)
+        val expected = mapOf("1099x957" to .6554f, "1488x893" to .6991f, "1191x893" to .6991f, "1108x831" to .5685f, "1051x1051" to .624f, "1082x722" to .45f)
         for (stage in stages) assertEquals(name(stage), expected.getValue(name(stage)), c.layout(stage.first, stage.second).coverScale, .0005f)
         // The lowest stage's cover is at the floor and the least gaps (and the 64 px title box) are kept
         val low = c.layout(1082f, 722f)
         assertTrue(low.titleBox >= 64f - .1f && low.statusGap >= c.GAP_STATUS - .1f && low.chipsGap >= 24f - .1f && low.hintGap >= c.GAP_HINT - .1f)
         // At the default interface scale the covers of the wide and the low stages give way to the comfortable gaps
-        assertEquals(.6484f, c.layout(1488f, 893f, 1.15f).coverScale, .0005f)
-        assertEquals(.5179f, c.layout(1108f, 831f, 1.15f).coverScale, .0005f)
+        assertEquals(.6315f, c.layout(1488f, 893f, 1.15f).coverScale, .0005f)
+        assertEquals(.5009f, c.layout(1108f, 831f, 1.15f).coverScale, .0005f)
         assertTrue(c.layout(1488f, 893f, 1.15f).chipsGap >= 27f && c.layout(1488f, 893f, 1.15f).hintGap >= 51f)
         // The others give the logo's box its 160 px (a logo up to 140 high), also at the default interface scale
         for (stage in stages.filter { it.second > 800f }) for (scale in scales) assertEquals(name(stage), 160f, c.layout(stage.first, stage.second, scale).titleBox, .01f)
@@ -177,8 +177,8 @@ class HomeCompactLayoutTest {
     @Test
     fun theCutoutMovesTheBars() {
         val l = c.layout(1099f, 957f, safeTop = 30f, safeBottom = 20f)
-        assertEquals(114f, l.statusBottom, 0f)
-        assertEquals(957f - 20f - 77f, l.hintTop, 0f)
+        assertEquals(30f + (Compact.STATUS_BAR - ScreenInsets.STATUS_BAR_INSET), l.statusBottom, 0f)
+        assertEquals(957f - 20f - (Compact.HINT_BAR - ScreenInsets.HINT_BAR_INSET), l.hintTop, 0f)
         assertTrue(l.statusGap >= c.GAP_STATUS && l.hintGap >= c.GAP_HINT)
     }
 }

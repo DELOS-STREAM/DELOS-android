@@ -23,8 +23,10 @@ class StartBlockTest {
     }
 
     @Test
-    fun theSixteenByNineBlockStaysWhereItWas() {
-        // The reference before the 64/56 area: heading top 148 (within half a pixel)
-        assertEquals(148f, StartBlock.top(area), .5f)
+    fun theSixteenByNineBlockIsCentredWithItsNoticeInTheArea() {
+        // The measured 790 px block (heading to notice) in the 792 px area: a pixel of air above the heading and under the notice
+        val air = StartBlock.top(area) - area.top
+        assertEquals(area.height - StartBlock.REFERENCE_HEIGHT - StartBlock.NOTICE_ROOM, 2f * air, .001f)
+        assertTrue("air $air", air >= 0f)
     }
 }

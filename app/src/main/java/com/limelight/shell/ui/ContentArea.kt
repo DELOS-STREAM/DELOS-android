@@ -31,13 +31,13 @@ object ScreenInsets {
     const val GAP_BOTTOM = 56f
 
     /**
-     * How far the status bar's visible content stops above the bar's lower edge at interface scale 1: its 64 px pills centred in its
-     * [Compact.STATUS_BAR] (their lowest pixel 84 from the top).
+     * How far the status bar's visible content stops above the bar's lower edge at interface scale 1: measured on the Odin, 2026-12-14: the mode pill's lowest pixel is 94 from the top in its
+     * [Compact.STATUS_BAR].
      */
-    const val STATUS_BAR_INSET = 20f
+    const val STATUS_BAR_INSET = 10f
 
-    /** How far a hint bar's visible content (the hint glyphs' tops) starts under the bar's upper edge at interface scale 1 (stage y 1003 on 1080). */
-    const val HINT_BAR_INSET = 15f
+    /** How far a hint bar's visible content (the hint glyphs' tops) starts under the bar's upper edge at interface scale 1 (stage y 1006 on 1080, measured on the Odin). */
+    const val HINT_BAR_INSET = 18f
 
     /** How far a page's own hint bar stands above the bottom edge (its padding), before the interface scale zooms it. */
     const val PAGE_HINT_LIFT = 24f

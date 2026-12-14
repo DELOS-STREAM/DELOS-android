@@ -200,17 +200,17 @@ internal val StartLift: Modifier
  * circles and the settings pill, centred in the content area less [NOTICE_ROOM], with the notice hanging in that room.
  */
 internal object StartBlock {
-    /**
-     * The pill's notice under it: the 48 px gap and its two lines (the 16:9 reference: pill bottom 836, notice bottom 948, which is
-     * 55 above the hint glyphs; the rule's 56 takes the one pixel).
-     */
-    const val NOTICE_ROOM = 111f
+    /** The pill's notice under it: the 48 px gap and its two lines' visible ink (46 px, measured on the Odin at 16:9, 2026-12-14). */
+    const val NOTICE_ROOM = 94f
 
     /** A compact stage's lift under its scrolling column (unchanged; L10's compact variant needs an approved prototype). */
     const val COMPACT_LIFT = 40f
 
-    /** The block's height from the heading's top to the pill's bottom at interface scale 1 (the 16:9 reference: 148 to 836). */
-    const val REFERENCE_HEIGHT = 688f
+    /**
+     * The block's height from the heading's glyph tops to the pill's bottom at interface scale 1, PC tab: measured on the Odin at 16:9
+     * (2026-12-14) as 790 from the heading to the notice's bottom, less [NOTICE_ROOM].
+     */
+    const val REFERENCE_HEIGHT = 790f - NOTICE_ROOM
 
     /** Where a block [height] high starts on a standard stage with [area]: centred in the area less [NOTICE_ROOM]. */
     fun top(area: com.limelight.shell.ui.ContentArea, height: Float = REFERENCE_HEIGHT): Float =

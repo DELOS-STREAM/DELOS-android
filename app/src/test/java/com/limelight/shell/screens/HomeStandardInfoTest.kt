@@ -15,8 +15,8 @@ class HomeStandardInfoTest {
         // The covers (90 px under the row's top, 450 high) and their focused ring end 56 px above the hint glyphs (docs/DESIGN_SYSTEM.md L1),
         // which grows with the interface scale and stands on the cutout
         val ring = HomeCompact.ringReach(HomeCompact.COVER_HEIGHT)
-        assertEquals(1080f - 77f - 56f, HomeStandard.rowTop(1f) + HomeStandard.ROW_PAD + HomeCompact.COVER_HEIGHT + ring, .001f)
-        assertEquals(1080f - 77f * 1.15f - 56f, HomeStandard.rowTop(1.15f) + HomeStandard.ROW_PAD + HomeCompact.COVER_HEIGHT + ring, .001f)
+        assertEquals(1080f - (Compact.HINT_BAR - ScreenInsets.HINT_BAR_INSET) - ScreenInsets.GAP_BOTTOM, HomeStandard.rowTop(1f) + HomeStandard.ROW_PAD + HomeCompact.COVER_HEIGHT + ring, .001f)
+        assertEquals(1080f - (Compact.HINT_BAR - ScreenInsets.HINT_BAR_INSET) * 1.15f - ScreenInsets.GAP_BOTTOM, HomeStandard.rowTop(1.15f) + HomeStandard.ROW_PAD + HomeCompact.COVER_HEIGHT + ring, .001f)
         assertEquals(HomeStandard.rowTop(1f) - 30f, HomeStandard.rowTop(1f, safeBottom = 30f), .001f)
     }
 
@@ -60,12 +60,12 @@ class HomeStandardInfoTest {
     }
 
     /**
-     * The logo's box gives up what the content area's gaps take: at 1080 it is 151 at interface scale 1 and shrinks with every step of it
+     * The logo's box gives up what the content area's gaps take: at 1080 it is 144 at interface scale 1 and shrinks with every step of it
      * (a layout variant is needed there, docs/DESIGN_SYSTEM.md L6); the 4:3 stage keeps the full 200 at every scale.
      */
     @Test
     fun theLogoKeepsItsFullSizeWhereTheRoomHoldsItAndTheGaps() {
-        assertEquals(151.15f, HomeStandard.layout(1f).titleBox, .01f)
+        assertEquals(144.15f, HomeStandard.layout(1f).titleBox, .01f)
         for (scale in scales) {
             val l = HomeStandard.layout(scale)
             assertEquals("scale $scale", minOf(200f, HomeStandard.infoTop(scale) - (Compact.STATUS_BAR - ScreenInsets.STATUS_BAR_INSET) * scale - 2f * ScreenInsets.GAP_TOP), l.titleBox, .01f)

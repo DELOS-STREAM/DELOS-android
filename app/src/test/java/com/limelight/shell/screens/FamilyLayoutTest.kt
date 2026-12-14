@@ -1,6 +1,8 @@
 package com.limelight.shell.screens
 
+import com.limelight.shell.ui.Compact
 import com.limelight.shell.ui.PILL_HEIGHT
+import com.limelight.shell.ui.ScreenInsets
 import com.limelight.shell.ui.StageInsets
 import com.limelight.shell.ui.StageMetrics
 import com.limelight.shell.ui.FocusSpacing
@@ -37,8 +39,8 @@ class FamilyLayoutTest {
             val stage = StageMetrics(dpPerPx = .43f, textScale = scale, stageWidth = if (isCompact) 1099f else 1920f, stageHeight = if (isCompact) 957f else 1080f,
                 shape = if (isCompact) StageShape.COMPACT else StageShape.STANDARD, safe = StageInsets(top = 30f, bottom = 20f))
             val n = "${name(stage)} at $scale"
-            assertEquals(n, 30f + 84f * scale + 64f + FocusSpacing.PILL.reach(PILL_HEIGHT), SettingsLayout.top(stage), .001f)
-            assertEquals(n, 20f + 77f * scale + 56f, SettingsLayout.bottom(stage), .001f)
+            assertEquals(n, 30f + (Compact.STATUS_BAR - ScreenInsets.STATUS_BAR_INSET) * scale + ScreenInsets.GAP_TOP + FocusSpacing.PILL.reach(PILL_HEIGHT), SettingsLayout.top(stage), .001f)
+            assertEquals(n, 20f + (Compact.HINT_BAR - ScreenInsets.HINT_BAR_INSET) * scale + ScreenInsets.GAP_BOTTOM, SettingsLayout.bottom(stage), .001f)
             assertTrue(n, SettingsLayout.tabsY(stage) >= SettingsLayout.top(stage))
             assertTrue(n, SettingsLayout.listTop(stage) > SettingsLayout.tabsY(stage) + SettingsLayout.TABS_HEIGHT)
             // The per-game header starts where the settings' title does; its banner holds it (and the taller shapes' tabs)
@@ -101,11 +103,11 @@ class FamilyLayoutTest {
      */
     @Test fun theShortStagesKeepTheDockAt210AndShowWhatRowsFit() {
         val rowsAt = { stage: StageMetrics -> listings(stage).map { rows(stage, it) } }
-        // With the content area's gaps (L1) the short stages show one or two whole rows; the Pocket Micro's Settings list
-        // shows none above the dock (it scrolls under it): those stages need a layout variant (L6)
-        assertEquals(listOf(2, 2, 2), rowsAt(compact[1]))
+        // With the content area's gaps (L1) the short stages show one or two whole rows; the Pocket Micro's Settings and Debug info lists
+        // show none above the dock (they scroll under it): those stages need a layout variant (L6)
+        assertEquals(listOf(1, 2, 2), rowsAt(compact[1]))
         assertEquals(listOf(1, 1, 1), rowsAt(compact[3]))
-        assertEquals(listOf(0, 1, 1), rowsAt(micro))
+        assertEquals(listOf(0, 1, 0), rowsAt(micro))
         listOf(compact[3] to 210f, micro to 168f).forEach { (stage, expected) ->
             listings(stage).forEach { assertEquals("${it.screen} dock ${name(stage)}", expected, dock(stage, it), .01f) }
         }
