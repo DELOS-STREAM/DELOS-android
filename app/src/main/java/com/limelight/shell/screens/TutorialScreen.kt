@@ -443,9 +443,10 @@ private fun InputPage(touch: Boolean, onPick: (Boolean) -> Unit) {
                 (measurer.measure(t, titleStyle, constraints = limit).size.height + measurer.measure(n, noteStyle, constraints = limit).size.height) / unit + 12f
             }
         }
-        // The content area: no status bar here, the hint bar (TutorialHints: 24 + 92 + the cutout) below, Compact.MARGIN clear of both
-        val top = stage.safe.top + Compact.MARGIN
-        val bottom = 24f + 92f + stage.safe.bottom + Compact.MARGIN
+        // The content area (L1–L2): no status bar here, the page's own hint bar (TutorialHints) below
+        val area = stage.contentArea(ScreenHeader.EDGE, ScreenFooter.PAGE_HINT_BAR)
+        val top = area.top
+        val bottom = area.bottom
         val fit = TutorialInputFit.fit(top, constraints.maxHeight / unit - top - bottom, parts.sumOf { it.height } / unit, ::cardText)
         val row = subcompose("cards") {
             Row(horizontalArrangement = Arrangement.spacedBy(64.px)) { cards(fit.card) }
@@ -867,7 +868,8 @@ private fun TutorialHints(page: Page, lesson: Lesson?, touch: Boolean, skip: () 
             Hint(Glyph.Y, stringResource(R.string.tutorial_skip), tappable = true),
         )
     }.adaptedTo(ControllerGlyphs.kind)
-    HintBar(hints, null, modifier.padding(24.px), onTap = { skip() })
+    // Zoomed by the interface scale like the shell's hint bar, so ScreenFooter.PAGE_HINT_BAR holds its height
+    ZoomedBar(LocalStage.current.textScale) { HintBar(hints, null, modifier.padding(ScreenInsets.PAGE_HINT_LIFT.px), onTap = { skip() }) }
 }
 
 /**

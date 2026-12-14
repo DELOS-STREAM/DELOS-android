@@ -81,9 +81,25 @@ There is no complete named text-style scale in Android `ui/Fonts.android.kt` and
 
 Focus-ring room is part of layout, not decoration. Use the existing spacing functions and preserve overflow room; the normative calculation and examples remain in [Focus spacing](GUI.md#focus-spacing) and engineering rule K8 in [Engineering rules](ENGINEERING_RULES.md).
 
-### Content area
+### Content area and responsive layout
 
-Owner rule (2026-12-13), every screen and shape: the main content never enters the header (the status bar, or the top edge where a screen has none) or the footer (the hint bar), and keeps a clear gap of at least `Compact.MARGIN` (48 stage px) to both. The content area is the window minus header, footer, the cutout and that gap on each side; a block's extent includes its focused element's growth and ring (`FocusLook.reach`). A block that does not fit adapts proportionally: its large parts (cards, artwork, icons) scale by one factor while text and gaps keep their size; only where that would make the parts collide does the whole block scale. A 12 px gap is not enough.
+DELOS is laid out like a carefully built responsive web app: every screen comes from rules, not from numbers picked by eye, so all screens feel like one designed whole on every device (owner rules 2026-12-13 and 2026-12-14). These rules are part of the design system like colours and motion; a screen that breaks them is a bug.
+
+**L1 Header and footer.** The main content never enters the header (the status bar, or the top edge where a screen has none) or the footer (the hint bar), and keeps a clear gap of at least `Compact.MARGIN` (48 stage px) to both. A 12 px gap is not enough.
+
+**L2 One content area.** The content area is the window minus the header, the footer, the cutout (safe insets) and the L1 gap on each side. Every screen, page, layer and card takes its limits from this one calculation; no screen computes its own insets or uses a hard-coded number as an inset.
+
+**L3 Extent includes focus.** A block's extent includes its focused element's growth and ring (`FocusLook.reach`). Its glow may reach past the gap, the ring may not. Nothing may cut the ring or the glow while it is drawn, including during transitions (a fading layer must be large enough to hold them).
+
+**L4 Spacing has floors.** Gaps between blocks, the L1 gap and the focus clearance (`gap ≥ 2 × reach + 8`) never shrink below their minimum to make content fit.
+
+**L5 Text keeps its size.** Font sizes follow only the interface-size setting (`textScale`), never a lack of room.
+
+**L6 Change the layout, do not squeeze it.** When a screen does not fit its content area with full gaps, it switches to another layout variant (breakpoints by the content area's width and height), as a responsive web page does: e.g. a two-row cell becomes one row, a table shows one size at a time with switching, cards stack. Every screen with more than one variant names them and the breakpoint where each applies.
+
+**L7 Limited scaling only for large decorative parts.** Within one layout variant, large parts (cards, artwork, icons) may scale by one shared factor within fixed bounds while text and gaps keep their size; only where that would make the parts collide does the whole block scale, and never below a readable size: below that, L6 applies.
+
+**L8 Checked on every shape, no compromise.** DELOS must look right and work fully on every Android device, not on one test device (owner, 2026-12-14). Each screen is verified on every supported screen shape (docs/gui/SCREEN_SHAPES.md) with full-size screenshots: 16:9, 16:10, 4:3, square 1:1 handhelds, very wide phone displays in landscape (20:9 and wider), both displays of the dual-screen handhelds (AYN Thor: the main screen and the small lower screen with its companion screens), and every interface size. An automated layout check asserts L1–L4 on all of them so a violation fails the build.
 
 | Use | Android source | Apple counterpart | Gaps |
 |---|---|---|---|
@@ -211,6 +227,18 @@ These rules govern catalog changes alongside [Engineering rules](ENGINEERING_RUL
 6. Define controller, keyboard, pointer and touch behavior together. Hide unavailable hints; route feedback through `Cue`; preserve focus and reduced motion. Do not add confirmation dialogs.
 7. A visual proposal reuses the shared prototype base and bundled fonts. The browser catalog is presentation evidence, not a replacement for native validation. Add no private machine paths or prototype build-output links to tracked specifications.
 8. Review updates the affected linked specification instead of duplicating its behavioral contract here. A visible app change also follows documentation rule D1. No app behavior changes are part of this catalog.
+9. The design system grows with every chance (owner, 2026-12-14, permanent): a new element, a changed element, a new layout or motion pattern, or a mistake found in review is a reason to add or sharpen a token, a rule or a component here, in the same commit. A mistake that a rule would have prevented becomes a rule; every one is recorded in [Lessons](#lessons) so it is not made twice.
+
+## Lessons
+
+Mistakes found in review and what the design system now says about them. Newest first; each names the rule or token that prevents it.
+
+| Date | What went wrong | Why | Rule or token now |
+|---|---|---|---|
+| 2026-12-14 | The benchmark's buttons stood against the hint bar; about 25 surfaces had hard-coded insets (4 px above the hint bar in Settings, 0 px gap on compact cards) | The header and footer rule existed only as text; every screen computed its own limits by eye | L1–L2, `ui/ContentArea.kt · contentArea` (one calculation for every screen) |
+| 2026-12-14 | The focus ring and glow of a slide's button were cut flat while the slide faded, then snapped in whole | A fading element is drawn into its own layer the size of the element (like CSS `opacity` with `overflow: hidden`); the glow reaches up to 140 px past the button | L3; the benchmark slides reach `SLIDE_OVERFLOW` below their place |
+| 2026-12-14 | Switching DELOS Pearl's mode crashed the stream menu | A row animating out is still drawn after its key left the focus list | `FocusedListNavigation.requester` keeps a requester for a leaving row; leaving rows are outside the navigation order |
+| 2026-12-14 | Buttons rose into place from below and looked cut off | A rising entrance starts the button partly outside its slot | Buttons pop in (`popEntrance`), they do not rise |
 
 ## Code map
 

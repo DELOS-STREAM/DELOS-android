@@ -62,12 +62,19 @@ import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.settings.DeviceBenchmark
 import com.limelight.shell.settings.GpuFitStore
 import com.limelight.shell.ui.Compact
+import com.limelight.shell.ui.FocusSpacing
+import com.limelight.shell.ui.PILL_HEIGHT
 import com.limelight.shell.ui.Cue
 import com.limelight.shell.ui.LocalFeedback
 import com.limelight.shell.ui.Figtree
 import com.limelight.shell.ui.Glyph
 import com.limelight.shell.ui.Hint
 import com.limelight.shell.ui.HintBar
+import com.limelight.shell.ui.ScreenFooter
+import com.limelight.shell.ui.ScreenHeader
+import com.limelight.shell.ui.ScreenInsets
+import com.limelight.shell.ui.ZoomedBar
+import com.limelight.shell.ui.contentArea
 import com.limelight.shell.ui.InitialFocus
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalReducedMotion
@@ -81,6 +88,7 @@ import com.limelight.shell.ui.Symbols
 import com.limelight.shell.ui.ToneDot
 import com.limelight.shell.ui.Unbounded
 import com.limelight.shell.ui.color
+import androidx.compose.ui.layout.layout
 import com.limelight.shell.ui.popEntrance
 import com.limelight.shell.ui.staggerEntrance
 import com.limelight.shell.ui.glass
@@ -128,6 +136,11 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
     val stop = remember { AtomicBoolean(false) }
     LaunchedEffect(Unit) { store.markDeviceBenchmarkSeen() }
     LaunchedEffect(runKey) {
+        // Debug screen previews show a fixed result instead of measuring (the layout sweep, docs/DESIGN_SYSTEM.md L8)
+        DeviceBenchmarkPreview.outcome?.let {
+            phase = BenchPhase.Done(it)
+            return@LaunchedEffect
+        }
         phase = BenchPhase.Running
         slide = 0
         done = 0f
@@ -167,7 +180,11 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
     val back: () -> Unit = { leave() }
     BackHandler { back() }
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().padding(bottom = 110.px), contentAlignment = Alignment.Center) {
+        // The content area (L1–L3): the top edge above, the page's own hint bar below, the buttons' focus ring counted (owner,
+        // 2026-12-14: Run again stood against the hints)
+        val stage = LocalStage.current
+        val area = stage.contentArea(ScreenHeader.EDGE, ScreenFooter.PAGE_HINT_BAR, reach = FocusSpacing.PILL.reach(PILL_HEIGHT))
+        Box(Modifier.fillMaxSize().padding(top = area.top.px, bottom = area.bottom.px), contentAlignment = Alignment.Center) {
             when (val p = phase) {
                 BenchPhase.Running -> RunningPage(done, label, secondsLeft) {
                     finished?.let {
@@ -193,7 +210,10 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
             is BenchPhase.Done -> res.getString(if (slide == 1) R.string.device_details_benchmark_footer else R.string.device_benchmark_note_done)
             BenchPhase.Cannot -> null
         }
-        HintBar(hints, note, Modifier.align(Alignment.BottomCenter).padding(24.px), onTap = { back() })
+        // Zoomed by the interface scale like the shell's hint bar, so ScreenFooter.PAGE_HINT_BAR holds its height
+        ZoomedBar(stage.textScale) {
+            HintBar(hints, note, Modifier.align(Alignment.BottomCenter).padding(ScreenInsets.PAGE_HINT_LIFT.px), onTap = { back() })
+        }
     }
 }
 
@@ -341,9 +361,16 @@ private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, onSlide: (Int)
     // slides fill the same height (owner, 2026-12-14): the dots stay at the top, the titles start at one line and the buttons end at
     // one line, so nothing jumps; nothing is clipped while they glide
     val reduced = LocalReducedMotion.current
-    Column(Modifier.fillMaxSize().padding(top = SLIDES_TOP.px), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         SlideDots(slide, onSlide)
-        AnimatedContent(slide, Modifier.weight(1f).fillMaxWidth().padding(top = 22.px),
+        // The slides reach SLIDE_OVERFLOW further down than their place, so the layer a slide fades in holds the buttons' ring and glow;
+        // the slide's content keeps its place (it pads that much at the bottom)
+        val overflow = SLIDE_OVERFLOW.px
+        AnimatedContent(slide, Modifier.weight(1f).fillMaxWidth().padding(top = 22.px).layout { measurable, constraints ->
+                val extra = overflow.roundToPx()
+                val placeable = measurable.measure(constraints.copy(minHeight = constraints.minHeight + extra, maxHeight = constraints.maxHeight + extra))
+                layout(placeable.width, placeable.height - extra) { placeable.place(0, 0) }
+            },
             transitionSpec = { pageSlide(targetState > initialState, reduced) using SizeTransform(clip = false) },
             contentAlignment = Alignment.TopCenter, label = "benchmarkSlide") { shownSlide ->
             // While a slide fades it is drawn in its own layer, which cuts whatever reaches past its edge: the buttons stand on the
@@ -358,11 +385,16 @@ private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, onSlide: (Int)
     }
 }
 
-/** Where the result's page dots stand below the top of the screen. */
-private const val SLIDES_TOP = 40f
+/** Debug screen previews only (`preview_screen benchmark`): a finished result to show instead of running the benchmark. */
+internal object DeviceBenchmarkPreview {
+    var outcome: DeviceBenchmarkOutcome? = null
+}
 
-/** Room under a slide's buttons for their focus ring and glow while the slide fades in its own layer. */
-private const val SLIDE_OVERFLOW = 36f
+/**
+ * How far a slide reaches below its place for its buttons' focus ring and glow (FocusGlow: 30 down, 80 blur, 1.6 × while pressed) while it
+ * fades in its own layer, which cuts everything past its edge.
+ */
+private const val SLIDE_OVERFLOW = 150f
 
 /** The result slide: what was measured, the frame rate tabs (L2 / R2), the table, heat and Run again ([onAgain]); R1 is the device slide. */
 @Composable

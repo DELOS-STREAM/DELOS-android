@@ -134,6 +134,7 @@ com/limelight/shell/settings/AppLanguage.kt
 com/limelight/shell/ui/InputKinds.kt
 com/limelight/shell/ui/Type.kt
 com/limelight/shell/ui/Compact.kt
+com/limelight/shell/ui/ContentArea.kt
 com/limelight/shell/ui/CircleRowFit.kt
 com/limelight/shell/ui/FocusSpacing.kt
 com/limelight/shell/ui/Art.kt
