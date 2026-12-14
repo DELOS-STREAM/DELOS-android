@@ -37,15 +37,16 @@ class HomeCompactLayoutTest {
         for (stage in stages) for (scale in scales) {
             val l = c.layout(stage.first, stage.second, scale)
             val n = "${name(stage)} at $scale"
-            assertTrue("$n status bar to title ${l.statusGap}", l.statusGap >= 16f - .05f)
-            // The title is centred: the same gap above and under it, and at least 16 to the info row
-            assertTrue("$n title to the info row ${l.titleGap}", l.titleGap >= 16f - .05f)
-            assertEquals("$n centred", l.statusGap, l.titleGap, .01f)
+            // The content area's gap to both bars (docs/DESIGN_SYSTEM.md L1), at least 16 from the title to the info row
+            assertTrue("$n status bar to title ${l.statusGap}", l.statusGap >= c.GAP_STATUS - .05f)
+            assertTrue("$n title to the info row ${l.titleGap}", l.titleGap >= c.GAP_TITLE - .05f)
+            // The left-over room grows the gap above the title and the one under it by the same
+            assertEquals("$n even", l.statusGap - c.GAP_STATUS, l.titleGap - c.GAP_TITLE, .01f)
             assertTrue("$n chips to the focused cover's ring ${l.chipsGap}", l.chipsGap >= 24f - .05f)
-            assertTrue("$n ring to the hint bar ${l.hintGap}", l.hintGap >= 28f - .05f)
+            assertTrue("$n ring to the hint bar ${l.hintGap}", l.hintGap >= c.GAP_HINT - .05f)
             // The left-over room is not piled above the title: the gap above the covers and the one under them get four times as much
-            assertTrue("$n more above the covers than above the title", l.chipsGap - 24f >= (l.statusGap - 16f) * 4f - .05f)
-            assertTrue("$n more under the covers than above the title", l.hintGap - 28f >= (l.statusGap - 16f) * 4f - .05f)
+            assertTrue("$n more above the covers than above the title", l.chipsGap - 24f >= (l.statusGap - c.GAP_STATUS) * 4f - .05f)
+            assertTrue("$n more under the covers than above the title", l.hintGap - c.GAP_HINT >= (l.statusGap - c.GAP_STATUS) * 4f - .05f)
             // The title box holds the title's line and at most the logo's 120
             assertTrue("$n title box ${l.titleBox}", l.titleBox >= 64f * scale - .01f && l.titleBox <= 160f + .01f)
         }
@@ -146,16 +147,16 @@ class HomeCompactLayoutTest {
     @Test
     fun theNumbersOfTheSixStages() {
         // Cover scale at interface scale 1: the width rule where the stage is tall for its width, the comfortable gaps on the lower ones,
-        // the least gaps on the lowest
-        val expected = mapOf("1099x957" to .6554f, "1488x893" to .7665f, "1191x893" to .7155f, "1108x831" to .6359f, "1051x1051" to .624f, "1082x722" to .45f)
+        // the least gaps on the lowest (all with the content area's 48 px to both bars)
+        val expected = mapOf("1099x957" to .6554f, "1488x893" to .6907f, "1191x893" to .6907f, "1108x831" to .5601f, "1051x1051" to .624f, "1082x722" to .45f)
         for (stage in stages) assertEquals(name(stage), expected.getValue(name(stage)), c.layout(stage.first, stage.second).coverScale, .0005f)
         // The lowest stage's cover is at the floor and the least gaps (and the 64 px title box) are kept
         val low = c.layout(1082f, 722f)
-        assertTrue(low.titleBox >= 64f - .1f && low.statusGap >= 16f - .1f && low.chipsGap >= 24f - .1f && low.hintGap >= 28f - .1f)
-        // At the default interface scale the covers of the wide and the low stages give way to the comfortable gaps: the sizes they had before the streaming-time block
-        assertEquals(.69f, c.layout(1488f, 893f, 1.15f).coverScale, .0005f)
-        assertEquals(.5595f, c.layout(1108f, 831f, 1.15f).coverScale, .0005f)
-        assertTrue(c.layout(1488f, 893f, 1.15f).chipsGap >= 33f && c.layout(1488f, 893f, 1.15f).hintGap >= 37f)
+        assertTrue(low.titleBox >= 64f - .1f && low.statusGap >= c.GAP_STATUS - .1f && low.chipsGap >= 24f - .1f && low.hintGap >= c.GAP_HINT - .1f)
+        // At the default interface scale the covers of the wide and the low stages give way to the comfortable gaps
+        assertEquals(.6142f, c.layout(1488f, 893f, 1.15f).coverScale, .0005f)
+        assertEquals(.4836f, c.layout(1108f, 831f, 1.15f).coverScale, .0005f)
+        assertTrue(c.layout(1488f, 893f, 1.15f).chipsGap >= 27f && c.layout(1488f, 893f, 1.15f).hintGap >= 51f)
         // The others give the logo's box its 160 px (a logo up to 140 high), also at the default interface scale
         for (stage in stages.filter { it.second > 800f }) for (scale in scales) assertEquals(name(stage), 160f, c.layout(stage.first, stage.second, scale).titleBox, .01f)
     }
@@ -177,6 +178,6 @@ class HomeCompactLayoutTest {
         val l = c.layout(1099f, 957f, safeTop = 30f, safeBottom = 20f)
         assertEquals(134f, l.statusBottom, 0f)
         assertEquals(957f - 20f - 92f, l.hintTop, 0f)
-        assertTrue(l.statusGap >= 16f && l.hintGap >= 28f)
+        assertTrue(l.statusGap >= c.GAP_STATUS && l.hintGap >= c.GAP_HINT)
     }
 }
