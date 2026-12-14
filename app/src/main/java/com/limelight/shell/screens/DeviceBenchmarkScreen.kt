@@ -419,7 +419,7 @@ private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, onSlide: (Int)
 }
 
 /**
- * The result's two slides as the overview's page dots (prototype F2 `.f-dots`): a pill in surface2 with a line, a dot per slide, the
+ * The result's two slides as the overview's page dots (prototype F2 `.f-dots`): a glass pill in surface2 with a line, a dot per slide, the
  * current one a gold bar that widens on a spring; a tap on a dot goes to its slide.
  */
 @Composable
@@ -428,7 +428,7 @@ private fun SlideDots(slide: Int, onSlide: (Int) -> Unit) {
     val reduced = LocalReducedMotion.current
     val shape = RoundedCornerShape(28.px)
     Row(
-        Modifier.height(56.px).clip(shape).background(colors.surface2).border(1.px, colors.line, shape).padding(horizontal = 21.px),
+        Modifier.height(56.px).clip(shape).glass(colors.surface2).border(1.px, colors.line, shape).padding(horizontal = 21.px),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(SLIDES) { i ->
