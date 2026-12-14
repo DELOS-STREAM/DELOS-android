@@ -17,13 +17,14 @@ import org.junit.Test
 /**
  * The layout of the benchmark result for the sizes the app measures, read off the AYN Odin's previews (2026-12-14, interface size 1,
  * English): the one-line cell "On the edge 16.3 ms" is 240 px, its SDR / HDR line 302 (so E1's 320 px columns, with their 22 px of
- * air, never hold it); the heading 216 (Unbounded's title box is about 20 px taller in Compose than in the prototype); A3 needs 796.6
- * (on the 1:1 preview Run again ends 6 px above the slide); C2's groups are 124.4 and 125.4 px.
+ * air, never hold it); the heading 216 (Unbounded's title box is about 20 px taller in Compose than in the prototype); A3 needs 796.2
+ * (on the 1:1 preview, its gaps at their floors, Run again ended 796.2 under the slide's top); C2's groups are 124.4 and 125.4 px. The
+ * areas are the 64 / 56 content area (2026-12-14): the slide is the stage height less 241.4 and the 78 px of page dots.
  */
 class BenchmarkResultFitTest {
     private val cells = Cells(sizeColumn = 170f, oneCell = 240f, bothCell = 302f)
     private val head = 216f
-    private val oneTable = 402.8f
+    private val oneTable = 402.4f
     private val heat = 26.4f
     private val pill = 76f
     private val groups = listOf(124.4f, 125.4f, 125.4f, 125.4f)
@@ -53,7 +54,7 @@ class BenchmarkResultFitTest {
 
     @Test
     fun sixteenByNineAndTallerShapesShowA1() {
-        // The 16:9 sweep fell back to A3 and squeezed Run again to a line: A1 fits its 766.6 px slide
+        // The 16:9 sweep fell back to A3 and squeezed Run again to a line: A1 (747.8) fits its 760.6 px slide
         assertEquals(Layout.A1, choose(1920f, 1080f).fit.layout)
         assertEquals(Layout.A1, choose(1920f, 1200f).fit.layout)
         assertEquals(Layout.A1, choose(1860f, 1395f).fit.layout)
@@ -61,7 +62,8 @@ class BenchmarkResultFitTest {
 
     @Test
     fun theSquareKeepsA3ReachingIntoItsSideMargins() {
-        // 1116 × 1116: nothing fits the 972 px width; A3's height does, so it stays (as the owner approved on the Odin)
+        // 1116 × 1116: nothing fits the 972 px width; A3's height (796.2) just fits the 796.6 px slide, so it stays (as the owner approved
+        // on the Odin)
         val need = choose(1116f, 1116f)
         assertEquals(Layout.A3, need.fit.layout)
         assertTrue(need.width > 972f)
@@ -69,13 +71,13 @@ class BenchmarkResultFitTest {
 
     @Test
     fun thorsLowerScreenScrollsC2WithOneWholeGroupAndAPeek() {
-        // The Odin's Thor preview, 1240 × 1080 at 420 dpi: a 1099 × 957 stage, its slide 955 × 643.6. A3 needs 796.6; C2 needs 649.2
-        // with its least body and gives up 5.6 of the 40 px peek
+        // The Odin's Thor preview, 1240 × 1080 at 420 dpi: a 1099 × 957 stage, its slide 955 × 637.6. A3 needs 796.2; C2 needs 649.2
+        // with its least body and gives up 11.5 of the 40 px peek
         val (_, height) = area(1099f, 957f)
         val need = choose(1099f, 957f)
         assertEquals(Layout.C2, need.fit.layout)
         val body = BenchmarkResultFit.body(groups, BenchmarkResultFit.minBody(groups) + height - need.height)
-        assertEquals(groups[0] + 34.4f, body, .1f)
+        assertEquals(groups[0] + 28.5f, body, .1f)
         // It fills the slide with both gaps at their floors
         val (above, below) = BenchmarkResultFit.gaps(need.height - BenchmarkResultFit.minBody(groups) + body, height)
         assertEquals(BenchmarkResultFit.FLOOR_HEAD, above, .1f)
@@ -84,7 +86,7 @@ class BenchmarkResultFitTest {
 
     @Test
     fun twentyByNineScrollsC2OnlyBecauseA1OverflowsToo() {
-        // The Odin's 20:9 preview, 2400 × 1080 at 400 dpi: a 2233 × 1005 stage, its slide 2089 × 691.6; A1 needs 748.2
+        // The Odin's 20:9 preview, 2400 × 1080 at 400 dpi: a 2233 × 1005 stage, its slide 2089 × 685.6; A1 needs 747.8
         val (_, height) = area(2233f, 1005f)
         val need = choose(2233f, 1005f)
         assertEquals(Layout.C2, need.fit.layout)
