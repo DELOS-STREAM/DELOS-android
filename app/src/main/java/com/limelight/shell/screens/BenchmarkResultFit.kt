@@ -167,16 +167,6 @@ internal object BenchmarkResultFit {
     }
 
     /**
-     * Where C2's body scrolls to (from [offset], at most [max]) so a focused group [top]..[top] + [height] in a body [view] high stays
-     * clear of the fades (they are gone at the ends).
-     */
-    fun scrollTo(top: Float, height: Float, offset: Float, view: Float, max: Float): Float = when {
-        top - FADE_TOP < offset -> top - FADE_TOP
-        top + height + FADE_BOTTOM > offset + view -> top + height + FADE_BOTTOM - view
-        else -> offset
-    }.coerceIn(0f, max)
-
-    /**
      * The two gaps of a stacked layout (heading → table, table → Run again) in an area [height] high, for a slide that needs [need]
      * with both at their floors: the free height shared equally (as `SpaceBetween`), neither below its floor.
      */

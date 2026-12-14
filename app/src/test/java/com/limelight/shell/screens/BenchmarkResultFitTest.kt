@@ -137,16 +137,6 @@ class BenchmarkResultFitTest {
     }
 
     @Test
-    fun aFocusedGroupScrollsClearOfTheFades() {
-        // Body 200 high at offset 0: the third group (249.8..375.2) scrolls up until 48 px of fade lie below it
-        assertEquals(375.2f + BenchmarkResultFit.FADE_BOTTOM - 200f, BenchmarkResultFit.scrollTo(249.8f, 125.4f, 0f, 200f, 300.6f), .01f)
-        // Back to the first group: the top fade is gone at the very top
-        assertEquals(0f, BenchmarkResultFit.scrollTo(0f, 124.4f, 200f, 200f, 300.6f), 0f)
-        // A group already clear stays
-        assertEquals(100f, BenchmarkResultFit.scrollTo(170f, 60f, 100f, 200f, 300.6f), 0f)
-    }
-
-    @Test
     fun theFreeHeightIsSharedEquallyAboveTheFloors() {
         val (above, below) = BenchmarkResultFit.gaps(740f, 800f)
         assertEquals(above, below, .001f)

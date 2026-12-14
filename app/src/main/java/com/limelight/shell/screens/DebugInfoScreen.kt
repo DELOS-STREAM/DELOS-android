@@ -5,7 +5,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,11 +36,6 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import com.limelight.shell.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -108,6 +102,7 @@ import com.limelight.shell.ui.description
 import com.limelight.shell.ui.label
 import com.limelight.shell.ui.text
 import com.limelight.shell.ui.textResources
+import com.limelight.shell.ui.dpadScroll
 import com.limelight.shell.ui.smoothWheelScrolling
 import com.limelight.shell.ui.tpx
 import com.limelight.utils.DeviceVibrator
@@ -666,18 +661,9 @@ private fun DetailsPanel(row: DebugRow?, modifier: Modifier) {
     val colors = LocalDelosColors.current
     val shape = RoundedCornerShape(34.px)
     val scroll = rememberScrollState()
-    val scope = rememberCoroutineScope()
-    val k = LocalStage.current.dpPerPx * LocalDensity.current.density
     LaunchedEffect(row?.key) { scroll.scrollTo(0) }
     Column(
-        modifier.onPreviewKeyEvent { event ->
-            val direction = when (event.key) { Key.DirectionDown -> 1; Key.DirectionUp -> -1; else -> 0 }
-            val canScroll = if (direction > 0) scroll.canScrollForward else scroll.canScrollBackward
-            if (direction != 0 && canScroll) {
-                if (event.type == KeyEventType.KeyDown) scope.launch { scroll.animateScrollBy(direction * 130f * k) }
-                true
-            } else false
-        }.focusEffects(onClick = {}, corner = 34f, focusScale = 1f, clickCue = null, press = false)
+        modifier.dpadScroll(scroll).focusEffects(onClick = {}, corner = 34f, focusScale = 1f, clickCue = null, press = false)
             .clip(shape).glass(colors.surface).border(1.px, colors.line, shape).smoothWheelScrolling(scroll).verticalScroll(scroll).padding(44.px),
         verticalArrangement = Arrangement.spacedBy(18.px),
     ) {

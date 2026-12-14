@@ -61,15 +61,11 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusTarget
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import com.limelight.shell.ui.Motion
 import com.limelight.shell.ui.fadeEdges
-import kotlinx.coroutines.launch
+import com.limelight.shell.ui.dpadScroll
+import com.limelight.shell.ui.smoothWheelScrolling
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -586,8 +582,8 @@ private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float
     val res = textResources()
     val layout = fit.layout
     val measuring = focus == null
-    // C2: the groups' scroll and focus, shared with Run again (D-pad ↑ goes to the last group in view)
-    val scroller = if (body != null) rememberGroupScroller(groups.size) else null
+    // C2: the groups' scroll; Run again keeps the focus and D-pad ↑ / ↓ scroll it (owner, 2026-12-14: no focus on the groups)
+    val scroller = if (body != null) rememberScrollState() else null
     // Back from the device slide, and after a change between the stacked and the side by side layout (a new button), Run again has the focus
     if (focus != null) InitialFocus(focus, key = layout == BenchmarkResultFit.Layout.W)
     val enter: @Composable Modifier.(Int) -> Modifier = { if (measuring) this else staggerEntrance(it, baseDelay = 0, step = ENTRANCE_STEP) }
@@ -598,7 +594,7 @@ private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float
         } else null)
     }
     val resultTable: @Composable () -> Unit = {
-        if (body != null && scroller != null) ResultScrollTable(table, texts.ranges, fit, body, groups, scroller, focus, Modifier.enter(2))
+        if (body != null && scroller != null) ResultScrollTable(table, texts.ranges, fit, body, groups, scroller, Modifier.enter(2))
         else ResultTable(table, shownRange, fit.first, fit.column, fit.padding, Modifier.enter(2))
     }
     val heatLine: @Composable () -> Unit = { Box(Modifier.enter(3)) { HeatLine(heat) } }
@@ -607,7 +603,7 @@ private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float
         Box(if (measuring) Modifier else Modifier.popEntrance(4, baseDelay = 0, step = ENTRANCE_STEP)) {
             PillButton(res.getString(R.string.device_benchmark_again), Symbols.REFRESH, onAgain, when {
                 focus == null -> Modifier
-                scroller != null && body != null -> Modifier.focusRequester(focus).focusProperties { up = scroller.lastInView(groups, body) }
+                scroller != null -> Modifier.focusRequester(focus).dpadScroll(scroller)
                 else -> Modifier.focusRequester(focus)
             })
         }
@@ -742,48 +738,13 @@ private fun ResultTable(table: ResultTableData, range: TableRange, first: Float,
 @Composable
 private fun headingStyle() = TextStyle(color = LocalDelosColors.current.text2, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 22.tpx)
 
-/** How far C2's body reaches past its columns on both sides (its fade's layer would cut the plate, 18 px outside the cells). */
+/** How far C2's body reaches past its columns on both sides (its fade's layer would cut the cells' tags at the edges). */
 private const val SCROLL_BLEED = 30f
-
-/** C2's focus plate: past the cells at the sides, inside the group above and below, its ring and corner. */
-private const val PLATE_OUTSET = 18f
-private const val PLATE_INSET = 4f
-private const val PLATE_RING = 3f
-private const val PLATE_CORNER = 22f
 
 /** C2's scroll position as a thumb: its width, least height and distance from the body's edge. */
 private const val THUMB_WIDTH = 4f
 private const val THUMB_MIN = 28f
 private const val THUMB_INSET = 8f
-
-/**
- * C2's scroll and the focus of its groups: [scroll], a requester per group ([requesters]), the [focused] group (-1: none); [k] is
- * layout px per stage px.
- */
-@Stable
-private class GroupScroller(count: Int, val scroll: ScrollState, val k: Float) {
-    val requesters = List(count) { FocusRequester() }
-    var focused by mutableIntStateOf(-1)
-
-    /** The last group wholly in view in a [body] with groups [groups] high: D-pad ↑ from Run again goes there (prototype `c.html`). */
-    fun lastInView(groups: List<Float>, body: Float): FocusRequester {
-        val offset = scroll.value / k
-        var top = 0f
-        var last = 0
-        groups.forEachIndexed { i, h ->
-            if (top + h <= offset + body + 1f) last = i
-            top += h
-        }
-        return requesters[last]
-    }
-}
-
-@Composable
-private fun rememberGroupScroller(count: Int): GroupScroller {
-    val scroll = rememberScrollState()
-    val k = LocalStage.current.dpPerPx * LocalDensity.current.density
-    return remember(count, scroll, k) { GroupScroller(count, scroll, k) }
-}
 
 /** C2's groups for measuring only, one node per size. */
 @Composable
@@ -816,19 +777,15 @@ private fun ResultGroup(row: DeviceBenchmark.Row, index: Int, table: ResultTable
 
 /**
  * C2's glass table (prototype `c.html`, C2): the tool headings fixed on top, the groups ([groups] high) scrolling in a [body] that high
- * with a fade at the edge that has more behind it and a thin thumb. With [again] (shown, not measured) the groups take the focus: D-pad
- * ↑ from Run again lands on the last group in view, ↑ / ↓ move a plate (fill and gold ring, no glow) that glides between them and keeps
- * the focused group clear of the fades, ↓ past the last returns to [again]; a tap focuses a group, a drag or the wheel scrolls.
+ * with a fade at the edge that has more behind it and a thin thumb. The groups take no focus: D-pad ↑ / ↓ on Run again scroll them
+ * smoothly ([dpadScroll], owner 2026-12-14), a drag or the wheel scrolls too.
  */
 @Composable
 private fun ResultScrollTable(table: ResultTableData, ranges: List<String>, fit: BenchmarkResultFit.Fit, body: Float, groups: List<Float>,
-                              scroller: GroupScroller, again: FocusRequester?, modifier: Modifier = Modifier) {
+                              scroll: ScrollState, modifier: Modifier = Modifier) {
     val colors = LocalDelosColors.current
     val stage = LocalStage.current
-    val feedback = LocalFeedback.current
-    val reduced = LocalReducedMotion.current
-    val scope = rememberCoroutineScope()
-    val scroll = scroller.scroll
+    val k = stage.dpPerPx * LocalDensity.current.density
     val inner = 3f * fit.column
     val tops = remember(groups) { groups.runningFold(0f) { a, b -> a + b } }
     val total = tops.last()
@@ -846,53 +803,15 @@ private fun ResultScrollTable(table: ResultTableData, ranges: List<String>, fit:
                 layout(placeable.width - 2 * e, placeable.height) { placeable.place(-e, 0) }
             }.height(body.px).fadeEdges(stage, scroll, BenchmarkResultFit.FADE_TOP, BenchmarkResultFit.FADE_BOTTOM),
         ) {
-            Box(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = bleed)) {
-                // The plate glides to the focused group and fades out when the focus goes back to Run again
-                val focused = scroller.focused
-                // Where the plate fades out: the group it left
-                val lastFocused = remember { IntArray(1) }
-                if (focused >= 0) lastFocused[0] = focused
-                val at = lastFocused[0].coerceAtMost(groups.lastIndex)
-                val glide = if (reduced) snap<Float>() else tween(Motion.ROW_FOCUS, easing = Motion.Glide)
-                val plateTop by animateFloatAsState(tops[at], glide, label = "groupPlateTop")
-                val plateHeight by animateFloatAsState(groups[at], glide, label = "groupPlateHeight")
-                val plateAlpha by animateFloatAsState(if (focused >= 0) 1f else 0f, if (reduced) snap() else tween(Motion.FADE), label = "groupPlate")
-                val plateShape = RoundedCornerShape(PLATE_CORNER.px)
-                Box(
-                    Modifier.offset { androidx.compose.ui.unit.IntOffset(0, ((plateTop + PLATE_INSET) * scroller.k).roundToInt()) }
-                        .padding(horizontal = (SCROLL_BLEED - PLATE_OUTSET).px).fillMaxWidth()
-                        .height((plateHeight - 2f * PLATE_INSET).coerceAtLeast(0f).px).graphicsLayer { alpha = plateAlpha }
-                        .clip(plateShape).background(colors.surface2).border(PLATE_RING.px, colors.accent, plateShape),
-                )
+            Box(Modifier.fillMaxSize().smoothWheelScrolling(scroll).verticalScroll(scroll).padding(horizontal = bleed)) {
                 Column {
-                    table.rows.forEachIndexed { i, row ->
-                        val requesters = scroller.requesters
-                        ResultGroup(row, i, table, ranges, fit.column, if (again == null) Modifier else Modifier
-                            .focusRequester(requesters[i])
-                            .focusProperties {
-                                up = if (i > 0) requesters[i - 1] else FocusRequester.Cancel
-                                down = if (i < requesters.lastIndex) requesters[i + 1] else again
-                                left = FocusRequester.Cancel
-                                right = FocusRequester.Cancel
-                            }
-                            .onFocusChanged { state ->
-                                if (state.isFocused) {
-                                    if (scroller.focused != i) feedback.play(Cue.MOVE)
-                                    scroller.focused = i
-                                    val k = scroller.k
-                                    val target = BenchmarkResultFit.scrollTo(tops[i], groups[i], scroll.value / k, body, scroll.maxValue / k)
-                                    scope.launch { if (reduced) scroll.scrollTo((target * k).roundToInt()) else scroll.animateScrollTo((target * k).roundToInt()) }
-                                } else if (scroller.focused == i) scroller.focused = -1
-                            }
-                            .focusTarget()
-                            .pointerInput(i) { detectTapGestures { requesters[i].requestFocus() } })
-                    }
+                    table.rows.forEachIndexed { i, row -> ResultGroup(row, i, table, ranges, fit.column) }
                 }
             }
             // The position: a thin thumb at the body's edge (while there is more than fits)
             if (total > body) Box(
                 Modifier.align(Alignment.TopEnd).padding(end = THUMB_INSET.px)
-                    .offset { androidx.compose.ui.unit.IntOffset(0, (scroll.value / (total * scroller.k) * body * scroller.k).roundToInt()) }
+                    .offset { androidx.compose.ui.unit.IntOffset(0, (scroll.value / (total * k) * body * k).roundToInt()) }
                     .width(THUMB_WIDTH.px).height(maxOf(THUMB_MIN, body * body / total).px).clip(RoundedCornerShape(2.px))
                     .background(colors.text3.copy(alpha = .7f)),
             )
