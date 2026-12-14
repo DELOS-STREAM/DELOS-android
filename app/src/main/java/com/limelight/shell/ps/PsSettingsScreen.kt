@@ -180,6 +180,7 @@ fun PsSettingsScreen(profiles: ProfileStore, appearance: Appearance, ps5: Boolea
                             key(row.key) {
                                 SettingRow(row.icon, row.label, row.value, Modifier.focusedListRow(navigation, row.key),
                                     enabled = row.enabled, impact = row.impact, beta = isBetaSetting(row.key),
+                                    danger = row.key == com.limelight.shell.settings.IGNORE_LIMITS_KEY,
                                     subtitle = settingSubtitle(res, row.key), status = row.gpuFit?.takeIf { SettingsHelp.showsGpuFitDot(row.key) }?.state?.tone(), onFocused = { focusedKey = row.key })
                             }
                         }
@@ -362,6 +363,13 @@ private fun psOnlyRows(tab: PsSettingsTab, values: Map<String, *>, prefs: Shared
                 listOf(R.string.ps_settings_video_queue_few, R.string.ps_settings_video_queue_normal, R.string.ps_settings_video_queue_many).map { res.getString(it) },
             ) { editor, v -> editor.putString(PsPrefs.VIDEO_QUEUE, v) },
         )
+        // The device benchmark again, as on PC; back returns to these settings. A TV offers neither Pearl nor Tide
+        PsSettingsTab.PICTURE -> if (com.limelight.shell.ui.isTvDevice(LocalContext.current)) emptyList() else listOf(run {
+            val shell = LocalShell.current
+            val text = res.getString(R.string.settings_device_benchmark_description)
+            PsRow("gpu_benchmark_run", Symbols.SPEED, res.getString(R.string.settings_device_benchmark_title), text, text,
+                RowValue.Action { shell.navigate(com.limelight.shell.Screen.DeviceBenchmark(back = com.limelight.shell.Screen.PsSettings(ps5, startTab = PsSettingsTab.PICTURE.name, startRow = "gpu_benchmark_run"))) })
+        })
         PsSettingsTab.AUDIO -> listOf(
             toggle(PsPrefs.SOUND_ON_DEVICE, Symbols.PLAYER_VOLUME_LOW, R.string.title_checkbox_sound_on_device,
                 R.string.summary_checkbox_sound_on_device, true),
