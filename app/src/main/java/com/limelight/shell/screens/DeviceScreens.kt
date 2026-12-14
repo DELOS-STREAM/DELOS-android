@@ -200,8 +200,12 @@ internal val StartLift: Modifier
  * circles and the settings pill, centred in the content area less [NOTICE_ROOM], with the notice hanging in that room.
  */
 internal object StartBlock {
-    /** The pill's notice under it: the 48 px gap and its two lines' visible ink (46 px, measured on the Odin at 16:9, 2026-12-14). */
-    const val NOTICE_ROOM = 94f
+    /**
+     * The room kept under the pill for its hanging notice, set on the Odin at 16:9 (2026-12-14) so the heading's glyphs stand
+     * [com.limelight.shell.ui.ScreenInsets.GAP_TOP] under the mode pill: the layout boxes of the heading and the notice reach past
+     * their ink, so this is more than the notice's 48 px gap and two lines of ink.
+     */
+    const val NOTICE_ROOM = 116f
 
     /** A compact stage's lift under its scrolling column (unchanged; L10's compact variant needs an approved prototype). */
     const val COMPACT_LIFT = 40f
