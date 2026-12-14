@@ -14,87 +14,143 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/**
+ * The layout of the benchmark result for the sizes the app measures, read off the AYN Odin's previews (2026-12-14, interface size 1,
+ * English): the one-line cell "On the edge 16.3 ms" is 240 px, its SDR / HDR line 302 (so E1's 320 px columns, with their 22 px of
+ * air, never hold it); the heading 216 (Unbounded's title box is about 20 px taller in Compose than in the prototype); A3 needs 796.6
+ * (on the 1:1 preview Run again ends 6 px above the slide); C2's groups are 124.4 and 125.4 px.
+ */
 class BenchmarkResultFitTest {
-    /** The widest column contents in English at interface size 1, as on the device (a one-line cell "On the edge 16.3 ms"). */
-    private val cells = Cells(sizeColumn = 170f, oneCell = 232f, bothCell = 294f)
+    private val cells = Cells(sizeColumn = 170f, oneCell = 240f, bothCell = 302f)
+    private val head = 216f
+    private val oneTable = 402.8f
+    private val heat = 26.4f
+    private val pill = 76f
+    private val groups = listOf(124.4f, 125.4f, 125.4f, 125.4f)
+    private val floors = BenchmarkResultFit.FLOOR_HEAD + BenchmarkResultFit.FLOOR_FOOT
 
-    /**
-     * The slide's needs as the app lays it out at interface size 1, measured on the AYN Odin's 16:9 preview (1920 × 1080 at 320 dpi,
-     * 2026-12-14): the heading 215.8 (Unbounded's title box is 89 px in Compose, 69 in the prototype), the one-line table 415, the E1
-     * table 510, heat 26.4, Run again 76; the frame rate row 755 wide, the switch 272.
-     */
-    private fun measured(layout: Layout, width: Float): Need {
-        val fit = BenchmarkResultFit.build(layout, cells, width)!!
-        val head = 215.8f
-        val floors = BenchmarkResultFit.FLOOR_HEAD + BenchmarkResultFit.FLOOR_FOOT
-        return when (layout) {
-            Layout.E1 -> Need(fit, 1340f, head + 510f + 22f + 26.4f + 76f + floors)
-            Layout.W -> Need(fit, 755f + 96f + 1340f, maxOf(head + 56f + 76f, 510f + 22f + 26.4f))
-            Layout.A1, Layout.A2 -> Need(fit, maxOf(755f + 53f + 272f, fit.tableWidth), head + 415f + 76f + floors)
-            Layout.A3 -> Need(fit, maxOf(755f, fit.tableWidth), head + 415f + 22f + 26.4f + 76f + floors)
+    private fun measured(fit: BenchmarkResultFit.Fit): Need = when (fit.layout) {
+        Layout.E1, Layout.W -> error("E1 and W do not build with these cells")
+        Layout.A1, Layout.A2 -> Need(fit, maxOf(755f + 53f + 272f, fit.tableWidth), head + oneTable + pill + floors)
+        Layout.A3 -> Need(fit, maxOf(755f, fit.tableWidth), head + oneTable + 22f + heat + pill + floors)
+        Layout.C2 -> {
+            val body = BenchmarkResultFit.minBody(groups)
+            Need(fit, maxOf(755f, fit.tableWidth), head + 16f + 58f + 1f + body + 16f + 22f + heat + pill + floors, give = body - groups[0])
         }
     }
 
     /** The slide's area on a stage [width] × [height] at interface size 1: the content area less the page dots. */
-    private fun choose(width: Float, height: Float, needs: (Layout, Float) -> Need = ::measured): Need {
+    private fun area(width: Float, height: Float): Pair<Float, Float> {
         val area = contentArea(height, 1f, 0f, 0f, ScreenHeader.EDGE, ScreenFooter.PAGE_HINT_BAR, FocusSpacing.PILL.reach(PILL_HEIGHT))
-        val w = width - 2f * Compact.SIDE
-        return BenchmarkResultFit.choose(Layout.entries.asSequence().map { needs(it, w) }, w, area.height - BenchmarkResultFit.SLIDE_TOP)
+        return (width - 2f * Compact.SIDE) to (area.height - BenchmarkResultFit.SLIDE_TOP)
+    }
+
+    private fun choose(width: Float, height: Float, taller: Float = 0f): Need {
+        val (w, h) = area(width, height)
+        val needs = Layout.entries.asSequence().mapNotNull { BenchmarkResultFit.build(it, cells, w) }.map { measured(it).let { n -> n.copy(height = n.height + taller) } }
+        return BenchmarkResultFit.choose(needs, w, h)
     }
 
     @Test
-    fun sixteenByNineShowsA1WithTheSwitchInTheHeading() {
-        // The Odin's 16:9 sweep fell back to A3 and squeezed Run again to a line: A1 fits its 766.6 px slide with 6 px to spare
-        val need = choose(1920f, 1080f)
-        assertEquals(Layout.A1, need.fit.layout)
-        assertTrue(need.height <= 766.6f)
-        val (above, below) = BenchmarkResultFit.gaps(need.height, 766.6f)
-        assertTrue(above >= BenchmarkResultFit.FLOOR_HEAD && below >= BenchmarkResultFit.FLOOR_FOOT)
-    }
-
-    @Test
-    fun theOtherShapesTakeTheirLayout() {
+    fun sixteenByNineAndTallerShapesShowA1() {
+        // The 16:9 sweep fell back to A3 and squeezed Run again to a line: A1 fits its 766.6 px slide
+        assertEquals(Layout.A1, choose(1920f, 1080f).fit.layout)
         assertEquals(Layout.A1, choose(1920f, 1200f).fit.layout)
-        assertEquals(Layout.E1, choose(1860f, 1395f).fit.layout)
-        assertEquals(Layout.A3, choose(1116f, 1116f).fit.layout)
-        assertEquals(Layout.A2, choose(1240f, 1080f).fit.layout)
-        assertEquals(Layout.W, choose(2400f, 1080f).fit.layout)
+        assertEquals(Layout.A1, choose(1860f, 1395f).fit.layout)
     }
 
     @Test
-    fun whenNothingFitsTheLayoutReachingLeastPastTheAreaIsShownNotTheNarrowest() {
-        // 10 px taller everywhere: A1 runs 4 px past the slide instead of A3 running 52 px past it (and being squeezed)
-        val tight = choose(1920f, 1080f) { layout, width -> measured(layout, width).let { it.copy(height = it.height + 10f) } }
-        assertEquals(Layout.A1, tight.fit.layout)
-        // The 20:9 preview's stage (2233 × 1005): W is 51 px too wide on each side, every stacked layout at least 68 px too tall
-        assertEquals(Layout.W, choose(2233f, 1005f).fit.layout)
+    fun theSquareKeepsA3ReachingIntoItsSideMargins() {
+        // 1116 × 1116: nothing fits the 972 px width; A3's height does, so it stays (as the owner approved on the Odin)
+        val need = choose(1116f, 1116f)
+        assertEquals(Layout.A3, need.fit.layout)
+        assertTrue(need.width > 972f)
     }
 
     @Test
-    fun narrowColumnsShareTheAreaAndNeverGoUnderTheWidestCell() {
-        // Thor's lower screen: (1096 - 56 - 200) / 3
+    fun thorsLowerScreenScrollsC2WithOneWholeGroupAndAPeek() {
+        // The Odin's Thor preview, 1240 × 1080 at 420 dpi: a 1099 × 957 stage, its slide 955 × 643.6. A3 needs 796.6; C2 needs 649.2
+        // with its least body and gives up 5.6 of the 40 px peek
+        val (_, height) = area(1099f, 957f)
+        val need = choose(1099f, 957f)
+        assertEquals(Layout.C2, need.fit.layout)
+        val body = BenchmarkResultFit.body(groups, BenchmarkResultFit.minBody(groups) + height - need.height)
+        assertEquals(groups[0] + 34.4f, body, .1f)
+        // It fills the slide with both gaps at their floors
+        val (above, below) = BenchmarkResultFit.gaps(need.height - BenchmarkResultFit.minBody(groups) + body, height)
+        assertEquals(BenchmarkResultFit.FLOOR_HEAD, above, .1f)
+        assertEquals(BenchmarkResultFit.FLOOR_FOOT, below, .1f)
+    }
+
+    @Test
+    fun twentyByNineScrollsC2OnlyBecauseA1OverflowsToo() {
+        // The Odin's 20:9 preview, 2400 × 1080 at 400 dpi: a 2233 × 1005 stage, its slide 2089 × 691.6; A1 needs 748.2
+        val (_, height) = area(2233f, 1005f)
+        val need = choose(2233f, 1005f)
+        assertEquals(Layout.C2, need.fit.layout)
+        assertTrue(need.width <= 2089f && need.height <= height)
+        // Its body: the first group and 60 % of the second; the rest goes to the gaps
+        val body = BenchmarkResultFit.body(groups, BenchmarkResultFit.minBody(groups) + height - need.height)
+        assertEquals(groups[0] + BenchmarkResultFit.PEEK_MAX * groups[1], body, .01f)
+        // A 20:9 stage tall enough for A1 keeps A1
+        assertEquals(Layout.A1, choose(2400f, 1080f).fit.layout)
+    }
+
+    @Test
+    fun aSixteenByNineTooShortForA1TakesC2NotASqueezedA3() {
+        assertEquals(Layout.C2, choose(1920f, 1080f, taller = 20f).fit.layout)
+    }
+
+    @Test
+    fun whenNeitherA3NorC2FitsTheLeastOverflowingIsShown() {
+        val needs = Layout.entries.asSequence().mapNotNull { BenchmarkResultFit.build(it, cells, 900f) }.map(::measured)
+        // C2 reaches 609.2 - 400 below once its body gives up the peek, less than any other
+        assertEquals(Layout.C2, BenchmarkResultFit.choose(needs, 900f, 400f).fit.layout)
+    }
+
+    @Test
+    fun columnsShareTheAreaAndNeverGoUnderTheWidestCell() {
+        assertNull(BenchmarkResultFit.build(Layout.E1, cells, 1716f))
+        assertNull(BenchmarkResultFit.build(Layout.W, cells, 2256f))
         assertEquals(280f, BenchmarkResultFit.build(Layout.A2, cells, 1096f)!!.column, 0f)
         assertEquals(cells.oneCell + BenchmarkResultFit.COLUMN_AIR, BenchmarkResultFit.build(Layout.A3, cells, 700f)!!.column, 0f)
+        // C2 has no size column and E1's two-line cells
+        val c2 = BenchmarkResultFit.build(Layout.C2, cells, 955f)!!
+        assertEquals(0f, c2.first, 0f)
+        assertEquals(cells.bothCell!! + BenchmarkResultFit.COLUMN_AIR, c2.column, 0f)
+        // Without HDR, C2's cells are one line
+        assertEquals(299f, BenchmarkResultFit.build(Layout.C2, cells.copy(bothCell = null), 955f)!!.column, 0f)
     }
 
     @Test
-    fun aCellWiderThanE1sColumnsSkipsTheLayoutsWithFixedColumns() {
-        // A long translation: the SDR / HDR line no longer fits E1's 320 px columns, the one-line cells still do
-        val long = cells.copy(bothCell = 310f)
-        assertNull(BenchmarkResultFit.build(Layout.E1, long, 1716f))
-        assertNull(BenchmarkResultFit.build(Layout.W, long, 1716f))
-        assertEquals(Layout.A1, BenchmarkResultFit.build(Layout.A1, long, 1716f)!!.layout)
+    fun c2sBodyShowsWholeGroupsAndAPeekOfTheNext() {
+        // All of them when they fit
+        assertEquals(groups.sum(), BenchmarkResultFit.body(groups, 600f), .01f)
+        // Two whole groups and 60 % of the third at most
+        assertEquals(249.8f + .6f * 125.4f, BenchmarkResultFit.body(groups, 340f), .01f)
+        // A peek under 40 px gives way to one more whole group less and a larger peek of the next
+        assertEquals(124.4f + .6f * 125.4f, BenchmarkResultFit.body(groups, 269.8f), .01f)
+        // Never less than the first group
+        assertEquals(124.4f, BenchmarkResultFit.body(groups, 90f), .01f)
+    }
+
+    @Test
+    fun aFocusedGroupScrollsClearOfTheFades() {
+        // Body 200 high at offset 0: the third group (249.8..375.2) scrolls up until 48 px of fade lie below it
+        assertEquals(375.2f + BenchmarkResultFit.FADE_BOTTOM - 200f, BenchmarkResultFit.scrollTo(249.8f, 125.4f, 0f, 200f, 300.6f), .01f)
+        // Back to the first group: the top fade is gone at the very top
+        assertEquals(0f, BenchmarkResultFit.scrollTo(0f, 124.4f, 200f, 200f, 300.6f), 0f)
+        // A group already clear stays
+        assertEquals(100f, BenchmarkResultFit.scrollTo(170f, 60f, 100f, 200f, 300.6f), 0f)
     }
 
     @Test
     fun theFreeHeightIsSharedEquallyAboveTheFloors() {
         val (above, below) = BenchmarkResultFit.gaps(740f, 800f)
         assertEquals(above, below, .001f)
-        assertEquals(BenchmarkResultFit.FLOOR_HEAD + BenchmarkResultFit.FLOOR_FOOT + 60f, above + below, .001f)
-        // Little room: the gap above Run again keeps its focus clearance, the heading's gap takes the rest
+        assertEquals(floors + 60f, above + below, .001f)
         val tight = BenchmarkResultFit.gaps(798f, 800f)
         assertEquals(BenchmarkResultFit.FLOOR_FOOT, tight.second, 0f)
         assertEquals(BenchmarkResultFit.FLOOR_HEAD + 2f, tight.first, .001f)
-        assertEquals(BenchmarkResultFit.FLOOR_HEAD to BenchmarkResultFit.FLOOR_FOOT, BenchmarkResultFit.gaps(900f, 800f))
     }
 }

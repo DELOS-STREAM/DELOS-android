@@ -9,8 +9,8 @@ import kotlin.math.floor
  * "range switch"; docs/DESIGN_SYSTEM.md L4–L6). Each [Layout] in turn is built ([build]: its table's columns for the area) and measured as
  * the slide would lay it out, every gap at its floor; the first that fits the slide's area is shown ([choose]). Text never shrinks, so the
  * breakpoints come from the measured slide (they grow with the interface size and the fonts), not from numbers per device. When none fits,
- * the one that reaches least past the area is shown, every block at its size and its gaps at their floors (it may run into the side
- * margins or into the room below the slide). Stage pixels.
+ * [choose] falls back to A3 or C2 (or the one reaching least past the area), every block at its size and its gaps at their floors: it may
+ * run into the side margins or into the room below the slide, never squeezed. Stage pixels.
  */
 internal object BenchmarkResultFit {
     /**
@@ -30,8 +30,15 @@ internal object BenchmarkResultFit {
         /** A1 with narrow columns (the area's width shared, down to the widest cell). */
         A2(true),
 
-        /** A2 with the switch beside Run again and the heat line back under the table (the narrowest). */
+        /** A2 with the switch beside Run again and the heat line back under the table. */
         A3(true),
+
+        /**
+         * The last resort (owner, 2026-12-14; prototype `c.html`, C2): no size column, each size a group (its size and tag on a line,
+         * its three E1 cells under it), the tool headings fixed on top and the groups scrolling inside the card, which takes the height
+         * left (whole groups and a peek of the next under a fade); D-pad ↑ / ↓ from Run again moves a plate over the groups.
+         */
+        C2(false),
     }
 
     /** The page dots above the slides and their gap to the slide: the slide's area is the content area less these. */
@@ -76,6 +83,12 @@ internal object BenchmarkResultFit {
     /** Air a column keeps beside its widest content. */
     const val COLUMN_AIR = 22f
 
+    /** C2's scrolling body: the peek of the next group (at least, and at most this share of it) and its fades at the top and bottom. */
+    const val PEEK_MIN = 40f
+    const val PEEK_MAX = .6f
+    const val FADE_TOP = 56f
+    const val FADE_BOTTOM = 48f
+
     /**
      * The widest contents of the table's columns, measured: [sizeColumn] (a size or the own tag), [oneCell] (a one-line cell or a tool
      * heading), [bothCell] (an SDR / HDR line of an E1 cell or a tool heading; null with one range).
@@ -87,15 +100,22 @@ internal object BenchmarkResultFit {
         val tableWidth: Float get() = 2f * padding + first + 3f * column
     }
 
-    /** A layout as measured with its gaps at their floors: the [width] and [height] it needs. */
-    data class Need(val fit: Fit, val width: Float, val height: Float)
+    /**
+     * A layout as measured with its gaps at their floors: the [width] and [height] it needs, and how much of that height it can [give]
+     * when nothing fits (C2's body, down to one whole group).
+     */
+    data class Need(val fit: Fit, val width: Float, val height: Float, val give: Float = 0f)
 
     /**
      * [layout]'s table for an area [width] wide, or null when its fixed columns (E1, W, A1) are narrower than their widest cell (a long
-     * translation, a large interface size). A2 / A3 always build: columns narrower than their widest cell widen to it, and the slide then
-     * no longer fits the width.
+     * translation, a large interface size). A2, A3 and C2 always build: columns narrower than their widest cell widen to it, and the
+     * slide then no longer fits the width. C2 has no size column; its cells are E1's (both ranges) when there is HDR.
      */
     fun build(layout: Layout, cells: Cells, width: Float): Fit? = when (layout) {
+        Layout.C2 -> {
+            val shared = floor((width - 2f * NARROW_PADDING) / 3f)
+            Fit(layout, 0f, minOf(WIDE_COLUMN, shared).coerceAtLeast((cells.bothCell ?: cells.oneCell) + COLUMN_AIR), NARROW_PADDING)
+        }
         Layout.E1, Layout.W, Layout.A1 -> {
             val cell = if (layout.oneRange) cells.oneCell else cells.bothCell ?: cells.oneCell
             if (cell + COLUMN_AIR > WIDE_COLUMN) null
@@ -110,8 +130,9 @@ internal object BenchmarkResultFit {
 
     /**
      * The layout for an area [width] × [height] from the measured [needs] (in [Layout]'s order; read lazily, so the rest is not
-     * measured once one fits): the first that fits, else the one that reaches least past the area on any edge (half its excess width
-     * per side, or its excess height below), the earlier one on a tie.
+     * measured once one fits): the first that fits. When none does (owner, 2026-12-14): A3 if its height fits (it reaches into the side
+     * margins, as on a square screen), else C2 if its height fits once its body gives up the peek (AYN Thor's lower screen), else the one
+     * that reaches least past the area on any edge (half its excess width per side, or its excess height below), the earlier on a tie.
      */
     fun choose(needs: Sequence<Need>, width: Float, height: Float): Need {
         val tried = mutableListOf<Need>()
@@ -119,8 +140,41 @@ internal object BenchmarkResultFit {
             if (need.width <= width && need.height <= height) return need
             tried += need
         }
-        return tried.minBy { maxOf((it.width - width) / 2f, it.height - height) }
+        return tried.firstOrNull { it.fit.layout == Layout.A3 && it.height <= height }
+            ?: tried.firstOrNull { it.fit.layout == Layout.C2 && it.height - it.give <= height }
+            ?: tried.minBy { maxOf((it.width - width) / 2f, it.height - it.give - height) }
     }
+
+    /** C2's least body for groups [groups] high (their lines included): the first whole and [PEEK_MIN] of the next. */
+    fun minBody(groups: List<Float>): Float = if (groups.size < 2) groups.sum() else groups[0] + minOf(PEEK_MIN, groups[1])
+
+    /**
+     * C2's body in [room] (stage px) for groups [groups] high: all of them when they fit, else whole groups and part of the next one
+     * (at least [PEEK_MIN] of it, so it plainly continues, at most [PEEK_MAX] of it; the rest goes to the gaps), never less than the
+     * first group (when the slide has less room it runs past the area instead).
+     */
+    fun body(groups: List<Float>, room: Float): Float {
+        val ends = groups.runningReduce { a, b -> a + b }
+        if (ends.isEmpty() || ends.last() <= room) return ends.lastOrNull() ?: 0f
+        if (room <= ends[0]) return ends[0]
+        var next = ends.indexOfFirst { it > room }
+        var peek = room - ends[next - 1]
+        if (peek < PEEK_MIN && next > 1) {
+            next--
+            peek = room - ends[next - 1]
+        }
+        return ends[next - 1] + minOf(peek, PEEK_MAX * groups[next])
+    }
+
+    /**
+     * Where C2's body scrolls to (from [offset], at most [max]) so a focused group [top]..[top] + [height] in a body [view] high stays
+     * clear of the fades (they are gone at the ends).
+     */
+    fun scrollTo(top: Float, height: Float, offset: Float, view: Float, max: Float): Float = when {
+        top - FADE_TOP < offset -> top - FADE_TOP
+        top + height + FADE_BOTTOM > offset + view -> top + height + FADE_BOTTOM - view
+        else -> offset
+    }.coerceIn(0f, max)
 
     /**
      * The two gaps of a stacked layout (heading → table, table → Run again) in an area [height] high, for a slide that needs [need]

@@ -56,6 +56,20 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
+import com.limelight.shell.ui.Motion
+import com.limelight.shell.ui.fadeEdges
+import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -141,8 +155,8 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
     var finished by remember { mutableStateOf<DeviceBenchmarkOutcome?>(null) }
     // The result's slide: 0 the result, 1 the device it ran on
     var slide by remember { mutableIntStateOf(0) }
-    // Whether the result shows its SDR | HDR switch (its hint, X)
-    var rangeSwitch by remember { mutableStateOf(false) }
+    // What the result shows that the hint bar names: its SDR | HDR switch (X), its scrolling groups (D-pad ↑ / ↓)
+    var controls by remember { mutableStateOf(ResultControls.NONE) }
     val stop = remember { AtomicBoolean(false) }
     LaunchedEffect(Unit) { store.markDeviceBenchmarkSeen() }
     LaunchedEffect(runKey) {
@@ -202,7 +216,7 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
                         phase = BenchPhase.Done(it)
                     }
                 }
-                is BenchPhase.Done -> DonePage(p.outcome, slide, rangeSwitch, onRangeSwitch = { rangeSwitch = it }, onSlide = { slide = it },
+                is BenchPhase.Done -> DonePage(p.outcome, slide, controls.switch, onControls = { controls = it }, onSlide = { slide = it },
                     onDone = leave, onAgain = { runKey++ })
                 BenchPhase.Cannot -> CannotPage(onContinue = leave)
             }
@@ -213,9 +227,10 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
                 Hint(Glyph.A, res.getString(R.string.device_details_ok)))
             else listOfNotNull(Hint(Glyph.L2, res.getString(R.string.device_benchmark_frame_rate), pair = Glyph.R2),
                 Hint(Glyph.R1, res.getString(R.string.device_details_your_device)),
-                // Only while the result shows one range with its switch
-                if (rangeSwitch) Hint(Glyph.X, res.getString(R.string.device_benchmark_sdr_short) + " / " + // l10n-ignore: a separator
+                // Only while the result shows one range with its switch, or scrolls its groups (C2)
+                if (controls.switch) Hint(Glyph.X, res.getString(R.string.device_benchmark_sdr_short) + " / " + // l10n-ignore: a separator
                     res.getString(R.string.device_benchmark_hdr_short)) else null,
+                if (controls.scroll) Hint(Glyph.DPAD_VERTICAL, res.getString(R.string.device_benchmark_scroll)) else null,
                 Hint(Glyph.A, res.getString(R.string.shell_hint_select)), Hint(Glyph.B, res.getString(R.string.device_benchmark_skip), tappable = true))
             BenchPhase.Cannot -> listOf(Hint(Glyph.A, res.getString(R.string.device_benchmark_continue)))
         }
@@ -326,10 +341,10 @@ private fun RunningPage(done: Float, label: String, secondsLeft: Int?, onFull: (
 /**
  * The result in two slides under their page dots (F2). [slide] 0: "Benchmark done", the stream it was measured for, a glass table per
  * size, HDR and heat, and Run again. [slide] 1: the device it ran on ([DeviceDetailsPage]) with OK ([onDone]). [rangeSwitch]: the result
- * shows its SDR | HDR switch ([onRangeSwitch] reports it), which X toggles.
+ * shows its SDR | HDR switch, which X toggles; [onControls] reports what the result shows.
  */
 @Composable
-private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, rangeSwitch: Boolean, onRangeSwitch: (Boolean) -> Unit, onSlide: (Int) -> Unit,
+private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, rangeSwitch: Boolean, onControls: (ResultControls) -> Unit, onSlide: (Int) -> Unit,
                      onDone: () -> Unit, onAgain: () -> Unit) {
     val res = textResources()
     val context = LocalContext.current
@@ -405,7 +420,7 @@ private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, rangeSwitch: B
                 if (shownSlide == 1) {
                     DeviceDetailsPage(res.getString(R.string.device_details_your_device), res.getString(R.string.device_details_benchmark_note), details, onDone,
                         fill = true)
-                } else ResultSlide(outcome, rows, twoRanges, hdr, { hdr = it }, onRangeSwitch, shown, ownFps, frameRates, { shown = it }, onAgain)
+                } else ResultSlide(outcome, rows, twoRanges, hdr, { hdr = it }, onControls, shown, ownFps, frameRates, { shown = it }, onAgain)
             }
         }
     }
@@ -430,12 +445,12 @@ private enum class TableRange { BOTH, SDR, HDR }
  * Its layout is the first of [BenchmarkResultFit.Layout] that fits the slide's area with full gaps (owner, 2026-12-14; prototype
  * `build/bench-fit-proto/a.html`): each is composed exactly as it would be shown, with its gaps at their floors, and measured (its size
  * follows the fonts, the text and the interface size); when none fits, the one reaching least past the area is shown, never squeezed. In
- * the A layouts the table shows one range, [hdr] or SDR, switched by the SDR | HDR switch ([onRange]; X on the page); [onSwitchShown]
- * tells the page whether the switch is shown (its hint).
+ * the A layouts the table shows one range, [hdr] or SDR, switched by the SDR | HDR switch ([onRange]; X on the page); C2 scrolls its
+ * groups (D-pad ↑ / ↓). [onControls] tells the page which of the two is shown (their hints).
  */
 @Composable
 private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchmark.Row>, twoRanges: Boolean, hdr: Boolean, onRange: (Boolean) -> Unit,
-                        onSwitchShown: (Boolean) -> Unit, shown: Int, ownFps: Int, frameRates: List<Int>, onShown: (Int) -> Unit, onAgain: () -> Unit) {
+                        onControls: (ResultControls) -> Unit, shown: Int, ownFps: Int, frameRates: List<Int>, onShown: (Int) -> Unit, onAgain: () -> Unit) {
     val stage = LocalStage.current
     val res = textResources()
     val focus = remember { FocusRequester() }
@@ -456,7 +471,7 @@ private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchm
         SegmentedSwitch(texts.ranges, if (hdr) 1 else 0, { onRange(it == 1) }, glyph = Glyph.X, keepGlyphRoom = measuring)
     }
     val heat = outcome.result.heat
-    DisposableEffect(Unit) { onDispose { onSwitchShown(false) } }
+    DisposableEffect(Unit) { onDispose { onControls(ResultControls.NONE) } }
     SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
         // Stage px → layout px
         val k = stage.dpPerPx * density
@@ -468,28 +483,48 @@ private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchm
         val cells = BenchmarkResultFit.Cells(sizeColumn = probes[PROBE_SIZES].width / k, oneCell = probes[PROBE_ONE_CELLS].width / k,
             bothCell = if (twoRanges) probes[PROBE_BOTH_CELLS].width / k else null)
         val tabsWidth = probes[PROBE_TABS].width.toDp()
-        // Each layout as it would be shown, its gaps at their floors, measured at its natural size; only until one fits
+        // C2's groups, each as high as it lays out at its column width (its body shows whole groups and a peek of the next)
+        var groups: List<Float> = emptyList()
+        // Each layout as it would be shown, its gaps at their floors (C2 with its least body), measured at its natural size; only until
+        // one fits
         val needs = BenchmarkResultFit.Layout.entries.asSequence().mapNotNull { BenchmarkResultFit.build(it, cells, width) }.map { fit ->
+            val body = if (fit.layout != BenchmarkResultFit.Layout.C2) null else {
+                groups = subcompose(ResultSlot.GROUPS) { ResultGroups(table, texts.ranges, fit.column) }.map { it.measure(Constraints()).height / k }
+                BenchmarkResultFit.minBody(groups)
+            }
             val measured = subcompose(fit.layout) {
-                ResultLayout(fit, BenchmarkResultFit.FLOOR_HEAD, BenchmarkResultFit.FLOOR_FOOT, null, texts, noteMax, tabsWidth, frameRates, shown, onShown,
-                    table, range, heat, switch, null, onAgain)
+                ResultLayout(fit, BenchmarkResultFit.FLOOR_HEAD, BenchmarkResultFit.FLOOR_FOOT, null, body, groups, texts, noteMax, tabsWidth, frameRates,
+                    shown, onShown, table, range, heat, switch, null, onAgain)
             }.single().measure(Constraints())
-            BenchmarkResultFit.Need(fit, measured.width / k, measured.height / k)
+            BenchmarkResultFit.Need(fit, measured.width / k, measured.height / k, give = if (body != null) body - groups.first() else 0f)
         }
         val need = BenchmarkResultFit.choose(needs, width, height)
-        val (above, below) = BenchmarkResultFit.gaps(need.height, height)
+        // C2's body takes the height left (whole groups and a peek); the rest of it goes to the gaps
+        val c2 = need.fit.layout == BenchmarkResultFit.Layout.C2
+        val least = if (c2) BenchmarkResultFit.minBody(groups) else 0f
+        val body = if (c2) BenchmarkResultFit.body(groups, least + height - need.height) else null
+        val (above, below) = BenchmarkResultFit.gaps(need.height - least + (body ?: 0f), height)
         val slideHeight = constraints.maxHeight.toDp()
+        val controls = ResultControls(switch = switch != null && need.fit.layout.oneRange, scroll = body != null && body < groups.sum())
         // The shown slide at its natural height: it fills the slide when it fits; when nothing does it runs on below, never squeezed
         val slide = subcompose(ResultSlot.SHOWN) {
-            ResultLayout(need.fit, above, below, slideHeight, texts, noteMax, tabsWidth, frameRates, shown, onShown, table, range, heat, switch, focus, onAgain)
-            SideEffect { onSwitchShown(switch != null && need.fit.layout.oneRange) }
+            ResultLayout(need.fit, above, below, slideHeight, body, groups, texts, noteMax, tabsWidth, frameRates, shown, onShown, table, range, heat,
+                switch, focus, onAgain)
+            SideEffect { onControls(controls) }
         }.single().measure(Constraints(minWidth = constraints.maxWidth, maxWidth = constraints.maxWidth))
         layout(constraints.maxWidth, constraints.maxHeight) { slide.place(0, 0) }
     }
 }
 
 /** The result slide's own subcomposition slots, besides one per measured [BenchmarkResultFit.Layout]. */
-private enum class ResultSlot { PROBE, SHOWN }
+private enum class ResultSlot { PROBE, GROUPS, SHOWN }
+
+/** What the result slide shows besides its table that the page's hint bar names: the SDR | HDR [switch] (X), C2's [scroll] (D-pad ↑ / ↓). */
+private data class ResultControls(val switch: Boolean, val scroll: Boolean) {
+    companion object {
+        val NONE = ResultControls(switch = false, scroll = false)
+    }
+}
 
 /** The result slide's texts: [own] is the own size's tag. */
 private class ResultTexts(val title: String, val note: String, val ranges: List<String>, val own: String)
@@ -536,17 +571,20 @@ private fun ResultProbes(texts: ResultTexts, frameRates: List<Int>, table: Resul
 }
 
 /**
- * The result slide as [fit] builds it: E1 and the A layouts stacked (heading, [above], table, [below], the foot), W side by side, centred
- * in [slideHeight]. The table's range is [range] in the A layouts, both in E1 and W; [switch] is null without HDR. [focus] null: composed
- * only to be measured (no slide height, no focus, no entrance, the switch at its widest).
+ * The result slide as [fit] builds it: E1, the A layouts and C2 stacked (heading, [above], table, [below], the foot), W side by side,
+ * centred in [slideHeight]. The table's range is [range] in the A layouts, both in E1, W and C2; [switch] is null without HDR. C2's
+ * groups ([groups] high) scroll in a [body] that high. [focus] null: composed only to be measured (no slide height, no focus, no
+ * entrance, the switch at its widest).
  */
 @Composable
-private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float, slideHeight: Dp?, texts: ResultTexts, noteMax: Float, tabsWidth: Dp,
-                         frameRates: List<Int>, shown: Int, onShown: (Int) -> Unit, table: ResultTableData, range: TableRange, heat: Float,
-                         switch: (@Composable (Boolean) -> Unit)?, focus: FocusRequester?, onAgain: () -> Unit) {
+private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float, slideHeight: Dp?, body: Float?, groups: List<Float>, texts: ResultTexts,
+                         noteMax: Float, tabsWidth: Dp, frameRates: List<Int>, shown: Int, onShown: (Int) -> Unit, table: ResultTableData, range: TableRange,
+                         heat: Float, switch: (@Composable (Boolean) -> Unit)?, focus: FocusRequester?, onAgain: () -> Unit) {
     val res = textResources()
     val layout = fit.layout
     val measuring = focus == null
+    // C2: the groups' scroll and focus, shared with Run again (D-pad ↑ goes to the last group in view)
+    val scroller = if (body != null) rememberGroupScroller(groups.size) else null
     // Back from the device slide, and after a change between the stacked and the side by side layout (a new button), Run again has the focus
     if (focus != null) InitialFocus(focus, key = layout == BenchmarkResultFit.Layout.W)
     val enter: @Composable Modifier.(Int) -> Modifier = { if (measuring) this else staggerEntrance(it, baseDelay = 0, step = ENTRANCE_STEP) }
@@ -556,12 +594,19 @@ private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float
             { switch(measuring) }
         } else null)
     }
-    val resultTable: @Composable () -> Unit = { ResultTable(table, shownRange, fit.first, fit.column, fit.padding, Modifier.enter(2)) }
+    val resultTable: @Composable () -> Unit = {
+        if (body != null && scroller != null) ResultScrollTable(table, texts.ranges, fit, body, groups, scroller, focus, Modifier.enter(2))
+        else ResultTable(table, shownRange, fit.first, fit.column, fit.padding, Modifier.enter(2))
+    }
     val heatLine: @Composable () -> Unit = { Box(Modifier.enter(3)) { HeatLine(heat) } }
     // No button glyph in the pill (owner, 2026-12-14): the hint bar names A and B; no Continue, R1 is the device slide
     val again: @Composable () -> Unit = {
         Box(if (measuring) Modifier else Modifier.popEntrance(4, baseDelay = 0, step = ENTRANCE_STEP)) {
-            PillButton(res.getString(R.string.device_benchmark_again), Symbols.REFRESH, onAgain, if (focus != null) Modifier.focusRequester(focus) else Modifier)
+            PillButton(res.getString(R.string.device_benchmark_again), Symbols.REFRESH, onAgain, when {
+                focus == null -> Modifier
+                scroller != null && body != null -> Modifier.focusRequester(focus).focusProperties { up = scroller.lastInView(groups, body) }
+                else -> Modifier.focusRequester(focus)
+            })
         }
     }
     if (layout == BenchmarkResultFit.Layout.W) {
@@ -586,7 +631,7 @@ private fun ResultLayout(fit: BenchmarkResultFit.Fit, above: Float, below: Float
         heading(false, layout.switchInHeadingRow())
         Spacer(Modifier.height(above.px))
         resultTable()
-        if (layout == BenchmarkResultFit.Layout.E1 || layout == BenchmarkResultFit.Layout.A3) {
+        if (layout == BenchmarkResultFit.Layout.E1 || layout == BenchmarkResultFit.Layout.A3 || layout == BenchmarkResultFit.Layout.C2) {
             Spacer(Modifier.height(BenchmarkResultFit.HEAT_GAP.px))
             heatLine()
         }
@@ -693,6 +738,164 @@ private fun ResultTable(table: ResultTableData, range: TableRange, first: Float,
 
 @Composable
 private fun headingStyle() = TextStyle(color = LocalDelosColors.current.text2, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 22.tpx)
+
+/** How far C2's body reaches past its columns on both sides (its fade's layer would cut the plate, 18 px outside the cells). */
+private const val SCROLL_BLEED = 30f
+
+/** C2's focus plate: past the cells at the sides, inside the group above and below, its ring and corner. */
+private const val PLATE_OUTSET = 18f
+private const val PLATE_INSET = 4f
+private const val PLATE_RING = 3f
+private const val PLATE_CORNER = 22f
+
+/** C2's scroll position as a thumb: its width, least height and distance from the body's edge. */
+private const val THUMB_WIDTH = 4f
+private const val THUMB_MIN = 28f
+private const val THUMB_INSET = 8f
+
+/**
+ * C2's scroll and the focus of its groups: [scroll], a requester per group ([requesters]), the [focused] group (-1: none); [k] is
+ * layout px per stage px.
+ */
+@Stable
+private class GroupScroller(count: Int, val scroll: ScrollState, val k: Float) {
+    val requesters = List(count) { FocusRequester() }
+    var focused by mutableIntStateOf(-1)
+
+    /** The last group wholly in view in a [body] with groups [groups] high: D-pad ↑ from Run again goes there (prototype `c.html`). */
+    fun lastInView(groups: List<Float>, body: Float): FocusRequester {
+        val offset = scroll.value / k
+        var top = 0f
+        var last = 0
+        groups.forEachIndexed { i, h ->
+            if (top + h <= offset + body + 1f) last = i
+            top += h
+        }
+        return requesters[last]
+    }
+}
+
+@Composable
+private fun rememberGroupScroller(count: Int): GroupScroller {
+    val scroll = rememberScrollState()
+    val k = LocalStage.current.dpPerPx * LocalDensity.current.density
+    return remember(count, scroll, k) { GroupScroller(count, scroll, k) }
+}
+
+/** C2's groups for measuring only, one node per size. */
+@Composable
+private fun ResultGroups(table: ResultTableData, ranges: List<String>, column: Float) {
+    table.rows.forEachIndexed { i, row -> ResultGroup(row, i, table, ranges, column) }
+}
+
+/** One size of C2: a line above all but the first, the size and its own tag, its three cells under it ([column] wide each). */
+@Composable
+private fun ResultGroup(row: DeviceBenchmark.Row, index: Int, table: ResultTableData, ranges: List<String>, column: Float, modifier: Modifier = Modifier) {
+    val colors = LocalDelosColors.current
+    Column(modifier.width((3f * column).px)) {
+        if (index > 0) Box(Modifier.fillMaxWidth().height(1.px).background(colors.line))
+        Column(Modifier.padding(vertical = 12.px)) {
+            Row(Modifier.heightIn(min = 34.px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.px)) {
+                SizeText(row)
+                if (row.own) Tag(table.own)
+            }
+            Row(Modifier.padding(top = 8.px), verticalAlignment = Alignment.CenterVertically) {
+                if (table.twoRanges) cells(row, TableRange.SDR).zip(cells(row, TableRange.HDR)).forEach { (sdr, high) ->
+                    Column(Modifier.width(column.px), verticalArrangement = Arrangement.spacedBy(8.px)) {
+                        RangeLine(ranges[0], sdr)
+                        RangeLine(ranges[1], high)
+                    }
+                } else cells(row, TableRange.SDR).forEach { cell -> Box(Modifier.width(column.px)) { ResultCell(cell) } }
+            }
+        }
+    }
+}
+
+/**
+ * C2's glass table (prototype `c.html`, C2): the tool headings fixed on top, the groups ([groups] high) scrolling in a [body] that high
+ * with a fade at the edge that has more behind it and a thin thumb. With [again] (shown, not measured) the groups take the focus: D-pad
+ * ↑ from Run again lands on the last group in view, ↑ / ↓ move a plate (fill and gold ring, no glow) that glides between them and keeps
+ * the focused group clear of the fades, ↓ past the last returns to [again]; a tap focuses a group, a drag or the wheel scrolls.
+ */
+@Composable
+private fun ResultScrollTable(table: ResultTableData, ranges: List<String>, fit: BenchmarkResultFit.Fit, body: Float, groups: List<Float>,
+                              scroller: GroupScroller, again: FocusRequester?, modifier: Modifier = Modifier) {
+    val colors = LocalDelosColors.current
+    val stage = LocalStage.current
+    val feedback = LocalFeedback.current
+    val reduced = LocalReducedMotion.current
+    val scope = rememberCoroutineScope()
+    val scroll = scroller.scroll
+    val inner = 3f * fit.column
+    val tops = remember(groups) { groups.runningFold(0f) { a, b -> a + b } }
+    val total = tops.last()
+    val bleed = SCROLL_BLEED.px
+    val shape = RoundedCornerShape(34.px)
+    Column(modifier.clip(shape).glass(colors.surface).border(1.px, colors.line, shape).padding(horizontal = fit.padding.px, vertical = 16.px)) {
+        Row(Modifier.heightIn(min = 58.px), verticalAlignment = Alignment.CenterVertically) {
+            TOOLS.forEach { (icon, name) -> Box(Modifier.width(fit.column.px)) { ToolHeading(icon, name) } }
+        }
+        Box(Modifier.width(inner.px).height(1.px).background(colors.line))
+        Box(
+            Modifier.width(inner.px).layout { measurable, constraints ->
+                val e = bleed.roundToPx()
+                val placeable = measurable.measure(constraints.copy(minWidth = constraints.minWidth + 2 * e, maxWidth = constraints.maxWidth + 2 * e))
+                layout(placeable.width - 2 * e, placeable.height) { placeable.place(-e, 0) }
+            }.height(body.px).fadeEdges(stage, scroll, BenchmarkResultFit.FADE_TOP, BenchmarkResultFit.FADE_BOTTOM),
+        ) {
+            Box(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = bleed)) {
+                // The plate glides to the focused group and fades out when the focus goes back to Run again
+                val focused = scroller.focused
+                // Where the plate fades out: the group it left
+                val lastFocused = remember { IntArray(1) }
+                if (focused >= 0) lastFocused[0] = focused
+                val at = lastFocused[0].coerceAtMost(groups.lastIndex)
+                val glide = if (reduced) snap<Float>() else tween(Motion.ROW_FOCUS, easing = Motion.Glide)
+                val plateTop by animateFloatAsState(tops[at], glide, label = "groupPlateTop")
+                val plateHeight by animateFloatAsState(groups[at], glide, label = "groupPlateHeight")
+                val plateAlpha by animateFloatAsState(if (focused >= 0) 1f else 0f, if (reduced) snap() else tween(Motion.FADE), label = "groupPlate")
+                val plateShape = RoundedCornerShape(PLATE_CORNER.px)
+                Box(
+                    Modifier.offset { androidx.compose.ui.unit.IntOffset(0, ((plateTop + PLATE_INSET) * scroller.k).roundToInt()) }
+                        .padding(horizontal = (SCROLL_BLEED - PLATE_OUTSET).px).fillMaxWidth()
+                        .height((plateHeight - 2f * PLATE_INSET).coerceAtLeast(0f).px).graphicsLayer { alpha = plateAlpha }
+                        .clip(plateShape).background(colors.surface2).border(PLATE_RING.px, colors.accent, plateShape),
+                )
+                Column {
+                    table.rows.forEachIndexed { i, row ->
+                        val requesters = scroller.requesters
+                        ResultGroup(row, i, table, ranges, fit.column, if (again == null) Modifier else Modifier
+                            .focusRequester(requesters[i])
+                            .focusProperties {
+                                up = if (i > 0) requesters[i - 1] else FocusRequester.Cancel
+                                down = if (i < requesters.lastIndex) requesters[i + 1] else again
+                                left = FocusRequester.Cancel
+                                right = FocusRequester.Cancel
+                            }
+                            .onFocusChanged { state ->
+                                if (state.isFocused) {
+                                    if (scroller.focused != i) feedback.play(Cue.MOVE)
+                                    scroller.focused = i
+                                    val k = scroller.k
+                                    val target = BenchmarkResultFit.scrollTo(tops[i], groups[i], scroll.value / k, body, scroll.maxValue / k)
+                                    scope.launch { if (reduced) scroll.scrollTo((target * k).roundToInt()) else scroll.animateScrollTo((target * k).roundToInt()) }
+                                } else if (scroller.focused == i) scroller.focused = -1
+                            }
+                            .focusTarget()
+                            .pointerInput(i) { detectTapGestures { requesters[i].requestFocus() } })
+                    }
+                }
+            }
+            // The position: a thin thumb at the body's edge (while there is more than fits)
+            if (total > body) Box(
+                Modifier.align(Alignment.TopEnd).padding(end = THUMB_INSET.px)
+                    .offset { androidx.compose.ui.unit.IntOffset(0, (scroll.value / (total * scroller.k) * body * scroller.k).roundToInt()) }
+                    .width(THUMB_WIDTH.px).height(maxOf(THUMB_MIN, body * body / total).px).clip(RoundedCornerShape(2.px))
+                    .background(colors.text3.copy(alpha = .7f)),
+            )
+        }
+    }
+}
 
 /** A tool's column heading: its accent2 icon and name. */
 @Composable

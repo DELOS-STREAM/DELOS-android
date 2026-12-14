@@ -637,6 +637,7 @@ enum class InputCap(val symbols: List<String>) {
     RIGHT_BRACKET(listOf(Symbols.MAC_RIGHT_BRACKET)),
     ARROWS(listOf(Symbols.MAC_ARROW_LEFT, Symbols.MAC_ARROW_RIGHT)),
     ARROW_DOWN(listOf(Symbols.MAC_ARROW_DOWN)),
+    ARROWS_VERTICAL(listOf(Symbols.MAC_ARROW_UP, Symbols.MAC_ARROW_DOWN)),
     CLICK(listOf(Symbols.MAC_MOUSE_CLICK_LEFT)),
     SECONDARY_CLICK(listOf(Symbols.MAC_MOUSE_CLICK_RIGHT)),
 }
@@ -677,6 +678,9 @@ sealed interface Glyph {
         /** Down on the D-pad (the game overview) and left-right (browsing its screenshots): drawn in the outline cut, the pressed arm filled. */
         val DPAD_DOWN = Pad(GlyphRole.DPAD_DOWN)
         val DPAD_HORIZONTAL = Pad(GlyphRole.DPAD_HORIZONTAL)
+
+        /** Up and down on the D-pad (scrolling the benchmark result's table), in the same cut. */
+        val DPAD_VERTICAL = Pad(GlyphRole.DPAD_VERTICAL)
 
         /** Material swap_horiz 0.827 x 0.661 em vs Phosphor arrows-left-right 0.6875 x 0.6875 em -> area-equivalent 1.075 (17.7 px). */
         val ADJUST = Icon(Symbols.SWAP_HORIZ, scale = 1.075f)
@@ -863,7 +867,7 @@ fun GlyphButton(glyph: Glyph, size: Int = 38) {
     }
     when (glyph) {
         // The pressed D-pad reads better in the outline cut, where the pressed arm is the filled one
-        is Glyph.Pad -> FontCap(ControllerGlyphs.family.fontSymbol(glyph.role), size, colors.text, filled = glyph != Glyph.DPAD_DOWN && glyph != Glyph.DPAD_HORIZONTAL)
+        is Glyph.Pad -> FontCap(ControllerGlyphs.family.fontSymbol(glyph.role), size, colors.text, filled = glyph != Glyph.DPAD_DOWN && glyph != Glyph.DPAD_HORIZONTAL && glyph != Glyph.DPAD_VERTICAL)
         is Glyph.Cap -> Row(verticalAlignment = Alignment.CenterVertically) { glyph.cap.symbols.forEach { FontCap(it, size, colors.text) } }
         is Glyph.Icon -> Box(
             Modifier.size(size.px).clip(CircleShape).background(colors.text),
