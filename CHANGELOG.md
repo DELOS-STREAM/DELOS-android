@@ -11,6 +11,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 ## [Unreleased]
 
 ### Added
+- **DELOS Pearl and DELOS Tide on PyroWave:** PyroWave streams now get the real DELOS Pearl upscaler, Sharpen only and DELOS Tide frame generation, just like the other codecs, and you can turn them on and off live in the stream menu. With all of them off, PyroWave still shows its picture directly for the lowest delay.
 - **Neural model:** A new Neural model setting, in Settings and on the stream menu's upscaler page, shows which neural network guides DELOS Pearl. Nacre 1.2 is the only one for now; new models will be added there to choose from.
 - **Remove letterboxing:** With Ambient mode on, DELOS can cut off the black bars a game draws inside its own picture, such as in film-style cutscenes, and fill that space with the ambient background instead. Turn it on under Ambient mode in Settings → Appearance or in the stream menu.
 - **Kishi V3 Pro XL feels PS5 haptics:** On the Razer Kishi V3 Pro XL, a PS5 game's DualSense haptics now play as detailed vibration in both grips, with a deep rumble underneath, instead of plain rumble. Games on a PC through Vibepollo that use DualSense haptics play the same way. The Rumble feel choice is hidden for PlayStation streams while the XL is plugged in, because it does not apply.
@@ -22,7 +23,7 @@ What is not tested on real hardware, and the devices Delos is tested with: [docs
 - **Sign in to PSN once:** Turning Play over the internet off and on again no longer asks you to sign in. The sign-in stays on your device, encrypted, until you choose Sign out of PSN under the switch.
 - **PlayStation automatic bitrate on mobile data:** A new switch lets the console adapt the bitrate on mobile data and hotspots while you keep a fixed bitrate at home. It never goes above your bitrate for metered networks.
 - **Surround sound on Auto:** A new Auto choice for Surround sound streams 7.1 or 5.1 when your device can play it, such as a sound system or spatial audio, and stereo otherwise. The statistics show the sound you get.
-- **DELOS Pearl upscaler:** The upscaler is now called DELOS Pearl, and its new Pearl mode replaces the old modes: it keeps edges, text and fine detail sharp while calming the blocks and noise of compression. Pearl and DELOS Tide get their own icons, and PyroWave streams keep the old upscaler for now.
+- **DELOS Pearl upscaler:** The upscaler is now called DELOS Pearl, and its new Pearl mode replaces the old modes: it keeps edges, text and fine detail sharp while calming the blocks and noise of compression. Pearl and DELOS Tide get their own icons.
 - **Smoother DELOS Tide:** DELOS Tide now makes its extra frames between two real pictures instead of guessing ahead, so motion is much smoother for a slightly later picture. Fast camera turns and moving edges look cleaner too.
 - **DELOS Tide beyond Snapdragon (not verified on such a device yet):** DELOS Tide now also works on devices with other graphics chips by working out the motion itself. If you have such a device, please tell us how it looks and runs.
 - **Ambient mode:** The black bars around the game can show a soft background made from the game itself, blurred or glowing. Turn it on in Settings → Appearance or in the stream menu under More → Visuals.
