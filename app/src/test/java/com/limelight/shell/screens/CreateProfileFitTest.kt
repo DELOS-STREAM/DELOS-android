@@ -68,9 +68,11 @@ class CreateProfileFitTest {
             assertEquals("4:3 at $s", Layout.TODAY, fit(tablet, s).layout)
         }
         assertEquals("4:3 at 1.3", Layout.TODAY, fit(tablet, 1.3f).layout)
-        // Today's model matches the prototype's measured column on 16:9 (816 / 851 / 866)
-        assertEquals(816f, CreateProfileFit.todayHeight(parts(wide, 1f), stage(wide, 1f)), 3f)
-        assertEquals(851f, CreateProfileFit.todayHeight(parts(wide, 1.2f), stage(wide, 1.2f)), 3f)
+        // Today's model matches the prototype's measured column on 16:9 (816 / 851 / 866) with the rows of avatars the focus air
+        // further apart (46 instead of 26)
+        val air = CreateProfileFit.ROW_GAP - 26f
+        assertEquals(816f + air, CreateProfileFit.todayHeight(parts(wide, 1f), stage(wide, 1f)), 3f)
+        assertEquals(851f + air, CreateProfileFit.todayHeight(parts(wide, 1.2f), stage(wide, 1.2f)), 3f)
     }
 
     @Test

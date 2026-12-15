@@ -64,6 +64,7 @@ import androidx.compose.ui.focus.focusProperties
 import com.limelight.shell.ui.Figtree
 import com.limelight.shell.ui.FocusGlow
 import com.limelight.shell.ui.FocusRing
+import com.limelight.shell.ui.FocusRow
 import com.limelight.shell.ui.FocusSpacing
 import com.limelight.shell.ui.Heading
 import com.limelight.shell.ui.InitialFocus
@@ -161,14 +162,14 @@ fun CreateProfileScreen(editing: Boolean, initial: Profile?, onDone: (name: Stri
     val createButton: @Composable (Modifier) -> Unit = { modifier -> PillButton(createLabel, Symbols.CHECK, submit, modifier, primary = true) }
     // The name as it is (not an input) and the button that opens the dialog; D-pad: avatars, Change name, Create / Save
     val nameRow: @Composable (Modifier) -> Unit = { change ->
-        Row(horizontalArrangement = Arrangement.spacedBy(buttonGap.px), verticalAlignment = Alignment.CenterVertically) {
+        FocusRow(FocusSpacing.PILL, buttonGap, still = 1) {
             namePill()
             changeButton(change)
         }
     }
     // The name, Change name and Create / Save on one line (the buttons keep the focus rule's gap)
     val actionRow: @Composable (Modifier, Modifier) -> Unit = { change, made ->
-        Row(horizontalArrangement = Arrangement.spacedBy(maxOf(buttonGap, CreateProfileFit.FLOOR).px), verticalAlignment = Alignment.CenterVertically) {
+        FocusRow(FocusSpacing.PILL, buttonGap, still = 1) {
             namePill()
             changeButton(change)
             createButton(made)
@@ -212,7 +213,7 @@ private enum class CreateSlot { PROBE, SHOWN }
 
 /** The gap between a compact stage's rows of avatars: a focused avatar's ring stays off the name of the avatar above it. */
 private fun compactRowGap(stage: StageMetrics): Float =
-    maxOf(CreateProfileFit.ROW_GAP * stage.compactScale, CircleRowLayout.rowGap(AVATAR_DIAMETER * stage.compactScale))
+    CreateProfileFit.rowGap(AVATAR_DIAMETER * stage.compactScale)
 
 /**
  * Today's layout ([CreateProfileFit.Layout.TODAY]): the avatars in rows of [CreateProfileFit.COLUMNS] (a compact stage
@@ -332,5 +333,5 @@ private fun OneRow(
 private const val AVATAR_GAP = 32f
 private const val COMPACT_AVATAR_GAP = 24f
 private const val AVATAR_MARGIN = 52f
-private const val AVATAR_DIAMETER = 144f
+private const val AVATAR_DIAMETER = CreateProfileFit.AVATAR
 private const val AVATAR_CELL = 184f

@@ -1,8 +1,10 @@
 package com.limelight.shell.screens
 
+import com.limelight.shell.ui.CircleRowLayout
 import com.limelight.shell.ui.FocusGap
 import com.limelight.shell.ui.FocusSpacing
 import com.limelight.shell.ui.PILL_HEIGHT
+import kotlin.math.ceil
 
 /**
  * How "Who's playing?" (create or edit a profile) fits its content area (owner, 2026-12-15; prototype `build/layout-protos2/a/p3-profile.html`,
@@ -23,12 +25,24 @@ internal object CreateProfileFit {
         ROW_LINE,
     }
 
-    /** The column's gap (prototype: 40; a compact stage scales it), never under the focus rule's for its pills ([FLOOR]). */
+    /**
+     * The column's gap (prototype: 40; a compact stage scales it), never under the focus rule's for its pills with the focus air
+     * ([GAP]'s minGap); [FLOOR], their clear space (`2 × reach + 8`), is what it gives way to where no layout fits otherwise.
+     */
     val GAP = FocusGap(FocusSpacing.PILL, PILL_HEIGHT, 40f)
-    val FLOOR: Float get() = GAP.minGap
+    val FLOOR: Float get() = GAP.look.clearGap(GAP.size)
+
+    /** An avatar's circle on a standard stage (a compact one scales it). */
+    const val AVATAR = 144f
+
+    /**
+     * Between two rows of avatars of [side]: a focused avatar's growth and ring ([CircleRowLayout.LOOK]) and the focus air under the
+     * names of the row above it.
+     */
+    fun rowGap(side: Float): Float = ceil(CircleRowLayout.LOOK.reach(side) + FocusSpacing.AIR)
 
     /** Between two rows of avatars on a standard stage; the room a compact stage's scrolling column keeps above and under its content. */
-    const val ROW_GAP = 26f
+    val ROW_GAP = rowGap(AVATAR)
     const val RING_ROOM = 24f
 
     /** Avatars in a row of today's layout: a standard stage's and a compact one's. */
@@ -53,7 +67,7 @@ internal object CreateProfileFit {
     data class Fit(val layout: Layout, val gap: Float)
 
     /** The column's design gap on [stage]. */
-    fun gap(stage: Stage): Float = maxOf(GAP.gap * (if (stage.compact) stage.compactScale else 1f), FLOOR)
+    fun gap(stage: Stage): Float = maxOf(GAP.gap * (if (stage.compact) stage.compactScale else 1f), GAP.minGap)
 
     /** Today's column: two rows of eight on a standard stage, four rows of four in the compact stage's scrolling column. */
     fun todayHeight(parts: Parts, stage: Stage): Float {
