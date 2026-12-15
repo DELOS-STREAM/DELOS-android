@@ -30,6 +30,14 @@ object CircleRowLayout {
     /** The tight gap at the compact stage's [scale]: [GAP_TIGHT], but never under the focus rule's for a big circle that size. */
     fun tightGap(scale: Float): Float = ceil(maxOf(GAP_TIGHT, LOOK.minGap(BIG_CIRCLE * scale)))
 
+    /**
+     * An item's width on a full-size stage (the big circle's), which its label wraps in: at most [LABEL_LINES] lines broken between
+     * words, an ellipsis only where even they do not hold it (a long PC name), so no word goes missing unseen (Fable's audit, 2026-12-15:
+     * one clipped line lost "PC" of "Spárovat nové PC" at 120 %).
+     */
+    const val ITEM_WIDTH = 220f
+    const val LABEL_LINES = 2
+
     /** The widest label and status line of an item on a compact stage (a longer name is cut in its middle, a longer status wraps). */
     const val LABEL_MAX = 260f
     const val META_MAX = 240f

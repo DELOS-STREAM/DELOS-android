@@ -326,7 +326,7 @@ fun CircleItem(
     val fixed = when {
         width != null -> maxOf(if (compact) minOf(width, 176f) else width, side)
         compact -> null
-        else -> 220f
+        else -> CircleRowLayout.ITEM_WIDTH
     }
     val iconSize = (if (big) 96f else 76f) * cs
     // The pulse ring runs only on a circle that shows it, and only with ambient motion: before, every circle ran the infinite
@@ -403,10 +403,11 @@ fun CircleItem(
             BasicText(
                 label,
                 style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 26.tpx, textAlign = TextAlign.Center),
-                maxLines = 1,
+                // Full size: two lines broken between words, an ellipsis where even they are too short; compact: a long PC name keeps its
+                // start and its end
+                maxLines = if (compact) 1 else CircleRowLayout.LABEL_LINES,
                 softWrap = !compact,
-                // A long PC name keeps its start and its end
-                overflow = if (!compact) TextOverflow.Clip else if (fixed == null) TextOverflow.MiddleEllipsis else TextOverflow.Ellipsis,
+                overflow = if (!compact || fixed != null) TextOverflow.Ellipsis else TextOverflow.MiddleEllipsis,
                 modifier = Modifier
                     .then(
                         when {
