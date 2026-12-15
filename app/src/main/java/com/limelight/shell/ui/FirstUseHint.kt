@@ -146,7 +146,7 @@ object HintSize {
     /** The live blur behind the glass (CSS `blur(44px)`), its saturation and the gap between a caret's tip and its anchor. */
     const val BLUR = 44f
     const val SATURATION = 1.7f
-    const val CARET = 22f
+    const val CARET = 32f
     const val ANCHOR_GAP = 26f
     /** Home's hint: its widest, and the least width beside the cover before it spans the area. */
     const val HOME_WIDTH = 680f
@@ -454,6 +454,9 @@ object HintLayout {
             // Over the dimmed covers right of the focused one, its middle at the cover's; else the top end corner
             is HintPlace.AboveEnd -> if (anchor != null && right - anchor.right - HintSize.ANCHOR_GAP >= hintWidth)
                 (anchor.right + HintSize.ANCHOR_GAP) to ((anchor.top + anchor.bottom) / 2f - hintHeight / 2f).coerceIn(areaTop, maxOf(areaTop, areaBottom - hintHeight))
+            // No room beside it (a compact stage): over it, pointing down at it like [HintPlace.Above]
+            else if (anchor != null) ((anchor.left + anchor.right) / 2f - hintWidth / 2f).coerceIn(left, maxOf(left, right - hintWidth)) to
+                maxOf(areaTop, anchor.top - HintSize.ANCHOR_GAP - hintHeight)
             else (right - hintWidth) to areaTop
             is HintPlace.DockSide -> {
                 val a = requireNotNull(anchor)
@@ -499,12 +502,12 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
         val probe = subcompose("probe") { hint(null) }.first().measure(Constraints(maxWidth = (probeWidth * k).toInt().coerceAtLeast(1)))
         // Every hint with an anchor points at it (owner, 2026-12-15): down when it stands over the anchor, to the start when beside it
         val beside = besideProbe
-        val downRoom = if (anchorBox != null && place !is HintPlace.AboveEnd) HintSize.CARET / 2f else 0f
+        val downRoom = if (anchorBox != null && !beside) HintSize.CARET / 2f else 0f
         val sideRoom = if (beside) HintSize.CARET / 2f else 0f
         val box = HintLayout.place(place, stageWidth, area.top, stageHeight - area.bottom, stage.safe.left, stage.safe.right,
             probe.width / k + sideRoom, probe.height / k + downRoom, anchorBox)
         val caret = when {
-            anchorBox == null || (place is HintPlace.AboveEnd && !beside) -> null
+            anchorBox == null -> null
             beside -> HintCaret(HintCaret.Side.START, (anchorBox.top + anchorBox.bottom) / 2f - box.top)
             else -> HintCaret(HintCaret.Side.DOWN, (anchorBox.left + anchorBox.right) / 2f - box.left)
         }
