@@ -835,7 +835,8 @@ private fun Header(
                         null -> Unit
                     }
                 }
-                Row(Modifier.st(2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(46.px)) {
+                // The rings and the age rating, each at its own width: what does not fit beside the others goes on the next line
+                RatingsFlow(Modifier.st(2)) {
                     val locale = PlaytimeFormat.localeOf(res)
                     val count = NumberFormat.getIntegerInstance(locale)
                     RatingRing(
@@ -1512,12 +1513,13 @@ private fun StreamingSection(
             }
             Column(Modifier.weight(1f)) {
                 OverviewEyebrow(texts.eyebrowLast, colors.text3)
-                BasicText(texts.last, maxLines = 1, style = bigStyle.copy(fontSize = 40.tpx))
+                // One line, an ellipsis where a localized "3 weeks ago" is wider than a third of the card (never cut after a word)
+                BasicText(texts.last, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = bigStyle.copy(fontSize = 40.tpx))
                 BasicText(if (app.running) stringResource(R.string.overview_running_on, pc.name) else "\u00a0", Modifier.padding(top = 14.px), style = noteStyle)
             }
             if (hltbSeconds != null && hltbSeconds > 0) Column(Modifier.weight(1f)) {
                 OverviewEyebrow(stringResource(R.string.overview_hltb_all), colors.text3)
-                BasicText(completionText(res, hltbSeconds), maxLines = 1, style = bigStyle.copy(fontSize = 40.tpx))
+                BasicText(completionText(res, hltbSeconds), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = bigStyle.copy(fontSize = 40.tpx))
                 val share = OverviewModel.hltbShare(playtime.totalMillis, hltbSeconds) ?: 0
                 val accent = colors.accent
                 val accent2 = colors.accent2
