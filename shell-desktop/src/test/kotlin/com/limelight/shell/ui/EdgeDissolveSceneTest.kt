@@ -57,6 +57,26 @@ class EdgeDissolveSceneTest {
         return values.max() - values.min()
     }
 
+    /** The alpha (0..1) at [x] on the row's middle line. */
+    private fun alphaAt(x: Int): Float {
+        frame += 16_000_000L
+        return (scene.render(frame).peekPixels()!!.getColor(x, 20) ushr 24) / 255f
+    }
+
+    /** Every strength, Off too, keeps the alpha fade: opaque inside the row, half way through the fade about half, at the edge gone. */
+    @Test
+    fun `every strength fades the alpha to the edge`() {
+        for (strength in EdgeBlur.entries) {
+            blur.floatValue = strength.sigma
+            val inside = alphaAt(150)
+            val middle = alphaAt(350)
+            val edge = alphaAt(398)
+            assertTrue(inside > .99f, "$strength inside: $inside")
+            assertTrue(middle in .35f..0.65f, "$strength middle of the fade: $middle")
+            assertTrue(edge < .05f, "$strength edge: $edge")
+        }
+    }
+
     @Test
     fun `soft keeps the row sharp and blurs its fade more and more towards the edge`() {
         for (columns in listOf(true, false)) {
