@@ -23,6 +23,7 @@ import com.limelight.shell.ui.SETTING_LIST_ROOM
 import com.limelight.shell.ui.SETTING_ROWS
 import com.limelight.shell.ui.FocusRow
 import com.limelight.shell.ui.FocusSpacing
+import com.limelight.shell.ui.FocusLook
 import com.limelight.shell.ui.Compact
 import com.limelight.shell.ui.ContentArea
 import com.limelight.shell.ui.PILL_HEIGHT
@@ -532,8 +533,8 @@ internal fun TabPill(icon: String?, label: String, selected: Boolean, modifier: 
     }
     Row(
         // A focused tab grows by its focus scale and draws its ring outside (about 10 px each side): on a TV, where tabs take the
-        // focus, 4 px more each side keeps it off the selected neighbour (owner, 2026-12-01)
-        (if (tv) Modifier.padding(horizontal = 4.px) else Modifier).then(modifier)
+        // focus, [TabFocus.TV_PAD] more each side keeps the focus air from its neighbour (owner, 2026-12-01 and 2026-12-15)
+        (if (tv) Modifier.padding(horizontal = TabFocus.TV_PAD.px) else Modifier).then(modifier)
             .selectionPillTarget(selected)
             .bringIntoViewRequester(requester)
             .onSizeChanged { size = it }
@@ -542,8 +543,8 @@ internal fun TabPill(icon: String?, label: String, selected: Boolean, modifier: 
                 if (tv) Modifier.focusEffects(
                     onClick = { currentClick() },
                     corner = 999f,
-                    focusScale = 1.04f,
-                    ring = FocusRing(4f, 2f),
+                    focusScale = TabFocus.LOOK.scale,
+                    ring = FocusRing(TabFocus.LOOK.band, TabFocus.LOOK.outset),
                     glow = FocusGlow(offsetY = 4f, blur = 16f, spread = -4f),
                     clickCue = if (selected) null else changeCue,
                     onFocusChange = { focused = it },
@@ -1038,6 +1039,18 @@ private fun LetterKey(letter: String, size: Int, modifier: Modifier, wide: Boole
 
 /** The rows the description panel previews the game background for. */
 private val GAME_BACKGROUND_ROWS = setOf("ui_hero_background", "ui_hero_blur", "ui_hero_opacity")
+
+/** A [TabPill]'s focus on a TV, the one place tabs take the focus: 1.04 and a 4 px band 2 px outside, inside its scaled layer. */
+internal object TabFocus {
+    val LOOK = FocusLook(1.04f, outset = 2f, band = 4f)
+
+    /** The widest tab with its icon and label, and the least room its callers put on each side of it (a compact row's 3 px). */
+    const val WIDEST = 280f
+    const val CALLER_PAD = 3f
+
+    /** What a TV adds on each side of a tab, so a focused tab up to [WIDEST] keeps [FocusSpacing.AIR] from its neighbour at rest. */
+    val TV_PAD: Float = kotlin.math.ceil((LOOK.reach(WIDEST) + FocusSpacing.AIR) / 2f - CALLER_PAD)
+}
 
 /**
  * Where the settings screens put their title, tab row and list; the per-game screen reuses it 1:1. The vertical limits are the content

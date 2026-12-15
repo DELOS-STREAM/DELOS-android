@@ -124,19 +124,19 @@ internal object LetterPicker {
     private val FIELD_LOOK = FocusLook(1.05f, outset = 4f, band = 4f)
     private const val FIELD_HEIGHT = 84f
 
-    /** Under the field to the keys: 18 + 16 px on the 16:9 stage, the room of the field's growth and ring on the compact one. */
-    val FIELD_TO_KEYS = FocusGap(FIELD_LOOK, FIELD_HEIGHT, 34f)
-    val COMPACT_FIELD_TO_KEYS = FocusGap(FIELD_LOOK, FIELD_HEIGHT, 29f)
+    /** Under the field to the keys: the focused field's growth and ring and the focus air, on every stage. */
+    val FIELD_TO_KEYS = FocusGap(FIELD_LOOK, FIELD_HEIGHT, 35f)
+    val COMPACT_FIELD_TO_KEYS = FocusGap(FIELD_LOOK, FIELD_HEIGHT, 35f)
 
     /** From the last row of keys down to the 76 px Space / Delete / Clear pills (16:9). */
-    val KEYS_TO_PILLS = FocusGap(FocusSpacing.PILL, 76f, 32f)
+    val KEYS_TO_PILLS = FocusGap(FocusSpacing.PILL, 76f, 36f)
 
     /** Between the pills (side by side; [com.limelight.shell.ui.FocusRow] widens it for a long label), and between the compact Delete / Clear circles. */
     const val PILL_GAP = 14f
-    val COMPACT_CIRCLES = FocusGap(FocusSpacing.PILL, COMPACT_KEY.toFloat(), 31f)
+    val COMPACT_CIRCLES = FocusGap(FocusSpacing.PILL, COMPACT_KEY.toFloat(), 36f)
 
-    /** From the compact keys down to the first result row (a [SETTING_ROWS] row): 10 px and the list's own 14 px at its top. */
-    val COMPACT_KEYS_TO_RESULTS = FocusGap(SETTING_ROWS.look, SETTING_ROWS.size, 24f)
+    /** From the compact keys down to the first result row (a [SETTING_ROWS] row): 15 px and the list's own 14 px at its top. */
+    val COMPACT_KEYS_TO_RESULTS = FocusGap(SETTING_ROWS.look, SETTING_ROWS.size, 29f)
 
     /** The faded ends of the compact picker's scrolling layer, and its room above and below the keys (the layer never ends on a key). */
     const val COMPACT_EDGE = 24f
