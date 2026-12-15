@@ -359,11 +359,12 @@ fun Modifier.focusEffects(
                         open(menu, bounds())
                     } else {
                         // The focus scrolls the element into view first (the library row glides the cover to its place): the menu opens
-                        // where the element comes to rest, not where it was pressed (at most 0.9 s, 4 still frames in a row)
+                        // once the element has come to rest (4 still frames in a row), not where it was pressed; MENU_SETTLE_MAX_MS
+                        // only guards against an element that never rests
                         menuScope.launch {
                             var last = bounds()
                             var still = 0
-                            val end = System.nanoTime() + 900_000_000L
+                            val end = System.nanoTime() + MENU_SETTLE_MAX_MS * 1_000_000L
                             while (still < 4 && System.nanoTime() < end) {
                                 withFrameNanos { }
                                 val now = bounds()
@@ -386,6 +387,12 @@ fun Modifier.focusEffects(
             onClick { activate(false); true }
         }
 }
+
+/**
+ * The longest a long press waits for its element to come to rest before its context menu opens anyway, milliseconds: past an anchored
+ * row's longest focus glide to rest (about 1.85 s for a jump across the whole screen, [ListScrollDriver]).
+ */
+private const val MENU_SETTLE_MAX_MS = 2_200L
 
 /** A on the gamepad, Enter, numpad Enter and D-pad center activate the focused element. */
 private val ACTIVATE_KEYS = setOf(Key.ButtonA, Key.Enter, Key.NumPadEnter, Key.DirectionCenter)
