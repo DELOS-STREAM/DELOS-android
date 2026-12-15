@@ -220,16 +220,20 @@ class StartFitTest {
             val texts = pcs.take(count).map { (name, meta) -> besideText(listOf(floatArrayOf(name)), w.getValue(meta), meta == "online", s) } +
                 besideText(w.getValue("pairNew"), w.getValue("pairMeta"), false, s)
             val reach = CircleRowLayout.LOOK.reach(fit.side)
-            // Owner, 2026-12-15: the focused ring nearly touched its label. From the ring's outer edge (the circle grown to 1.16 and the
-            // 5 px band 5 px outside it) to the label, the air the prototype shows between circle and label at rest (reach + 16), at
-            // least 24 px × the interface size; the same gap for every item, so no label moves with the focus
-            val labelGap = CircleRowLayout.besideLabelGap(fit.side, s)
+            // Owner, 2026-12-15: at rest the label stands the prototype's gap from its circle (the focused ring's reach and 16 px); when
+            // the circle is focused its label alone slides right until it has 24 px × the interface size from the ring's outer edge
+            // (the circle grown to 1.16 and the 5 px band 5 px outside it), into the gap after it, clear of the next circle's reach
             val ringOuter = (1.16f - 1f) * fit.side / 2f + 10f
             assertEquals(case, ringOuter, reach, .01f)
-            assertTrue("$case: ring to label ${labelGap - ringOuter}", labelGap - ringOuter >= maxOf(ringOuter + 16f, 24f * s) - .01f)
-            // An item: its circle, the label gap and the label column; measured from the circle's left edge to the label's end
-            val sizes = texts.map { fit.side + labelGap + it }
+            val labelGap = CircleRowLayout.labelGap(fit.side)
+            assertEquals(case, ringOuter + 16f, labelGap, .01f)
+            val slide = CircleRowLayout.besideSlide(s)
+            assertTrue("$case: focused ring to label ${labelGap + slide - ringOuter}", labelGap + slide - ringOuter >= 24f * s - .01f)
+            assertTrue("$case: the slide is only what the air needs", labelGap + slide - ringOuter <= maxOf(16f, 24f * s) + .01f)
             val gap = CircleRowLayout.GAP.gap
+            assertTrue("$case: the slid label reaches the next circle's ring", slide + reach + 8f <= gap + .01f)
+            // An item at rest: its circle, the label gap and the label column; measured from the circle's left edge to the label's end
+            val sizes = texts.map { fit.side + labelGap + it }
             val width = st.stageWidth
             // The status bar (Bars.kt): its content 72 bar px from the edges, the whole bar zoomed by the interface size
             val logo = 72f * s + st.safe.left
@@ -241,7 +245,7 @@ class StartFitTest {
             if (content + 2f * start <= width) {
                 val left = (width - content) / 2f
                 assertTrue("$case: ring at ${left - reach}", left - reach >= logo - .5f)
-                assertTrue("$case: label ends at ${left + content}", left + content <= clock + .5f)
+                assertTrue("$case: the last label, focused, ends at ${left + content + slide}", left + content + slide <= clock + .5f)
                 continue
             }
             // Scrolling: the focus walks right from the first item and each step glides the focused circle to the anchor, as far as
@@ -252,7 +256,8 @@ class StartFitTest {
             for ((i, size) in sizes.withIndex()) {
                 val scroll = (x - start).coerceIn(0f, max)
                 val ring = x - scroll - reach
-                val label = x - scroll + size
+                // The focused item's label, slid
+                val label = x - scroll + size + slide
                 if (scroll < max) {
                     assertEquals("$case item $i: the focused ring at the logo", logo, ring, .5f)
                     assertTrue("$case item $i: label end $label in the end fade", label <= width - AnchorRow.END_SOLID + .5f)
@@ -262,8 +267,8 @@ class StartFitTest {
                 assertTrue("$case item $i: label end $label past the clock", label <= clock + .5f)
                 x += size + gap
             }
-            // At the end the last item's label ends at the clock's right edge
-            if (max > 0f) assertEquals(case, clock, x - gap - max, .5f)
+            // At the end the last item's label, focused and slid, ends at the clock's right edge
+            if (max > 0f) assertEquals(case, clock, x - gap - max + slide, .5f)
         }
     }
 

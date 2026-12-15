@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -404,15 +405,19 @@ fun CircleItem(
     }
     // The focused circle's ring stays off its own label on every stage (the growth, the ring and the label's own air above
     // its letters; owner, 2026-11-29: the fixed 22 px let the ring almost touch the label); small circles under their label keep 14 px
-    val labelGap = when {
-        beside -> CircleRowLayout.besideLabelGap(side, stage.textScale)
-        compact || side >= CircleRowLayout.CIRCLE -> CircleRowLayout.labelGap(side)
-        else -> 14f * cs
-    }.px
+    val labelGap = (if (compact || beside || side >= CircleRowLayout.CIRCLE) CircleRowLayout.labelGap(side) else 14f * cs).px
     if (beside) {
+        // The focused circle's label slides right for the grown ring's air, in step with the circle's growth (its duration, the prototype's
+        // ease-out instead of the spring, so the text never overshoots; reduced motion: at once); drawn moved, so nothing else shifts
+        val slide by animateFloatAsState(
+            if (focused) CircleRowLayout.besideSlide(stage.textScale) else 0f,
+            if (reduced) snap() else tween(if (rowPlate != null) Motion.ROW_FOCUS else Motion.FOCUS, easing = EaseOut), label = "besideSlide",
+        )
         Row(Modifier.staggerEntrance(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(labelGap)) {
             circle()
-            CircleItemText(label, meta, metaDot, big, fixed, beside = true) { lit }
+            Box(Modifier.graphicsLayer { translationX = slide * stage.dpPerPx * density }) {
+                CircleItemText(label, meta, metaDot, big, fixed, beside = true) { lit }
+            }
         }
     } else {
         Column(
