@@ -58,6 +58,7 @@ com/limelight/shell/screens/HomeStandardInfoTest.kt
 com/limelight/shell/ui/CircleRowFitTest.kt
 com/limelight/shell/ui/ContentAreaTest.kt
 com/limelight/shell/screens/BenchmarkResultFitTest.kt
+com/limelight/shell/screens/BenchmarkRunningFitTest.kt
 com/limelight/shell/screens/DeviceDetailsFitTest.kt
 com/limelight/shell/screens/CreateProfileFitTest.kt
 com/limelight/diag/StreamEventsTest.kt

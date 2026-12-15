@@ -317,6 +317,11 @@ function picks the variant from measured text sizes where it does not.
 
 Preview: `pair_ps --es preview_state pin` or `pin_typed`.
 
+**Device benchmark running page** (`screens/BenchmarkResultFit.kt · runningOrbitScale`, prototype `benchmark` A): the orbit and the mark scale
+0.5–1 so the rest of the column (kicker, step row, bar, percentage; 6 / 22 / 28 / 14 apart) keeps its size in the content area.
+Pocket Micro 0.61 / 0.54 / 0.50, Retroid Mini 0.82 / 0.76 / 0.72, Thor 130 % 0.97; every other shape and size keeps the full orbit.
+Preview: `benchmark --es preview_state running`.
+
 ### 6.10 Problem card and toast
 
 The problem card and the toast are 48 px from the edge, under the status bar.
