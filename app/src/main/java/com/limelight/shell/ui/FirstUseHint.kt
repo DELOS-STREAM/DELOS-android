@@ -288,7 +288,7 @@ private fun HintCloseChip(onClose: () -> Unit) {
         else Box(Modifier.size(24.px).clip(CircleShape).background(Color.White.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
             Symbol(Symbols.CLOSE, 14.tpx, colors.text)
         }
-        BasicText(stringResource(R.string.hint_close), style = TextStyle(color = colors.text2, fontFamily = Figtree, fontWeight = FontWeight.Medium, fontSize = 17.tpx))
+        BasicText(stringResource(R.string.hint_close), style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 17.tpx))
     }
 }
 
@@ -385,6 +385,13 @@ object HintLayout {
         return if (place is HintPlace.AboveEnd) minOf(HintSize.HOME_WIDTH, area / 2f) else area
     }
 
+    /** Home's hint width over the covers right of the focused one ([anchor]), or null where they leave less than [HintSize.HOME_MIN_WIDTH]. */
+    fun besideWidth(anchor: HintBox?, stageWidth: Float, safeRight: Float): Float? {
+        val a = anchor ?: return null
+        val w = minOf(HintSize.HOME_WIDTH, stageWidth - HintSize.SIDE - safeRight - a.right - HintSize.ANCHOR_GAP)
+        return w.takeIf { it >= HintSize.HOME_MIN_WIDTH }
+    }
+
     fun place(place: HintPlace, stageWidth: Float, areaTop: Float, areaBottom: Float, safeLeft: Float, safeRight: Float,
               hintWidth: Float, hintHeight: Float, anchor: HintBox?): HintBox {
         val left = HintSize.SIDE + safeLeft
@@ -394,7 +401,10 @@ object HintLayout {
                 val a = anchor!!
                 ((a.left + a.right) / 2f - hintWidth / 2f).coerceIn(left, maxOf(left, right - hintWidth)) to maxOf(areaTop, a.top - HintSize.ANCHOR_GAP - hintHeight)
             }
-            is HintPlace.AboveEnd -> (right - hintWidth) to areaTop
+            // Over the dimmed covers right of the focused one, its middle at the cover's; else the top end corner
+            is HintPlace.AboveEnd -> if (anchor != null && right - anchor.right - HintSize.ANCHOR_GAP >= hintWidth)
+                (anchor.right + HintSize.ANCHOR_GAP) to ((anchor.top + anchor.bottom) / 2f - hintHeight / 2f).coerceIn(areaTop, maxOf(areaTop, areaBottom - hintHeight))
+            else (right - hintWidth) to areaTop
             HintPlace.Bottom -> ((stageWidth - hintWidth) / 2f) to (areaBottom - hintHeight)
             HintPlace.TopStart -> left to areaTop
         }
@@ -413,18 +423,19 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
     androidx.compose.ui.layout.SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
         val stageWidth = constraints.maxWidth / k
         val stageHeight = constraints.maxHeight / k
-        val width = HintLayout.width(place, stageWidth, stage.safe.left, stage.safe.right)
         val anchorBox = when (place) {
             is HintPlace.Above -> place.anchor
             is HintPlace.AboveEnd -> place.anchor
             else -> null
         }?.let { HintBox(it.left / k, it.top / k, it.right / k, it.bottom / k) }
+        val width = (if (place is HintPlace.AboveEnd) HintLayout.besideWidth(anchorBox, stageWidth, stage.safe.right) else null)
+            ?: HintLayout.width(place, stageWidth, stage.safe.left, stage.safe.right)
         val probe = subcompose("probe") { hint(null) }.first().measure(Constraints(maxWidth = (width * k).toInt().coerceAtLeast(1)))
         val caretRoom = if (place is HintPlace.Above) HintSize.CARET / 2f else 0f
         val box = HintLayout.place(place, stageWidth, area.top, stageHeight - area.bottom, stage.safe.left, stage.safe.right,
             probe.width / k, probe.height / k + caretRoom, anchorBox)
         val caret = if (place is HintPlace.Above && anchorBox != null) (anchorBox.left + anchorBox.right) / 2f - box.left else null
-        val scrim = subcompose("scrim") { HintScrim(dim, listOfNotNull(box, anchorBox), k) }.first().measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight))
+        val scrim = subcompose("scrim") { HintScrim(dim, box, if (place is HintPlace.Above || place is HintPlace.AboveEnd) anchorBox else null, k) }.first().measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight))
         val drawn = subcompose("hint") { hint(caret) }.first().measure(Constraints(maxWidth = (width * k).toInt().coerceAtLeast(1)))
         layout(constraints.maxWidth, constraints.maxHeight) {
             scrim.place(0, 0)
@@ -433,20 +444,26 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
     }
 }
 
-/** The dim round a hint: [dim] black, with rounded cut-outs round [holes] (stage px) whose edge fades over 24 px. */
+/**
+ * The dim round a hint: [dim] black everywhere but under the [hint] itself (cut exactly to its box, so no lighter frame shows round it)
+ * and round its [anchor], whose cut-out has a soft 24 px edge.
+ */
 @Composable
-private fun HintScrim(dim: Float, holes: List<HintBox>, k: Float) {
+private fun HintScrim(dim: Float, hint: HintBox, anchor: HintBox?, k: Float) {
     if (dim <= 0f) return
     Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }) {
         drawRect(Color.Black.copy(alpha = dim))
-        // The soft edge: rings stepping out from the hole, each taking a share of the dim away
-        val steps = 6
-        val pad = 16f
-        for (hole in holes) for (i in steps downTo 0) {
-            val grow = (pad + 24f * i / steps) * k
-            drawRoundRect(Color.Black.copy(alpha = 1f / (steps + 1)), androidx.compose.ui.geometry.Offset(hole.left * k - grow, hole.top * k - grow),
-                androidx.compose.ui.geometry.Size(hole.width * k + 2 * grow, hole.height * k + 2 * grow), androidx.compose.ui.geometry.CornerRadius(34f * k + grow),
-                blendMode = androidx.compose.ui.graphics.BlendMode.DstOut)
+        val out = androidx.compose.ui.graphics.BlendMode.DstOut
+        drawRoundRect(Color.Black, androidx.compose.ui.geometry.Offset(hint.left * k, hint.top * k), androidx.compose.ui.geometry.Size(hint.width * k, hint.height * k),
+            androidx.compose.ui.geometry.CornerRadius(minOf(34f * k, hint.height * k / 2f)), blendMode = out)
+        if (anchor != null) {
+            val steps = 6
+            for (n in steps downTo 0) {
+                val grow = (8f + 24f * n / steps) * k
+                drawRoundRect(Color.Black.copy(alpha = 1f / (steps + 1)), androidx.compose.ui.geometry.Offset(anchor.left * k - grow, anchor.top * k - grow),
+                    androidx.compose.ui.geometry.Size(anchor.width * k + 2 * grow, anchor.height * k + 2 * grow), androidx.compose.ui.geometry.CornerRadius(26f * k + grow),
+                    blendMode = out)
+            }
         }
     }
 }

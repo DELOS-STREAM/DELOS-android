@@ -14,6 +14,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
+import androidx.compose.foundation.layout.fillMaxSize
 
 /**
  * Text that names buttons (owner, 2026-12-16): a button in a hint or lesson text is the app's glyph for the input in use, inline at the
@@ -21,6 +22,9 @@ import androidx.compose.ui.unit.em
  * ([parse]); the tokens are the same in every language.
  */
 object GlyphText {
+    /** An inline glyph's height in the text's em: ≈ 1.15 × a cap height of ≈ .7 em. */
+    const val GLYPH_EM = .82f
+
     /** A piece of the text: plain, bold, or a button's glyph. */
     sealed interface Part {
         data class Plain(val text: String) : Part
@@ -81,10 +85,22 @@ fun GlyphTextView(text: String, style: TextStyle, modifier: Modifier = Modifier)
             }
         }
     }
+    // Each glyph is as tall as the text's capitals and a little more (≈ 1.15 × the cap height, the hint bar's glyph at the text's size),
+    // centred on the text, with 4 px of air on each side (owner, 2026-12-16)
+    val stage = LocalStage.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val k = stage.dpPerPx * density.density
+    val fontPx = with(density) { style.fontSize.toPx() }
+    val glyphStage = fontPx * GlyphText.GLYPH_EM / (k * stage.textScale)
+    val airEm = 8f * k / fontPx
     val inline = parts.withIndex().filter { it.value is GlyphText.Part.Button }.associate { (i, part) ->
         val glyph = (part as GlyphText.Part.Button).glyph
-        "g$i" to InlineTextContent(Placeholder(if (glyph is Glyph.Cap && glyph.cap.symbols.size > 1) 2.6.em else 1.4.em, 1.2.em, PlaceholderVerticalAlign.TextCenter)) {
-            GlyphButton(glyph.forKind(kind) ?: glyph, (style.fontSize.value * 1.1f).toInt().coerceAtLeast(20))
+        val shown = glyph.forKind(kind) ?: glyph
+        val caps = (shown as? Glyph.Cap)?.cap?.let { it.symbols.size + it.alternative.size } ?: 1
+        "g$i" to InlineTextContent(Placeholder((GlyphText.GLYPH_EM * caps / BUTTON_INK_FRACTION + airEm).em, (GlyphText.GLYPH_EM * 1.1f).em, PlaceholderVerticalAlign.TextCenter)) {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                GlyphButton(shown, glyphStage.toInt().coerceAtLeast(12))
+            }
         }
     }
     BasicText(annotated, modifier, style = style, inlineContent = inline)
