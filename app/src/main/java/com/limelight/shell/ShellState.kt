@@ -432,6 +432,9 @@ class ShellState(initial: Screen) {
     var settingsFocus by mutableStateOf<String?>(null)
     var onSettingsSearch: (() -> Unit)? = null
 
+    /** Settings → About → Device details shows its facts in pages (DeviceDetailsFit): the hint bar names D-pad ← →. */
+    var deviceDetailsPages by mutableStateOf(false)
+
     /** X on the per-game settings: resets the focused custom row to the profile value. Set only while such a row is focused. */
     var onGameReset by mutableStateOf<(() -> Unit)?>(null)
 

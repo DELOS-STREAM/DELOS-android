@@ -1313,7 +1313,8 @@ private fun hints(res: ShellText, shell: ShellState, adjustable: Boolean, option
             is Screen.Pin -> listOf(hint(Glyph.B, R.string.shell_hint_cancel))
             Screen.DebugInfo -> adjust + listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back))
             Screen.PhoneKey -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back))
-            Screen.DeviceDetails -> listOf(hint(Glyph.A, R.string.device_details_ok), hint(Glyph.B, R.string.shell_hint_back))
+            Screen.DeviceDetails -> listOfNotNull(hint(Glyph.DPAD_HORIZONTAL, R.string.overview_hint_browse).takeIf { shell.deviceDetailsPages },
+                hint(Glyph.A, R.string.device_details_ok), hint(Glyph.B, R.string.shell_hint_back))
             // Like a stream: nothing over the controls
             Screen.OscPreview -> emptyList()
             is Screen.Artwork -> if (BundledArtwork.kind(screen.app) != null) listOf(hint(Glyph.A, R.string.shell_hint_back), hint(Glyph.B, R.string.shell_hint_back))

@@ -935,7 +935,9 @@ private fun GameInfo(
     val titleGap = home?.titleGap ?: standard.titleGap
     val logoHeight = titleBox - 2f * logoPad
     val logoWidth = if (compact) minOf(900f, stage.stageWidth - 2f * Compact.SIDE) else 900f
-    Column(modifier) {
+    // Variant B (owner, 2026-12-15; HomeStandard): the title and, beside it, the info row's two-line form
+    val beside = !compact && standard.beside
+    val title: @Composable () -> Unit = {
         val logo by rememberArtworkResult(LocalArtwork.current, pc, app, ArtKind.LOGO)
         val logoImage = logo.image
         // The SteamGridDB logo stands in for the icon and the name
@@ -977,9 +979,17 @@ private fun GameInfo(
                     brush = Brush.verticalGradient(.25f to colors.text, 1f to hsl(HeroBitmaps.hue(homeKey(pc, app)) ?: art.hue2, 70f, 58f)),
                     fontFamily = Unbounded, fontWeight = FontWeight.Bold, fontSize = size.tpx, letterSpacing = (-.01).em,
                 ),
-                // A compact stage's box may be lower than the line of the title: the line is centred on it, not cut to it
-                modifier = Modifier.padding(end = (if (compact) Compact.SIDE else 150f).px)
-                    .then(if (compact) Modifier.wrapContentHeight(unbounded = true) else Modifier)
+                // A compact stage's box may be lower than the line of the title: the line is centred on it, not cut to it. Beside the info
+                // row (B) the title's ink is centred on the box and the title is at most a logo's width
+                modifier = Modifier
+                    .then(
+                        when {
+                            beside -> Modifier.widthIn(max = logoWidth.px).wrapContentHeight(unbounded = true)
+                                .offset(y = (-HomeStandard.TITLE_INK_SHIFT * size * stage.textScale).px)
+                            compact -> Modifier.padding(end = Compact.SIDE.px).wrapContentHeight(unbounded = true)
+                            else -> Modifier.padding(end = 150f.px)
+                        }
+                    )
                     .onGloballyPositioned {
                         titleProbe.coordinates = it
                         titleProbe.fontSize = size.toFloat()
@@ -987,6 +997,8 @@ private fun GameInfo(
                     .gameTitleEntrance(homeKey(pc, app), null, reducedMotion),
             )
         } else Box(Modifier.height(titleBox.px)) // Keep the title space while the logo lookup is pending.
+    }
+    val info: @Composable (above: Boolean, infoModifier: Modifier) -> Unit = { above, infoModifier ->
         val metadata = LocalGameMetadata.current.entry(pc, app).data
         // Up to two genres and two themes: Steam's user tags when the game has them, else IGDB's lists (the filter
         // still offers every IGDB genre and theme); the facts come first
@@ -1004,17 +1016,16 @@ private fun GameInfo(
         val hasTags = genres.isNotEmpty() || themes.isNotEmpty()
         val hasFacts = app.running || hdrKind != null || completion != null || virtualDisplay
         // The info row (docs/GUI.md, "Streaming time"): the badges, scrolling when they do not fit, and the stat block at its right end
-        Spacer(Modifier.height(titleGap.px))
         InfoBar(
             playtime, resumes,
-            above = home?.blockAbove ?: false,
+            above = above,
             hasFacts = hasFacts,
             hasTags = hasTags,
             tags = {
                 if (genres.isNotEmpty()) GenrePill(genres, gameColors)
                 if (themes.isNotEmpty()) ThemePill(themes, gameColors)
             },
-            modifier = infoRise.widthIn(max = (if (compact) stage.stageWidth - 2f * Compact.SIDE else 1620f).px),
+            modifier = infoRise.then(infoModifier),
         ) {
             if (app.running) Chip(Symbols.RUNNING, stringResource(R.string.home_chip_running_on, pc.name))
             when (hdrKind) {
@@ -1026,6 +1037,18 @@ private fun GameInfo(
             if (completion != null) Chip(Symbols.COMPLETION_TIME, stringResource(R.string.home_chip_hltb, completionText(textResources(), completion.seconds)))
             if (virtualDisplay) Chip(Symbols.SCREEN_SHARE, stringResource(R.string.home_chip_virtual_display))
         }
+    }
+    if (beside) {
+        // The badges take the room up to the covers' end margin (they scroll where they do not fit, BadgesFit)
+        Row(modifier.padding(end = 150f.px), verticalAlignment = Alignment.CenterVertically) {
+            title()
+            Spacer(Modifier.width(HomeStandard.BESIDE_GAP.px))
+            info(true, Modifier.weight(1f, fill = false))
+        }
+    } else Column(modifier) {
+        title()
+        Spacer(Modifier.height(titleGap.px))
+        info(home?.blockAbove ?: false, Modifier.widthIn(max = (if (compact) stage.stageWidth - 2f * Compact.SIDE else 1620f).px))
     }
 }
 

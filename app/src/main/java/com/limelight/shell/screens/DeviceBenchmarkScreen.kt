@@ -169,6 +169,8 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
     var slide by remember { mutableIntStateOf(0) }
     // What the result shows that the hint bar names: its SDR | HDR switch (X), its scrolling groups (D-pad ↑ / ↓)
     var controls by remember { mutableStateOf(ResultControls.NONE) }
+    // The device slide shows its facts in pages (DeviceDetailsFit, D-pad ← →)
+    var devicePages by remember { mutableStateOf(false) }
     val stop = remember { AtomicBoolean(false) }
     LaunchedEffect(Unit) { store.markDeviceBenchmarkSeen() }
     LaunchedEffect(runKey) {
@@ -229,13 +231,14 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
                     }
                 }
                 is BenchPhase.Done -> DonePage(p.outcome, slide, controls.switch, onControls = { controls = it }, onSlide = { slide = it },
-                    onDone = leave, onAgain = { runKey++ })
+                    onDone = leave, onAgain = { runKey++ }, onDevicePages = { devicePages = it })
                 BenchPhase.Cannot -> CannotPage(onContinue = leave)
             }
         }
         val hints = when (phase) {
             BenchPhase.Running -> listOf(Hint(Glyph.B, res.getString(R.string.device_benchmark_skip), tappable = true))
-            is BenchPhase.Done -> if (slide == 1) listOf(Hint(Glyph.L1, res.getString(R.string.device_benchmark_results)),
+            is BenchPhase.Done -> if (slide == 1) listOfNotNull(Hint(Glyph.L1, res.getString(R.string.device_benchmark_results)),
+                if (devicePages) Hint(Glyph.DPAD_HORIZONTAL, res.getString(R.string.overview_hint_browse)) else null,
                 Hint(Glyph.A, res.getString(R.string.device_details_ok)))
             else listOfNotNull(Hint(Glyph.L2, res.getString(R.string.device_benchmark_frame_rate), pair = Glyph.R2),
                 Hint(Glyph.R1, res.getString(R.string.device_details_your_device)),
@@ -360,7 +363,7 @@ private fun RunningPage(done: Float, label: String, secondsLeft: Int?, onFull: (
  */
 @Composable
 private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, rangeSwitch: Boolean, onControls: (ResultControls) -> Unit, onSlide: (Int) -> Unit,
-                     onDone: () -> Unit, onAgain: () -> Unit) {
+                     onDone: () -> Unit, onAgain: () -> Unit, onDevicePages: (Boolean) -> Unit) {
     val res = textResources()
     val context = LocalContext.current
     val store = remember(context) { GpuFitStore(context) }
@@ -434,7 +437,7 @@ private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, rangeSwitch: B
             Box(Modifier.fillMaxSize().padding(bottom = SLIDE_OVERFLOW.px)) {
                 if (shownSlide == 1) {
                     DeviceDetailsPage(res.getString(R.string.device_details_your_device), res.getString(R.string.device_details_benchmark_note), details, onDone,
-                        fill = true)
+                        fill = true, onPages = onDevicePages)
                 } else ResultSlide(outcome, rows, twoRanges, hdr, { hdr = it }, onControls, shown, ownFps, frameRates, { shown = it }, onAgain)
             }
         }
@@ -914,6 +917,22 @@ private fun ResultScrollTable(table: ResultTableData, ranges: List<String>, fit:
  */
 private const val PAGER_EDGE_FADE = 72f
 
+/**
+ * A pager's page clip: cuts what lies beyond it and, while the pager [turn]s, fades its left and right edge over [PAGER_EDGE_FADE] (the
+ * benchmark's 2A pager, the device details' pages).
+ */
+internal fun Modifier.pagerClip(turn: PagerTurn, stage: com.limelight.shell.ui.StageMetrics): Modifier = clipToBounds()
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val fade = stagePx(PAGER_EDGE_FADE, stage) * turn.moving()
+        if (fade > .5f) {
+            val edge = (fade / size.width).coerceAtMost(.5f)
+            drawRect(Brush.horizontalGradient(0f to Color.Transparent, edge to Color.Black, 1f - edge to Color.Black, 1f to Color.Transparent),
+                blendMode = BlendMode.DstIn)
+        }
+    }
+
 /** The pager's corner: its arrows, the gap around the position bars and the bars (each [PAGER_BAR] × 6, [PAGER_BAR_GAP] apart). */
 private const val PAGER_ARROW = 44f
 private const val PAGER_CORNER_GAP = 12f
@@ -973,7 +992,7 @@ private fun ResultPager(table: ResultTableData, ranges: List<String>, fit: Bench
 }
 
 /** Where the pager is while it turns: [at] the animated page (read while drawing), [rest] the page it settles on. */
-private class PagerTurn(val at: () -> Float, val rest: Float) {
+internal class PagerTurn(val at: () -> Float, val rest: Float) {
     /** 0 at rest, 1 from a third of a page away: how strongly the edges fade. */
     fun moving(): Float = (abs(at() - rest) * 3f).coerceIn(0f, 1f)
 
@@ -992,19 +1011,7 @@ private fun PagerRow(fit: BenchmarkResultFit.Fit, pageWidth: Float, count: Int, 
     val stage = LocalStage.current
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(fit.first.px).padding(vertical = vertical.px)) { fixed() }
-        Box(
-            Modifier.width(pageWidth.px).clipToBounds()
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    val fade = stagePx(PAGER_EDGE_FADE, stage) * turn.moving()
-                    if (fade > .5f) {
-                        val edge = (fade / size.width).coerceAtMost(.5f)
-                        drawRect(Brush.horizontalGradient(0f to Color.Transparent, edge to Color.Black, 1f - edge to Color.Black, 1f to Color.Transparent),
-                            blendMode = BlendMode.DstIn)
-                    }
-                },
-        ) {
+        Box(Modifier.width(pageWidth.px).pagerClip(turn, stage)) {
             Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset { IntOffset(offset().roundToInt(), 0) },
                 verticalAlignment = Alignment.CenterVertically) {
                 repeat(count) { i ->
@@ -1021,7 +1028,7 @@ private fun PagerRow(fit: BenchmarkResultFit.Fit, pageWidth: Float, count: Int, 
  * one gold; a tap on an arrow turns the page ([onPage]; null: not tappable).
  */
 @Composable
-private fun PagerCorner(count: Int, page: Int, onPage: ((Int) -> Unit)?) {
+internal fun PagerCorner(count: Int, page: Int, onPage: ((Int) -> Unit)?) {
     val colors = LocalDelosColors.current
     val reduced = LocalReducedMotion.current
     val fade = if (reduced) snap<Float>() else tween<Float>(Motion.FADE, easing = Motion.Ease)
@@ -1059,7 +1066,7 @@ private fun PagerArrow(icon: String, target: Int?, onPage: ((Int) -> Unit)?) {
  * D-pad ← → turn a pager of [count] pages from [page] ([onPage]) while the focus stays on this element; a press the pager cannot turn
  * further passes on to the focus.
  */
-private fun Modifier.dpadPages(page: Int, count: Int, onPage: (Int) -> Unit): Modifier = onPreviewKeyEvent { event ->
+internal fun Modifier.dpadPages(page: Int, count: Int, onPage: (Int) -> Unit): Modifier = onPreviewKeyEvent { event ->
     val by = when (event.key) {
         Key.DirectionLeft -> -1
         Key.DirectionRight -> 1
