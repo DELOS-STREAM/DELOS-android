@@ -113,6 +113,77 @@ class AnchorRowTest {
         assertEquals(0f, menuAt, .5f)
     }
 
+    @Test fun `an item past the layout is reached from its laid-out neighbours, not jumped to`() {
+        // Items 1..4 laid out 346 px apart, item 0 (wide) and item 6 not
+        val laid = mapOf(1 to -200, 2 to 146, 3 to 492, 4 to 838)
+        assertEquals(-546, AnchorRow.reach(0, 1, 4, laid::get))
+        assertEquals(1530, AnchorRow.reach(6, 1, 4, laid::get))
+        assertEquals(146, AnchorRow.reach(2, 1, 4, laid::get))
+        // Fewer than two items to measure the pitch on: its place is not known
+        assertEquals(null, AnchorRow.reach(0, 1, 1, mapOf(1 to 0)::get))
+    }
+
+    @Test fun `fast presses to the left glide all the way and land the first cover on the anchor`() {
+        // The dashboard at 16:9: a 600 px wide first cover, 300 px covers 46 px apart, only what is on screen laid out
+        val row = LaidOutRow()
+        row.position = row.start(8)
+        val driver = ListScrollDriver(1f)
+        var target = 8
+        var jumped = false
+        fun press() {
+            target--
+            val step = AnchorRow.step(target, driver.remaining, row.back(), row.forward()) { i -> AnchorRow.reach(i, row.first(), row.last(), row::offsetOf) }
+            if (step is AnchorRow.Step.Jump) jumped = true
+            if (step is AnchorRow.Step.Glide) driver.retarget(step.delta)
+        }
+        val moves = ArrayList<Float>()
+        var time = 0L
+        var presses = 1
+        press()
+        kotlinx.coroutines.runBlocking {
+            driver.run(
+                { asked -> row.scrollBy(asked).also { moves += it } },
+                {
+                    time += 16_666_667L
+                    // Eight presses 120 ms apart
+                    if (presses < 8 && time >= presses * 120_000_000L) {
+                        presses++
+                        press()
+                    }
+                    time
+                },
+                aim = { row.offsetOf(target)?.let { AnchorRow.aim(it.toFloat(), 0f, row.back(), row.forward()) } },
+            )
+        }
+        assertEquals(8, presses)
+        assertTrue("no step jumps", !jumped)
+        assertTrue("the row only ever moves left", moves.all { it <= 0f })
+        // A glide, not a jump: no frame moves the row by as much as half a cover
+        assertTrue("largest frame move ${moves.minOrNull()}", moves.all { it > -row.pitch / 2f })
+        assertEquals(0f, row.position, .5f)
+    }
+
+    /** The dashboard's row: what is on screen (the anchor 150 px from its start, 1920 wide) is laid out. */
+    private class LaidOutRow {
+        val pitch = 346f
+        var position = 0f
+
+        fun start(i: Int) = if (i == 0) 0f else 600f + 46f + (i - 1) * pitch
+        private fun size(i: Int) = if (i == 0) 600f else 300f
+        fun offsetOf(i: Int): Int? = if (i !in 0 until 20) null else (start(i) - position).let { if (it + size(i) > -150f && it < 1770f) Math.round(it) else null }
+        fun first() = (0 until 20).first { offsetOf(it) != null }
+        fun last() = (0 until 20).last { offsetOf(it) != null }
+        fun back(): Float? = if (offsetOf(0) != null) position else null
+        fun forward() = start(19) + 300f - 1770f + 150f - position
+
+        fun scrollBy(delta: Float): Float {
+            val next = (position + delta).coerceIn(0f, forward() + position)
+            val moved = next - position
+            position = next
+            return moved
+        }
+    }
+
     /** A row of [items] spaced [gap] apart that scrolls from 0 to [end]; item offsets from the anchor at [position]. */
     private class FakeRow(val gap: Float, val items: Int, val end: Float) {
         var position = 0f

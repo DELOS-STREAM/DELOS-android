@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.CoroutineScope
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -37,9 +38,9 @@ object AnchorRow {
     const val END_CLEAR = 20f
 
     sealed interface Step {
-        /** The item is laid out: scroll by [delta] pixels more to bring it to the anchor. */
+        /** Scroll by [delta] pixels more to bring the item to the anchor. */
         data class Glide(val delta: Float) : Step
-        /** The item is not laid out: jump to it. */
+        /** The item's place is not known: jump to it. */
         data object Jump : Step
         /** The item already rests at the anchor, or the running glide already takes it there. */
         data object Stay : Step
@@ -54,6 +55,23 @@ object AnchorRow {
         val offset = offsetOf(index) ?: return Step.Jump
         val delta = aim(offset.toFloat(), remaining, back, forward)
         return if (abs(delta) < 1f) Step.Stay else Step.Glide(delta)
+    }
+
+    /**
+     * The offset from the anchor of item [index] in a row whose items [first]..[last] are laid out ([offsetOf]): its own when it is laid
+     * out, else counted on from the nearest laid-out item in steps of the laid-out items' pitch (from the second item on: the dashboard's
+     * first cover is wide); null when fewer than two of those are laid out. A glide's fast steps run ahead of the layout (going left
+     * the next item is soon past the row's start), and the spring glides there instead of jumping; [RowAnchor] corrects the course once
+     * the item is laid out.
+     */
+    fun reach(index: Int, first: Int, last: Int, offsetOf: (Int) -> Int?): Int? {
+        offsetOf(index)?.let { return it }
+        val a = maxOf(first, 1)
+        if (last <= a) return null
+        val from = offsetOf(a) ?: return null
+        val to = offsetOf(last) ?: return null
+        val pitch = (to - from).toFloat() / (last - a)
+        return kotlin.math.round(if (index < a) from - (a - index) * pitch else to + (index - last) * pitch).toInt()
     }
 
     /**
@@ -93,7 +111,13 @@ val LocalAnchoredRow = staticCompositionLocalOf<RowAnchor?> { null }
  * Create it with [rememberRowAnchor].
  */
 @Stable
-class RowAnchor internal constructor(val state: LazyListState, private val scroller: FocusScroller?) {
+class RowAnchor internal constructor(val state: LazyListState, scope: CoroutineScope?, stagePx: Float) {
+    /** The item the running glide brings to the anchor. */
+    private var target = -1
+
+    /** Off a TV: the filter's spring, corrected each frame towards [target] once it is laid out ([aimNow]). */
+    private val scroller = scope?.let { FocusScroller(state, it, stagePx, reducedMotion = false, aim = ::aimNow) }
+
     /** What a TV's tween ([AnchorRow.Glide]) still has to go. */
     private var tweenLeft = 0f
 
@@ -108,12 +132,17 @@ class RowAnchor internal constructor(val state: LazyListState, private val scrol
     suspend fun anchor(index: Int, reducedMotion: Boolean) {
         steps++
         val spring = scroller != null && !reducedMotion
+        target = index
+        val items = state.layoutInfo.visibleItemsInfo
+        val laid = { i: Int -> items.firstOrNull { it.index == i }?.offset }
         val step = AnchorRow.step(
             // A TV's tween starts again from where the row is
             index, if (spring) remaining else 0f,
             back = if (spring) state.roomBack() else null,
             forward = if (spring) state.roomForward() else null,
-        ) { i -> state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }?.offset }
+            // The spring glides to an item past the layout too (fast steps run ahead of it); a TV and reduced motion jump there
+            offsetOf = if (spring && items.isNotEmpty()) { i -> AnchorRow.reach(i, items.first().index, items.last().index, laid) } else laid,
+        )
         when (step) {
             AnchorRow.Step.Jump -> state.scrollToItem(index)
             AnchorRow.Step.Stay -> Unit
@@ -123,6 +152,12 @@ class RowAnchor internal constructor(val state: LazyListState, private val scrol
                 else -> scroller.request(step.delta)
             }
         }
+    }
+
+    /** Where [target] really is, once it is laid out: what the glide has left to go from here ([ListScrollDriver.run]'s aim). */
+    private fun aimNow(): Float? {
+        val offset = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == target }?.offset ?: return null
+        return AnchorRow.aim(offset.toFloat(), 0f, state.roomBack(), state.roomForward())
     }
 
     /** A TV's step: `animateScrollBy` on [AnchorRow.Glide], keeping what is left of it in [tweenLeft]; a new step starts it again. */
@@ -149,7 +184,7 @@ fun rememberRowAnchor(state: LazyListState): RowAnchor {
     val scope = rememberCoroutineScope()
     val stagePx = stageUnit()
     // Reduced motion is the caller's per step (RowAnchor.anchor), so the scroller itself always glides
-    return remember(state, tv, scope, stagePx) { RowAnchor(state, if (tv) null else FocusScroller(state, scope, stagePx, reducedMotion = false)) }
+    return remember(state, tv, scope, stagePx) { RowAnchor(state, if (tv) null else scope, stagePx) }
 }
 
 /** Pixels [this] row can still scroll back to its start; null while its first item is not laid out (not known yet). */

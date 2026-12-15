@@ -402,14 +402,17 @@ class ListScrollDriver(private val stagePx: Float) {
 
     /**
      * Runs until at rest: each frame [nextFrameNanos] gives the frame time and [scrollBy] applies the step and returns what
-     * it consumed (less than asked: the end of the list, the scroll stops there).
+     * it consumed (less than asked: the end of the list, the scroll stops there). [aim], when it knows better each frame, says
+     * how far the target really is now (an anchored row's item that was out of layout when it was aimed at, its place
+     * estimated): the glide carries on towards it with the velocity it has, so the correction is a change of course, never a jump.
      */
-    suspend fun run(scrollBy: (Float) -> Float, nextFrameNanos: suspend () -> Long) {
+    suspend fun run(scrollBy: (Float) -> Float, nextFrameNanos: suspend () -> Long, aim: (() -> Float?)? = null) {
         var last = nextFrameNanos()
         while (active) {
             val now = nextFrameNanos()
             val seconds = ((now - last) / 1e9f).coerceIn(0f, MAX_FRAME_SECONDS)
             last = now
+            aim?.invoke()?.let { if (kotlin.math.abs(it - remaining) > AIM_SLACK_PX) remaining = it }
             val asked = step(seconds)
             if (asked == 0f) continue
             if (kotlin.math.abs(asked - scrollBy(asked)) > REST_PX) stop()
@@ -425,6 +428,9 @@ class ListScrollDriver(private val stagePx: Float) {
 
         /** A long frame (a hitch) advances the spring by at most this much. */
         const val MAX_FRAME_SECONDS = .05f
+
+        /** An [run] aim this close to what is left (device pixels: a lazy list's whole-pixel offsets) changes nothing. */
+        const val AIM_SLACK_PX = 1f
     }
 }
 

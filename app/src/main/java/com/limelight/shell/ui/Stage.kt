@@ -212,13 +212,14 @@ class MarginBringIntoView internal constructor(
  * Runs the scrolls of a [MarginBringIntoView] on [state]: one [ListScrollDriver] spring per list, started by the first
  * request and fed by later ones (a new focus move adds its distance to what is left and keeps the velocity, so there is
  * no restart and holding the D-pad glides). A drag or any other scroll of [state] takes over and ends it.
- * With [reducedMotion] the scroll is applied at once.
+ * With [reducedMotion] the scroll is applied at once. [aim]: see [ListScrollDriver.run].
  */
 class FocusScroller(
     private val state: ScrollableState,
     private val scope: CoroutineScope,
     stagePx: Float,
     private val reducedMotion: Boolean,
+    private val aim: (() -> Float?)? = null,
 ) {
     private val driver = ListScrollDriver(stagePx)
     private var running = false
@@ -245,7 +246,7 @@ class FocusScroller(
         running = true
         scope.launch {
             try {
-                state.scroll { driver.run({ scrollBy(it) }, { withFrameNanos { it } }) }
+                state.scroll { driver.run({ scrollBy(it) }, { withFrameNanos { it } }, aim) }
             } finally {
                 driver.stop()
                 running = false
