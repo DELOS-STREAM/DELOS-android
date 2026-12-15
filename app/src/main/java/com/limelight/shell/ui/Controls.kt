@@ -404,7 +404,11 @@ fun CircleItem(
     }
     // The focused circle's ring stays off its own label on every stage (the growth, the ring and the label's own air above
     // its letters; owner, 2026-11-29: the fixed 22 px let the ring almost touch the label); small circles under their label keep 14 px
-    val labelGap = (if (compact || beside || side >= CircleRowLayout.CIRCLE) CircleRowLayout.labelGap(side) else 14f * cs).px
+    val labelGap = when {
+        beside -> CircleRowLayout.besideLabelGap(side, stage.textScale)
+        compact || side >= CircleRowLayout.CIRCLE -> CircleRowLayout.labelGap(side)
+        else -> 14f * cs
+    }.px
     if (beside) {
         Row(Modifier.staggerEntrance(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(labelGap)) {
             circle()

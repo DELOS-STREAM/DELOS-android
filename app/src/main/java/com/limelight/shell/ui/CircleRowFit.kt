@@ -41,6 +41,16 @@ object CircleRowLayout {
     /** The widest a label and its status line stand beside their circle ([CircleItem]'s `beside`; the start screen's variants). */
     const val BESIDE_TEXT = 300f
 
+    /** The least air between a focused circle's ring and the label beside it, × the interface size. */
+    const val BESIDE_AIR = 24f
+
+    /**
+     * The gap between a circle [side] px and the label beside it, reserved for every item so the label never moves with the focus: the
+     * focused ring's reach ([LOOK]) and then the air the prototype shows between the circle and its label at rest ([labelGap]), at least
+     * [BESIDE_AIR] × the interface size (owner, 2026-12-15: the focused ring nearly touched "GAMING-PC").
+     */
+    fun besideLabelGap(side: Float, textScale: Float): Float = LOOK.reach(side) + maxOf(labelGap(side), BESIDE_AIR * textScale)
+
     /**
      * Where a full-size row of [side] px circles with their labels beside them starts: at its anchor the focused circle's ring ([LOOK])
      * reaches out to the DELOS logo's left edge ([StatusBarLayout.edge]; owner, 2026-12-15: the row aligned with the logo, above all
