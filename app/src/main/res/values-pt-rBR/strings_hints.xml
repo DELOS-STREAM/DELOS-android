@@ -9,7 +9,7 @@
     <string name="hint_stream_guide">Pressione brevemente o botão Home ou Guide do controle para abrir o menu do stream.</string>
     <string name="hint_stream_guide_only">Pressione brevemente Guide para abrir o menu do stream.</string>
     <string name="hint_stream_deck">Pressione brevemente L4 para abrir o menu do stream.</string>
-    <string name="hint_stream_chord">Pressione %1$s juntos e solte para abrir o menu do stream.</string>
+    <string name="hint_stream_chord">Pressione %1$s ao mesmo tempo e solte para abrir o menu do stream.</string>
     <string name="hint_stream_touch">Deslize da borda inferior para cima para abrir o menu do stream.</string>
     <string name="hint_stream_keys">Pressione %1$s para abrir o menu do stream.</string>
     <string name="hint_stream_remote">Pressione Voltar para abrir o menu do stream. Para jogar, conecte um controle.</string>
@@ -25,11 +25,11 @@
     <string name="hint_game_info_touch">Deslize para cima para ver a história, capturas e jogos parecidos. O gesto Voltar leva de volta.</string>
     <string name="hint_game_info_keys">Role ou pressione para baixo para ver a história, capturas e jogos parecidos. Esc leva de volta.</string>
     <string name="hint_game_info_remote">Pressione para baixo para ver a história, capturas e jogos parecidos. Voltar leva de volta.</string>
-    <string name="hint_home_pad">Para baixo em um jogo: Info do jogo. O botão de menu direito: as opções. B sempre volta.</string>
-    <string name="hint_home_ps">Para baixo em um jogo: Info do jogo. Options: as opções. Círculo sempre volta.</string>
+    <string name="hint_home_pad">Pressione para baixo para ver as informações do jogo. O botão de menu direito: as opções. B sempre volta.</string>
+    <string name="hint_home_ps">Pressione para baixo para ver as informações do jogo. Options: as opções. Círculo sempre volta.</string>
     <string name="hint_home_touch">Puxe um jogo para cima para ver a info; toque e segure para as opções.</string>
     <string name="hint_home_keys">Para baixo ou a roda: Info do jogo. Clique direito ou O: as opções do jogo. Esc volta.</string>
-    <string name="hint_home_remote">Para baixo em um jogo: Info do jogo. Segure OK: as opções. Voltar sempre volta.</string>
+    <string name="hint_home_remote">Pressione para baixo para ver as informações do jogo. Segure OK: as opções. Voltar sempre volta.</string>
     <string name="hint_ps_title">Os botões do seu PlayStation</string>
     <string name="hint_ps_ps">Botão PS</string>
     <string name="hint_ps_touchpad">Touchpad</string>

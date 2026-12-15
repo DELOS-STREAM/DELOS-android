@@ -25,11 +25,11 @@
     <string name="hint_game_info_touch">Desliza hacia arriba para ver la historia, capturas y juegos similares. El gesto Atrás te devuelve.</string>
     <string name="hint_game_info_keys">Desplázate o pulsa abajo para ver la historia, capturas y juegos similares. Esc te devuelve.</string>
     <string name="hint_game_info_remote">Pulsa abajo para ver la historia, capturas y juegos similares. Atrás te devuelve.</string>
-    <string name="hint_home_pad">Abajo sobre un juego: Info del juego. El botón de menú derecho: sus opciones. B siempre vuelve atrás.</string>
-    <string name="hint_home_ps">Abajo sobre un juego: Info del juego. Options: sus opciones. Círculo siempre vuelve atrás.</string>
+    <string name="hint_home_pad">Pulsa abajo para ver la información del juego. El botón de menú derecho: sus opciones. B siempre vuelve atrás.</string>
+    <string name="hint_home_ps">Pulsa abajo para ver la información del juego. Options: opciones del juego. Círculo siempre vuelve atrás.</string>
     <string name="hint_home_touch">Arrastra un juego hacia arriba para ver su info; mantenlo pulsado para sus opciones.</string>
     <string name="hint_home_keys">Abajo o la rueda: Info del juego. Clic derecho u O: las opciones del juego. Esc vuelve atrás.</string>
-    <string name="hint_home_remote">Abajo sobre un juego: Info del juego. Mantén OK: sus opciones. Atrás siempre vuelve atrás.</string>
+    <string name="hint_home_remote">Pulsa abajo para ver la información del juego. Mantén OK: sus opciones. Atrás siempre vuelve atrás.</string>
     <string name="hint_ps_title">Los botones de tu PlayStation</string>
     <string name="hint_ps_ps">Botón PS</string>
     <string name="hint_ps_touchpad">Panel táctil</string>

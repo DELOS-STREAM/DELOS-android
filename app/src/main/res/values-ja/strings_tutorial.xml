@@ -98,11 +98,11 @@
     <string name="tutorial_choose_try_ps">×ボタンを押す</string>
     <string name="tutorial_choose_try_keys">Enterを押すか、ゲームをもう一度クリック</string>
     <string name="tutorial_choose_try_remote">OKを押す</string>
-    <string name="tutorial_back_body_ps">○ボタンでいつでも一つ前に戻れます。メニューやページを閉じたり、起動中のゲームをキャンセルしたりできます。</string>
+    <string name="tutorial_back_body_ps">丸ボタンでいつでも一つ前に戻れます。メニューやページを閉じたり、起動中のゲームをキャンセルしたりできます。</string>
     <string name="tutorial_back_body_touch">スマートフォンの戻るジェスチャーでいつでも一つ前に戻れます。メニューやページを閉じ、起動中のゲームをキャンセルします。メニューの外をタップしても閉じます。</string>
     <string name="tutorial_back_body_keys">Escでいつでも一つ前に戻れます。メニューやページを閉じたり、起動中のゲームをキャンセルしたりできます。</string>
     <string name="tutorial_back_body_remote">戻るでいつでも一つ前に戻れます。メニューやページを閉じたり、起動中のゲームをキャンセルしたりできます。ホームでテレビのホーム画面に移動します。</string>
-    <string name="tutorial_back_try_ps">○ボタンでメニューを閉じる</string>
+    <string name="tutorial_back_try_ps">丸ボタンでメニューを閉じる</string>
     <string name="tutorial_back_try_touch">戻るジェスチャーを使うか、メニューの外をタップ</string>
     <string name="tutorial_back_try_keys">Escでメニューを閉じる</string>
     <string name="tutorial_back_try_remote">戻るでメニューを閉じる</string>

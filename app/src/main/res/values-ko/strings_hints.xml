@@ -9,9 +9,9 @@
     <string name="hint_stream_guide">컨트롤러의 Home이나 Guide 버튼을 짧게 누르면 스트림 메뉴가 열려요.</string>
     <string name="hint_stream_guide_only">Guide를 짧게 누르면 스트림 메뉴가 열려요.</string>
     <string name="hint_stream_deck">L4를 짧게 누르면 스트림 메뉴가 열려요.</string>
-    <string name="hint_stream_chord">%1$s 를 함께 누른 뒤 놓으면 스트림 메뉴가 열려요.</string>
+    <string name="hint_stream_chord">%1$s 키를 함께 누른 뒤 놓으면 스트림 메뉴가 열려요.</string>
     <string name="hint_stream_touch">아래쪽 가장자리에서 위로 스와이프하면 스트림 메뉴가 열려요.</string>
-    <string name="hint_stream_keys">%1$s 를 누르면 스트림 메뉴가 열려요.</string>
+    <string name="hint_stream_keys">%1$s 키를 누르면 스트림 메뉴가 열려요.</string>
     <string name="hint_stream_remote">뒤로를 누르면 스트림 메뉴가 열려요. 플레이하려면 컨트롤러를 연결하세요.</string>
     <string name="hint_guide_xbox">Xbox 버튼을 0.5초간 누르면 PC에 Guide 버튼을 보내 Steam 오버레이나 Game Bar를 열어요.</string>
     <string name="hint_guide_ps">PS 버튼을 0.5초간 누르면 PC에 Guide 버튼을 보내 Steam 오버레이나 Game Bar를 열어요.</string>
@@ -25,11 +25,11 @@
     <string name="hint_game_info_touch">위로 스와이프하면 스토리, 스크린샷, 비슷한 게임을 볼 수 있어요. 뒤로 제스처로 돌아가요.</string>
     <string name="hint_game_info_keys">스크롤하거나 아래를 누르면 스토리, 스크린샷, 비슷한 게임을 볼 수 있어요. Esc로 돌아가요.</string>
     <string name="hint_game_info_remote">아래를 누르면 스토리, 스크린샷, 비슷한 게임을 볼 수 있어요. 뒤로를 누르면 돌아가요.</string>
-    <string name="hint_home_pad">게임에서 아래: 게임 정보. 오른쪽 메뉴 버튼: 옵션. B는 항상 뒤로 가요.</string>
-    <string name="hint_home_ps">게임에서 아래: 게임 정보. OPTIONS: 옵션. O 버튼은 항상 뒤로 가요.</string>
+    <string name="hint_home_pad">게임을 선택하고 아래를 누르면 게임 정보가 열려요. 오른쪽 메뉴 버튼: 옵션. B는 누르면 뒤로 돌아가요.</string>
+    <string name="hint_home_ps">게임을 선택하고 아래를 누르면 게임 정보가 열려요. OPTIONS: 옵션. O 버튼은 누르면 뒤로 돌아가요.</string>
     <string name="hint_home_touch">게임을 위로 끌어 올리면 게임 정보가, 길게 터치하면 옵션이 열려요.</string>
     <string name="hint_home_keys">아래나 휠: 게임 정보. 오른쪽 클릭이나 O: 게임 옵션. Esc로 돌아가요.</string>
-    <string name="hint_home_remote">게임에서 아래: 게임 정보. 확인 길게 누르기: 옵션. 뒤로는 항상 뒤로 가요.</string>
+    <string name="hint_home_remote">게임을 선택하고 아래를 누르면 게임 정보가 열려요. 확인 길게 누르기: 옵션. 뒤로는 누르면 뒤로 돌아가요.</string>
     <string name="hint_ps_title">PlayStation 버튼</string>
     <string name="hint_ps_ps">PS 버튼</string>
     <string name="hint_ps_touchpad">터치패드</string>

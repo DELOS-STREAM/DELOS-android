@@ -25,11 +25,11 @@
     <string name="hint_game_info_touch">Wische nach oben für die Geschichte, Screenshots und ähnliche Spiele. Die Zurück-Geste bringt dich zurück.</string>
     <string name="hint_game_info_keys">Scrolle oder drücke nach unten für die Geschichte, Screenshots und ähnliche Spiele. Esc bringt dich zurück.</string>
     <string name="hint_game_info_remote">Drücke nach unten für die Geschichte, Screenshots und ähnliche Spiele. Zurück bringt dich zurück.</string>
-    <string name="hint_home_pad">Nach unten bei einem Spiel: Spielinfo. Die rechte Menütaste: seine Optionen. B geht immer zurück.</string>
-    <string name="hint_home_ps">Nach unten bei einem Spiel: Spielinfo. Options: seine Optionen. Kreis geht immer zurück.</string>
+    <string name="hint_home_pad">Bei einem Spiel nach unten drücken: Spielinfo. Die rechte Menütaste: seine Optionen. B geht immer zurück.</string>
+    <string name="hint_home_ps">Bei einem Spiel nach unten drücken: Spielinfo. Options: Spieloptionen. Kreis geht immer zurück.</string>
     <string name="hint_home_touch">Ziehe ein Spiel nach oben für die Spielinfo, halte es gedrückt für seine Optionen.</string>
     <string name="hint_home_keys">Nach unten oder das Mausrad: Spielinfo. Rechtsklick oder O: die Optionen des Spiels. Esc geht zurück.</string>
-    <string name="hint_home_remote">Nach unten bei einem Spiel: Spielinfo. OK gedrückt halten: seine Optionen. Zurück geht immer zurück.</string>
+    <string name="hint_home_remote">Bei einem Spiel nach unten drücken: Spielinfo. OK gedrückt halten: seine Optionen. Zurück geht immer zurück.</string>
     <string name="hint_ps_title">Die Tasten deiner PlayStation</string>
     <string name="hint_ps_ps">PS-Taste</string>
     <string name="hint_ps_touchpad">Touchpad</string>

@@ -25,11 +25,11 @@
     <string name="hint_game_info_touch">向上滑动可查看故事、截图和类似游戏。返回手势可以返回。</string>
     <string name="hint_game_info_keys">滚动或按下方向键可查看故事、截图和类似游戏。Esc 返回。</string>
     <string name="hint_game_info_remote">按下方向键可查看故事、截图和类似游戏。返回键返回。</string>
-    <string name="hint_home_pad">在游戏上按下：游戏信息。右侧菜单键：选项。B 始终返回。</string>
-    <string name="hint_home_ps">在游戏上按下：游戏信息。OPTIONS：选项。圆圈键始终返回。</string>
+    <string name="hint_home_pad">选中游戏后按下方向键查看游戏信息。右侧菜单键：选项。B 始终返回。</string>
+    <string name="hint_home_ps">选中游戏后按下方向键查看游戏信息。OPTIONS：选项。圆圈键始终返回。</string>
     <string name="hint_home_touch">向上拉起游戏查看游戏信息，长按打开选项。</string>
     <string name="hint_home_keys">下方向键或滚轮：游戏信息。右键单击或 O：游戏选项。Esc 返回。</string>
-    <string name="hint_home_remote">在游戏上按下：游戏信息。长按确定键：选项。返回键始终返回。</string>
+    <string name="hint_home_remote">选中游戏后按下方向键查看游戏信息。长按确定键：选项。返回键始终返回。</string>
     <string name="hint_ps_title">PlayStation 按键</string>
     <string name="hint_ps_ps">PS 键</string>
     <string name="hint_ps_touchpad">触摸板</string>

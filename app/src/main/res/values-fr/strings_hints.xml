@@ -9,7 +9,7 @@
     <string name="hint_stream_guide">Appuie brièvement sur le bouton Home ou Guide de ta manette pour ouvrir le menu du stream.</string>
     <string name="hint_stream_guide_only">Appuie brièvement sur Guide pour ouvrir le menu du stream.</string>
     <string name="hint_stream_deck">Appuie brièvement sur L4 pour ouvrir le menu du stream.</string>
-    <string name="hint_stream_chord">Appuie sur %1$s ensemble, puis relâche pour ouvrir le menu du stream.</string>
+    <string name="hint_stream_chord">Appuie en même temps sur %1$s, puis relâche pour ouvrir le menu du stream.</string>
     <string name="hint_stream_touch">Balaye vers le haut depuis le bord inférieur pour ouvrir le menu du stream.</string>
     <string name="hint_stream_keys">Appuie sur %1$s pour ouvrir le menu du stream.</string>
     <string name="hint_stream_remote">Appuie sur Retour pour ouvrir le menu du stream. Pour jouer, connecte une manette.</string>
@@ -25,11 +25,11 @@
     <string name="hint_game_info_touch">Balaye vers le haut pour l’histoire, les captures et les jeux similaires. Le geste Retour te ramène.</string>
     <string name="hint_game_info_keys">Fais défiler ou appuie en bas pour l’histoire, les captures et les jeux similaires. Échap te ramène.</string>
     <string name="hint_game_info_remote">Appuie en bas pour l’histoire, les captures et les jeux similaires. Retour te ramène.</string>
-    <string name="hint_home_pad">Bas sur un jeu : Infos du jeu. Le bouton de menu droit : ses options. B revient toujours en arrière.</string>
-    <string name="hint_home_ps">Bas sur un jeu : Infos du jeu. Options : ses options. Rond revient toujours en arrière.</string>
+    <string name="hint_home_pad">Appuie vers le bas pour afficher les infos du jeu. Le bouton de menu droit : ses options. B revient toujours en arrière.</string>
+    <string name="hint_home_ps">Appuie vers le bas pour afficher les infos du jeu. Options : options du jeu. Rond revient toujours en arrière.</string>
     <string name="hint_home_touch">Tire un jeu vers le haut pour ses infos, maintiens le doigt dessus pour ses options.</string>
     <string name="hint_home_keys">Bas ou la molette : Infos du jeu. Clic droit ou O : les options du jeu. Échap revient en arrière.</string>
-    <string name="hint_home_remote">Bas sur un jeu : Infos du jeu. Maintiens OK : ses options. Retour revient toujours en arrière.</string>
+    <string name="hint_home_remote">Appuie vers le bas pour afficher les infos du jeu. Maintiens OK : ses options. Retour revient toujours en arrière.</string>
     <string name="hint_ps_title">Les boutons de ta PlayStation</string>
     <string name="hint_ps_ps">Bouton PS</string>
     <string name="hint_ps_touchpad">Pavé tactile</string>
