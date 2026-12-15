@@ -258,7 +258,9 @@ private fun FindStep(screen: Screen.PairPs) {
     var round by remember { mutableStateOf(0) }
     LaunchedEffect(round) {
         hosts = null
-        hosts = withContext(Dispatchers.IO) { runCatching { PsDiscovery.search(InetAddress.getByName("255.255.255.255"), 2500) }.getOrDefault(emptyList()) }
+        val preview = PsPairPreview.search
+        hosts = if (preview != null) preview()
+            else withContext(Dispatchers.IO) { runCatching { PsDiscovery.search(InetAddress.getByName("255.255.255.255"), 2500) }.getOrDefault(emptyList()) }
     }
     val first = remember { FocusRequester() }
     InitialFocus(first, hosts?.size)
@@ -285,6 +287,11 @@ private fun FindStep(screen: Screen.PairPs) {
             )
         }
     }
+}
+
+/** Debug screen previews only (`preview_screen pair_ps`): what the Find step's search answers instead of the network (it may never answer). */
+internal object PsPairPreview {
+    var search: (suspend () -> List<PsHost>)? = null
 }
 
 /**

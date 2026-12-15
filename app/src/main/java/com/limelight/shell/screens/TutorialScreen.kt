@@ -156,6 +156,25 @@ internal fun pages(touch: Boolean, replay: Boolean, tv: Boolean, menuButtons: Se
     add(Page.End)
 }
 
+/** A page's name for the debug screen previews: intro, input, chapter_<chapter>, lesson_<lesson>, end (lower case). */
+internal fun Page.previewKey(): String = when (this) {
+    Page.Intro -> "intro"
+    Page.Input -> "input"
+    is Page.Opening -> "chapter_" + chapter.name.lowercase()
+    is Page.Learn -> "lesson_" + lesson.name.lowercase()
+    Page.End -> "end"
+}
+
+/**
+ * Debug screen previews only (`preview_screen tutorial`): the [page] ([previewKey]) to open on, which then stays (a chapter card does not
+ * move on by itself), the touch lessons instead of the pad's ([touch]) and whether the end page names the device benchmark ([benchmarkNext]).
+ */
+internal object TutorialPreview {
+    var page: String? = null
+    var touch: Boolean? = null
+    var benchmarkNext: Boolean? = null
+}
+
 /** How long a Back or Guide press must last to be Guide (GuideTapHold.HOLD_MS). */
 private const val HOLD_MS = 500L
 
@@ -173,17 +192,17 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, onDone: () -> Unit
     val context = LocalContext.current
     val tutorialStore = remember(context) { TutorialStore(context) }
     // The first launch goes on to the device benchmark (Shell: deviceBenchmarkDue); the end page says so
-    val benchmarkNext = remember(context) { !screen.replay && com.limelight.shell.deviceBenchmarkDue(context) }
+    val benchmarkNext = remember(context) { TutorialPreview.benchmarkNext ?: (!screen.replay && com.limelight.shell.deviceBenchmarkDue(context)) }
     val profileSettings = remember(context) { ProfileStore.currentSettings(context) }
     val windowsBack = rememberBackGameBarValue(profileSettings).on
     val tv = isTvDevice(context)
     val menuButtons = StreamMenuSettings.buttons(profileSettings, tv)
-    var touch by rememberSaveable { mutableStateOf(ControllerGlyphs.kind == InputKind.TOUCH || ControllerGlyphs.kind == InputKind.POINTER) }
-    var index by rememberSaveable { mutableIntStateOf(0) }
-    var forward by remember { mutableStateOf(true) }
+    var touch by rememberSaveable { mutableStateOf(TutorialPreview.touch ?: (ControllerGlyphs.kind == InputKind.TOUCH || ControllerGlyphs.kind == InputKind.POINTER)) }
     val list = remember(touch, screen.replay, tv, menuButtons) {
         pages(touch, screen.replay, tv, menuButtons, com.limelight.shell.ps.PLAYSTATION_SUPPORTED)
     }
+    var index by rememberSaveable { mutableIntStateOf(TutorialPreview.page?.let { key -> list.indexOfFirst { it.previewKey() == key } }?.coerceAtLeast(0) ?: 0) }
+    var forward by remember { mutableStateOf(true) }
     val page = list[index.coerceIn(list.indices)]
     LaunchedEffect(page) { if (page is Page.End) tutorialStore.markSeen() }
     val go: (Int) -> Unit = { to -> forward = to > index; index = to.coerceIn(list.indices) }
@@ -194,7 +213,7 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, onDone: () -> Unit
     val complete: () -> Unit = { if (!success) { feedback.play(Cue.COMPLETE); success = true } }
     LaunchedEffect(index, touch, success) { if (success) { delay(1600); next() } }
     // A chapter card stays for a moment, then the first lesson follows
-    LaunchedEffect(index, touch) { if (page is Page.Opening) { delay(2600); if (list[index] == page) next() } }
+    LaunchedEffect(index, touch) { if (page is Page.Opening && TutorialPreview.page == null) { delay(2600); if (list[index] == page) next() } }
 
     val scene = remember(index, touch) { SceneState(lesson?.scene == Scene.COVER && lesson == Lesson.BACK) }
     val streamShortcut = remember(scene, tv, menuButtons) {

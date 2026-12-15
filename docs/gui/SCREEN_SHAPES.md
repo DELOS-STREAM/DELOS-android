@@ -657,40 +657,46 @@ adb shell am start -S -n io.github.meitoncz.delos.debug/com.limelight.shell.Shel
 Screen previews with fake data run in debug builds (`ScreenPreviews` in `src/debug`) and need no PC or network. The
 extra is:
 
-`--es preview_screen <home|artwork|devices|start|pair|filter|dialog|loader|loader_ps|result|settings|settings_search|debug_info|profile|game_options|side_menu|home_context|problem|stream_exit|boot|create_profile|tutorial|pair_pc|stream_stats|stream_osc|stream_video|overview_viewer>`
+`--es preview_screen <name>`; `tools/layout/screens.txt` lists every name with the extras of each state the sweep covers.
 
 | `preview_screen` | Note |
 |---|---|
-| `home` | |
-| `artwork` | |
-| `devices` | |
-| `start` | |
-| `pair` | |
-| `filter` | |
-| `dialog` | |
-| `loader` | |
-| `result` | |
-| `settings` | The real screen |
-| `settings_search` | The real screen |
-| `debug_info` | The real screen |
-| `profile` | The real screen |
-| `game_options` | The real screen |
-| `side_menu` | |
+| `home` | `--es preview_state <loading\|no_pc\|offline>`: Home's messages |
+| `overview` | Home with the game overview (D-pad Down 3 s after the start). `--es preview_section <about\|media\|details\|streaming\|links\|similar>` focuses a section, `--ez preview_story true` opens the story |
+| `artwork`, `artwork_filter` | The Artwork screen; `artwork_filter` opens its filter sheet (Y) |
+| `devices`, `start`, `pair_pc` | `start --ez preview_ps true` is the PlayStation side with three consoles (`--es preview_state empty`: none) |
+| `ps_model` | "Which console?" over the PlayStation side |
+| `pair` | `--es preview_state otp`: a one-time code |
+| `pair_ps` | `--es preview_state <searching\|none\|found\|sign_in\|internet\|pin\|pin_typed\|done>` |
+| `ps_settings` | `--es preview_tab <stream\|picture\|network\|controller\|audio\|appearance>`, `--ez preview_ps4 true` |
+| `settings` | The real screen; `--es preview_tab <stream\|display\|audio\|controls\|appearance\|covers\|devices\|about>` |
+| `row_picker` | Settings with a row's popup (`--es preview_state <options\|slider>`), opened by Start 3 s after the start |
+| `button_capture` | Settings → Controls recording the menu buttons |
+| `settings_search`, `debug_info`, `device_details`, `profile`, `game_options`, `phone_key`, `osc_preview` | The real screens |
+| `filter`, `side_menu`, `problem` | Layers over Home |
+| `dialog` | `--es preview_state <field\|password\|alternative\|search>`: the dialogs with fields |
 | `home_context` | The game menu opened by the Start key 3 s after the start |
-| `problem` | |
-| `stream_exit` | |
-| `boot` | |
-| `create_profile` | |
-| `pair_pc` | |
-| `stream_stats` | Takes `--es preview_state <full|compact>` and `--es preview_position <TOP_LEFT|…>` |
-| `stream_osc` | Draws the stream's own geometry ([section 9](#9-the-stream-on-other-shapes)) |
-| `stream_video` | Draws the stream's own geometry ([section 9](#9-the-stream-on-other-shapes)) |
-| `tutorial` | Replays the tutorial with Settings as its return screen |
-| `loader_ps` | PlayStation loader |
+| `portal` | `--es preview_state <wake\|link\|connect>` over Start |
+| `stream_exit` | Home under the exit portal |
+| `artwork_progress` | `--es preview_state <artwork\|metadata>`: the download progress bar over Home |
+| `boot`, `create_profile` | `create_profile --ez preview_editing true`: another avatar for the current profile |
+| `tutorial` | Replays the tutorial with Settings as its return screen. `--es preview_page <input\|chapter_…\|lesson_…\|end>` opens a page, `--ez preview_touch`, `--ez preview_first true` (the first launch's end page) |
+| `benchmark` | `--es preview_state <result\|device\|running\|cannot>` |
+| `loader`, `loader_ps` | The launch scene, the PlayStation loader |
+| `launch` | The launch overlay with its cancel; `--ez preview_reduced true` is the calm scene |
+| `result` | `--es preview_state lost --ez preview_details true`: a lost connection with its details open |
+| `update` | `--es preview_state <offer\|offer_page\|permission\|downloading\|downloading_unknown\|verified\|installing\|failed_…>` |
+| `stream_stats` | Takes `--es preview_state <full\|compact>` and `--es preview_position <TOP_LEFT\|…>` |
+| `stream_osc`, `stream_video` | Draw the stream's own geometry ([section 9](#9-the-stream-on-other-shapes)) |
+| `volume_hud` | `--es preview_state <speaker\|headphones\|bluetooth\|muted>`, `--ez preview_ps true` |
+| `stream_toast` | The stream window's toast host over the game |
+| `stream_exit_window` | `--es preview_state <quit\|disconnect>`: the background and portal the stream's exit settles on |
 | `overview_viewer` | Game overview media viewer |
 
 1. They run next to the older previews: `context_menu`, `top_menu`, `settings_tabs`, `settings_list`, `game_settings`,
    `stream_menu`, `full_keyboard`, `toast`, `companion`.
+   `context_menu --es preview_state <…>` also draws the app's other menus with their real items (profiles, a console,
+   metadata and its matches, the artwork search, a per-game row's reset).
 2. `game_settings` is the older component preview of the per-app list.
 3. The preview tells the settings capability probe there is no PyroWave, because its native Vulkan probe dies on the
    emulator's SwiftShader.
@@ -698,6 +704,10 @@ extra is:
    not set in a preview.
 5. `adb shell input keyevent 103` switches a previewed screen's tab and `100` opens its filter sheet, next to the
    D-pad keys (19 to 23).
+6. A few previews press keys themselves 3 s after the start, as a pad would (`home_context`, `overview`, `row_picker`,
+   `artwork_filter`); `--ez preview_menu true` on any shell preview presses Start (the focused element's context menu).
+7. Only a real stream shows the stream window's exit itself (its blur of the video and its fade), the quiet black loader of a
+   return into a kept console session, and the screenshot effect.
 
 Other extras of the previews:
 
@@ -707,6 +717,8 @@ Other extras of the previews:
 | `--es preview_saved_from <W>x<H>` | `stream_osc` | [Saved layouts](#92-saved-layouts) |
 | `--es preview_state <fit|fill|stretch>`, `--es preview_video <W>x<H>` | `stream_video` | [Video rectangle](#95-video-rectangle) |
 | `--es preview_shape`, `--es preview_cutout` | Every preview | [Adb extras](#103-adb-extras) |
+| `--ei preview_ui_scale <100\|115\|120\|130>` | Every preview: the interface size instead of the profile's | [Contact sheets](#12-contact-sheets) |
+| `--es preview_locale <tag>` | Every preview: the app language (`cs`, `de`, `es`, `fr`, `ja`, `ko`, `pt-BR`, `uk`, `zh-CN`, `en`) for this window only, nothing saved | [Contact sheets](#12-contact-sheets) |
 
 ## 12. Contact sheets
 
@@ -732,7 +744,11 @@ tools/layout/sheets.sh compare <labelA> <labelB>
 
 1. `sheets.sh` takes a screenshot first and refuses to run when the gate reports a stream. The gate is asked again
    before every launch.
-2. It starts previews by intent only and never presses anything.
+2. It starts previews by intent only and never presses anything (the previews that press keys do it inside the app).
+   The run is shapes × interface sizes × languages: `--ui-scales ",120"` and `--locales ",de,ja"` (`""` = the profile's
+   size, the device's language) add `--ei preview_ui_scale` and `--es preview_locale` to every line of `screens.txt`,
+   which stays one line per screen. A variant lands in `<shape>~s120-de/` (`native~…` for `baseline`), so the contact
+   sheets show it as a shape of its own. `crashcheck.sh <serial> "100,120" "cs,de"` loops the same axes.
 3. It starts the normal shell again at the end.
 4. Contact sheets land in `<label>/sheets/by-screen/` and `by-shape/`.
 5. `compare` ignores the status bar's Wi-Fi, battery and clock by default. `--mask none` compares everything.

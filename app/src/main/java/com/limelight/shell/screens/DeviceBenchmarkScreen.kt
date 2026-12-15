@@ -174,9 +174,21 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
     val stop = remember { AtomicBoolean(false) }
     LaunchedEffect(Unit) { store.markDeviceBenchmarkSeen() }
     LaunchedEffect(runKey) {
-        // Debug screen previews show a fixed result instead of measuring (the layout sweep, docs/DESIGN_SYSTEM.md L8)
+        // Debug screen previews show a fixed page instead of measuring (the layout sweep, docs/DESIGN_SYSTEM.md L8)
+        if (DeviceBenchmarkPreview.cannot) {
+            phase = BenchPhase.Cannot
+            return@LaunchedEffect
+        }
+        DeviceBenchmarkPreview.running?.let { share ->
+            done = share
+            label = res.getString(R.string.device_benchmark_step_line, stepName(res, GpuFit.Step.PEARL), "2560 × 1440", // l10n-ignore: a resolution's numbers
+                res.getString(R.string.device_benchmark_hdr_short))
+            secondsLeft = 42
+            return@LaunchedEffect
+        }
         DeviceBenchmarkPreview.outcome?.let {
             phase = BenchPhase.Done(it)
+            slide = DeviceBenchmarkPreview.slide
             return@LaunchedEffect
         }
         phase = BenchPhase.Running
@@ -444,9 +456,15 @@ private fun DonePage(outcome: DeviceBenchmarkOutcome, slide: Int, rangeSwitch: B
     }
 }
 
-/** Debug screen previews only (`preview_screen benchmark`): a finished result to show instead of running the benchmark. */
+/**
+ * Debug screen previews only (`preview_screen benchmark`): the page to show instead of running the benchmark: the Cannot page ([cannot]),
+ * the running page held at a share done ([running]), or a finished result ([outcome]) on its [slide] (0 the result, 1 the device).
+ */
 internal object DeviceBenchmarkPreview {
     var outcome: DeviceBenchmarkOutcome? = null
+    var slide = 0
+    var running: Float? = null
+    var cannot = false
 }
 
 /**

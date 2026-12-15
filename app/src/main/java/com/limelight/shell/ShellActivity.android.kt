@@ -211,8 +211,11 @@ class ShellActivity : ComponentActivity() {
             com.limelight.shell.ui.QuietAccessibility()
             val screen: @Composable () -> Unit = {
                 if (preview != null) ShellTheme(appearance, feedback) {
-                    preview()
-                    com.limelight.shell.ui.ToastHost(shell.toast, shell::hideToast, shell::runToastAction, shell.toastPress)
+                    // Debug builds only: `preview_ui_scale` and `preview_locale` draw the preview at another interface size and language
+                    ScreenPreviews.Variant(intent) {
+                        preview()
+                        com.limelight.shell.ui.ToastHost(shell.toast, shell::hideToast, shell::runToastAction, shell.toastPress)
+                    }
                 }
                 else ShellRoot(appearance, feedback, keys, repo, boxArt, artwork, metadata, igdbImages, launcher, profiles, startup, setup, links, results, shell)
             }

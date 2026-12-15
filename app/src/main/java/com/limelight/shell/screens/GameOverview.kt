@@ -234,6 +234,15 @@ private object OverviewNoAutoScroll : BringIntoViewSpec {
 private class PartFocus(val section: String, val track: LazyListState? = null, val index: Int = 0)
 
 /**
+ * Debug screen previews only (`preview_screen overview`): the [section] whose first part takes the focus once the overview has settled
+ * (the page scrolls to it as for a pad), and whether About's story starts open ([storyOpen]).
+ */
+internal object OverviewPreview {
+    var section: OverviewModel.Section? = null
+    var storyOpen = false
+}
+
+/**
  * The game overview, variant A · Descent (docs/gui/GAME_INFO.md, "Game overview"; issue #107): one vertical page that continues
  * the dashboard below it. The card's cover rises into the header beside the title, the year and developer, the tags, the critics'
  * and players' rings, Play and App settings and the streaming stats; About, Screenshots and videos, Details, Your streaming, Links and
@@ -299,7 +308,7 @@ internal fun GameOverview(
             shell.overviewViewerControlsVisible = true
         }
     }
-    var storyOpen by remember(app.id) { mutableStateOf(false) }
+    var storyOpen by remember(app.id) { mutableStateOf(OverviewPreview.storyOpen) }
     var hovered by remember { mutableStateOf(false) }
     var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val kind = ControllerGlyphs.kind
@@ -393,6 +402,19 @@ internal fun GameOverview(
         withFrameNanos { }
         feedback.silenceNextFocus()
         runCatching { playRequester.requestFocus() }
+    }
+    // A debug screen preview focuses a section's first part (in page order) once the sections are there
+    LaunchedEffect(app.id) {
+        val wanted = OverviewPreview.section?.name ?: return@LaunchedEffect
+        snapshotFlow { sectionsReady && controller.settled }.first { it }
+        repeat(120) {
+            withFrameNanos { }
+            val target = focus.targets.values.firstOrNull { it.section == wanted }
+            if (target != null) {
+                runCatching { target.requester.requestFocus() }
+                return@LaunchedEffect
+            }
+        }
     }
 
     // Pulling the page down at its top ([pull], declared above) follows the finger; far enough closes, the cover flying on from where the finger left it

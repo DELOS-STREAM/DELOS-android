@@ -55,18 +55,18 @@ import dev.chrisbanes.haze.HazeState
 /**
  * What the player sees after a stream failed or its connection was lost (docs/GUI.md, "Stream exits"): a
  * calm full-screen glass layer over Home with a sad face, what happened in one sentence, and Try again /
- * Back to library. The technical text is behind Details (never open by default). The focus starts on
- * Try again and stays inside; B is [onBack] (wired by the shell), like the second button.
+ * Back to library. The technical text is behind Details (never open by default; [detailsOpen] is for the debug screen previews). The
+ * focus starts on Try again and stays inside; B is [onBack] (wired by the shell), like the second button.
  */
 @Composable
-fun StreamResultLayer(result: StreamResult?, haze: HazeState, reducedMotion: Boolean, onRetry: () -> Unit, onBack: () -> Unit) {
+fun StreamResultLayer(result: StreamResult?, haze: HazeState, reducedMotion: Boolean, onRetry: () -> Unit, onBack: () -> Unit, detailsOpen: Boolean = false) {
     val colors = LocalDelosColors.current
     var shown by remember { mutableStateOf(result) }
     if (result != null) shown = result
     val open by rememberUpdatedState(result != null)
     AnimatedVisibility(result != null, enter = fadeIn(tween(350)), exit = fadeOut(tween(350))) {
         val r = shown ?: return@AnimatedVisibility
-        var expanded by remember(r.id) { mutableStateOf(false) }
+        var expanded by remember(r.id) { mutableStateOf(detailsOpen) }
         val retry = remember { FocusRequester() }
         InitialFocus(retry, r.id)
         Box(
