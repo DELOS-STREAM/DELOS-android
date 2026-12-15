@@ -244,9 +244,9 @@ A pattern is a way of laying out or moving things that more than one screen need
 
 - **For:** a row or stack of controls (pill buttons, text fields, toolbar pills, chips beside pills, the top navigation, TV tabs) whose focused element keeps the focus air without a wide resting gap. **Not for:** covers, circles, overview rows and grids (fitted or scrolling groups with their own gaps), lists sharing one gliding plate and key grids (exempt, [Focus air](#focus-air-l11)).
 - **Numbers:** rest at the design gap, never under 24 (`Breathing.rest`); beside the focused element a gap opens by `Breathing.target = ceil(peakReach + 24 − rest)` (`FocusLook.peakReach`: the reach at the focus spring's top, `Motion.SPRING_PEAK`); opening `Breathing.OPEN` 140 ms on `EaseOut`, closing `Breathing.CLOSE` 420 ms on `Motion.EaseInOut`; a gap between two elements opens by the larger of their openings; the group keeps its `BreathAnchor` (row: centre, column: top, end-aligned row: end); reduced motion snaps. Full contract: component "Breathing row".
-- **Shared API:** `ui/Breathing.kt · FocusRow/FocusColumn/breathingItem/gapBefore/FocusBreath/BreathingPair/BreathingEdges/breathingSpace/breathingExtent`; test `BreathingTest`.
+- **Shared API:** `ui/Breathing.kt · FocusRow/FocusColumn/breathingItem/gapBefore/FocusBreath/BreathingPair/BreathingEdges/breathingSpace/breathingExtent`; tests `BreathingTest`, `HeaderAirTest`, `OverviewHeaderFitTest`.
 - **Apple:** pending port (`FocusSpacing.swift` still widens the resting gap); port from `ui/Breathing.kt`.
-- **Example:** `FocusRow(FocusSpacing.PILL, gap = 24f) { PillButton(…); PillButton(…) }` (a dialog's buttons, `ui/DialogLayer.kt`).
+- **Example:** `FocusRow(FocusSpacing.PILL, gap = 24f) { PillButton(…); PillButton(…) }` (a dialog's buttons, `ui/DialogLayer.kt`); a column: Game info's header, `FocusColumn(OverviewGaps.HEADER_GAP) { …; FocusRow(OverviewGaps.BUTTONS, …) { Play; App settings }; stats }`, whose ratings, tags or title above and stats below give way while Play or App settings has the focus (`screens/GameOverview.kt · Header`, `OverviewGaps.HEADER_BREATH`).
 
 ### Focus air (L11)
 
