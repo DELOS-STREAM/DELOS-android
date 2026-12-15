@@ -130,4 +130,5 @@
     <string name="tutorial_stream_try_deck">Tap L4</string>
     <string name="tutorial_stream_try_keys">Press %1$s</string>
     <string name="tutorial_stream_try_remote">Press Back</string>
+    <string name="tutorial_skip_all_short">Skip all</string>
 </resources>

@@ -46,6 +46,8 @@ internal object TutorialInputFit {
     const val STACK_ICON = 110f
     const val STACK_GAP_CARDS = 50f
     const val STACK_GAP = 48f
+    const val SIDE_GAP = 64f
+    const val SCROLL_FADE = 40f
 
     /** The stacked cards' smallest scale: their padding stays at least [ICON_GAP], the gap between neighbouring blocks. */
     const val STACK_MIN_SCALE = ICON_GAP / CARD_PADDING
@@ -70,8 +72,8 @@ internal object TutorialInputFit {
      * A stacked card's content as measured at [textWidth][stackTextWidth]: its title's width and height, its note's height and its
      * badge's size (0 × 0 without one).
      */
-    data class StackText(val titleWidth: Float, val titleHeight: Float, val noteHeight: Float, val badgeWidth: Float = 0f, val badgeHeight: Float = 0f) {
-        val height: Float get() = titleHeight + TEXT_GAP + noteHeight
+    data class StackText(val titleWidth: Float, val titleHeight: Float, val noteHeight: Float, val badgeWidth: Float = 0f, val badgeHeight: Float = 0f, val brief: Boolean = false) {
+        val height: Float get() = titleHeight + if (brief) 0f else TEXT_GAP + noteHeight
     }
 
     /** A stacked card [width] × [height] and its parts; the title and the note start at [text]'s left and top, [text] as wide as they wrap. */
@@ -105,7 +107,7 @@ internal object TutorialInputFit {
             val textTop = rowTop + (row - card.height) / 2f
             val iconTop = rowTop + (row - glyph) / 2f
             val title = Bounds(textLeft, textTop, textLeft + card.titleWidth, textTop + card.titleHeight)
-            val noteTop = title.bottom + TEXT_GAP
+            val noteTop = title.bottom + if (card.brief) 0f else TEXT_GAP
             val note = Bounds(textLeft, noteTop, width - pad, noteTop + card.noteHeight)
             val badge = if (card.badgeWidth > 0f) Bounds(width - inset - card.badgeWidth, inset, width - inset, inset + card.badgeHeight) else null
             return StackCard(width, height, Bounds(pad, iconTop, pad + glyph, iconTop + glyph),
@@ -116,7 +118,7 @@ internal object TutorialInputFit {
             // The row right under the top padding, unless its text would crowd the badge there: then the text starts the gap below it
             val high = layout(card, pad + row + pad)
             val badge = high.badge
-            val rowTop = if (badge == null || (high.title.clear(badge, ICON_GAP) && high.note.clear(badge, ICON_GAP))) pad
+            val rowTop = if (badge == null || (high.title.clear(badge, ICON_GAP) && (card.brief || high.note.clear(badge, ICON_GAP)))) pad
             else maxOf(pad, badge.bottom + ICON_GAP - (row - card.height) / 2f)
             rowTop + row + pad
         }

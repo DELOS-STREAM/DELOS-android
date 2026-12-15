@@ -113,6 +113,61 @@ class TutorialRemasterFitTest {
         }
     }
 
+    @Test
+    fun onlyThePillLessLessonCanUseThe960Column() {
+        val attempts = mutableListOf<Pair<Float, Boolean>>()
+        val fit = standardLessonFit(1920f, 830f, { width, pill ->
+            attempts += width to pill
+            if (width == 960f && !pill) 700f else 900f
+        }, LessonSize.COVERS) { error("The widest column fits") }
+        assertEquals(listOf(700f to true, 820f to true, 700f to false, 820f to false, 960f to false), attempts)
+        assertEquals(960f, fit.textWidth, 0f)
+        assertFalse(fit.pill)
+    }
+
+    @Test
+    fun inputAndEndPageKeepTheirContentBetweenTheBars() {
+        for (shape in shapes) for (s in scales) for (lang in listOf("values", "values-cs")) {
+            val area = contentArea(shape.height, s, 0f, 0f, ScreenHeader.EDGE, ScreenFooter.PAGE_HINT_BAR)
+            val width = shape.width - 2 * Compact.MARGIN
+            val headingSize = (if (shape.compact) 60f else 82f) * s
+            val heading = lines(text(lang, R.string.tutorial_input), .7f, headingSize, width) * headingSize
+            val intro = lines(text(lang, R.string.tutorial_input_note), .48f, 30f * s, width) * 36f * s
+            val kicker = 26.4f * s
+            val cardWidth = TutorialInputFit.stackWidth(shape.width, 0f)
+            val choices = listOf(R.string.tutorial_controller to R.string.tutorial_controller_note,
+                R.string.tutorial_keyboard to R.string.tutorial_keyboard_note, R.string.tutorial_touch to R.string.tutorial_touch_note)
+            val where = "${shape.name} $lang $s"
+            for (count in 2..3) {
+                val fit = TutorialInputFit.stackFit(area.top, area.height, heading + intro + kicker, cardWidth, TutorialInputFit.STACK_ICON * s) { w ->
+                    choices.take(count).map { (title, note) ->
+                        val label = text(lang, title)
+                        TutorialInputFit.StackText(minOf(w, label.length * 22f * s), lines(label, .7f, 36f * s, w) * 42f * s,
+                            lines(text(lang, note), .48f, 24f * s, w) * 29f * s)
+                    }
+                }
+                val card = fit.cards.first().height
+                if (fit.fit.block >= 1f) {
+                    val total = TutorialInputFit.stackHeight(heading + intro + kicker, card, count)
+                    assertTrue(where, fit.fit.top >= area.top)
+                    assertTrue(where, fit.fit.top + total <= shape.height - area.bottom + .01f)
+                } else {
+                    // The clipped viewport must have space for a whole focused row under the heading.
+                    assertTrue(where, heading + card + 2f * TutorialInputFit.LOOK.reach(card) < area.height)
+                }
+            }
+            val endArea = contentArea(shape.height, s, 0f, 0f, ScreenHeader.EDGE, ScreenFooter.PAGE_HINT_BAR,
+                if (shape.compact) EndSize.BUTTON_REACH else 0f)
+            val titleSize = (if (shape.compact) 60f else 84f) * s
+            val title = lines(text(lang, R.string.tutorial_end_benchmark), .7f, titleSize, width) * titleSize * 1.15f
+            val note = lines(text(lang, R.string.tutorial_end_benchmark_note), .48f, 30f * s, minOf(width, EndSize.NOTE_MAX)) * 36f * s
+            val scale = if (shape.compact) (shape.height / 1080f).coerceIn(.62f, 1f) else 1f
+            val room = if (shape.compact) 0f else EndSize.BUTTON_ROOM
+            val end = endPageFit(endArea.height, scale, kicker, title, note, room)
+            assertTrue(where, endPageHeight(end, kicker, title, note, room) <= endArea.height + .01f)
+        }
+    }
+
     /** Words of [text] on lines of at most [chars] characters. */
     private fun wrapWords(text: String, chars: Float): List<String> {
         val out = mutableListOf<String>()

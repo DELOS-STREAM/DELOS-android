@@ -135,6 +135,8 @@ internal val LocalLessonFit = compositionLocalOf { LessonFit.Today }
 internal fun TutorialLessonPage(
     key: Any, kicker: String, title: String, body: String, action: String, glyphs: List<List<Glyph>>, step: String?, success: Boolean,
     successText: String, scene: SceneNeed?, progress: @Composable () -> Unit, continueShown: Boolean = false,
+    fitActions: List<Triple<List<List<Glyph>>, String, String?>> = emptyList(),
+    onTryPill: (Boolean) -> Unit = {},
     stageContent: @Composable BoxScope.() -> Unit,
 ) {
     val stage = LocalStage.current
@@ -142,13 +144,13 @@ internal fun TutorialLessonPage(
     val entrance = rememberEntrance(key)
     val kickerStyle = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 22.tpx, letterSpacing = .24.em)
     val titleStyle = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.Bold, fontSize = (if (stage.compact) 50 else 68).tpx, lineHeight = 1.08.em)
-    val text: @Composable (Boolean) -> Unit = { pill ->
+    val text: @Composable (Boolean, Triple<List<List<Glyph>>, String, String?>?) -> Unit = { pill, measure ->
         Column(verticalArrangement = Arrangement.spacedBy((if (stage.compact) 16 else 24).px)) {
             TutorialKicker(kicker, Modifier.graphicsLayer { stagger(entrance(), 0f) })
             BasicText(title, Modifier.graphicsLayer { stagger(entrance(), 70f) }, style = titleStyle)
             com.limelight.shell.ui.GlyphTextView(body, TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = (if (stage.compact) 28 else 31).tpx, lineHeight = 1.45.em),
                 Modifier.graphicsLayer { stagger(entrance(), 140f) })
-            if (pill) Box(Modifier.padding(top = 18.px).graphicsLayer { stagger(entrance(), 220f) }) { TutorialTryPill(glyphs, action, step, success, successText) }
+            if (pill) Box(Modifier.padding(top = 18.px).graphicsLayer { stagger(entrance(), 220f) }) { TutorialTryPill(measure?.first ?: glyphs, measure?.second ?: action, measure?.third ?: step, success && measure == null, successText) }
             // Its room is kept from the start, so the page never moves when Continue appears (L1: the text stays in the content area)
             TutorialContinueLine(continueShown && !success)
         }
@@ -178,8 +180,13 @@ internal fun TutorialLessonPage(
         val k = stage.dpPerPx * density
         val width = constraints.maxWidth / k
         val height = constraints.maxHeight / k
-        fun textHeight(slot: Any, pill: Boolean, w: Float) =
-            subcompose(slot) { text(pill) }.single().measure(Constraints(maxWidth = (w * k).toInt().coerceAtLeast(1))).height / k
+        fun textHeight(slot: Any, pill: Boolean, w: Float): Float {
+            val limit = Constraints(maxWidth = (w * k).toInt().coerceAtLeast(1))
+            return subcompose(slot) {
+                text(pill, null)
+                if (pill) fitActions.forEach { text(true, it) }
+            }.maxOf { it.measure(limit).height } / k
+        }
         val kickerWidth = measurer.measure(upperKicker, kickerStyle, maxLines = 1).size.width / k
         val wordWidth = measurer.measure(longestWord, titleStyle, maxLines = 1).size.width / k
         val progressHeight = subcompose("progress") { progress() }.single().measure(Constraints()).height / k
@@ -195,25 +202,26 @@ internal fun TutorialLessonPage(
         else standardLessonFit(width, height, { w, pill -> textHeight("std$w$pill", pill, w) }, scene, compactChain)
         val inset = if (stage.compact || fit.layout == LessonLayout.SIDE) 0f else Compact.MARGIN
         val page = subcompose("page") {
+            androidx.compose.runtime.SideEffect { onTryPill(fit.pill) }
             when (fit.layout) {
                 // A standard stage: the text column and the lit stage side by side, the progress at the area's bottom
                 LessonLayout.SIDE -> Box(Modifier.fillMaxSize()) {
                     Row(Modifier.fillMaxSize().padding(start = LessonSize.SIDE_START.px, end = LessonSize.SIDE_END.px, bottom = LessonSize.PROGRESS_ROOM.px),
                         horizontalArrangement = Arrangement.spacedBy(LessonSize.SIDE_BETWEEN.px), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(fit.textWidth.px)) { text(fit.pill) }
+                        Box(Modifier.width(fit.textWidth.px)) { text(fit.pill, null) }
                         lit(Modifier.weight(1f).height(minOf(LessonSize.LIT_HEIGHT, height - LessonSize.PROGRESS_ROOM).px), fit)
                     }
                     Box(Modifier.align(Alignment.BottomStart).padding(start = LessonSize.SIDE_START.px).graphicsLayer { stagger(entrance(), 300f, 0f) }) { progress() }
                 }
                 LessonLayout.TODAY, LessonLayout.C -> Column(Modifier.padding(horizontal = inset.px), verticalArrangement = Arrangement.spacedBy(LessonSize.GAP.px)) {
-                    text(fit.pill)
+                    text(fit.pill, null)
                     lit(Modifier.fillMaxWidth().weight(1f), fit)
                     Box(Modifier.graphicsLayer { stagger(entrance(), 300f, 0f) }) { progress() }
                 }
                 // Side by side (A2): the text and the progress left, the lit stage right
                 LessonLayout.A2 -> Row(Modifier.padding(horizontal = inset.px), horizontalArrangement = Arrangement.spacedBy(LessonSize.SIDE_GAP.px)) {
                     Column(Modifier.width((stacked * fit.textFraction).px).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-                        text(false)
+                        text(false, null)
                         Box(Modifier.graphicsLayer { stagger(entrance(), 300f, 0f) }) { progress() }
                     }
                     lit(Modifier.weight(1f).fillMaxHeight(), fit)
@@ -484,7 +492,7 @@ internal fun TutorialChoiceBadge(text: String, modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun TutorialChoiceCard(title: String, note: String, icon: String, badge: String?, modifier: Modifier, requester: FocusRequester, scale: Float = 1f,
-    stack: TutorialInputFit.StackCard? = null, iconShare: Float = 1f, onClick: () -> Unit) {
+    stack: TutorialInputFit.StackCard? = null, iconShare: Float = 1f, brief: Boolean = false, onFocus: (Boolean) -> Unit = {}, onClick: () -> Unit) {
     val colors = LocalDelosColors.current
     var focused by remember { mutableStateOf(false) }
     val corner = TutorialInputFit.CARD_CORNER * scale
@@ -493,7 +501,7 @@ internal fun TutorialChoiceCard(title: String, note: String, icon: String, badge
     Box(modifier.width((stack?.width ?: (TutorialInputFit.CARD_WIDTH * scale)).px)
         .height((stack?.height ?: (TutorialInputFit.CARD_HEIGHT * scale)).px)
         .focusRequester(requester)
-        .focusEffects(onClick, corner = corner, focusScale = TutorialInputFit.LOOK.scale, onLookChange = { focused = it })
+        .focusEffects(onClick, corner = corner, focusScale = TutorialInputFit.LOOK.scale, onLookChange = { focused = it; onFocus(it) })
         .clip(shape).glass(colors.surface).border(1.px, colors.line, shape)) {
         Canvas(Modifier.fillMaxSize()) {
             if (focused) drawRect(Brush.radialGradient(listOf(colors.accent.copy(alpha = .16f), Color.Transparent), center = Offset(size.width * .25f, size.height * .3f), radius = size.maxDimension * .7f))
@@ -505,13 +513,13 @@ internal fun TutorialChoiceCard(title: String, note: String, icon: String, badge
             Column(Modifier.offset(stack.text.left.px, stack.text.top.px).width((stack.text.right - stack.text.left).px),
                 verticalArrangement = Arrangement.spacedBy(TutorialInputFit.TEXT_GAP.px)) {
                 BasicText(title, style = choiceTitleStyle())
-                BasicText(note, style = choiceNoteStyle())
+                if (!brief) BasicText(note, style = choiceNoteStyle())
             }
         } else {
             Symbol(icon, (TutorialInputFit.CARD_ICON * scale * iconShare).tpx, iconColor, modifier = Modifier.padding(padding.px), filled = focused)
             Column(Modifier.align(Alignment.BottomStart).padding(padding.px), verticalArrangement = Arrangement.spacedBy(TutorialInputFit.TEXT_GAP.px)) {
                 BasicText(title, style = choiceTitleStyle())
-                BasicText(note, style = choiceNoteStyle())
+                if (!brief) BasicText(note, style = choiceNoteStyle())
             }
         }
     }

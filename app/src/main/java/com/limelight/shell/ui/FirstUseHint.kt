@@ -124,6 +124,8 @@ data class HintContent(
 sealed interface HintPlace {
     /** Centred over [anchor] (window px), its caret pointing at the anchor's middle. */
     data class Above(val anchor: Rect) : HintPlace
+    /** On a square stream stage, use the larger side of the anchor across the dock’s upper edge. */
+    data class DockSide(val anchor: Rect) : HintPlace
     /** The content area's top end corner, the [anchor] (window px) lit with it (Home: the hero's free area right of the title). */
     data class AboveEnd(val anchor: Rect) : HintPlace
     /** At the content area's bottom, centred (a stream). */
@@ -382,7 +384,11 @@ data class HintBox(val left: Float, val top: Float, val right: Float, val bottom
 object HintLayout {
     fun width(place: HintPlace, stageWidth: Float, safeLeft: Float, safeRight: Float): Float {
         val area = stageWidth - 2 * HintSize.SIDE - safeLeft - safeRight
-        return if (place is HintPlace.AboveEnd) minOf(HintSize.HOME_WIDTH, area / 2f) else area
+        return when (place) {
+            is HintPlace.AboveEnd -> minOf(HintSize.HOME_WIDTH, area / 2f)
+            is HintPlace.DockSide -> minOf(HintSize.CARD_MAX_WIDTH, area * .62f)
+            else -> area
+        }
     }
 
     /** Home's hint width over the covers right of the focused one ([anchor]), or null where they leave less than [HintSize.HOME_MIN_WIDTH]. */
@@ -405,6 +411,11 @@ object HintLayout {
             is HintPlace.AboveEnd -> if (anchor != null && right - anchor.right - HintSize.ANCHOR_GAP >= hintWidth)
                 (anchor.right + HintSize.ANCHOR_GAP) to ((anchor.top + anchor.bottom) / 2f - hintHeight / 2f).coerceIn(areaTop, maxOf(areaTop, areaBottom - hintHeight))
             else (right - hintWidth) to areaTop
+            is HintPlace.DockSide -> {
+                val a = requireNotNull(anchor)
+                val x = if (a.left + a.right >= stageWidth) left else right - hintWidth
+                x to (minOf(areaBottom, a.top - HintSize.ANCHOR_GAP) - hintHeight).coerceAtLeast(areaTop)
+            }
             HintPlace.Bottom -> ((stageWidth - hintWidth) / 2f) to (areaBottom - hintHeight)
             HintPlace.TopStart -> left to areaTop
         }
@@ -426,6 +437,7 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
         val anchorBox = when (place) {
             is HintPlace.Above -> place.anchor
             is HintPlace.AboveEnd -> place.anchor
+            is HintPlace.DockSide -> place.anchor
             else -> null
         }?.let { HintBox(it.left / k, it.top / k, it.right / k, it.bottom / k) }
         val width = (if (place is HintPlace.AboveEnd) HintLayout.besideWidth(anchorBox, stageWidth, stage.safe.right) else null)
@@ -435,7 +447,7 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
         val box = HintLayout.place(place, stageWidth, area.top, stageHeight - area.bottom, stage.safe.left, stage.safe.right,
             probe.width / k, probe.height / k + caretRoom, anchorBox)
         val caret = if (place is HintPlace.Above && anchorBox != null) (anchorBox.left + anchorBox.right) / 2f - box.left else null
-        val scrim = subcompose("scrim") { HintScrim(dim, box, if (place is HintPlace.Above || place is HintPlace.AboveEnd) anchorBox else null, k) }.first().measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight))
+        val scrim = subcompose("scrim") { HintScrim(dim, box, if (place is HintPlace.Above || place is HintPlace.AboveEnd || place is HintPlace.DockSide) anchorBox else null, k) }.first().measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight))
         val drawn = subcompose("hint") { hint(caret) }.first().measure(Constraints(maxWidth = (width * k).toInt().coerceAtLeast(1)))
         layout(constraints.maxWidth, constraints.maxHeight) {
             scrim.place(0, 0)

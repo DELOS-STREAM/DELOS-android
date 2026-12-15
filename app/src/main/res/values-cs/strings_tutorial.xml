@@ -129,4 +129,12 @@
     <string name="tutorial_stream_try_deck">Krátce stiskni L4</string>
     <string name="tutorial_stream_try_keys">Stiskni %1$s</string>
     <string name="tutorial_stream_try_remote">Stiskni Zpět</string>
+    <string name="tutorial_short_move">Pohyb</string>
+    <string name="tutorial_short_start">Spustit</string>
+    <string name="tutorial_short_info">Informace o hře</string>
+    <string name="tutorial_short_options">Možnosti</string>
+    <string name="tutorial_short_stream">Menu streamu</string>
+    <string name="tutorial_short_select">Vybrat</string>
+    <string name="tutorial_skip_hold_compact">Přeskočit · podrž: vše</string>
+    <string name="tutorial_skip_all_short">Přeskočit vše</string>
 </resources>

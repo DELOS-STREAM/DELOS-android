@@ -650,7 +650,10 @@ internal fun StreamMenuRoot(
             }
             // The popup of a choice or slider row (touch, issue #92), over the dock and the card
             RowPickerLayer(picker, haze = null) { picker = null }
-            com.limelight.shell.ui.FirstUseHintLayer(menuHint.takeIf { !popPresent && picker == null }, upscalerAnchor?.let { com.limelight.shell.ui.HintPlace.Above(it) }
+            com.limelight.shell.ui.FirstUseHintLayer(menuHint.takeIf { !popPresent && picker == null }, upscalerAnchor?.let {
+                if (menuStageHeight * .95f <= stageMetrics.stageWidth && stageMetrics.stageWidth <= menuStageHeight * 1.05f)
+                    com.limelight.shell.ui.HintPlace.DockSide(it) else com.limelight.shell.ui.HintPlace.Above(it)
+            }
                 ?: com.limelight.shell.ui.HintPlace.Bottom, null, com.limelight.shell.ui.ScreenHeader.EDGE, com.limelight.shell.ui.ScreenFooter.EDGE,
                 translucent = host.backdropBlurs, dim = com.limelight.shell.ui.HintSize.DIM_STREAM) { endMenuHint() }
         }

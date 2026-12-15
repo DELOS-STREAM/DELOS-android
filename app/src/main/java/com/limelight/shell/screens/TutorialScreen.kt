@@ -29,7 +29,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -198,6 +198,7 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, paired: Boolean, o
             }
         }
     }
+    var tryPill by remember(index, input) { mutableStateOf(false) }
     val chord = remember(control) { control?.chord?.takeIf { it.isNotEmpty() }?.let { ButtonShortcut(it) { if (lessonId == LessonId.STREAM) openStream() } } }
     val keyboardCombo = remember { StreamMenuKeyboard.Combo() }
     val handle by rememberUpdatedState<(AndroidKey) -> Boolean>({ event ->
@@ -273,6 +274,11 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, paired: Boolean, o
                                 scene = sceneNeed(shown.lesson),
                                 progress = { TutorialProgress(shown.index, shown.count) },
                                 continueShown = current && s.continueShown,
+                                onTryPill = { if (at == index && shownInput == input) tryPill = it },
+                                fitActions = text.steps.mapIndexed { i, candidate ->
+                                    Triple(candidate.glyphs, (chordLabel ?: candidate.arg)?.let { res.getString(candidate.action, it) } ?: res.getString(candidate.action),
+                                        if (text.steps.size > 1) "${i + 1} / ${text.steps.size}" else null) // l10n-ignore: step count
+                                },
                             ) {
                                 LessonScene(shown.lesson, shownStep.goal, shownInput, s, complete, openStream, wrong)
                                 val ghost = if (shownInput == TutorialInput.TOUCH) ghostFor(shownStep.goal) else null
@@ -297,7 +303,7 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, paired: Boolean, o
             if (lessonId == LessonId.BACK) { feedback.play(Cue.BACK); complete() }
         }
         ContextMenuLayer(menu, state.anchor, emptyList(), {}, haze) { state.menu = false; if (lessonId == LessonId.BACK) complete() }
-        TutorialHints(page, step, state, wayOut, skipFocus, { skipHold }, skipPage, skipAll, advance, Modifier.align(Alignment.BottomCenter))
+        TutorialHints(page, step, state, wayOut, skipFocus, tryPill, { skipHold }, skipPage, skipAll, advance, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -455,11 +461,12 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
         BasicText(stringResource(R.string.tutorial_input_note), Modifier.widthIn(max = 1100.px).graphicsLayer { stagger(entrance(), 160f) },
             style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 30.tpx, textAlign = androidx.compose.ui.text.style.TextAlign.Center))
     }
-    val cardViews: @Composable (Float, Float, List<TutorialInputFit.StackCard>?) -> Unit = { scale, iconShare, stack ->
+    var focusedChoice by remember(current) { mutableStateOf(current) }
+    val cardViews: @Composable (Float, Float, List<TutorialInputFit.StackCard>?, Boolean) -> Unit = { scale, iconShare, stack, brief ->
         choices.forEachIndexed { i, card ->
             Box(Modifier.graphicsLayer { stagger(entrance(), 260f + 100f * i, 60f) }) {
                 TutorialChoiceCard(card.title, card.note, card.icon, badgeText.takeIf { card.input == badged }, Modifier, requesters.getValue(card.input),
-                    scale, stack?.get(i), iconShare) { onPick(card.input) }
+                    scale, stack?.get(i), iconShare, brief, onFocus = { if (it) focusedChoice = card.input }) { onPick(card.input) }
             }
         }
     }
@@ -477,47 +484,147 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
         val area = stage.contentArea(ScreenHeader.EDGE, ScreenFooter.PAGE_HINT_BAR)
         val areaHeight = constraints.maxHeight / unit - area.top - area.bottom
         val areaWidth = constraints.maxWidth / unit - 2 * Compact.MARGIN - stage.safe.left - stage.safe.right
+        val areaCenter = ((stage.safe.left - stage.safe.right) * unit / 2f).toInt()
         // The tallest card text (title, 12, note) at a text width in stage pixels: it wraps as the card narrows
         fun cardText(width: Float): Float = choices.maxOf { card ->
             (measurer.measure(card.title, titleStyle, constraints = limit(width)).size.height + measurer.measure(card.note, noteStyle, constraints = limit(width)).size.height) / unit +
                 TutorialInputFit.TEXT_GAP
         }
-        val rowFit = if (stage.compact) null else TutorialInputFit.fit(area.top, areaHeight, text, TutorialInputFit.CARD_ICON * stage.textScale, ::cardText)
+        val rowFit = if (stage.compact) null else TutorialInputFit.fit(area.top, areaHeight, text, TutorialInputFit.CARD_ICON * stage.textScale, ::cardText).takeIf { it.block >= 1f }
         val fit: TutorialInputFit.Fit
         val gapCards: Float
         val row = if (rowFit == null || !TutorialInputFit.rowFits(choices.size, rowFit.card, areaWidth)) {
             // The icon is a glyph: it grows with the interface size like text
             val icon = TutorialInputFit.STACK_ICON * stage.textScale
             val badgeSize = subcompose("badge") { TutorialChoiceBadge(badgeText) }.first().measure(loose)
-            fun stackText(card: Card, width: Float): TutorialInputFit.StackText {
+            fun stackText(card: Card, width: Float, brief: Boolean = false): TutorialInputFit.StackText {
                 val t = measurer.measure(card.title, titleStyle, constraints = limit(width)).size
                 val n = measurer.measure(card.note, noteStyle, constraints = limit(width)).size
                 val b = badgeSize.takeIf { card.input == badged }
-                return TutorialInputFit.StackText(t.width / unit, t.height / unit, n.height / unit, (b?.width ?: 0) / unit, (b?.height ?: 0) / unit)
+                return TutorialInputFit.StackText(t.width / unit, t.height / unit, if (brief) 0f else n.height / unit, (b?.width ?: 0) / unit, (b?.height ?: 0) / unit, brief)
             }
             val stack = TutorialInputFit.stackFit(area.top, areaHeight, text, TutorialInputFit.stackWidth(constraints.maxWidth / unit, stage.safe.left + stage.safe.right), icon) { w ->
                 choices.map { stackText(it, w) }
             }
+            val rowGap = TutorialInputFit.STACK_GAP
+            val sideGap = TutorialInputFit.SIDE_GAP
+            fun alternate(width: Float, available: Float, horizontal: Boolean, brief: Boolean = false): Pair<Float, List<TutorialInputFit.StackCard>>? {
+                if (width < 240f) return null
+                for (i in 0..10) {
+                    val scale = 1f - .05f * i
+                    val cells = TutorialInputFit.stack(width, icon, choices.map { stackText(it, TutorialInputFit.stackTextWidth(width, icon, scale), brief) }, scale)
+                    val height = cells.first().height
+                    val reach = TutorialInputFit.LOOK.reach(height)
+                    val block = if (horizontal) height + 2 * reach else cells.size * height + (cells.size - 1) * TutorialInputFit.stackGap(height) + 2 * reach
+                    if (block <= available) return scale to cells
+                }
+                return null
+            }
+            val topText = text + TutorialInputFit.GAP_TITLE + TutorialInputFit.GAP_NOTE
+            val shortWidth = minOf(TutorialInputFit.CARD_WIDTH, (areaWidth - (choices.size - 1) * rowGap) / (choices.size + .1f))
+            val short = if (!stage.compact || stack.fit.block < 1f) alternate(shortWidth, areaHeight - topText - TutorialInputFit.STACK_GAP_CARDS, true) else null
+            val side = if (short == null && stack.fit.block < 1f) listOf(.40f, .36f, .32f, .28f, .24f).firstNotNullOfOrNull { fraction ->
+                val headingWidth = areaWidth * fraction
+                val header = subcompose("side-head$fraction") { kicker(); heading(); note() }
+                    .sumOf { it.measure(limit(headingWidth)).height } / unit + TutorialInputFit.GAP_TITLE + TutorialInputFit.GAP_NOTE
+                if (header > areaHeight) null else alternate((areaWidth - headingWidth - sideGap) / 1.1f, areaHeight, false)
+                    ?.let { Triple(headingWidth, it.first, it.second) }
+            } else null
+            if (short != null || side != null) {
+                val variant = subcompose("alternative") {
+                    val bounds = Modifier.fillMaxSize().padding(top = area.top.px, bottom = area.bottom.px,
+                        start = (Compact.MARGIN + stage.safe.left).px, end = (Compact.MARGIN + stage.safe.right).px)
+                    val labels: @Composable ColumnScope.() -> Unit = {
+                        kicker()
+                        Spacer(Modifier.height(TutorialInputFit.GAP_TITLE.px))
+                        heading()
+                        Spacer(Modifier.height(TutorialInputFit.GAP_NOTE.px))
+                        note()
+                    }
+                    if (short != null) Column(bounds, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        labels()
+                        Spacer(Modifier.height(TutorialInputFit.STACK_GAP_CARDS.px))
+                        Row(horizontalArrangement = Arrangement.spacedBy(rowGap.px)) { cardViews(short.first, 1f, short.second, false) }
+                    } else if (side != null) Row(bounds, horizontalArrangement = Arrangement.spacedBy(sideGap.px, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.width(side.first.px), content = labels)
+                        Column(verticalArrangement = Arrangement.spacedBy(TutorialInputFit.stackGap(side.third.first().height).px)) { cardViews(side.second, 1f, side.third, false) }
+                    }
+                }.single().measure(constraints)
+                return@SubcomposeLayout layout(constraints.maxWidth, constraints.maxHeight) { variant.place(0, 0) }
+            }
             fit = stack.fit
             gapCards = TutorialInputFit.STACK_GAP_CARDS
+            if (fit.block < 1f) {
+                data class Brief(val trim: Int, val headingWidth: Float?, val width: Float, val noteHeight: Float,
+                                 val scale: Float, val cards: List<TutorialInputFit.StackCard>)
+                val briefWidth = stack.cards.first().width
+                fun noteHeight(width: Float) = choices.maxOf {
+                    measurer.measure(it.note, noteStyle, constraints = limit(width)).size.height
+                } / unit
+                val labels: @Composable (Int) -> Unit = { trim ->
+                    if (trim == 0) { kicker(); Spacer(Modifier.height(TutorialInputFit.GAP_TITLE.px)) }
+                    heading()
+                    if (trim < 2) { Spacer(Modifier.height(TutorialInputFit.GAP_NOTE.px)); note() }
+                }
+                val brief = (0..2).firstNotNullOfOrNull { trim ->
+                    fun candidate(headingWidth: Float?): Brief? {
+                        val width = headingWidth?.let { (areaWidth - it - sideGap) / 1.1f } ?: briefWidth
+                        val labelHeight = subcompose("brief-labels$trim:$headingWidth") { Column { labels(trim) } }.single()
+                            .measure(limit(headingWidth ?: areaWidth)).height / unit
+                        val available = areaHeight - if (headingWidth == null) labelHeight + gapCards else 0f
+                        if (labelHeight > areaHeight) return null
+                        val note = noteHeight(width)
+                        return alternate(width, available - note - TutorialInputFit.TEXT_GAP, false, brief = true)
+                            ?.let { Brief(trim, headingWidth, width, note, it.first, it.second) }
+                    }
+                    candidate(null) ?: listOf(.40f, .36f, .32f, .28f, .24f).firstNotNullOfOrNull { candidate(areaWidth * it) }
+                }
+                val layout = brief ?: Brief(2, null, briefWidth, noteHeight(briefWidth), TutorialInputFit.STACK_MIN_SCALE,
+                    TutorialInputFit.stack(briefWidth, icon, choices.map {
+                        stackText(it, TutorialInputFit.stackTextWidth(briefWidth, icon, TutorialInputFit.STACK_MIN_SCALE), brief = true)
+                    }, TutorialInputFit.STACK_MIN_SCALE))
+                val scroll = subcompose("brief") {
+                    val bounds = Modifier.fillMaxSize().padding(top = area.top.px, bottom = area.bottom.px,
+                        start = (Compact.MARGIN + stage.safe.left).px, end = (Compact.MARGIN + stage.safe.right).px)
+                    val cards: @Composable ColumnScope.() -> Unit = {
+                        val viewport = if (brief == null) Modifier.weight(1f)
+                            .fadeEdges(stage, TutorialInputFit.SCROLL_FADE, TutorialInputFit.SCROLL_FADE)
+                            .verticalScroll(rememberScrollState()) else Modifier
+                        Column(viewport.padding(vertical = TutorialInputFit.LOOK.reach(layout.cards.first().height).px),
+                            verticalArrangement = Arrangement.spacedBy(TutorialInputFit.stackGap(layout.cards.first().height).px)) {
+                            cardViews(layout.scale, 1f, layout.cards, true)
+                        }
+                        BasicText(choices.firstOrNull { it.input == focusedChoice }?.note ?: choices.first().note,
+                            Modifier.padding(top = TutorialInputFit.TEXT_GAP.px).width(layout.width.px).height(layout.noteHeight.px), style = noteStyle)
+                    }
+                    val sideWidth = layout.headingWidth
+                    if (sideWidth == null) Column(bounds, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                        labels(layout.trim)
+                        Spacer(Modifier.height(gapCards.px))
+                        cards()
+                    } else Row(bounds, horizontalArrangement = Arrangement.spacedBy(sideGap.px, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.width(sideWidth.px)) { labels(layout.trim) }
+                        Column(content = cards)
+                    }
+                }.single().measure(constraints)
+                return@SubcomposeLayout layout(constraints.maxWidth, constraints.maxHeight) { scroll.place(0, 0) }
+            }
             subcompose("cards") {
-                Column(verticalArrangement = Arrangement.spacedBy(stack.gap.px)) { cardViews(stack.fit.card, 1f, stack.cards) }
+                Column(verticalArrangement = Arrangement.spacedBy(stack.gap.px)) { cardViews(stack.fit.card, 1f, stack.cards, false) }
             }.first().measure(loose)
         } else {
             fit = rowFit
             gapCards = TutorialInputFit.GAP_CARDS
             subcompose("cards") {
-                Row(horizontalArrangement = Arrangement.spacedBy(TutorialInputFit.GAP_ROW.px)) { cardViews(fit.card, fit.icon, null) }
+                Row(horizontalArrangement = Arrangement.spacedBy(TutorialInputFit.GAP_ROW.px)) { cardViews(fit.card, fit.icon, null, false) }
             }.first().measure(loose)
         }
         val offsets = listOf(0f, kick.height / unit + TutorialInputFit.GAP_TITLE, (kick.height + head.height) / unit + TutorialInputFit.GAP_TITLE + TutorialInputFit.GAP_NOTE,
             (kick.height + head.height + line.height) / unit + TutorialInputFit.GAP_TITLE + TutorialInputFit.GAP_NOTE + gapCards)
         layout(constraints.maxWidth, constraints.maxHeight) {
             (parts + row).forEachIndexed { i, p ->
-                val y = ((fit.top + offsets[i] * fit.block) * unit).toInt()
-                if (fit.block < 1f) p.placeWithLayer((constraints.maxWidth - p.width) / 2, y) {
-                    scaleX = fit.block; scaleY = fit.block; transformOrigin = TransformOrigin(.5f, 0f)
-                } else p.place((constraints.maxWidth - p.width) / 2, y)
+                val y = ((fit.top + offsets[i]) * unit).toInt()
+                p.place((constraints.maxWidth - p.width) / 2 + areaCenter, y)
             }
         }
     }
@@ -789,14 +896,24 @@ private fun Modifier.bottomSwipe(onOpen: () -> Unit): Modifier = pointerInput(Un
     }
 }
 
+private fun StepGoal.shortHint(): Int = when (this) {
+    StepGoal.FOCUS_MOVE -> R.string.tutorial_short_move
+    StepGoal.SELECT -> R.string.tutorial_short_start
+    StepGoal.CLOSE_MENU -> R.string.shell_hint_close
+    StepGoal.INFO -> R.string.tutorial_short_info
+    StepGoal.OPTIONS -> R.string.tutorial_short_options
+    StepGoal.STREAM_MENU -> R.string.tutorial_short_stream
+    StepGoal.DISCONNECT -> R.string.tutorial_short_select
+}
+
 /**
  * The hint bar of a page: the step's controls and action, Continue once offered, and the way out ([WayOut]): Y Skip and Y held to skip
  * the tutorial (its ring fills with the hold); a remote's Skip the tutorial pill (focused with Up); a finger's Skip and Skip the tutorial
- * pills. All essential: a narrow bar keeps them.
+ * pills. The way out stays essential; actions already shown on the page are redundant.
  */
 @Composable
 private fun TutorialHints(
-    page: Page, step: LessonStep?, state: LessonState, wayOut: WayOut, skipFocus: Boolean, skipHold: () -> Float,
+    page: Page, step: LessonStep?, state: LessonState, wayOut: WayOut, skipFocus: Boolean, tryPill: Boolean, skipHold: () -> Float,
     skipPage: () -> Unit, skipAll: () -> Unit, advance: () -> Unit, modifier: Modifier,
 ) {
     val res = textResources()
@@ -805,12 +922,15 @@ private fun TutorialHints(
     val continueLabel = stringResource(R.string.tutorial_continue)
     // A keyboard player using the mouse gets the pills to click (Y's hints have no click)
     val kind = ControllerGlyphs.kind
+    val compact = LocalStage.current.compact
     val shownWay = if (wayOut == WayOut.HOLD_Y && (kind == InputKind.TOUCH || kind == InputKind.POINTER)) WayOut.TAP_PILLS else wayOut
     val way: List<Hint> = when (shownWay) {
         WayOut.SKIP_PILL -> listOf(Hint(Glyph.TAP, skipAllLabel, keep = HintKeep.ESSENTIAL, pill = true, focused = skipFocus))
         WayOut.TAP_PILLS -> listOfNotNull(Hint(Glyph.Y, skip, tappable = true, keep = HintKeep.ESSENTIAL).takeIf { page is Page.Learn },
             Hint(Glyph.Y, skipAllLabel, tappable = true, keep = HintKeep.ESSENTIAL))
-        WayOut.HOLD_Y -> listOfNotNull(Hint(Glyph.Y, skip, keep = HintKeep.ESSENTIAL).takeIf { page is Page.Learn },
+        WayOut.HOLD_Y -> if (compact && page is Page.Learn) {
+            listOf(Hint(Glyph.Y, stringResource(R.string.tutorial_skip_hold_compact), shortLabel = stringResource(R.string.tutorial_skip_all_short), keep = HintKeep.ESSENTIAL, hold = skipHold))
+        } else listOfNotNull(Hint(Glyph.Y, skip, keep = HintKeep.ESSENTIAL).takeIf { page is Page.Learn },
             Hint(Glyph.Y, stringResource(R.string.tutorial_hold_skip_all), keep = HintKeep.ESSENTIAL, hold = skipHold))
     }
     val hints = when (page) {
@@ -821,9 +941,9 @@ private fun TutorialHints(
                 val chord = s.glyphs.firstOrNull() ?: return@let null
                 // A chord (the keyboard's shortcut) is one key cap with its legend
                 val glyph = if (chord.size > 1) Glyph.Key(StreamMenuKeyboard.legend()) else chord.first()
-                Hint(glyph, s.arg?.let { res.getString(s.action, it) } ?: res.getString(s.action), keep = HintKeep.ESSENTIAL)
+                Hint(glyph, s.arg?.let { res.getString(s.action, it) } ?: res.getString(s.action), shortLabel = stringResource(s.goal.shortHint()), keep = if (tryPill) HintKeep.REDUNDANT else HintKeep.ESSENTIAL)
             },
-            Hint(Glyph.A, continueLabel, keep = HintKeep.ESSENTIAL, tappable = true).takeIf { state.continueShown && step?.selfConfirming == false && !state.success },
+            Hint(Glyph.A, continueLabel, keep = HintKeep.REDUNDANT, tappable = true).takeIf { state.continueShown && step?.selfConfirming == false && !state.success },
         ) + way
     }
     // The keyboard's own keys stay as the step names them (Ctrl, Shift, M); the rest is adapted to the input in use
@@ -860,7 +980,7 @@ private fun EndPage(key: Any, kind: EndKind, onDone: () -> Unit) {
     // The content area under and over the edges (audit P1 #22); on a compact stage the Start button's ring counted in place of its 44 px
     // room; the note no wider than the area
     val room = if (stage.compact) 0f else EndSize.BUTTON_ROOM
-    val area = stage.contentArea(ScreenHeader.EDGE, ScreenFooter.EDGE, reach = if (stage.compact) EndSize.BUTTON_REACH else 0f)
+    val area = stage.contentArea(ScreenHeader.EDGE, ScreenFooter.PAGE_HINT_BAR, reach = if (stage.compact) EndSize.BUTTON_REACH else 0f)
     val side = if (stage.compact) Compact.MARGIN else 0f
     val width = stage.stageWidth - 2 * side - stage.safe.left - stage.safe.right
     val noteWidth = minOf(EndSize.NOTE_MAX, width)
