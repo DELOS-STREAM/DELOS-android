@@ -80,6 +80,22 @@ class EdgeDissolveSceneTest {
         }
     }
 
+    /**
+     * Changing the setting while the row stands still re-draws it at once (the owner switched Off / Soft / Strong and saw no change):
+     * the fade's node reads the setting while drawing and is drawn again when it changes, without anything else moving.
+     */
+    @Test
+    fun `a change of the setting redraws a row that is already drawn`() {
+        val soft = contrastAt(370, columns = true)
+        assertTrue(soft < .1f, "soft: $soft")
+        blur.floatValue = EdgeBlur.OFF.sigma
+        val off = contrastAt(370, columns = true)
+        assertTrue(off > .9f, "off after soft: $off")
+        blur.floatValue = EdgeBlur.STRONG.sigma
+        val strong = contrastAt(370, columns = true)
+        assertTrue(strong < .05f, "strong after off: $strong")
+    }
+
     @Test
     fun `off keeps the plain fade`() {
         blur.floatValue = EdgeBlur.OFF.sigma

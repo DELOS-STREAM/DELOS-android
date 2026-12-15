@@ -72,7 +72,7 @@
     <string name="settings_native_hero_blur_title">Flou de l’arrière-plan de l’appli</string>
     <string name="settings_native_hero_blur_description">Adoucit les visuels de l\'appli derrière la bibliothèque pour que leurs détails distraient moins. Un flou plus fort rend l\'image moins reconnaissable. Nécessite Arrière-plan de l\'appli.</string>
     <string name="settings_native_edge_blur_title">Flou des bords</string>
-    <string name="settings_native_edge_blur_description">Les rangées, listes et menus qui continuent au-delà de leur bord deviennent doucement flous en s’estompant. Toujours désactivé sur un téléviseur, avec l’Économiseur de batterie, avec Animations sur Réduites et sous Android 11 ou antérieur.</string>
+    <string name="settings_native_edge_blur_description">Les rangées, listes et menus qui continuent au-delà de leur bord deviennent doucement flous en s’estompant. Toujours désactivé avec l’Économiseur de batterie, avec Animations sur Réduites et sous Android 11 ou antérieur.</string>
     <string name="settings_option_edge_blur_off">Désactivé</string>
     <string name="settings_option_edge_blur_soft">Doux</string>
     <string name="settings_option_edge_blur_strong">Fort</string>

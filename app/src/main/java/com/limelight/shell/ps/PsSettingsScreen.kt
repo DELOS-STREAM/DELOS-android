@@ -75,7 +75,10 @@ private class PsRow(
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun PsSettingsScreen(profiles: ProfileStore, appearance: Appearance, ps5: Boolean, startTab: String? = null, startRow: String? = null) {
+fun PsSettingsScreen(
+    profiles: ProfileStore, appearance: Appearance, updateAppearance: ((Appearance) -> Appearance) -> Unit, ps5: Boolean,
+    startTab: String? = null, startRow: String? = null,
+) {
     val shell = LocalShell.current
     val context = LocalContext.current
     val res = textResources()
@@ -96,10 +99,18 @@ fun PsSettingsScreen(profiles: ProfileStore, appearance: Appearance, ps5: Boolea
         if (activity != null) caps = withContext(Dispatchers.Default) { SettingsCapabilities.read(activity) }
     }
     var tabIndex by rememberSaveable { mutableIntStateOf(PsSettingsTab.visible(emptySet()).indexOfFirst { it.name == startTab }.coerceAtLeast(0)) }
-    // A device that hides every row of a tab (Ambient mode on DELOS for Linux) does not show the tab
-    val shownTabs = remember(caps) { PsSettingsTab.visible(caps?.hidden.orEmpty()) }
+    // A device that hides every row of a tab (Ambient mode on DELOS for Linux and Edge blur on a TV) does not show the tab
+    val tv = remember(context) { com.limelight.shell.ui.isTvDevice(context) }
+    val shownTabs = remember(caps, tv) { PsSettingsTab.visible(caps?.hidden.orEmpty() + if (tv) setOf(EDGE_BLUR_KEY) else emptySet()) }
     val tab = shownTabs[tabIndex.coerceIn(0, shownTabs.lastIndex)]
-    val rows = psRows(tab, profiles.catalog, stream, controllerSettings, values, caps, prefs, ps5)
+    val consoleRows = psRows(tab, profiles.catalog, stream, controllerSettings, values, caps, prefs, ps5)
+    // Edge blur: the profile's one value, the same as the PC settings' Appearance row (a TV always draws the plain fade: no row)
+    val rows = if (tab != PsSettingsTab.APPEARANCE || tv) consoleRows else {
+        val description = res.getString(R.string.settings_native_edge_blur_description)
+        val value = com.limelight.shell.screens.edgeBlurValue(res, appearance, updateAppearance)
+        (consoleRows + PsRow(EDGE_BLUR_KEY, com.limelight.shell.ui.Symbols.BLUR_ON, res.getString(R.string.settings_native_edge_blur_title),
+            description, com.limelight.shell.screens.NativeSettingsHelp.details(description, value, ""), value)).sortedBy { tab.order(it.key) }
+    }
     // Back from a screen opened here (internet play's sign-in): its tab and row again
     var landing by remember { mutableStateOf(startRow) }
     var focusedKey by remember(tab) { mutableStateOf<String?>(null) }

@@ -444,7 +444,8 @@ rules; a dependent row stays after its parent. Apple must port this grouping 1:1
 ### PlayStation settings tabs
 
 `shell/ps/PsSettingsScreen.kt` reuses `TabPill`, the shared gliding plate and the help panel.
-Its tabs are Stream, Picture, Network, Controls and Audio; L1/R1 switch them.
+Its tabs are Stream, Picture, Network, Controls, Audio and Appearance (Ambient mode, and Edge blur: the profile's one value, the
+same row as in Settings → Appearance); L1/R1 switch them.
 Its rows use the same localized, non-focusable section heading as global Settings; the ordered sections are in
 [Settings](../SETTINGS.md#playstation-settings). `PsSettingsLayout.kt` gives every classic, automatic-bitrate and
 console-only row exactly one section. Hidden and unavailable rows keep their existing rules.
