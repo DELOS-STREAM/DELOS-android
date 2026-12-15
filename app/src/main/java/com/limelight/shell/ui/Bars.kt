@@ -627,9 +627,9 @@ private fun NavButtonView(button: NavButton, requester: FocusRequester, wrapLeft
 /**
  * A complete cap of the keyboard and mouse library in the shared font (`Symbols.MAC_*`): what a keyboard or a mouse does instead of a
  * pad's button (the keys of [com.limelight.shell.GlobalKeys.keyboardButton]). [symbols] are the caps drawn side by side (the arrows are
- * two keys).
+ * two keys); [alternative] are the other keys that do the same, drawn after a slash (W A S D beside the arrows, owner 2026-12-16).
  */
-enum class InputCap(val symbols: List<String>) {
+enum class InputCap(val symbols: List<String>, val alternative: List<String> = emptyList()) {
     RETURN(listOf(Symbols.MAC_RETURN)),
     SPACE(listOf(Symbols.MAC_SPACE)),
     ESCAPE(listOf(Symbols.MAC_ESCAPE)),
@@ -638,9 +638,9 @@ enum class InputCap(val symbols: List<String>) {
     LETTER_O(listOf(Symbols.MAC_LETTER_O)),
     LEFT_BRACKET(listOf(Symbols.MAC_LEFT_BRACKET)),
     RIGHT_BRACKET(listOf(Symbols.MAC_RIGHT_BRACKET)),
-    ARROWS(listOf(Symbols.MAC_ARROW_LEFT, Symbols.MAC_ARROW_RIGHT)),
-    ARROW_DOWN(listOf(Symbols.MAC_ARROW_DOWN)),
-    ARROWS_VERTICAL(listOf(Symbols.MAC_ARROW_UP, Symbols.MAC_ARROW_DOWN)),
+    ARROWS(listOf(Symbols.MAC_ARROW_LEFT, Symbols.MAC_ARROW_RIGHT), listOf(Symbols.MAC_LETTER_A, Symbols.MAC_LETTER_D)),
+    ARROW_DOWN(listOf(Symbols.MAC_ARROW_DOWN), listOf(Symbols.MAC_LETTER_S)),
+    ARROWS_VERTICAL(listOf(Symbols.MAC_ARROW_UP, Symbols.MAC_ARROW_DOWN), listOf(Symbols.MAC_LETTER_W, Symbols.MAC_LETTER_S)),
     CLICK(listOf(Symbols.MAC_MOUSE_CLICK_LEFT)),
     SECONDARY_CLICK(listOf(Symbols.MAC_MOUSE_CLICK_RIGHT)),
 }
@@ -856,7 +856,13 @@ fun GlyphButton(glyph: Glyph, size: Int = 38) {
     when (glyph) {
         // The pressed D-pad reads better in the outline cut, where the pressed arm is the filled one
         is Glyph.Pad -> FontCap(ControllerGlyphs.family.fontSymbol(glyph.role), size, colors.text, filled = glyph != Glyph.DPAD_DOWN && glyph != Glyph.DPAD_HORIZONTAL && glyph != Glyph.DPAD_VERTICAL)
-        is Glyph.Cap -> Row(verticalAlignment = Alignment.CenterVertically) { glyph.cap.symbols.forEach { FontCap(it, size, colors.text) } }
+        is Glyph.Cap -> Row(verticalAlignment = Alignment.CenterVertically) {
+            glyph.cap.symbols.forEach { FontCap(it, size, colors.text) }
+            if (glyph.cap.alternative.isNotEmpty()) {
+                BasicText("/", Modifier.padding(horizontal = 4.px), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = (size * .6f).tpx))
+                glyph.cap.alternative.forEach { FontCap(it, size, colors.text) }
+            }
+        }
         is Glyph.Icon -> Box(
             Modifier.size(size.px).clip(CircleShape).background(colors.text),
             contentAlignment = Alignment.Center,
