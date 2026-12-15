@@ -148,7 +148,7 @@ private const val CARD_WIDTH = 936f
 private const val CARD_GAP = 24f
 
 /** Between the row of Report and Dismiss and the Save to Downloads pill under it (toolbar-size pills). */
-internal val PROBLEM_ROWS = FocusGap(FocusSpacing.PILL, PILL_HEIGHT_COMPACT, 32f)
+internal val PROBLEM_ROWS = FocusGap(FocusSpacing.PILL, PILL_HEIGHT_COMPACT, 36f)
 
 /**
  * Dims the screen behind an offer card (problem, update) a little, so the card stands out; it fades in and out with the card.

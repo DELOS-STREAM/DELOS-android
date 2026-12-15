@@ -183,4 +183,4 @@ private fun DetailsToggle(expanded: Boolean, modifier: Modifier, onClick: () -> 
 private const val RESULT_GAP = 24f
 
 /** From the actions (pills) to the Details toggle, whose own reach (1.06, a 3 px ring 3 px out) is the smaller. */
-internal val RESULT_DETAILS = FocusGap(FocusSpacing.PILL, PILL_HEIGHT, 32f)
+internal val RESULT_DETAILS = FocusGap(FocusSpacing.PILL, PILL_HEIGHT, 36f)

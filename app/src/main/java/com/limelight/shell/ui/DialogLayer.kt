@@ -146,7 +146,7 @@ fun DialogLayer(spec: DialogSpec?, haze: HazeState, onDismiss: () -> Unit) {
                         }
                         d.alternative?.let { alt ->
                             PillButton(alt.label, alt.icon, { onDismiss(); alt.open() },
-                                Modifier.staggerEntrance(d.fields.size + 3, Motion.MENU_DELAY).padding(top = 8.px), compact = true)
+                                Modifier.staggerEntrance(d.fields.size + 3, Motion.MENU_DELAY).padding(top = (DIALOG_BUTTONS.gap - DIALOG_GAP).px), compact = true)
                         }
                     }
                 }) { (body, footer), constraints ->
@@ -190,5 +190,5 @@ internal object DialogLayout {
 }
 
 /** Between a dialog's text fields ([TextFieldPill]), and from the last one to the buttons (a pill's reach is the larger of the two). */
-internal val DIALOG_FIELDS = FocusGap(FIELD_LOOK, FIELD_HEIGHT, 30f)
-internal val DIALOG_BUTTONS = FocusGap(FocusSpacing.PILL, PILL_HEIGHT, 32f)
+internal val DIALOG_FIELDS = FocusGap(FIELD_LOOK, FIELD_HEIGHT, 35f)
+internal val DIALOG_BUTTONS = FocusGap(FocusSpacing.PILL, PILL_HEIGHT, 36f)
