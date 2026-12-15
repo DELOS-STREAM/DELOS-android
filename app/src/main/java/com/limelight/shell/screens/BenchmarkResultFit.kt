@@ -76,8 +76,8 @@ internal object BenchmarkResultFit {
     /** Floor of the gap heading → table (the heading's own spacing, L4). */
     const val FLOOR_HEAD = 22f
 
-    /** Floor of the gap table (or heat) → Run again: the pill's focus clearance (L4, `2 × reach + 8`). */
-    val FLOOR_FOOT = FocusSpacing.PILL.clearGap(PILL_HEIGHT)
+    /** Floor of the gap table (or heat) → Run again: the pill's focus clearance with the focus air (L4, L11: `reach + 24`). */
+    val FLOOR_FOOT = FocusSpacing.PILL.minGap(PILL_HEIGHT)
 
     /** Table → heat line under it; heat (or the switch) → Run again in one row. */
     const val HEAT_GAP = 22f
