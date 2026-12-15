@@ -290,13 +290,17 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, paired: Boolean, o
                 }
             }
         }
-        // The real layers of the shell, opened by the lessons
-        val menu = if (state.menu) ContextMenu(res.getString(R.string.tutorial_game), listOf(
-            MenuItem(Symbols.PLAY_ARROW, res.getString(R.string.shell_hint_start)) { menuPick(lessonId, state, wrong) },
-            MenuItem(Symbols.IMAGE, res.getString(R.string.tutorial_menu_artwork)) { menuPick(lessonId, state, wrong) },
-            MenuItem(Symbols.TUNE, res.getString(R.string.tutorial_menu_settings)) { menuPick(lessonId, state, wrong) },
-            MenuItem(Symbols.VISIBILITY_OFF, res.getString(R.string.tutorial_menu_hide)) { menuPick(lessonId, state, wrong) },
-        ), MenuHeader(res.getString(R.string.tutorial_menu_status))) else null
+        // The real layers of the shell, opened by the lessons. One menu object while it is open: the layer keys its card
+        // on it, and a fresh object per recomposition (the cover's anchor arriving recomposes this screen) would rebuild
+        // the card and restart its rows' entrance — an empty shell first, the content popping in afterwards.
+        val menu = remember(state, lessonId, state.menu) {
+            if (state.menu) ContextMenu(res.getString(R.string.tutorial_game), listOf(
+                MenuItem(Symbols.PLAY_ARROW, res.getString(R.string.shell_hint_start)) { menuPick(lessonId, state, wrong) },
+                MenuItem(Symbols.IMAGE, res.getString(R.string.tutorial_menu_artwork)) { menuPick(lessonId, state, wrong) },
+                MenuItem(Symbols.TUNE, res.getString(R.string.tutorial_menu_settings)) { menuPick(lessonId, state, wrong) },
+                MenuItem(Symbols.VISIBILITY_OFF, res.getString(R.string.tutorial_menu_hide)) { menuPick(lessonId, state, wrong) },
+            ), MenuHeader(res.getString(R.string.tutorial_menu_status))) else null
+        }
         // A tap beside the menu closes it, as on Home: the Back lesson's way for a finger
         Scrim(menu != null, light = true, haze = haze) {
             state.menu = false
