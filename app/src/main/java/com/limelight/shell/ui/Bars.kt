@@ -855,7 +855,9 @@ fun GlyphButton(glyph: Glyph, size: Int = 38) {
     }
     when (glyph) {
         // The pressed D-pad reads better in the outline cut, where the pressed arm is the filled one
-        is Glyph.Pad -> FontCap(ControllerGlyphs.family.fontSymbol(glyph.role), size, colors.text, filled = glyph != Glyph.DPAD_DOWN && glyph != Glyph.DPAD_HORIZONTAL && glyph != Glyph.DPAD_VERTICAL)
+        is Glyph.Pad -> if (glyph.role == GlyphRole.BACK && ControllerGlyphs.family != PadFamily.AYN) {
+            GlyphButton(Glyph.Icon(Symbols.ARROW_BACK), size)
+        } else FontCap(ControllerGlyphs.family.fontSymbol(glyph.role), size, colors.text, filled = glyph != Glyph.DPAD_DOWN && glyph != Glyph.DPAD_HORIZONTAL && glyph != Glyph.DPAD_VERTICAL)
         is Glyph.Cap -> Row(verticalAlignment = Alignment.CenterVertically) { glyph.cap.symbols.forEach { FontCap(it, size, colors.text) } }
         is Glyph.Icon -> Box(
             Modifier.size(size.px).clip(CircleShape).background(colors.text),

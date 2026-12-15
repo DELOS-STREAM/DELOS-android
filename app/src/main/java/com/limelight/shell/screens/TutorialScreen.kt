@@ -125,7 +125,7 @@ internal enum class Lesson(
 }
 
 /** The device's Back button (the Odin's lower right one) and Guide: a tap opens the stream menu, a hold is Guide (GuideTapHold). */
-private val BACK_BUTTON = Glyph.Icon(Symbols.ARROW_BACK)
+private val BACK_BUTTON = Glyph.Pad(GlyphRole.BACK)
 private val GUIDE = Glyph.Pad(GlyphRole.GUIDE)
 
 private val PAD_LESSONS = listOf(Lesson.MOVE, Lesson.CHOOSE, Lesson.BACK, Lesson.INFO, Lesson.OPTIONS, Lesson.SIDE, Lesson.SWITCH,

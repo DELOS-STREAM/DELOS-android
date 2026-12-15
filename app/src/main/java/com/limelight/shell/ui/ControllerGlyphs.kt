@@ -9,7 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /** The family of face-button labels a controller shows: what every hint is drawn with. [GENERIC] (no controller, or an unknown one) is the Xbox lettering. */
-enum class PadFamily { GENERIC, XBOX, DUALSENSE, DUALSHOCK, NINTENDO }
+enum class PadFamily { GENERIC, XBOX, DUALSENSE, DUALSHOCK, NINTENDO, AYN }
 
 /**
  * A button's place on a pad, named by its position, not its label: the same action sits at the same place on every layout (confirm is
@@ -31,114 +31,134 @@ enum class GlyphRole {
     /** The right menu button: Menu, Options, +. */
     MENU_RIGHT,
     TOUCHPAD,
-    DPAD, GUIDE,
+    DPAD, GUIDE, BACK,
     /** The D-pad with its down arm pressed (Game info), with left and right pressed (browse) and with up and down pressed (scroll). */
     DPAD_DOWN, DPAD_HORIZONTAL, DPAD_VERTICAL,
 }
 
 /** Complete, owner-approved button glyph; physical positions never change with the printed label. */
-fun PadFamily.fontSymbol(role: GlyphRole): String = when (role) {
+fun PadFamily.fontSymbol(role: GlyphRole): String =
+    if (this == PadFamily.AYN) aynFontSymbol(role) else standardFontSymbol(role)
+
+private fun aynFontSymbol(role: GlyphRole): String = when (role) {
+    GlyphRole.SOUTH -> Symbols.PAD_AYN_A
+    GlyphRole.EAST -> Symbols.PAD_AYN_B
+    GlyphRole.WEST -> Symbols.PAD_AYN_X
+    GlyphRole.NORTH -> Symbols.PAD_AYN_Y
+    GlyphRole.MENU_LEFT -> Symbols.PAD_AYN_SELECT
+    GlyphRole.MENU_RIGHT -> Symbols.PAD_AYN_MENU
+    GlyphRole.GUIDE -> Symbols.PAD_AYN_HOME
+    GlyphRole.BACK -> Symbols.PAD_AYN_BACK
+    GlyphRole.DPAD -> Symbols.PAD_AYN_DPAD_NEUTRAL
+    GlyphRole.DPAD_DOWN -> Symbols.PAD_AYN_DPAD_DOWN
+    GlyphRole.DPAD_HORIZONTAL -> Symbols.PAD_AYN_DPAD_HORIZONTAL
+    GlyphRole.DPAD_VERTICAL -> Symbols.PAD_AYN_DPAD_VERTICAL
+    else -> PadFamily.XBOX.standardFontSymbol(role)
+}
+
+private fun PadFamily.standardFontSymbol(role: GlyphRole): String = when (role) {
+    GlyphRole.BACK -> Symbols.ARROW_BACK
     GlyphRole.SOUTH -> when (this) {
-        PadFamily.GENERIC, PadFamily.XBOX -> Symbols.PAD_XBOX_A
+        PadFamily.GENERIC, PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_A
         PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_CROSS
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_CROSS
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_B
     }
     GlyphRole.EAST -> when (this) {
-        PadFamily.GENERIC, PadFamily.XBOX -> Symbols.PAD_XBOX_B
+        PadFamily.GENERIC, PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_B
         PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_CIRCLE
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_CIRCLE
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_A
     }
     GlyphRole.WEST -> when (this) {
-        PadFamily.GENERIC, PadFamily.XBOX -> Symbols.PAD_XBOX_X
+        PadFamily.GENERIC, PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_X
         PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_SQUARE
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_SQUARE
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_Y
     }
     GlyphRole.NORTH -> when (this) {
-        PadFamily.GENERIC, PadFamily.XBOX -> Symbols.PAD_XBOX_Y
+        PadFamily.GENERIC, PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_Y
         PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_TRIANGLE
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_TRIANGLE
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_X
     }
     GlyphRole.LEFT_SHOULDER -> when (this) {
         PadFamily.GENERIC, PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_L1
-        PadFamily.XBOX -> Symbols.PAD_XBOX_LB
+        PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_LB
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_L1
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_L
     }
     GlyphRole.RIGHT_SHOULDER -> when (this) {
         PadFamily.GENERIC, PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_R1
-        PadFamily.XBOX -> Symbols.PAD_XBOX_RB
+        PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_RB
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_R1
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_R
     }
     GlyphRole.LEFT_TRIGGER -> when (this) {
         PadFamily.GENERIC, PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_L2
-        PadFamily.XBOX -> Symbols.PAD_XBOX_LT
+        PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_LT
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_L2
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_ZL
     }
     GlyphRole.RIGHT_TRIGGER -> when (this) {
         PadFamily.GENERIC, PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_R2
-        PadFamily.XBOX -> Symbols.PAD_XBOX_RT
+        PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_RT
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_R2
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_ZR
     }
     GlyphRole.LEFT_STICK -> when (this) {
-        PadFamily.GENERIC, PadFamily.XBOX -> Symbols.PAD_XBOX_STICK_L_CLICK
+        PadFamily.GENERIC, PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_STICK_L_CLICK
         PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_STICK_L_CLICK
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_STICK_L_CLICK
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_STICK_L_CLICK
     }
     GlyphRole.RIGHT_STICK -> when (this) {
-        PadFamily.GENERIC, PadFamily.XBOX -> Symbols.PAD_XBOX_STICK_R_CLICK
+        PadFamily.GENERIC, PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_STICK_R_CLICK
         PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_STICK_R_CLICK
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_STICK_R_CLICK
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_STICK_R_CLICK
     }
     GlyphRole.MENU_LEFT -> when (this) {
-        PadFamily.GENERIC, PadFamily.XBOX -> Symbols.PAD_XBOX_VIEW
+        PadFamily.GENERIC, PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_VIEW
         PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_CREATE
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_SHARE
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_MINUS
     }
     GlyphRole.MENU_RIGHT -> when (this) {
-        PadFamily.GENERIC, PadFamily.XBOX -> Symbols.PAD_XBOX_MENU
+        PadFamily.GENERIC, PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_MENU
         PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_OPTIONS
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_OPTIONS
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_PLUS
     }
     GlyphRole.TOUCHPAD -> if (this == PadFamily.DUALSHOCK) Symbols.PAD_DUALSHOCK4_TOUCHPAD else Symbols.PAD_DUALSENSE_TOUCHPAD
     GlyphRole.DPAD -> when (this) {
-        PadFamily.GENERIC, PadFamily.XBOX -> Symbols.PAD_XBOX_DPAD_NEUTRAL
+        PadFamily.GENERIC, PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_DPAD_NEUTRAL
         PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_DPAD_NEUTRAL
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_DPAD_NEUTRAL
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_DPAD_NEUTRAL
     }
     GlyphRole.DPAD_DOWN -> when (this) {
-        PadFamily.GENERIC, PadFamily.XBOX -> Symbols.PAD_XBOX_DPAD_DOWN
+        PadFamily.GENERIC, PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_DPAD_DOWN
         PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_DPAD_DOWN
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_DPAD_DOWN
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_DPAD_DOWN
     }
     GlyphRole.DPAD_HORIZONTAL -> when (this) {
-        PadFamily.GENERIC, PadFamily.XBOX -> Symbols.PAD_XBOX_DPAD_HORIZONTAL
+        PadFamily.GENERIC, PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_DPAD_HORIZONTAL
         PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_DPAD_HORIZONTAL
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_DPAD_HORIZONTAL
         // The Joy-Con caps have no left-right cut: the neutral pad
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_DPAD_NEUTRAL
     }
     GlyphRole.DPAD_VERTICAL -> when (this) {
-        PadFamily.GENERIC, PadFamily.XBOX -> Symbols.PAD_XBOX_DPAD_VERTICAL
+        PadFamily.GENERIC, PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_DPAD_VERTICAL
         PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_DPAD_VERTICAL
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_DPAD_VERTICAL
         // Nor an up-down cut
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_DPAD_NEUTRAL
     }
     GlyphRole.GUIDE -> when (this) {
-        PadFamily.GENERIC, PadFamily.XBOX -> Symbols.PAD_XBOX_GUIDE
+        PadFamily.GENERIC, PadFamily.XBOX, PadFamily.AYN -> Symbols.PAD_XBOX_GUIDE
         PadFamily.DUALSENSE -> Symbols.PAD_DUALSENSE_PS
         PadFamily.DUALSHOCK -> Symbols.PAD_DUALSHOCK4_PS
         PadFamily.NINTENDO -> Symbols.PAD_JOYCON_HOME
@@ -151,6 +171,8 @@ data class PadDescriptor(val vendorId: Int, val productId: Int, val name: String
     val family: PadFamily
         get() {
             when (vendorId) {
+                0x2020 -> if (gamepad && name.trim().startsWith("Odin", ignoreCase = true) &&
+                    (productId == 0x0111 || productId == 0x3001)) return PadFamily.AYN
                 VENDOR_SONY -> return if (productId in DUALSHOCK_PRODUCTS || name.lowercase().let { "dualshock" in it || "ds4" in it }) PadFamily.DUALSHOCK else PadFamily.DUALSENSE
                 VENDOR_NINTENDO -> return PadFamily.NINTENDO
                 VENDOR_MICROSOFT -> return PadFamily.XBOX
