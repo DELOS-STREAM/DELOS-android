@@ -1,5 +1,7 @@
 package com.limelight.shell
 
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import com.limelight.shell.platform.stringResource
 import com.limelight.R
 import androidx.compose.animation.animateColorAsState
@@ -207,6 +209,9 @@ internal fun StreamMenuBackdrop(gradientAlpha: () -> Float, scrimAlpha: () -> Fl
  * the pills and the labels with it. [headHidden] fades the name and the hints out (an open card covers them there); [onHeadWidth]
  * reports how wide they are, stage pixels. [onOutsideTap] is a tap on the row beside the tiles.
  */
+/** Where each dock tile lies on screen (root px), for the stream menu's hint. */
+internal val LocalTileReport = androidx.compose.runtime.staticCompositionLocalOf<(BarItem, androidx.compose.ui.geometry.Rect) -> Unit> { { _, _ -> } }
+
 @Composable
 internal fun StreamMenuDock(
     title: String,
@@ -225,6 +230,7 @@ internal fun StreamMenuDock(
     onHeadWidth: (Float) -> Unit,
     onOutsideTap: () -> Unit,
     modifier: Modifier = Modifier,
+    onTilePlaced: (BarItem, androidx.compose.ui.geometry.Rect) -> Unit = { _, _ -> },
 ) {
     val ts = LocalStage.current.textScale
     val k = stageScale()
@@ -273,10 +279,12 @@ internal fun StreamMenuDock(
                 val wrapRight = if (spec === lastReachable && firstReachable !== spec) requesters.getValue(firstReachable!!.item) else null
                 androidx.compose.runtime.key(spec.item) {
                     val click = remember(spec.item) { { newest.value.firstOrNull { it.item == spec.item }?.onClick?.invoke(); Unit } }
+                    CompositionLocalProvider(LocalTileReport provides onTilePlaced) {
                     TileCell(
                         spec, labelFits[at], click, shadows, spec.item == focusItem, popOpen, requesters.getValue(spec.item), wrapLeft, wrapRight, enter, exit, onCircleFocused,
                         Modifier.offset(tileLeft(spec.item, g).px, 0.px),
                     )
+                    }
                 }
             }
         }
@@ -558,9 +566,12 @@ private fun TileCell(
     val iconColor by animateColorAsState(if (on) colors.accent else colors.text, tween(Motion.FADE, easing = Motion.Ease), label = "iconColor")
     val labelColor by animateColorAsState(if (focused) colors.accent else colors.text2, tween(Motion.FADE, easing = Motion.Ease), label = "labelColor")
 
+    val report = LocalTileReport.current
     Box(
         modifier
             .size(g.tile.px)
+            // The tile as laid out and drawn, for a hint's caret (measured, never computed)
+            .onGloballyPositioned { report(spec.item, it.boundsInRoot()) }
             // A dimmed tile that opens no page does nothing while a popover is open (and cannot take the focus out of it)
             .focusProperties {
                 canFocus = tileFocusable(spec, popOpen)

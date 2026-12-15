@@ -498,12 +498,12 @@ internal fun StreamMenuRoot(
         (focusedItem ?: page.barItem())?.let { add(tileRingBox(it, dock, menuStageHeight, rowScroll, cameraShift)) }
         statsBox?.let { add(it.shifted(-dockLeft, 0f)) }
     }
-    val cameraShows = picker == null && screenshotButtonShows(cameraRest.shifted(0f, cameraShift), nearCamera)
+    var menuHint by remember { mutableStateOf<com.limelight.shell.ui.HintContent?>(null) }
+    val cameraShows = picker == null && menuHint == null && screenshotButtonShows(cameraRest.shifted(0f, cameraShift), nearCamera)
     // The stream menu's first-use hint (owner, 2026-12-16; prototype "First stream menu"): over the dock, its caret on Upscaler, with
     // Hold for Guide, the Windows Back line and DELOS Pearl's verdict; opening Upscaler or closing it (B) ends it
     val hintContext = com.limelight.shell.platform.LocalContext.current
     val hintStore = remember(hintContext) { com.limelight.shell.settings.FirstUseHintStore(hintContext) }
-    var menuHint by remember { mutableStateOf<com.limelight.shell.ui.HintContent?>(null) }
     LaunchedEffect(Unit) {
         delay(400)
         val kind = com.limelight.shell.ui.HintKind.STREAM_MENU
@@ -521,9 +521,9 @@ internal fun StreamMenuRoot(
         }
     }
     LaunchedEffect(page) { if (page == MenuPage.UPSCALER) endMenuHint() }
-    val upscalerAnchor = if (BarItem.UPSCALER in dock.items) tileRingBox(BarItem.UPSCALER, dock, menuStageHeight, rowScroll, dockShift.value).let {
-        androidx.compose.ui.geometry.Rect((dockLeft + it.left) * stageK, it.top * stageK, (dockLeft + it.right) * stageK, it.bottom * stageK)
-    } else null
+    // Upscaler's tile as drawn (StreamMenuDock reports every tile), the stream menu hint's anchor
+    var upscalerRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    val upscalerAnchor = upscalerRect.takeIf { UPSCALER_TILE in dock.items }
 
     CompositionLocalProvider(
         LocalStreamHelp provides { helpKey = it }, LocalDockGeometry provides dock, LocalRowPicker provides openPicker, LocalImeAvoidance provides imeAvoidance,
@@ -555,6 +555,7 @@ internal fun StreamMenuRoot(
             val stageHeight = LocalStage.current.stageHeight
             Box(Modifier.align(Alignment.BottomCenter).size(dock.width.px, stageHeight.px)) {
                 StreamMenuDock(
+                    onTilePlaced = { item, r -> if (item == UPSCALER_TILE) upscalerRect = r },
                     title = host.gameName,
                     circles = circles,
                     requesters = circleFocus,
@@ -1004,3 +1005,6 @@ private fun PageRows(
         }
     }
 }
+
+/** The dock tile labelled Upscaler: the enum keeps its older slot names (BarItem.BITRATE shows Upscaler, StreamMenuLayout tile labels). */
+private val UPSCALER_TILE = BarItem.BITRATE

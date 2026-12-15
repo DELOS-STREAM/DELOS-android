@@ -665,7 +665,8 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
                         Modifier
                             .onGloballyPositioned {
                                 tileCoordinates[app.id] = it
-                                if (isFocused) focusedRect = it.rootRect()
+                                // The cover as drawn (focus growth and the row's rest shift included), so a hint's spotlight and caret hit it exactly
+                                if (isFocused) focusedRect = OverviewMotion.card(it.rootRect(), rowAnchor.restShift(app.id, it), i == 0, TILE_FOCUS_SCALE)
                             }
                             .graphicsLayer {
                                 // The other covers lift away one after another as the overview opens; the focused one is the cover that flies
