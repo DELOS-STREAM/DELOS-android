@@ -302,6 +302,21 @@ only at an edge with more to scroll to.
 | Popover card | Keeps 48 px from the sides and the top and scrolls inside |
 | Dock | Sits 48 px above the bottom |
 
+### 6.11 Compact layout variants
+
+Owner-approved variants (2026-12-15, prototypes in `build/audit-protos/`). Each screen keeps today's layout wherever it fits; a pure fit
+function picks the variant from measured text sizes where it does not.
+
+**PlayStation PIN step** (`ps/PinStepFit.kt · pinStepFit`, prototype `ps-pin` B with fallback C):
+
+| Layout | When | What |
+|---|---|---|
+| Today | The column beside the pad holds the 702 px of boxes and the area holds everything (16:9, 16:10, 20:9, 4:3) | Steps, eyebrow, title, note, eight boxes, hint line; the 3 × 4 pad right |
+| One column | It fits with keys at least 80 high, or 64 with the title beside the steps (1:1 and Thor at every size, Retroid Mini 100 %) | Compact steps (done steps as ✓ discs, only the current labelled), eyebrow, title, note at full width; the boxes in one row (the line beside them where 300 px are left); the pad as two rows of six (1–5 Clear, 6–0 ⌫), keys (width − 5 gaps) / 6 wide, at most 136 |
+| Scrolling text | Everywhere else (Pocket Micro, Retroid Mini 120 / 130 %) | The 3 × 4 pad right, keys as high as the area allows (136:92, 64–92); the text left scrolls under a 40 px fade: steps, title, boxes (2 × 4 where the column is under 702), the line, the note, the eyebrow; the steps go to the end where the boxes would leave the first view; the boxes are brought into view at each digit |
+
+Preview: `pair_ps --es preview_state pin` or `pin_typed`.
+
 ### 6.10 Problem card and toast
 
 The problem card and the toast are 48 px from the edge, under the status bar.
