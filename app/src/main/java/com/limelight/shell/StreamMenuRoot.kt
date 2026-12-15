@@ -652,7 +652,7 @@ internal fun StreamMenuRoot(
             RowPickerLayer(picker, haze = null) { picker = null }
             com.limelight.shell.ui.FirstUseHintLayer(menuHint.takeIf { !popPresent && picker == null }, upscalerAnchor?.let { com.limelight.shell.ui.HintPlace.Above(it) }
                 ?: com.limelight.shell.ui.HintPlace.Bottom, null, com.limelight.shell.ui.ScreenHeader.EDGE, com.limelight.shell.ui.ScreenFooter.EDGE,
-                translucent = host.backdropBlurs) { endMenuHint() }
+                translucent = host.backdropBlurs, dim = com.limelight.shell.ui.HintSize.DIM_STREAM) { endMenuHint() }
         }
         // The capture's flash and motes over everything, the menu included
         ScreenshotBurst(screenshotFx)

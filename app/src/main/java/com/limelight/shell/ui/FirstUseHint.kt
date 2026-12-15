@@ -9,6 +9,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -123,7 +124,7 @@ data class HintContent(
 sealed interface HintPlace {
     /** Centred over [anchor] (window px), its caret pointing at the anchor's middle. */
     data class Above(val anchor: Rect) : HintPlace
-    /** Over the elements beside [anchor] (window px), end-aligned in the content area (Home: over the tiles right of the focused cover). */
+    /** The content area's top end corner, the [anchor] (window px) lit with it (Home: the hero's free area right of the title). */
     data class AboveEnd(val anchor: Rect) : HintPlace
     /** At the content area's bottom, centred (a stream). */
     data object Bottom : HintPlace
@@ -143,6 +144,10 @@ object HintSize {
     /** Home's hint: its widest, and the least width beside the cover before it spans the area. */
     const val HOME_WIDTH = 680f
     const val HOME_MIN_WIDTH = 480f
+    /** The dim round a hint over the shell and over a running stream (owner, 2026-12-16). */
+    const val DIM = .45f
+    const val DIM_STREAM = .25f
+
     /** The content area's sides, the status bar's and the hint bar's edge (72 px). */
     const val SIDE = 72f
 }
@@ -221,7 +226,7 @@ fun FirstUseHintCard(content: HintContent, haze: HazeState?, onClose: () -> Unit
         Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(4.px)) {
             BasicText(stringResource(R.string.hint_tip).uppercase(), style = TextStyle(color = colors.accent2, fontFamily = Figtree,
                 fontWeight = FontWeight.Bold, fontSize = 16.tpx, letterSpacing = .2.em))
-            BasicText(content.text, style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.Medium, fontSize = 25.tpx, lineHeight = 1.35.em))
+            GlyphTextView(content.text, TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.Medium, fontSize = 25.tpx, lineHeight = 1.35.em))
             if (content.rows.isNotEmpty()) Column(Modifier.padding(top = 10.px), verticalArrangement = Arrangement.spacedBy(10.px)) {
                 content.rows.forEach { row -> HintRowLine(row) }
             }
@@ -257,7 +262,7 @@ private fun HintRowLine(row: HintRow) {
     Row(horizontalArrangement = Arrangement.spacedBy(14.px), verticalAlignment = Alignment.CenterVertically) {
         if (row.glyphs.isNotEmpty()) GlyphAlternatives(row.glyphs, 28)
         row.icon?.let { Symbol(it, 30.tpx, colors.accent, filled = true) }
-        BasicText(row.text, Modifier.weight(1f, fill = false), style = style)
+        GlyphTextView(row.text, style, Modifier.weight(1f, fill = false))
         row.result?.let {
             BasicText("\u2192", style = style.copy(color = colors.text3, fontSize = 22.tpx))
             BasicText(it, style = style.copy(color = colors.text, fontWeight = FontWeight.Bold))
@@ -287,20 +292,49 @@ private fun HintCloseChip(onClose: () -> Unit) {
     }
 }
 
-/** A rounded box ([corner] px) with a caret under it, its tip [tip] px below the box, at [caretX] px from the start. */
+/**
+ * The outline of a hint with its caret as ONE contour (owner, 2026-12-16): the rounded box and a tail under it with concave fillets at
+ * its base and a rounded tip, so the clip, the blur, the fill and the 1 px border all follow the same line and no seam crosses the tail's
+ * base. Pure (tested by `FirstUseHintLayoutTest`): [commands] in px for a box [width] × [height] (the tail included, [tip] tall), corner
+ * [corner], the tail's middle at [caretX], clamped away from the corners.
+ */
+object HintCaretOutline {
+    sealed interface Command {
+        data class Move(val x: Float, val y: Float) : Command
+        data class Line(val x: Float, val y: Float) : Command
+        data class Quad(val cx: Float, val cy: Float, val x: Float, val y: Float) : Command
+    }
+
+    fun commands(width: Float, height: Float, corner: Float, caretX: Float, tip: Float): List<Command> {
+        val box = height - tip
+        val r = minOf(corner, box / 2f, width / 2f)
+        val half = tip
+        val fillet = tip * .5f
+        val cx = caretX.coerceIn(r + half + fillet, maxOf(r + half + fillet, width - r - half - fillet))
+        val round = tip * .25f
+        return listOf(
+            Command.Move(r, 0f), Command.Line(width - r, 0f), Command.Quad(width, 0f, width, r),
+            Command.Line(width, box - r), Command.Quad(width, box, width - r, box),
+            Command.Line(cx + half + fillet, box), Command.Quad(cx + half, box, cx + half * .6f, box + tip * .35f),
+            Command.Line(cx + round, height - round), Command.Quad(cx, height, cx - round, height - round),
+            Command.Line(cx - half * .6f, box + tip * .35f), Command.Quad(cx - half, box, cx - half - fillet, box),
+            Command.Line(r, box), Command.Quad(0f, box, 0f, box - r),
+            Command.Line(0f, r), Command.Quad(0f, 0f, r, 0f),
+        )
+    }
+}
+
+/** A hint's box with its caret as one [HintCaretOutline] contour, [corner] and [tip] px, the caret at [caretX] px from the start. */
 private class HintCaretShape(private val corner: Float, private val caretX: Float, private val tip: Float) : Shape {
     override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection,
                                density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline {
-        val boxHeight = size.height - tip
-        val body = androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, boxHeight, androidx.compose.ui.geometry.CornerRadius(minOf(corner, boxHeight / 2f)))
-        val x = caretX.coerceIn(minOf(corner, boxHeight / 2f) + tip, maxOf(minOf(corner, boxHeight / 2f) + tip, size.width - minOf(corner, boxHeight / 2f) - tip))
-        val path = Path().apply {
-            addRoundRect(body)
-            moveTo(x - tip, boxHeight - 1f)
-            lineTo(x, size.height)
-            lineTo(x + tip, boxHeight - 1f)
-            close()
+        val path = Path()
+        for (c in HintCaretOutline.commands(size.width, size.height, corner, caretX, tip)) when (c) {
+            is HintCaretOutline.Command.Move -> path.moveTo(c.x, c.y)
+            is HintCaretOutline.Command.Line -> path.lineTo(c.x, c.y)
+            is HintCaretOutline.Command.Quad -> path.quadraticTo(c.cx, c.cy, c.x, c.y)
         }
+        path.close()
         return androidx.compose.ui.graphics.Outline.Generic(path)
     }
 }
@@ -313,7 +347,7 @@ private class HintCaretShape(private val corner: Float, private val caretX: Floa
 @Composable
 fun FirstUseHintLayer(
     content: HintContent?, place: HintPlace?, haze: HazeState?, header: ScreenHeader = ScreenHeader.STATUS_BAR, footer: ScreenFooter = ScreenFooter.HINT_BAR,
-    translucent: Boolean = false, onClose: () -> Unit,
+    translucent: Boolean = false, dim: Float = HintSize.DIM, onClose: () -> Unit,
 ) {
     val stage = LocalStage.current
     AnimatedVisibility(
@@ -328,46 +362,91 @@ fun FirstUseHintLayer(
         val c = shown[0] as? HintContent ?: return@AnimatedVisibility
         val p = shown[1] as? HintPlace ?: return@AnimatedVisibility
         val area = stage.contentArea(header, footer)
-        HintPlacement(p, area, stage, { caret -> FirstUseHintCard(c, haze, onClose, caret = caret, translucent = translucent) })
+        HintPlacement(p, area, stage, dim, { caret -> FirstUseHintCard(c, haze, onClose, caret = caret, translucent = translucent) })
+    }
+}
+
+/** A box in stage px. */
+data class HintBox(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+    val width: Float get() = right - left
+    val height: Float get() = bottom - top
+    fun overlaps(other: HintBox): Boolean = left < other.right && right > other.left && top < other.bottom && bottom > other.top
+}
+
+/**
+ * Where a hint goes (stage px, pure; tested by `FirstUseHintLayoutTest`): in the content area between [areaTop] and [areaBottom] (stage
+ * edges [stageWidth] × [stageHeight], [safeLeft] / [safeRight] of cutout), a hint [hintWidth] × [hintHeight] (its caret included). [Above]:
+ * centred over the anchor, clear of it; [AboveEnd]: the content area's top end corner, clear of the screen's own text under the title
+ * (Home: the free area of the hero right of the title, owner 2026-12-16), at most half the area wide; [Bottom]; [TopStart].
+ */
+object HintLayout {
+    fun width(place: HintPlace, stageWidth: Float, safeLeft: Float, safeRight: Float): Float {
+        val area = stageWidth - 2 * HintSize.SIDE - safeLeft - safeRight
+        return if (place is HintPlace.AboveEnd) minOf(HintSize.HOME_WIDTH, area / 2f) else area
+    }
+
+    fun place(place: HintPlace, stageWidth: Float, areaTop: Float, areaBottom: Float, safeLeft: Float, safeRight: Float,
+              hintWidth: Float, hintHeight: Float, anchor: HintBox?): HintBox {
+        val left = HintSize.SIDE + safeLeft
+        val right = stageWidth - HintSize.SIDE - safeRight
+        val (x, y) = when (place) {
+            is HintPlace.Above -> {
+                val a = anchor!!
+                ((a.left + a.right) / 2f - hintWidth / 2f).coerceIn(left, maxOf(left, right - hintWidth)) to maxOf(areaTop, a.top - HintSize.ANCHOR_GAP - hintHeight)
+            }
+            is HintPlace.AboveEnd -> (right - hintWidth) to areaTop
+            HintPlace.Bottom -> ((stageWidth - hintWidth) / 2f) to (areaBottom - hintHeight)
+            HintPlace.TopStart -> left to areaTop
+        }
+        return HintBox(x, y, x + hintWidth, y + hintHeight)
     }
 }
 
 /**
- * Lays the hint out by [place] in [area] (stage px): measured once to know its size, then drawn where it goes, with its caret pointing
- * at the anchor's middle where it stands over an element.
+ * Lays the hint out by [place] in [area] with [HintLayout], over a scrim ([dim]: .45 over the shell, .25 over a running stream) with soft
+ * spotlight cut-outs round the hint and its anchor, which stays readable and interactive (the scrim takes no input).
  */
 @Composable
-private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetrics, hint: @Composable (Float?) -> Unit) {
+private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetrics, dim: Float, hint: @Composable (Float?) -> Unit) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val k = stage.dpPerPx * density.density
     androidx.compose.ui.layout.SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
-        val left = (HintSize.SIDE + stage.safe.left) * k
-        val right = constraints.maxWidth - (HintSize.SIDE + stage.safe.right) * k
-        val top = area.top * k
-        val bottom = constraints.maxHeight - area.bottom * k
-        val width = when (place) {
-            is HintPlace.AboveEnd -> {
-                val w = minOf(HintSize.HOME_WIDTH * k, right - place.anchor.right - 24f * k)
-                if (w < HintSize.HOME_MIN_WIDTH * k) right - left else w
-            }
-            else -> right - left
-        }.toInt().coerceAtLeast(1)
-        val caretRoom = if (place is HintPlace.Above) HintSize.CARET / 2f * k else 0f
-        val probe = subcompose("probe") { hint(null) }.first().measure(Constraints(maxWidth = width))
-        val x = when (place) {
-            is HintPlace.Above -> (place.anchor.center.x - probe.width / 2f).coerceIn(left, maxOf(left, right - probe.width))
-            is HintPlace.AboveEnd -> right - probe.width
-            HintPlace.Bottom -> (constraints.maxWidth - probe.width) / 2f
-            HintPlace.TopStart -> left
+        val stageWidth = constraints.maxWidth / k
+        val stageHeight = constraints.maxHeight / k
+        val width = HintLayout.width(place, stageWidth, stage.safe.left, stage.safe.right)
+        val anchorBox = when (place) {
+            is HintPlace.Above -> place.anchor
+            is HintPlace.AboveEnd -> place.anchor
+            else -> null
+        }?.let { HintBox(it.left / k, it.top / k, it.right / k, it.bottom / k) }
+        val probe = subcompose("probe") { hint(null) }.first().measure(Constraints(maxWidth = (width * k).toInt().coerceAtLeast(1)))
+        val caretRoom = if (place is HintPlace.Above) HintSize.CARET / 2f else 0f
+        val box = HintLayout.place(place, stageWidth, area.top, stageHeight - area.bottom, stage.safe.left, stage.safe.right,
+            probe.width / k, probe.height / k + caretRoom, anchorBox)
+        val caret = if (place is HintPlace.Above && anchorBox != null) (anchorBox.left + anchorBox.right) / 2f - box.left else null
+        val scrim = subcompose("scrim") { HintScrim(dim, listOfNotNull(box, anchorBox), k) }.first().measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight))
+        val drawn = subcompose("hint") { hint(caret) }.first().measure(Constraints(maxWidth = (width * k).toInt().coerceAtLeast(1)))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            scrim.place(0, 0)
+            drawn.place((box.left * k).roundToInt(), (box.top * k).roundToInt())
         }
-        val y = when (place) {
-            is HintPlace.Above -> maxOf(top, place.anchor.top - HintSize.ANCHOR_GAP * k - probe.height - caretRoom)
-            is HintPlace.AboveEnd -> maxOf(top, place.anchor.top - 30f * k - probe.height)
-            HintPlace.Bottom -> bottom - probe.height
-            HintPlace.TopStart -> top
+    }
+}
+
+/** The dim round a hint: [dim] black, with rounded cut-outs round [holes] (stage px) whose edge fades over 24 px. */
+@Composable
+private fun HintScrim(dim: Float, holes: List<HintBox>, k: Float) {
+    if (dim <= 0f) return
+    Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }) {
+        drawRect(Color.Black.copy(alpha = dim))
+        // The soft edge: rings stepping out from the hole, each taking a share of the dim away
+        val steps = 6
+        val pad = 16f
+        for (hole in holes) for (i in steps downTo 0) {
+            val grow = (pad + 24f * i / steps) * k
+            drawRoundRect(Color.Black.copy(alpha = 1f / (steps + 1)), androidx.compose.ui.geometry.Offset(hole.left * k - grow, hole.top * k - grow),
+                androidx.compose.ui.geometry.Size(hole.width * k + 2 * grow, hole.height * k + 2 * grow), androidx.compose.ui.geometry.CornerRadius(34f * k + grow),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstOut)
         }
-        val caret = (place as? HintPlace.Above)?.let { (it.anchor.center.x - x) / k }
-        val drawn = subcompose("hint") { hint(caret) }.first().measure(Constraints(maxWidth = width))
-        layout(constraints.maxWidth, constraints.maxHeight) { drawn.place(x.roundToInt(), y.roundToInt()) }
     }
 }

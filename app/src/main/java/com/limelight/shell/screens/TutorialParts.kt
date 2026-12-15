@@ -146,8 +146,8 @@ internal fun TutorialLessonPage(
         Column(verticalArrangement = Arrangement.spacedBy((if (stage.compact) 16 else 24).px)) {
             TutorialKicker(kicker, Modifier.graphicsLayer { stagger(entrance(), 0f) })
             BasicText(title, Modifier.graphicsLayer { stagger(entrance(), 70f) }, style = titleStyle)
-            BasicText(body, Modifier.graphicsLayer { stagger(entrance(), 140f) },
-                style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = (if (stage.compact) 28 else 31).tpx, lineHeight = 1.45.em))
+            com.limelight.shell.ui.GlyphTextView(body, TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = (if (stage.compact) 28 else 31).tpx, lineHeight = 1.45.em),
+                Modifier.graphicsLayer { stagger(entrance(), 140f) })
             if (pill) Box(Modifier.padding(top = 18.px).graphicsLayer { stagger(entrance(), 220f) }) { TutorialTryPill(glyphs, action, step, success, successText) }
             // Its room is kept from the start, so the page never moves when Continue appears (L1: the text stays in the content area)
             TutorialContinueLine(continueShown && !success)
@@ -282,23 +282,79 @@ internal fun TutorialTryPill(glyphs: List<List<Glyph>>, action: String, step: St
         }, label = "tutorialTry") { done ->
             val tint = if (done) TutorialGreen else colors.accent
             val sign = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 30.tpx)
-            Row(Modifier.widthIn(max = 700.px).clip(shape).glass(tint.copy(alpha = .12f)).border(1.5.px, tint.copy(alpha = .45f), shape)
-                .padding(start = 20.px, end = 32.px, top = 16.px, bottom = 16.px),
-                horizontalArrangement = Arrangement.spacedBy(16.px), verticalAlignment = Alignment.CenterVertically) {
-                if (done) Symbol(Symbols.CHECK_CIRCLE, 56.tpx, tint, filled = true)
-                else glyphs.forEachIndexed { i, chord ->
-                    if (i > 0) BasicText("/", style = sign)
-                    chord.forEachIndexed { j, glyph ->
-                        if (j > 0) BasicText("+", style = sign)
-                        PulsingGlyph(glyph, i * 300)
+            val textStyle = TextStyle(color = if (done) tint else colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 30.tpx)
+            val label = if (done) successText else action
+            val glyphRow: @Composable () -> Unit = {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.px), verticalAlignment = Alignment.CenterVertically) {
+                    if (done) Symbol(Symbols.CHECK_CIRCLE, 56.tpx, tint, filled = true)
+                    else glyphs.forEachIndexed { i, chord ->
+                        if (i > 0) BasicText("/", style = sign)
+                        chord.forEachIndexed { j, glyph ->
+                            if (j > 0) BasicText("+", style = sign)
+                            PulsingGlyph(glyph, i * 300)
+                        }
                     }
                 }
-                BasicText(if (done) successText else action, Modifier.weight(1f, fill = false),
-                    style = TextStyle(color = if (done) tint else colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 30.tpx))
-                if (!done && step != null) BasicText(step, maxLines = 1, style = TextStyle(color = colors.text3, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 20.tpx))
+            }
+            val measurer = rememberTextMeasurer()
+            val pillStage = LocalStage.current
+            Box(Modifier.widthIn(max = TryPill.MAX_WIDTH.px).clip(shape).glass(tint.copy(alpha = .12f)).border(1.5.px, tint.copy(alpha = .45f), shape)
+                .padding(start = 20.px, end = 32.px, top = 16.px, bottom = 16.px)) {
+                // The glyphs and the label on one line where they fit; else the glyphs over the label, which takes at most two balanced
+                // lines (never a lone last word, owner 2026-12-16)
+                SubcomposeLayout { constraints ->
+                    val k = pillStage.dpPerPx * density
+                    val glyphsPlaced = subcompose("glyphs", glyphRow).first().measure(Constraints())
+                    val stepPlaced = if (!done && step != null) subcompose("step") {
+                        BasicText(step, maxLines = 1, style = TextStyle(color = colors.text3, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 20.tpx))
+                    }.first().measure(Constraints()) else null
+                    val gap = (16f * k).toInt()
+                    val inner = constraints.maxWidth
+                    val oneLine = measurer.measure(label, textStyle, maxLines = 1, softWrap = false).size.width
+                    val stepWidth = stepPlaced?.let { it.width + gap } ?: 0
+                    val inline = glyphsPlaced.width + gap + oneLine + stepWidth <= inner
+                    val textMax = if (inline) oneLine else TryPill.balancedWidth(label, inner - stepWidth) { w -> measurer.measure(label, textStyle, constraints = Constraints(maxWidth = w.coerceAtLeast(1))).lineCount }
+                    val text = subcompose("text") { BasicText(label, style = textStyle, maxLines = 2) }.first().measure(Constraints(maxWidth = textMax.coerceAtLeast(1)))
+                    if (inline) {
+                        val h = maxOf(glyphsPlaced.height, text.height, stepPlaced?.height ?: 0)
+                        layout(glyphsPlaced.width + gap + text.width + stepWidth, h) {
+                            glyphsPlaced.place(0, (h - glyphsPlaced.height) / 2)
+                            text.place(glyphsPlaced.width + gap, (h - text.height) / 2)
+                            stepPlaced?.place(glyphsPlaced.width + gap + text.width + gap, (h - stepPlaced.height) / 2)
+                        }
+                    } else {
+                        val w = maxOf(glyphsPlaced.width, text.width + stepWidth)
+                        layout(w, glyphsPlaced.height + gap / 2 + text.height) {
+                            glyphsPlaced.place(0, 0)
+                            text.place(0, glyphsPlaced.height + gap / 2)
+                            stepPlaced?.place(text.width + gap, glyphsPlaced.height + gap / 2 + (text.height - stepPlaced.height) / 2)
+                        }
+                    }
+                }
             }
         }
         if (success && !reduced) Burst(Modifier.matchParentSize())
+    }
+}
+
+/** The try pill's sizes and its label's balanced break (tested by `TutorialRemasterFitTest`). */
+internal object TryPill {
+    const val MAX_WIDTH = 700f
+
+    /**
+     * The narrowest width up to [max] (px) at which [label] still takes no more lines than at [max] ([lines] measures it), so two lines
+     * come out balanced and no word stands alone on the last one.
+     */
+    fun balancedWidth(label: String, max: Int, lines: (Int) -> Int): Int {
+        val target = lines(max)
+        if (target <= 1) return max
+        var low = 1
+        var high = max
+        while (low < high) {
+            val mid = (low + high) / 2
+            if (lines(mid) <= target) high = mid else low = mid + 1
+        }
+        return high
     }
 }
 

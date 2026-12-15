@@ -129,7 +129,7 @@ internal class StreamHints(private val game: DelosStreamActivity) {
         for ((kind, content) in shown) {
             val place = if (kind == HintKind.PLAYSTATION) HintPlace.TopStart else HintPlace.Bottom
             if (live) HintWindow(content, place) { finish(kind) }
-            else Box(Modifier.fillMaxSize()) { FirstUseHintLayer(content, place, null, ScreenHeader.EDGE, ScreenFooter.EDGE) { finish(kind) } }
+            else Box(Modifier.fillMaxSize()) { FirstUseHintLayer(content, place, null, ScreenHeader.EDGE, ScreenFooter.EDGE, dim = HintSize.DIM_STREAM) { finish(kind) } }
         }
     }
 
@@ -148,7 +148,7 @@ internal class StreamHints(private val game: DelosStreamActivity) {
             onDispose { manager?.removeCrossWindowBlurEnabledListener(listener) }
         }
         if (!enabled) {
-            Box(Modifier.fillMaxSize()) { FirstUseHintLayer(content, place, null, ScreenHeader.EDGE, ScreenFooter.EDGE, onClose = onClose) }
+            Box(Modifier.fillMaxSize()) { FirstUseHintLayer(content, place, null, ScreenHeader.EDGE, ScreenFooter.EDGE, dim = HintSize.DIM_STREAM, onClose = onClose) }
             return
         }
         val stage = LocalStage.current

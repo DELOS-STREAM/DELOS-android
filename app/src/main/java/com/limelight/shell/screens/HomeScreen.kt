@@ -522,7 +522,8 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
         }
     }
 
-    // Home's first-use hint (owner, 2026-12-16): over the tiles beside the focused cover; Game info or the game's options end it
+    // Home's first-use hint (owner, 2026-12-16): in the hero's free area at the content area's top end, the focused cover lit with it;
+    // Game info or the game's options end it
     var focusedRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     val firstUse = com.limelight.shell.rememberFirstUseHint(com.limelight.shell.ui.HintKind.HOME, ready = apps.isNotEmpty() && focusedRect != null,
         content = com.limelight.shell.homeHint(),

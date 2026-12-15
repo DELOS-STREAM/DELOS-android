@@ -52,6 +52,25 @@ class StreamMenuKeyboardTest {
         assertEquals(listOf(Glyph.Cap(InputCap.CONTROL), Glyph.Cap(InputCap.SHIFT), Glyph.Cap(InputCap.LETTER_M)), StreamMenuKeyboard.caps(KeyPlatform.MAC))
     }
 
+    @Test fun `a hint bar names the shortcut as one key legend`() {
+        assertEquals("Ctrl+Shift+M", StreamMenuKeyboard.legend(KeyPlatform.PC))
+        assertEquals("\u2303\u21E7M", StreamMenuKeyboard.legend(KeyPlatform.MAC))
+    }
+
+    @Test fun `a repeat of the held M stays the shortcut's, other actions pass while it is up`() {
+        val combo = StreamMenuKeyboard.Combo()
+        assertEquals(Step.PASS, combo.onKey(m, 2, 0, ctrl = true, alt = false, shift = true, meta = false))
+        combo.onKey(m, down, 0, ctrl = true, alt = false, shift = true, meta = false)
+        assertEquals(Step.CONSUME, combo.onKey(m, 2, 0, ctrl = true, alt = false, shift = true, meta = false))
+    }
+
+    @Test fun `the version a device has seen`() {
+        assertEquals(0, TutorialStore.versionOf(0, false))
+        assertEquals(1, TutorialStore.versionOf(0, true))
+        assertEquals(2, TutorialStore.versionOf(2, false))
+        assertEquals(2, TutorialStore.versionOf(2, true))
+    }
+
     @Test fun `the system decides the platform`() {
         assertEquals(KeyPlatform.MAC, KeyPlatform.of("Mac OS X"))
         assertEquals(KeyPlatform.PC, KeyPlatform.of("Linux"))

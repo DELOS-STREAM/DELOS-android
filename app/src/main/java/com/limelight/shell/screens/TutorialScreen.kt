@@ -666,7 +666,8 @@ private fun CoverRow(lesson: LessonId, goal: StepGoal, input: TutorialInput, sta
                             }
                             .clip(RoundedCornerShape((26f * scale).px)),
                     ) {
-                        TutorialCover(hue, scale)
+                        // The "Game info" chip sits on the focused cover's lower edge, as on Home: the title is not drawn under it
+                        TutorialCover(hue, scale, title = !(focused && goal == StepGoal.INFO && !state.success))
                         if (focused && goal == StepGoal.INFO && !state.success) GameInfoHint(true, { (-drag / OverviewMotion.DRAG_OPENS).coerceIn(0f, 1f) }, { openInfo() }, Modifier.align(Alignment.BottomCenter))
                     }
                 }
@@ -690,10 +691,10 @@ internal object TutorialCovers {
 
 /** A demo cover's placeholder art, its title set as Home's covers set theirs at [scale] ([CoverTitle]): it breaks only between words. */
 @Composable
-private fun TutorialCover(hue: Float, scale: Float) {
-    val title = CoverTitle.of(scale)
-    PlaceholderArt(hue, hue + 40f, Symbols.SPORTS_ESPORTS, Modifier.fillMaxSize(), title = stringResource(R.string.tutorial_game),
-        titleSize = title.size, titleInset = title.inset, titleBottom = title.bottom, titleFit = title.fit)
+private fun TutorialCover(hue: Float, scale: Float, title: Boolean = true) {
+    val fit = CoverTitle.of(scale)
+    PlaceholderArt(hue, hue + 40f, Symbols.SPORTS_ESPORTS, Modifier.fillMaxSize(), title = if (title) stringResource(R.string.tutorial_game) else null,
+        titleSize = fit.size, titleInset = fit.inset, titleBottom = fit.bottom, titleFit = fit.fit)
 }
 
 /** The overview's head in small: eyebrow, the title, playtime and two tags. */
