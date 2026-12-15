@@ -83,7 +83,7 @@
     <!-- The tutorial remaster (owner, 2026-12-16): the inputs, the five lessons per input. -->
     <string name="tutorial_remote">遥控器</string>
     <string name="tutorial_remote_note">电视遥控器：方向键、确定和返回</string>
-    <string name="tutorial_keyboard">键盘和鼠标</string>
+    <string name="tutorial_keyboard">K + M</string>
     <string name="tutorial_keyboard_note">方向键或 W A S D、Enter 和 Esc，或用鼠标点选</string>
     <string name="tutorial_controller_tv_note">游戏手柄：在电视上游玩的最佳方式</string>
     <string name="tutorial_controller_deck_note">Steam Deck 的内置按键</string>

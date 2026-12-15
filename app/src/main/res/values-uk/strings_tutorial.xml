@@ -83,7 +83,7 @@
     <!-- The tutorial remaster (owner, 2026-12-16): the inputs, the five lessons per input. -->
     <string name="tutorial_remote">Пульт</string>
     <string name="tutorial_remote_note">Пульт телевізора: стрілки, OK і Назад</string>
-    <string name="tutorial_keyboard">Клавіатура і миша</string>
+    <string name="tutorial_keyboard">K + M</string>
     <string name="tutorial_keyboard_note">Стрілки або W A S D, Enter і Esc, або мишею</string>
     <string name="tutorial_controller_tv_note">Геймпад: найкращий спосіб грати на телевізорі</string>
     <string name="tutorial_controller_deck_note">Вбудоване керування твого Steam Deck</string>

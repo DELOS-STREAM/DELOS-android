@@ -83,7 +83,7 @@
     <!-- The tutorial remaster (owner, 2026-12-16): the inputs, the five lessons per input. -->
     <string name="tutorial_remote">Controle remoto</string>
     <string name="tutorial_remote_note">O controle da sua TV: setas, OK e Voltar</string>
-    <string name="tutorial_keyboard">Teclado e mouse</string>
+    <string name="tutorial_keyboard">K + M</string>
     <string name="tutorial_keyboard_note">Setas ou W A S D, Enter e Esc, ou apontar e clicar</string>
     <string name="tutorial_controller_tv_note">Um controle: o melhor jeito de jogar na TV</string>
     <string name="tutorial_controller_deck_note">Os comandos integrados do seu Steam Deck</string>

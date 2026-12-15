@@ -83,7 +83,7 @@
     <!-- The tutorial remaster (owner, 2026-12-16): the inputs, the five lessons per input. -->
     <string name="tutorial_remote">Mando a distancia</string>
     <string name="tutorial_remote_note">El mando de tu TV: flechas, OK y Atrás</string>
-    <string name="tutorial_keyboard">Teclado y ratón</string>
+    <string name="tutorial_keyboard">K + M</string>
     <string name="tutorial_keyboard_note">Flechas o W A S D, Intro y Esc, o apuntar y hacer clic</string>
     <string name="tutorial_controller_tv_note">Un mando: la mejor forma de jugar en una TV</string>
     <string name="tutorial_controller_deck_note">Los controles integrados de tu Steam Deck</string>

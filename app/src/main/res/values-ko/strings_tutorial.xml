@@ -83,7 +83,7 @@
     <!-- The tutorial remaster (owner, 2026-12-16): the inputs, the five lessons per input. -->
     <string name="tutorial_remote">리모컨</string>
     <string name="tutorial_remote_note">TV 리모컨: 방향키, 확인, 뒤로</string>
-    <string name="tutorial_keyboard">키보드와 마우스</string>
+    <string name="tutorial_keyboard">K + M</string>
     <string name="tutorial_keyboard_note">방향키 또는 W A S D, Enter와 Esc, 또는 마우스</string>
     <string name="tutorial_controller_tv_note">게임패드: TV에서 플레이하기에 가장 좋은 방법</string>
     <string name="tutorial_controller_deck_note">Steam Deck의 내장 컨트롤러</string>

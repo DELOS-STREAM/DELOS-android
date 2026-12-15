@@ -470,7 +470,7 @@ internal fun TutorialProgress(index: Int, count: Int) {
 /** The choice card's title and its line, also measured by the input page's fit ([TutorialInputFit]). */
 @Composable @ReadOnlyComposable
 internal fun choiceTitleStyle() = TextStyle(color = LocalDelosColors.current.text, fontFamily = Unbounded, fontWeight = FontWeight.Bold,
-    fontSize = (if (LocalStage.current.compact) TutorialInputFit.COMPACT_TITLE else 48f).tpx)
+    fontSize = (if (LocalStage.current.compact) TutorialInputFit.COMPACT_TITLE else TutorialInputFit.TITLE).tpx)
 
 @Composable @ReadOnlyComposable
 internal fun choiceNoteStyle() = TextStyle(color = LocalDelosColors.current.text2, fontFamily = Figtree, fontSize = 27.tpx, lineHeight = 1.35.em)
@@ -508,7 +508,11 @@ internal fun TutorialChoiceCard(title: String, note: String, icon: String, badge
             if (focused) drawRect(Brush.radialGradient(listOf(colors.accent.copy(alpha = .16f), Color.Transparent), center = Offset(size.width * .25f, size.height * .3f), radius = size.maxDimension * .7f))
         }
         val iconColor = if (focused) colors.accent else colors.text2
-        if (badge != null) TutorialChoiceBadge(badge, Modifier.align(Alignment.TopEnd).padding((TutorialInputFit.BADGE_INSET * scale).px))
+        val badgeAt = stack?.badge
+        if (badge != null) {
+            if (badgeAt != null) TutorialChoiceBadge(badge, Modifier.offset(badgeAt.left.px, badgeAt.top.px))
+            else TutorialChoiceBadge(badge, Modifier.align(Alignment.TopEnd).padding((TutorialInputFit.BADGE_INSET * scale).px))
+        }
         if (stack != null) {
             Symbol(icon, (TutorialInputFit.STACK_ICON * scale).tpx, iconColor, modifier = Modifier.offset(stack.icon.left.px, stack.icon.top.px), filled = focused)
             Column(Modifier.offset(stack.text.left.px, stack.text.top.px).width((stack.text.right - stack.text.left).px),

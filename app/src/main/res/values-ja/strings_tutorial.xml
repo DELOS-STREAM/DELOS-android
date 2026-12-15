@@ -83,7 +83,7 @@
     <!-- The tutorial remaster (owner, 2026-12-16): the inputs, the five lessons per input. -->
     <string name="tutorial_remote">リモコン</string>
     <string name="tutorial_remote_note">テレビのリモコン：矢印、OK、戻る</string>
-    <string name="tutorial_keyboard">キーボードとマウス</string>
+    <string name="tutorial_keyboard">K + M</string>
     <string name="tutorial_keyboard_note">矢印キーまたは W A S D、Enter、Esc、またはマウス</string>
     <string name="tutorial_controller_tv_note">ゲームパッド：テレビで遊ぶのに最適</string>
     <string name="tutorial_controller_deck_note">Steam Deckの内蔵コントローラー</string>

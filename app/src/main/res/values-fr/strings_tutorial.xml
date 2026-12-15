@@ -83,7 +83,7 @@
     <!-- The tutorial remaster (owner, 2026-12-16): the inputs, the five lessons per input. -->
     <string name="tutorial_remote">Télécommande</string>
     <string name="tutorial_remote_note">La télécommande de ta TV : flèches, OK et Retour</string>
-    <string name="tutorial_keyboard">Clavier et souris</string>
+    <string name="tutorial_keyboard">K + M</string>
     <string name="tutorial_keyboard_note">Flèches ou W A S D, Entrée et Échap, ou pointer et cliquer</string>
     <string name="tutorial_controller_tv_note">Une manette : le meilleur moyen de jouer sur une TV</string>
     <string name="tutorial_controller_deck_note">Les commandes intégrées de ton Steam Deck</string>

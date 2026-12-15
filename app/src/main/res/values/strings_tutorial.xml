@@ -84,7 +84,7 @@
     <!-- The tutorial remaster (owner, 2026-12-16): the inputs, the five lessons per input. -->
     <string name="tutorial_remote">Remote</string>
     <string name="tutorial_remote_note">The remote of your TV: arrows, OK and Back</string>
-    <string name="tutorial_keyboard">Keyboard and mouse</string>
+    <string name="tutorial_keyboard">K + M</string>
     <string name="tutorial_keyboard_note">Arrow keys or W A S D, Enter and Esc, or point and click</string>
     <string name="tutorial_controller_tv_note">A gamepad: the best way to play on a TV</string>
     <string name="tutorial_controller_deck_note">The built-in controls of your Steam Deck</string>

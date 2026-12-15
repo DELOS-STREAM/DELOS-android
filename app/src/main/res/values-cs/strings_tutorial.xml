@@ -83,7 +83,7 @@
     <!-- The tutorial remaster (owner, 2026-12-16): the inputs, the five lessons per input. -->
     <string name="tutorial_remote">Ovladač TV</string>
     <string name="tutorial_remote_note">Ovladač televize: šipky, OK a Zpět</string>
-    <string name="tutorial_keyboard">Klávesnice a myš</string>
+    <string name="tutorial_keyboard">K + M</string>
     <string name="tutorial_keyboard_note">Šipky nebo W A S D, Enter a Esc, nebo myš</string>
     <string name="tutorial_controller_tv_note">Gamepad: nejlepší způsob, jak hrát na televizi</string>
     <string name="tutorial_controller_deck_note">Vestavěné ovládání tvého Steam Decku</string>

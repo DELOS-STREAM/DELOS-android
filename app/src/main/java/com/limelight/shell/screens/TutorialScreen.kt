@@ -505,7 +505,16 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
         val rowFit = if (stage.compact) null else TutorialInputFit.fit(area.top, areaHeight, text, TutorialInputFit.CARD_ICON * stage.textScale, ::cardText).takeIf { it.block >= 1f }
         val fit: TutorialInputFit.Fit
         val gapCards: Float
-        val row = if (rowFit == null || !TutorialInputFit.rowFits(choices.size, rowFit.card, areaWidth)) {
+        // A row card's text column must hold each title's widest word (a title never breaks inside a word, CoverTitle): where one
+        // does not fit (Controller, Keyboard at 120 % on 16:9), the cards stack instead (L6)
+        fun rowTitlesFit(fit: TutorialInputFit.Fit): Boolean {
+            val textWidth = TutorialInputFit.CARD_WIDTH * fit.card - 2f * TutorialInputFit.CARD_PADDING * fit.card -
+                TutorialInputFit.CARD_ICON * stage.textScale * fit.icon - TutorialInputFit.ICON_GAP
+            return choices.all { card ->
+                TutorialInputFit.titleFits(card.title, textWidth) { word -> measurer.measure(word, titleStyle, maxLines = 1).size.width / unit }
+            }
+        }
+        val row = if (rowFit == null || !TutorialInputFit.rowFits(choices.size, rowFit.card, areaWidth) || !rowTitlesFit(rowFit)) {
             // The icon is a glyph: it grows with the interface size like text
             val icon = TutorialInputFit.STACK_ICON * stage.textScale
             val badgeSize = subcompose("badge") { TutorialChoiceBadge(badgeText) }.first().measure(loose)
@@ -519,10 +528,10 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
                 choices.map { stackText(it, w) }
             }
             val wordWidths = HashMap<String, Float>()
-            fun titlesFit(width: Float): Boolean = !stage.compact || choices.all { card ->
+            // A title stays on one line where it can and only ever wraps between words, never inside one (CoverTitle)
+            fun titlesFit(width: Float): Boolean = choices.all { card ->
                 val full = wordWidths.getOrPut(card.title) { measurer.measure(card.title, titleStyle, maxLines = 1).size.width / unit }
                 if (full <= width) return@all true
-                if (stage.textScale < 1.3f) return@all false
                 TutorialInputFit.titleFits(card.title, width) { word ->
                     wordWidths.getOrPut(word) { measurer.measure(word, titleStyle, maxLines = 1).size.width / unit }
                 }
@@ -536,7 +545,7 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
                     val scale = 1f - .05f * i
                     val textWidth = TutorialInputFit.stackTextWidth(width, icon, scale)
                     if (!titlesFit(textWidth)) continue
-                    val cells = TutorialInputFit.stack(width, icon, choices.map { stackText(it, textWidth, brief) }, scale)
+                    val cells = TutorialInputFit.stack(width, icon, choices.map { stackText(it, textWidth, brief) }, scale, centered = !horizontal)
                     val height = cells.first().height
                     val reach = TutorialInputFit.LOOK.reach(height)
                     val block = if (horizontal) height + 2 * reach else cells.size * height + (cells.size - 1) * TutorialInputFit.stackGap(height) + 2 * reach

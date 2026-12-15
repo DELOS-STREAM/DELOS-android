@@ -83,7 +83,7 @@
     <!-- The tutorial remaster (owner, 2026-12-16): the inputs, the five lessons per input. -->
     <string name="tutorial_remote">Fernbedienung</string>
     <string name="tutorial_remote_note">Die Fernbedienung deines TVs: Pfeile, OK und Zurück</string>
-    <string name="tutorial_keyboard">Tastatur und Maus</string>
+    <string name="tutorial_keyboard">K + M</string>
     <string name="tutorial_keyboard_note">Pfeiltasten oder W A S D, Enter und Esc, oder zeigen und klicken</string>
     <string name="tutorial_controller_tv_note">Ein Gamepad: die beste Art, am TV zu spielen</string>
     <string name="tutorial_controller_deck_note">Die eingebauten Tasten deines Steam Deck</string>
