@@ -523,7 +523,7 @@ private fun BadgePill(text: String) {
 
 private val ONLINE = androidx.compose.ui.graphics.Color(0xFF3DDC84)
 
-/** The top navigation: round buttons [buttonSize] wide and [gap] apart in a glass pill (64 and 16; a compact stage's are smaller, see [StatusBarLayout]). */
+/** The top navigation: round buttons [buttonSize] wide and [gap] apart in a glass pill (64 and 28; a compact stage's are smaller, see [StatusBarLayout]). */
 @Composable
 internal fun TopNav(buttons: List<NavButton>, modifier: Modifier, buttonSize: Float = StatusBarLayout.NAV.size, gap: Float = StatusBarLayout.NAV.gap) {
     val colors = LocalDelosColors.current

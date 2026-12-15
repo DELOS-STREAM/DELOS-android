@@ -34,13 +34,13 @@ object StatusBarLayout {
     /**
      * A navigation button on a compact stage (64 elsewhere) and the pill's padding around the buttons. A focused button grows to 1.12
      * ([NAV_LOOK]; no ring, the transient pill glides to its scaled bounds), so the prototype's 14 px between the buttons grew to the
-     * focus rule's: [NAV] between 64 px buttons, [NAV_COMPACT] between 56 px ones, in every [StatusBarStep].
+     * focus rule's (the growth and the focus air): [NAV] between 64 px buttons, [NAV_COMPACT] between 56 px ones, in every [StatusBarStep].
      */
     const val NAV_BUTTON = 56f
     const val NAV_PADDING = 8f
     val NAV_LOOK = FocusLook(1.12f)
-    val NAV = FocusGap(NAV_LOOK, 64f, 16f)
-    val NAV_COMPACT = FocusGap(NAV_LOOK, NAV_BUTTON, 15f)
+    val NAV = FocusGap(NAV_LOOK, 64f, 28f)
+    val NAV_COMPACT = FocusGap(NAV_LOOK, NAV_BUTTON, 28f)
 
     /** The gap between Wi-Fi, battery and clock and the one between the battery and its percentage (normal, tight). */
     const val STATUS_GAP = 28f

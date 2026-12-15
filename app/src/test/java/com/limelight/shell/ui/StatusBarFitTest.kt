@@ -50,16 +50,16 @@ class StatusBarFitTest {
 
     @Test
     fun theNavigationIsAPillOfThree56ButtonsThatKeepTheFocusRule() {
-        // A focused button grows to 1.12 without a ring: 3.36 px to each side of a 56 px one (3.84 of a 64 px one) and 8 px of clear space
+        // A focused button grows to 1.12 without a ring: 3.36 px to each side of a 56 px one (3.84 of a 64 px one) and the 24 px focus air
         assertEquals(c.NAV_BUTTON, c.NAV_COMPACT.size, 0f)
-        assertEquals(14.72f, c.NAV_COMPACT.minGap, .001f)
-        assertEquals(15.68f, c.NAV.minGap, .001f)
+        assertEquals(27.36f, c.NAV_COMPACT.minGap, .001f)
+        assertEquals(27.84f, c.NAV.minGap, .001f)
         assertTrue(c.NAV_COMPACT.gap >= c.NAV_COMPACT.minGap)
         assertTrue(c.NAV.gap >= c.NAV.minGap)
-        assertEquals(214f, c.navWidth(3, c.NAV_BUTTON, c.NAV_COMPACT.gap), 0f)
+        assertEquals(240f, c.navWidth(3, c.NAV_BUTTON, c.NAV_COMPACT.gap), 0f)
         assertEquals(0f, c.navWidth(0, c.NAV_BUTTON, c.NAV_COMPACT.gap), 0f)
         // The 16:9 pill: three 64 px buttons
-        assertEquals(240f, c.navWidth(3, c.NAV.size, c.NAV.gap), 0f)
+        assertEquals(264f, c.navWidth(3, c.NAV.size, c.NAV.gap), 0f)
     }
 
     @Test
@@ -87,7 +87,7 @@ class StatusBarFitTest {
         // 1488 at 1.15 is a 1294 px bar: the brand with its wordmark ends at 392, the status cluster starts at 916: the middle is free
         val wide = fit(1488f / 1.15f)
         assertTrue(wide.centred)
-        assertEquals((1488f / 1.15f - 214f) / 2f, wide.navX, .01f)
+        assertEquals((1488f / 1.15f - 240f) / 2f, wide.navX, .01f)
         // 1051 at 1.15 is a 914 px bar: the status cluster starts at 536, the centred pill would end at 564: it moves left, into the
         // middle of the free space, with the same air on both sides
         val bar = 1051f / 1.15f
@@ -96,14 +96,14 @@ class StatusBarFitTest {
         assertEquals(StatusBarStep.FULL, narrow.step)
         val leftEnd = c.SIDE + brandWidth(bar)
         val rightStart = bar - c.SIDE - statusWidth(StatusBarStep.FULL)
-        assertEquals((leftEnd + rightStart - 214f) / 2f, narrow.navX, .01f)
-        assertEquals(narrow.navX - leftEnd, rightStart - (narrow.navX + 214f), .01f)
+        assertEquals((leftEnd + rightStart - 240f) / 2f, narrow.navX, .01f)
+        assertEquals(narrow.navX - leftEnd, rightStart - (narrow.navX + 240f), .01f)
     }
 
     @Test
     fun theLargestInterfaceScaleTightensThenDropsThePercentage() {
-        // At 1.3 a 1082 stage is an 832 px bar: the full bar does not leave 214 + 2 x 24, the tighter status gaps do
-        assertEquals(StatusBarStep.TIGHT, fit(1082f / 1.3f).step)
+        // At 1.3 a 1082 stage is an 832 px bar: neither the full bar nor the tighter status gaps leave 240 + 2 x 24, the percentage goes
+        assertEquals(StatusBarStep.NO_PERCENT, fit(1082f / 1.3f).step)
         // A 1051 stage at 1.3 (808 px) and the narrowest compact stage (792 px): the percentage goes too
         assertEquals(StatusBarStep.NO_PERCENT, fit(1051f / 1.3f).step)
         assertEquals(StatusBarStep.NO_PERCENT, fit(1030f / 1.3f).step)
@@ -123,7 +123,7 @@ class StatusBarFitTest {
         assertEquals(StatusBarStep.NO_PERCENT, fit.step)
         val leftEnd = c.SIDE + brandWidth(560f)
         val rightStart = 560f - c.SIDE - statusWidth(StatusBarStep.NO_PERCENT)
-        assertEquals(leftEnd + (rightStart - leftEnd - 214f) / 2f, fit.navX, .01f)
+        assertEquals(leftEnd + (rightStart - leftEnd - 240f) / 2f, fit.navX, .01f)
     }
 
     @Test
