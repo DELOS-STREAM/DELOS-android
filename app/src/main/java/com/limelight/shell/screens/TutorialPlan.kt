@@ -86,7 +86,7 @@ internal fun Page.previewKey(): String = when (this) {
 }
 
 /** The device's Back key (the Odin's lower right one, a phone's gesture) and Guide. */
-internal val BACK_KEY = Glyph.Icon(Symbols.ARROW_BACK)
+internal val BACK_KEY = Glyph.Pad(GlyphRole.BACK)
 internal val GUIDE = Glyph.Pad(GlyphRole.GUIDE)
 
 /** A touch control: the finger's gesture as the hint discs draw it. */
