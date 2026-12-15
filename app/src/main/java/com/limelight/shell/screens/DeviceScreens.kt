@@ -189,11 +189,16 @@ fun StartScreen(profiles: Profiles, store: ProfileStore, pcs: List<Pc>, startup:
 /**
  * Both sides of the start screen keep the room of their settings pill's notice free at the content area's bottom (owner, 2026-12-06):
  * the notice hangs under the pill without taking part in the centring, and the PC side stands exactly as high, so both stay level.
- * A compact stage keeps its own lift.
+ * A compact stage keeps its own lift, and its column starts under the PC | PlayStation switch, which stands where the settings' tab
+ * row does ([StartBlock.compactInset]).
  */
 internal val StartLift: Modifier
     @Composable @androidx.compose.runtime.ReadOnlyComposable
-    get() = Modifier.padding(bottom = (if (LocalStage.current.compact) StartBlock.COMPACT_LIFT else StartBlock.NOTICE_ROOM).px)
+    get() {
+        val stage = LocalStage.current
+        return if (!stage.compact) Modifier.padding(bottom = StartBlock.NOTICE_ROOM.px)
+        else Modifier.padding(top = (if (com.limelight.shell.ps.PLAYSTATION_SUPPORTED) StartBlock.compactInset(stage) else 0f).px, bottom = StartBlock.COMPACT_LIFT.px)
+    }
 
 /**
  * The start screen's block on a standard stage (docs/DESIGN_SYSTEM.md L10: it never scrolls): the heading with its status line, the
@@ -210,11 +215,45 @@ internal object StartBlock {
     /** A compact stage's lift under its scrolling column (unchanged; L10's compact variant needs an approved prototype). */
     const val COMPACT_LIFT = 40f
 
+    /** The notice's distance under the pill. */
+    const val NOTICE_GAP = 48f
+
+    /**
+     * Where a compact stage's scrolling column starts under its content area's top: under the PC | PlayStation switch, which stands
+     * [SettingsLayout.TABS_HEIGHT] high at [SettingsLayout.tabsY] (the settings' tab row). The column's own ring room
+     * (`CENTER_RING_ROOM`, 24, the gap between neighbouring blocks) then keeps the heading clear of it.
+     */
+    fun compactInset(stage: com.limelight.shell.ui.StageMetrics): Float =
+        SettingsLayout.tabsY(stage) + SettingsLayout.TABS_HEIGHT - SettingsLayout.area(stage).top
+
+    /**
+     * The height the pill [pill] high reports to its column (any one unit): a standard stage's notice hangs in [NOTICE_ROOM] outside
+     * the centring; a compact stage's scrolling column must hold the notice [notice] high [gap] ([NOTICE_GAP]) under it, or its
+     * viewport cuts it away.
+     */
+    fun pillExtent(pill: Int, notice: Int, gap: Int, compact: Boolean): Int = if (compact) pill + gap + notice else pill
+
     /**
      * The block's height from the heading's glyph tops to the pill's bottom at interface scale 1, PC tab: measured on the Odin at 16:9
      * (2026-12-14) as 790 from the heading to the notice's bottom, less [NOTICE_ROOM].
      */
     const val REFERENCE_HEIGHT = 790f - NOTICE_ROOM
+
+    /** One line of a circle's label (Figtree 26 at its 1.2 line height), at interface scale 1. */
+    const val LABEL_LINE = 26f * 1.2f
+
+    /**
+     * The parts of [REFERENCE_HEIGHT] that zoom with the interface size: the heading (Unbounded 44, line 1.24), its note (26, line 1.4),
+     * one line of the circles' label and the two lines their status keeps (20, line 1.2). The rest (gaps, circles, pill) keeps its size.
+     */
+    private const val SCALED = 44f * 1.24f + 26f * 1.4f + LABEL_LINE + 2f * 20f * 1.2f
+
+    /**
+     * The block's height at interface scale [textScale] with the circles' longest label on [labelLines] lines (a full-size label
+     * wraps to two, [com.limelight.shell.ui.CircleRowLayout.LABEL_LINES]).
+     */
+    fun height(textScale: Float, labelLines: Int = 1): Float =
+        REFERENCE_HEIGHT + (textScale - 1f) * SCALED + (labelLines - 1) * LABEL_LINE * textScale
 
     /** Where a block [height] high starts on a standard stage with [area]: centred in the area less [NOTICE_ROOM]. */
     fun top(area: com.limelight.shell.ui.ContentArea, height: Float = REFERENCE_HEIGHT): Float =
@@ -252,7 +291,8 @@ private const val START_STATUS_LINE = 28f
  */
 @Composable
 internal fun StartPill(notice: String, pill: @Composable () -> Unit) {
-    val gap = 48.px
+    val gap = StartBlock.NOTICE_GAP.px
+    val compact = LocalStage.current.compact
     androidx.compose.ui.layout.Layout(content = {
         pill()
         BasicText(notice,
@@ -261,9 +301,10 @@ internal fun StartPill(notice: String, pill: @Composable () -> Unit) {
     }) { (button, text), constraints ->
         val b = button.measure(constraints.copy(minWidth = 0, minHeight = 0))
         val n = text.measure(constraints.copy(minWidth = 0, minHeight = 0))
-        layout(b.width, b.height) {
+        val g = gap.roundToPx()
+        layout(b.width, StartBlock.pillExtent(b.height, n.height, g, compact)) {
             b.place(0, 0)
-            n.place((b.width - n.width) / 2, b.height + gap.roundToPx())
+            n.place((b.width - n.width) / 2, b.height + g)
         }
     }
 }
