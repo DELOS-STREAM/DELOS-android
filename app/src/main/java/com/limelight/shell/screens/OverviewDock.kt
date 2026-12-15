@@ -340,7 +340,7 @@ internal fun ViewerDock(
                                     stringResource(if (p.muted) R.string.overview_hint_unmute else R.string.overview_hint_mute),
                                     focused(DockSlot.MUTE), reduced, enabled = video) { onActivate(DockSlot.MUTE) }
                                 // Mute alone: while it is focused a small volume bar shows above it, Left / Right change the volume
-                                if (muteOnly && focused(DockSlot.MUTE)) VolumePop(p, Modifier.layout { measurable, _ ->
+                                if (muteOnly && focused(DockSlot.MUTE)) VolumePop(p, haze, overlay, Modifier.layout { measurable, _ ->
                                     val pop = measurable.measure(Constraints())
                                     layout(0, 0) { pop.place(((72f / 2f - VOLUME_POP_WIDTH / 2f) * k).roundToInt(), (-58f * k).roundToInt()) }
                                 })
@@ -717,17 +717,17 @@ private fun VolumeSlider(state: DockState, player: OverviewVideoPlayer, focused:
 /** The width of [VolumePop], stage px. */
 private const val VOLUME_POP_WIDTH = 150f
 
-/** Mute-only sound's volume: a small glass bar above Mute while it is focused (Left / Right change it). */
+/**
+ * Mute-only sound's volume: a small bar above Mute while it is focused (Left / Right change it), in the dock's own glass ([DockGlass]:
+ * the real blur of the picture under it, its highlight and hairline, fading with the overlay).
+ */
 @Composable
-private fun VolumePop(player: OverviewVideoPlayer, modifier: Modifier) {
+private fun VolumePop(player: OverviewVideoPlayer, haze: HazeState, overlay: () -> Float, modifier: Modifier) {
     val colors = LocalDelosColors.current
     val k = stageUnit()
-    val shape = RoundedCornerShape(22.px)
-    Box(
-        modifier.size(VOLUME_POP_WIDTH.px, 44.px).clip(shape).background(Color(10, 16, 32).copy(alpha = .72f))
-            .border(1.px, Color.White.copy(alpha = .14f), shape).padding(horizontal = 18.px),
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
+    Box(modifier.size(VOLUME_POP_WIDTH.px, 44.px)) {
+        DockGlass(haze, 22f, overlay, Modifier.matchParentSize())
+        Canvas(Modifier.fillMaxSize().padding(horizontal = 18.px)) {
             val t = 8f * k
             val y = size.height / 2f
             val v = if (player.muted) 0f else player.volume / 100f
