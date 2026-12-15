@@ -228,3 +228,25 @@ internal object BenchmarkResultFit {
         }
     }
 }
+
+/**
+ * The running page's column (audit P1 #19, owner 2026-12-15: prototype `build/audit-protos/benchmark` variant A "orbit scales"): the
+ * 500 px orbit with the mark, then the kicker, the step row, the bar and the percentage [RUNNING_GAPS] apart. Only the orbit and the mark
+ * scale (decorative, L7); texts, bar and gaps keep their size.
+ */
+internal object BenchmarkRunning {
+    const val ORBIT = 500f
+    const val STEP_ROW = 44f
+    const val BAR = 6f
+    const val MIN_SCALE = .5f
+
+    /** Orbit → kicker, kicker → step row, step row → bar, bar → percentage: today's drawn positions on 16:9 (its old offsets made real). */
+    val GAPS = floatArrayOf(6f, 22f, 28f, 14f)
+
+    /** Everything in the column but the orbit, for the kicker's, the step row's and the percentage row's measured heights. */
+    fun rest(kicker: Float, stepRow: Float, percent: Float): Float = kicker + maxOf(STEP_ROW, stepRow) + BAR + percent + GAPS.sum()
+}
+
+/** The orbit's scale in a content area [areaHeight] high when the rest of the column needs [restHeight] ([BenchmarkRunning.rest]). */
+internal fun runningOrbitScale(areaHeight: Float, restHeight: Float): Float =
+    ((areaHeight - restHeight) / BenchmarkRunning.ORBIT).coerceIn(BenchmarkRunning.MIN_SCALE, 1f)
