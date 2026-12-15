@@ -129,4 +129,12 @@
     <string name="tutorial_stream_try_deck">Drücke kurz L4</string>
     <string name="tutorial_stream_try_keys">Drücke %1$s</string>
     <string name="tutorial_stream_try_remote">Drücke Zurück</string>
+    <string name="tutorial_short_move">Bewegen</string>
+    <string name="tutorial_short_start">Starten</string>
+    <string name="tutorial_short_info">Spielinfo</string>
+    <string name="tutorial_short_options">Optionen</string>
+    <string name="tutorial_short_stream">Stream-Menü</string>
+    <string name="tutorial_short_select">Wählen</string>
+    <string name="tutorial_skip_hold_compact">Überspr. · halten: alle</string>
+    <string name="tutorial_skip_all_short">Alle überspr.</string>
 </resources>

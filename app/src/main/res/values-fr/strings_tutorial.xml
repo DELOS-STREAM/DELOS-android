@@ -129,4 +129,12 @@
     <string name="tutorial_stream_try_deck">Appuie brièvement sur L4</string>
     <string name="tutorial_stream_try_keys">Appuie sur %1$s</string>
     <string name="tutorial_stream_try_remote">Appuie sur Retour</string>
+    <string name="tutorial_short_move">Bouger</string>
+    <string name="tutorial_short_start">Lancer</string>
+    <string name="tutorial_short_info">Infos du jeu</string>
+    <string name="tutorial_short_options">Options</string>
+    <string name="tutorial_short_stream">Menu du stream</string>
+    <string name="tutorial_short_select">Choisir</string>
+    <string name="tutorial_skip_hold_compact">Passer · maintien : tout</string>
+    <string name="tutorial_skip_all_short">Tout passer</string>
 </resources>

@@ -129,4 +129,12 @@
     <string name="tutorial_stream_try_deck">Коротко натисни L4</string>
     <string name="tutorial_stream_try_keys">Натисни %1$s</string>
     <string name="tutorial_stream_try_remote">Натисни Назад</string>
+    <string name="tutorial_short_move">Рух</string>
+    <string name="tutorial_short_start">Запуск</string>
+    <string name="tutorial_short_info">Про гру</string>
+    <string name="tutorial_short_options">Параметри</string>
+    <string name="tutorial_short_stream">Меню стріму</string>
+    <string name="tutorial_short_select">Обрати</string>
+    <string name="tutorial_skip_hold_compact">Пропусти · утримуй: усе</string>
+    <string name="tutorial_skip_all_short">Пропустити все</string>
 </resources>

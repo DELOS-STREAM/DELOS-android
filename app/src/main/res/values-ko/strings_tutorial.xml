@@ -129,4 +129,12 @@
     <string name="tutorial_stream_try_deck">L4를 짧게 눌러요</string>
     <string name="tutorial_stream_try_keys">%1$s 를 눌러요</string>
     <string name="tutorial_stream_try_remote">뒤로를 눌러요</string>
+    <string name="tutorial_short_move">이동</string>
+    <string name="tutorial_short_start">시작</string>
+    <string name="tutorial_short_info">게임 정보</string>
+    <string name="tutorial_short_options">옵션</string>
+    <string name="tutorial_short_stream">스트림 메뉴</string>
+    <string name="tutorial_short_select">선택</string>
+    <string name="tutorial_skip_hold_compact">건너뛰기 · 길게: 모두</string>
+    <string name="tutorial_skip_all_short">모두 건너뛰기</string>
 </resources>

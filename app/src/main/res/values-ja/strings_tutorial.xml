@@ -129,4 +129,12 @@
     <string name="tutorial_stream_try_deck">L4を短く押す</string>
     <string name="tutorial_stream_try_keys">%1$s を押す</string>
     <string name="tutorial_stream_try_remote">戻るを押す</string>
+    <string name="tutorial_short_move">移動</string>
+    <string name="tutorial_short_start">起動</string>
+    <string name="tutorial_short_info">ゲーム情報</string>
+    <string name="tutorial_short_options">オプション</string>
+    <string name="tutorial_short_stream">ストリームメニュー</string>
+    <string name="tutorial_short_select">選択</string>
+    <string name="tutorial_skip_hold_compact">スキップ・長押し：全部</string>
+    <string name="tutorial_skip_all_short">全部スキップ</string>
 </resources>

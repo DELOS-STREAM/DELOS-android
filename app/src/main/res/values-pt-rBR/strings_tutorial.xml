@@ -129,4 +129,12 @@
     <string name="tutorial_stream_try_deck">Pressione brevemente L4</string>
     <string name="tutorial_stream_try_keys">Pressione %1$s</string>
     <string name="tutorial_stream_try_remote">Pressione Voltar</string>
+    <string name="tutorial_short_move">Mover</string>
+    <string name="tutorial_short_start">Iniciar</string>
+    <string name="tutorial_short_info">Info do jogo</string>
+    <string name="tutorial_short_options">Opções</string>
+    <string name="tutorial_short_stream">Menu do stream</string>
+    <string name="tutorial_short_select">Escolher</string>
+    <string name="tutorial_skip_hold_compact">Pular · segure: tudo</string>
+    <string name="tutorial_skip_all_short">Pular tudo</string>
 </resources>

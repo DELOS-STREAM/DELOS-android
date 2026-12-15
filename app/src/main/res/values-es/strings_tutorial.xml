@@ -129,4 +129,12 @@
     <string name="tutorial_stream_try_deck">Pulsa brevemente L4</string>
     <string name="tutorial_stream_try_keys">Pulsa %1$s</string>
     <string name="tutorial_stream_try_remote">Pulsa Atrás</string>
+    <string name="tutorial_short_move">Mover</string>
+    <string name="tutorial_short_start">Iniciar</string>
+    <string name="tutorial_short_info">Info del juego</string>
+    <string name="tutorial_short_options">Opciones</string>
+    <string name="tutorial_short_stream">Menú del stream</string>
+    <string name="tutorial_short_select">Elegir</string>
+    <string name="tutorial_skip_hold_compact">Saltar · mantén: todo</string>
+    <string name="tutorial_skip_all_short">Saltar todo</string>
 </resources>
