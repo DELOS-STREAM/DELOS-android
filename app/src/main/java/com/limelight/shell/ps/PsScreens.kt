@@ -69,6 +69,11 @@ import com.limelight.shell.ui.compact
 import com.limelight.shell.ui.Cue
 import com.limelight.shell.ui.Figtree
 import com.limelight.shell.ui.FocusGap
+import com.limelight.shell.ui.FocusRow
+import com.limelight.shell.ui.FocusSpacing
+import com.limelight.shell.ui.stageUnit
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.layout.onSizeChanged
 import com.limelight.shell.ui.Heading
 import com.limelight.shell.ui.InitialFocus
 import com.limelight.shell.ui.LocalDelosColors
@@ -421,6 +426,10 @@ private fun SignInPrompt(
     // The account the "Continue" pill shows while it gives way; the pills stand 36 px apart (owner, 2026-12-12: more room)
     var shownSaved by remember { mutableStateOf(saved) }
     if (saved != null) shownSaved = saved
+    // The two pills keep the focus spacing of the wider one (its growth and ring, and the focus air to the other at rest)
+    val k = stageUnit()
+    var widest by remember { mutableFloatStateOf(0f) }
+    val measured = Modifier.onSizeChanged { widest = maxOf(widest, it.width / k) }
     CenterColumn(gap = 44f) {
         if (step != null) Steps(step)
         Heading(stringResource(R.string.ps_sign_in_title), error ?: stringResource(psSignInNote))
@@ -432,10 +441,11 @@ private fun SignInPrompt(
             ) {
                 val account = shownSaved
                 if (account != null) PillButton(stringResource(R.string.ps_sign_in_keep), Symbols.CHECK, { onKeep(account) },
-                    Modifier.padding(end = 36.px).then(if (saved != null) Modifier.focusRequester(first) else Modifier), primary = true)
+                    Modifier.padding(end = maxOf(36f, FocusSpacing.PILL.minGap(widest)).px).then(measured)
+                        .then(if (saved != null) Modifier.focusRequester(first) else Modifier), primary = true)
             }
             PillButton(stringResource(R.string.ps_sign_in_button), Symbols.PLAYSTATION_MARK, { error = null; signIn() },
-                if (saved == null) Modifier.focusRequester(first) else Modifier, primary = saved == null)
+                measured.then(if (saved == null) Modifier.focusRequester(first) else Modifier), primary = saved == null)
         }
         option?.invoke()
     }
@@ -675,7 +685,7 @@ private fun DoneStep(step: PsPairStep.Done) {
     InitialFocus(first)
     CenterColumn(gap = 48f) {
         Heading(stringResource(R.string.ps_paired_title, step.name), stringResource(R.string.ps_paired_note))
-        Row(horizontalArrangement = Arrangement.spacedBy(18.px)) {
+        FocusRow(FocusSpacing.PILL, 18f) {
             PillButton(stringResource(R.string.ps_play_now), Symbols.PLAY_ARROW, {
                 shell.navigate(Screen.Start)
                 startPsStream(context, step.consoleId, step.name, feedback)
