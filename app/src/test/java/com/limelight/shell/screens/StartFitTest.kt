@@ -219,14 +219,21 @@ class StartFitTest {
             val w = words.getValue(lang)
             val texts = pcs.take(count).map { (name, meta) -> besideText(listOf(floatArrayOf(name)), w.getValue(meta), meta == "online", s) } +
                 besideText(w.getValue("pairNew"), w.getValue("pairMeta"), false, s)
+            val reach = CircleRowLayout.LOOK.reach(fit.side)
+            // Owner, 2026-12-15: the focused ring nearly touched its label. From the ring's outer edge (the circle grown to 1.16 and the
+            // 5 px band 5 px outside it) to the label, the air the prototype shows between circle and label at rest (reach + 16), at
+            // least 24 px × the interface size; the same gap for every item, so no label moves with the focus
+            val labelGap = CircleRowLayout.besideLabelGap(fit.side, s)
+            val ringOuter = (1.16f - 1f) * fit.side / 2f + 10f
+            assertEquals(case, ringOuter, reach, .01f)
+            assertTrue("$case: ring to label ${labelGap - ringOuter}", labelGap - ringOuter >= maxOf(ringOuter + 16f, 24f * s) - .01f)
             // An item: its circle, the label gap and the label column; measured from the circle's left edge to the label's end
-            val sizes = texts.map { fit.side + CircleRowLayout.labelGap(fit.side) + it }
+            val sizes = texts.map { fit.side + labelGap + it }
             val gap = CircleRowLayout.GAP.gap
             val width = st.stageWidth
             // The status bar (Bars.kt): its content 72 bar px from the edges, the whole bar zoomed by the interface size
             val logo = 72f * s + st.safe.left
             val clock = width - 72f * s - st.safe.right
-            val reach = CircleRowLayout.LOOK.reach(fit.side)
             val start = CircleRowLayout.besideStart(s, st.safe.left, fit.side)
             val end = CircleRowLayout.besideEnd(s, st.safe.right)
             val content = sizes.sum() + gap * (sizes.size - 1)
