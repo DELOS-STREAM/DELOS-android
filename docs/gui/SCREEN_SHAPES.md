@@ -211,7 +211,9 @@ The geometry is in pure functions with unit tests over the stages 1099 × 957, 1
 
 1. Centered screens (`CenterColumn`) keep clear of both bars and scroll when still too tall.
 2. Headlines are 48 (not 64) and at most the stage's width less 2 × 72. A long one, "Enter this PIN on <PC>", wraps.
-3. The avatar picker has 4 columns where they fit; else all sixteen avatars in one row that scrolls sideways (`CreateProfileFit`).
+3. The avatar picker has 4 columns where they fit; else all sixteen avatars in one row that scrolls sideways, lined up with
+   the status bar like the start screen's beside row (`CreateProfileFit`, `LogoRow`); on Thor's lower screen at 130 % the
+   heading drops its note.
 
 ### 6.5 Circle rows
 
@@ -234,7 +236,13 @@ The geometry is in pure functions with unit tests over the stages 1099 × 957, 1
    circles on.
 3. In a compact row, what does not fit inside the outer margin scrolls with the peek gap, so there is always a visible
    hint that the row goes on.
-4. `--ei preview_pcs <n>` gives the previews n PCs.
+4. A row of circles beside their labels (the start screen) and the avatar picker's row scroll as a `LogoRow` on every
+   shape instead: the focused circle glides to where its ring's outer edge meets the DELOS logo's left edge, and the row
+   stops with its last item at the clock's right edge (`CircleRowLayout.logoStart/clockEnd`).
+5. A focused circle's label slides 8 px away from its grown ring (under it down, beside it to the right;
+   `CircleRowLayout.LABEL_SLIDE`) to keep 24 stage px of focus air at every interface size, in the focus duration with the
+   ease-out.
+6. `--ei preview_pcs <n>` gives the previews n PCs.
 
 ### 6.6 Home
 

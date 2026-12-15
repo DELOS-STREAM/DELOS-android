@@ -208,9 +208,10 @@ class StartFitTest {
         // Odin, 2026-12-15: four PCs beside their labels on 16:9 at 120 % started next to the screen's edge, and at the end the last
         // label was cut. The owner: the row lines up with the DELOS logo, above all while focused. So the focused circle's ring reaches
         // out to the logo's left edge (the bar's 72 px zoomed with the interface size) and, at the end, the last item's label ends at
-        // the clock's right edge; it glides there like the home row (the focused item to the anchor) and never stands in a fade
+        // the clock's right edge; it glides there like the home row (the focused item to the anchor) and never stands in a fade. Owner,
+        // 2026-12-15: the compact stages (Thor's lower screen, 1:1) line up the same way
         val pcs = listOf(names[0] to "online", names[1] to "asleep", 3.773f to "online", 6.798f to "asleep") // + LAPTOP, LIVING-ROOM
-        for (shape in listOf("16:9", "3:2", "20:9")) for (s in listOf(1.2f, 1.3f)) for (count in listOf(2, 4)) for (lang in words.keys) {
+        for (shape in listOf("16:9", "3:2", "20:9", "thor", "1:1")) for (s in listOf(1.2f, 1.3f)) for (count in listOf(2, 4)) for (lang in words.keys) {
             val case = "$lang $shape $s $count PCs"
             val (wd, ht, dpi) = shapes.toMap().getValue(shape).let { Triple(it[0], it[1], it[2]) }
             val st = stage(wd, ht, dpi, s)
@@ -221,15 +222,15 @@ class StartFitTest {
                 besideText(w.getValue("pairNew"), w.getValue("pairMeta"), false, s)
             val reach = CircleRowLayout.LOOK.reach(fit.side)
             // Owner, 2026-12-15: at rest the label stands the prototype's gap from its circle (the focused ring's reach and 16 px); when
-            // the circle is focused its label alone slides right until it has 24 px × the interface size from the ring's outer edge
-            // (the circle grown to 1.16 and the 5 px band 5 px outside it), into the gap after it, clear of the next circle's reach
+            // the circle is focused its label alone slides right until it has the focus air from the ring's outer edge (the circle grown
+            // to 1.16 and the 5 px band 5 px outside it): 24 stage px at every interface size (L11), into the gap after it, clear of the
+            // next circle's reach
             val ringOuter = (1.16f - 1f) * fit.side / 2f + 10f
             assertEquals(case, ringOuter, reach, .01f)
             val labelGap = CircleRowLayout.labelGap(fit.side)
             assertEquals(case, ringOuter + 16f, labelGap, .01f)
-            val slide = CircleRowLayout.besideSlide(s)
-            assertTrue("$case: focused ring to label ${labelGap + slide - ringOuter}", labelGap + slide - ringOuter >= 24f * s - .01f)
-            assertTrue("$case: the slide is only what the air needs", labelGap + slide - ringOuter <= maxOf(16f, 24f * s) + .01f)
+            val slide = CircleRowLayout.LABEL_SLIDE
+            assertEquals("$case: focused ring to label", 24f, labelGap + slide - ringOuter, .01f)
             val gap = CircleRowLayout.GAP.gap
             assertTrue("$case: the slid label reaches the next circle's ring", slide + reach + 8f <= gap + .01f)
             // An item at rest: its circle, the label gap and the label column; measured from the circle's left edge to the label's end
@@ -238,10 +239,10 @@ class StartFitTest {
             // The status bar (Bars.kt): its content 72 bar px from the edges, the whole bar zoomed by the interface size
             val logo = 72f * s + st.safe.left
             val clock = width - 72f * s - st.safe.right
-            val start = CircleRowLayout.besideStart(s, st.safe.left, fit.side)
-            val end = CircleRowLayout.besideEnd(s, st.safe.right)
+            val start = CircleRowLayout.logoStart(s, st.safe.left, fit.side)
+            val end = CircleRowLayout.clockEnd(s, st.safe.right, slide)
             val content = sizes.sum() + gap * (sizes.size - 1)
-            // BesideRow: centred while it fits with the start's room at both ends
+            // LogoRow: centred while it fits with the start's room at both ends
             if (content + 2f * start <= width) {
                 val left = (width - content) / 2f
                 assertTrue("$case: ring at ${left - reach}", left - reach >= logo - .5f)
@@ -251,7 +252,7 @@ class StartFitTest {
             // Scrolling: the focus walks right from the first item and each step glides the focused circle to the anchor, as far as
             // the row's ends allow (FocusScroller stops at 0 and at the end); a row that only fits from the anchor does not move
             val max = maxOf(0f, start + content + end - width)
-            val fade = CircleRowLayout.besideStartFade(s, st.safe.left)
+            val fade = CircleRowLayout.logoStartFade(s, st.safe.left)
             var x = start
             for ((i, size) in sizes.withIndex()) {
                 val scroll = (x - start).coerceIn(0f, max)

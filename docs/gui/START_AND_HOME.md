@@ -666,7 +666,7 @@ automatically"** picker and the switch to skip the start screen.
 | `tools/avatars/generate.py` | Procedural fallback illustrations of the first twelve avatars |
 | `tools/avatars/test_import.py` | Unit test of the importer |
 | `HeroBitmap.dominantHues` | Dominant-hue detection shared with the cover colors of the game tiles |
-| `ScrollRow` | A row of the avatar picker |
+| `LogoRow` | A row of the avatar picker, lined up with the status bar |
 | `shell/ui/HyperspaceConfig.kt` | Native constants of the hyperspace tunnel |
 | `HyperspaceTunnel.kt` | The tunnel and its shader |
 | `docs/prototype/delos-gui.html` | Holds an older launch-loader drawing that does not show the tunnel |
