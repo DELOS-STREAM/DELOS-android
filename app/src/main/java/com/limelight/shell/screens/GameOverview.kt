@@ -1892,7 +1892,7 @@ private class CoverPose {
             val p = controller.flight.value
             // A closing leaves from the cover as a finger let it go (shrunk in its slot) and lands on the card at rest
             val f = if (controller.closing) OverviewMotion.cover(
-                p, OverviewMotion.closingFrom(p, controller.closeStart, from, controller.back ?: from),
+                p, OverviewMotion.closingFrom(p, controller.closeStart, from, controller.rest() ?: from),
                 OverviewMotion.releaseSlot(to, OverviewMotion.pulledScale(pulled / k)), OverviewMotion.ARC * k,
             ) else OverviewMotion.cover(p, from, to, OverviewMotion.ARC * k)
             // Screen pixels in the cover's own (1 unless something above the page scales it)

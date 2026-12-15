@@ -564,7 +564,9 @@ Variant **A · Descent** of issue [#107](https://github.com/DELOS-STREAM/DELOS-a
    the card takes the focus again and the hint bar shows the dashboard's hints, the page scrolls to its top (420 ms),
    then everything reverses: the cover flies back into its card on a spring of response 0.55 s, damping 0.78 (2 %
    overshoot; its place passes the card along the way it arrives by 2.5 times that, about 5 % of the distance, capped at
-   40 px, at the card's size; the closing clock runs 700 ms, until it is within 0.2 %), the page sinks
+   40 px, at the card's size; the closing clock runs 700 ms, until it is within 0.2 %) and lands exactly on the card where
+   its row comes to rest, asked again in every frame (`OverviewMotion.card`, `RowAnchor.restShift`: the row may still glide
+   after a quick Down, its last step not yet drawn, or have moved while the overview was up), the page sinks
    120 px and fades (560 ms ease-in-out), the header's parts leave first (240 ms). The dashboard comes back with the
    cover: the other covers and the info row return together on the cover's closing spring and land
    with it. A close during the opening interrupts it: the cover's spring turns back from its current position and
