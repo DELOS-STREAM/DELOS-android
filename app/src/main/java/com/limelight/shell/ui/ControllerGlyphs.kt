@@ -4,6 +4,8 @@ import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.InputDevice
 import com.limelight.shell.platform.KeyEvent
 import com.limelight.shell.platform.MotionEvent
+import com.limelight.shell.platform.controllerBuiltIn
+import com.limelight.shell.platform.aynHandheld
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -166,13 +168,15 @@ private fun PadFamily.standardFontSymbol(role: GlyphRole): String = when (role) 
 }
 
 /** What Android says about an input device, as far as the glyphs need it (a value, so tests can fake controllers). */
-data class PadDescriptor(val vendorId: Int, val productId: Int, val name: String, val gamepad: Boolean = true) {
+data class PadDescriptor(
+    val vendorId: Int, val productId: Int, val name: String, val gamepad: Boolean = true,
+    val builtIn: Boolean? = null, val aynHost: Boolean = false,
+) {
     /** The glyph family: the vendor first (Sony, Nintendo, Microsoft), then the device name (a pad through a driver or a dongle that reports another vendor). */
     val family: PadFamily
         get() {
+            if (gamepad && (builtIn == true && aynHost || builtIn == null && legacyAynPad())) return PadFamily.AYN
             when (vendorId) {
-                0x2020 -> if (gamepad && name.trim().startsWith("Odin", ignoreCase = true) &&
-                    (productId == 0x0111 || productId == 0x3001)) return PadFamily.AYN
                 VENDOR_SONY -> return if (productId in DUALSHOCK_PRODUCTS || name.lowercase().let { "dualshock" in it || "ds4" in it }) PadFamily.DUALSHOCK else PadFamily.DUALSENSE
                 VENDOR_NINTENDO -> return PadFamily.NINTENDO
                 VENDOR_MICROSOFT -> return PadFamily.XBOX
@@ -188,6 +192,10 @@ data class PadDescriptor(val vendorId: Int, val productId: Int, val name: String
             }
         }
 
+    /** Old Android does not report external status; require the known signature, not the vendor alone. */
+    private fun legacyAynPad(): Boolean = vendorId == 0x2020 && (productId == 0x0111 || productId == 0x3001) &&
+        name.trim().startsWith("Odin", ignoreCase = true) // l10n-ignore: hardware device name
+
     companion object {
         const val VENDOR_SONY = 0x054c
         const val VENDOR_NINTENDO = 0x057e
@@ -196,7 +204,8 @@ data class PadDescriptor(val vendorId: Int, val productId: Int, val name: String
         /** DualShock 4 (both revisions and the USB wireless adapter); the other Sony pads are DualSense (0x0ce6) and DualSense Edge (0x0df2). */
         private val DUALSHOCK_PRODUCTS = setOf(0x05c4, 0x09cc, 0x0ba0)
 
-        fun of(device: InputDevice) = PadDescriptor(device.vendorId, device.productId, device.name.orEmpty(), isGamepad(device))
+        fun of(device: InputDevice) = PadDescriptor(device.vendorId, device.productId, device.name.orEmpty(), isGamepad(device),
+            controllerBuiltIn(device), aynHandheld())
 
         /** A pad with face buttons to press (not a keyboard, a mouse or a virtual device). */
         fun isGamepad(device: InputDevice): Boolean {

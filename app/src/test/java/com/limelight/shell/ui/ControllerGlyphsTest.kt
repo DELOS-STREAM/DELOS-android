@@ -98,6 +98,17 @@ class ControllerGlyphsTest {
         assertEquals(PadFamily.GENERIC, pad(0x2020, 0x0111, "Odin Controller", gamepad = false).family)
     }
 
+    @Test fun `built-in AYN detection does not depend on device model or product ID`() {
+        for (name in listOf("Thor Pad", "Odin 3 Controller", "Future handheld pad")) {
+            assertEquals(PadFamily.AYN, pad(0, 0, name).copy(builtIn = true, aynHost = true).family)
+            assertEquals(PadFamily.GENERIC, pad(0, 0, name).copy(builtIn = true).family)
+        }
+        assertEquals(PadFamily.XBOX, pad(PadDescriptor.VENDOR_MICROSOFT, 0, "Xbox Wireless Controller").copy(builtIn = false, aynHost = true).family)
+        assertEquals(PadFamily.DUALSENSE, pad(PadDescriptor.VENDOR_SONY, 0x0ce6, "DualSense").copy(builtIn = false, aynHost = true).family)
+        assertEquals(PadFamily.GENERIC, pad(0x2020, 0x0111, "Odin Controller").copy(builtIn = false, aynHost = true).family)
+        assertEquals(PadFamily.GENERIC, pad(0, 0, "Keyboard", gamepad = false).copy(builtIn = true, aynHost = true).family)
+    }
+
     @Test fun `every role on every controller resolves in both bundled fonts`() {
         val fonts = FontCoverageTest()
         for (style in listOf("phosphor_regular", "phosphor_fill")) {
