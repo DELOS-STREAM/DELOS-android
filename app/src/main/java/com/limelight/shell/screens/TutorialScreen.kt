@@ -473,9 +473,16 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
             TutorialInput.REMOTE -> Card(input, stringResource(R.string.tutorial_remote), stringResource(R.string.tutorial_remote_note), Symbols.REMOTE_TV)
         }
     }
-    val badgeText = stringResource(R.string.tutorial_controller_connected)
-    // The input in use now wears the "Connected" badge
-    val badged = currentTutorialInput()
+    // Every input the device has now wears its badge at once (TutorialPlan.presence)
+    val current = currentTutorialInput()
+    val padConnected = com.limelight.shell.ui.ControllerGlyphs.padConnected
+    val badges = cards.associateWith { input ->
+        when (TutorialPlan.presence(input, device, padConnected, current)) {
+            TutorialPlan.Presence.CONNECTED -> stringResource(if (input == TutorialInput.KEYBOARD) R.string.tutorial_keyboard_connected else R.string.tutorial_controller_connected)
+            TutorialPlan.Presence.AVAILABLE -> stringResource(R.string.tutorial_touch_available)
+            null -> null
+        }
+    }
     val kickerText = stringResource(R.string.tutorial_input_kicker)
     val upperKicker = kickerText.uppercase(com.limelight.shell.platform.LocalConfiguration.current.locales[0])
     val headingText = stringResource(R.string.tutorial_input)
@@ -495,7 +502,7 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
     val cardViews: @Composable (Float, Float, List<TutorialInputFit.StackCard>?, Boolean) -> Unit = { scale, iconShare, stack, brief ->
         choices.forEachIndexed { i, card ->
             Box(Modifier.graphicsLayer { stagger(entrance(), 260f + 100f * i, 60f) }) {
-                TutorialChoiceCard(card.title, card.note, card.icon, badgeText.takeIf { card.input == badged }, Modifier, requesters.getValue(card.input),
+                TutorialChoiceCard(card.title, card.note, card.icon, badges[card.input], Modifier, requesters.getValue(card.input),
                     scale, stack?.get(i), iconShare, brief) { onPick(card.input) }
             }
         }
@@ -541,11 +548,11 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
         val row = if (rowFit == null || !TutorialInputFit.rowFits(choices.size, rowFit.card, areaWidth) || !rowTitlesFit(rowFit)) {
             // The icon is a glyph: it grows with the interface size like text
             val icon = TutorialInputFit.STACK_ICON * stage.textScale
-            val badgeSize = subcompose("badge") { TutorialChoiceBadge(badgeText) }.first().measure(loose)
+            val badgeSizes = choices.mapIndexed { i, card -> badges[card.input]?.let { subcompose("badge$i") { TutorialChoiceBadge(it) }.first().measure(loose) } }
             fun stackText(card: Card, width: Float, brief: Boolean = false): TutorialInputFit.StackText {
                 val t = measurer.measure(card.title, titleStyle, constraints = limit(width)).size
                 val n = measurer.measure(card.note, noteStyle, constraints = limit(width)).size
-                val b = badgeSize.takeIf { card.input == badged }
+                val b = badgeSizes[choices.indexOf(card)]
                 return TutorialInputFit.StackText(t.width / unit, t.height / unit, if (brief) 0f else n.height / unit, (b?.width ?: 0) / unit, (b?.height ?: 0) / unit, brief)
             }
             val stack = TutorialInputFit.stackFit(area.top, areaHeight, text, TutorialInputFit.stackWidth(constraints.maxWidth / unit, stage.safe.left + stage.safe.right), icon) { w ->

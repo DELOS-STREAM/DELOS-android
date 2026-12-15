@@ -11,6 +11,8 @@
     <string name="tutorial_controller">コントローラー</string>
     <string name="tutorial_controller_note">ゲームパッド、または携帯ゲーム機の内蔵コントローラー</string>
     <string name="tutorial_controller_connected">接続済み</string>
+    <string name="tutorial_touch_available">利用可能</string>
+    <string name="tutorial_keyboard_connected">接続済み</string>
     <string name="tutorial_touch">タッチ</string>
     <string name="tutorial_touch_note">画面を指で操作</string>
     <string name="tutorial_skip_all">チュートリアルをスキップ</string>

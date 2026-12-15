@@ -11,6 +11,8 @@
     <string name="tutorial_controller">Controller</string>
     <string name="tutorial_controller_note">Ein Gamepad oder die eingebauten Tasten eines Handhelds</string>
     <string name="tutorial_controller_connected">Verbunden</string>
+    <string name="tutorial_touch_available">Verfügbar</string>
+    <string name="tutorial_keyboard_connected">Verbunden</string>
     <string name="tutorial_touch">Touch</string>
     <string name="tutorial_touch_note">Nur mit den Fingern auf dem Bildschirm</string>
     <string name="tutorial_skip_all">Tutorial überspringen</string>

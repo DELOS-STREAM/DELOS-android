@@ -11,6 +11,8 @@
     <string name="tutorial_controller">컨트롤러</string>
     <string name="tutorial_controller_note">게임패드 또는 휴대용 게임기의 내장 컨트롤러</string>
     <string name="tutorial_controller_connected">연결됨</string>
+    <string name="tutorial_touch_available">사용 가능</string>
+    <string name="tutorial_keyboard_connected">연결됨</string>
     <string name="tutorial_touch">터치</string>
     <string name="tutorial_touch_note">화면을 손가락으로 조작해요</string>
     <string name="tutorial_skip_all">튜토리얼 건너뛰기</string>

@@ -245,6 +245,10 @@ object ControllerGlyphs {
     var kind by mutableStateOf(InputKind.TOUCH)
         private set
 
+    /** Whether a gamepad is connected now (a handheld's own controls count): the tutorial's Controller card says so. */
+    var padConnected by mutableStateOf(false)
+        private set
+
     /**
      * The keys of the TV remote while the remote is the controller used last (on an Android TV, issue #151): the hints show its keys
      * ([RemoteCap]); null while a pad (or no remote) is. The input kind stays the controller: a remote drives the shell as a pad does.
@@ -364,7 +368,8 @@ object ControllerGlyphs {
         if (last == null) lastUsed = null
         val pads = devices.map(PadDescriptor::of)
         family = choose(last?.let(PadDescriptor::of), pads)
-        state.controllersChanged(pads.any { it.gamepad })
+        padConnected = pads.any { it.gamepad }
+        state.controllersChanged(padConnected)
         if (tv) {
             // A TV's own input devices can report a gamepad source (TCL's "virtual-search") and a Bluetooth remote a joystick
             // (TCL's "BT_RC833A_B5 Consumer Control"): only a pad connected from outside that is no remote counts

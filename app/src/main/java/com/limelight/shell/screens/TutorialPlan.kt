@@ -36,6 +36,8 @@ internal data class TutorialDevice(
     val tv: Boolean = false,
     val touchscreen: Boolean = true,
     val keyboard: Boolean = false,
+    /** A real keyboard or mouse is connected now (not only one the firmware makes up): the K + M card's badge. */
+    val keyboardConnected: Boolean = false,
     val pad: PadKind = PadKind.XBOX,
     val deviceBack: Boolean = true,
     val windowsBack: Boolean = false,
@@ -119,9 +121,12 @@ internal object TutorialPlan {
     fun lessons(input: TutorialInput, device: TutorialDevice): List<LessonId> =
         LessonId.entries.filter { it != LessonId.STREAM || streamControl(input, device) != null }
 
-    /** The pages: the intro on a replay, "How do you play?" where there is a choice, the lessons, the end. */
+    /**
+     * The pages: the intro on a replay and for a returning player (1.7.0's full experience, owner 2026-12-15; the first run saw it before
+     * creating the profile), "How do you play?" where there is a choice, the lessons, the end.
+     */
     fun pages(input: TutorialInput, device: TutorialDevice, run: TutorialRun): List<Page> = buildList {
-        if (run == TutorialRun.REPLAY) add(Page.Intro)
+        if (run != TutorialRun.FIRST) add(Page.Intro)
         if (inputCards(device).size > 1) add(Page.Input)
         val lessons = lessons(input, device)
         lessons.forEachIndexed { i, lesson -> add(Page.Learn(lesson, i, lessons.size)) }
@@ -130,6 +135,22 @@ internal object TutorialPlan {
 
     /** The page Back goes to from [index], or null on the first page (Back there points at the way out, or leaves a replay). */
     fun backTarget(index: Int): Int? = (index - 1).takeIf { it >= 0 }
+
+    /** What a card of "How do you play?" says about its input on this device. */
+    enum class Presence { CONNECTED, AVAILABLE }
+
+    /**
+     * The badge of [input]'s card: every input the device has right now wears one at once, not just the one used last (owner,
+     * 2026-12-15): a controller or a keyboard and mouse that is [CONNECTED][Presence.CONNECTED], a touch screen that is
+     * [AVAILABLE][Presence.AVAILABLE]. On a TV, whose own input devices can report a gamepad, the controller and the remote are badged
+     * only while they are the input in use ([current]).
+     */
+    fun presence(input: TutorialInput, device: TutorialDevice, padConnected: Boolean, current: TutorialInput): Presence? = when (input) {
+        TutorialInput.CONTROLLER -> Presence.CONNECTED.takeIf { if (device.tv) current == TutorialInput.CONTROLLER else padConnected }
+        TutorialInput.KEYBOARD -> Presence.CONNECTED.takeIf { device.keyboardConnected }
+        TutorialInput.TOUCH -> Presence.AVAILABLE.takeIf { device.touchscreen }
+        TutorialInput.REMOTE -> Presence.CONNECTED.takeIf { current == TutorialInput.REMOTE }
+    }
 
     /** The first lesson after "How do you play?" (or the first page where there is none). */
     fun firstLesson(pages: List<Page>): Int = pages.indexOfFirst { it is Page.Learn }.coerceAtLeast(0)

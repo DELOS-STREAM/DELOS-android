@@ -11,6 +11,8 @@
     <string name="tutorial_controller">Manette</string>
     <string name="tutorial_controller_note">Une manette ou les commandes intégrées d’une console portable</string>
     <string name="tutorial_controller_connected">Connectée</string>
+    <string name="tutorial_touch_available">Disponible</string>
+    <string name="tutorial_keyboard_connected">Connectés</string>
     <string name="tutorial_touch">Tactile</string>
     <string name="tutorial_touch_note">Juste tes doigts sur l’écran</string>
     <string name="tutorial_skip_all">Passer le tutoriel</string>

@@ -22,6 +22,10 @@ internal fun watchInputDevices(context: Context, changed: () -> Unit) = InputDev
 @Suppress("UNUSED_PARAMETER")
 internal fun hasKeyboardOrMouse(context: Context): Boolean = true
 
+/** A computer always has its keyboard and mouse. */
+@Suppress("UNUSED_PARAMETER")
+internal fun keyboardOrMouseConnected(context: Context): Boolean = true
+
 /** Whether the computer's own controls are a gamepad: the Steam Deck's ([isSteamDeck]). */
 internal fun hasBuiltInPad(context: Context): Boolean = isSteamDeck(context)
 

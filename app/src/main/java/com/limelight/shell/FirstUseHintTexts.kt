@@ -27,6 +27,7 @@ import com.limelight.shell.ui.PadFamily
 import com.limelight.shell.ui.Symbols
 import com.limelight.shell.ui.hasBuiltInPad
 import com.limelight.shell.ui.hasKeyboardOrMouse
+import com.limelight.shell.ui.keyboardOrMouseConnected
 import com.limelight.shell.ui.hasTouchscreen
 import com.limelight.shell.ui.isSteamDeck
 import com.limelight.shell.ui.isTvDevice
@@ -57,6 +58,7 @@ internal fun tutorialDevice(context: com.limelight.shell.platform.Context, prefs
     val deck = isSteamDeck(context)
     return TutorialDevice(
         tv = tv, touchscreen = hasTouchscreen(context) && !tv, keyboard = hasKeyboardOrMouse(context) && !tv,
+        keyboardConnected = keyboardOrMouseConnected(context) && !tv,
         pad = padKind(family, deck, hasBuiltInPad(context)),
         // A system Back the player can press: a phone's gesture, a handheld's key (not a computer's, not a Deck's)
         deviceBack = !tv && com.limelight.shell.platform.SYSTEM_BACK && !deck,

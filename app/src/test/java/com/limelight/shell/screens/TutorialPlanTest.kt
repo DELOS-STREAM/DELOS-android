@@ -57,10 +57,10 @@ class TutorialPlanTest {
     }
 
     @Test
-    fun `a replay starts on the intro, the first run on the inputs`() {
+    fun `a replay and a returning player start on the intro, the first run on the inputs`() {
         assertTrue(TutorialPlan.pages(TutorialInput.CONTROLLER, odin, TutorialRun.REPLAY).first() is Page.Intro)
         assertTrue(TutorialPlan.pages(TutorialInput.CONTROLLER, odin, TutorialRun.FIRST).first() is Page.Input)
-        assertTrue(TutorialPlan.pages(TutorialInput.CONTROLLER, odin, TutorialRun.RETURNING).first() is Page.Input)
+        assertTrue(TutorialPlan.pages(TutorialInput.CONTROLLER, odin, TutorialRun.RETURNING).first() is Page.Intro)
         assertTrue(TutorialPlan.pages(TutorialInput.CONTROLLER, odin, TutorialRun.FIRST).last() is Page.End)
     }
 
@@ -153,5 +153,24 @@ class TutorialPlanTest {
         assertEquals(PadKind.DECK, com.limelight.shell.padKind(com.limelight.shell.ui.PadFamily.GENERIC, deck = true, builtIn = true))
         assertEquals(PadKind.OTHER, com.limelight.shell.padKind(com.limelight.shell.ui.PadFamily.NINTENDO, deck = false, builtIn = false))
         assertEquals(PadKind.XBOX, com.limelight.shell.padKind(com.limelight.shell.ui.PadFamily.GENERIC, deck = false, builtIn = false))
+    }
+
+    @Test
+    fun `every input the device has wears its badge at once`() {
+        val handheld = TutorialDevice(touchscreen = true, keyboard = true, keyboardConnected = true)
+        val p = { input: TutorialInput, d: TutorialDevice, pad: Boolean, current: TutorialInput -> TutorialPlan.presence(input, d, pad, current) }
+        // A pad in hand does not hide the touch screen or the keyboard
+        assertEquals(TutorialPlan.Presence.CONNECTED, p(TutorialInput.CONTROLLER, handheld, true, TutorialInput.CONTROLLER))
+        assertEquals(TutorialPlan.Presence.AVAILABLE, p(TutorialInput.TOUCH, handheld, true, TutorialInput.CONTROLLER))
+        assertEquals(TutorialPlan.Presence.CONNECTED, p(TutorialInput.KEYBOARD, handheld, true, TutorialInput.CONTROLLER))
+        // Touching the screen does not take the pad's badge away
+        assertEquals(TutorialPlan.Presence.CONNECTED, p(TutorialInput.CONTROLLER, handheld, true, TutorialInput.TOUCH))
+        assertEquals(null, p(TutorialInput.CONTROLLER, handheld, false, TutorialInput.TOUCH))
+        // A keyboard card offered without a keyboard plugged in (a handheld's made-up mouse) has no badge
+        assertEquals(null, p(TutorialInput.KEYBOARD, TutorialDevice(keyboard = true, keyboardConnected = false), false, TutorialInput.TOUCH))
+        // A TV's own gamepad-like devices are no controller in hand
+        val tv = TutorialDevice(tv = true, touchscreen = false)
+        assertEquals(null, p(TutorialInput.CONTROLLER, tv, true, TutorialInput.REMOTE))
+        assertEquals(TutorialPlan.Presence.CONNECTED, p(TutorialInput.REMOTE, tv, true, TutorialInput.REMOTE))
     }
 }

@@ -266,9 +266,11 @@ fun Shell(
 
     // Offer the new tutorial before normal startup; keep automatic connection until its return.
     LaunchedEffect(Unit) {
-        if (previewProfiles == null && TutorialStart.shouldShow(
-                tutorialStore.seen, profiles.all.isNotEmpty(), tutorialDeferred)) {
-            shell.navigate(Screen.Tutorial(back = shell.screen, run = com.limelight.shell.screens.TutorialRun.RETURNING))
+        val opened = (shell.screen as? Screen.Tutorial)?.run == com.limelight.shell.screens.TutorialRun.RETURNING
+        if (opened || (previewProfiles == null && TutorialStart.shouldShow(
+                tutorialStore.seen, profiles.all.isNotEmpty(), tutorialDeferred))) {
+            // The activity opens on it where it can (no Start screen first); elsewhere it is offered here
+            if (!opened) shell.navigate(Screen.Tutorial(back = shell.screen, run = com.limelight.shell.screens.TutorialRun.RETURNING))
             snapshotFlow { shell.screen }.first { it !is Screen.Tutorial }
         }
         val start = startupStore.startup.value

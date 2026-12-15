@@ -11,6 +11,8 @@
     <string name="tutorial_controller">手柄</string>
     <string name="tutorial_controller_note">游戏手柄或掌机内置按键</string>
     <string name="tutorial_controller_connected">已连接</string>
+    <string name="tutorial_touch_available">可用</string>
+    <string name="tutorial_keyboard_connected">已连接</string>
     <string name="tutorial_touch">触控</string>
     <string name="tutorial_touch_note">只需用手指操作屏幕</string>
     <string name="tutorial_skip_all">跳过教程</string>

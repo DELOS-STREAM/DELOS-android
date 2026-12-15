@@ -11,6 +11,8 @@
     <string name="tutorial_controller">Gamepad</string>
     <string name="tutorial_controller_note">Gamepad nebo vestavěné ovládání handheldu</string>
     <string name="tutorial_controller_connected">Připojeno</string>
+    <string name="tutorial_touch_available">K dispozici</string>
+    <string name="tutorial_keyboard_connected">Připojeno</string>
     <string name="tutorial_touch">Dotyk</string>
     <string name="tutorial_touch_note">Jen prsty na obrazovce</string>
     <string name="tutorial_skip_all">Přeskočit průvodce</string>

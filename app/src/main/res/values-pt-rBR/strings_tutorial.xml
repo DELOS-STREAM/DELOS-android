@@ -11,6 +11,8 @@
     <string name="tutorial_controller">Controle</string>
     <string name="tutorial_controller_note">Um controle ou os comandos integrados de um portátil</string>
     <string name="tutorial_controller_connected">Conectado</string>
+    <string name="tutorial_touch_available">Disponível</string>
+    <string name="tutorial_keyboard_connected">Conectados</string>
     <string name="tutorial_touch">Toque</string>
     <string name="tutorial_touch_note">Só os dedos na tela</string>
     <string name="tutorial_skip_all">Pular o tutorial</string>

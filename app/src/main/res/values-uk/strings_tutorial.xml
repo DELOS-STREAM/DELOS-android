@@ -11,6 +11,8 @@
     <string name="tutorial_controller">Геймпад</string>
     <string name="tutorial_controller_note">Геймпад або вбудоване керування портативної консолі</string>
     <string name="tutorial_controller_connected">Підключено</string>
+    <string name="tutorial_touch_available">Доступно</string>
+    <string name="tutorial_keyboard_connected">Підключено</string>
     <string name="tutorial_touch">Дотик</string>
     <string name="tutorial_touch_note">Лише пальці на екрані</string>
     <string name="tutorial_skip_all">Пропустити навчання</string>

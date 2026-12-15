@@ -11,6 +11,8 @@
     <string name="tutorial_controller">Mando</string>
     <string name="tutorial_controller_note">Un mando o los controles integrados de una consola portátil</string>
     <string name="tutorial_controller_connected">Conectado</string>
+    <string name="tutorial_touch_available">Disponible</string>
+    <string name="tutorial_keyboard_connected">Conectados</string>
     <string name="tutorial_touch">Táctil</string>
     <string name="tutorial_touch_note">Solo tus dedos en la pantalla</string>
     <string name="tutorial_skip_all">Saltar el tutorial</string>
