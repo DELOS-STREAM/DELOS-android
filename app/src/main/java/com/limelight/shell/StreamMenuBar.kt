@@ -288,7 +288,12 @@ internal fun StreamMenuDock(
                 }
             }
         }
-        if (g.scrolls) DockScroller(scroll, onOutsideTap, tiles) else tiles()
+        if (g.scrolls) {
+            // -1: the focus is on the row's first tile that can take it, 1: on its last
+            val reachable = circles.filter { tileFocusable(it, popOpen) }
+            val edge = when (focusItem) { null -> 0; reachable.firstOrNull()?.item -> -1; reachable.lastOrNull()?.item -> 1; else -> 0 }
+            DockScroller(scroll, edge, onOutsideTap, tiles)
+        } else tiles()
         DockCaption(caption, popOpen, enter, exit, Modifier.offset(((g.width - g.captionWidth) / 2f).px, captionTop(ts, g).px))
     }
 }
@@ -301,12 +306,22 @@ internal fun StreamMenuDock(
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DockScroller(scroll: ScrollState, onOutsideTap: () -> Unit, content: @Composable () -> Unit) {
+private fun DockScroller(scroll: ScrollState, edge: Int, onOutsideTap: () -> Unit, content: @Composable () -> Unit) {
     val stage = LocalStage.current
     val g = LocalDockGeometry.current
     val k = stageScale()
     val margin = DockGeometry.FOCUS_MARGIN * k
     val bringIntoView = rememberMarginBringIntoView(scroll, before = margin, after = margin, stagePx = k)
+    // The row's ends are fixed: the first and the last tile rest at the row's start and end, COMPACT_SIDE from the edge with their ring,
+    // label and glow whole, whatever the margin measured for them (owner, 2026-12-15: after wrapping round, both ends hung over the edge)
+    androidx.compose.runtime.LaunchedEffect(edge, scroll.maxValue) {
+        // After the focus step's own request (the same frame's bring-into-view): the end only carries that glide on
+        androidx.compose.runtime.withFrameNanos { }
+        when (edge) {
+            -1 -> bringIntoView.glideTo(0f, scroll.value.toFloat())
+            1 -> bringIntoView.glideTo(scroll.maxValue.toFloat(), scroll.value.toFloat())
+        }
+    }
     val more by remember(scroll) { derivedStateOf { (scroll.value > 0) to (scroll.value < scroll.maxValue) } }
     val startFade by animateEdgeFade(more.first, "dockStartFade")
     val endFade by animateEdgeFade(more.second, "dockEndFade")
