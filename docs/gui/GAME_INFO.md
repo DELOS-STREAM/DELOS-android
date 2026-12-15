@@ -697,14 +697,16 @@ Variant **A · Descent** of issue [#107](https://github.com/DELOS-STREAM/DELOS-a
    or a screenshot shows; a paused, loading or ended video and a dragged slider hold them; any key, touch or pointer
    movement brings them back. The hint bar and the status bar hide with them, and so does the mouse pointer.
 5. **Controller and keyboard:** a gold ring glides between the stops by a spring (about 560 ms, slight overshoot). On a
-   video the focus starts on the timeline: Left and Right seek 5 s (owner, 2026-11-21), A plays or pauses (from the start once it has
-   ended); Down reaches play, Left and Right walk the transport on to mute and the volume slider (Left/Right change the
-   volume there by 10); Up returns to the timeline and from there to close. On a screenshot the focus starts on next;
+   video the focus starts on Play / Pause whenever the dock appears or the viewer pages onto a video (owner, 2026-12-15): A plays
+   or pauses (from the start once it has ended); Left and Right walk the transport on to mute and the volume slider
+   (Left/Right change the volume there by 10); Up reaches the timeline, where Left and Right seek 5 s (owner, 2026-11-21), and
+   from there close; Down from close reaches the timeline. The focused timeline has no ring round the bar: its knob wears the
+   gold ring (the dock ring's strokes), fading in over 140 ms and out over 110 ms. On a screenshot the focus starts on next;
    Left and Right walk previous and next, Up reaches close. Left/Right never browse: L1 and R1 (keyboard `[` `]`)
    browse screenshots and videos alike; the new picture slides in 160 px from the side of the key while the old one
    leaves 90 px the other way. A selects the focused button, Y mutes (keyboard F or M), B closes (Esc); Return is A,
    Space also selects the focused stop (mapped to A before viewer input). The focus returns to its first stop whenever the dock hides, so a
-   key on the hidden dock acts at once (Left/Right seek, A plays or pauses). Down from the timeline lands on play, not on
+   key on the hidden dock acts at once (A plays or pauses). Down from the timeline lands on play, not on
    the row's first button: an owner-approved exception to the row-first focus rule. The hint bar shows Seek 5 s (or
    Volume), Play or Pause (or Select), Mute or Sound on, L1 R1 Browse and Back; on a screenshot Select, L1 R1 Browse and
    Back.

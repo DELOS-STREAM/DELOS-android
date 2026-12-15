@@ -195,11 +195,10 @@ internal fun OverviewViewer(
         }
     }
     DisposableEffect(controls) { onDispose { visibilityChanged(true) } }
-    // Preserve shared stops. A disappearing control hands focus to the nearest surviving
-    // transport button rather than jumping to the screenshot's default every time.
+    // A video's dock starts on Play whenever it appears or the viewer pages onto a video; a screenshot keeps shared stops, and a
+    // disappearing control hands focus to the nearest surviving transport button
     LaunchedEffect(shown, video != null, overlayShown) {
-        if (!overlayShown) dock.slot = dockDefault(video != null)
-        else dock.slot = dockSurviving(dock.slot, video != null)
+        dock.slot = dockFocus(dock.slot, video != null, overlayShown)
     }
     // The ring sits on the focused stop at once: it does not glide between the dock's controls (owner, 2026-11-21)
     LaunchedEffect(dock) {

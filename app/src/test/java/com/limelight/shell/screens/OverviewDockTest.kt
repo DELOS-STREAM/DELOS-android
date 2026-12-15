@@ -7,8 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OverviewDockTest {
-    @Test fun `a video starts on the timeline, Down reaches play and Up reaches close`() {
-        assertEquals(DockSlot.SEEK, dockDefault(video = true))
+    @Test fun `a video starts on Play, Up reaches the timeline and then close`() {
+        assertEquals(DockSlot.PLAY, dockDefault(video = true))
+        assertEquals(DockSlot.SEEK, dockStep(DockSlot.PLAY, 0, -1, video = true))
         assertEquals(DockSlot.PLAY, dockStep(DockSlot.SEEK, 0, 1, video = true))
         assertEquals(DockSlot.CLOSE, dockStep(DockSlot.SEEK, 0, -1, video = true))
         assertEquals(DockSlot.SEEK, dockStep(DockSlot.CLOSE, 0, 1, video = true))
@@ -39,20 +40,21 @@ class OverviewDockTest {
         assertEquals(DockSlot.NEXT, dockStep(DockSlot.CLOSE, 0, 1, video = false))
     }
 
-    @Test fun `morphing preserves every shared focus stop`() {
-        listOf(DockSlot.CLOSE, DockSlot.PREVIOUS, DockSlot.NEXT).forEach { slot ->
-            assertEquals(slot, dockSurviving(slot, video = false))
-            assertEquals(slot, dockSurviving(slot, video = true))
+    @Test fun `a video's dock starts on Play when it appears or the viewer pages onto a video`() {
+        DockSlot.entries.forEach {
+            assertEquals(DockSlot.PLAY, dockFocus(it, video = true, shown = true))
+            assertEquals(DockSlot.PLAY, dockFocus(it, video = true, shown = false))
         }
-        DockSlot.entries.forEach { assertEquals(it, dockSurviving(it, video = true)) }
+        assertEquals(DockSlot.NEXT, dockFocus(DockSlot.PREVIOUS, video = false, shown = false))
     }
 
-    @Test fun `disappearing video controls hand focus to the nearest surviving edge`() {
+    @Test fun `paging onto a screenshot keeps shared stops and hands video-only ones to the nearest edge`() {
+        listOf(DockSlot.CLOSE, DockSlot.PREVIOUS, DockSlot.NEXT).forEach { assertEquals(it, dockFocus(it, video = false, shown = true)) }
         listOf(DockSlot.SEEK, DockSlot.BACK).forEach {
-            assertEquals(DockSlot.PREVIOUS, dockSurviving(it, video = false))
+            assertEquals(DockSlot.PREVIOUS, dockFocus(it, video = false, shown = true))
         }
         listOf(DockSlot.PLAY, DockSlot.FORWARD, DockSlot.MUTE, DockSlot.VOLUME).forEach {
-            assertEquals(DockSlot.NEXT, dockSurviving(it, video = false))
+            assertEquals(DockSlot.NEXT, dockFocus(it, video = false, shown = true))
         }
     }
 
