@@ -522,6 +522,13 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
         }
     }
 
+    // Home's first-use hint (owner, 2026-12-16): over the tiles beside the focused cover; Game info or the game's options end it
+    var focusedRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    val firstUse = com.limelight.shell.rememberFirstUseHint(com.limelight.shell.ui.HintKind.HOME, ready = apps.isNotEmpty() && focusedRect != null,
+        content = com.limelight.shell.homeHint(),
+        place = focusedRect?.takeIf { overview.app == null && shell.layer == null && shell.launch == null }?.let { com.limelight.shell.ui.HintPlace.AboveEnd(it) })
+    LaunchedEffect(overview.app, shell.layer) { if (overview.app != null || shell.layer is Layer.Context) firstUse.finish() }
+
     // The row reads the focused index through this state, per tile (derivedStateOf below): a move then recomposes the two covers whose
     // focus changed, not every cover on screen (docs/gui/PERFORMANCE.md)
     val focusedIndexState = rememberUpdatedState(focusedIndex)
@@ -655,7 +662,10 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
                     }
                     Box(
                         Modifier
-                            .onGloballyPositioned { tileCoordinates[app.id] = it }
+                            .onGloballyPositioned {
+                                tileCoordinates[app.id] = it
+                                if (isFocused) focusedRect = it.rootRect()
+                            }
                             .graphicsLayer {
                                 // The other covers lift away one after another as the overview opens; the focused one is the cover that flies
                                 if (overview.app != null && !isFocused) {

@@ -20,6 +20,7 @@ class KeyEvent(
     val isCtrlPressed: Boolean get() = metaState and META_CTRL_ON != 0
     val isAltPressed: Boolean get() = metaState and META_ALT_ON != 0
     val isShiftPressed: Boolean get() = metaState and META_SHIFT_ON != 0
+    val isMetaPressed: Boolean get() = metaState and META_META_ON != 0
 
     companion object {
         const val ACTION_DOWN = 0
@@ -30,6 +31,7 @@ class KeyEvent(
         const val META_SHIFT_ON = 0x1
         const val META_ALT_ON = 0x2
         const val META_CTRL_ON = 0x1000
+        const val META_META_ON = 0x10000
 
         private val names: Map<Int, String> by lazy {
             ShellKeys::class.java.declaredFields.filter { it.name.startsWith("KEYCODE_") && it.type == Int::class.javaPrimitiveType }

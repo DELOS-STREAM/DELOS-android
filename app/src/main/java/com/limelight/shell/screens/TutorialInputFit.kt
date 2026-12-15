@@ -126,8 +126,19 @@ internal object TutorialInputFit {
     /** The gap between the stacked cards [height] tall: [STACK_GAP], or more where the focused card's reach needs it (L4). */
     fun stackGap(height: Float): Float = maxOf(STACK_GAP, LOOK.minGap(height))
 
-    /** The stacked block's height: the text [text] tall without its gaps over two cards [card] tall, the focused one's reach included. */
-    fun stackHeight(text: Float, card: Float): Float = text + GAP_TITLE + GAP_NOTE + STACK_GAP_CARDS + 2f * card + stackGap(card) + LOOK.reach(card)
+    /** The stacked block's height: the text [text] tall without its gaps over [count] cards [card] tall, the focused one's reach included. */
+    fun stackHeight(text: Float, card: Float, count: Int = 2): Float =
+        text + GAP_TITLE + GAP_NOTE + STACK_GAP_CARDS + count * card + (count - 1) * stackGap(card) + LOOK.reach(card)
+
+    /** The gap between side-by-side cards. */
+    const val GAP_ROW = 64f
+
+    /**
+     * Whether [count] cards side by side at card scale [card] fit a content area [width] wide, the focused one's reach included; where they
+     * do not (three cards on a narrow stage, L6), the cards stack ([stackFit]).
+     */
+    fun rowFits(count: Int, card: Float, width: Float): Boolean =
+        count * CARD_WIDTH * card + (count - 1) * GAP_ROW + 2f * LOOK.reach(CARD_HEIGHT * card) <= width
 
     /**
      * The stacked cards [width] wide with an [icon] that size, fitted to a content area from [areaTop], [areaHeight] tall under the
@@ -136,7 +147,7 @@ internal object TutorialInputFit {
      */
     fun stackFit(areaTop: Float, areaHeight: Float, text: Float, width: Float, icon: Float, measure: (Float) -> List<StackText>): Stack {
         fun at(scale: Float) = stack(width, icon, measure(stackTextWidth(width, icon, scale)), scale)
-        fun fits(cards: List<StackCard>) = stackHeight(text, cards.first().height) <= areaHeight
+        fun fits(cards: List<StackCard>) = stackHeight(text, cards.first().height, cards.size) <= areaHeight
         var scale = 1f
         var cards = at(1f)
         if (!fits(cards)) {
@@ -150,7 +161,7 @@ internal object TutorialInputFit {
             scale = low
             cards = at(scale)
         }
-        return Stack(cards, place(areaTop, areaHeight, stackHeight(text, cards.first().height), scale))
+        return Stack(cards, place(areaTop, areaHeight, stackHeight(text, cards.first().height, cards.size), scale))
     }
 
     /** A block [height] tall centred in the area, scaled down as a whole where it is taller. */

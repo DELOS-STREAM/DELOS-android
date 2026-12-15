@@ -499,11 +499,42 @@ internal fun StreamMenuRoot(
         statsBox?.let { add(it.shifted(-dockLeft, 0f)) }
     }
     val cameraShows = picker == null && screenshotButtonShows(cameraRest.shifted(0f, cameraShift), nearCamera)
+    // The stream menu's first-use hint (owner, 2026-12-16; prototype "First stream menu"): over the dock, its caret on Upscaler, with
+    // Hold for Guide, the Windows Back line and DELOS Pearl's verdict; opening Upscaler or closing it (B) ends it
+    val hintContext = com.limelight.shell.platform.LocalContext.current
+    val hintStore = remember(hintContext) { com.limelight.shell.settings.FirstUseHintStore(hintContext) }
+    var menuHint by remember { mutableStateOf<com.limelight.shell.ui.HintContent?>(null) }
+    LaunchedEffect(Unit) {
+        delay(400)
+        val kind = com.limelight.shell.ui.HintKind.STREAM_MENU
+        val forced = FirstUseHintPreview.kind == kind
+        if (!forced && !hintStore.shows(kind)) return@LaunchedEffect
+        val device = tutorialDevice(hintContext, com.limelight.shell.data.ProfileStore.currentSettings(hintContext), com.limelight.shell.ui.ControllerGlyphs.family)
+        val content = streamMenuHint(res, currentTutorialInput(), device, host.gpuVerdict) ?: return@LaunchedEffect
+        if (!forced) hintStore.shown(kind)
+        menuHint = content
+    }
+    val endMenuHint = {
+        if (menuHint != null) {
+            menuHint = null
+            if (FirstUseHintPreview.kind != com.limelight.shell.ui.HintKind.STREAM_MENU) hintStore.finish(com.limelight.shell.ui.HintKind.STREAM_MENU)
+        }
+    }
+    LaunchedEffect(page) { if (page == MenuPage.UPSCALER) endMenuHint() }
+    val upscalerAnchor = if (BarItem.UPSCALER in dock.items) tileRingBox(BarItem.UPSCALER, dock, menuStageHeight, rowScroll, dockShift.value).let {
+        androidx.compose.ui.geometry.Rect((dockLeft + it.left) * stageK, it.top * stageK, (dockLeft + it.right) * stageK, it.bottom * stageK)
+    } else null
 
     CompositionLocalProvider(
         LocalStreamHelp provides { helpKey = it }, LocalDockGeometry provides dock, LocalRowPicker provides openPicker, LocalImeAvoidance provides imeAvoidance,
     ) {
         Box(Modifier.fillMaxSize().onPreviewKeyEvent {
+            // B (or Back) closes the hint first and does nothing else
+            if (menuHint != null && com.limelight.shell.ui.FirstUseHints.key(it.shellKeyEvent.keyCode, it.shellKeyEvent.flags, false) ==
+                com.limelight.shell.ui.HintKeyStep.CLOSE) {
+                if (it.type == KeyEventType.KeyUp) endMenuHint()
+                return@onPreviewKeyEvent true
+            }
             val from = focusedItem
             if (page == MenuPage.MAIN && !popPresent && picker == null && from != null && it.key == Key.DirectionUp) {
                 if (cameraShows && it.type == KeyEventType.KeyDown && it.shellKeyEvent.repeatCount == 0) {
@@ -619,6 +650,9 @@ internal fun StreamMenuRoot(
             }
             // The popup of a choice or slider row (touch, issue #92), over the dock and the card
             RowPickerLayer(picker, haze = null) { picker = null }
+            com.limelight.shell.ui.FirstUseHintLayer(menuHint.takeIf { !popPresent && picker == null }, upscalerAnchor?.let { com.limelight.shell.ui.HintPlace.Above(it) }
+                ?: com.limelight.shell.ui.HintPlace.Bottom, null, com.limelight.shell.ui.ScreenHeader.EDGE, com.limelight.shell.ui.ScreenFooter.EDGE,
+                translucent = host.backdropBlurs) { endMenuHint() }
         }
         // The capture's flash and motes over everything, the menu included
         ScreenshotBurst(screenshotFx)

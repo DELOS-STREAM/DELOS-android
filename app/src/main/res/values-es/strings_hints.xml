@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The one-time hints at first use (owner, 2026-12-16). "DELOS" is never translated or inflected. -->
+    <string name="hint_tip">Consejo</string>
+    <string name="hint_close">Cerrar</string>
+    <string name="hint_stream_hand">Pulsa brevemente Atrás o Guide para abrir el menú del stream.</string>
+    <string name="hint_stream_xbox">Pulsa brevemente el botón Xbox para abrir el menú del stream.</string>
+    <string name="hint_stream_ps">Pulsa brevemente el botón PS para abrir el menú del stream.</string>
+    <string name="hint_stream_guide">Pulsa brevemente el botón Home o Guide del mando para abrir el menú del stream.</string>
+    <string name="hint_stream_guide_only">Pulsa brevemente Guide para abrir el menú del stream.</string>
+    <string name="hint_stream_deck">Pulsa brevemente L4 para abrir el menú del stream.</string>
+    <string name="hint_stream_chord">Pulsa %1$s a la vez y suelta para abrir el menú del stream.</string>
+    <string name="hint_stream_touch">Desliza hacia arriba desde el borde inferior para abrir el menú del stream.</string>
+    <string name="hint_stream_keys">Pulsa %1$s para abrir el menú del stream.</string>
+    <string name="hint_stream_remote">Pulsa Atrás para abrir el menú del stream. Para jugar, conecta un mando.</string>
+    <string name="hint_guide_xbox">Mantén pulsado el botón Xbox medio segundo para enviar Guide al PC: el overlay de Steam o la Game Bar.</string>
+    <string name="hint_guide_ps">Mantén pulsado el botón PS medio segundo para enviar Guide al PC: el overlay de Steam o la Game Bar.</string>
+    <string name="hint_guide_other">Mantén pulsado Guide medio segundo para enviar Guide al PC: el overlay de Steam o la Game Bar.</string>
+    <string name="hint_guide_deck">Mantén pulsado L4 medio segundo para enviar Guide al PC: el overlay de Steam o la Game Bar.</string>
+    <string name="hint_windows_back">En Windows, Atrás puede enviar Game Bar y Vista de tareas en su lugar: Ajustes › Controles.</string>
+    <string name="hint_pearl_fits">DELOS Pearl funciona bien en este dispositivo: hasta %1$dp a %2$d FPS. Cámbialo en Escalador.</string>
+    <string name="hint_pearl_slow">DELOS Pearl es demasiado exigente para este dispositivo con este tamaño de stream. El escalador tiene modos más ligeros.</string>
+    <string name="hint_game_info_pad">Desplázate hacia abajo para ver la historia, capturas y juegos similares. B te devuelve a tus juegos.</string>
+    <string name="hint_game_info_ps">Desplázate hacia abajo para ver la historia, capturas y juegos similares. Círculo te devuelve a tus juegos.</string>
+    <string name="hint_game_info_touch">Desliza hacia arriba para ver la historia, capturas y juegos similares. El gesto Atrás te devuelve.</string>
+    <string name="hint_game_info_keys">Desplázate o pulsa abajo para ver la historia, capturas y juegos similares. Esc te devuelve.</string>
+    <string name="hint_game_info_remote">Pulsa abajo para ver la historia, capturas y juegos similares. Atrás te devuelve.</string>
+    <string name="hint_home_pad">Abajo sobre un juego: Info del juego. El botón de menú derecho: sus opciones. B siempre vuelve atrás.</string>
+    <string name="hint_home_ps">Abajo sobre un juego: Info del juego. Options: sus opciones. Círculo siempre vuelve atrás.</string>
+    <string name="hint_home_touch">Arrastra un juego hacia arriba para ver su info; mantenlo pulsado para sus opciones.</string>
+    <string name="hint_home_keys">Abajo o la rueda: Info del juego. Clic derecho u O: las opciones del juego. Esc vuelve atrás.</string>
+    <string name="hint_home_remote">Abajo sobre un juego: Info del juego. Mantén OK: sus opciones. Atrás siempre vuelve atrás.</string>
+    <string name="hint_ps_title">Los botones de tu PlayStation</string>
+    <string name="hint_ps_ps">Botón PS</string>
+    <string name="hint_ps_touchpad">Panel táctil</string>
+    <string name="hint_ps_create">Crear</string>
+    <string name="hint_ps_hold_ps">Mantén PS</string>
+    <string name="hint_ps_hold_guide">Mantén Guide</string>
+    <string name="hint_ps_press_l4">Pulsa L4</string>
+    <string name="hint_ps_tap_view">Pulsa brevemente View</string>
+    <string name="hint_ps_hold_view">Mantén View</string>
+    <string name="hint_ps_note_pad">Tu mando no tiene panel táctil ni botón Crear, así que estos los sustituyen.</string>
+    <string name="hint_ps_note_handheld">Una consola portátil no tiene panel táctil ni botón Crear, así que estos los sustituyen.</string>
+    <string name="hint_ps_note_deck">El Steam Deck no tiene botón PS, panel táctil ni botón Crear, así que estos los sustituyen.</string>
+    <string name="hint_ps_note_ps">El panel táctil y Crear funcionan como en tu PlayStation. Pulsar brevemente PS abre el menú del stream.</string>
+    <string name="hint_ps_note_tv">Tu TV se reserva el botón Home, así que no puede enviar PS.</string>
+    <string name="hint_ps_remote">Para jugar en tu PlayStation, conecta un mando.</string>
+</resources>

@@ -33,8 +33,12 @@ class GlobalKeys {
      */
     var captureMapped = false
 
+    /** While a first-use hint shows: B (and the system's Back where it is not what the hint teaches) closes it first; true consumes. */
+    var hint: ((KeyEvent) -> Boolean)? = null
+
     /** Returns whether the event was consumed: both edges are, so no fallback key is synthesized. */
     fun dispatch(event: KeyEvent): Boolean {
+        hint?.let { if (it(event)) return true }
         capture?.let { if (it(event)) return true }
         if (event.keyCode == ShellKeys.KEYCODE_BUTTON_Y) {
             val undo = onUndo?.takeIf { canUndo() }

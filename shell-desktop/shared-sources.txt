@@ -496,3 +496,10 @@ com/limelight/shell/settings/AutoAudioChoice.kt
 com/limelight/shell/ui/WheelPages.kt
 com/limelight/shell/ui/TouchDrag.kt
 com/limelight/preferences/PearlNet.java
+com/limelight/shell/settings/StreamMenuKeyboard.kt
+com/limelight/shell/ui/KeyNames.kt
+com/limelight/shell/screens/TutorialPlan.kt
+com/limelight/shell/ui/FirstUseHint.kt
+com/limelight/shell/settings/FirstUseHintStore.kt
+com/limelight/shell/FirstUseHintHost.kt
+com/limelight/shell/FirstUseHintTexts.kt

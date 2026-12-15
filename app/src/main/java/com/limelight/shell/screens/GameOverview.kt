@@ -108,6 +108,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.pluralStringResource
 import com.limelight.shell.platform.stringResource
@@ -495,6 +496,11 @@ internal fun GameOverview(
         }
     }
     val cueVisible by remember { derivedStateOf { scroll.value < 160f * k } }
+    // Game info's first-use hint (owner, 2026-12-16): over the cue once the page has opened; scrolling down is what it teaches
+    var cueRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    val firstUse = com.limelight.shell.rememberFirstUseHint(com.limelight.shell.ui.HintKind.GAME_INFO, ready = controller.settled && cueRect != null,
+        content = com.limelight.shell.gameInfoHint(), place = cueRect?.takeIf { cueVisible && viewer == null && shell.layer == null && !controller.leaving }?.let { com.limelight.shell.ui.HintPlace.Above(it) })
+    LaunchedEffect(cueVisible) { if (!cueVisible) firstUse.finish() }
 
     Box(
         Modifier
@@ -576,6 +582,7 @@ internal fun GameOverview(
                             playEffectActive = !controller.leaving && playVisible && viewer == null && shell.layer == null &&
                                 shell.picker == null && shell.portal == null && shell.launch == null && shell.result == null,
                             cueActive = cueVisible && viewer == null && shell.layer == null,
+                            onCue = { cueRect = it },
                         )
                         // Fading out while it closes: its alpha applies to each of its parts as they draw (no offscreen copy of the page)
                         if (sectionsReady) Column(
@@ -710,6 +717,7 @@ private fun Header(
     sections: List<OverviewModel.Section>, ratings: () -> Float, pageMotion: () -> Pair<Float, Float>, playRequester: FocusRequester,
     onPlay: () -> Unit, onSettings: () -> Unit, coverArt: @Composable (App, Modifier) -> Unit, pull: () -> Float,
     register: (String) -> Unit, onFocused: (String) -> Unit, onHover: () -> Unit, playEffectActive: Boolean, cueActive: Boolean,
+    onCue: (androidx.compose.ui.geometry.Rect?) -> Unit = {},
 ) {
     val colors = LocalDelosColors.current
     val stage = LocalStage.current
@@ -882,7 +890,8 @@ private fun Header(
                 )
             }
             Row(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 18.px).st(5, OverviewMotion.CUE_DELAY),
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 18.px).st(5, OverviewMotion.CUE_DELAY)
+                    .onGloballyPositioned { onCue(it.boundsInRoot()) },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px),
             ) {
                 Bob(down = true, active = cueActive) { Symbol(Symbols.EXPAND_MORE, 24.tpx, colors.accent, filled = true) }

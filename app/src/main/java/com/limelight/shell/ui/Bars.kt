@@ -643,6 +643,14 @@ enum class InputCap(val symbols: List<String>, val alternative: List<String> = e
     ARROWS_VERTICAL(listOf(Symbols.MAC_ARROW_UP, Symbols.MAC_ARROW_DOWN), listOf(Symbols.MAC_LETTER_W, Symbols.MAC_LETTER_S)),
     CLICK(listOf(Symbols.MAC_MOUSE_CLICK_LEFT)),
     SECONDARY_CLICK(listOf(Symbols.MAC_MOUSE_CLICK_RIGHT)),
+    SCROLL_DOWN(listOf(Symbols.MAC_MOUSE_SCROLL_DOWN)),
+    LETTER_M(listOf(Symbols.MAC_LETTER_M)),
+
+    /** A Mac keyboard's modifiers (`KeyNames.cap` on a Mac); a PC's are [Glyph.Key]s with their names. */
+    CONTROL(listOf(Symbols.MAC_CONTROL)),
+    OPTION(listOf(Symbols.MAC_OPTION)),
+    SHIFT(listOf(Symbols.MAC_SHIFT)),
+    COMMAND(listOf(Symbols.MAC_COMMAND)),
 }
 
 /**
@@ -656,6 +664,9 @@ sealed interface Glyph {
     data class Pad(val role: GlyphRole) : Glyph
 
     data class Cap(val cap: InputCap) : Glyph
+
+    /** A key the font has no cap for, drawn as a key with its [name] (a PC's Ctrl, Alt, Win: `KeyNames.cap`). */
+    data class Key(val name: String) : Glyph
 
     /**
      * [scale] multiplies the 24 px base font size to even out icons that look too big or too small next to
@@ -715,6 +726,11 @@ data class Hint(
     val icon: String? = null,
     val pair: Glyph? = null,
     val keep: HintKeep? = null,
+    /** Always a pill, whatever the input (a TV remote's focusable Skip the tutorial), with the focus ring while [focused]. */
+    val pill: Boolean = false,
+    val focused: Boolean = false,
+    /** A button that does this when held: the ring round its glyph fills with the hold, 0 to 1 (Skip the tutorial on a held Y). */
+    val hold: (() -> Float)? = null,
 )
 
 /**
@@ -800,7 +816,7 @@ private fun HintCell(hint: Hint, detail: HintDetail, onTap: ((Hint) -> Unit)?) {
     val colors = LocalDelosColors.current
     val reduced = LocalReducedMotion.current
     val label = if (detail == HintDetail.SHORT) hint.shortLabel ?: hint.label else hint.label
-    val pill = hint.tappable && onTap != null && ControllerGlyphs.kind != InputKind.CONTROLLER
+    val pill = hint.pill || (hint.tappable && onTap != null && ControllerGlyphs.kind != InputKind.CONTROLLER)
     androidx.compose.animation.Crossfade(
         pill,
         animationSpec = if (reduced) tween(Motion.FADE, easing = Motion.EaseOutCss) else tween(Motion.ROW_IN, easing = EaseOut),
@@ -809,9 +825,19 @@ private fun HintCell(hint: Hint, detail: HintDetail, onTap: ((Hint) -> Unit)?) {
         if (asPill) {
             val tap by rememberUpdatedState(onTap)
             // A button, and it looks like one: the glass pill with its symbol (the filter's funnel) and label
+            val ring = colors.accent
+            val ringStage = LocalStage.current
             Row(
                 Modifier
                     .pointerTap(999f, key = hint) { tap?.invoke(hint) }
+                    .graphicsLayer { val s = if (hint.focused) FocusSpacing.PILL.scale else 1f; scaleX = s; scaleY = s }
+                    .drawBehind {
+                        if (!hint.focused) return@drawBehind
+                        // FocusSpacing.PILL's ring: 4 px out, 4 px wide
+                        val w = stagePx(4f, ringStage)
+                        drawRoundRect(ring, Offset(-2f * w + w / 2f, -2f * w + w / 2f), androidx.compose.ui.geometry.Size(size.width + 3f * w, size.height + 3f * w),
+                            androidx.compose.ui.geometry.CornerRadius(size.height), style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+                    }
                     .clip(CircleShape)
                     .glass(colors.surface)
                     .border(1.px, colors.line, CircleShape)
@@ -828,7 +854,10 @@ private fun HintCell(hint: Hint, detail: HintDetail, onTap: ((Hint) -> Unit)?) {
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.px)) {
-                    GlyphButton(hint.glyph)
+                    Box(contentAlignment = Alignment.Center) {
+                        GlyphButton(hint.glyph)
+                        hint.hold?.let { HoldRing(it) }
+                    }
                     hint.pair?.let { GlyphButton(it) }
                 }
                 if (detail != HintDetail.BARE) BasicText(
@@ -836,6 +865,20 @@ private fun HintCell(hint: Hint, detail: HintDetail, onTap: ((Hint) -> Unit)?) {
                 )
             }
         }
+    }
+}
+
+/** The ring round a held button's glyph: it fills clockwise with the hold ([progress], 0 to 1). */
+@Composable
+private fun HoldRing(progress: () -> Float) {
+    val colors = LocalDelosColors.current
+    val stage = LocalStage.current
+    androidx.compose.foundation.Canvas(Modifier.size(52.px)) {
+        val p = progress()
+        if (p <= 0f) return@Canvas
+        val w = stagePx(3f, stage)
+        drawArc(colors.accent, -90f, 360f * p.coerceAtMost(1f), false, topLeft = Offset(w / 2f, w / 2f),
+            size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w), style = androidx.compose.ui.graphics.drawscope.Stroke(w))
     }
 }
 
@@ -862,6 +905,13 @@ fun GlyphButton(glyph: Glyph, size: Int = 38) {
                 BasicText("/", Modifier.padding(horizontal = 4.px), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = (size * .6f).tpx))
                 glyph.cap.alternative.forEach { FontCap(it, size, colors.text) }
             }
+        }
+        is Glyph.Key -> Box(
+            Modifier.height((size * LocalStage.current.textScale).px).clip(androidx.compose.foundation.shape.RoundedCornerShape((size * .22f).px)).background(colors.text)
+                .padding(horizontal = (size * .22f).px),
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText(glyph.name, maxLines = 1, style = TextStyle(color = colors.bg, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = (size * .42f).tpx))
         }
         is Glyph.Icon -> Box(
             Modifier.size(size.px).clip(CircleShape).background(colors.text),
