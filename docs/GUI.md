@@ -111,6 +111,10 @@ chips, keyboard keys and the stream menu tiles.
   - The size is the longest element of the group along the axis toward the neighbour.
 - Two focusable siblings are at least **2 · reach + 8** stage pixels apart. The 8 px stay clear even while the ring
   glides to the neighbour. The glow is a soft shadow and counts only through this clear space.
+- **Focus air** (owner, 2026-12-15; docs/DESIGN_SYSTEM.md L11): the focused element's outer focus edge also keeps at least
+  **24** stage pixels from a neighbour at rest and from its own label, so the gap is at least **reach + 24**. Where a
+  label sits closer, it slides away with the focus (same timing as the grow, no overshoot). Lists whose rows share one
+  gliding plate and grids of keys are exempt and keep only the 8 px.
 - Gaps grow. Elements never shrink to make room. A layout that runs out of room scrolls, peeks less or shows one
   column fewer.
 - **Dense grids** use the inner-ring variant: the letter picker of the settings search and the Full keyboard. Their
@@ -132,7 +136,9 @@ Examples, in stage pixels:
 | Home covers | 300 wide | 1.055, ring 5 out, band 5 | 18.8 | 46 |
 | Overview screenshots and videos | 520 wide | 1.06, ring 6 out, band 4 | 25.6 | 60 |
 | Overview similar games | 260 wide | 1.06, ring 6 out, band 4 | 17.8 | 44 |
-| Stream menu tiles | 150 wide | 1.12, ring band inside the 186 box | 18 | 44 |
+| Stream menu tiles | 150 wide | 1.12, ring band inside the 186 box | 18 | 44 (label 24 under the tile, sliding 18 down with the focus) |
+| Top navigation | 64 / 56 buttons | 1.12, no ring | 3.8 / 3.4 | 28 (focus air) |
+| Dialog field → buttons, card rows | 76 / 64 high pills | 1.08, ring 4 out, band 4 | 11.7 / 11.2 | 36 (focus air) |
 | Settings rows | up to 120 high | 1.02, plate ring band 3 | 4.2 | 18 |
 | Full keyboard keys | any | no lift, band 4 at 1 px inside | −1 | 6 |
 

@@ -32,7 +32,7 @@ internal object DeviceDetailsFit {
 
     /** The gaps' floors (L4): the heading's own spacing, and above a pill its focus clearance (`2 × reach + 8`). */
     const val FLOOR_HEAD = 22f
-    val FLOOR_FOOT = FocusSpacing.PILL.minGap(PILL_HEIGHT)
+    val FLOOR_FOOT = FocusSpacing.PILL.clearGap(PILL_HEIGHT)
 
     /** [Layout.SIDE]: between the heading column and the table; the column is at least this wide (else the title's width). */
     const val SIDE_GAP = 64f

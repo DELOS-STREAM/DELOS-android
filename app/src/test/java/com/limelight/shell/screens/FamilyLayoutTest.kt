@@ -386,10 +386,10 @@ class FamilyLayoutTest {
             assertEquals(kind.name, expected[i].first, grid.columns)
             assertEquals(kind.name, expected[i].second, grid.tileWidth, .1f)
         }
-        // Before: 32.2 and 38.3, which left a focused cover's ring short of a focused neighbour's by 5 px. The 150 px margin gives the 15 px
-        assertEquals(37.2f, wideGrid(standard, kinds[0]).gapX, .1f)
+        // Before: 32.2 and 38.3, which left a focused cover's ring short of a focused neighbour's by 5 px; 37.2 kept only 22.6 px of focus air. The 150 px margin gives the 19 px
+        assertEquals(38.6f, wideGrid(standard, kinds[0]).gapX, .1f)
         assertEquals(43.3f, wideGrid(standard, kinds[0]).gapY, .1f)
-        assertEquals(14.9f, wideGrid(standard, kinds[0]).overhang, .1f)
+        assertEquals(19.1f, wideGrid(standard, kinds[0]).overhang, .1f)
     }
 
     @Test fun theArtworkToolbarAndSheetKeepTheFocusSpacing() {

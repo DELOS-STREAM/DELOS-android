@@ -235,10 +235,12 @@ internal object ArtGridLayout {
     /** The tile width that [columns] tiles fill [width] with, the rule's [gap] between them. */
     fun fitWidth(width: Float, columns: Int): Float {
         if (columns <= 1) return width
-        // The rule's gap grows linearly with the tile
-        val fixed = LOOK.minGap(0f)
-        val share = LOOK.minGap(1f) - fixed
-        val byRule = (width - (columns - 1) * fixed) / (columns + (columns - 1) * share)
+        // The rule's gap is the larger of two lines in the tile (twice the reach and the clear space, the reach and the focus air):
+        // the row is as wide as the larger of the two, so the tile is the smaller of the two that fill the width
+        val base = LOOK.reach(0f)
+        val slope = LOOK.reach(1f) - base
+        fun filling(fixed: Float, share: Float) = (width - (columns - 1) * fixed) / (columns + (columns - 1) * share)
+        val byRule = minOf(filling(2f * base + FocusSpacing.CLEAR, 2f * slope), filling(base + FocusSpacing.AIR, slope))
         return if (gap(byRule) > MIN_GAP) byRule else (width - (columns - 1) * MIN_GAP) / columns
     }
 
@@ -272,7 +274,8 @@ internal object ArtGridLayout {
         while (tileWidth(width, columns + 1) >= minTile) columns++
         while (grid(width, ratio, columns, maxTile).rowRoom > viewport && tileWidth(width, columns + 1) >= minTile * SHORT_SHARE) columns++
         val least = minOf(tileWidth(width, columns), maxTile)
-        while (columns > 1 && minOf(fitWidth(width, columns), maxTile) < least - .01f) columns--
+        // Less than a stage pixel smaller is the same tile (the 1:1 stage's covers lose 0.3 px to the focus air, not a column)
+        while (columns > 1 && minOf(fitWidth(width, columns), maxTile) < least - 1f) columns--
         return fitted(width, ratio, columns, maxTile)
     }
 }
@@ -289,7 +292,7 @@ internal object ArtworkLayout {
     const val ROW_GAP = 26f
     const val TOOLBAR_BELOW_TABS = TABS_HEIGHT + ROW_GAP
     const val TOOLBAR_HEIGHT = 64f
-    val SHEET_HEADER = FocusGap(FocusSpacing.PILL, TOOLBAR_HEIGHT, 32f)
+    val SHEET_HEADER = FocusGap(FocusSpacing.PILL, TOOLBAR_HEIGHT, 36f)
 
     /** Between the strip and the two toolbar pills, and between the pills: the focus spacing of the wider pill ([widestPill] stage px). */
     fun toolbarGap(widestPill: Float): Float = FocusSpacing.PILL.minGap(widestPill)
@@ -302,7 +305,7 @@ internal object ArtworkLayout {
     const val WIDE_TABS_BELOW_HEAD = 20f
     const val WIDE_TOOLBAR_BELOW_HEAD = 102f
     const val STRIP_HEIGHT = 44f
-    val WIDE_STRIP_GAP = FocusGap(FocusSpacing.PILL, TOOLBAR_HEIGHT, 31f)
+    val WIDE_STRIP_GAP = FocusGap(FocusSpacing.PILL, TOOLBAR_HEIGHT, 36f)
     val WIDE_STRIP_BELOW_TOOLBAR = TOOLBAR_HEIGHT + WIDE_STRIP_GAP.gap
     val WIDE_GRID_BELOW_TOOLBAR = WIDE_STRIP_BELOW_TOOLBAR + STRIP_HEIGHT + 4f
     const val WIDE_GRID_PAD = 46f
