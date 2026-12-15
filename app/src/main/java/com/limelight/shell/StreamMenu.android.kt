@@ -82,8 +82,6 @@ class StreamMenu(private val game: DelosStreamActivity) {
     init {
         // A stream started without the shell (a shortcut, a link) still gets the TV look in its menu
         com.limelight.shell.ui.TvLook.on = com.limelight.shell.ui.isTvDevice(game)
-        // and a debug build's edge dissolve strength
-        com.limelight.shell.ui.EdgeDissolve.restore(androidx.preference.PreferenceManager.getDefaultSharedPreferences(game.applicationContext))
     }
 
     /**
@@ -224,6 +222,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
                     menuReady = true
                 }
                 CompositionLocalProvider(LocalDelosColors provides colors, LocalFeedback provides feedback, LocalFocusTracker provides remember { FocusTracker() }, LocalReducedMotion provides appearance.reducedMotion,
+                    com.limelight.shell.ui.LocalEdgeBlur provides appearance.edgeBlur.sigma,
                     com.limelight.shell.ui.LocalAmbientMotion provides (!appearance.reducedMotion && !com.limelight.shell.ui.isTvDevice(d.context))) {
                     Stage(textScale = appearance.uiScale / 100f) { StreamMenuRoot(host, externalActions, closeRequests) }
                 }

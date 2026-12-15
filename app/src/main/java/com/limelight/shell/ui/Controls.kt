@@ -145,7 +145,8 @@ fun CenterColumn(gap: Float, modifier: Modifier = Modifier, minGap: Float = 0f, 
                     Modifier
                         .fillMaxWidth()
                         .then(
-                            if (scrolls) Modifier.fadeMask(stage, vertical = true, startClear = 0f, startSolid = CENTER_FADE * topFade, endSolid = CENTER_FADE * bottomFade, endClear = 0f)
+                            // The whole content column scrolls: a plain fade, no edge dissolve (whole-screen scroll, EdgeDissolve)
+                            if (scrolls) Modifier.fadeMask(stage, vertical = true, startClear = 0f, startSolid = CENTER_FADE * topFade, endSolid = CENTER_FADE * bottomFade, endClear = 0f, dissolve = false)
                             else Modifier
                         )
                         .smoothWheelScrolling(scroll)

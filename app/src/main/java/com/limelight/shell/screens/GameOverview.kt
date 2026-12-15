@@ -523,9 +523,9 @@ internal fun GameOverview(
                         // The page fades in under the status bar (`.a-view` mask: clear to 70 px, solid from 140 px, clear again at the
                         // bottom). The mask needs an offscreen copy of the page: while the sections are not there yet (the opening),
                         // nothing of the page reaches the masked bands (the header starts 150 px down), so the flight draws without it
-                        // Its edges are scroll edges: they dissolve (EdgeDissolve)
+                        // A whole-screen scroll: a plain fade, no edge dissolve (EdgeDissolve; owner, 2026-12-15)
                         .graphicsLayer { compositingStrategy = if (sectionsReady && !tv) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
-                        .then(if (sectionsReady && !tv) Modifier.edgeFade(stage, vertical = true, FadeSpec.Fixed(70f, 140f, 60f, 0f)) else Modifier)
+                        .then(if (sectionsReady && !tv) Modifier.edgeFade(stage, vertical = true, FadeSpec.Fixed(70f, 140f, 60f, 0f), dissolve = false) else Modifier)
                         .nestedScroll(pullConnection)
                         .smoothWheelScrolling(scroll)
                         .verticalScroll(scroll),
@@ -1203,7 +1203,7 @@ private fun AboutSection(
                                 storyCut = it.height > 0 && storyFull[0] - it.height > 1
                             }
                             .graphicsLayer { compositingStrategy = if (storyCut) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
-                            // A scroll edge like any other: it dissolves (EdgeDissolve)
+                            // A box inside the page: its edge dissolves (EdgeDissolve)
                             .edgeFade(LocalStage.current, vertical = true, FadeSpec.Live(0f, STORY_FADE, { 0f }) { full ->
                                 val hidden = (storyFull[0] - storyHeight[0]).toFloat()
                                 if (storyCut && hidden > 1f) min(hidden, full) else 0f

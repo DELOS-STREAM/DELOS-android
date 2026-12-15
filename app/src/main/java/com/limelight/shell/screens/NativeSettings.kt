@@ -38,6 +38,7 @@ import com.limelight.shell.data.Pc
 import com.limelight.shell.settings.Appearance
 import com.limelight.shell.settings.BackgroundKind
 import com.limelight.shell.settings.ClockFormat
+import com.limelight.shell.settings.EdgeBlur
 import com.limelight.shell.settings.Palette
 import com.limelight.shell.settings.SettingImpact
 import com.limelight.shell.settings.SettingSpec
@@ -310,6 +311,11 @@ internal fun nativeSettings(
             options = listOf(res.getString(R.string.settings_native_animations_full), res.getString(R.string.settings_native_animations_reduced)),
             selected = if (a.reducedMotion) 1 else 0, onPick = { i -> update { it.copy(reducedMotion = i == 1) } }),
         res.getString(R.string.settings_native_animations_description), choiceHelp = NativeSettingsHelp.choice(res, "ui_reduced_motion", if (a.reducedMotion) "reduced" else "full"))
+    // A TV always draws the plain fade (docs/gui/PERFORMANCE.md): no row there
+    if (!tv) row("ui_edge_blur", Symbols.BLUR_ON, res.getString(R.string.settings_native_edge_blur_title),
+        RowValue.Choice(a.edgeBlur.label(res), { dir -> update { it.copy(edgeBlur = EdgeBlur.entries[Math.floorMod(it.edgeBlur.ordinal + dir, EdgeBlur.entries.size)]) } },
+            options = EdgeBlur.entries.map { it.label(res) }, selected = a.edgeBlur.ordinal, onPick = { i -> update { it.copy(edgeBlur = EdgeBlur.entries[i]) } }),
+        res.getString(R.string.settings_native_edge_blur_description))
     if (com.limelight.shell.ui.uiHapticsAvailable()) row("ui_haptics", Symbols.HAPTICS, res.getString(R.string.settings_native_haptics_title), RowValue.Toggle(a.haptics) { on -> update { it.copy(haptics = on) } },
         res.getString(R.string.settings_native_haptics_description), tab = SettingsTab.CONTROLS)
     row("ui_sounds", Symbols.MUSIC_NOTE, res.getString(R.string.settings_native_sounds_title), RowValue.Toggle(a.sounds) { on -> update { it.copy(sounds = on) } },
@@ -530,20 +536,10 @@ internal fun nativeSettings(
             }, options = previewModes.map { it.label }, selected = preview.index, onPick = { preview.index = it }),
             "Debug builds only: shows the cellular indicator and the network pill with a simulated network. Off at every start.", // l10n-ignore: debug build only
             tab = SettingsTab.ABOUT, section = updateSection)
-        // The edge dissolve against the plain fade (A/B), and its cost line: in memory only
-        val dissolve = com.limelight.shell.ui.EdgeDissolve
-        row("about_edge_dissolve_debug", Symbols.DEBUG, "Edge dissolve", // l10n-ignore: debug build only
-            RowValue.Choice(dissolve.DEBUG_LABELS[dissolve.debugIndex], { direction -> dissolve.debugIndex += direction },
-                options = dissolve.DEBUG_LABELS, selected = dissolve.debugIndex, onPick = { dissolve.debugIndex = it }),
-            "Debug builds only: the blur at scrolling edges, off for comparison, or on with its cost at the top of the screen. On at every start.", // l10n-ignore: debug build only
-            tab = SettingsTab.ABOUT, section = updateSection)
-        val strength = dissolve.SIGMAS.indexOf(dissolve.sigma).coerceAtLeast(0)
-        val strengthLabels = dissolve.SIGMAS.map { "${it.toInt()} px" } // l10n-ignore: debug build only
-        row("about_edge_dissolve_strength_debug", Symbols.DEBUG, "Edge dissolve strength", // l10n-ignore: debug build only
-            RowValue.Choice(strengthLabels[strength], { direction ->
-                dissolve.choose(devicePrefs, dissolve.SIGMAS[Math.floorMod(strength + direction, dissolve.SIGMAS.size)])
-            }, options = strengthLabels, selected = strength, onPick = { dissolve.choose(devicePrefs, dissolve.SIGMAS[it]) }),
-            "Debug builds only: the blur at the outer end of every scrolling edge, 6 px as designed. Kept on this device.", // l10n-ignore: debug build only
+        // The edge blur's cost line (Appearance → Edge blur): in memory only
+        row("about_edge_blur_cost_debug", Symbols.DEBUG, "Edge blur cost", // l10n-ignore: debug build only
+            RowValue.Toggle(com.limelight.shell.ui.EdgeDissolve.costLine) { on -> com.limelight.shell.ui.EdgeDissolve.costLine = on },
+            "Debug builds only: strips blurred per second and their pixels, at the top of the screen. Off at every start.", // l10n-ignore: debug build only
             tab = SettingsTab.ABOUT, section = updateSection)
     }
     var diagnosticLogs by remember { mutableStateOf(DiagLog.enabled) }

@@ -276,6 +276,7 @@ class StreamStatsPanel internal constructor(
         CompositionLocalProvider(
             LocalStage provides stage,
             LocalReducedMotion provides appearance.reducedMotion,
+            com.limelight.shell.ui.LocalEdgeBlur provides appearance.edgeBlur.sigma,
             LocalDelosColors provides colors,
         ) {
             val compact = content.compactState.value

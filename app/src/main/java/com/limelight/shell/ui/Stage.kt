@@ -90,7 +90,7 @@ fun Modifier.fadeEdges(stage: StageMetrics, top: Float, bottom: Float): Modifier
 /**
  * A CSS-like mask-image gradient along one axis, distances in stage pixels from each edge: transparent
  * up to [startClear], opaque from [startSolid] until [endSolid] before the end, transparent again from
- * [endClear] before the end. The faded content dissolves ([EdgeDissolve]) unless [dissolve] is false: a fade that is no scroll edge.
+ * [endClear] before the end. The faded content dissolves ([EdgeDissolve]) unless [dissolve] is false: a whole-screen scroll or a picture fading into the page (inside elements yes, whole-screen scroll no).
  */
 fun Modifier.fadeMask(
     stage: StageMetrics, vertical: Boolean, startClear: Float, startSolid: Float, endSolid: Float, endClear: Float, dissolve: Boolean = true,

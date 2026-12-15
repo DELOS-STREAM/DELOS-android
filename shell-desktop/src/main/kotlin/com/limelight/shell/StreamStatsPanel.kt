@@ -161,6 +161,7 @@ class StreamStatsPanel internal constructor(
         CompositionLocalProvider(
             LocalStage provides stageFor(current),
             LocalReducedMotion provides appearance.reducedMotion,
+            com.limelight.shell.ui.LocalEdgeBlur provides appearance.edgeBlur.sigma,
             LocalDelosColors provides colors,
         ) {
             val show = wanted()

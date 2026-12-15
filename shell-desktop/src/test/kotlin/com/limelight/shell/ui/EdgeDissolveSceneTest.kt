@@ -2,6 +2,8 @@ package com.limelight.shell.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
@@ -10,39 +12,38 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
-import kotlin.math.abs
+import com.limelight.shell.settings.EdgeBlur
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
  * The edge dissolve drawn by Skia (the desktop's shader is Android 13's): a 400 × 40 row of 2 px black and white stripes whose end fades
- * over its last 100 px. Inside the row the stripes stay sharp; across the fade they blur more and more, in both directions, and the debug
- * switch turns the blur off (the plain fade keeps them sharp).
+ * over its last 100 px, at the Edge blur setting [blur]. Inside the row the stripes stay sharp; across the fade they blur more and more,
+ * in both directions; Off keeps the plain fade.
  */
 class EdgeDissolveSceneTest {
     /** Stripes across the row (columns) or along it (rows). */
     private val across = mutableStateOf(true)
+    private val blur = mutableFloatStateOf(EdgeBlur.SOFT.sigma)
     private val scene = ImageComposeScene(400, 40, Density(1f)) {
-        Box(Modifier.fillMaxSize().fadeMask(StageMetrics(dpPerPx = 1f), vertical = false, startClear = 0f, startSolid = 0f, endSolid = 100f, endClear = 0f)
-            .drawBehind {
-                val columns = across.value
-                drawRect(Color.Black)
-                val count = ((if (columns) size.width else size.height) / 2).toInt()
-                for (i in 0 until count step 2) {
-                    if (columns) drawRect(Color.White, Offset(i * 2f, 0f), Size(2f, size.height))
-                    else drawRect(Color.White, Offset(0f, i * 2f), Size(size.width, 2f))
-                }
-            })
+        CompositionLocalProvider(LocalEdgeBlur provides blur.floatValue) {
+            Box(Modifier.fillMaxSize().fadeMask(StageMetrics(dpPerPx = 1f), vertical = false, startClear = 0f, startSolid = 0f, endSolid = 100f, endClear = 0f)
+                .drawBehind {
+                    val columns = across.value
+                    drawRect(Color.Black)
+                    val count = ((if (columns) size.width else size.height) / 2).toInt()
+                    for (i in 0 until count step 2) {
+                        if (columns) drawRect(Color.White, Offset(i * 2f, 0f), Size(2f, size.height))
+                        else drawRect(Color.White, Offset(0f, i * 2f), Size(size.width, 2f))
+                    }
+                })
+        }
     }
     private var frame = 0L
 
     @AfterTest
-    fun close() {
-        EdgeDissolve.debug = EdgeDissolve.Debug.ON
-        EdgeDissolve.sigma = EdgeDissolve.SIGMA
-        scene.close()
-    }
+    fun close() = scene.close()
 
     /** The difference between the brightest and the darkest of four neighbouring pixels at [x] (0: one flat grey), unpremultiplied. */
     private fun contrastAt(x: Int, columns: Boolean): Float {
@@ -57,7 +58,7 @@ class EdgeDissolveSceneTest {
     }
 
     @Test
-    fun `the row stays sharp and its fade blurs more and more towards the edge`() {
+    fun `soft keeps the row sharp and blurs its fade more and more towards the edge`() {
         for (columns in listOf(true, false)) {
             val sharp = contrastAt(150, columns)
             val early = contrastAt(306, columns)
@@ -68,10 +69,10 @@ class EdgeDissolveSceneTest {
         }
     }
 
-    /** The strongest debug strength (σ 14) still blurs smoothly: no stripe survives between sparse taps anywhere in the outer fade. */
+    /** Strong (σ 16) still blurs smoothly: one tap per pixel, so no stripe survives between taps anywhere in the outer fade. */
     @Test
-    fun `a strong blur has no banding`() {
-        EdgeDissolve.sigma = 14f
+    fun `strong has no banding`() {
+        blur.floatValue = EdgeBlur.STRONG.sigma
         assertTrue(contrastAt(150, columns = true) > .95f, "sharp row")
         for (columns in listOf(true, false)) for (x in 340..375 step 5) {
             val c = contrastAt(x, columns)
@@ -80,8 +81,8 @@ class EdgeDissolveSceneTest {
     }
 
     @Test
-    fun `the debug switch keeps the plain fade`() {
-        EdgeDissolve.debug = EdgeDissolve.Debug.OFF
+    fun `off keeps the plain fade`() {
+        blur.floatValue = EdgeBlur.OFF.sigma
         assertTrue(contrastAt(380, columns = true) > .9f)
     }
 }

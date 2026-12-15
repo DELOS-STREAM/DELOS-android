@@ -8,7 +8,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,10 +44,12 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Edge dissolve (owner, 2026-12-15; prototype `build/edge-blur-proto`, variant F1 "ideal"): an edge that fades because content goes
- * on behind it ([fadeMask], [fadeEdges], [edgeFade]) also blurs that content, the blur growing pixel by pixel from nothing where the
- * fade starts to [EdgeDissolve.sigma] stage px (Gaussian σ) where it ends. Only the fade strip is blurred: the row's own pixels, never the rest of
- * the row and never what lies behind it.
+ * Edge dissolve (owner, 2026-12-15; prototype `build/edge-blur-proto`, variant F1 "ideal"): an edge of an element inside the screen (a
+ * row, list, panel, card, menu or box) that fades because content goes on behind it ([fadeMask], [fadeEdges], [edgeFade]) also blurs
+ * that content, the blur growing pixel by pixel from nothing where the fade starts to [LocalEdgeBlur] stage px (Gaussian σ; Settings →
+ * Appearance → Edge blur) where it ends. Inside elements yes, whole-screen scroll no: a fade of the whole screen or content area (the
+ * game overview's page, a centred content column) and a picture fading into the page pass `dissolve = false`.
+ * Only the fade strip is blurred: the row's own pixels, never the rest of the row and never what lies behind it.
  *
  * How it is drawn ([DissolveBackend]):
  * - [DissolveBackend.SHADER] (Android 13+, DELOS for Linux): one layer the size of the strip (plus the kernel's reach) whose RenderEffect
@@ -57,46 +59,24 @@ import kotlin.math.min
  *   RenderEffect blur (σ · 1/4 … 4/4) cut by a gradient that rises across its quarter of the fade and stays to the edge.
  * - [DissolveBackend.NONE] (below Android 12, no RenderEffect): today's plain fade.
  *
- * Plain fade as well on a TV, in Battery Saver, with reduced motion and with the debug switch off. A resting row is not blurred again:
- * the strip layer is recorded only when the row draws (scroll, motion), its effect object is reused while the strip's geometry stays.
+ * Plain fade as well with Edge blur Off, on a TV, in Battery Saver and with reduced motion. A resting row is not blurred again: the strip
+ * layer is recorded only when the row draws (scroll, motion), its effect object is reused while the strip's geometry stays.
  */
 object EdgeDissolve {
-    /** The blur at the fade's outer end, stage px (Gaussian σ; prototype F1). */
-    const val SIGMA = 6f
-
-    /** The strengths a debug build can try (Settings → About → Edge dissolve strength), stage px; [SIGMA] first. */
-    val SIGMAS = listOf(SIGMA, 10f, 14f)
-
-    /** Where a debug build keeps its strength (device-wide, debug builds only). */
-    const val SIGMA_PREF = "debug_edge_dissolve_sigma"
-
-    /** The blur at the fade's outer end now, stage px: [SIGMA], or a debug build's choice from [SIGMAS]. Read while drawing. */
-    var sigma by mutableFloatStateOf(SIGMA)
-
-    /** A debug build's saved strength (once at start); a release build always draws [SIGMA]. */
-    fun restore(prefs: com.limelight.shell.platform.SharedPreferences) {
-        if (com.limelight.BuildConfig.DEBUG) sigma = prefs.getFloat(SIGMA_PREF, SIGMA).takeIf { it in SIGMAS } ?: SIGMA
-    }
-
-    /** Sets and saves a debug build's strength. */
-    fun choose(prefs: com.limelight.shell.platform.SharedPreferences, value: Float) {
-        sigma = value
-        prefs.edit().putFloat(SIGMA_PREF, value).apply()
-    }
-
-    /** Android 12's stacked layers per edge (the prototype's "ideal" F1: σ / 4, σ / 2, 3σ / 4, σ; at σ 6: 1.5, 3, 4.5, 6). */
+    /** Android 12's stacked layers per edge (the prototype's "ideal" F1: σ / 4, σ / 2, 3σ / 4, σ). */
     const val BANDS = 4
 
     /** The kernel's reach: 3 σ on each side. */
     const val REACH = 3f
 
     /** The shader's most taps on each side of a pixel (the loop bound in [SHADER]). */
-    const val TAPS = 64
+    const val TAPS = 96
 
     /**
      * One pass of the variable Gaussian (AGSL on Android, SkSL on Linux) along [dir], σ grown from 0 at [inner] to [sigma] at [outer]
      * (layer px along x, or along y when [axis] is 1): one tap per pixel out to 3σ on each side, so no detail falls between taps and
-     * nothing bands; only past [TAPS] pixels (σ over 21 px) do the taps spread evenly over the reach. Taps past 3σ are skipped.
+     * nothing bands (Strong, 16 stage px, stays at one tap per pixel up to 2 px per stage px); only past [TAPS] pixels (σ over 32 px)
+     * do the taps spread evenly over the reach. Taps past 3σ are skipped.
      */
     const val SHADER = """
         uniform shader content;
@@ -109,12 +89,12 @@ object EdgeDissolve {
             float c = axis < 0.5 ? p.x : p.y;
             float s = sigma * clamp((c - inner) / (outer - inner), 0.0, 1.0);
             if (s < 0.25) { return content.eval(p); }
-            float gap = max(1.0, 3.0 * s / 64.0);
+            float gap = max(1.0, 3.0 * s / 96.0);
             float n = ceil(3.0 * s / gap);
             float k = -0.5 / (s * s);
             float4 sum = float4(content.eval(p));
             float total = 1.0;
-            for (int i = 1; i <= 64; i++) {
+            for (int i = 1; i <= 96; i++) {
                 if (float(i) <= n) {
                     float x = float(i) * gap;
                     float w = exp(k * x * x);
@@ -127,21 +107,15 @@ object EdgeDissolve {
         }
     """
 
-    /** The debug switch (debug builds, Settings → About): on, off (A/B against the plain fade), on with the cost line. */
-    enum class Debug { ON, OFF, COST }
-
-    var debug by mutableStateOf(Debug.ON)
-
-    /** The debug row's labels, in [Debug]'s order. */
-    val DEBUG_LABELS = listOf("On", "Off", "On + cost") // l10n-ignore: debug builds only
-
-    /** [debug] as the debug row's index; any step wraps round. */
-    var debugIndex: Int
-        get() = debug.ordinal
-        set(value) {
-            debug = Debug.entries[Math.floorMod(value, Debug.entries.size)]
-        }
+    /** Debug builds (Settings → About → Edge blur cost): the cost line at the top of the screen. */
+    var costLine by mutableStateOf(false)
 }
+
+/**
+ * The edge blur of this composition, stage px at the fade's outer end (0: the plain fade): Settings → Appearance → Edge blur
+ * ([com.limelight.shell.settings.EdgeBlur]), provided with the appearance at each root (ShellHost, the stream menu, the statistics).
+ */
+val LocalEdgeBlur = staticCompositionLocalOf { com.limelight.shell.settings.EdgeBlur.SOFT.sigma }
 
 /** How this device draws the dissolve. */
 enum class DissolveBackend { SHADER, BANDS, NONE }
@@ -159,8 +133,8 @@ sealed interface FadeSpec {
 }
 
 /**
- * The edge fade of [spec] along one axis ([vertical]), dissolving ([EdgeDissolve]) unless [dissolve] is false (a fade that is no scroll
- * edge, such as a picture fading into the page). Draws a DstIn mask: the element (or the layer the caller gives it) must composite
+ * The edge fade of [spec] along one axis ([vertical]), dissolving ([EdgeDissolve]) unless [dissolve] is false (inside elements yes, whole-screen scroll no:
+ * a whole-screen scroll or a picture fading into the page pass false). Draws a DstIn mask: the element (or the layer the caller gives it) must composite
  * offscreen, as [fadeMask] and [fadeEdges] do with their own layer.
  */
 fun Modifier.edgeFade(stage: StageMetrics, vertical: Boolean, spec: FadeSpec, dissolve: Boolean = true): Modifier =
@@ -203,7 +177,7 @@ internal fun dissolveZones(z: FadeZones, length: Float): FadeZones {
     return FadeZones(z.startClear.coerceIn(0f, ss), ss, es, z.endClear.coerceIn(0f, es))
 }
 
-/** The cost line of the debug switch's third state: strips recorded and their pixels, counted while drawing. */
+/** The debug cost line (Settings → About → Edge blur cost): strips recorded and their pixels, counted while drawing. */
 internal object EdgeDissolveStats {
     var records = 0
     var pixels = 0L
@@ -217,10 +191,10 @@ internal object EdgeDissolveStats {
     }
 }
 
-/** The debug cost line at the top of the screen (debug switch: on with the cost line). */
+/** The debug cost line at the top of the screen (debug builds, Settings → About → Edge blur cost). */
 @Composable
 fun EdgeDissolveCostOverlay() {
-    if (EdgeDissolve.debug != EdgeDissolve.Debug.COST) return
+    if (!EdgeDissolve.costLine) return
     var line by remember { mutableStateOf("Edge dissolve …") } // l10n-ignore: debug builds only
     LaunchedEffect(Unit) {
         while (true) {
@@ -304,14 +278,15 @@ private class EdgeFadeNode(var stage: StageMetrics, var vertical: Boolean, var s
     /** σ in raw px, or 0 where the dissolve is off (and why, for the cost line). */
     private fun ContentDrawScope.sigma(): Float {
         if (!dissolve) return 0f
+        val setting = currentValueOf(LocalEdgeBlur)
         val reason = when {
             dissolveBackend == DissolveBackend.NONE -> "off: no RenderEffect" // l10n-ignore: debug cost line
-            EdgeDissolve.debug == EdgeDissolve.Debug.OFF -> "off: debug switch" // l10n-ignore: debug cost line
+            setting <= 0f -> "off: setting" // l10n-ignore: debug cost line
             currentValueOf(LocalReducedMotion) -> "off: reduced motion" // l10n-ignore: debug cost line
             else -> dissolveDeviceBlock()
         }
         EdgeDissolveStats.reason = reason
-        return if (reason == null) stagePx(EdgeDissolve.sigma, stage) else 0f
+        return if (reason == null) stagePx(setting, stage) else 0f
     }
 
     private fun ContentDrawScope.drawDissolved(z: FadeZones, length: Float, sigma: Float) {
@@ -327,8 +302,8 @@ private class EdgeFadeNode(var stage: StageMetrics, var vertical: Boolean, var s
                 }
                 // The sharp part between the strips; the strips draw their own
                 along(start?.drawTo ?: 0f, end?.drawFrom ?: length) { content.drawContent() }
-                start?.let { drawStrip(0, it) { dissolveShaderEffect(vertical, it.inner, it.outer, sigma) } }
-                end?.let { drawStrip(EdgeDissolve.BANDS, it) { dissolveShaderEffect(vertical, it.inner, it.outer, sigma) } }
+                start?.let { drawStrip(0, it, sigma) { dissolveShaderEffect(vertical, it.inner, it.outer, sigma) } }
+                end?.let { drawStrip(EdgeDissolve.BANDS, it, sigma) { dissolveShaderEffect(vertical, it.inner, it.outer, sigma) } }
             }
             DissolveBackend.BANDS -> {
                 // The sharp row under all of it, then each quarter's blur over it (σ / 4 … σ), as the prototype stacks its layers
@@ -338,16 +313,16 @@ private class EdgeFadeNode(var stage: StageMetrics, var vertical: Boolean, var s
                     val reach = ceil(EdgeDissolve.REACH * bandSigma)
                     fun band(solid: Float, clear: Float, start: Boolean) = dissolveStrip(start,
                         solid - (solid - clear) * k / EdgeDissolve.BANDS, solid - (solid - clear) * (k + 1) / EdgeDissolve.BANDS, clear, length, reach)
-                    band(z.startSolid, z.startClear, true)?.let { drawStrip(k, it) { dissolveBandEffect(vertical, it.inner, it.outer, bandSigma) } }
-                    band(z.endSolid, z.endClear, false)?.let { drawStrip(EdgeDissolve.BANDS + k, it) { dissolveBandEffect(vertical, it.inner, it.outer, bandSigma) } }
+                    band(z.startSolid, z.startClear, true)?.let { drawStrip(k, it, bandSigma) { dissolveBandEffect(vertical, it.inner, it.outer, bandSigma) } }
+                    band(z.endSolid, z.endClear, false)?.let { drawStrip(EdgeDissolve.BANDS + k, it, bandSigma) { dissolveBandEffect(vertical, it.inner, it.outer, bandSigma) } }
                 }
             }
             DissolveBackend.NONE -> drawContent()
         }
     }
 
-    /** Records [strip] of the content into layer [index] with the effect [effect] makes, and draws its output part. */
-    private fun ContentDrawScope.drawStrip(index: Int, strip: DissolveStrip, effect: () -> RenderEffect?) {
+    /** Records [strip] of the content into layer [index] with the effect [effect] makes (of blur [sigma]), and draws its output part. */
+    private fun ContentDrawScope.drawStrip(index: Int, strip: DissolveStrip, sigma: Float, effect: () -> RenderEffect?) {
         val content = this
         val holder = strips[index] ?: StripLayer(requireGraphicsContext().createGraphicsLayer()).also { strips[index] = it }
         val layer = holder.layer
@@ -358,7 +333,6 @@ private class EdgeFadeNode(var stage: StageMetrics, var vertical: Boolean, var s
         if (layerSize.width <= 0 || layerSize.height <= 0) return
         layer.record(layerSize) { translate(-origin.x.toFloat(), -origin.y.toFloat()) { content.drawContent() } }
         layer.topLeft = origin
-        val sigma = stagePx(EdgeDissolve.sigma, stage)
         if (holder.vertical != vertical || holder.inner != strip.inner || holder.outer != strip.outer || holder.sigma != sigma) {
             layer.renderEffect = effect()
             holder.vertical = vertical
