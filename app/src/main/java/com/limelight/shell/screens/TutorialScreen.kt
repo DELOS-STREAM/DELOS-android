@@ -453,7 +453,7 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
     // The input in use now wears the "Connected" badge
     val badged = currentTutorialInput()
     val kickerText = stringResource(R.string.tutorial_input_kicker)
-    val upperKicker = kickerText.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
+    val upperKicker = kickerText.uppercase(com.limelight.shell.platform.LocalConfiguration.current.locales[0])
     val headingText = stringResource(R.string.tutorial_input)
     val introText = stringResource(R.string.tutorial_input_note)
     val kickerStyle = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 22.tpx, letterSpacing = .24.em)

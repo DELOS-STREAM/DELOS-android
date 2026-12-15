@@ -76,7 +76,7 @@ class TutorialPlanTest {
 
     @Test
     fun `the stream lesson asks for the control the device has`() {
-        assertEquals(listOf(listOf(BACK_KEY), listOf(GUIDE)), TutorialPlan.streamControl(TutorialInput.CONTROLLER, odin)!!.glyphs)
+        assertEquals(listOf(listOf(PAD_BACK), listOf(GUIDE)), TutorialPlan.streamControl(TutorialInput.CONTROLLER, odin)!!.glyphs)
         assertTrue(TutorialPlan.streamControl(TutorialInput.CONTROLLER, odin)!!.backIsAction)
         // The Windows Back preference keeps Back for the Game Bar: Guide alone
         val windows = TutorialPlan.streamControl(TutorialInput.CONTROLLER, odin.copy(windowsBack = true))!!

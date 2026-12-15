@@ -7,6 +7,7 @@ import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.ShellText
 import com.limelight.shell.screens.BACK_KEY
+import com.limelight.shell.screens.PAD_BACK
 import com.limelight.shell.screens.GUIDE
 import com.limelight.shell.screens.PadKind
 import com.limelight.shell.screens.TutorialDevice
@@ -127,7 +128,7 @@ internal fun streamHint(res: ShellText, input: TutorialInput, device: TutorialDe
 internal fun streamMenuHint(res: ShellText, input: TutorialInput, device: TutorialDevice, verdict: GpuVerdict?): HintContent? {
     val guide: Pair<List<List<Glyph>>, Int>? = if (input != TutorialInput.CONTROLLER || device.tv) null else when (device.pad) {
         PadKind.DECK -> listOf(listOf(GUIDE)) to R.string.hint_guide_deck
-        PadKind.HANDHELD -> if (device.windowsBack) listOf(listOf(GUIDE)) to R.string.hint_guide_other else listOf(listOf(BACK_KEY), listOf(GUIDE)) to R.string.tutorial_hold_body
+        PadKind.HANDHELD -> if (device.windowsBack) listOf(listOf(GUIDE)) to R.string.hint_guide_other else listOf(listOf(PAD_BACK), listOf(GUIDE)) to R.string.tutorial_hold_body
         PadKind.PLAYSTATION -> listOf(listOf(GUIDE)) to R.string.hint_guide_ps
         PadKind.OTHER -> listOf(listOf(GUIDE)) to R.string.hint_guide_other
         PadKind.XBOX -> listOf(listOf(GUIDE)) to R.string.hint_guide_xbox

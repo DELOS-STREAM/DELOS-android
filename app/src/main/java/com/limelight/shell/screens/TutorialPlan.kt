@@ -86,7 +86,10 @@ internal fun Page.previewKey(): String = when (this) {
 }
 
 /** The device's Back key (the Odin's lower right one, a phone's gesture) and Guide. */
-internal val BACK_KEY = Glyph.Pad(GlyphRole.BACK)
+internal val BACK_KEY = Glyph.Icon(Symbols.ARROW_BACK)
+
+/** The handheld's own Back button as its pad glyph (the AYN cap on an AYN, the arrow elsewhere: GlyphButton). */
+internal val PAD_BACK = Glyph.Pad(GlyphRole.BACK)
 internal val GUIDE = Glyph.Pad(GlyphRole.GUIDE)
 
 /** A touch control: the finger's gesture as the hint discs draw it. */
@@ -152,7 +155,7 @@ internal object TutorialPlan {
             device.pad == PadKind.DECK -> StreamControl(listOf(listOf(GUIDE)), R.string.tutorial_stream_body_deck, R.string.tutorial_stream_try_deck, R.string.hint_stream_deck)
             device.pad == PadKind.HANDHELD && device.windowsBack -> StreamControl(listOf(listOf(GUIDE)), R.string.tutorial_stream_guide_only_body,
                 R.string.tutorial_stream_guide_only_try, R.string.hint_stream_guide_only)
-            device.pad == PadKind.HANDHELD -> StreamControl(listOf(listOf(BACK_KEY), listOf(GUIDE)), R.string.tutorial_stream_body, R.string.tutorial_stream_try,
+            device.pad == PadKind.HANDHELD -> StreamControl(listOf(listOf(PAD_BACK), listOf(GUIDE)), R.string.tutorial_stream_body, R.string.tutorial_stream_try,
                 R.string.hint_stream_hand, backIsAction = true)
             else -> {
                 val (body, action, hint) = when (device.pad) {
