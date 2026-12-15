@@ -40,6 +40,7 @@ class EdgeDissolveSceneTest {
     @AfterTest
     fun close() {
         EdgeDissolve.debug = EdgeDissolve.Debug.ON
+        EdgeDissolve.sigma = EdgeDissolve.SIGMA
         scene.close()
     }
 
@@ -64,6 +65,17 @@ class EdgeDissolveSceneTest {
             assertTrue(sharp > .95f, "sharp row ($columns): $sharp")
             assertTrue(early > .6f, "fade start ($columns): $early")
             assertTrue(late < .1f, "fade end ($columns): $late")
+        }
+    }
+
+    /** The strongest debug strength (σ 14) still blurs smoothly: no stripe survives between sparse taps anywhere in the outer fade. */
+    @Test
+    fun `a strong blur has no banding`() {
+        EdgeDissolve.sigma = 14f
+        assertTrue(contrastAt(150, columns = true) > .95f, "sharp row")
+        for (columns in listOf(true, false)) for (x in 340..375 step 5) {
+            val c = contrastAt(x, columns)
+            assertTrue(c < .05f, "x $x ($columns): $c")
         }
     }
 

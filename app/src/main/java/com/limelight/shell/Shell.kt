@@ -240,6 +240,10 @@ fun Shell(
     val actions = remember(launcher, res) { ShellGameActions(res, shell, launcher, feedback, scope) }
     val reducedMotion by rememberUpdatedState(appearance.reducedMotion)
     val activityContext = com.limelight.shell.platform.LocalContext.current
+    // A debug build's edge dissolve strength (Settings → About), once per start
+    LaunchedEffect(Unit) {
+        com.limelight.shell.ui.EdgeDissolve.restore(com.limelight.shell.platform.PreferenceManager.getDefaultSharedPreferences(activityContext.applicationContext))
+    }
     val appContext = com.limelight.shell.platform.LocalContext.current.applicationContext
     val linkTests = remember { com.limelight.shell.link.LinkTestStore(appContext) }
     val linkTester = remember { com.limelight.shell.link.LinkTester(appContext, repo) }

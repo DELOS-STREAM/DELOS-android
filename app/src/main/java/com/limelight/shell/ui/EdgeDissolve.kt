@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,12 +46,12 @@ import kotlin.math.min
 /**
  * Edge dissolve (owner, 2026-12-15; prototype `build/edge-blur-proto`, variant F1 "ideal"): an edge that fades because content goes
  * on behind it ([fadeMask], [fadeEdges], [edgeFade]) also blurs that content, the blur growing pixel by pixel from nothing where the
- * fade starts to [SIGMA] stage px (Gaussian σ) where it ends. Only the fade strip is blurred: the row's own pixels, never the rest of
+ * fade starts to [EdgeDissolve.sigma] stage px (Gaussian σ) where it ends. Only the fade strip is blurred: the row's own pixels, never the rest of
  * the row and never what lies behind it.
  *
  * How it is drawn ([DissolveBackend]):
  * - [DissolveBackend.SHADER] (Android 13+, DELOS for Linux): one layer the size of the strip (plus the kernel's reach) whose RenderEffect
- *   is [SHADER] twice, across and then along the strip: a Gaussian whose σ is computed for every pixel. Two passes of 25 taps over the
+ *   is [SHADER] twice, across and then along the strip: a Gaussian whose σ is computed for every pixel. Two passes of one tap per pixel over the
  *   strip alone, nothing else of the row.
  * - [DissolveBackend.BANDS] (Android 12, no RuntimeShader): as the prototype's CSS does it, [BANDS] layers over the strip, each a fixed
  *   RenderEffect blur (σ · 1/4 … 4/4) cut by a gradient that rises across its quarter of the fade and stays to the edge.
@@ -63,15 +64,39 @@ object EdgeDissolve {
     /** The blur at the fade's outer end, stage px (Gaussian σ; prototype F1). */
     const val SIGMA = 6f
 
-    /** Android 12's stacked layers per edge (the prototype's "ideal" F1: four steps of σ 1.5, 3, 4.5, 6). */
+    /** The strengths a debug build can try (Settings → About → Edge dissolve strength), stage px; [SIGMA] first. */
+    val SIGMAS = listOf(SIGMA, 10f, 14f)
+
+    /** Where a debug build keeps its strength (device-wide, debug builds only). */
+    const val SIGMA_PREF = "debug_edge_dissolve_sigma"
+
+    /** The blur at the fade's outer end now, stage px: [SIGMA], or a debug build's choice from [SIGMAS]. Read while drawing. */
+    var sigma by mutableFloatStateOf(SIGMA)
+
+    /** A debug build's saved strength (once at start); a release build always draws [SIGMA]. */
+    fun restore(prefs: com.limelight.shell.platform.SharedPreferences) {
+        if (com.limelight.BuildConfig.DEBUG) sigma = prefs.getFloat(SIGMA_PREF, SIGMA).takeIf { it in SIGMAS } ?: SIGMA
+    }
+
+    /** Sets and saves a debug build's strength. */
+    fun choose(prefs: com.limelight.shell.platform.SharedPreferences, value: Float) {
+        sigma = value
+        prefs.edit().putFloat(SIGMA_PREF, value).apply()
+    }
+
+    /** Android 12's stacked layers per edge (the prototype's "ideal" F1: σ / 4, σ / 2, 3σ / 4, σ; at σ 6: 1.5, 3, 4.5, 6). */
     const val BANDS = 4
 
     /** The kernel's reach: 3 σ on each side. */
     const val REACH = 3f
 
+    /** The shader's most taps on each side of a pixel (the loop bound in [SHADER]). */
+    const val TAPS = 64
+
     /**
-     * One pass of the variable Gaussian (AGSL on Android, SkSL on Linux): along [dir], 12 taps on each side 3σ / 12 apart, σ grown from
-     * 0 at [inner] to [sigma] at [outer] (layer px along x, or along y when [axis] is 1). The weights are constant (the taps scale with σ).
+     * One pass of the variable Gaussian (AGSL on Android, SkSL on Linux) along [dir], σ grown from 0 at [inner] to [sigma] at [outer]
+     * (layer px along x, or along y when [axis] is 1): one tap per pixel out to 3σ on each side, so no detail falls between taps and
+     * nothing bands; only past [TAPS] pixels (σ over 21 px) do the taps spread evenly over the reach. Taps past 3σ are skipped.
      */
     const val SHADER = """
         uniform shader content;
@@ -84,15 +109,19 @@ object EdgeDissolve {
             float c = axis < 0.5 ? p.x : p.y;
             float s = sigma * clamp((c - inner) / (outer - inner), 0.0, 1.0);
             if (s < 0.25) { return content.eval(p); }
-            float d = s * 0.25;
+            float gap = max(1.0, 3.0 * s / 64.0);
+            float n = ceil(3.0 * s / gap);
+            float k = -0.5 / (s * s);
             float4 sum = float4(content.eval(p));
             float total = 1.0;
-            for (int i = 1; i <= 12; i++) {
-                float x = float(i) * 0.25;
-                float w = exp(-0.5 * x * x);
-                float2 o = dir * (float(i) * d);
-                sum += w * (float4(content.eval(p + o)) + float4(content.eval(p - o)));
-                total += 2.0 * w;
+            for (int i = 1; i <= 64; i++) {
+                if (float(i) <= n) {
+                    float x = float(i) * gap;
+                    float w = exp(k * x * x);
+                    float2 o = dir * x;
+                    sum += w * (float4(content.eval(p + o)) + float4(content.eval(p - o)));
+                    total += 2.0 * w;
+                }
             }
             return half4(sum / total);
         }
@@ -282,7 +311,7 @@ private class EdgeFadeNode(var stage: StageMetrics, var vertical: Boolean, var s
             else -> dissolveDeviceBlock()
         }
         EdgeDissolveStats.reason = reason
-        return if (reason == null) stagePx(EdgeDissolve.SIGMA, stage) else 0f
+        return if (reason == null) stagePx(EdgeDissolve.sigma, stage) else 0f
     }
 
     private fun ContentDrawScope.drawDissolved(z: FadeZones, length: Float, sigma: Float) {
@@ -329,7 +358,7 @@ private class EdgeFadeNode(var stage: StageMetrics, var vertical: Boolean, var s
         if (layerSize.width <= 0 || layerSize.height <= 0) return
         layer.record(layerSize) { translate(-origin.x.toFloat(), -origin.y.toFloat()) { content.drawContent() } }
         layer.topLeft = origin
-        val sigma = stagePx(EdgeDissolve.SIGMA, stage)
+        val sigma = stagePx(EdgeDissolve.sigma, stage)
         if (holder.vertical != vertical || holder.inner != strip.inner || holder.outer != strip.outer || holder.sigma != sigma) {
             layer.renderEffect = effect()
             holder.vertical = vertical
