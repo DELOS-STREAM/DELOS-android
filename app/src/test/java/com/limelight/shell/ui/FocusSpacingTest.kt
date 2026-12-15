@@ -1,5 +1,6 @@
 package com.limelight.shell.ui
 
+import com.limelight.shell.DockGeometry
 import com.limelight.shell.StreamMenuLayout
 import com.limelight.shell.keyboard.KeyboardMetrics
 import com.limelight.shell.screens.ArtGridLayout
@@ -10,15 +11,23 @@ import com.limelight.shell.screens.ChipFocus
 import com.limelight.shell.screens.LibraryFilterLayout
 import com.limelight.shell.screens.LetterPicker
 import com.limelight.shell.screens.OverviewGaps
+import com.limelight.shell.screens.TabFocus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * The focus spacing rule (docs/GUI.md, "Focus spacing"): every group of focusable siblings is at least twice its focus look's reach
- * plus 8 px apart, so a focused element's ring and lift never touch its neighbour.
+ * plus 8 px apart, so a focused element's ring and lift never touch its neighbour; and the focus air (docs/DESIGN_SYSTEM.md): the
+ * focused element's outer focus edge keeps 24 px from a neighbour at rest and from its own label.
  */
 class FocusSpacingTest {
+    /** Lists whose rows share one gliding plate and grids of keys: they keep the clear space, not the focus air (owner, 2026-12-15). */
+    private val dense = setOf(
+        "settings rows", "context menu rows", "row picker options", "letter picker keys", "letter picker keys, compact", "keyboard keys",
+        "PlayStation PIN keys",
+    )
+
     /** The groups with a fixed gap, by name. */
     private val groups = mapOf(
         "home covers" to HomeCompact.COVER,
@@ -55,9 +64,60 @@ class FocusSpacingTest {
 
     @Test
     fun everyGroupKeepsTwiceItsReachPlusTheClearSpaceBetweenItsElements() {
-        for ((name, group) in groups) {
-            assertTrue("$name: gap ${group.gap} < ${group.minGap}", group.gap >= group.minGap - EPSILON)
+        val short = groups.filter { (_, group) -> group.gap < group.look.clearGap(group.size) - EPSILON }
+            .map { (name, group) -> "$name: gap ${group.gap} < ${group.look.clearGap(group.size)}" }
+        assertTrue(short.joinToString("\n"), short.isEmpty())
+    }
+
+    @Test
+    fun theFocusedEdgeKeepsTheFocusAirFromItsNeighbourAtRest() {
+        val tight = groups.filter { (name, group) -> name !in dense && group.air < FocusSpacing.AIR - EPSILON }
+            .map { (name, group) -> "$name: air ${group.air}" }
+        assertTrue(tight.joinToString("\n"), tight.isEmpty())
+        for ((name, group) in groups) if (name !in dense) assertTrue(name, group.gap >= group.minGap - EPSILON)
+    }
+
+    @Test
+    fun aFocusRowKeepsTheFocusAirForEveryPillWidth() {
+        // FocusRow's gap for its widest pill: the narrower ones reach less, so the widest is the tightest (dialogs, cards, PS, profile)
+        for (gap in listOf(14f, 16f, 18f, 24f, Compact.BUTTON_GAP)) {
+            var width = 80f
+            while (width <= 1200f) {
+                val space = maxOf(gap, FocusSpacing.PILL.minGap(width))
+                assertTrue("gap $gap width $width", FocusSpacing.PILL.air(width, space) >= FocusSpacing.AIR - EPSILON)
+                assertTrue("gap $gap width $width", space >= FocusSpacing.PILL.clearGap(width) - EPSILON)
+                width += 10f
+            }
         }
+    }
+
+    @Test
+    fun aFocusedDockTileKeepsTheFocusAirFromItsLabel() {
+        val c = StreamMenuLayout
+        val shapes = listOf(StageMetrics(1f, 1f, 1920f, 1080f, StageShape.STANDARD)) +
+            listOf(1f, 1.3f).flatMap { scale -> listOf(960f to 600f, 1280f to 720f, 1600f to 720f).map { (w, h) -> StageMetrics(1f, scale, w, h, StageShape.COMPACT) } }
+        for (stage in shapes) {
+            val g = DockGeometry.forStage(stage)
+            val ringBelow = (g.ring - g.tile) / 2f
+            assertTrue("$stage", c.LABEL_GAP + c.labelFocusShift(g.tile, g.ring) - ringBelow >= FocusSpacing.AIR - EPSILON)
+        }
+        assertEquals(18f, c.LABEL_FOCUS_SHIFT, EPSILON)
+    }
+
+    @Test
+    fun aFocusedTabOnATvKeepsTheFocusAirFromItsNeighbour() {
+        val gap = 2f * (TabFocus.CALLER_PAD + TabFocus.TV_PAD)
+        assertTrue(TabFocus.LOOK.air(TabFocus.WIDEST, gap) >= FocusSpacing.AIR - EPSILON)
+    }
+
+    @Test
+    fun aFocusedAvatarKeepsTheFocusAirFromTheNamesAboveIt() {
+        var side = CreateProfileFit.AVATAR * .5f
+        while (side <= CreateProfileFit.AVATAR + EPSILON) {
+            assertTrue("avatar $side", CircleRowLayout.LOOK.air(side, CreateProfileFit.rowGap(side)) >= FocusSpacing.AIR - EPSILON)
+            side += 4f
+        }
+        assertTrue(CircleRowLayout.LOOK.air(CreateProfileFit.AVATAR, CreateProfileFit.ROW_GAP) >= FocusSpacing.AIR - EPSILON)
     }
 
     @Test
@@ -87,6 +147,7 @@ class FocusSpacingTest {
         var tile = 120f
         while (tile <= 700f) {
             assertTrue("artwork gap at $tile", ArtGridLayout.gap(tile) >= ArtGridLayout.LOOK.minGap(tile) - EPSILON)
+            assertTrue("artwork air at $tile", ArtGridLayout.LOOK.air(tile, ArtGridLayout.gap(tile)) >= FocusSpacing.AIR - EPSILON)
             assertTrue("pill toolbar gap at $tile", ArtworkLayout.toolbarGap(tile) >= FocusSpacing.PILL.minGap(tile) - EPSILON)
             tile += 10f
         }
