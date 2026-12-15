@@ -363,6 +363,7 @@ com/limelight/shell/screens/FamilyLayout.kt
 com/limelight/shell/screens/FilterModal.kt
 com/limelight/shell/screens/FirstRunScreens.kt
 com/limelight/shell/screens/GameOverview.kt
+com/limelight/shell/screens/OverviewHeaderFit.kt
 com/limelight/shell/screens/GameSettingsLogic.kt
 com/limelight/shell/screens/GameSettingsScreen.kt
 com/limelight/shell/screens/HdrBadge.kt

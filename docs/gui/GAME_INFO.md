@@ -626,8 +626,18 @@ Variant **A · Descent** of issue [#107](https://github.com/DELOS-STREAM/DELOS-a
    The text's dim layers use 70 % of their former opacity; the full-screen viewer keeps its own blurred still.
 7. The header's cover plays its animated artwork as the card does (the art-motion setting and reduced motion apply); it
    stops when the overview leaves.
-8. The page is a blur source over the shell's background: the top bar's glass and the screenshot viewer blur what lies
-   under them now (the background and the page as it scrolls), not the dashboard behind the page.
+. **Compact stages** (`OverviewHeaderFit.kt · overviewHeaderFit`, prototype `build/audit-protos/overview` variant C with C2, owner
+   2026-12-15). Today's header stays wherever its column (the stage less 712 px) holds Play + App settings, the ratings row and the
+   title's longest word and the header fits the content area (16:9, 16:10, 20:9, Retroid 5). Else **C**: sides 72; the cover (L7,
+   0.45–1 of 340 × 510, as tall as the first screen allows and the column needs; 293 × 440 on Thor at 120 %) 40 px beside the
+   eyebrow, the title, the tags and Play + App settings; the whole header and the cue stay in the first screen; the ratings and
+   the stat row open the page as the **glance** strip (its ratings are a focus stop between Play and About). **C2** on the
+   shortest stages (Pocket Micro, Retroid Mini at 120 / 130 %): the tags move into the glance strip too, no cue; where Play
+   and App settings still do not fit side by side (German at 120 % on the Pocket Micro), App settings is a round 86 px button
+   with its label read out. With C or C2 the sections go compact: sides 72; About's facts card goes under the summary where
+   the summary would be narrower than 640; Details keeps two columns while each has 380; Your streaming stacks its three
+   parts where one would be narrower than 420; the screenshots and similar covers scale with the stage's height (L7); the page
+   fades out between the content area's bottom and the hint glyphs' top (a plain fade, as a whole-screen scroll).
 
 ### 9.3 Navigation
 
@@ -635,7 +645,7 @@ Variant **A · Descent** of issue [#107](https://github.com/DELOS-STREAM/DELOS-a
    games are rows the focus does not leave sideways. The nearest element in the direction wins (sideways distance
    weighs 2.2 times), and going back the way one came returns to where one came from (`OverviewNavigator`).
 2. Up from the header goes back to the dashboard, the natural reverse of Down.
-3. The focused section scrolls to 132 px under the top (620 ms ease-out); in a section taller than the view the
+3. The focused section scrolls to the content area's top (the status bar zoomed by the interface size and 64 px under it: 158 / 176.8 / 186.2 px at 100 / 120 / 130 %; 620 ms ease-out), so a heading never sits in the gap under the status bar; in a section taller than the view the
    element comes into view with 160 px around it; the header scrolls to the top. The carousel keeps 150 px beside the
    focused item.
 4. One gold ring glides between the elements (560 ms, slight overshoot) in the page's coordinates, so it scrolls with

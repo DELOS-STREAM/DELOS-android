@@ -85,3 +85,4 @@ com/limelight/shell/screens/LibraryFilterLayoutTest.kt
 com/limelight/shell/ui/EdgeDissolveTest.kt
 com/limelight/shell/screens/DockFitTest.kt
 com/limelight/shell/screens/TutorialLessonFitTest.kt
+com/limelight/shell/screens/OverviewHeaderFitTest.kt
