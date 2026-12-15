@@ -413,7 +413,7 @@ fun CircleItem(
     // circle's growth (its duration, the prototype's ease-out instead of the spring, so the text never overshoots; reduced motion: at
     // once); drawn moved, so nothing else shifts
     val slide by animateFloatAsState(
-        if (focused) (if (beside) CircleRowLayout.besideSlide(stage.textScale) else CircleRowLayout.LABEL_SLIDE) else 0f,
+        if (focused) CircleRowLayout.LABEL_SLIDE else 0f,
         if (reduced) snap() else tween(if (rowPlate != null) Motion.ROW_FOCUS else Motion.FOCUS, easing = EaseOut), label = "labelSlide",
     )
     if (beside) {
@@ -530,7 +530,7 @@ fun Circles(beside: Float? = null, content: @Composable RowScope.() -> Unit) {
             // the row reaches over, so its ends are the screen's own
             LogoRow(
                 start = c.logoStart(stage.textScale, stage.safe.left, beside),
-                end = c.clockEnd(stage.textScale, stage.safe.right, c.besideSlide(stage.textScale)),
+                end = c.clockEnd(stage.textScale, stage.safe.right, c.LABEL_SLIDE),
                 gap = c.GAP.gap,
                 modifier = if (compact) Modifier.overdraw(Compact.MARGIN.px, 0.px) else Modifier,
                 content = content,

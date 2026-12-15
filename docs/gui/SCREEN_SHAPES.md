@@ -239,8 +239,9 @@ The geometry is in pure functions with unit tests over the stages 1099 × 957, 1
 4. A row of circles beside their labels (the start screen) and the avatar picker's row scroll as a `LogoRow` on every
    shape instead: the focused circle glides to where its ring's outer edge meets the DELOS logo's left edge, and the row
    stops with its last item at the clock's right edge (`CircleRowLayout.logoStart/clockEnd`).
-5. A focused circle's label slides away from its grown ring to keep the focus air (under it 8 px down,
-   `CircleRowLayout.LABEL_SLIDE`; beside it to the right, `besideSlide`), in the focus duration with the ease-out.
+5. A focused circle's label slides 8 px away from its grown ring (under it down, beside it to the right;
+   `CircleRowLayout.LABEL_SLIDE`) to keep 24 stage px of focus air at every interface size, in the focus duration with the
+   ease-out.
 6. `--ei preview_pcs <n>` gives the previews n PCs.
 
 ### 6.6 Home

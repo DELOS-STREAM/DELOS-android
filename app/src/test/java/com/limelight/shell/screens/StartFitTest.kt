@@ -222,15 +222,15 @@ class StartFitTest {
                 besideText(w.getValue("pairNew"), w.getValue("pairMeta"), false, s)
             val reach = CircleRowLayout.LOOK.reach(fit.side)
             // Owner, 2026-12-15: at rest the label stands the prototype's gap from its circle (the focused ring's reach and 16 px); when
-            // the circle is focused its label alone slides right until it has 24 px × the interface size from the ring's outer edge
-            // (the circle grown to 1.16 and the 5 px band 5 px outside it), into the gap after it, clear of the next circle's reach
+            // the circle is focused its label alone slides right until it has the focus air from the ring's outer edge (the circle grown
+            // to 1.16 and the 5 px band 5 px outside it): 24 stage px at every interface size (L11), into the gap after it, clear of the
+            // next circle's reach
             val ringOuter = (1.16f - 1f) * fit.side / 2f + 10f
             assertEquals(case, ringOuter, reach, .01f)
             val labelGap = CircleRowLayout.labelGap(fit.side)
             assertEquals(case, ringOuter + 16f, labelGap, .01f)
-            val slide = CircleRowLayout.besideSlide(s)
-            assertTrue("$case: focused ring to label ${labelGap + slide - ringOuter}", labelGap + slide - ringOuter >= 24f * s - .01f)
-            assertTrue("$case: the slide is only what the air needs", labelGap + slide - ringOuter <= maxOf(16f, 24f * s) + .01f)
+            val slide = CircleRowLayout.LABEL_SLIDE
+            assertEquals("$case: focused ring to label", 24f, labelGap + slide - ringOuter, .01f)
             val gap = CircleRowLayout.GAP.gap
             assertTrue("$case: the slid label reaches the next circle's ring", slide + reach + 8f <= gap + .01f)
             // An item at rest: its circle, the label gap and the label column; measured from the circle's left edge to the label's end

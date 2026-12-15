@@ -41,16 +41,6 @@ object CircleRowLayout {
     /** The widest a label and its status line stand beside their circle ([CircleItem]'s `beside`; the start screen's variants). */
     const val BESIDE_TEXT = 300f
 
-    /** The least air between a focused circle's ring and the label beside it, × the interface size. */
-    const val BESIDE_AIR = 24f
-
-    /**
-     * How far the label beside a circle slides right while its circle is focused (owner, 2026-12-15): at rest it stands [labelGap] from the
-     * circle, [LABEL_AIR] from where the focused ring will reach; focused, it gets [BESIDE_AIR] × the interface size from the ring. Only the
-     * focused item's label moves, into the gap after it ([GAP] keeps the next circle's reach and [FocusSpacing.CLEAR] clear of it).
-     */
-    fun besideSlide(textScale: Float): Float = maxOf(0f, BESIDE_AIR * textScale - LABEL_AIR)
-
     /**
      * Where a row lined up with the status bar ([LogoRow]: the start screen's circles beside their labels and the avatar picker, every
      * shape; owner, 2026-12-15) starts: at its anchor the focused circle's ring ([LOOK] around a [side] px circle standing [inset] px
@@ -62,7 +52,7 @@ object CircleRowLayout {
 
     /**
      * Where that row ends while it scrolls: the last item at the clock's right edge, with what its focus look reaches past its bounds
-     * ([overhang]: a label slid beside its circle, [besideSlide]; a ring wider than its item, [LOOK]'s reach less the item's inset).
+     * ([overhang]: a label slid beside its circle, [LABEL_SLIDE]; a ring wider than its item, [LOOK]'s reach less the item's inset).
      */
     fun clockEnd(textScale: Float, safeRight: Float, overhang: Float): Float = StatusBarLayout.edge(textScale, safeRight) + overhang
 
@@ -107,9 +97,10 @@ object CircleRowLayout {
     const val LABEL_AIR = 16f
 
     /**
-     * How far the label under a focused circle slides down (owner, 2026-12-15, L11): at rest it stands [labelGap] from the circle,
-     * [LABEL_AIR] from where the focused ring will reach; focused, it gets [FocusSpacing.AIR] stage px from the ring. Drawn moved, so
-     * nothing else shifts.
+     * How far a focused circle's label slides away from it, down under the circle or right beside it (owner, 2026-12-15, L11): at rest it
+     * stands [labelGap] from the circle, [LABEL_AIR] from where the focused ring will reach; focused, it gets [FocusSpacing.AIR] stage px
+     * (the same at every interface size) from the ring. Only the focused item's label moves, drawn moved, so nothing else shifts; beside
+     * its circle it moves into the gap after it ([GAP] keeps the next circle's reach and [FocusSpacing.CLEAR] clear of it).
      */
     const val LABEL_SLIDE = FocusSpacing.AIR - LABEL_AIR
 
