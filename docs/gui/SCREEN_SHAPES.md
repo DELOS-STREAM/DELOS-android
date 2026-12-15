@@ -103,7 +103,9 @@ Owner's rule.
    row).
 3. The Artwork grid is the stage's width.
 4. Their edges fade only while content continues behind them (`fadeEdges(stage, scroll, …)`), so nothing is dimmed at
-   the first and at the last row.
+   the first and at the last row. A settings list fades alike at its top and bottom (`SettingsLayout.listFade`: 90 px,
+   compact 40 px; owner, 2026-12-15), and the focused row keeps `SettingsLayout.listRoom` (110 px, compact 90 px) to both
+   ends, clear of the fades (`SettingsListFadeTest`).
 
 ### 4.3 A focus is never cut
 

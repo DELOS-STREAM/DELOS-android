@@ -287,7 +287,8 @@ fun SettingsScreen(
     val navigation = key(tab) { rememberFocusedListNavigation(rows.map { it.key }) }
     val scroll = remember(tab) { ScrollState(0) }
     val compact = stage.shape == StageShape.COMPACT
-    val bringIntoView = rememberMarginBringIntoView(scroll, before = 72f * k, after = (if (compact) SettingsLayout.COMPACT_LIST_AFTER else 110f) * k, stagePx = k, toEnds = true)
+    val room = SettingsLayout.listRoom(compact) * k
+    val bringIntoView = rememberMarginBringIntoView(scroll, before = room, after = room, stagePx = k, toEnds = true)
     val window = LocalWindowInfo.current
     val target = shell.settingsFocus?.takeIf { id -> rows.any { it.key == id } } ?: rows.firstOrNull()?.key
     LaunchedEffect(tab, target, navigation) {
@@ -334,7 +335,7 @@ fun SettingsScreen(
             key(tab) {
                 // One ring glides between the rows; the host carries the list's weight and its viewport (room at the sides for the plate's glow,
                 // edges that fade while rows continue behind them), so the ring fades with the rows
-                com.limelight.shell.ui.SettingRowList(listModifier.settingListViewport(stage, scroll, if (compact) SettingsLayout.COMPACT_LIST_FADE_TOP else 14f, if (compact) SettingsLayout.COMPACT_LIST_FADE else 90f)) {
+                com.limelight.shell.ui.SettingRowList(listModifier.settingListViewport(stage, scroll, SettingsLayout.listFade(compact))) {
                     Column(Modifier.fillMaxSize().focusedListBoundary(navigation).smoothWheelScrolling(scroll).verticalScroll(scroll)
                         .padding(start = (18f + SETTING_LIST_ROOM).px, end = (18f + SETTING_LIST_ROOM).px, top = 14.px, bottom = 140.px),
                         verticalArrangement = Arrangement.spacedBy(SETTING_ROWS.gap.px)) {
@@ -837,9 +838,10 @@ private fun SettingsSearch(all: List<SettingsItem>) {
             val navigation = rememberFocusedListNavigation(results.map { it.key }, allowUpExit = compact)
             val scroll = remember { ScrollState(0) }
             val k = stage.dpPerPx * LocalDensity.current.density
-            val bringIntoView = rememberMarginBringIntoView(scroll, before = 72f * k, after = (if (compact) SettingsLayout.COMPACT_LIST_AFTER else 110f) * k, stagePx = k)
+            val room = SettingsLayout.listRoom(compact) * k
+            val bringIntoView = rememberMarginBringIntoView(scroll, before = room, after = room, stagePx = k)
             CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView) {
-                com.limelight.shell.ui.SettingRowList(Modifier.fillMaxSize().settingListViewport(stage, scroll, if (compact) SettingsLayout.COMPACT_LIST_FADE_TOP else 14f, 40f)) {
+                com.limelight.shell.ui.SettingRowList(Modifier.fillMaxSize().settingListViewport(stage, scroll, SettingsLayout.listFade(compact))) {
                     Column(
                         Modifier.fillMaxSize().focusedListBoundary(navigation).smoothWheelScrolling(scroll).verticalScroll(scroll)
                             .padding(start = (18f + SETTING_LIST_ROOM).px, end = (18f + SETTING_LIST_ROOM).px, top = SettingsLayout.SEARCH_LIST_TOP.px, bottom = 48.px),
@@ -1079,14 +1081,25 @@ internal object SettingsLayout {
     const val SECTION_TOP = 2f
 
     /**
-     * The compact list's bottom fade and the room the focused row keeps to the list's end, shorter than the 90 / 110 px of the tall 16:9
-     * list: the plate's glow (48 px under the row) ends above the fade.
+     * The fade at both ends of a settings list (Settings and its search results, per-app settings, the PlayStation settings, debug info)
+     * while rows are scrolled away behind it, the top as the bottom (owner, 2026-12-15: the 90 px bottom looked better than the 14 px
+     * top): 90 px on the tall lists, 40 on a compact one.
      */
+    const val LIST_FADE = 90f
     const val COMPACT_LIST_FADE = 40f
-    const val COMPACT_LIST_AFTER = 90f
 
-    /** The compact list's top fade while rows are scrolled away behind it: they dissolve over 24 px under the tabs instead of ending at them. */
-    const val COMPACT_LIST_FADE_TOP = 24f
+    /**
+     * The room the focused row keeps to both ends of a settings list ([com.limelight.shell.ui.MarginBringIntoView]): 20 px more than
+     * [LIST_FADE] on the tall lists, 50 more than [COMPACT_LIST_FADE] on a compact one, so the row and its plate stay clear of the fade.
+     */
+    const val LIST_ROOM = 110f
+    const val COMPACT_LIST_ROOM = 90f
+
+    /** [LIST_FADE] or [COMPACT_LIST_FADE]. */
+    fun listFade(compact: Boolean): Float = if (compact) COMPACT_LIST_FADE else LIST_FADE
+
+    /** [LIST_ROOM] or [COMPACT_LIST_ROOM]. */
+    fun listRoom(compact: Boolean): Float = if (compact) COMPACT_LIST_ROOM else LIST_ROOM
 
     /** The search results' room above their first row, inside their scrolling list. */
     const val SEARCH_LIST_TOP = 14f

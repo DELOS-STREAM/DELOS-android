@@ -147,7 +147,8 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
     val stage = LocalStage.current
     val k = stage.dpPerPx * LocalDensity.current.density
     val compact = stage.shape == StageShape.COMPACT
-    val bringIntoView = rememberMarginBringIntoView(scroll, before = 72f * k, after = (if (compact) SettingsLayout.COMPACT_LIST_AFTER else 110f) * k, stagePx = k, toEnds = true)
+    val room = SettingsLayout.listRoom(compact) * k
+    val bringIntoView = rememberMarginBringIntoView(scroll, before = room, after = room, stagePx = k, toEnds = true)
     fun changeTab(next: Int) {
         if (next == tab) return
         transfer.request()
@@ -305,7 +306,7 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
                 // One ring glides between the rows; the host carries the list's size and viewport (room at the sides for the plate's glow, edges
                 // that fade while rows continue behind them), so the ring fades with the rows
                 SettingRowList(Modifier.padding(start = listX.px, top = listTop.px, bottom = listBottom.px)
-                    .width(listWidth.px).fillMaxHeight().settingListViewport(stage, scroll, if (compact) SettingsLayout.COMPACT_LIST_FADE_TOP else 14f, if (compact) SettingsLayout.COMPACT_LIST_FADE else 70f)) {
+                    .width(listWidth.px).fillMaxHeight().settingListViewport(stage, scroll, SettingsLayout.listFade(compact))) {
                     Column(
                         modifier = Modifier.fillMaxSize().focusedListBoundary(navigation).smoothWheelScrolling(scroll).verticalScroll(scroll)
                             .padding(start = (18f + SETTING_LIST_ROOM).px, end = (18f + SETTING_LIST_ROOM).px, top = listInnerTop.px, bottom = 140.px),
