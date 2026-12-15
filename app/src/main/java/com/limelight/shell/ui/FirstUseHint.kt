@@ -180,7 +180,8 @@ fun Modifier.liquidGlass(haze: HazeState?, shape: Shape, translucent: Boolean = 
     // Without a live blur the glass stays glass: the same fill, denser, so the content under it still shows faintly (owner, 2026-12-15:
     // an opaque plate in the stream menu read as a different element)
     else Brush.verticalGradient(listOf(top.copy(alpha = .78f), bottom.copy(alpha = .84f)))
-    val blur = if (live && haze == null) Modifier.background(fill) else if (live) {
+    // Over the stream the blurred game itself is the glass (owner, 2026-12-16: live liquid glass): a lighter fill lets it show through
+    val blur = if (live && haze == null) Modifier.background(Brush.verticalGradient(listOf(top.copy(alpha = .22f), bottom.copy(alpha = .3f)))) else if (live) {
         val r = HintSize.BLUR.px
         val saturate = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(HintSize.SATURATION); timesAssign(ColorMatrix().apply { setToScale(.9f, .9f, .9f, 1f) }) }) }
         Modifier.hazeBlur(HazeInput.Sources(haze!!), style = HazeBlurStyle {

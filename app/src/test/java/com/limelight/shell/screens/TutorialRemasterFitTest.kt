@@ -33,7 +33,8 @@ class TutorialRemasterFitTest {
     )
     private val scales = listOf(1f, 1.2f, 1.3f)
     private val languages = listOf("values", "values-cs", "values-de")
-    private val names: Map<Int, String> = R.string::class.java.fields.associate { it.getInt(null) to it.name }
+    // Ids only: the desktop's R.string is an object, its INSTANCE field is no id
+    private val names: Map<Int, String> = R.string::class.java.fields.filter { it.type == Int::class.javaPrimitiveType }.associate { it.getInt(null) to it.name }
     private val strings = HashMap<String, Map<String, String>>()
 
     private fun text(lang: String, id: Int, arg: String? = null): String {
