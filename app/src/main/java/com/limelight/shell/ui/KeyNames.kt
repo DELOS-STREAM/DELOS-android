@@ -25,16 +25,16 @@ object KeyNames {
     /** The key's name: Control, Option, Shift, Command on a Mac; Ctrl, Alt, Shift, Win on a PC. */
     fun name(key: ModifierKey, platform: KeyPlatform = KeyPlatform.current): String = when (platform) { // l10n-ignore: key names
         KeyPlatform.MAC -> when (key) {
-            ModifierKey.CTRL -> "Control"
-            ModifierKey.ALT -> "Option"
-            ModifierKey.SHIFT -> "Shift"
-            ModifierKey.META -> "Command"
+            ModifierKey.CTRL -> "Control" // l10n-ignore: key names
+            ModifierKey.ALT -> "Option" // l10n-ignore: key names
+            ModifierKey.SHIFT -> "Shift" // l10n-ignore: key names
+            ModifierKey.META -> "Command" // l10n-ignore: key names
         }
         KeyPlatform.PC -> when (key) {
-            ModifierKey.CTRL -> "Ctrl"
-            ModifierKey.ALT -> "Alt"
-            ModifierKey.SHIFT -> "Shift"
-            ModifierKey.META -> "Win"
+            ModifierKey.CTRL -> "Ctrl" // l10n-ignore: key names
+            ModifierKey.ALT -> "Alt" // l10n-ignore: key names
+            ModifierKey.SHIFT -> "Shift" // l10n-ignore: key names
+            ModifierKey.META -> "Win" // l10n-ignore: key names
         }
     }
 
