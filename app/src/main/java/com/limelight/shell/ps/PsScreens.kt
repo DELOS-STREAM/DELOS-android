@@ -1,5 +1,9 @@
 package com.limelight.shell.ps
 
+import com.limelight.shell.ui.BreathingPair
+import com.limelight.shell.ui.breathingItem
+import com.limelight.shell.ui.breathingSpace
+import com.limelight.shell.ui.FocusBreath
 import com.limelight.shell.platform.shellKeyEvent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -426,10 +430,13 @@ private fun SignInPrompt(
     // The account the "Continue" pill shows while it gives way; the pills stand 36 px apart (owner, 2026-12-12: more room)
     var shownSaved by remember { mutableStateOf(saved) }
     if (saved != null) shownSaved = saved
-    // The two pills keep the focus spacing of the wider one (its growth and ring, and the focus air to the other at rest)
+    // The two pills rest 36 apart and breathe apart around the focused one (docs/DESIGN_SYSTEM.md, "Breathing row"); the gap is the Keep
+    // pill's end padding, so it gives way with the pill
     val k = stageUnit()
-    var widest by remember { mutableFloatStateOf(0f) }
-    val measured = Modifier.onSizeChanged { widest = maxOf(widest, it.width / k) }
+    var keepWidth by remember { mutableFloatStateOf(0f) }
+    var signInWidth by remember { mutableFloatStateOf(0f) }
+    val keepBreath = remember { FocusBreath() }
+    val signInBreath = remember { FocusBreath() }
     CenterColumn(gap = 44f) {
         if (step != null) Steps(step)
         Heading(stringResource(R.string.ps_sign_in_title), error ?: stringResource(psSignInNote))
@@ -441,11 +448,16 @@ private fun SignInPrompt(
             ) {
                 val account = shownSaved
                 if (account != null) PillButton(stringResource(R.string.ps_sign_in_keep), Symbols.CHECK, { onKeep(account) },
-                    Modifier.padding(end = PsPills.signInGap(widest).px).then(measured)
+                    Modifier
+                        .breathingSpace(k) { PsPills.signIn(keepWidth, signInWidth).opening(keepBreath.progress, signInBreath.progress) }
+                        .padding(end = PsPills.SIGN_IN_GAP.px)
+                        .onSizeChanged { keepWidth = it.width / k }
+                        .breathingItem(FocusSpacing.PILL, breath = keepBreath)
                         .then(if (saved != null) Modifier.focusRequester(first) else Modifier), primary = true)
             }
             PillButton(stringResource(R.string.ps_sign_in_button), Symbols.PLAYSTATION_MARK, { error = null; signIn() },
-                measured.then(if (saved == null) Modifier.focusRequester(first) else Modifier), primary = saved == null)
+                Modifier.onSizeChanged { signInWidth = it.width / k }.breathingItem(FocusSpacing.PILL, breath = signInBreath)
+                    .then(if (saved == null) Modifier.focusRequester(first) else Modifier), primary = saved == null)
         }
         option?.invoke()
     }
@@ -667,16 +679,16 @@ private fun PinKey(
     ) { content(focused) }
 }
 
-/** The gaps between the PlayStation screens' pills (stage px), never under the focus spacing of the wider pill (with the focus air). */
+/** The gaps between the PlayStation screens' pills at rest (stage px); both breathe (docs/DESIGN_SYSTEM.md, "Breathing row"). */
 internal object PsPills {
-    /** Sign-in: Keep (the saved account) and Sign in, the design's 36. */
+    /** Sign-in: Keep (the saved account) and Sign in, the design's 36 (owner, 2026-12-12: more room). */
     const val SIGN_IN_GAP = 36f
 
-    /** Paired: Play now and Back to start, the design's 18 ([FocusRow] widens it for the wider pill the same way). */
+    /** Paired: Play now and Back to start, the design's 18; a [FocusRow] rests it at the focus air. */
     const val DONE_GAP = 18f
 
-    /** The sign-in pills' gap once the wider of them is [widest] stage px (0 before they are measured). */
-    fun signInGap(widest: Float): Float = maxOf(SIGN_IN_GAP, FocusSpacing.PILL.minGap(widest))
+    /** The sign-in pills, [keep] and [signIn] stage px wide, as a breathing pair. */
+    fun signIn(keep: Float, signIn: Float) = BreathingPair(FocusSpacing.PILL, keep, FocusSpacing.PILL, signIn, SIGN_IN_GAP)
 }
 
 /** The [PinPad]'s keys and their gap (stage px); the gap follows the focus spacing rule for the letter picker's look. */

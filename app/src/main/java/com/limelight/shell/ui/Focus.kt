@@ -193,7 +193,7 @@ fun Modifier.focusEffects(
     // Hosted rows never draw an independent ring or glow.
     val ringAlpha by animateFloatAsState(
         if (look) 1f else 0f,
-        if (reduced || entering) snap() else tween(if (look) 140 else 110, easing = EaseOut), label = "focusRing",
+        if (reduced || entering) snap() else tween(if (look) Motion.FOCUS_RING_IN else Motion.FOCUS_RING_OUT, easing = EaseOut), label = "focusRing",
     )
     val k = stage.dpPerPx * LocalDensity.current.density
     // A round corner (500 or more) is half the element's short side: the shape of a pill or a circle
@@ -258,6 +258,8 @@ fun Modifier.focusEffects(
     // a focus change would otherwise rebuild both affected elements on every frame of the animation
     this
         .modifierLocalConsumer { entrance = ModifierLocalEntrance.current }
+        // In a breathing row or column (FocusRow, FocusColumn) the gaps beside it open while it looks focused
+        .breathingItem(FocusLook(focusScale, outset = ring?.gap ?: 0f, band = ring?.width ?: 0f), lit = look)
         .then(if (plate != null) Modifier.rowGlideTarget(look, if (press) pulse else null) else Modifier)
         // The focused element is drawn above its neighbours, so its ring and scale are never covered
         .zIndex(if (look) 1f else 0f)

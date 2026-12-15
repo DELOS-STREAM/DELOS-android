@@ -1,5 +1,6 @@
 package com.limelight.shell.screens
 
+import com.limelight.shell.ui.BreathAnchor
 import androidx.compose.animation.AnimatedVisibility
 import com.limelight.shell.platform.ShellText
 import androidx.annotation.StringRes
@@ -394,7 +395,7 @@ private fun FilterPanel(ready: Library.Ready, open: Boolean, draft: FilterDraft,
         }
         }
         // The pills keep their focus spacing apart, more for a long label
-        Box(Modifier.fillMaxWidth().padding(top = 30.cpx, start = 12.px, end = 12.px), contentAlignment = Alignment.CenterEnd) { FocusRow(FocusSpacing.PILL, 24f) {
+        Box(Modifier.fillMaxWidth().padding(top = 30.cpx, start = 12.px, end = 12.px), contentAlignment = Alignment.CenterEnd) { FocusRow(FocusSpacing.PILL, 24f, anchor = BreathAnchor.END) {
             val active = filters.active
             PillButton(
                 stringResource(R.string.filters_reset), Symbols.RESET, { draft.reset() },
@@ -474,7 +475,7 @@ internal object LibraryFilterLayout {
  */
 @Composable
 internal fun ChipRow(content: @Composable () -> Unit) {
-    ScrollRow(gap = 0f, ringRoom = ChipFocus.ROW_ROOM) { FocusRow(ChipFocus.LOOK, ChipFocus.BASE_GAP, content = content) }
+    ScrollRow(gap = 0f, ringRoom = ChipFocus.ROW_ROOM) { FocusRow(ChipFocus.LOOK, ChipFocus.BASE_GAP, anchor = BreathAnchor.START, content = content) }
 }
 
 /**

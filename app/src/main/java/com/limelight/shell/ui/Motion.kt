@@ -50,6 +50,10 @@ object Motion {
     /** Focus: the spring of a scale, a ring, a knob, a lifted element. */
     const val FOCUS = 420
 
+    /** A focused element's ring and glow fade in over [FOCUS_RING_IN] and out over [FOCUS_RING_OUT] ([EaseOut]; ui/Focus.kt · focusEffects). */
+    const val FOCUS_RING_IN = 140
+    const val FOCUS_RING_OUT = 110
+
     /**
      * The press of an activation (A, Enter, a tap, a click): the element's lift (focus, hover) drops to 1 and it squeezes to [PRESS_SCALE]
      * of its size at rest in [PRESS] ms on the spring, stays [PRESS_HOLD] ms and springs back in the focus's [FOCUS] ms, while its glow's

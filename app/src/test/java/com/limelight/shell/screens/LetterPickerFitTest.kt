@@ -74,7 +74,7 @@ class LetterPickerFitTest {
             val height = rowHeight(stage)
             val need = when (fit.mode) {
                 LetterPicker.Mode.TODAY -> LetterPicker.columnHeight(fit.rows, fit.key)
-                LetterPicker.Mode.BESIDE -> 84f + LetterPicker.FIELD_TO_KEYS.gap + fit.keysHeight
+                LetterPicker.Mode.BESIDE -> 84f + LetterPicker.FIELD_TO_KEYS.rest + LetterPicker.FIELD_BREATH + fit.keysHeight
                 LetterPicker.Mode.SCROLL -> LetterPicker.columnHeight(fit.rows, fit.key) - fit.rows * (fit.key + LetterPicker.GAP) + LetterPicker.GAP + fit.keysHeight
             }
             assertTrue("$lang $name $s ${fit.mode}: $need of $height", need <= height + .5f)

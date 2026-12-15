@@ -460,6 +460,7 @@ com/limelight/shell/ui/LaunchOverlay.kt
 com/limelight/shell/ui/Layers.kt
 com/limelight/shell/ui/MarqueeText.kt
 com/limelight/shell/ui/MotionKit.kt
+com/limelight/shell/ui/Breathing.kt
 com/limelight/shell/ui/PointerLook.kt
 com/limelight/shell/ui/PortalOverlay.kt
 com/limelight/shell/ui/ProblemOfferCard.kt

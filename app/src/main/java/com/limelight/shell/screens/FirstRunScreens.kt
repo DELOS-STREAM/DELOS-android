@@ -164,14 +164,14 @@ fun CreateProfileScreen(editing: Boolean, initial: Profile?, onDone: (name: Stri
     val createButton: @Composable (Modifier) -> Unit = { modifier -> PillButton(createLabel, Symbols.CHECK, submit, modifier, primary = true) }
     // The name as it is (not an input) and the button that opens the dialog; D-pad: avatars, Change name, Create / Save
     val nameRow: @Composable (Modifier, Float) -> Unit = { change, pill ->
-        FocusRow(FocusSpacing.PILL, buttonGap, still = 1) {
+        FocusRow(FocusSpacing.PILL, buttonGap) {
             namePill(pill)
             changeButton(change)
         }
     }
     // The name, Change name and Create / Save on one line (the buttons keep the focus rule's gap)
     val actionRow: @Composable (Modifier, Modifier, Float) -> Unit = { change, made, pill ->
-        FocusRow(FocusSpacing.PILL, buttonGap, still = 1) {
+        FocusRow(FocusSpacing.PILL, buttonGap) {
             namePill(pill)
             changeButton(change)
             createButton(made)

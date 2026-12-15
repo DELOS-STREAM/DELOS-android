@@ -1,6 +1,7 @@
 package com.limelight.shell.screens
 
 import com.limelight.shell.screens.CreateProfileFit.Layout
+import com.limelight.shell.ui.Breathing
 import com.limelight.shell.ui.CircleRowLayout
 import com.limelight.shell.ui.Compact
 import com.limelight.shell.ui.FocusSpacing
@@ -58,8 +59,9 @@ class CreateProfileFitTest {
         val buttonGap = if (shape.compact) Compact.BUTTON_GAP else 24f
         val change = 94f + (32f + w.change) * s
         val create = 94f + (32f + w.create) * s
-        val nameGap = maxOf(buttonGap, FocusSpacing.PILL.minGap(change))
-        val actionGap = maxOf(buttonGap, FocusSpacing.PILL.minGap(maxOf(change, create)))
+        // The rows of pills breathe: at rest they stand their own gap (the focus air at least)
+        val nameGap = Breathing.rest(buttonGap)
+        val actionGap = Breathing.rest(buttonGap)
         return CreateProfileFit.Parts(heading = heading, title = title, avatar = avatar, name = 84f, nameWidth = CreateProfileFit.NAME_PILL + nameGap + change,
             create = PILL_HEIGHT, actions = 84f, actionsWidth = CreateProfileFit.NAME_PILL + 2f * actionGap + change + create)
     }

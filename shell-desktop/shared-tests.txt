@@ -90,3 +90,4 @@ com/limelight/shell/screens/DockFitTest.kt
 com/limelight/shell/screens/TutorialLessonFitTest.kt
 com/limelight/shell/screens/OverviewHeaderFitTest.kt
 com/limelight/shell/ps/PsModelTest.kt
+com/limelight/shell/ui/BreathingTest.kt

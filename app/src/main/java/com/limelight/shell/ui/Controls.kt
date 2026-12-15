@@ -760,6 +760,8 @@ fun TextFieldPill(
     password: Boolean = false,
     maxLength: Int = 24,
     width: Float = 560f,
+    /** The field's breath, for a breathing group it does not stand in directly (a dialog's last field over its buttons). */
+    breath: FocusBreath? = null,
     onDone: () -> Unit = {},
 ) {
     val colors = LocalDelosColors.current
@@ -781,6 +783,8 @@ fun TextFieldPill(
     BasicTextField(
         state = state,
         modifier = modifier
+            // In a breathing column (a dialog's fields) the gaps beside it open while it has the focus
+            .breathingItem(FIELD_LOOK, lit = focused, breath = breath)
             // The shell moves up while the keyboard is open, so the field stays above it (ImeAvoidance.kt)
             .keepFieldAboveIme(engaged)
             .pointerInput(Unit) {

@@ -284,9 +284,10 @@ class FamilyLayoutTest {
                 assertTrue("${name(stage)} ${kind.name} under the pills' spacing", grid.padTop >= FocusSpacing.PILL.minGap(ArtworkLayout.TOOLBAR_HEIGHT) - .001f)
             }
         }
-        // Not compact: the strip keeps the pills' spacing under the toolbar; the grid starts 4 px under the strip and pads its first row by 46 px
-        assertTrue(ArtworkLayout.WIDE_STRIP_GAP.gap >= ArtworkLayout.WIDE_STRIP_GAP.minGap)
-        val stripToRow = ArtworkLayout.WIDE_GRID_BELOW_TOOLBAR + ArtworkLayout.WIDE_GRID_PAD - (ArtworkLayout.WIDE_STRIP_BELOW_TOOLBAR + ArtworkLayout.STRIP_HEIGHT)
+        // Not compact: the strip breathes under the toolbar; the grid starts 4 px under the strip at rest and pads its first row by 46 px,
+        // enough while the strip has moved down by all it opens
+        val stripToRow = ArtworkLayout.WIDE_GRID_BELOW_TOOLBAR + ArtworkLayout.WIDE_GRID_PAD - (ArtworkLayout.WIDE_STRIP_BELOW_TOOLBAR + ArtworkLayout.STRIP_HEIGHT) -
+            ArtworkLayout.WIDE_STRIP_GAP.opening(1f, 1f)
         wide.forEach { stage ->
             kinds.forEach { kind ->
                 val grid = wideGrid(stage, kind)
@@ -392,9 +393,8 @@ class FamilyLayoutTest {
         assertEquals(19.1f, wideGrid(standard, kinds[0]).overhang, .1f)
     }
 
-    @Test fun theArtworkToolbarAndSheetKeepTheFocusSpacing() {
+    @Test fun theArtworkSheetRowsKeepTheFocusSpacing() {
         assertTrue(ArtworkLayout.SHEET_ROWS.gap >= ArtworkLayout.SHEET_ROWS.minGap)
-        listOf(150f, 250f, 400f).forEach { assertEquals(FocusSpacing.PILL.minGap(it), ArtworkLayout.toolbarGap(it), .001f) }
     }
 
     // The Artwork toolbar

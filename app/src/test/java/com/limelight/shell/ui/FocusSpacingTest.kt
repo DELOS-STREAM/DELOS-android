@@ -31,27 +31,15 @@ class FocusSpacingTest {
     /** The groups with a fixed gap, by name. */
     private val groups = mapOf(
         "home covers" to HomeCompact.COVER,
-        "top nav" to StatusBarLayout.NAV,
-        "top nav, compact" to StatusBarLayout.NAV_COMPACT,
         "circles" to CircleRowLayout.GAP,
         "create profile" to CreateProfileFit.GAP,
-        "dialog fields" to DIALOG_FIELDS,
-        "dialog buttons" to DIALOG_BUTTONS,
-        "stream result details" to RESULT_DETAILS,
-        "problem card rows" to PROBLEM_ROWS,
         "settings rows" to SETTING_ROWS,
         "context menu rows" to ContextMenuLayout.ROWS,
         "row picker options" to PickerLayout.OPTIONS,
         "letter picker keys" to LetterPicker.KEYS,
         "letter picker keys, compact" to LetterPicker.COMPACT_KEYS,
-        "search field to keys" to LetterPicker.FIELD_TO_KEYS,
-        "search field to keys, compact" to LetterPicker.COMPACT_FIELD_TO_KEYS,
-        "keys to pills" to LetterPicker.KEYS_TO_PILLS,
-        "search circles, compact" to LetterPicker.COMPACT_CIRCLES,
         "keys to results, compact" to LetterPicker.COMPACT_KEYS_TO_RESULTS,
         "artwork sheet rows" to ArtworkLayout.SHEET_ROWS,
-        "artwork sheet header" to ArtworkLayout.SHEET_HEADER,
-        "artwork toolbar to strip" to ArtworkLayout.WIDE_STRIP_GAP,
         "overview about" to OverviewGaps.ABOUT,
         "overview media" to OverviewGaps.MEDIA,
         "overview similar" to OverviewGaps.SIMILAR,
@@ -77,17 +65,34 @@ class FocusSpacingTest {
         for ((name, group) in groups) if (name !in dense) assertTrue(name, group.gap >= group.minGap - EPSILON)
     }
 
+    /** The breathing pairs (docs/DESIGN_SYSTEM.md, "Breathing row") of the screens that place their parts themselves, by name. */
+    private val breathing = mapOf(
+        "top nav" to StatusBarLayout.NAV,
+        "top nav, compact" to StatusBarLayout.NAV_COMPACT,
+        "dialog fields" to DIALOG_FIELDS,
+        "dialog buttons" to DIALOG_BUTTONS,
+        "dialog alternative" to DIALOG_ALTERNATIVE,
+        "stream result details" to RESULT_DETAILS,
+        "problem card rows" to PROBLEM_ROWS,
+        "search field to keys" to LetterPicker.FIELD_TO_KEYS,
+        "search field to keys, compact" to LetterPicker.COMPACT_FIELD_TO_KEYS,
+        "keys to pills" to LetterPicker.KEYS_TO_PILLS,
+        "search circles, compact" to LetterPicker.COMPACT_CIRCLES,
+        "artwork sheet header" to ArtworkLayout.SHEET_HEADER,
+        "artwork toolbar to strip" to ArtworkLayout.WIDE_STRIP_GAP,
+        "PlayStation sign-in" to com.limelight.shell.ps.PsPills.signIn(447f, 610f),
+    )
+
     @Test
-    fun aFocusRowKeepsTheFocusAirForEveryPillWidth() {
-        // FocusRow's gap for its widest pill: the narrower ones reach less, so the widest is the tightest (dialogs, cards, PS, profile)
-        for (gap in listOf(14f, 16f, 18f, 24f, Compact.BUTTON_GAP)) {
-            var width = 80f
-            while (width <= 1200f) {
-                val space = maxOf(gap, FocusSpacing.PILL.minGap(width))
-                assertTrue("gap $gap width $width", FocusSpacing.PILL.air(width, space) >= FocusSpacing.AIR - EPSILON)
-                assertTrue("gap $gap width $width", space >= FocusSpacing.PILL.clearGap(width) - EPSILON)
-                width += 10f
-            }
+    fun everyBreathingPairRestsAtTheFocusAirAndKeepsItInEveryFrame() {
+        fun case(look: FocusLook?, size: Float) = look?.let {
+            val field = it == FIELD_LOOK
+            BreathingTest.Case("$it", it, if (field) Motion.FOCUS else Motion.FOCUS_RING_IN, if (field) Motion.FOCUS else Motion.FOCUS_RING_OUT, listOf(size))
+        }
+        for ((name, pair) in breathing) {
+            assertTrue("$name rests ${pair.rest}", pair.rest >= FocusSpacing.AIR)
+            val least = BreathingTest.leastAir(pair, case(pair.before, pair.beforeSize), case(pair.after, pair.afterSize))
+            assertTrue("$name: least air $least", least >= FocusSpacing.AIR - EPSILON)
         }
     }
 
@@ -105,9 +110,13 @@ class FocusSpacingTest {
     }
 
     @Test
-    fun aFocusedTabOnATvKeepsTheFocusAirFromItsNeighbour() {
-        val gap = 2f * (TabFocus.CALLER_PAD + TabFocus.TV_PAD)
-        assertTrue(TabFocus.LOOK.air(TabFocus.WIDEST, gap) >= FocusSpacing.AIR - EPSILON)
+    fun tabsOnATvRestAtTheFocusAirAndBreathe() {
+        // Two tabs at rest: their callers' least room and the TV's room on both sides; a focused tab's side room opens by its target
+        assertTrue(TabFocus.TV_REST >= FocusSpacing.AIR)
+        assertEquals(2f * (TabFocus.CALLER_PAD + TabFocus.TV_PAD), TabFocus.TV_REST, 0f)
+        for (width in listOf(66f, 160f, 280f, 420f)) {
+            assertTrue("tab $width", TabFocus.TV_REST + Breathing.target(TabFocus.LOOK, width, TabFocus.TV_REST) - TabFocus.LOOK.peakReach(width) >= FocusSpacing.AIR - EPSILON)
+        }
     }
 
     @Test
@@ -148,7 +157,6 @@ class FocusSpacingTest {
         while (tile <= 700f) {
             assertTrue("artwork gap at $tile", ArtGridLayout.gap(tile) >= ArtGridLayout.LOOK.minGap(tile) - EPSILON)
             assertTrue("artwork air at $tile", ArtGridLayout.LOOK.air(tile, ArtGridLayout.gap(tile)) >= FocusSpacing.AIR - EPSILON)
-            assertTrue("pill toolbar gap at $tile", ArtworkLayout.toolbarGap(tile) >= FocusSpacing.PILL.minGap(tile) - EPSILON)
             tile += 10f
         }
     }

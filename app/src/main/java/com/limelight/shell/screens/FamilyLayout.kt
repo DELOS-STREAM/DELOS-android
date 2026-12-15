@@ -1,5 +1,7 @@
 package com.limelight.shell.screens
 
+import com.limelight.shell.ui.Breathing
+import com.limelight.shell.ui.BreathingPair
 import com.limelight.shell.ui.FocusGap
 import com.limelight.shell.ui.FocusLook
 import com.limelight.shell.ui.FocusSpacing
@@ -292,10 +294,19 @@ internal object ArtworkLayout {
     const val ROW_GAP = 26f
     const val TOOLBAR_BELOW_TABS = TABS_HEIGHT + ROW_GAP
     const val TOOLBAR_HEIGHT = 64f
-    val SHEET_HEADER = FocusGap(FocusSpacing.PILL, TOOLBAR_HEIGHT, 36f)
 
-    /** Between the strip and the two toolbar pills, and between the pills: the focus spacing of the wider pill ([widestPill] stage px). */
-    fun toolbarGap(widestPill: Float): Float = FocusSpacing.PILL.minGap(widestPill)
+    /**
+     * The filter sheet's header (its pills) over its options at rest, a breathing gap (docs/DESIGN_SYSTEM.md, "Breathing row"): it opens
+     * by up to [SHEET_HEADER_BREATH] under the focused pill, room the sheet keeps for it.
+     */
+    val SHEET_HEADER = BreathingPair(FocusSpacing.PILL, TOOLBAR_HEIGHT, ChipFocus.LOOK, ChipFocus.HEIGHT, 32f)
+    val SHEET_HEADER_BREATH: Float = Breathing.target(FocusSpacing.PILL, TOOLBAR_HEIGHT, SHEET_HEADER.rest)
+
+    /**
+     * Between the strip or the game chip and the two toolbar pills, and between the pills, at rest: the focus air; the pills breathe
+     * apart and the row keeps its end ([com.limelight.shell.ui.BreathAnchor.END]).
+     */
+    const val TOOLBAR_GAP = FocusSpacing.AIR
 
     /**
      * The taller (not compact) screen: the header with the tabs beside it ([WIDE_TABS_BELOW_HEAD] lower), the toolbar, the filter strip
@@ -305,8 +316,10 @@ internal object ArtworkLayout {
     const val WIDE_TABS_BELOW_HEAD = 20f
     const val WIDE_TOOLBAR_BELOW_HEAD = 102f
     const val STRIP_HEIGHT = 44f
-    val WIDE_STRIP_GAP = FocusGap(FocusSpacing.PILL, TOOLBAR_HEIGHT, 36f)
-    val WIDE_STRIP_BELOW_TOOLBAR = TOOLBAR_HEIGHT + WIDE_STRIP_GAP.gap
+
+    /** The toolbar over the filter strip at rest; it opens under the focused pills (the strip moves down) and over a focused strip chip. */
+    val WIDE_STRIP_GAP = BreathingPair(FocusSpacing.PILL, TOOLBAR_HEIGHT, ChipFocus.LOOK, STRIP_HEIGHT, 31f)
+    val WIDE_STRIP_BELOW_TOOLBAR = TOOLBAR_HEIGHT + WIDE_STRIP_GAP.rest
     val WIDE_GRID_BELOW_TOOLBAR = WIDE_STRIP_BELOW_TOOLBAR + STRIP_HEIGHT + 4f
     const val WIDE_GRID_PAD = 46f
 

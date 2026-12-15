@@ -1,5 +1,11 @@
 package com.limelight.shell.screens
 
+import com.limelight.shell.ui.FocusColumn
+import com.limelight.shell.ui.BreathAnchor
+import com.limelight.shell.ui.breathingItem
+import com.limelight.shell.ui.breathingSpace
+import com.limelight.shell.ui.Breathing
+import com.limelight.shell.ui.FocusBreath
 import com.limelight.shell.settings.withAutoAudio
 import com.limelight.shell.platform.LocalActivity
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -527,17 +533,24 @@ internal fun TabPill(icon: String?, label: String, selected: Boolean, modifier: 
     // In a row that scrolls (TabRow) the selected tab is brought into view with 56 px to spare, out of the fade at the cut edges
     val requester = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     var size by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-    val spare = 56f * LocalStage.current.dpPerPx * LocalDensity.current.density
+    val k = LocalStage.current.dpPerPx * LocalDensity.current.density
+    val spare = 56f * k
+    // On a TV the tabs are a breathing row (docs/DESIGN_SYSTEM.md, "Breathing row"): a focused tab's own side room grows by its opening
+    val breath = remember { FocusBreath() }
+    val push = { breath.progress * Breathing.target(TabFocus.LOOK, size.width / k, TabFocus.TV_REST) }
     LaunchedEffect(selected, size) {
         if (selected && size.width > 0) requester.bringIntoView(androidx.compose.ui.geometry.Rect(-spare, 0f, size.width + spare, size.height.toFloat()))
     }
     Row(
-        // A focused tab grows by its focus scale and draws its ring outside (about 10 px each side): on a TV, where tabs take the
-        // focus, [TabFocus.TV_PAD] more each side keeps the focus air from its neighbour (owner, 2026-12-01 and 2026-12-15)
-        (if (tv) Modifier.padding(horizontal = TabFocus.TV_PAD.px) else Modifier).then(modifier)
+        // A focused tab grows by its focus scale and draws its ring outside (about 10 px each side): on a TV, where tabs take the focus,
+        // they rest [TabFocus.TV_PAD] more apart on each side (the focus air between two tabs at rest) and the focused one's side room
+        // opens by what its focus edge needs (owner, 2026-12-01 and 2026-12-15)
+        (if (tv) Modifier.breathingSpace(k, before = true, space = push).breathingSpace(k, space = push).padding(horizontal = TabFocus.TV_PAD.px) else Modifier)
+            .then(modifier)
             .selectionPillTarget(selected)
             .bringIntoViewRequester(requester)
             .onSizeChanged { size = it }
+            .then(if (tv) Modifier.breathingItem(TabFocus.LOOK, breath = breath) else Modifier)
             .then(
                 // An Android TV's remote may have no L1 / R1 stand-in, so the tabs take the focus there; everywhere else they are touch only
                 if (tv) Modifier.focusEffects(
@@ -869,13 +882,19 @@ private fun SettingsSearch(all: List<SettingsItem>) {
         // Compact: no title and no squeezed grid. The field with the count beside it, the letters as two rows of full-size keys that scroll
         // sideways together (Delete and Clear stay put at their right), and the results under them at the full width
         val margin = SettingsLayout.margin(stage)
+        val fieldBreath = remember { FocusBreath() }
+        val k = stage.dpPerPx * LocalDensity.current.density
         Column(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = SettingsLayout.top(stage).px, bottom = SettingsLayout.bottom(stage).px)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextFieldPill(field, Symbols.SEARCH, placeholder = stringResource(R.string.settings_screen_search_placeholder), maxLength = 80,
-                    width = stage.stageWidth - 2 * margin - SettingsLayout.SEARCH_COUNT_ROOM)
+                    width = stage.stageWidth - 2 * margin - SettingsLayout.SEARCH_COUNT_ROOM, breath = fieldBreath)
                 BasicText(count, maxLines = 1, style = countStyle.copy(textAlign = TextAlign.End), modifier = Modifier.weight(1f))
             }
-            Spacer(Modifier.height(LetterPicker.COMPACT_FIELD_TO_KEYS.gap.px))
+            // The gap under the field breathes: it opens while the field has the focus (docs/DESIGN_SYSTEM.md, "Breathing row")
+            Spacer(
+                Modifier.breathingSpace(k, horizontal = false) { LetterPicker.COMPACT_FIELD_TO_KEYS.opening(fieldBreath.progress, 0f) }
+                    .height(LetterPicker.COMPACT_FIELD_TO_KEYS.rest.px),
+            )
             CompactLetterPicker(keys, first, type, space, delete, clear)
             // The list's own room above its first row is part of the gap under the keys
             Spacer(Modifier.height((LetterPicker.COMPACT_KEYS_TO_RESULTS.gap - SettingsLayout.SEARCH_LIST_TOP).px))
@@ -906,6 +925,8 @@ private fun SettingsSearch(all: List<SettingsItem>) {
 private fun SearchPicker(field: TextFieldState, keys: String, first: FocusRequester, type: (Char) -> Unit, space: () -> Unit, delete: () -> Unit, clear: () -> Unit) {
     val stage = LocalStage.current
     val k = stage.dpPerPx * LocalDensity.current.density
+    val fieldBreath = remember { FocusBreath() }
+    val pillsBreath = remember { FocusBreath() }
     val spaceLabel = stringResource(R.string.settings_screen_search_space)
     val deleteLabel = stringResource(R.string.settings_screen_search_delete)
     val clearLabel = stringResource(R.string.settings_screen_search_clear)
@@ -933,24 +954,32 @@ private fun SearchPicker(field: TextFieldState, keys: String, first: FocusReques
                 if (fit.mode == LetterPicker.Mode.BESIDE && fit.spaceRow) LetterKey(spaceLabel, fit.key, Modifier, wide = true, click = space)
             }
         }
+        // The field, the keys and the pills breathe apart under the focused field and over the focused pills (docs/DESIGN_SYSTEM.md,
+        // "Breathing row"); the fit keeps room for it (LetterPicker.BREATH_ROOM)
         val pills: @Composable () -> Unit = {
-            FocusRow(FocusSpacing.PILL, LetterPicker.PILL_GAP, Modifier.padding(top = LetterPicker.KEYS_TO_PILLS.gap.px)) {
+            FocusRow(
+                FocusSpacing.PILL, LetterPicker.PILL_GAP,
+                Modifier.breathingSpace(k, horizontal = false, before = true) { LetterPicker.KEYS_TO_PILLS.opening(0f, pillsBreath.progress) }
+                    .padding(top = LetterPicker.KEYS_TO_PILLS.rest.px),
+                anchor = BreathAnchor.START, breath = pillsBreath,
+            ) {
                 PillButton(spaceLabel, null, space)
                 PillButton(deleteLabel, Symbols.BACKSPACE, delete)
                 PillButton(clearLabel, Symbols.CLEAR, clear)
             }
         }
-        val keysTop = Modifier.padding(top = LetterPicker.FIELD_TO_KEYS.gap.px)
+        val keysTop = Modifier.breathingSpace(k, horizontal = false, before = true) { LetterPicker.FIELD_TO_KEYS.opening(fieldBreath.progress, 0f) }
+            .padding(top = LetterPicker.FIELD_TO_KEYS.rest.px)
         Column {
             when (fit.mode) {
                 LetterPicker.Mode.TODAY -> {
-                    TextFieldPill(field, Symbols.SEARCH, placeholder = placeholder, maxLength = 80, width = 790f)
+                    TextFieldPill(field, Symbols.SEARCH, placeholder = placeholder, maxLength = 80, width = 790f, breath = fieldBreath)
                     rows(keysTop)
                     pills()
                 }
                 LetterPicker.Mode.BESIDE -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextFieldPill(field, Symbols.SEARCH, placeholder = placeholder, maxLength = 80, width = LetterPicker.BESIDE_FIELD)
+                        TextFieldPill(field, Symbols.SEARCH, placeholder = placeholder, maxLength = 80, width = LetterPicker.BESIDE_FIELD, breath = fieldBreath)
                         Spacer(Modifier.width(LetterPicker.CIRCLE_TO_FIELD.px))
                         CircleIconButton(Symbols.BACKSPACE, deleteLabel, Modifier.size(LetterPicker.CIRCLE.px), clickCue = Cue.SELECT, click = delete)
                         Spacer(Modifier.width(LetterPicker.CIRCLE_GAP.px))
@@ -959,7 +988,7 @@ private fun SearchPicker(field: TextFieldState, keys: String, first: FocusReques
                     rows(keysTop)
                 }
                 LetterPicker.Mode.SCROLL -> {
-                    TextFieldPill(field, Symbols.SEARCH, placeholder = placeholder, maxLength = 80, width = 790f)
+                    TextFieldPill(field, Symbols.SEARCH, placeholder = placeholder, maxLength = 80, width = 790f, breath = fieldBreath)
                     // The focused row keeps one row of air to a cut edge, so the next row shows; the edges fade only while rows are beyond them
                     val scroll = rememberScrollState()
                     val row = (fit.key + LetterPicker.GAP) * k
@@ -1014,7 +1043,7 @@ private fun CompactLetterPicker(keys: String, first: FocusRequester, type: (Char
             }
         }
         // The circles grow and ring outside themselves: further apart than the keys (they stand a little over the two rows)
-        Column(verticalArrangement = Arrangement.spacedBy(LetterPicker.COMPACT_CIRCLES.gap.px)) {
+        FocusColumn(LetterPicker.COMPACT_CIRCLES.gap) {
             CircleIconButton(Symbols.BACKSPACE, stringResource(R.string.settings_screen_search_delete), Modifier.size(LetterPicker.COMPACT_KEY.px), clickCue = Cue.SELECT, click = delete)
             CircleIconButton(Symbols.CLEAR, stringResource(R.string.settings_screen_search_clear), Modifier.size(LetterPicker.COMPACT_KEY.px), clickCue = Cue.SELECT, click = clear)
         }
@@ -1044,12 +1073,14 @@ private val GAME_BACKGROUND_ROWS = setOf("ui_hero_background", "ui_hero_blur", "
 internal object TabFocus {
     val LOOK = FocusLook(1.04f, outset = 2f, band = 4f)
 
-    /** The widest tab with its icon and label, and the least room its callers put on each side of it (a compact row's 3 px). */
-    const val WIDEST = 280f
+    /** The least room a tab's callers put on each side of it (a compact row's 3 px). */
     const val CALLER_PAD = 3f
 
-    /** What a TV adds on each side of a tab, so a focused tab up to [WIDEST] keeps [FocusSpacing.AIR] from its neighbour at rest. */
-    val TV_PAD: Float = kotlin.math.ceil((LOOK.reach(WIDEST) + FocusSpacing.AIR) / 2f - CALLER_PAD)
+    /** What a TV adds on each side of a tab, so two tabs rest at least [FocusSpacing.AIR] apart; the focused one's side room then breathes. */
+    val TV_PAD: Float = kotlin.math.ceil(FocusSpacing.AIR / 2f - CALLER_PAD)
+
+    /** The least gap between two tabs at rest on a TV: their callers' room and [TV_PAD] on both sides. */
+    val TV_REST: Float = 2f * (CALLER_PAD + TV_PAD)
 }
 
 /**

@@ -1,19 +1,13 @@
 package com.limelight.shell.ui
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.Layout
-import kotlin.math.ceil
-import kotlin.math.max
 
 /**
  * The focus spacing rule (docs/GUI.md, "Focus spacing"): a focused element's ring, glow and lift never touch or overlap the
  * next focusable element. Two focusable siblings sit at least [FocusLook.minGap] apart: twice the [FocusLook.reach] of their
- * focus look plus [CLEAR] stage pixels of clear space, and never less than the reach plus [AIR] (the focus air). Every group of
- * focusable siblings takes its gap from here (a [FocusGap] or [FocusLook.minGap]), and FocusSpacingTest checks the gaps against
- * the looks.
+ * focus look plus [CLEAR] stage pixels of clear space, and never less than the reach plus [AIR] (the focus air). A group with a fixed
+ * gap takes it from here (a [FocusGap] or [FocusLook.minGap]); rows and stacks of controls breathe instead ([Breathing]: they rest at
+ * their own gap and open beside the focused element). FocusSpacingTest and BreathingTest check them against the looks.
  */
 object FocusSpacing {
     /** Clear space that always stays between a focused element's look and its neighbour, stage pixels. */
@@ -64,6 +58,17 @@ data class FocusLook(val scale: Float, val outset: Float = 0f, val band: Float =
 
     /** What stays between the focused element's outer focus edge, [size] long along the axis, and a neighbour at rest [gap] away. */
     fun air(size: Float, gap: Float): Float = gap - reach(size)
+
+    /**
+     * The [reach] at the top of the focus spring ([EaseSpring] overshoots by [Motion.SPRING_PEAK] of its way): how far the edge gets
+     * before it settles, also when the focus comes back while the element still springs back below its size at rest (from up to
+     * SPRING_PEAK of the growth under it, the spring overshoots that much more). A breathing row opens by this ([Breathing.target]), so
+     * its neighbours never follow the overshoot back.
+     */
+    fun peakReach(size: Float): Float {
+        val p = Motion.SPRING_PEAK
+        return copy(scale = 1f + (scale - 1f) * (1f + p + p * p)).reach(size)
+    }
 }
 
 /** A group of focusable siblings with a fixed [gap]: their [look] and the longest of them, [size], along the axis. */
@@ -75,28 +80,3 @@ data class FocusGap(val look: FocusLook, val size: Float, val gap: Float) {
     val air: Float get() = look.air(size, gap)
 }
 
-/**
- * A row of focusable siblings whose width depends on their content (pills with a label): the gap between them is at least
- * [gap] and grows with the widest of them to [FocusLook.minGap], so a long label's focus growth never reaches its neighbour.
- * Children are centered vertically. [gap] in stage pixels. The first [still] children are not focusable (a value shown beside its
- * button): they do not grow, so only the others set the gap.
- */
-@Composable
-fun FocusRow(look: FocusLook, gap: Float, modifier: Modifier = Modifier, still: Int = 0, content: @Composable () -> Unit) {
-    val k = stageUnit()
-    Layout(content, modifier) { measurables, constraints ->
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val placeables = measurables.map { it.measure(loose) }
-        val widest = placeables.drop(still).maxOfOrNull { it.width } ?: 0
-        val space = ceil(max(gap, look.minGap(widest / k)) * k).toInt()
-        val width = placeables.sumOf { it.width } + space * (placeables.size - 1).coerceAtLeast(0)
-        val height = placeables.maxOfOrNull { it.height } ?: 0
-        layout(width.coerceIn(constraints.minWidth, constraints.maxWidth), height.coerceIn(constraints.minHeight, constraints.maxHeight)) {
-            var x = 0
-            placeables.forEach {
-                it.place(x, Alignment.CenterVertically.align(it.height, height))
-                x += it.width + space
-            }
-        }
-    }
-}

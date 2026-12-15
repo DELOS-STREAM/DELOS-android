@@ -1,5 +1,8 @@
 package com.limelight.shell.screens
 
+import com.limelight.shell.ui.breathingItem
+import com.limelight.shell.ui.Breathing
+import com.limelight.shell.ui.BreathAnchor
 import com.limelight.shell.platform.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -851,7 +854,7 @@ private fun Header(
                 }
                 if (!fit.compact) HeaderRatings(details, ratings, controller.reduced, Modifier.st(2))
                 // The gap grows with the wider button, so Play's sweep band never reaches App settings (FocusSpacing)
-                FocusRow(OverviewGaps.BUTTONS, OverviewGaps.BUTTONS_GAP, Modifier.st(3)) {
+                FocusRow(OverviewGaps.BUTTONS, OverviewGaps.BUTTONS_GAP, Modifier.st(3), anchor = BreathAnchor.START) {
                     OverviewButton("play", Symbols.PLAY_ARROW, stringResource(R.string.overview_play), primary = true, playRequester, onPlay, register, onFocused, onHover, playEffectActive)
                     OverviewButton("settings", Symbols.SETTINGS, stringResource(R.string.home_menu_settings), primary = false, remember { FocusRequester() }, onSettings, register, onFocused, onHover,
                         round = fit.roundSettings)
@@ -1036,7 +1039,8 @@ private fun rememberOverviewHeaderFit(
         fun button(label: String) = 2 * 54f + 32f * s + 14f + width(label, buttonStyle)
         val playWidth = button(play)
         val settingsWidth = button(settings)
-        fun gap(widest: Float) = maxOf(OverviewGaps.BUTTONS_GAP, OverviewGaps.BUTTONS.minGap(widest))
+        // Play and App settings breathe apart: at rest the focus air
+        val gap = Breathing.rest(OverviewGaps.BUTTONS_GAP)
         val rings = ringTexts.sumOf { (l, d) -> (104f + 18f + maxOf(width(l, label), width(d, sub))).toDouble() }.toFloat()
         val ageWidth = ageTexts?.let { (l, d) -> 54f + 12f + maxOf(width(l, label), minOf(520f, width(d, descriptors))) }
         val ratings = rings + OverviewRatingsFit.GAP + (ageWidth?.let { it + OverviewRatingsFit.GAP } ?: 0f)
@@ -1053,13 +1057,13 @@ private fun rememberOverviewHeaderFit(
         val todayColumn = stage.stageWidth - 2 * OverviewSize.SIDE - OverviewSize.COVER_W - OverviewSize.COVER_GAP
         val today = 4f + eyebrow + 24f + title(todayColumn) + tagsHeight(todayColumn) + 24f + 104f + 24f + 86f + 24f + HomeCompact.blockHeight(s)
         overviewHeaderFit(stage.stageWidth, area.height, OverviewHeaderNeed(
-            buttons = playWidth + gap(maxOf(playWidth, settingsWidth)) + settingsWidth,
+            buttons = playWidth + gap + settingsWidth,
             ratings = ratings,
             titleWord = app.name.split(' ').maxOf { width(it, titleStyle) },
             headerToday = today,
             columnC = { 4f + eyebrow + 24f + title(it) + tagsHeight(it) + 24f + 86f },
             columnC2 = { 4f + eyebrow + 24f + title(it) + 24f + 86f },
-            buttonsRoundSettings = playWidth + gap(playWidth) + OverviewSize.ROUND_SETTINGS,
+            buttonsRoundSettings = playWidth + gap + OverviewSize.ROUND_SETTINGS,
             cue = 24f + 19f * 1.2f * s + 18f + 24f,
         ))
     }
@@ -1203,6 +1207,8 @@ private fun OverviewButton(
     val effectShown = primary && focused && effectActive
     Box(
         Modifier
+            // Its own growth and the shared ring are drawn below, not by focusEffects: the breathing row takes its look from here
+            .breathingItem(OverviewGaps.BUTTONS)
             .hoverFocus(requester, onHover)
             .focusEffects(
                 // The growth and the shared ring are drawn below, for every input (a finger's first tap only focuses: focus first)
