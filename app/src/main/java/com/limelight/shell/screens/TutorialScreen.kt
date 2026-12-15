@@ -794,17 +794,17 @@ private fun LeaveDock(modifier: Modifier, onPick: (BarItem) -> Unit) {
 private fun ScaledDock(focus: Boolean, start: BarItem = BarItem.RESUME, onPick: (BarItem) -> Unit) {
     val stage = LocalStage.current
     val items = BarItem.entries
-    val geometry = remember(stage) {
+    val labels = items.map { stringResource(DockLabels.labelRes(it, playStation = false, supersampling = false)) }
+    val labelLines = DockLabels.lines(rememberDockLabelFits(labels))
+    val geometry = remember(stage, labelLines) {
         val tiles = DockGeometry(stage.stageWidth, 48f, false, stage.textScale, stage.stageHeight, items).tilesWidth
-        DockGeometry(tiles + 2f * 56f, 48f, false, stage.textScale, stage.stageHeight, items)
+        DockGeometry(tiles + 2f * 56f, 48f, false, stage.textScale, stage.stageHeight, items, labelLines)
     }
     val requesters = remember { items.associateWith { FocusRequester() } }
     var focused by remember { mutableStateOf(start) }
-    val labels = listOf(R.string.stream_menu_tile_resume, R.string.stream_menu_tile_keyboard, R.string.stream_menu_tile_overlay, R.string.stream_menu_tile_bitrate,
-        R.string.stream_menu_tile_upscaler, R.string.stream_menu_tile_frame_gen, R.string.stream_menu_tile_more, R.string.stream_menu_tile_disconnect, R.string.stream_menu_tile_quit)
     val icons = listOf(Symbols.RESUME, Symbols.KEYBOARD, Symbols.OVERLAY, Symbols.NETWORK_CHECK, Symbols.DELOS_PEARL, Symbols.DELOS_TIDE, Symbols.MORE_HORIZ,
         Symbols.LOGOUT, Symbols.POWER_SETTINGS_NEW)
-    val circles = items.mapIndexed { i, item -> BarCircleSpec(item, icons[i], stringResource(labels[i])) { onPick(item) } }
+    val circles = items.mapIndexed { i, item -> BarCircleSpec(item, icons[i], labels[i]) { onPick(item) } }
     if (focus) InitialFocus(requesters.getValue(start))
     CompositionLocalProvider(LocalDockGeometry provides geometry) {
         androidx.compose.ui.layout.Layout({

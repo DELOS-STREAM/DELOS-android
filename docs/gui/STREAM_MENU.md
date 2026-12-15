@@ -303,7 +303,7 @@ Off or the multiplier. Resume closes the menu. Console exits: [PS_REMOTE_PLAY.md
 | Row width | PC: 9 × 150 + 8 × 40 = 1670; PlayStation: 8 × 150 + 7 × 40 = 1480 (`StreamMenuRoot`, `DockGeometry`) |
 | Top edge of the tiles | y 628 |
 | Icon | 64, Phosphor, filled on focus |
-| Label | 24 SemiBold, 24 below the tile |
+| Label | 24 SemiBold, 24 below the tile, centred on it. One line where it keeps 28 px from its neighbours' labels; else the widest label that can wrap (between words, after a hyphen, between CJK characters) goes on two lines, until every pair keeps 28 (owner, 2026-12-15). A single word that still does not fit is set as wide as its neighbours leave it and hyphenated. The caption (and a compact dock) leaves room for the second line whenever either name of the DELOS Pearl tile needs it (`DockLabels`, `DockGeometry.labelLines`) |
 | On / Off pill | 18 bold, 34 high, at the tile's top right corner (right −12, top −14) |
 | Focused tile scale | 1.12 (spring, 420 ms) |
 | Focused label | Gold, 8 px lower |

@@ -187,8 +187,8 @@ class DockGeometryTest {
 
     @Test
     fun thePopoverFollowsItsTileAndKeepsItsMargins() {
-        for (textScale in listOf(1f, 1.15f, 1.3f)) for ((name, s) in panels(textScale)) {
-            val g = DockGeometry.forStage(s)
+        for (textScale in listOf(1f, 1.15f, 1.3f)) for ((name, s) in panels(textScale)) for (lines in 1..2) {
+            val g = DockGeometry.forStage(s, labelLines = lines)
             for (page in MenuPage.entries.filter { it != MenuPage.MAIN }) {
                 // The page opens from its focused tile: the row is where the focus put it, coming from either end
                 for (from in listOf(0f, g.scrollMax)) {
@@ -204,7 +204,7 @@ class DockGeometryTest {
             // The sunk dock keeps its tiles and their label above the bottom margin, and the caption its three lines above it
             // (a stage under 800 high sinks the tiles without their labels, which fade out, for a card of three rows instead of two)
             assertEquals("$name sunk labels", s.stageHeight >= 800f, g.sunkLabels)
-            val sunkLabel = if (g.sunkLabels) 24f + 24f * textScale * 1.2f else 0f
+            val sunkLabel = if (g.sunkLabels) 24f + lines * 24f * textScale * 1.2f else 0f
             assertEquals("$name sunk dock", g.tile + sunkLabel + g.margin, g.dockHeight - g.dockShift, .01f)
             // The card's rows: at least two and a half are in view at the default interface scale
             val chrome = c.POPOVER_PADDING_Y + c.POPOVER_HEAD_HEIGHT + c.POPOVER_GAP_AFTER_HEAD + c.POPOVER_HELP_GAP + popoverHelpHeight(textScale) + c.POPOVER_PADDING_BOTTOM

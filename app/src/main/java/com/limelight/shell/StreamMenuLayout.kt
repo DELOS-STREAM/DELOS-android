@@ -478,6 +478,8 @@ internal class DockGeometry(
     /** The stage's height: a low compact stage sets the two button hints side by side. */
     height: Float = StreamMenuLayout.STAGE_HEIGHT,
     val items: List<BarItem> = BarItem.entries,
+    /** The lines the tiles' labels take (1 or 2, [DockLabels.fit]): the caption and a compact dock's height leave room for them. */
+    val labelLines: Int = 1,
 ) {
     private val c = StreamMenuLayout
 
@@ -511,8 +513,8 @@ internal class DockGeometry(
     val popoverMaxRight = width - margin
     val captionWidth = if (compact) minOf(c.CAPTION_WIDTH, width - 2f * margin) else c.CAPTION_WIDTH
 
-    /** The tile's label under it on a compact stage: its gap and its line at the interface scale. */
-    private val label = c.LABEL_GAP + c.LABEL_SIZE * textScale * c.LABEL_LINE_HEIGHT
+    /** The tile's label under it on a compact stage: its gap and its [labelLines] lines at the interface scale. */
+    private val label = c.LABEL_GAP + c.LABEL_SIZE * textScale * c.LABEL_LINE_HEIGHT * labelLines
 
     /** The dock's height: the box its tiles hang from, its bottom edge on the stage's. The caption ends [margin] above the bottom on a compact stage. */
     val dockHeight = if (compact) tile + label + c.CAPTION_GAP + 8f + captionHeight(textScale) + margin else c.STAGE_HEIGHT - c.DOCK_TOP
@@ -554,14 +556,17 @@ internal class DockGeometry(
          * scrolling one of a compact stage. A standard or tall stage can be narrower than 1920 (Retroid Pocket 5 1786, Odin 2 Mini 1624,
          * Retroid Pocket 4 Pro 1504): the 1920-wide dock would hang its last tiles and its popovers off the right edge there.
          */
-        fun forStage(stage: com.limelight.shell.ui.StageMetrics, playStation: Boolean = false, items: List<BarItem> = items(playStation)): DockGeometry {
-            if (stage.shape != com.limelight.shell.ui.StageShape.COMPACT && stage.stageWidth >= StreamMenuLayout.STAGE_WIDTH) return when (items) {
-                BarItem.entries -> Standard
-                PLAYSTATION_ITEMS -> PlayStation
+        fun forStage(
+            stage: com.limelight.shell.ui.StageMetrics, playStation: Boolean = false, items: List<BarItem> = items(playStation), labelLines: Int = 1,
+        ): DockGeometry {
+            if (stage.shape != com.limelight.shell.ui.StageShape.COMPACT && stage.stageWidth >= StreamMenuLayout.STAGE_WIDTH) return when {
+                labelLines != 1 -> DockGeometry(StreamMenuLayout.STAGE_WIDTH, StreamMenuLayout.POPOVER_MARGIN, compact = false, items = items, labelLines = labelLines)
+                items == BarItem.entries -> Standard
+                items == PLAYSTATION_ITEMS -> PlayStation
                 else -> DockGeometry(StreamMenuLayout.STAGE_WIDTH, StreamMenuLayout.POPOVER_MARGIN, compact = false, items = items)
             }
             return DockGeometry(
-                stage.stageWidth, COMPACT_MARGIN, compact = true, textScale = stage.textScale, height = stage.stageHeight, items = items,
+                stage.stageWidth, COMPACT_MARGIN, compact = true, textScale = stage.textScale, height = stage.stageHeight, items = items, labelLines = labelLines,
             )
         }
 
@@ -808,10 +813,99 @@ internal fun popoverFits(rows: Int, textScale: Float, stageHeight: Float): Boole
 internal fun captionHeight(textScale: Float): Float =
     StreamMenuLayout.CAPTION_SIZE * textScale * StreamMenuLayout.CAPTION_LINE_HEIGHT * StreamMenuLayout.CAPTION_LINES
 
-/** The caption's top edge below the tiles' top edge at [textScale] (below the label, its gap and 8). */
+/** The caption's top edge below the tiles' top edge at [textScale] (below the label's [DockGeometry.labelLines] lines, its gap and 8). */
 internal fun captionTop(textScale: Float, g: DockGeometry = DockGeometry.Standard): Float {
     val c = StreamMenuLayout
-    return g.tile + c.LABEL_GAP + c.LABEL_SIZE * textScale * c.LABEL_LINE_HEIGHT + c.CAPTION_GAP + 8f
+    return g.tile + c.LABEL_GAP + c.LABEL_SIZE * textScale * c.LABEL_LINE_HEIGHT * g.labelLines + c.CAPTION_GAP + 8f
+}
+
+/**
+ * How a tile's label is set under its tile: [width] stage px (at the interface scale) and [lines]. [broken]: the label had to be
+ * narrower than its longest word; it is set at [width] with the word hyphenated (or broken between letters where the language has
+ * no hyphenation), and an ellipsis only where even two lines do not hold it.
+ */
+internal data class DockLabelFit(val width: Float, val lines: Int, val broken: Boolean = false)
+
+/**
+ * The dock's tile labels (owner, 2026-12-15: two lines rather than overlapping). Each label is centred on its tile, one tile pitch
+ * from the next; neighbouring labels keep [CLEARANCE] between them. A label stays on one line where that holds; where it does
+ * not, the widest label that can wrap goes on two lines (between words, after a hyphen, between CJK characters), until every
+ * pair holds; a label that cannot wrap and still does not fit is set narrower and broken ([DockLabelFit.broken]).
+ */
+internal object DockLabels {
+    /** The least gap between two neighbouring labels, stage px. */
+    const val CLEARANCE = 28f
+
+    /** The distance between two neighbouring tiles' centres. */
+    const val PITCH = StreamMenuLayout.TILE + StreamMenuLayout.TILE_GAP
+
+    /** Kana and punctuation a CJK line does not start with: no break before them. */
+    private const val NO_LINE_START = "ーァィゥェォッャュョヮヵヶぁぃぅぇぉっゃゅょゎ、。，．！？）」』】〕〉》・：；"
+
+    private fun cjk(c: Char) = c.code >= 0x2E80
+
+    /** Where [text] can go on to a second line: after a space, after a hyphen, between CJK characters. Each is (first line, second line). */
+    fun breaks(text: String): List<Pair<String, String>> = buildList {
+        for (i in 1 until text.length) {
+            val before = text[i - 1]
+            val at = text[i]
+            when {
+                before == ' ' -> add(text.substring(0, i).trimEnd() to text.substring(i))
+                at == ' ' -> Unit
+                before == '-' -> add(text.substring(0, i) to text.substring(i))
+                (cjk(before) || cjk(at)) && at !in NO_LINE_START -> add(text.substring(0, i) to text.substring(i))
+            }
+        }
+    }
+
+    /** The narrowest [text] gets on two lines (its wider line), by [width] of a line; null where it cannot wrap. */
+    fun twoLineWidth(text: String, width: (String) -> Float): Float? =
+        breaks(text).minOfOrNull { (a, b) -> maxOf(width(a), width(b)) }
+
+    /** The fit of each label of the row, in order, by its one-line width [oneLine] and its [twoLines] width (null: it cannot wrap). */
+    fun fit(oneLine: List<Float>, twoLines: List<Float?>, pitch: Float = PITCH, clearance: Float = CLEARANCE): List<DockLabelFit> {
+        val w = oneLine.toFloatArray()
+        val lines = IntArray(w.size) { 1 }
+        val broken = BooleanArray(w.size)
+        while (true) {
+            val bad = (0 until w.size - 1).filter { pitch - w[it] / 2f - w[it + 1] / 2f < clearance - .001f }
+            if (bad.isEmpty()) break
+            val wrap = bad.flatMap { listOf(it, it + 1) }.filter { lines[it] == 1 && twoLines[it] != null && twoLines[it]!! < w[it] }.maxByOrNull { w[it] }
+            if (wrap != null) {
+                w[wrap] = twoLines[wrap]!!
+                lines[wrap] = 2
+                continue
+            }
+            // Nothing left to wrap: the wider of the first pair that does not hold is set as wide as its neighbour leaves it
+            val i = bad.first()
+            val wide = if (w[i] >= w[i + 1]) i else i + 1
+            val other = if (wide == i) i + 1 else i
+            w[wide] = maxOf(2f * (pitch - clearance) - w[other], pitch - clearance)
+            lines[wide] = 2
+            broken[wide] = true
+        }
+        return w.indices.map { DockLabelFit(w[it], lines[it], broken[it]) }
+    }
+
+    /** The lines the row's labels need: the most any of them takes. */
+    fun lines(fits: List<DockLabelFit>): Int = fits.maxOfOrNull { it.lines } ?: 1
+
+    /**
+     * The label of [item]'s tile: a console's row has Brightness in the Brightness slot and Rest mode for Quit, a PC's Bitrate and Quit
+     * app; the Bitrate slot (DELOS Pearl) reads Supersampling while the stream [supersampling].
+     */
+    @androidx.annotation.StringRes
+    fun labelRes(item: BarItem, playStation: Boolean, supersampling: Boolean): Int = when (item) {
+        BarItem.RESUME -> R.string.stream_menu_tile_resume
+        BarItem.KEYBOARD -> R.string.stream_menu_tile_keyboard
+        BarItem.OVERLAY -> R.string.stream_menu_tile_overlay
+        BarItem.BRIGHTNESS -> if (playStation) R.string.stream_menu_tile_brightness else R.string.stream_menu_tile_bitrate
+        BarItem.BITRATE -> if (supersampling) R.string.stream_menu_tile_supersampling else R.string.stream_menu_tile_upscaler
+        BarItem.UPSCALER -> R.string.stream_menu_tile_frame_gen
+        BarItem.MORE -> R.string.stream_menu_tile_more
+        BarItem.DISCONNECT -> R.string.stream_menu_tile_disconnect
+        BarItem.QUIT -> if (playStation) R.string.ps_menu_rest else R.string.stream_menu_tile_quit
+    }
 }
 
 /** How many characters of [textSize] (stage pixels) fit a line of [width] stage pixels at the largest text scale. */
