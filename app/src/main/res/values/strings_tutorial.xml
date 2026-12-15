@@ -130,5 +130,12 @@
     <string name="tutorial_stream_try_deck">Tap L4</string>
     <string name="tutorial_stream_try_keys">Press %1$s</string>
     <string name="tutorial_stream_try_remote">Press Back</string>
+    <string name="tutorial_short_move">Move</string>
+    <string name="tutorial_short_start">Start</string>
+    <string name="tutorial_short_info">Game info</string>
+    <string name="tutorial_short_options">Options</string>
+    <string name="tutorial_short_stream">Stream menu</string>
+    <string name="tutorial_short_select">Select</string>
+    <string name="tutorial_skip_hold_compact">Skip · hold: all</string>
     <string name="tutorial_skip_all_short">Skip all</string>
 </resources>
