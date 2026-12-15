@@ -65,13 +65,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -143,7 +141,9 @@ import com.limelight.shell.ui.InputKind
 import com.limelight.shell.ui.LocalBackdropHaze
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalFeedback
+import com.limelight.shell.ui.FadeSpec
 import com.limelight.shell.ui.LocalStage
+import com.limelight.shell.ui.edgeFade
 import com.limelight.shell.ui.Motion
 import com.limelight.shell.ui.backdropBlur
 import com.limelight.shell.ui.glass
@@ -523,18 +523,9 @@ internal fun GameOverview(
                         // The page fades in under the status bar (`.a-view` mask: clear to 70 px, solid from 140 px, clear again at the
                         // bottom). The mask needs an offscreen copy of the page: while the sections are not there yet (the opening),
                         // nothing of the page reaches the masked bands (the header starts 150 px down), so the flight draws without it
+                        // Its edges are scroll edges: they dissolve (EdgeDissolve)
                         .graphicsLayer { compositingStrategy = if (sectionsReady && !tv) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
-                        .drawWithCache {
-                            val h = size.height
-                            val mask = Brush.verticalGradient(
-                                0f to Color.Transparent, 70f * k / h to Color.Transparent, 140f * k / h to Color.Black,
-                                1f - 60f * k / h to Color.Black, 1f to Color.Transparent,
-                            )
-                            onDrawWithContent {
-                                drawContent()
-                                if (sectionsReady && !tv) drawRect(mask, blendMode = BlendMode.DstIn)
-                            }
-                        }
+                        .then(if (sectionsReady && !tv) Modifier.edgeFade(stage, vertical = true, FadeSpec.Fixed(70f, 140f, 60f, 0f)) else Modifier)
                         .nestedScroll(pullConnection)
                         .smoothWheelScrolling(scroll)
                         .verticalScroll(scroll),
@@ -1203,23 +1194,20 @@ private fun AboutSection(
                     // While the storyline opens or closes, the edge that cuts it (its bottom: the text continues below) fades out
                     // over up to STORY_FADE instead of a hard cut; the mask needs an offscreen copy only while it is cut
                     val storyFull = remember { IntArray(1) }
+                    val storyHeight = remember { IntArray(1) }
                     var storyCut by remember { mutableStateOf(false) }
                     Column(
                         Modifier
-                            .onSizeChanged { storyCut = it.height > 0 && storyFull[0] - it.height > 1 }
+                            .onSizeChanged {
+                                storyHeight[0] = it.height
+                                storyCut = it.height > 0 && storyFull[0] - it.height > 1
+                            }
                             .graphicsLayer { compositingStrategy = if (storyCut) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
-                            .drawWithContent {
-                                drawContent()
-                                val hidden = storyFull[0] - size.height
-                                if (storyCut && hidden > 1f) {
-                                    val fade = min(hidden, STORY_FADE * k)
-                                    val top = size.height - fade
-                                    drawRect(
-                                        Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = top, endY = size.height),
-                                        topLeft = Offset(0f, top), size = Size(size.width, fade), blendMode = BlendMode.DstIn,
-                                    )
-                                }
-                            },
+                            // A scroll edge like any other: it dissolves (EdgeDissolve)
+                            .edgeFade(LocalStage.current, vertical = true, FadeSpec.Live(0f, STORY_FADE, { 0f }) { full ->
+                                val hidden = (storyFull[0] - storyHeight[0]).toFloat()
+                                if (storyCut && hidden > 1f) min(hidden, full) else 0f
+                            }),
                     ) {
                         // The text fades in as it opens (owner, 2026-12-14: the cut edge's fade alone ended in a jump to full opacity)
                         AnimatedVisibility(

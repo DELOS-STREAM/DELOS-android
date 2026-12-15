@@ -435,6 +435,7 @@ com/limelight/shell/ui/Controls.kt
 com/limelight/shell/ui/CoverColors.kt
 com/limelight/shell/ui/DialogLayer.kt
 com/limelight/shell/ui/DpadScroll.kt
+com/limelight/shell/ui/EdgeDissolve.kt
 com/limelight/shell/ui/Focus.kt
 com/limelight/shell/ui/FocusTransfer.kt
 com/limelight/shell/ui/FocusedListNavigation.kt

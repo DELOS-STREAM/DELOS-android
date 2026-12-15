@@ -1115,6 +1115,8 @@ fun Shell(
                 launchParameters, ::cancelLaunch, devices::cancelPortal, ::retryStream, ::dismissResult, { reportProblem(ReportMode.UPLOAD) }, ::dismissProblem,
             )
             ToastHost(shell.toast, onHidden = { shell.hideToast(it) }, onAction = { shell.runToastAction() }, actionPress = shell.toastPress)
+            // Debug builds: the edge dissolve's cost line (Settings → About → Edge dissolve, "On + cost")
+            com.limelight.shell.ui.EdgeDissolveCostOverlay()
         }
     }
 }

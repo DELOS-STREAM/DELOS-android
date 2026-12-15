@@ -34,10 +34,9 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.core.spring
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
-import com.limelight.shell.ui.stagePx
+import com.limelight.shell.ui.FadeSpec
+import com.limelight.shell.ui.edgeFade
 import kotlin.math.abs
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -941,15 +940,10 @@ private const val PAGER_EDGE_FADE = 72f
  */
 internal fun Modifier.pagerClip(turn: PagerTurn, stage: com.limelight.shell.ui.StageMetrics): Modifier = clipToBounds()
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        val fade = stagePx(PAGER_EDGE_FADE, stage) * turn.moving()
-        if (fade > .5f) {
-            val edge = (fade / size.width).coerceAtMost(.5f)
-            drawRect(Brush.horizontalGradient(0f to Color.Transparent, edge to Color.Black, 1f - edge to Color.Black, 1f to Color.Transparent),
-                blendMode = BlendMode.DstIn)
-        }
-    }
+    .edgeFade(stage, vertical = false, FadeSpec.Live(PAGER_EDGE_FADE, PAGER_EDGE_FADE, { pagerFade(turn, it) }, { pagerFade(turn, it) }))
+
+/** How much of a pager edge's [full] fade shows while it [turn]s (none under half a pixel). */
+private fun pagerFade(turn: PagerTurn, full: Float): Float = (full * turn.moving()).let { if (it > .5f) it else 0f }
 
 /** The pager's corner: its arrows, the gap around the position bars and the bars (each [PAGER_BAR] × 6, [PAGER_BAR_GAP] apart). */
 private const val PAGER_ARROW = 44f

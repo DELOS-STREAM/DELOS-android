@@ -9,7 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -404,7 +403,7 @@ private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String
             StatsMetric.pins.forEach { Datum(it, pin = true) }
         }
         Divider()
-        val fade = STATS_ROW_FADE * stagePx
+        val stage = LocalStage.current
         Box(Modifier.weight(1f).height(StreamMenuLayout.STATS_COMPACT_HEIGHT.px).clipToBounds()
                 .onSizeChanged { windowWidth = it.width }
                 .pointerInput(ticker) {
@@ -417,12 +416,9 @@ private fun CompactStrip(modifier: Modifier, s: StreamStats, values: List<String
                         ticker.drag(amount / stagePx)
                     }
                 }
-                .let { box -> if (!runs) box else box.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-                    drawContent()
-                    val edge = (fade / size.width).coerceAtMost(.5f)
-                    drawRect(Brush.horizontalGradient(*blockSafeStops(0f to Color.Transparent, edge to Color.Black, 1f - edge to Color.Black,
-                        1f to Color.Transparent)), blendMode = BlendMode.DstIn)
-                } },
+                // Both ends of the running ticker fade (and dissolve, EdgeDissolve) over STATS_ROW_FADE
+                .let { box -> if (!runs) box else box.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .edgeFade(stage, vertical = false, FadeSpec.Live(STATS_ROW_FADE, STATS_ROW_FADE, { it }, { it })) },
             contentAlignment = Alignment.CenterStart) {
             Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer {
                     if (runs) {

@@ -458,7 +458,8 @@ internal fun GameBanner(art: GameArt, image: ImageBitmap?, blurPx: Int) {
     val area = remember(stage.stageWidth, stage.stageHeight) { HeroArea.of(stage) }
     val bannerHeight = GameSettingsLayout.bannerHeight(stage)
     Box(Modifier.fillMaxWidth().height(bannerHeight.px)
-        .fadeMask(stage, vertical = true, startClear = 0f, startSolid = 1f, endSolid = bannerHeight * .65f, endClear = 0f),
+        // The picture fading into the page is no scroll edge: no dissolve
+        .fadeMask(stage, vertical = true, startClear = 0f, startSolid = 1f, endSolid = bannerHeight * .65f, endClear = 0f, dissolve = false),
         contentAlignment = Alignment.TopCenter) {
         PlaceholderArt(art.hue, art.hue2, art.icon, Modifier.fillMaxSize(), glyphSize = 420f, glyphRight = 84f, glyphTop = -.14f, glyphAlpha = .14f)
         if (image != null) {

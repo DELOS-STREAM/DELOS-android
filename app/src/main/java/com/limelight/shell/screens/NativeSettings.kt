@@ -530,6 +530,13 @@ internal fun nativeSettings(
             }, options = previewModes.map { it.label }, selected = preview.index, onPick = { preview.index = it }),
             "Debug builds only: shows the cellular indicator and the network pill with a simulated network. Off at every start.", // l10n-ignore: debug build only
             tab = SettingsTab.ABOUT, section = updateSection)
+        // The edge dissolve against the plain fade (A/B), and its cost line: in memory only
+        val dissolve = com.limelight.shell.ui.EdgeDissolve
+        row("about_edge_dissolve_debug", Symbols.DEBUG, "Edge dissolve", // l10n-ignore: debug build only
+            RowValue.Choice(dissolve.DEBUG_LABELS[dissolve.debugIndex], { direction -> dissolve.debugIndex += direction },
+                options = dissolve.DEBUG_LABELS, selected = dissolve.debugIndex, onPick = { dissolve.debugIndex = it }),
+            "Debug builds only: the blur at scrolling edges, off for comparison, or on with its cost at the top of the screen. On at every start.", // l10n-ignore: debug build only
+            tab = SettingsTab.ABOUT, section = updateSection)
     }
     var diagnosticLogs by remember { mutableStateOf(DiagLog.enabled) }
     row("about_diag_logs", Symbols.DIAGNOSTIC_LOGS, res.getString(R.string.settings_native_diag_logs_title), RowValue.Toggle(diagnosticLogs) { on ->
