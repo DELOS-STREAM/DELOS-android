@@ -499,7 +499,11 @@ internal fun GameOverview(
     // Game info's first-use hint (owner, 2026-12-16): over the cue once the page has opened; scrolling down is what it teaches
     var cueRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     val firstUse = com.limelight.shell.rememberFirstUseHint(com.limelight.shell.ui.HintKind.GAME_INFO, ready = controller.settled && cueRect != null,
-        content = com.limelight.shell.gameInfoHint(), place = cueRect?.takeIf { cueVisible && viewer == null && shell.layer == null && !controller.leaving }?.let { com.limelight.shell.ui.HintPlace.Above(it) })
+        content = com.limelight.shell.gameInfoHint(), place = cueRect?.takeIf { cueVisible && viewer == null && shell.layer == null && !controller.leaving }?.let {
+            // A compact page has no room over the cue (the Play row sits right above it): the hint takes the top start corner, over
+            // the cover and the title, and leaves Play and the cue clear (owner, 2026-12-15)
+            if (com.limelight.shell.ui.LocalStage.current.shape == com.limelight.shell.ui.StageShape.COMPACT) com.limelight.shell.ui.HintPlace.TopStart else com.limelight.shell.ui.HintPlace.Above(it)
+        })
     LaunchedEffect(cueVisible) { if (!cueVisible) firstUse.finish() }
 
     Box(
