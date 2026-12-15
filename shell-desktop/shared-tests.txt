@@ -58,6 +58,8 @@ com/limelight/shell/ui/ContentAreaTest.kt
 com/limelight/shell/screens/BenchmarkResultFitTest.kt
 com/limelight/shell/screens/DeviceDetailsFitTest.kt
 com/limelight/shell/screens/CreateProfileFitTest.kt
+com/limelight/shell/screens/StartFitTest.kt
+com/limelight/shell/screens/LetterPickerFitTest.kt
 com/limelight/diag/StreamEventsTest.kt
 com/limelight/binding/input/touch/TouchContextsTest.kt
 com/limelight/binding/input/PadArrivalTest.kt

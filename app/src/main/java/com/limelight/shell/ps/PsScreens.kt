@@ -120,9 +120,33 @@ fun PsModeSwitch(playStation: Boolean, onPick: (Boolean) -> Unit, y: Float) {
     }
 }
 
-/** The PlayStation world of the start screen: the paired consoles in circles and "Pair a PlayStation". */
+/**
+ * The PlayStation side's texts for the start screen's fit ([com.limelight.shell.screens.StartColumn]): the paired consoles and "Add
+ * console", the heading's note and internet play's state line (while a PS5 is paired, owner 2026-12-12), the settings pill and the notice.
+ */
 @Composable
-fun PsStartContent(profileName: String?, requestFocus: Boolean = true) {
+internal fun psStartSide(): com.limelight.shell.screens.StartSide {
+    val context = LocalContext.current
+    val store = remember { PsConsoleStore.get(context) }
+    val consoles by store.consoles.collectAsStateWithLifecycle()
+    val internetPlay = PsRoutes.internet?.takeIf { PsInternetIndicator.shown(consoles) }
+    return com.limelight.shell.screens.StartSide(
+        sub = stringResource(if (consoles.isEmpty()) R.string.ps_start_pair_note else R.string.ps_start_choose_note),
+        // The model comes from the console's target, never a fixed one (#180): the names are not translated
+        items = consoles.map { c -> com.limelight.shell.screens.StartItem(c.name, stringResource(R.string.ps_console_meta, if (c.console.target.ps5) "PS5" else "PS4")) } + // l10n-ignore
+            com.limelight.shell.screens.StartItem(stringResource(R.string.ps_pair_new), stringResource(R.string.ps_pair_new_meta)),
+        pill = stringResource(R.string.ps_settings_title),
+        notice = stringResource(R.string.ps_notice),
+        status = internetPlay?.let { play -> { PsInternetLine(play) } },
+    )
+}
+
+/**
+ * The PlayStation world of the start screen: the paired consoles in circles and "Add console", under [title]. [sides] are both sides'
+ * texts (the last is this side's, [psStartSide]): the column takes the layout both fit in.
+ */
+@Composable
+internal fun PsStartContent(title: String, sides: List<com.limelight.shell.screens.StartSide>, requestFocus: Boolean = true) {
     val context = LocalContext.current
     val shell = LocalShell.current
     val res = textResources()
@@ -158,23 +182,19 @@ fun PsStartContent(profileName: String?, requestFocus: Boolean = true) {
     val lastFocus = remember { mutableStateOf<String?>(null) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { lastFocus.value?.let { StartFocus.console = it } } }
     // Internet play's state at a glance under the heading (owner, 2026-12-12), while a PS5 is paired
-    val internetPlay = PsRoutes.internet?.takeIf { PsInternetIndicator.shown(consoles) }
-    CenterColumn(gap = 48f, com.limelight.shell.screens.StartLift) {
-        com.limelight.shell.screens.StartHeading(
-            if (profileName != null) stringResource(R.string.devices_start_greeting, profileName) else stringResource(R.string.devices_start_welcome),
-            stringResource(if (consoles.isEmpty()) R.string.ps_start_pair_note else R.string.ps_start_choose_note),
-            status = internetPlay?.let { play -> { PsInternetLine(play) } },
-        )
-        Circles {
+    val side = sides.last()
+    com.limelight.shell.screens.StartColumn(title, sides, heading = { plan ->
+        com.limelight.shell.screens.StartHeading(title, side.sub, status = side.status, statusRoom = plan.fit.statusRoom)
+    }, circles = { plan ->
+        Circles(beside = plan.fit.side.takeIf { plan.fit.beside }) {
             consoles.forEachIndexed { i, c ->
                 CircleItem(
                     if (c.console.target.ps5) Symbols.CONSOLE_PS5 else Symbols.CONSOLE_PS4, c.name,
                     onClick = { startPsStream(context, c.id, c.name, feedback) },
                     modifier = if (c.id == focusKey) Modifier.focusRequester(first) else Modifier,
                     onFocused = { lastFocus.value = c.id },
-                    // The model comes from the console's target, never a fixed one (#180): the names are not translated
-                    meta = stringResource(R.string.ps_console_meta, if (c.console.target.ps5) "PS5" else "PS4"), // l10n-ignore
-                    big = true, selected = i == 0,
+                    meta = side.items.getOrNull(i)?.meta,
+                    big = true, selected = i == 0, scale = plan.scale, beside = plan.fit.beside,
                     contextMenu = ContextMenu(c.name, below = true, items = listOf(
                         MenuItem(Symbols.EDIT, res.getString(R.string.devices_menu_rename)) { rename(c) },
                         MenuItem(Symbols.CLOSE, res.getString(R.string.ps_console_remove)) {
@@ -188,21 +208,23 @@ fun PsStartContent(profileName: String?, requestFocus: Boolean = true) {
                     )),
                 )
             }
+            val add = side.items.last()
             CircleItem(
-                Symbols.ADD_DEVICE, stringResource(R.string.ps_pair_new), { shell.navigate(Screen.PairPs(PsPairStep.Find, back = Screen.Start)) },
+                Symbols.ADD_DEVICE, add.label, { shell.navigate(Screen.PairPs(PsPairStep.Find, back = Screen.Start)) },
                 modifier = if (focusKey == StartFocus.ADD) Modifier.focusRequester(first) else Modifier,
-                meta = stringResource(R.string.ps_pair_new_meta), big = true,
+                meta = add.meta, big = true, scale = plan.scale, beside = plan.fit.beside,
                 onFocused = { lastFocus.value = StartFocus.ADD },
             )
         }
+    }, pill = { plan ->
         // Under the circles, centred: Down from a console reaches it. The trademark and non-affiliation notice (docs/THIRD_PARTY.md,
-        // section 7) is the quiet text under it (StartPill)
-        com.limelight.shell.screens.StartPill(stringResource(R.string.ps_notice)) {
-            PillButton(stringResource(R.string.ps_settings_title), Symbols.SETTINGS, { shell.openLayer(com.limelight.shell.Layer.PsModel, tracker) },
+        // section 7) is the quiet text under it or beside it (StartPill)
+        com.limelight.shell.screens.StartPill(side.notice, plan) {
+            PillButton(side.pill, Symbols.SETTINGS, { shell.openLayer(com.limelight.shell.Layer.PsModel, tracker) },
                 Modifier.popEntrance().then(if (focusKey == StartFocus.SETTINGS) Modifier.focusRequester(first) else Modifier)
                     .onFocusChanged { if (it.isFocused) lastFocus.value = StartFocus.SETTINGS })
         }
-    }
+    })
 }
 
 /**

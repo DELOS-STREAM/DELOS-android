@@ -251,6 +251,11 @@ The start screen is shown on every launch.
    `ps/PsInternetIndicator.kt · PsInternetLine`): on, the green status dot with its glow and "Internet play on"; off, the
    dim dot with a shadow and "Internet play off · Optional, turn it on in PlayStation settings". It is a plain line: no
    focus, no action. It follows the switch live; a platform without internet play and the PC side leave the line empty.
+   Where this column does not fit (16:9 and 3:2 at 120 / 130 %, compact stages; owner, 2026-12-15, prototype
+   `build/audit-protos/start`, variant B) each circle's name and status stand beside it instead of under it: 176 px
+   circles, then 144 px ones with tighter gaps, then the notice beside the pill; only where even that is too tall does
+   the column scroll (Thor's lower screen at 120–130 %, 1:1 at 130 %). Both sides always take the same layout
+   (`screens/StartFit.kt`, the catalog row "Start screen layouts" in [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md)).
 2. The **current / last used profile** sits at the bottom-left, on the hint bar's line (`ProfileChip`,
    `Alignment.BottomStart` in `screens/DeviceScreens.kt`), with profile switching and creation.
 3. The settings hold a **"Default device to connect to automatically"** picker and a switch to **skip the start

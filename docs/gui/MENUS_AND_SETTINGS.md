@@ -441,6 +441,12 @@ when their last applicable row is absent. Search uses the same section titles an
 Chinese letter pickers include readings for the localized headings. Grouping never changes dependency or visibility
 rules; a dependent row stays after its parent. Apple must port this grouping 1:1, not infer groups from legacy XML categories.
 
+On a full-size stage the search's letter picker keeps four rows of keys and the Space / Delete / Clear pills under them.
+An alphabet with more rows (Czech, Korean, Japanese, Ukrainian) moves Delete and Clear into circles beside the field and
+Space to the end of the keys, the keys as large as the room allows down to the 64 px target; where even that is too
+small, the keys keep their size and scroll up and down in their box (owner, 2026-12-15, prototype `build/audit-protos/search`,
+"B, then C"; `LetterPicker.fit`). The compact picker (two rows scrolling sideways) is unchanged.
+
 ### PlayStation settings tabs
 
 `shell/ps/PsSettingsScreen.kt` reuses `TabPill`, the shared gliding plate and the help panel.

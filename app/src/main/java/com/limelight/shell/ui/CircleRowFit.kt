@@ -38,6 +38,22 @@ object CircleRowLayout {
     const val ITEM_WIDTH = 220f
     const val LABEL_LINES = 2
 
+    /** The widest a label and its status line stand beside their circle ([CircleItem]'s `beside`; the start screen's variants). */
+    const val BESIDE_TEXT = 300f
+
+    /**
+     * Where a full-size row of [side] px circles with their labels beside them starts: at its anchor the focused circle's ring ([LOOK])
+     * reaches out to the DELOS logo's left edge ([StatusBarLayout.edge]; owner, 2026-12-15: the row aligned with the logo, above all
+     * while focused). The row is centred while it fits with this room at both ends.
+     */
+    fun besideStart(textScale: Float, safeLeft: Float, side: Float): Float = StatusBarLayout.edge(textScale, safeLeft) + LOOK.reach(side)
+
+    /** Where that row ends while it scrolls: the last item's label at the clock's right edge. */
+    fun besideEnd(textScale: Float, safeRight: Float): Float = StatusBarLayout.edge(textScale, safeRight)
+
+    /** That row's start fade: the home row's ([AnchorRow.START_SOLID]), but never over the focused ring at the logo's edge. */
+    fun besideStartFade(textScale: Float, safeLeft: Float): Float = minOf(AnchorRow.START_SOLID, StatusBarLayout.edge(textScale, safeLeft))
+
     /** The widest label and status line of an item on a compact stage (a longer name is cut in its middle, a longer status wraps). */
     const val LABEL_MAX = 260f
     const val META_MAX = 240f

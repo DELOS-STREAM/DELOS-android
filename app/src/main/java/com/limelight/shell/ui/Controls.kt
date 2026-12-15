@@ -65,7 +65,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -110,12 +112,13 @@ private const val CENTER_RING_ROOM = 24f
  * scale zooms, by the rule's gap). A compact stage scales [gap] with the stage, but never under [minGap] (the focus rule's gap of the
  * column's focusable children, where its scaled gap would bring them too close). What is too tall for the area (the avatar picker's rows on
  * a short stage) scrolls: the focused element keeps its glow's reach from the cut edges, which fade while there is more beyond them.
+ * [scroll] gives a standard stage that scrolling column too (the start screen's last resort, [com.limelight.shell.screens.StartFit]).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun CenterColumn(gap: Float, modifier: Modifier = Modifier, minGap: Float = 0f, content: @Composable ColumnScope.() -> Unit) {
+fun CenterColumn(gap: Float, modifier: Modifier = Modifier, minGap: Float = 0f, scroll: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val stage = LocalStage.current
-    if (!stage.compact) {
+    if (!stage.compact && !scroll) {
         // Standard shapes show the whole column at once, never a scrolling one, centred in the content area with its original spacing
         // (owner, 2026-12-14, docs/DESIGN_SYSTEM.md "Content area"; the start screens never scroll, L10)
         Box(modifier.fillMaxSize().contentAreaPadding(), contentAlignment = Alignment.Center) {
@@ -288,6 +291,8 @@ private fun AvatarArt(avatar: Avatar, iconSize: Float) {
  * [selected] adds the check badge, [pulse] the online pulse ring (`.online-ring`). [width] is a fixed width
  * of the item (a grid's cell), which the label may use; null is the prototype's 220, and on a compact stage as wide as
  * the widest of the circle, the label and the status line ([CircleRowLayout]). The circle's box is always square.
+ * [beside]: the label and the status line stand start-aligned beside the circle instead of under it (the start screen's variants,
+ * [com.limelight.shell.screens.StartFit]).
  */
 @Composable
 fun CircleItem(
@@ -308,6 +313,7 @@ fun CircleItem(
     scale: Float? = null,
     /** Called when the circle gains the focus (the companion screen learns which PC is focused). */
     onFocused: (() -> Unit)? = null,
+    beside: Boolean = false,
 ) {
     val colors = LocalDelosColors.current
     val stage = LocalStage.current
@@ -325,6 +331,7 @@ fun CircleItem(
     val side = (diameter ?: if (big) CircleRowLayout.BIG_CIRCLE else CircleRowLayout.CIRCLE) * cs
     // A grid's cell keeps its width (a compact stage's is at most 176, its label may run 15 px over each edge); never narrower than the circle
     val fixed = when {
+        beside -> null
         width != null -> maxOf(if (compact) minOf(width, 176f) else width, side)
         compact -> null
         else -> CircleRowLayout.ITEM_WIDTH
@@ -335,13 +342,7 @@ fun CircleItem(
     val pulsing = pulse && LocalAmbientMotion.current
     val wave = if (pulsing) rememberInfiniteTransition(label = "pulse")
         .animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = EaseOut)), label = "pulseWave") else null
-    Column(
-        Modifier.staggerEntrance().then(if (fixed != null) Modifier.width(fixed.px) else Modifier.widthIn(min = side.px)),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        // The focused circle's ring stays off its own label on every stage (the growth, the ring and the label's own air above
-        // its letters; owner, 2026-11-29: the fixed 22 px let the ring almost touch the label); small circles keep 14 px
-        verticalArrangement = Arrangement.spacedBy((if (compact || side >= CircleRowLayout.CIRCLE) CircleRowLayout.labelGap(side) else 14f * cs).px),
-    ) {
+    val circle: @Composable () -> Unit = {
         Box {
             Box(
                 modifier
@@ -400,44 +401,93 @@ fun CircleItem(
                 }
             }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.px)) {
+    }
+    // The focused circle's ring stays off its own label on every stage (the growth, the ring and the label's own air above
+    // its letters; owner, 2026-11-29: the fixed 22 px let the ring almost touch the label); small circles under their label keep 14 px
+    val labelGap = (if (compact || beside || side >= CircleRowLayout.CIRCLE) CircleRowLayout.labelGap(side) else 14f * cs).px
+    if (beside) {
+        Row(Modifier.staggerEntrance(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(labelGap)) {
+            circle()
+            CircleItemText(label, meta, metaDot, big, fixed, beside = true) { lit }
+        }
+    } else {
+        Column(
+            Modifier.staggerEntrance().then(if (fixed != null) Modifier.width(fixed.px) else Modifier.widthIn(min = side.px)),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(labelGap),
+        ) {
+            circle()
+            CircleItemText(label, meta, metaDot, big, fixed, beside = false) { lit }
+        }
+    }
+}
+
+/**
+ * A [CircleItem]'s label and status line ([meta] with its [metaDot]): under the circle, centred in the item's [fixed] width (null: a
+ * compact stage's own), or [beside] it, start-aligned and at most [CircleRowLayout.BESIDE_TEXT] wide. [lit] is how far the label is lit
+ * (focused or selected). Also measured as it is drawn by the start screen's fit ([com.limelight.shell.screens.StartFit]).
+ */
+@Composable
+internal fun CircleItemText(label: String, meta: String?, metaDot: Color?, big: Boolean, fixed: Float?, beside: Boolean, lit: () -> Float) {
+    val colors = LocalDelosColors.current
+    val stage = LocalStage.current
+    val compact = stage.compact
+    val align = if (beside) TextAlign.Start else TextAlign.Center
+    if (beside) {
+        Column(Modifier.widthIn(max = CircleRowLayout.BESIDE_TEXT.px), verticalArrangement = Arrangement.spacedBy(8.px)) {
             BasicText(
                 label,
-                style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 26.tpx, textAlign = TextAlign.Center),
-                // Full size: two lines broken between words, an ellipsis where even they are too short; compact: a long PC name keeps its
-                // start and its end
-                maxLines = if (compact) 1 else CircleRowLayout.LABEL_LINES,
-                softWrap = !compact,
-                overflow = if (!compact || fixed != null) TextOverflow.Ellipsis else TextOverflow.MiddleEllipsis,
-                modifier = Modifier
-                    .then(
-                        when {
-                            !compact -> Modifier
-                            fixed == null -> Modifier.widthIn(max = CircleRowLayout.LABEL_MAX.px)
-                            else -> Modifier.wrapContentWidth(unbounded = true).widthIn(max = (fixed + 30f).px)
-                        }
-                    )
-                    .graphicsLayer {
-                        alpha = .55f + .45f * lit
-                        translationY = -6f * (1f - lit) * stage.dpPerPx * density
-                    },
+                style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 26.tpx, textAlign = align),
+                maxLines = CircleRowLayout.LABEL_LINES, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.graphicsLayer {
+                    alpha = .55f + .45f * lit()
+                    translationY = -6f * (1f - lit()) * stage.dpPerPx * density
+                },
             )
-            if (meta != null) {
-                val metaStyle = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 20.tpx, textAlign = TextAlign.Center)
-                // A big circle's meta always takes two lines' height, so rows whose meta wraps and rows whose meta does not stand
-                // equally tall: the start screen's PC and PlayStation sides keep their heading, circles and pill level (#179)
-                Box(contentAlignment = Alignment.TopCenter) {
-                    if (big) BasicText("", style = metaStyle, minLines = 2)
-                    Row(
-                        if (compact && fixed == null) Modifier.widthIn(max = CircleRowLayout.META_MAX.px) else Modifier,
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px),
-                    ) {
-                        if (metaDot != null) Box(Modifier.size(12.px).clip(CircleShape).background(metaDot))
-                        BasicText(
-                            meta, style = metaStyle,
-                            maxLines = if (compact && fixed != null) 3 else 2, overflow = if (compact) TextOverflow.Ellipsis else TextOverflow.Clip,
-                        )
+            if (meta != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
+                if (metaDot != null) Box(Modifier.size(12.px).clip(CircleShape).background(metaDot))
+                BasicText(meta, style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 20.tpx, textAlign = align),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        return
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.px)) {
+        BasicText(
+            label,
+            style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 26.tpx, textAlign = align),
+            // Full size: two lines broken between words, an ellipsis where even they are too short; compact: a long PC name keeps its
+            // start and its end
+            maxLines = if (compact) 1 else CircleRowLayout.LABEL_LINES,
+            softWrap = !compact,
+            overflow = if (!compact || fixed != null) TextOverflow.Ellipsis else TextOverflow.MiddleEllipsis,
+            modifier = Modifier
+                .then(
+                    when {
+                        !compact -> Modifier
+                        fixed == null -> Modifier.widthIn(max = CircleRowLayout.LABEL_MAX.px)
+                        else -> Modifier.wrapContentWidth(unbounded = true).widthIn(max = (fixed + 30f).px)
                     }
+                )
+                .graphicsLayer {
+                    alpha = .55f + .45f * lit()
+                    translationY = -6f * (1f - lit()) * stage.dpPerPx * density
+                },
+        )
+        if (meta != null) {
+            val metaStyle = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 20.tpx, textAlign = align)
+            // A big circle's meta always takes two lines' height, so rows whose meta wraps and rows whose meta does not stand
+            // equally tall: the start screen's PC and PlayStation sides keep their heading, circles and pill level (#179)
+            Box(contentAlignment = Alignment.TopCenter) {
+                if (big) BasicText("", style = metaStyle, minLines = 2)
+                Row(
+                    if (compact && fixed == null) Modifier.widthIn(max = CircleRowLayout.META_MAX.px) else Modifier,
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px),
+                ) {
+                    if (metaDot != null) Box(Modifier.size(12.px).clip(CircleShape).background(metaDot))
+                    BasicText(
+                        meta, style = metaStyle,
+                        maxLines = if (compact && fixed != null) 3 else 2, overflow = if (compact) TextOverflow.Ellipsis else TextOverflow.Clip,
+                    )
                 }
             }
         }
@@ -448,17 +498,23 @@ fun CircleItem(
  * `.circles`: a centered row of circle items. When they do not fit the stage's width they stay in one row that scrolls sideways instead of
  * wrapping into more rows or shrinking (the focus scrolls into view with the next item peeking in, the cut edges fade out); while they fit
  * it is the plain centered row (as many PCs as fit in 1920 do). The items stand [CircleRowLayout.GAP] apart (the prototype's 56 grown to
- * the focus rule's); a compact stage uses [CircleRowLayout.tightGap] when they do not fit with it.
+ * the focus rule's); a compact stage uses [CircleRowLayout.tightGap] when they do not fit with it. Items whose labels stand beside their
+ * circles of [beside] px are centred on the row's middle line; on a full-size stage they are a [BesideRow].
  */
 @Composable
-fun Circles(content: @Composable RowScope.() -> Unit) {
+fun Circles(beside: Float? = null, content: @Composable RowScope.() -> Unit) {
     val stage = LocalStage.current
     val compact = stage.compact
     val c = CircleRowLayout
+    val centred = beside != null
     val wide = c.GAP.gap.px
     val tight = c.tightGap(stage.compactScale).px
     // One ring glides between the circles (docs/GUI.md, "Motion") instead of every circle fading its own
     GlideRingHost(FocusRing(c.LOOK.band, c.LOOK.outset), corner = 999f, focusScale = c.LOOK.scale) {
+        if (beside != null && !compact) {
+            BesideRow(beside, content)
+            return@GlideRingHost
+        }
         // The scroll area gets the room of a focused circle's glow on every side (taken back from the layout), so nothing of the focus is cut;
         // a compact stage also keeps a little air above and below for the ring next to the headline
         // The stage's width: a compact row that does not fit inside its 48 px margins scrolls with the gap that lets the item at each cut edge show
@@ -469,11 +525,76 @@ fun Circles(content: @Composable RowScope.() -> Unit) {
         ScrollRow(
             // The column around it keeps 48 px at each side: the row reaches over them, so its cut edges are the stage's own
             Modifier.then(if (compact) Modifier.overdraw(Compact.MARGIN.px, 0.px) else Modifier).fillMaxWidth().onSizeChanged { viewport.intValue = it.width }, gap = c.GAP.gap, centered = true, edge = if (compact) c.EDGE else 40f,
-            padVertical = if (compact) c.RING_AIR else 0f, focusMargin = c.FOCUS_MARGIN, bleed = c.GLOW_ROOM,
+            // (beside their labels the column's gaps already keep both focus reaches: no air)
+            padVertical = if (compact && !centred) c.RING_AIR else 0f, focusMargin = c.FOCUS_MARGIN, bleed = c.GLOW_ROOM,
             minPad = if (compact) c.SIDE else 0f,
             arrangement = if (compact) remember(wide, tight, pad, peek, maxGap) { FitGapArrangement(wide, tight, { viewport.intValue }, pad, peek, maxGap) } else null,
+            verticalAlignment = if (centred) Alignment.CenterVertically else Alignment.Top,
             content = content,
         )
+    }
+}
+
+/**
+ * A full-size row of circles [side] px with their labels beside them (the start screen's variants; owner, 2026-12-15): centred while it
+ * fits between the status bar's ends, else it scrolls like the home row ([AnchorRow]): the focused circle glides to the anchor, where its
+ * focus ring's outer edge lines up with the DELOS logo's left edge, and at the end the last item's label rests at the clock's right edge
+ * ([CircleRowLayout.besideStart], [CircleRowLayout.besideEnd]). The ends fade with the home row's widths, the start one never over the
+ * focused ring ([CircleRowLayout.besideStartFade]); the scroll area reaches [CircleRowLayout.GLOW_ROOM] above and below, so the glow is never cut.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BesideRow(side: Float, content: @Composable RowScope.() -> Unit) {
+    val stage = LocalStage.current
+    val c = CircleRowLayout
+    val k = stage.dpPerPx * LocalDensity.current.density
+    val start = c.besideStart(stage.textScale, stage.safe.left, side)
+    val end = c.besideEnd(stage.textScale, stage.safe.right)
+    val scroll = rememberScrollState()
+    // While it fits, the row keeps the start's room at both ends, so it stays centred; scrolling, the end is the clock's edge. Whether it
+    // overflows is measured against the centred row's width either way, so the switch never flips back
+    var asymmetric by remember { mutableStateOf(false) }
+    val overflow = scroll.maxValue != Int.MAX_VALUE && scroll.maxValue + (if (asymmetric) (start - end) * k else 0f) > 1f
+    SideEffect { asymmetric = overflow }
+    val reduced = LocalReducedMotion.current
+    val scope = rememberCoroutineScope()
+    val anchor = remember(scroll, start, k, reduced) { AnchorBringIntoView(start * k, FocusScroller(scroll, scope, k, reduced)) }
+    val more by remember(scroll) { derivedStateOf { (scroll.value > 0) to (scroll.value < scroll.maxValue) } }
+    val startFade by animateFloatAsState(if (more.first) 1f else 0f, tween(300), label = "besideStartFade")
+    val endFade by animateFloatAsState(if (more.second) 1f else 0f, tween(300), label = "besideEndFade")
+    val glow = c.GLOW_ROOM.px
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides anchor) {
+            Row(
+                Modifier
+                    .overdraw(0.px, glow)
+                    .then(
+                        if (overflow) Modifier.fadeMask(
+                            stage, vertical = false, startClear = 0f, startSolid = c.besideStartFade(stage.textScale, stage.safe.left) * startFade,
+                            endSolid = AnchorRow.END_SOLID * endFade, endClear = AnchorRow.END_CLEAR * endFade,
+                        ) else Modifier
+                    )
+                    .smoothWheelScrolling(scroll, vertical = false)
+                    .horizontalScroll(scroll)
+                    .padding(start = start.px, end = (if (overflow) end else start).px, top = glow, bottom = glow),
+                horizontalArrangement = Arrangement.spacedBy(c.GAP.gap.px),
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
+        }
+    }
+}
+
+/**
+ * Brings a focused element to the [anchor] (raw pixels from the scroll area's start) on the [scroller]'s glide, like the home row's focus
+ * steps ([AnchorRow]); the scroller stops at the row's ends. While the pointer is the input it owns the scrolling ([PointerFocus]).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+private class AnchorBringIntoView(private val anchor: Float, private val scroller: FocusScroller) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val distance = PointerFocus.scrollFor(offset - scroller.remaining - anchor)
+        if (kotlin.math.abs(distance) >= 1f) scroller.request(distance)
+        return 0f
     }
 }
 
@@ -532,6 +653,7 @@ fun ScrollRow(
     minPad: Float = 0f,
     arrangement: Arrangement.Horizontal? = null,
     scroll: ScrollState = rememberScrollState(),
+    verticalAlignment: Alignment.Vertical = Alignment.Top,
     content: @Composable RowScope.() -> Unit,
 ) {
     val stage = LocalStage.current
@@ -583,7 +705,7 @@ fun ScrollRow(
                     } else Modifier
                 ),
             horizontalArrangement = arrangement ?: Arrangement.spacedBy(gap.px),
-            verticalAlignment = Alignment.Top,
+            verticalAlignment = verticalAlignment,
             content = content,
         ) }
     }
