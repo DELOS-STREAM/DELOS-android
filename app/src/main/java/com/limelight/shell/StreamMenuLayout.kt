@@ -459,9 +459,9 @@ internal object StreamMenuLayout {
 }
 
 /**
- * Where the dock's tiles, its ring and the popover sit on a stage [width] stage pixels across. On every shape but a compact one this is the
- * prototype's 1920-wide dock ([Standard]: 150 px tiles 40 px apart, centred, the popover 120 px from the sides). A compact stage
- * ([forStage]) is narrower than the nine tiles need: the tiles, their gaps, labels, ring and caption keep the prototype's sizes and the
+ * Where the dock's tiles, its ring and the popover sit on a stage [width] stage pixels across. On a stage 1920 across or wider that is not
+ * compact this is the prototype's 1920-wide dock ([Standard]: 150 px tiles 40 px apart, centred, the popover 120 px from the sides). A
+ * compact stage, and any stage narrower than 1920 ([forStage]), is narrower than the dock: the tiles, their gaps, labels, ring and caption keep the prototype's sizes and the
  * row scrolls sideways instead ([scrollMax], [dockScrollFor]), starting [COMPACT_SIDE] from the left edge; the dock sits lower (the
  * caption ends 48 px above the bottom) and the popover gets the margin of 48 on the sides and above, so it keeps the room a short stage
  * has. [textScale] is the interface scale, which the heights of the label and the caption follow on a compact stage.
@@ -549,9 +549,13 @@ internal class DockGeometry(
                 !(playStation && it == BarItem.KEYBOARD) && (upscaler || it != BarItem.BITRATE) && (frameGen || it != BarItem.UPSCALER)
             }
 
-        /** The dock of this stage for the row's [items]: the prototype's, or a compact stage's scrolling one. */
+        /**
+         * The dock of this stage for the row's [items]: the prototype's where the stage is the prototype's 1920 across or wider, else the
+         * scrolling one of a compact stage. A standard or tall stage can be narrower than 1920 (Retroid Pocket 5 1786, Odin 2 Mini 1624,
+         * Retroid Pocket 4 Pro 1504): the 1920-wide dock would hang its last tiles and its popovers off the right edge there.
+         */
         fun forStage(stage: com.limelight.shell.ui.StageMetrics, playStation: Boolean = false, items: List<BarItem> = items(playStation)): DockGeometry {
-            if (stage.shape != com.limelight.shell.ui.StageShape.COMPACT) return when (items) {
+            if (stage.shape != com.limelight.shell.ui.StageShape.COMPACT && stage.stageWidth >= StreamMenuLayout.STAGE_WIDTH) return when (items) {
                 BarItem.entries -> Standard
                 PLAYSTATION_ITEMS -> PlayStation
                 else -> DockGeometry(StreamMenuLayout.STAGE_WIDTH, StreamMenuLayout.POPOVER_MARGIN, compact = false, items = items)
@@ -677,6 +681,16 @@ internal fun compactStatsBottom(safeTop: Float): Float = safeTop + StreamMenuLay
  */
 internal fun compactStatsClearOfMenu(safeTop: Float, stageHeight: Float, g: DockGeometry): Boolean {
     val bottom = compactStatsBottom(safeTop)
+    return bottom < g.margin && bottom < dockHeadTop(stageHeight, g)
+}
+
+/**
+ * Whether Full statistics in the top-left corner, rolled up to their header ([statsMenuBox]), stay in view over the open stream menu:
+ * like the Compact notch ([compactStatsClearOfMenu]), only where the header ends above the tallest popover card ([DockGeometry.margin]
+ * below the stage's top) and above the dock's head. A compact stage's card reaches 48 px from the top, so Full hides there.
+ */
+internal fun fullStatsClearOfMenu(safe: com.limelight.shell.ui.StageInsets, stageWidth: Float, stageHeight: Float, textScale: Float, g: DockGeometry): Boolean {
+    val bottom = statsMenuBox(compact = false, safe, stageWidth, textScale).bottom
     return bottom < g.margin && bottom < dockHeadTop(stageHeight, g)
 }
 
