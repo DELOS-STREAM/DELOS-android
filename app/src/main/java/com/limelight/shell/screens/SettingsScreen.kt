@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -623,18 +624,20 @@ private fun DescriptionPanel(
         HelpDock(modifier, focused?.icon ?: tab.icon, focused?.label ?: tab.label(res), focused?.key to focused?.detail, focused?.impact != null, body = body)
         return
     }
-    SettingsPanelFrame(modifier) {
-        SettingsPanelDisc(focused?.icon ?: tab.icon)
-        // The benchmark's result between the icon and the name (prototype variant A, owner 2026-12-13), clear of the icon
-        focused?.gpuFit?.let { GpuFitHelp(it, Modifier.padding(top = GPU_FIT_HELP_GAP.px)) }
-        BasicText(focused?.label ?: tab.label(res), style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 30.tpx), modifier = Modifier.padding(top = 8.px))
-        // What the three chips of the focused row mean: under the help, in its scroll on a compact stage's narrow panel
-        AutoScrollingHelp(focused?.key to focused?.detail, Modifier.weight(1f)) {
+    // What the three chips of the focused row mean: at the panel's bottom, right under the help on a compact stage's narrow panel
+    val legend: @Composable ColumnScope.() -> Unit = { ImpactLegend() }
+    SettingsHelpPanel(modifier, focused?.icon ?: tab.icon, focused?.key to focused?.detail,
+        head = {
+            // The benchmark's result between the icon and the name (prototype variant A, owner 2026-12-13), clear of the icon
+            focused?.gpuFit?.let { GpuFitHelp(it, Modifier.padding(top = GPU_FIT_HELP_GAP.px)) }
+            BasicText(focused?.label ?: tab.label(res), style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 30.tpx), modifier = Modifier.padding(top = 8.px))
+        },
+        body = {
             body()
             if (compact && focused?.impact != null) ImpactLegend(wrap = true)
-        }
-        if (!compact && focused?.impact != null) ImpactLegend()
-    }
+        },
+        foot = legend.takeIf { !compact && focused?.impact != null },
+    )
 }
 
 /** The blurred game background as the rows that change it show it (the lens of the hero, rendered off the main thread). */
@@ -750,7 +753,7 @@ internal fun SettingsPanelFrame(modifier: Modifier, content: @Composable ColumnS
         // The same gentle frosted glass as the focused row
         .then(LocalBackdropHaze.current?.let { Modifier.backdropBlur(it, 8f, colors.surface) } ?: Modifier.background(colors.surface))
         .border(1.px, colors.line, shape).settingsPanelPadding(),
-        verticalArrangement = Arrangement.spacedBy(18.px), content = content)
+        verticalArrangement = Arrangement.spacedBy(SettingsPanelLayout.GAP.px), content = content)
 }
 
 /**
@@ -759,15 +762,47 @@ internal fun SettingsPanelFrame(modifier: Modifier, content: @Composable ColumnS
  */
 @Composable
 internal fun Modifier.settingsPanelPadding(): Modifier =
-    if (LocalStage.current.shape == StageShape.COMPACT) padding(horizontal = 36.cpx, vertical = 44.cpx) else padding(44.px)
+    if (LocalStage.current.shape == StageShape.COMPACT) padding(horizontal = SettingsPanelLayout.COMPACT_PAD_X.cpx, vertical = SettingsPanelLayout.PAD.cpx)
+    else padding(SettingsPanelLayout.PAD.px)
 
 /** The description panel's icon disc: 120 px with the 64 px glyph; on a compact stage the disc scales with it and the glyph is 52. */
 @Composable
 internal fun SettingsPanelDisc(icon: String) {
     val colors = LocalDelosColors.current
     val compact = LocalStage.current.shape == StageShape.COMPACT
-    Box(Modifier.size(120.cpx).clip(CircleShape).background(colors.accent), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(SettingsPanelLayout.DISC.cpx).clip(CircleShape).background(colors.accent), contentAlignment = Alignment.Center) {
         Symbol(icon, (if (compact) 52 else 64).tpx, colors.onAccent, filled = true)
+    }
+}
+
+/**
+ * The description panel beside a list ([SettingsPanelFrame]: 16:9's 520 px panel, a compact stage's [SettingsFit.Variant.BESIDE] column) of
+ * Settings, the PlayStation settings and the per-game settings. Only the icon disc stays put; [head] (the benchmark's result and the name, the
+ * per-game source box), [body] (the help) and [foot] (the chips' legend, the autosave note) are ONE area under it that scrolls as a whole
+ * ([SettingsPanelLayout]), as the compact dock's body does, so a long name, verdict or source box never leaves the help without room. While
+ * everything fits it looks as it always did: [foot] at the panel's bottom, nothing faded.
+ */
+@Composable
+internal fun SettingsHelpPanel(
+    modifier: Modifier, icon: String, identity: Any?,
+    head: @Composable ColumnScope.() -> Unit, body: @Composable ColumnScope.() -> Unit, foot: (@Composable ColumnScope.() -> Unit)?,
+) {
+    SettingsPanelFrame(modifier) {
+        SettingsPanelDisc(icon)
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val viewport = maxHeight
+            AutoScrollingHelp(identity, Modifier.fillMaxSize(), spacing = 0f, edgeFade = SettingsPanelLayout.FADE, firstPause = SettingsPanelLayout.FIRST_PAUSE_MS) {
+                // At least the area's height, so the foot rests at the bottom while everything fits and follows the help when it does not
+                Column(Modifier.fillMaxWidth().heightIn(min = viewport)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(SettingsPanelLayout.GAP.px), content = head)
+                    Column(Modifier.padding(top = SettingsPanelLayout.HELP_TOP.px), verticalArrangement = Arrangement.spacedBy(SettingsPanelLayout.GAP.px), content = body)
+                    if (foot != null) {
+                        Spacer(Modifier.weight(1f))
+                        Column(Modifier.padding(top = SettingsPanelLayout.FOOT_GAP.px), verticalArrangement = Arrangement.spacedBy(SettingsPanelLayout.GAP.px), content = foot)
+                    }
+                }
+            }
+        }
     }
 }
 

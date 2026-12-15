@@ -557,7 +557,7 @@ private fun CompactGameHeader(pc: String, game: String, y: Float, height: Float,
 }
 
 /**
- * The description panel of the global settings (520 px, [SettingsPanelFrame]) for a game: the focused option's icon, name, where its
+ * The description panel of the global settings (520 px, [SettingsHelpPanel]) for a game: the focused option's icon, name, where its
  * value comes from (custom for this game, with the profile's value, or the profile's), its help and the autosave note. With nothing
  * focused it sums up how many settings this game customises.
  */
@@ -582,7 +582,7 @@ internal fun GameSettingsPanel(
         BasicText(detail?.takeIf { it.isNotBlank() } ?: stringResource(R.string.settings_game_only_this_game, game),
             style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = (if (dock) 21 else 22).tpx, lineHeight = 1.45.em))
     }
-    val savedNote: @Composable () -> Unit = {
+    val savedNote: @Composable ColumnScope.() -> Unit = {
         Row(Modifier.padding(top = (if (dock) 0 else 10).px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
             Symbol(Symbols.CHECK_CIRCLE, 20.tpx, colors.text3)
             BasicText(stringResource(R.string.settings_game_saved_note), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 17.tpx))
@@ -592,27 +592,30 @@ internal fun GameSettingsPanel(
         // One scrolling body under the header: where the value comes from (custom for this game, with the profile's value, or the profile's)
         // first, then the help, what the impact chips mean and the autosave note
         HelpDock(modifier, focused?.icon ?: Symbols.TUNE, focused?.label ?: stringResource(R.string.settings_game_panel_title), focused?.key to detail,
-            showImpactLegend, footer = { savedNote() }) {
+            showImpactLegend, footer = savedNote) {
             source()
             help()
         }
         return
     }
-    SettingsPanelFrame(modifier) {
-        SettingsPanelDisc(focused?.icon ?: Symbols.TUNE)
-        // The benchmark's result between the icon and the name (prototype variant A, owner 2026-12-13), clear of the icon
-        gpuFit?.let { GpuFitHelp(it, Modifier.padding(top = GPU_FIT_HELP_GAP.px)) }
-        BasicText(focused?.label ?: stringResource(R.string.settings_game_panel_title), style = TextStyle(color = colors.text, fontFamily = Unbounded,
-            fontWeight = FontWeight.SemiBold, fontSize = 30.tpx), modifier = Modifier.padding(top = 8.px))
-        source()
-        // A compact stage's narrow panel keeps the chips' legend in the help's scroll
-        AutoScrollingHelp(focused?.key to detail, Modifier.weight(1f)) {
+    SettingsHelpPanel(modifier, focused?.icon ?: Symbols.TUNE, focused?.key to detail,
+        head = {
+            // The benchmark's result between the icon and the name (prototype variant A, owner 2026-12-13), clear of the icon
+            gpuFit?.let { GpuFitHelp(it, Modifier.padding(top = GPU_FIT_HELP_GAP.px)) }
+            BasicText(focused?.label ?: stringResource(R.string.settings_game_panel_title), style = TextStyle(color = colors.text, fontFamily = Unbounded,
+                fontWeight = FontWeight.SemiBold, fontSize = 30.tpx), modifier = Modifier.padding(top = 8.px))
+            source()
+        },
+        body = {
             help()
+            // A compact stage's narrow panel keeps the chips' legend right under the help
             if (compact && showImpactLegend) ImpactLegend(wrap = true)
-        }
-        if (!compact && showImpactLegend) ImpactLegend()
-        savedNote()
-    }
+        },
+        foot = {
+            if (!compact && showImpactLegend) ImpactLegend()
+            savedNote()
+        },
+    )
 }
 
 /**

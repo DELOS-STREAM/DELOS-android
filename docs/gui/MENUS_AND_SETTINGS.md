@@ -427,8 +427,9 @@ See [FRAME_GENERATION.md](../FRAME_GENERATION.md).
 
 ### 8.4 Legend
 
-While a row with chips is focused, the description panel shows a legend under the scrolling help, outside the scroll
-area. The legend holds the three glyphs with their names and "Cost of the current value: 1 bar low, 2 medium, 3 high".
+While a row with chips is focused, the description panel shows a legend under the help: at the panel's bottom while
+everything fits, else right after the help, inside the panel's one scrolling area (a compact stage's narrow panel puts it
+right under the help). The legend holds the three glyphs with their names and "Cost of the current value: 1 bar low, 2 medium, 3 high".
 
 ## 9. Settings tabs
 
@@ -622,6 +623,7 @@ The hero banner is `GameBanner`; its geometry is in `GameSettingsLayout`.
 | Padding | 44 |
 | Radius | 34 |
 | Icon | 120 px |
+| Scrolling | Only the icon stays put; the benchmark's result, the name, the source box, the help, the legend and the note scroll as one area (`SettingsHelpPanel`) |
 
 ### 12.5 Custom rows and reset
 
