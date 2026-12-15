@@ -363,10 +363,11 @@ internal fun TutorialChoiceBadge(text: String, modifier: Modifier = Modifier) {
  * A big choice card of "How do you play?": a large icon, the title and one line; the usual focus ring, glow and lift.
  * [scale] shrinks the card, its corner, padding and icon to fit a short stage ([TutorialInputFit]); its text keeps its size.
  * [stack] (a compact stage's stacked cards) sets the card's size and places the icon beside the text ([TutorialInputFit.stack]).
+ * [iconShare] is the side-by-side icon's share of its full size where the card's text needs its room ([TutorialInputFit.Fit.icon]).
  */
 @Composable
 internal fun TutorialChoiceCard(title: String, note: String, icon: String, badge: String?, modifier: Modifier, requester: FocusRequester, scale: Float = 1f,
-    stack: TutorialInputFit.StackCard? = null, onClick: () -> Unit) {
+    stack: TutorialInputFit.StackCard? = null, iconShare: Float = 1f, onClick: () -> Unit) {
     val colors = LocalDelosColors.current
     var focused by remember { mutableStateOf(false) }
     val corner = TutorialInputFit.CARD_CORNER * scale
@@ -390,7 +391,7 @@ internal fun TutorialChoiceCard(title: String, note: String, icon: String, badge
                 BasicText(note, style = choiceNoteStyle())
             }
         } else {
-            Symbol(icon, (TutorialInputFit.CARD_ICON * scale).tpx, iconColor, modifier = Modifier.padding(padding.px), filled = focused)
+            Symbol(icon, (TutorialInputFit.CARD_ICON * scale * iconShare).tpx, iconColor, modifier = Modifier.padding(padding.px), filled = focused)
             Column(Modifier.align(Alignment.BottomStart).padding(padding.px), verticalArrangement = Arrangement.spacedBy(TutorialInputFit.TEXT_GAP.px)) {
                 BasicText(title, style = choiceTitleStyle())
                 BasicText(note, style = choiceNoteStyle())

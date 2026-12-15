@@ -413,13 +413,13 @@ private fun InputPage(touch: Boolean, onPick: (Boolean) -> Unit) {
             style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 30.tpx, textAlign = androidx.compose.ui.text.style.TextAlign.Center))
     }
     val badge = if (padConnected) stringResource(R.string.tutorial_controller_connected) else null
-    // The cards at [scale] side by side, or stacked as [stack] lays them out
-    val cards: @Composable (Float, List<TutorialInputFit.StackCard>?) -> Unit = { scale, stack ->
+    // The cards at [scale] side by side with their icons at [iconShare], or stacked as [stack] lays them out
+    val cards: @Composable (Float, Float, List<TutorialInputFit.StackCard>?) -> Unit = { scale, iconShare, stack ->
         Box(Modifier.graphicsLayer { stagger(entrance(), 260f, 60f) }) {
-            TutorialChoiceCard(controllerTitle, controllerNote, controllerIcon, badge, Modifier, pad, scale, stack?.get(0)) { onPick(false) }
+            TutorialChoiceCard(controllerTitle, controllerNote, controllerIcon, badge, Modifier, pad, scale, stack?.get(0), iconShare) { onPick(false) }
         }
         Box(Modifier.graphicsLayer { stagger(entrance(), 360f, 60f) }) {
-            TutorialChoiceCard(touchTitle, touchNote, Symbols.TOUCH_APP, null, Modifier, finger, scale, stack?.get(1)) { onPick(true) }
+            TutorialChoiceCard(touchTitle, touchNote, Symbols.TOUCH_APP, null, Modifier, finger, scale, stack?.get(1), iconShare) { onPick(true) }
         }
     }
     val measurer = rememberTextMeasurer()
@@ -453,7 +453,7 @@ private fun InputPage(touch: Boolean, onPick: (Boolean) -> Unit) {
             fit = stack.fit
             gapCards = TutorialInputFit.STACK_GAP_CARDS
             subcompose("cards") {
-                Column(verticalArrangement = Arrangement.spacedBy(stack.gap.px)) { cards(stack.fit.card, stack.cards) }
+                Column(verticalArrangement = Arrangement.spacedBy(stack.gap.px)) { cards(stack.fit.card, 1f, stack.cards) }
             }.first().measure(loose)
         } else {
             // The tallest card text (title, 12, note) at a text width in stage pixels: it wraps as the card narrows
@@ -461,10 +461,11 @@ private fun InputPage(touch: Boolean, onPick: (Boolean) -> Unit) {
                 (measurer.measure(t, titleStyle, constraints = limit(width)).size.height + measurer.measure(n, noteStyle, constraints = limit(width)).size.height) / unit +
                     TutorialInputFit.TEXT_GAP
             }
-            fit = TutorialInputFit.fit(area.top, areaHeight, text, ::cardText)
+            // The icon is a glyph: it grows with the interface size like text
+            fit = TutorialInputFit.fit(area.top, areaHeight, text, TutorialInputFit.CARD_ICON * stage.textScale, ::cardText)
             gapCards = TutorialInputFit.GAP_CARDS
             subcompose("cards") {
-                Row(horizontalArrangement = Arrangement.spacedBy(64.px)) { cards(fit.card, null) }
+                Row(horizontalArrangement = Arrangement.spacedBy(64.px)) { cards(fit.card, fit.icon, null) }
             }.first().measure(loose)
         }
         val offsets = listOf(0f, kick.height / unit + TutorialInputFit.GAP_TITLE, (kick.height + head.height) / unit + TutorialInputFit.GAP_TITLE + TutorialInputFit.GAP_NOTE,
