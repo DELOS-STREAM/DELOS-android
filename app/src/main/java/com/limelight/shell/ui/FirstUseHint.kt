@@ -1,5 +1,8 @@
 package com.limelight.shell.ui
 
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -128,11 +131,11 @@ data class HintContent(
 /** Where a hint stands in the content area (stage px of the window): over an element with a caret, or at an edge. */
 sealed interface HintPlace {
     /** Centred over [anchor] (window px), its caret pointing at the anchor's middle. */
-    data class Above(val anchor: Rect) : HintPlace
+    data class Above(val anchor: Rect, val corner: Float = 26f) : HintPlace
     /** On a square stream stage, use the larger side of the anchor across the dock’s upper edge. */
-    data class DockSide(val anchor: Rect) : HintPlace
+    data class DockSide(val anchor: Rect, val corner: Float = 26f) : HintPlace
     /** The content area's top end corner, the [anchor] (window px) lit with it (Home: the hero's free area right of the title). */
-    data class AboveEnd(val anchor: Rect) : HintPlace
+    data class AboveEnd(val anchor: Rect, val corner: Float = 26f) : HintPlace
     /** At the content area's bottom, centred (a stream). */
     data object Bottom : HintPlace
     /** At the content area's top start corner (a PlayStation stream). */
@@ -211,7 +214,8 @@ fun Modifier.liquidGlass(haze: HazeState?, shape: Shape, translucent: Boolean = 
  * stays until its feature is used or it is closed. [caret]: the x (stage px from the hint's start) a caret under it points down from.
  */
 @Composable
-fun FirstUseHintCard(content: HintContent, haze: HazeState?, onClose: () -> Unit, modifier: Modifier = Modifier, caret: HintCaret? = null, translucent: Boolean = false) {
+fun FirstUseHintCard(content: HintContent, haze: HazeState?, onClose: () -> Unit, modifier: Modifier = Modifier, caret: HintCaret? = null, translucent: Boolean = false,
+                     onGlass: ((Path?) -> Unit)? = null) {
     val colors = LocalDelosColors.current
     // Always the full pill, rows or not (owner, 2026-12-15: left and right ends fully round, never a blob or a 34 px card)
     val corner = 999f
@@ -221,6 +225,9 @@ fun FirstUseHintCard(content: HintContent, haze: HazeState?, onClose: () -> Unit
     val shape = remember(corner, caret, k, round) {
         if (caret != null) HintCaretShape(corner * k, caret.at * k, HintSize.CARET / 2f * k, caret.side == HintCaret.Side.START) else RoundedCornerShape(round)
     }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
+    if (onGlass != null) DisposableEffect(Unit) { onDispose { onGlass(null) } }
     val down = if (caret?.side == HintCaret.Side.DOWN) HintSize.CARET / 2f else 0f
     val side = if (caret?.side == HintCaret.Side.START) HintSize.CARET / 2f else 0f
     // The full pill's round ends need more air than the prototype's card corners: the Tip disc and the end glyphs keep clear of the arc
@@ -228,10 +235,17 @@ fun FirstUseHintCard(content: HintContent, haze: HazeState?, onClose: () -> Unit
     val pad = if (content.card) Modifier.padding(start = (44f + side).px, end = 56.px, top = 26.px, bottom = (28f + down).px)
     else Modifier.padding(start = (30f + side).px, end = 44.px, top = 18.px, bottom = (18f + down).px)
     Row(
-        modifier.widthIn(max = (if (content.card) HintSize.CARD_MAX_WIDTH else HintSize.MAX_WIDTH).px).liquidGlass(haze, shape, translucent).then(pad)
+        modifier.widthIn(max = (if (content.card) HintSize.CARD_MAX_WIDTH else HintSize.MAX_WIDTH).px)
+            // The glass's outline in window px, for a host that blurs what lies under it itself ([BackdropUnderHint])
+            .then(if (onGlass == null) Modifier else Modifier.onGloballyPositioned { c ->
+                val o = shape.createOutline(androidx.compose.ui.geometry.Size(c.size.width.toFloat(), c.size.height.toFloat()), direction, density)
+                onGlass(Path().apply { addOutline(o); translate(c.positionInWindow()) })
+            })
+            .liquidGlass(haze, shape, translucent).then(pad)
             .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(20.px),
-        verticalAlignment = if (content.card) Alignment.Top else Alignment.CenterVertically,
+        // The Tip disc is centred on the text block in every hint, rows or not (owner, 2026-12-15)
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(56.px).clip(CircleShape).background(colors.accent2.copy(alpha = .16f)), contentAlignment = Alignment.Center) {
             Symbol(content.icon, 30.tpx, colors.accent2, filled = true)
@@ -389,7 +403,7 @@ private class HintCaretShape(private val corner: Float, private val caretX: Floa
 @Composable
 fun FirstUseHintLayer(
     content: HintContent?, place: HintPlace?, haze: HazeState?, header: ScreenHeader = ScreenHeader.STATUS_BAR, footer: ScreenFooter = ScreenFooter.HINT_BAR,
-    translucent: Boolean = false, dim: Float = HintSize.DIM, onClose: () -> Unit,
+    translucent: Boolean = false, dim: Float = HintSize.DIM, onGlass: ((Path?) -> Unit)? = null, onClose: () -> Unit,
 ) {
     val stage = LocalStage.current
     AnimatedVisibility(
@@ -408,7 +422,7 @@ fun FirstUseHintLayer(
                 slideInVertically(tween(Motion.PILL_POP, easing = EaseOut)) { (Motion.RISE * it / 200f).roundToInt() },
             exit = scaleOut(tween(Motion.EXIT, easing = Motion.In), targetScale = .98f) + slideOutVertically(tween(Motion.EXIT, easing = Motion.In)) { 8 },
         )
-        HintPlacement(p, area, stage, dim, { caret -> FirstUseHintCard(c, haze, onClose, pop, caret = caret, translucent = translucent) })
+        HintPlacement(p, area, stage, dim, { caret -> FirstUseHintCard(c, haze, onClose, pop, caret = caret, translucent = translucent, onGlass = onGlass) })
     }
 }
 
@@ -511,7 +525,8 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
             beside -> HintCaret(HintCaret.Side.START, (anchorBox.top + anchorBox.bottom) / 2f - box.top)
             else -> HintCaret(HintCaret.Side.DOWN, (anchorBox.left + anchorBox.right) / 2f - box.left)
         }
-        val scrim = subcompose("scrim") { HintScrim(dim, box, if (place is HintPlace.Above || place is HintPlace.AboveEnd || place is HintPlace.DockSide) anchorBox else null, k) }.first().measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight))
+        val scrim = subcompose("scrim") { HintScrim(dim, box, if (place is HintPlace.Above || place is HintPlace.AboveEnd || place is HintPlace.DockSide) anchorBox else null, k,
+            when (place) { is HintPlace.Above -> place.corner; is HintPlace.AboveEnd -> place.corner; is HintPlace.DockSide -> place.corner; else -> 0f }) }.first().measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight))
         val drawn = subcompose("hint") { hint(caret) }.first().measure(Constraints(maxWidth = ((probeWidth + sideRoom) * k).toInt().coerceAtLeast(1)))
         layout(constraints.maxWidth, constraints.maxHeight) {
             scrim.place(0, 0)
@@ -525,13 +540,13 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
  * hint, the same on every screen), and a soft 24 px cut-out round its [anchor] so the thing it points at stays readable.
  */
 @Composable
-private fun HintScrim(dim: Float, hint: HintBox, anchor: HintBox?, k: Float) {
+private fun HintScrim(dim: Float, hint: HintBox, anchor: HintBox?, k: Float, corner: Float) {
     if (dim <= 0f) return
     Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }) {
         drawRect(Color.Black.copy(alpha = dim))
         val out = androidx.compose.ui.graphics.BlendMode.DstOut
         // The anchor stays exactly as bright as it is, cut to its own shape: no halo round it (owner, 2026-12-15)
         if (anchor != null) drawRoundRect(Color.Black, androidx.compose.ui.geometry.Offset(anchor.left * k, anchor.top * k),
-            androidx.compose.ui.geometry.Size(anchor.width * k, anchor.height * k), androidx.compose.ui.geometry.CornerRadius(26f * k), blendMode = out)
+            androidx.compose.ui.geometry.Size(anchor.width * k, anchor.height * k), androidx.compose.ui.geometry.CornerRadius(corner * k), blendMode = out)
     }
 }
