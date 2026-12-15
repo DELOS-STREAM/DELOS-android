@@ -238,7 +238,7 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
     // Compact: one header row on a shorter banner (the name, the tabs and Reset all as a circle), the list at full width under it and the
     // description as a dock under the list
     val headTop = GameSettingsLayout.headTop(stage)
-    val headHeight = if (compact) GameSettingsLayout.COMPACT_HEAD_HEIGHT else GameSettingsLayout.HEAD_HEIGHT
+    val headHeight = GameSettingsLayout.headHeight(stage)
     val listTop = GameSettingsLayout.listTop(stage)
     val listInnerTop = if (compact) GameSettingsLayout.COMPACT_LIST_INNER_TOP else GameSettingsLayout.LIST_INNER_TOP
     val listX = if (compact) margin - 18f else GameSettingsLayout.LIST_X
@@ -298,7 +298,7 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
                     compact = true, clickCue = if (custom.isEmpty()) null else Cue.SELECT)
             }
             // Centred on the stage, like the global settings' tabs
-            TabRow(headTop + GameSettingsLayout.HEAD_TO_TABS, SettingsLayout.TABS_HEIGHT.px, left = margin, right = stage.stageWidth - margin, content = tabs)
+            TabRow(GameSettingsLayout.tabsTop(stage), SettingsLayout.TABS_HEIGHT.px, left = margin, right = stage.stageWidth - margin, content = tabs)
         }
         CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView, LocalEntranceStagger provides rememberEntranceStagger(tab to game), LocalRowValueUnder provides beside) {
             key(tab, game) {
@@ -361,7 +361,7 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
             when {
                 beside -> Modifier.align(Alignment.TopEnd).padding(top = listTop.px, end = margin.px, bottom = bottom.px).width(panelWidth.px).fillMaxHeight()
                 compact -> Modifier.align(Alignment.BottomCenter).padding(start = margin.px, end = margin.px, bottom = bottom.px).fillMaxWidth().height(dockHeight.px)
-                else -> Modifier.align(Alignment.TopEnd).padding(top = (headTop + GameSettingsLayout.HEAD_TO_PANEL).px, end = SettingsLayout.TITLE_X.px, bottom = bottom.px)
+                else -> Modifier.align(Alignment.TopEnd).padding(top = GameSettingsLayout.panelTop(stage).px, end = SettingsLayout.TITLE_X.px, bottom = bottom.px)
                     .width(520.px).fillMaxHeight()
             },
             game = screen.app.name, focused = focused, isCustom = focused?.key in custom, touch = touch,
@@ -376,13 +376,23 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
 /**
  * Where the per-game screen puts its banner, title block, tabs, list and panel (stage px; docs/GUI.md). The header starts at the
  * settings family's top ([SettingsLayout.top]: the content area under the status bar); the tabs, the list and the panel keep their
- * distances under it.
+ * distances under it. The header grows with the interface size where its two lines no longer fit ([headHeight]), and everything under
+ * it moves down by as much.
  */
 internal object GameSettingsLayout {
     /** The banner reaches this far under the header's top (its art fades out under the tabs). */
     const val BANNER_BELOW_HEAD = 184f
+
+    /** The header's height at interface size 1 (16:9); taller where the title block needs it ([headHeight]). */
     const val HEAD_HEIGHT = 92f
     const val HEAD_TO_TABS = 100f
+
+    /** The title block: the eyebrow (Figtree at its own line, 1.2 em: figtree.ttf hhea), [TITLE_GAP] and the game's name (Unbounded). */
+    const val EYEBROW_SIZE = 16f
+    const val EYEBROW_LINE = 1.2f
+    const val TITLE_GAP = 4f
+    const val NAME_SIZE = 46f
+    const val NAME_LINE = 1.35f
 
     /** The list's top edge under the header's (its top fade is 14 px) and the padding inside it. */
     const val HEAD_TO_LIST = 190f
@@ -408,12 +418,29 @@ internal object GameSettingsLayout {
     /** The header's top: the settings family's ([SettingsLayout.top]). */
     fun headTop(stage: StageMetrics): Float = SettingsLayout.top(stage)
 
+    /** The title block's height at [textScale]: the eyebrow's line, the gap and the name's line, both lines zoomed with the interface size. */
+    fun titleHeight(textScale: Float): Float = (EYEBROW_SIZE * EYEBROW_LINE + NAME_SIZE * NAME_LINE) * textScale + TITLE_GAP
+
+    /** The header's height: [HEAD_HEIGHT] (compact [COMPACT_HEAD_HEIGHT]) or the title block's where that is taller. */
+    fun headHeight(stage: StageMetrics): Float =
+        maxOf(if (stage.shape == StageShape.COMPACT) COMPACT_HEAD_HEIGHT else HEAD_HEIGHT, titleHeight(stage.textScale))
+
+    /** How far the header grew past its base height; the tabs, the list, the panel and the banner move down by as much. */
+    private fun growth(stage: StageMetrics): Float =
+        headHeight(stage) - if (stage.shape == StageShape.COMPACT) COMPACT_HEAD_HEIGHT else HEAD_HEIGHT
+
+    /** The tab row's top on the taller shapes (compact: the tabs are in the header row). */
+    fun tabsTop(stage: StageMetrics): Float = headTop(stage) + HEAD_TO_TABS + growth(stage)
+
+    /** The 520 px panel's top on the taller shapes. */
+    fun panelTop(stage: StageMetrics): Float = headTop(stage) + HEAD_TO_PANEL + growth(stage)
+
     /** The list's top edge: under the header row (compact) or under the header and the tabs. */
-    fun listTop(stage: StageMetrics): Float = headTop(stage) + if (stage.shape == StageShape.COMPACT) COMPACT_HEAD_HEIGHT else HEAD_TO_LIST
+    fun listTop(stage: StageMetrics): Float = headTop(stage) + growth(stage) + if (stage.shape == StageShape.COMPACT) COMPACT_HEAD_HEIGHT else HEAD_TO_LIST
 
     /** The banner's height: it holds the header (and the tabs on the taller shapes). */
     fun bannerHeight(stage: StageMetrics): Float =
-        headTop(stage) + if (stage.shape == StageShape.COMPACT) COMPACT_BANNER_BELOW_HEAD else BANNER_BELOW_HEAD
+        headTop(stage) + growth(stage) + if (stage.shape == StageShape.COMPACT) COMPACT_BANNER_BELOW_HEAD else BANNER_BELOW_HEAD
 
     /** The game's name keeps at least this much of the compact header row; the tabs scroll in the rest. */
     const val TITLE_MIN = 240f
@@ -477,11 +504,12 @@ private fun GameTitle(pc: String, game: String, modifier: Modifier) {
     val k = stageUnit()
     // The prototype's text shadows (0 2 10 and 0 4 24) keep the text legible on a bright hero
     val shadow = if (colors.dark) Shadow(Color.Black.copy(alpha = .5f), Offset(0f, 3f * k), 12f * k) else null
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.px)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(GameSettingsLayout.TITLE_GAP.px)) {
         BasicText(stringResource(R.string.settings_game_eyebrow, pc).uppercase(), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            style = TextStyle(color = colors.accent2, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 16.tpx, letterSpacing = .14.em, shadow = shadow))
+            style = TextStyle(color = colors.accent2, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = GameSettingsLayout.EYEBROW_SIZE.tpx, letterSpacing = .14.em, shadow = shadow))
         MarqueeText(game,
-            style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 46.tpx, lineHeight = 1.35.em, shadow = shadow))
+            style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = GameSettingsLayout.NAME_SIZE.tpx,
+                lineHeight = GameSettingsLayout.NAME_LINE.em, shadow = shadow))
     }
 }
 

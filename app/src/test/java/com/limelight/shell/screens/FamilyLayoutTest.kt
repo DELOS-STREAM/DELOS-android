@@ -45,8 +45,8 @@ class FamilyLayoutTest {
             assertTrue(n, SettingsLayout.listTop(stage) > SettingsLayout.tabsY(stage) + SettingsLayout.TABS_HEIGHT)
             // The per-game header starts where the settings' title does; its banner holds it (and the taller shapes' tabs)
             assertEquals(n, SettingsLayout.top(stage), GameSettingsLayout.headTop(stage), 0f)
-            val held = if (isCompact) GameSettingsLayout.COMPACT_HEAD_HEIGHT else GameSettingsLayout.HEAD_TO_TABS + SettingsLayout.TABS_HEIGHT
-            assertTrue(n, GameSettingsLayout.bannerHeight(stage) >= GameSettingsLayout.headTop(stage) + held)
+            val held = if (isCompact) GameSettingsLayout.headTop(stage) + GameSettingsLayout.headHeight(stage) else GameSettingsLayout.tabsTop(stage) + SettingsLayout.TABS_HEIGHT
+            assertTrue(n, GameSettingsLayout.bannerHeight(stage) >= held)
             // The artwork's info strip ends at the content area's bottom, its grid starts under its toolbar
             assertTrue(n, ArtworkLayout.gridY(stage) > ArtworkLayout.toolbarY(stage) + ArtworkLayout.TOOLBAR_HEIGHT - .01f)
         }
