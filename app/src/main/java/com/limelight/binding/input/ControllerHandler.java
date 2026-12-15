@@ -2004,8 +2004,18 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
         else if (context.searchIsMode && keyCode == KeyEvent.KEYCODE_SEARCH) {
             // Emulate the mode button with search
+            
             return KeyEvent.KEYCODE_BUTTON_MODE;
         }
+
+        // Preserve gamepad Select on Nvidia Shield.
+        if (keyCode == KeyEvent.KEYCODE_BACK && context.hasJoystickAxes) {
+            return KeyEvent.KEYCODE_BUTTON_SELECT;
+        }
+
+        return keyCode;
+    }
+
 
         return keyCode;
     }
