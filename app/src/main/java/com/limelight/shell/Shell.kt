@@ -898,6 +898,8 @@ fun Shell(
                     transitionSpec = { screenTransition(appearance.reducedMotion) },
                     label = "screen",
                 ) { screen ->
+                    // A screen that is leaving never takes the focus from the one coming in (owner, 2026-12-15)
+                    CompositionLocalProvider(com.limelight.shell.ui.LocalScreenLeaving provides (screen != shell.screen)) {
                     when (screen) {
                         Screen.Home -> HomeScreen(library, appearance, repo, profileStore, openMetadata)
                         Screen.Settings -> SettingsScreen(appearance, update, startup, startupStore::update, pcs, profileStore)
@@ -969,6 +971,7 @@ fun Shell(
                             },
                             onCancel = { shell.navigate(screen.back) },
                         )
+                    }
                     }
                 }
                 // The on-screen controls preview is full screen like a stream

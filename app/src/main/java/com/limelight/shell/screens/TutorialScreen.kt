@@ -257,13 +257,16 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, paired: Boolean, o
                 var boxFocused by remember { mutableStateOf(false) }
                 val windowInfo = androidx.compose.ui.platform.LocalWindowInfo.current
                 val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
-                LaunchedEffect(Unit) {
+                // Within two frames of losing it, so the first card never shows without its focus (owner, 2026-12-15)
+                LaunchedEffect(holdsFocus) {
+                    if (holdsFocus) return@LaunchedEffect
                     snapshotFlow { windowInfo.isWindowFocused }.first { it }
-                    repeat(30) { withFrameNanos { } }
+                    repeat(2) { withFrameNanos { } }
                     if (!holdsFocus) runCatching { pageFocus.requestFocus() }
                 }
                 LaunchedEffect(boxFocused) {
-                    if (boxFocused) { withFrameNanos { }; focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Enter) }
+                    // the page's element may not be laid out yet: try each frame while the box still holds the focus
+                    while (boxFocused && !focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Enter)) withFrameNanos { }
                 }
                 Box(Modifier.fillMaxSize().onFocusChanged { holdsFocus = it.hasFocus; boxFocused = it.isFocused }.focusRequester(pageFocus).focusable()) {
                     when (shown) {

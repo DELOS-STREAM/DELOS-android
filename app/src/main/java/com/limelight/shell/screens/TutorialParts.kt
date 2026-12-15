@@ -113,6 +113,9 @@ internal fun GraphicsLayerScope.stagger(entrance: Float, delay: Float, rise: Flo
     val p = EaseOut.transform(((entrance * 1100f - delay) / 620f).coerceIn(0f, 1f))
     alpha = p
     translationY = (1f - p) * rise * density
+    // No offscreen layer: it would clip a focused card's ring, glow and lift to the card's bounds until the entrance ends, so the
+    // first focus appeared to jump in late (owner, 2026-12-15)
+    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
 }
 
 @Composable
