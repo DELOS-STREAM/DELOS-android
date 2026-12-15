@@ -37,7 +37,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import com.limelight.shell.ui.AnchorRow
-import com.limelight.shell.ui.anchor
+import com.limelight.shell.ui.rememberRowAnchor
 import com.limelight.shell.ui.anchorRowFade
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
@@ -303,6 +303,7 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
     val requesters = remember(pc.uuid) { HashMap<Int, FocusRequester>() }
     fun requester(app: App) = requesters.getOrPut(app.id) { FocusRequester() }
     val rowState = rememberLazyListState()
+    val rowAnchor = rememberRowAnchor(rowState)
     val scope = rememberCoroutineScope()
     val windowInfo = LocalWindowInfo.current
     // Animated artwork (covers, the wide cover, the logo) plays only for the games on screen, and only while nothing covers
@@ -351,11 +352,11 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
 
     // Tile callbacks are remembered, so moving the focus recomposes only the two tiles whose focus changed
     val reducedMotion by rememberUpdatedState(appearance.reducedMotion)
-    val onTileFocused: (Int, App) -> Unit = remember(pc.uuid, scope) {
+    val onTileFocused: (Int, App) -> Unit = remember(pc.uuid, scope, rowAnchor) {
         { index, app ->
             shell.homeGame = homeKey(pc, app)
             // Keep the focused tile at the left edge; a cover the pointer focused stays where it is (the wheel scrolls the row then)
-            if (PointerFocus.followsFocus) scope.launch { rowState.anchor(index, reducedMotion) }
+            if (PointerFocus.followsFocus) scope.launch { rowAnchor.anchor(index, reducedMotion) }
         }
     }
     val running = library.apps.firstOrNull { it.running }
@@ -471,8 +472,8 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
                 return Rect(x(r.left), y(r.top), x(r.right), y(r.bottom))
             }
             val from = r?.let { place(it, drag.lift, drag.scale) }
-            // The closing lands on the card at rest, where it is once the finger's lift is gone
-            val back = r?.let { place(it, 0f, TILE_FOCUS_SCALE) }
+            // The closing lands on the card at rest, where it is once the finger's lift is gone and the row's focus glide has arrived
+            val back = r?.let { place(it.translate(-rowAnchor.remaining, 0f), 0f, TILE_FOCUS_SCALE) }
             val title = titleProbe.coordinates?.takeIf { it.isAttached }?.let { c -> TitleSource(c.rootRect(), titleProbe.fontSize) }
             val index = apps.indexOf(app).coerceAtLeast(0)
             val reduced = appearance.reducedMotion

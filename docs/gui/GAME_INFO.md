@@ -647,7 +647,8 @@ Variant **A · Descent** of issue [#107](https://github.com/DELOS-STREAM/DELOS-a
 2. Up from the header goes back to the dashboard, the natural reverse of Down.
 3. The focused section scrolls to the content area's top (the status bar zoomed by the interface size and 64 px under it: 158 / 176.8 / 186.2 px at 100 / 120 / 130 %; 620 ms ease-out), so a heading never sits in the gap under the status bar; in a section taller than the view the
    element comes into view with 160 px around it; the header scrolls to the top. The carousel keeps 150 px beside the
-   focused item.
+   focused item. The carousel and Similar games glide like the Home cover row ([START_AND_HOME.md](START_AND_HOME.md#5-home), 4): the
+   library filter's momentum, a TV's 200 ms glide, a jump with reduced motion.
 4. One gold ring glides between the elements (560 ms, slight overshoot) in the page's coordinates, so it scrolls with
    the page and rides along with a scrolling carousel. A finger sees it and the focused part's growth too: its first
    tap only focuses, and the ring shows that it did.

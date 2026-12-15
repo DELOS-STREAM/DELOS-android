@@ -245,7 +245,8 @@ Submenus are `MenuItem.children`; the path is in `ShellState.menuPath`.
 
 `MarginBringIntoView` / `FocusScroller` are in `ui/Stage.kt`; `ListScrollMotion` and `ListScrollDriver` are in
 `ui/Motion.kt`. Settings, per-app settings, artwork, debug info, filter, stream-menu popover and `Layers` lists share
-them.
+them, and so do the anchored rows (the Home cover row, Game info's carousel and Similar games) through
+`ui/AnchorRow.kt · RowAnchor` off a TV.
 
 1. Moving focus scrolls only when the row would leave the safe margin.
    In Settings, per-app settings and the PlayStation settings (`toEnds`) a scroll that would stop less than the before /

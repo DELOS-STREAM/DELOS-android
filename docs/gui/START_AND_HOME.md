@@ -282,7 +282,11 @@ The start screen is shown on every launch.
 2. Games are laid out as **one horizontally scrolling row of portrait covers** with the logo, hero background and info
    above it.
 3. The **first game is wide** (landscape SteamGridDB cover).
-4. The focused game stays near the left edge and the row fades out at the edges.
+4. The focused game stays near the left edge and the row fades out at the edges. A focus step glides the row with the
+   library filter's momentum (owner, 2026-12-15; `ui/AnchorRow.kt · RowAnchor`): a held D-pad glides on at a steady pace,
+   the row slows down softly and the focused cover lands exactly on its place; toward the last games the row aims at its
+   end and lands there. A TV keeps the 200 ms easeOutCubic glide, reduced motion jumps. A touch drag and fling, a
+   trackpad and the mouse wheel keep their own scrolling and stop the glide.
 5. A **top center bar** holds icons for **settings, profile and devices** (e.g. renaming a PC on the client side).
 6. On the **right**, separately: **battery, Wi-Fi** and other status. Delos draws its own status bar; the system bars
    are hidden.

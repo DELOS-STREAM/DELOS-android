@@ -202,7 +202,8 @@ import com.limelight.shell.data.rememberArtworkResult
 import com.limelight.shell.ui.AnimatedArtLayer
 import com.limelight.shell.ui.LocalBackdropMirror
 import com.limelight.shell.ui.drawBackdropMirror
-import com.limelight.shell.ui.anchor
+import com.limelight.shell.ui.RowAnchor
+import com.limelight.shell.ui.rememberRowAnchor
 import com.limelight.shell.ui.anchorRowFade
 import com.limelight.shell.ui.overdraw
 import com.limelight.shell.ui.smoothWheelScrolling
@@ -246,7 +247,7 @@ private object OverviewNoAutoScroll : BringIntoViewSpec {
 }
 
 /** What a part does when it takes the focus: [header], its page section and whether it sits in a carousel. */
-private class PartFocus(val section: String, val track: LazyListState? = null, val index: Int = 0)
+private class PartFocus(val section: String, val track: RowAnchor? = null, val index: Int = 0)
 
 /**
  * Debug screen previews only (`preview_screen overview`): the [section] whose first part takes the focus once the overview has settled
@@ -308,6 +309,8 @@ internal fun GameOverview(
     val scroll = rememberScrollState()
     val track = rememberLazyListState()
     val similarRow = rememberLazyListState()
+    val trackAnchor = rememberRowAnchor(track)
+    val similarAnchor = rememberRowAnchor(similarRow)
     // The shell's background haze: this page is a source over the background in it (z 1), so the top bar and the screenshot viewer,
     // which float over the page, blur what lies under them now (the background, the page as it scrolls and moves), not a picture
     // of the dashboard
@@ -511,9 +514,9 @@ internal fun GameOverview(
                 val row = part?.track
                 if (!direction.vertical && row != null) {
                     val nextIndex = part.index + if (direction == NavDirection.RIGHT) 1 else -1
-                    val count = if (row === track) media.size else details?.similarGames?.size ?: 0
+                    val count = if (row === trackAnchor) media.size else details?.similarGames?.size ?: 0
                     if (nextIndex in 0 until count) {
-                        val nextId = if (row === track) "shot$nextIndex" else "similar$nextIndex"
+                        val nextId = if (row === trackAnchor) "shot$nextIndex" else "similar$nextIndex"
                         val destination = focus.targets[nextId]
                         if (destination != null) runCatching { destination.requester.requestFocus() }
                         else scope.launch {
@@ -589,7 +592,7 @@ internal fun GameOverview(
                                         ratings::value, controller.reduced, parts, onPartFocused, { hovered = true },
                                     )
                                     OverviewModel.Section.ABOUT -> AboutSection(details!!, storyOpen, { storyOpen = it }, parts, onPartFocused, { hovered = true })
-                                    OverviewModel.Section.MEDIA -> MediaSection(media, track, parts, onPartFocused, { hovered = true }) { index, rect ->
+                                    OverviewModel.Section.MEDIA -> MediaSection(media, trackAnchor, parts, onPartFocused, { hovered = true }) { index, rect ->
                                         viewer = ViewerRequest(index, rect)
                                     }
                                     OverviewModel.Section.DETAILS -> DetailsSection(details!!, candidate, parts, onPartFocused, { hovered = true })
@@ -597,7 +600,7 @@ internal fun GameOverview(
                                     OverviewModel.Section.LINKS -> LinksSection(links, parts, onPartFocused, { hovered = true }) { url ->
                                         runCatching { openUrl(context, url, newTask = true) }
                                     }
-                                    OverviewModel.Section.SIMILAR -> SimilarSection(details!!, pc, library, similarRow, parts, onPartFocused, { hovered = true }, coverArt) { owned, name ->
+                                    OverviewModel.Section.SIMILAR -> SimilarSection(details!!, pc, library, similarAnchor, parts, onPartFocused, { hovered = true }, coverArt) { owned, name ->
                                         if (owned != null) {
                                             currentClose(0f)
                                             onJump(owned)
@@ -632,7 +635,7 @@ internal fun GameOverview(
                 thumbRect = { index -> carouselIndex(index).takeIf { it >= 0 }?.let { thumbRect(focus, it, root) } },
                 onIndex = { index ->
                     viewer = viewer?.copy(index = index)
-                    carouselIndex(index).takeIf { it >= 0 }?.let { scope.launch { track.anchor(it, reducedMotion) } }
+                    carouselIndex(index).takeIf { it >= 0 }?.let { scope.launch { trackAnchor.anchor(it, reducedMotion) } }
                 },
                 onClosed = {
                     val index = carouselIndex(viewer?.index ?: request.index).coerceAtLeast(0)
@@ -1308,7 +1311,7 @@ private const val PLAY_SWEEP_MS = 5800
 private fun Modifier.part(
     id: String, section: OverviewModel.Section, parts: HashMap<String, PartFocus>, onFocused: (String) -> Unit, onHover: () -> Unit,
     onClick: () -> Unit, ring: RingStyle, corner: Float, focusScale: Float = 1f, group: String? = null, locked: Boolean = false,
-    track: LazyListState? = null, index: Int = 0, onFocusChange: (Boolean) -> Unit = {},
+    track: RowAnchor? = null, index: Int = 0, onFocusChange: (Boolean) -> Unit = {},
 ): Modifier {
     val requester = remember(id) { FocusRequester() }
     LaunchedEffect(id, track, index) { parts[id] = PartFocus(section.name, track, index) }
@@ -1477,7 +1480,7 @@ private fun AboutSection(
 /** Screenshots and videos: the carousel, full width, its pictures moving a little against it. */
 @Composable
 private fun MediaSection(
-    media: List<OverviewModel.Media>, track: LazyListState, parts: HashMap<String, PartFocus>,
+    media: List<OverviewModel.Media>, track: RowAnchor, parts: HashMap<String, PartFocus>,
     onFocused: (String) -> Unit, onHover: () -> Unit, onOpen: (Int, Rect?) -> Unit,
 ) {
     val colors = LocalDelosColors.current
@@ -1489,10 +1492,10 @@ private fun MediaSection(
     Column(Modifier.overviewSection(section.name)) {
         Box(Modifier.padding(horizontal = side().px)) { SectionHeading(Symbols.OVERVIEW_MEDIA, stringResource(R.string.overview_section_media), media.size) }
         LazyRow(
-            state = track,
+            state = track.state,
             // Room above and below inside the edge fade's layer for the focus growth and ring
-            modifier = Modifier.fillMaxWidth().padding(top = 24.px, bottom = 30.px).overdraw(0.dp, TRACK_ROOM.px).anchorRowFade(LocalStage.current, track)
-                .smoothWheelScrolling(track, vertical = false),
+            modifier = Modifier.fillMaxWidth().padding(top = 24.px, bottom = 30.px).overdraw(0.dp, TRACK_ROOM.px).anchorRowFade(LocalStage.current, track.state)
+                .smoothWheelScrolling(track.state, vertical = false),
             contentPadding = PaddingValues(start = side().px, end = side().px, top = TRACK_ROOM.px, bottom = TRACK_ROOM.px),
             horizontalArrangement = Arrangement.spacedBy(OverviewGaps.MEDIA.gap.px),
         ) {
@@ -1524,8 +1527,8 @@ private fun MediaSection(
                                 .then(if (com.limelight.shell.ui.rememberTv()) Modifier else Modifier.hazeSource(tileHaze))
                                 .graphicsLayer {
                                     // Parallax: the picture lags behind the carousel by 10 % of its distance from the middle, at most its rim
-                                    val info = track.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
-                                    val width = track.layoutInfo.viewportSize.width
+                                    val info = track.state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+                                    val width = track.state.layoutInfo.viewportSize.width
                                     if (info != null && width > 0) {
                                         val c = info.offset + info.size / 2f - width / 2f
                                         val rim = size.width * (1f - 1f / OverviewGaps.MEDIA_OVERSCAN) / 2f
@@ -1753,7 +1756,7 @@ private fun LinksSection(
 /** Similar games: the library card for one the user owns (it opens its own overview), IGDB's cover for the others. */
 @Composable
 private fun SimilarSection(
-    details: GameDetails, pc: Pc, library: List<App>, row: LazyListState, parts: HashMap<String, PartFocus>,
+    details: GameDetails, pc: Pc, library: List<App>, row: RowAnchor, parts: HashMap<String, PartFocus>,
     onFocused: (String) -> Unit, onHover: () -> Unit, coverArt: @Composable (App, Modifier) -> Unit, onOpen: (App?, String) -> Unit,
 ) {
     val colors = LocalDelosColors.current
@@ -1763,9 +1766,9 @@ private fun SimilarSection(
     Column(Modifier.overviewSection(section.name)) {
         Box(Modifier.padding(horizontal = side().px)) { SectionHeading(Symbols.OVERVIEW_SIMILAR, stringResource(R.string.overview_section_similar)) }
         LazyRow(
-            state = row,
+            state = row.state,
             // The edge fade's layer reaches 8 px further up and down: room for the focus growth (6 %) and the ring of the 260 × 390 covers
-            modifier = Modifier.fillMaxWidth().overdraw(0.dp, 8.px).anchorRowFade(LocalStage.current, row).smoothWheelScrolling(row, vertical = false),
+            modifier = Modifier.fillMaxWidth().overdraw(0.dp, 8.px).anchorRowFade(LocalStage.current, row.state).smoothWheelScrolling(row.state, vertical = false),
             contentPadding = PaddingValues(start = side().px, end = side().px, top = 24.px, bottom = 38.px),
             horizontalArrangement = Arrangement.spacedBy(OverviewGaps.SIMILAR.gap.px),
         ) {
