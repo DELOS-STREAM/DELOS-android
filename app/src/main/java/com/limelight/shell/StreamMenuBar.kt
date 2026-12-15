@@ -74,6 +74,8 @@ import androidx.compose.ui.unit.em
 import com.limelight.shell.StreamMenuLayout as L
 import com.limelight.shell.StreamMenuMotion as M
 import com.limelight.shell.ui.EaseOut
+import com.limelight.shell.ui.animateLabelSlide
+import com.limelight.shell.ui.animateEdgeFade
 import com.limelight.shell.ui.EaseSpring
 import com.limelight.shell.ui.Figtree
 import com.limelight.shell.ui.ControllerGlyphs
@@ -298,8 +300,8 @@ private fun DockScroller(scroll: ScrollState, onOutsideTap: () -> Unit, content:
     val margin = DockGeometry.FOCUS_MARGIN * k
     val bringIntoView = rememberMarginBringIntoView(scroll, before = margin, after = margin, stagePx = k)
     val more by remember(scroll) { derivedStateOf { (scroll.value > 0) to (scroll.value < scroll.maxValue) } }
-    val startFade by animateFloatAsState(if (more.first) 1f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "dockStartFade")
-    val endFade by animateFloatAsState(if (more.second) 1f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "dockEndFade")
+    val startFade by animateEdgeFade(more.first, "dockStartFade")
+    val endFade by animateEdgeFade(more.second, "dockEndFade")
     val top = DockGeometry.ROOM_TOP
     Box(
         Modifier
@@ -546,7 +548,7 @@ private fun TileCell(
     val press = rememberPressPulse()
     val scale by animateFocusScale(focused, press.pressed, L.FOCUS_SCALE, label = "tileScale")
     val iconScale by animateFloatAsState(if (focused) L.ICON_FOCUS_SCALE else 1f, if (rm) snap() else tween(Motion.FOCUS, easing = EaseSpring), label = "iconScale")
-    val labelShift by animateFloatAsState(if (focused) L.labelFocusShift(g.tile, g.ring) else 0f, if (rm) snap() else tween(Motion.FOCUS, easing = EaseOut), label = "labelShift")
+    val labelShift by animateLabelSlide(focused, L.labelFocusShift(g.tile, g.ring), label = "labelShift")
     val focusFill by animateFloatAsState(if (focused) 1f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "focusFill")
     val onFill by animateFloatAsState(if (on) 1f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "onFill")
     val lift by animateFloatAsState(if (focused) 1f else 0f, tween(Motion.FOCUS, easing = EaseOut), label = "tileLift")

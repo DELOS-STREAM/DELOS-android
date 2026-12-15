@@ -11,6 +11,7 @@ import kotlin.math.floor
 import com.limelight.shell.ui.FocusGap
 import com.limelight.shell.ui.InsetGroupLayout
 import com.limelight.shell.ui.FocusLook
+import com.limelight.shell.ui.Breathing
 import com.limelight.shell.ui.FocusSpacing
 
 /**
@@ -327,7 +328,7 @@ internal object StreamMenuLayout {
      * How far a focused tile's label slides down with its growth (on the tile's focus timing, without overshoot): the ring, [ring] around
      * the [tile], keeps the focus air ([FocusSpacing.AIR]) from it; 18 px for the full-size dock.
      */
-    fun labelFocusShift(tile: Float, ring: Float): Float = maxOf(0f, (ring - tile) / 2f + FocusSpacing.AIR - LABEL_GAP)
+    fun labelFocusShift(tile: Float, ring: Float): Float = Breathing.labelSlide(LABEL_GAP - (ring - tile) / 2f)
     val LABEL_FOCUS_SHIFT = labelFocusShift(TILE, RING)
     const val PILL_HEIGHT = 34f
     const val PILL_SIZE = 18f

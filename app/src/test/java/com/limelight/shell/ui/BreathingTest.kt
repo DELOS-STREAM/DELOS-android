@@ -14,6 +14,15 @@ import org.junit.Test
  */
 class BreathingTest {
     @Test
+    fun aLabelSlidesOnlyAsFarAsTheFocusAirNeeds() {
+        // A label resting closer than the focus air slides the rest of the way; one that already has it, or more, stays put
+        assertEquals(8f, Breathing.labelSlide(16f), 0f)
+        assertEquals(FocusSpacing.AIR, Breathing.labelSlide(0f), 0f)
+        assertEquals(0f, Breathing.labelSlide(FocusSpacing.AIR), 0f)
+        assertEquals(0f, Breathing.labelSlide(40f), 0f)
+    }
+
+    @Test
     fun aGainedFocusKeepsTheFocusAirInEveryFrame() {
         for (case in CASES) for (size in case.sizes) for (rest in RESTS) {
             val target = Breathing.target(case.look, size, rest)

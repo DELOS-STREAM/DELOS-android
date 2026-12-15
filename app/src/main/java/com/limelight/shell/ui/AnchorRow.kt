@@ -2,7 +2,6 @@ package com.limelight.shell.ui
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
@@ -213,7 +212,7 @@ fun Modifier.anchorRowFade(stage: StageMetrics, state: LazyListState, endSolid: 
     // row's glide, which a TV's Mali GPU cannot afford within a frame (docs/gui/PERFORMANCE.md)
     val context = com.limelight.shell.platform.LocalContext.current
     if (androidx.compose.runtime.remember(context) { isTvDevice(context) }) return this
-    val endFade by animateFloatAsState(if (state.canScrollForward) 1f else 0f, tween(300), label = "rowEndFade")
-    val startFade by animateFloatAsState(if (state.canScrollBackward) 1f else 0f, tween(300), label = "rowStartFade")
+    val endFade by animateEdgeFade(state.canScrollForward, "rowEndFade", EdgeFadeShow.ROW)
+    val startFade by animateEdgeFade(state.canScrollBackward, "rowStartFade", EdgeFadeShow.ROW)
     return fadeMask(stage, vertical = false, startClear = 0f, startSolid = AnchorRow.START_SOLID * startFade, endSolid = endSolid * endFade, endClear = endClear * endFade)
 }

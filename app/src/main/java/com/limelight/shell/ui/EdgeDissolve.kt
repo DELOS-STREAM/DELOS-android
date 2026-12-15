@@ -1,5 +1,8 @@
 package com.limelight.shell.ui
 
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.mutableStateOf
@@ -139,6 +143,24 @@ sealed interface FadeSpec {
  */
 fun Modifier.edgeFade(stage: StageMetrics, vertical: Boolean, spec: FadeSpec, dissolve: Boolean = true): Modifier =
     this then EdgeFadeElement(stage, vertical, spec, dissolve)
+
+/**
+ * How much of a scroll edge's fade shows (docs/DESIGN_SYSTEM.md, Patterns, "Unified list fades"): 1 while content continues behind that
+ * edge ([more]), 0 at that end, eased by [spec], so an item resting at the very start or end is never dimmed. Multiply the edge's fade
+ * lengths by it ([fadeMask]); [fadeEdges] with a scroll state does the same per pixel scrolled instead.
+ */
+@Composable
+fun animateEdgeFade(more: Boolean, label: String, spec: AnimationSpec<Float> = EdgeFadeShow.LIST): State<Float> =
+    animateFloatAsState(if (more) 1f else 0f, spec, label = label)
+
+/** How an edge fade comes and goes ([animateEdgeFade]). */
+object EdgeFadeShow {
+    /** Lists, columns, rows of controls and the stream dock: [Motion.FADE] on [Motion.Ease]. */
+    val LIST: AnimationSpec<Float> = tween(Motion.FADE, easing = Motion.Ease)
+
+    /** The home cover row ([anchorRowFade]), the rows lined up like it ([LogoRow]) and the side menu: 300 ms. */
+    val ROW: AnimationSpec<Float> = tween(300)
+}
 
 /** The fade's zones in raw px from each edge. */
 internal data class FadeZones(val startClear: Float, val startSolid: Float, val endSolid: Float, val endClear: Float)

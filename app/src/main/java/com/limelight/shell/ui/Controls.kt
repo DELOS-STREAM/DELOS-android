@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -137,8 +136,8 @@ fun CenterColumn(gap: Float, modifier: Modifier = Modifier, minGap: Float = 0f, 
     val k = stage.dpPerPx * LocalDensity.current.density
     val bringIntoView = rememberMarginBringIntoView(scroll, before = CENTER_FOCUS_ROOM * k, after = CENTER_FOCUS_ROOM * k, stagePx = k)
     val more by remember(scroll) { derivedStateOf { (scroll.value > 0) to (scroll.value < scroll.maxValue) } }
-    val topFade by animateFloatAsState(if (more.first) 1f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "centerTopFade")
-    val bottomFade by animateFloatAsState(if (more.second) 1f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "centerBottomFade")
+    val topFade by animateEdgeFade(more.first, "centerTopFade")
+    val bottomFade by animateEdgeFade(more.second, "centerBottomFade")
     val scrolls = scroll.maxValue in 1 until Int.MAX_VALUE
     // The column is as wide as the stage, so nothing is cut at its sides
     Box(modifier.fillMaxSize().contentAreaPadding(), contentAlignment = Alignment.Center) {
@@ -410,12 +409,8 @@ fun CircleItem(
     // its letters; owner, 2026-11-29: the fixed 22 px let the ring almost touch the label)
     val labelGap = CircleRowLayout.labelGap(side).px
     // The focused circle's label slides away for the grown ring's focus air (L11; beside it to the right, under it down), in step with the
-    // circle's growth (its duration, the prototype's ease-out instead of the spring, so the text never overshoots; reduced motion: at
-    // once); drawn moved, so nothing else shifts
-    val slide by animateFloatAsState(
-        if (focused) CircleRowLayout.LABEL_SLIDE else 0f,
-        if (reduced) snap() else tween(if (rowPlate != null) Motion.ROW_FOCUS else Motion.FOCUS, easing = EaseOut), label = "labelSlide",
-    )
+    // circle's growth (Patterns, "Label slide-away")
+    val slide by animateLabelSlide(focused, CircleRowLayout.LABEL_SLIDE, if (rowPlate != null) Motion.ROW_FOCUS else Motion.FOCUS)
     if (beside) {
         Row(Modifier.staggerEntrance(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(labelGap)) {
             circle()
@@ -582,8 +577,8 @@ internal fun LogoRow(
     val scope = rememberCoroutineScope()
     val anchor = remember(scroll, start, k, reduced) { AnchorBringIntoView(start * k, FocusScroller(scroll, scope, k, reduced)) }
     val more by remember(scroll) { derivedStateOf { (scroll.value > 0) to (scroll.value < scroll.maxValue) } }
-    val startFade by animateFloatAsState(if (more.first) 1f else 0f, tween(300), label = "logoRowStartFade")
-    val endFade by animateFloatAsState(if (more.second) 1f else 0f, tween(300), label = "logoRowEndFade")
+    val startFade by animateEdgeFade(more.first, "logoRowStartFade", EdgeFadeShow.ROW)
+    val endFade by animateEdgeFade(more.second, "logoRowEndFade", EdgeFadeShow.ROW)
     val glow = c.GLOW_ROOM.px
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         CompositionLocalProvider(LocalBringIntoViewSpec provides anchor) {
@@ -695,8 +690,8 @@ fun ScrollRow(
     val bringIntoView = rememberMarginBringIntoView(scroll, before = margin, after = margin, stagePx = k)
     // An end fades only while the row goes on beyond it
     val more by remember(scroll) { derivedStateOf { (scroll.value > 0) to (scroll.value < scroll.maxValue) } }
-    val startFade by animateFloatAsState(if (more.first) 1f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "rowStartFade")
-    val endFade by animateFloatAsState(if (more.second) 1f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "rowEndFade")
+    val startFade by animateEdgeFade(more.first, "rowStartFade")
+    val endFade by animateEdgeFade(more.second, "rowEndFade")
     Box(modifier, contentAlignment = if (centered) Alignment.Center else Alignment.TopStart) {
         CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView) { Row(
             Modifier

@@ -102,7 +102,7 @@ object CircleRowLayout {
      * (the same at every interface size) from the ring. Only the focused item's label moves, drawn moved, so nothing else shifts; beside
      * its circle it moves into the gap after it ([GAP] keeps the next circle's reach and [FocusSpacing.CLEAR] clear of it).
      */
-    const val LABEL_SLIDE = FocusSpacing.AIR - LABEL_AIR
+    val LABEL_SLIDE = Breathing.labelSlide(LABEL_AIR)
 
     /** The gap between two rows of a grid of circles (the avatar picker) on a compact stage: the reach of a focused circle and [FOCUS_AIR] above it. */
     fun rowGap(side: Float): Float = LOOK.reach(side) + FOCUS_AIR

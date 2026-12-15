@@ -1,10 +1,13 @@
 package com.limelight.shell.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -80,7 +83,27 @@ object Breathing {
      */
     fun openings(progress: FloatArray, before: FloatArray, after: FloatArray): FloatArray =
         FloatArray((progress.size - 1).coerceAtLeast(0)) { j -> maxOf(progress[j] * after[j], progress[j + 1] * before[j + 1]) }
+
+    /**
+     * Label slide-away (docs/DESIGN_SYSTEM.md, Patterns): how far a label that rests [air] stage px from where its element's focused
+     * outer edge will reach slides away while the element has the focus, so it keeps the focus air ([FocusSpacing.AIR]); 0 where it
+     * already does. Animate it with [animateLabelSlide].
+     */
+    fun labelSlide(air: Float): Float = maxOf(0f, FocusSpacing.AIR - air)
 }
+
+/**
+ * The label slide-away of a focused element's own label ([Breathing.labelSlide]: [distance] stage px while [focused], 0 at rest), in step
+ * with the element's growth ([durationMillis], its focus duration) on [EaseOut], so the text never overshoots; reduced motion: at once.
+ * Draw the label moved by it (a graphicsLayer translation), so nothing else shifts.
+ */
+@Composable
+fun animateLabelSlide(focused: Boolean, distance: Float, durationMillis: Int = Motion.FOCUS, label: String = "labelSlide"): State<Float> =
+    animateFloatAsState(
+        if (focused) distance else 0f,
+        if (LocalReducedMotion.current) snap() else tween(durationMillis, easing = EaseOut),
+        label = label,
+    )
 
 /**
  * Two neighbours of a breathing group that are not one [FocusRow] or [FocusColumn] (a dialog's last field over its buttons): the focus

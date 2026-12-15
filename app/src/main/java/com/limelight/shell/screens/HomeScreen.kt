@@ -19,11 +19,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.keyframes
@@ -42,6 +37,7 @@ import com.limelight.shell.ui.AnchorRow
 import com.limelight.shell.ui.rememberRowAnchor
 import com.limelight.shell.ui.LocalAnchoredRow
 import com.limelight.shell.ui.anchorRowFade
+import com.limelight.shell.ui.directionalFadeThrough
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
@@ -1068,13 +1064,7 @@ private fun GameInfo(
         AnimatedContent(
             targetState = ShownInfo(app, playtime),
             modifier = infoRise.then(infoModifier),
-            transitionSpec = {
-                val slide = (Motion.INFO_SLIDE * k).roundToInt() * travel
-                val fade = fadeIn(tween(Motion.FADE, Motion.INFO_IN_DELAY, Motion.Ease)) togetherWith fadeOut(tween(Motion.INFO_OUT, easing = Motion.Ease))
-                if (slide == 0) fade using null
-                else (fade.targetContentEnter + slideInHorizontally(tween(Motion.TITLE_IN, easing = Motion.TitleEase)) { slide }) togetherWith
-                    (fade.initialContentExit + slideOutHorizontally(tween(Motion.INFO_OUT, easing = Motion.TitleEase)) { -slide }) using null
-            },
+            transitionSpec = { directionalFadeThrough(travel, k) using null },
             contentKey = { homeKey(pc, it.app) },
             label = "homeInfo",
         ) { shown ->
