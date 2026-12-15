@@ -162,7 +162,7 @@ fun StartScreen(profiles: Profiles, store: ProfileStore, pcs: List<Pc>, startup:
             StartColumn(title, sides,
                 heading = { plan -> StartHeading(title, pcSide.sub, statusRoom = plan.fit.statusRoom) },
                 circles = { plan ->
-                    Circles(centred = plan.fit.beside) {
+                    Circles(beside = plan.fit.side.takeIf { plan.fit.beside }) {
                         // Every paired PC: the row scrolls when they do not fit.
                         paired.forEachIndexed { i, pc ->
                             val default = pc.uuid == startup.defaultPc

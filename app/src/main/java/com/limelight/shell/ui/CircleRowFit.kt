@@ -42,11 +42,17 @@ object CircleRowLayout {
     const val BESIDE_TEXT = 300f
 
     /**
-     * The room a full-size row of items beside their labels keeps at each end: the content's side ([SIDE] and the cutout), as a compact
-     * row does. It stands centred inside them while it fits, else scrolls from them, its cut ends fading over [EDGE] at the stage's
-     * edges and the focused item [FOCUS_MARGIN] from them (prototype `build/audit-protos/start`).
+     * Where a full-size row of [side] px circles with their labels beside them starts: at its anchor the focused circle's ring ([LOOK])
+     * reaches out to the DELOS logo's left edge ([StatusBarLayout.edge]; owner, 2026-12-15: the row aligned with the logo, above all
+     * while focused). The row is centred while it fits with this room at both ends.
      */
-    fun besidePad(safeLeft: Float, safeRight: Float): Float = SIDE + maxOf(safeLeft, safeRight)
+    fun besideStart(textScale: Float, safeLeft: Float, side: Float): Float = StatusBarLayout.edge(textScale, safeLeft) + LOOK.reach(side)
+
+    /** Where that row ends while it scrolls: the last item's label at the clock's right edge. */
+    fun besideEnd(textScale: Float, safeRight: Float): Float = StatusBarLayout.edge(textScale, safeRight)
+
+    /** That row's start fade: the home row's ([AnchorRow.START_SOLID]), but never over the focused ring at the logo's edge. */
+    fun besideStartFade(textScale: Float, safeLeft: Float): Float = minOf(AnchorRow.START_SOLID, StatusBarLayout.edge(textScale, safeLeft))
 
     /** The widest label and status line of an item on a compact stage (a longer name is cut in its middle, a longer status wraps). */
     const val LABEL_MAX = 260f

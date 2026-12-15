@@ -186,7 +186,7 @@ internal fun PsStartContent(title: String, sides: List<com.limelight.shell.scree
     com.limelight.shell.screens.StartColumn(title, sides, heading = { plan ->
         com.limelight.shell.screens.StartHeading(title, side.sub, status = side.status, statusRoom = plan.fit.statusRoom)
     }, circles = { plan ->
-        Circles(centred = plan.fit.beside) {
+        Circles(beside = plan.fit.side.takeIf { plan.fit.beside }) {
             consoles.forEachIndexed { i, c ->
                 CircleItem(
                     if (c.console.target.ps5) Symbols.CONSOLE_PS5 else Symbols.CONSOLE_PS4, c.name,

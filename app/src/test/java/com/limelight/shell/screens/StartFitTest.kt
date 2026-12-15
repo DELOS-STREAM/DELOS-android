@@ -1,5 +1,6 @@
 package com.limelight.shell.screens
 
+import com.limelight.shell.ui.AnchorRow
 import com.limelight.shell.ui.CircleRowLayout
 import com.limelight.shell.ui.StageMetrics
 import com.limelight.shell.ui.StagePlanner
@@ -203,10 +204,11 @@ class StartFitTest {
     }
 
     @Test
-    fun theBesideRowStaysInsideTheContentsSides() {
-        // Odin, 2026-12-15: four PCs beside their labels on 16:9 at 120 % ran from x ≈ 15 past the right edge, the first ring touching the
-        // screen's edge. The row keeps the content's sides (72 px): centred inside them while it fits, else it scrolls from them with its
-        // cut ends fading at the stage's edges, the focused circle and its ring always clear of the fade and inside the content
+    fun theBesideRowLinesUpWithTheStatusBar() {
+        // Odin, 2026-12-15: four PCs beside their labels on 16:9 at 120 % started next to the screen's edge, and at the end the last
+        // label was cut. The owner: the row lines up with the DELOS logo, above all while focused. So the focused circle's ring reaches
+        // out to the logo's left edge (the bar's 72 px zoomed with the interface size) and, at the end, the last item's label ends at
+        // the clock's right edge; it glides there like the home row (the focused item to the anchor) and never stands in a fade
         val pcs = listOf(names[0] to "online", names[1] to "asleep", 3.773f to "online", 6.798f to "asleep") // + LAPTOP, LIVING-ROOM
         for (shape in listOf("16:9", "3:2", "20:9")) for (s in listOf(1.2f, 1.3f)) for (count in listOf(2, 4)) for (lang in words.keys) {
             val case = "$lang $shape $s $count PCs"
@@ -217,36 +219,44 @@ class StartFitTest {
             val w = words.getValue(lang)
             val texts = pcs.take(count).map { (name, meta) -> besideText(listOf(floatArrayOf(name)), w.getValue(meta), meta == "online", s) } +
                 besideText(w.getValue("pairNew"), w.getValue("pairMeta"), false, s)
+            // An item: its circle, the label gap and the label column; measured from the circle's left edge to the label's end
             val sizes = texts.map { fit.side + CircleRowLayout.labelGap(fit.side) + it }
             val gap = CircleRowLayout.GAP.gap
-            val pad = CircleRowLayout.besidePad(st.safe.left, st.safe.right)
             val width = st.stageWidth
-            val left = 72f + st.safe.left
-            val right = width - 72f - st.safe.right
+            // The status bar (Bars.kt): its content 72 bar px from the edges, the whole bar zoomed by the interface size
+            val logo = 72f * s + st.safe.left
+            val clock = width - 72f * s - st.safe.right
             val reach = CircleRowLayout.LOOK.reach(fit.side)
+            val start = CircleRowLayout.besideStart(s, st.safe.left, fit.side)
+            val end = CircleRowLayout.besideEnd(s, st.safe.right)
             val content = sizes.sum() + gap * (sizes.size - 1)
-            // ScrollRow: centred while the row and its pads fit the stage
-            if (content + 2f * pad <= width) {
-                assertTrue("$case: ${(width - content) / 2f}", (width - content) / 2f >= left - .5f)
+            // BesideRow: centred while it fits with the start's room at both ends
+            if (content + 2f * start <= width) {
+                val left = (width - content) / 2f
+                assertTrue("$case: ring at ${left - reach}", left - reach >= logo - .5f)
+                assertTrue("$case: label ends at ${left + content}", left + content <= clock + .5f)
                 continue
             }
-            // Scrolling: the focus walks right from the first item; each step scrolls just so far that the focused item stays
-            // FOCUS_MARGIN from the cut end (rememberMarginBringIntoView), never past the row's end pad
-            val max = content + 2f * pad - width
-            var offset = 0f
-            var x = pad
+            // Scrolling: the focus walks right from the first item and each step glides the focused circle to the anchor, as far as
+            // the row's ends allow (FocusScroller stops at 0 and at the end); a row that only fits from the anchor does not move
+            val max = maxOf(0f, start + content + end - width)
+            val fade = CircleRowLayout.besideStartFade(s, st.safe.left)
+            var x = start
             for ((i, size) in sizes.withIndex()) {
-                offset = minOf(max, maxOf(offset, x + size + CircleRowLayout.FOCUS_MARGIN - width))
-                val start = x - offset
-                val end = start + size
-                // The focused item stands inside the content's sides; its circle's ring stays clear of the fades
-                assertTrue("$case item $i: $start", start >= left - .5f)
-                assertTrue("$case item $i: $end", end <= right + .5f)
-                assertTrue("$case item $i ring: ${start - reach}", start - reach >= (if (offset > 0f) CircleRowLayout.EDGE else 0f) - .5f)
+                val scroll = (x - start).coerceIn(0f, max)
+                val ring = x - scroll - reach
+                val label = x - scroll + size
+                if (scroll < max) {
+                    assertEquals("$case item $i: the focused ring at the logo", logo, ring, .5f)
+                    assertTrue("$case item $i: label end $label in the end fade", label <= width - AnchorRow.END_SOLID + .5f)
+                }
+                assertTrue("$case item $i: ring $ring left of the logo", ring >= logo - .5f)
+                assertTrue("$case item $i: ring $ring in the start fade", scroll == 0f || ring >= fade - .5f)
+                assertTrue("$case item $i: label end $label past the clock", label <= clock + .5f)
                 x += size + gap
             }
-            // At the end the last item rests at the content's right side
-            assertEquals(case, right, x - gap - offset, .5f)
+            // At the end the last item's label ends at the clock's right edge
+            if (max > 0f) assertEquals(case, clock, x - gap - max, .5f)
         }
     }
 

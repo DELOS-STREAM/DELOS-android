@@ -139,8 +139,8 @@ fun StatusBar(
     val safe = stage.safe
     // On the side of the desktop window's buttons the bar reaches closer to the edge (WindowControls.EDGE)
     val controls = LocalWindowControls.current
-    val start = if (controls?.atStart == true) WindowControls.EDGE else 72f
-    val end = if (controls != null && !controls.atStart) WindowControls.EDGE else 72f
+    val start = if (controls?.atStart == true) WindowControls.EDGE else StatusBarLayout.SIDE
+    val end = if (controls != null && !controls.atStart) WindowControls.EDGE else StatusBarLayout.SIDE
     Box(modifier.fillMaxWidth().padding(top = safe.top.px).height(104.px).padding(start = start.px + safe.left.px, end = end.px + safe.right.px)) {
         Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
             WindowControlsAtStart()

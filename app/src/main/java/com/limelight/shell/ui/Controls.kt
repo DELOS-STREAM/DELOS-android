@@ -65,7 +65,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -497,19 +499,22 @@ internal fun CircleItemText(label: String, meta: String?, metaDot: Color?, big: 
  * wrapping into more rows or shrinking (the focus scrolls into view with the next item peeking in, the cut edges fade out); while they fit
  * it is the plain centered row (as many PCs as fit in 1920 do). The items stand [CircleRowLayout.GAP] apart (the prototype's 56 grown to
  * the focus rule's); a compact stage uses [CircleRowLayout.tightGap] when they do not fit with it. Items whose labels stand beside their
- * circles ([centred]) are centred on the row's middle line.
+ * circles of [beside] px are centred on the row's middle line; on a full-size stage they are a [BesideRow].
  */
 @Composable
-fun Circles(centred: Boolean = false, content: @Composable RowScope.() -> Unit) {
+fun Circles(beside: Float? = null, content: @Composable RowScope.() -> Unit) {
     val stage = LocalStage.current
     val compact = stage.compact
     val c = CircleRowLayout
-    // A full-size row beside its labels keeps the content's sides like a compact row ([CircleRowLayout.besidePad])
-    val besideRow = centred && !compact
+    val centred = beside != null
     val wide = c.GAP.gap.px
     val tight = c.tightGap(stage.compactScale).px
     // One ring glides between the circles (docs/GUI.md, "Motion") instead of every circle fading its own
     GlideRingHost(FocusRing(c.LOOK.band, c.LOOK.outset), corner = 999f, focusScale = c.LOOK.scale) {
+        if (beside != null && !compact) {
+            BesideRow(beside, content)
+            return@GlideRingHost
+        }
         // The scroll area gets the room of a focused circle's glow on every side (taken back from the layout), so nothing of the focus is cut;
         // a compact stage also keeps a little air above and below for the ring next to the headline
         // The stage's width: a compact row that does not fit inside its 48 px margins scrolls with the gap that lets the item at each cut edge show
@@ -519,18 +524,77 @@ fun Circles(centred: Boolean = false, content: @Composable RowScope.() -> Unit) 
         val maxGap = c.MAX_GAP.px
         ScrollRow(
             // The column around it keeps 48 px at each side: the row reaches over them, so its cut edges are the stage's own
-            Modifier.then(if (compact) Modifier.overdraw(Compact.MARGIN.px, 0.px) else Modifier).fillMaxWidth().onSizeChanged { viewport.intValue = it.width }, gap = c.GAP.gap, centered = true, edge = if (compact || besideRow) c.EDGE else 40f,
+            Modifier.then(if (compact) Modifier.overdraw(Compact.MARGIN.px, 0.px) else Modifier).fillMaxWidth().onSizeChanged { viewport.intValue = it.width }, gap = c.GAP.gap, centered = true, edge = if (compact) c.EDGE else 40f,
             // (beside their labels the column's gaps already keep both focus reaches: no air)
             padVertical = if (compact && !centred) c.RING_AIR else 0f, focusMargin = c.FOCUS_MARGIN, bleed = c.GLOW_ROOM,
-            minPad = when {
-                compact -> c.SIDE
-                besideRow -> c.besidePad(stage.safe.left, stage.safe.right)
-                else -> 0f
-            },
+            minPad = if (compact) c.SIDE else 0f,
             arrangement = if (compact) remember(wide, tight, pad, peek, maxGap) { FitGapArrangement(wide, tight, { viewport.intValue }, pad, peek, maxGap) } else null,
             verticalAlignment = if (centred) Alignment.CenterVertically else Alignment.Top,
             content = content,
         )
+    }
+}
+
+/**
+ * A full-size row of circles [side] px with their labels beside them (the start screen's variants; owner, 2026-12-15): centred while it
+ * fits between the status bar's ends, else it scrolls like the home row ([AnchorRow]): the focused circle glides to the anchor, where its
+ * focus ring's outer edge lines up with the DELOS logo's left edge, and at the end the last item's label rests at the clock's right edge
+ * ([CircleRowLayout.besideStart], [CircleRowLayout.besideEnd]). The ends fade with the home row's widths, the start one never over the
+ * focused ring ([CircleRowLayout.besideStartFade]); the scroll area reaches [CircleRowLayout.GLOW_ROOM] above and below, so the glow is never cut.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BesideRow(side: Float, content: @Composable RowScope.() -> Unit) {
+    val stage = LocalStage.current
+    val c = CircleRowLayout
+    val k = stage.dpPerPx * LocalDensity.current.density
+    val start = c.besideStart(stage.textScale, stage.safe.left, side)
+    val end = c.besideEnd(stage.textScale, stage.safe.right)
+    val scroll = rememberScrollState()
+    // While it fits, the row keeps the start's room at both ends, so it stays centred; scrolling, the end is the clock's edge. Whether it
+    // overflows is measured against the centred row's width either way, so the switch never flips back
+    var asymmetric by remember { mutableStateOf(false) }
+    val overflow = scroll.maxValue != Int.MAX_VALUE && scroll.maxValue + (if (asymmetric) (start - end) * k else 0f) > 1f
+    SideEffect { asymmetric = overflow }
+    val reduced = LocalReducedMotion.current
+    val scope = rememberCoroutineScope()
+    val anchor = remember(scroll, start, k, reduced) { AnchorBringIntoView(start * k, FocusScroller(scroll, scope, k, reduced)) }
+    val more by remember(scroll) { derivedStateOf { (scroll.value > 0) to (scroll.value < scroll.maxValue) } }
+    val startFade by animateFloatAsState(if (more.first) 1f else 0f, tween(300), label = "besideStartFade")
+    val endFade by animateFloatAsState(if (more.second) 1f else 0f, tween(300), label = "besideEndFade")
+    val glow = c.GLOW_ROOM.px
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides anchor) {
+            Row(
+                Modifier
+                    .overdraw(0.px, glow)
+                    .then(
+                        if (overflow) Modifier.fadeMask(
+                            stage, vertical = false, startClear = 0f, startSolid = c.besideStartFade(stage.textScale, stage.safe.left) * startFade,
+                            endSolid = AnchorRow.END_SOLID * endFade, endClear = AnchorRow.END_CLEAR * endFade,
+                        ) else Modifier
+                    )
+                    .smoothWheelScrolling(scroll, vertical = false)
+                    .horizontalScroll(scroll)
+                    .padding(start = start.px, end = (if (overflow) end else start).px, top = glow, bottom = glow),
+                horizontalArrangement = Arrangement.spacedBy(c.GAP.gap.px),
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
+        }
+    }
+}
+
+/**
+ * Brings a focused element to the [anchor] (raw pixels from the scroll area's start) on the [scroller]'s glide, like the home row's focus
+ * steps ([AnchorRow]); the scroller stops at the row's ends. While the pointer is the input it owns the scrolling ([PointerFocus]).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+private class AnchorBringIntoView(private val anchor: Float, private val scroller: FocusScroller) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val distance = PointerFocus.scrollFor(offset - scroller.remaining - anchor)
+        if (kotlin.math.abs(distance) >= 1f) scroller.request(distance)
+        return 0f
     }
 }
 
