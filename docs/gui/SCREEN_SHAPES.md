@@ -324,7 +324,16 @@ Issue #9. The family covers `StageShape.COMPACT`: 1:1 up to small 16:9 panels, s
 ### 7.1 Settings, per-app settings, Debug info
 
 There is no 520 px panel. The list is full width and the description is a dock under it (`HelpDock`,
-`HelpDockLayout`).
+`HelpDockLayout`), wherever the dock leaves three whole rows at the tab's start. Where it leaves fewer (the Thor's lower
+screen at every interface size, the shorter panels; the 1:1 stage keeps the dock from 115 %), the screen takes the
+variant "help beside the list" instead (owner, 2026-12-15; `screens/SettingsFit.kt`, `SettingsFitTest`):
+
+1. The description panel stands beside the list as on 16:9, 40 % of the content's width, 28 px from the list's box,
+   from the list's top to the content area's bottom; padding and the 120 px disc scale with the stage, title 30 px, help
+   22 px; the help, the impact legend (wrapping) and its sentence scroll by themselves.
+2. Each row's value goes under its name (`LocalRowValueUnder`); a switch and an action's chevron stay at the right.
+3. Debug info's rows leave their description to the panel.
+4. Controller and touch are unchanged; the panel takes no focus stop (Debug info's panel scrolls as on 16:9).
 
 | Element | Value |
 |---|---|
@@ -334,7 +343,8 @@ There is no 520 px panel. The list is full width and the description is a dock u
 | Dock header: impact legend | At the right, when the whole name fits beside it |
 | Gap between list and dock | The list ends 16 px above the dock with a fade |
 
-The dock gives way down to 210 px so the list keeps three whole rows where it can.
+The dock gives way down to 210 px so the list keeps three whole rows where it can. Where it shows fewer, the panel moves
+beside the list (above).
 
 | Stage height | Whole rows of the list |
 |---|---|

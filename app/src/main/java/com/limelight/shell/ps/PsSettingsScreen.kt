@@ -41,6 +41,7 @@ import com.limelight.shell.screens.HelpDock
 import com.limelight.shell.screens.SectionHeading
 import com.limelight.shell.screens.HelpDockLayout
 import com.limelight.shell.screens.SettingsLayout
+import com.limelight.shell.screens.SettingsFit
 import com.limelight.shell.screens.SettingsPanelFrame
 import com.limelight.shell.screens.ShoulderLabel
 import com.limelight.shell.screens.TabPill
@@ -194,14 +195,21 @@ fun PsSettingsScreen(profiles: ProfileStore, appearance: Appearance, ps5: Boolea
     Box(Modifier.fillMaxSize()) {
         FocusTransferTarget(transfer)
         if (compact) {
-            // No title on a compact stage: the tabs under the status bar, the list at full width and the description as a dock under it
+            // No title on a compact stage: the tabs under the status bar, the list at full width and the description as a dock under it; where
+            // the dock leaves fewer than three whole rows the description stands beside the list instead, the rows on two lines (SettingsFit)
             TabRow(tabsY, SettingsLayout.TABS_HEIGHT.px, left = margin, right = stage.stageWidth - margin) { tabs() }
-            Column(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px),
+            if (!hideDescription && SettingsFit.variant(stage, listTop + 14f) == SettingsFit.Variant.BESIDE) {
+                Row(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px),
+                    horizontalArrangement = Arrangement.spacedBy(SettingsFit.PANEL_GAP.px)) {
+                    CompositionLocalProvider(LocalRowValueUnder provides true) { list(Modifier.weight(1f)) }
+                    PsSettingsPanel(tab, focused, Modifier.width(SettingsFit.panelWidth(stage).px).fillMaxHeight(), AmbientSettings.read(values), appearance.reducedMotion, dock = false)
+                }
+            } else Column(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px),
                 verticalArrangement = Arrangement.spacedBy(HelpDockLayout.LIST_GAP.px)) {
                 list(Modifier.weight(1f).fillMaxWidth())
                 if (!hideDescription) {
                     val dockHeight = HelpDockLayout.height(stage.stageHeight, listTop + 14f, bottom, SettingsLayout.tallRow(stage))
-                    PsSettingsPanel(tab, focused, Modifier.fillMaxWidth().height(dockHeight.px), AmbientSettings.read(values), appearance.reducedMotion)
+                    PsSettingsPanel(tab, focused, Modifier.fillMaxWidth().height(dockHeight.px), AmbientSettings.read(values), appearance.reducedMotion, dock = true)
                 }
             }
         } else {
@@ -212,7 +220,7 @@ fun PsSettingsScreen(profiles: ProfileStore, appearance: Appearance, ps5: Boolea
             Row(Modifier.fillMaxSize().padding(start = SettingsLayout.TITLE_X.px, end = SettingsLayout.TITLE_X.px, top = listTop.px, bottom = bottom.px),
                 horizontalArrangement = Arrangement.spacedBy(56.px)) {
                 list(Modifier.weight(1f))
-                if (!hideDescription) PsSettingsPanel(tab, focused, Modifier.width(520.px).fillMaxHeight(), AmbientSettings.read(values), appearance.reducedMotion)
+                if (!hideDescription) PsSettingsPanel(tab, focused, Modifier.width(520.px).fillMaxHeight(), AmbientSettings.read(values), appearance.reducedMotion, dock = false)
             }
         }
     }
@@ -479,7 +487,11 @@ internal fun internetSignInScreen(ps5: Boolean) =
  * nothing is focused; the impact legend while the row has chips, and the autosave note.
  */
 @Composable
-private fun PsSettingsPanel(tab: PsSettingsTab, focused: PsRow?, modifier: Modifier, ambient: AmbientSettings, reducedMotion: Boolean) {
+private fun PsSettingsPanel(
+    tab: PsSettingsTab, focused: PsRow?, modifier: Modifier, ambient: AmbientSettings, reducedMotion: Boolean,
+    /** The compact dock under the list; otherwise the panel beside it (16:9, or a compact stage's [SettingsFit.Variant.BESIDE]). */
+    dock: Boolean,
+) {
     val colors = LocalDelosColors.current
     val res = textResources()
     val compact = LocalStage.current.shape == StageShape.COMPACT
@@ -488,8 +500,8 @@ private fun PsSettingsPanel(tab: PsSettingsTab, focused: PsRow?, modifier: Modif
     val detail = focused?.detail?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ps_settings_note)
     val body: @Composable ColumnScope.() -> Unit = {
         // The compact dock has no room between its icon and name: the benchmark's result opens its body
-        if (compact) focused?.gpuFit?.let { com.limelight.shell.screens.GpuFitHelp(it) }
-        BasicText(detail, style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = (if (compact) 21 else 22).tpx, lineHeight = 1.45.em))
+        if (dock) focused?.gpuFit?.let { com.limelight.shell.screens.GpuFitHelp(it) }
+        BasicText(detail, style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = (if (dock) 21 else 22).tpx, lineHeight = 1.45.em))
         if (focused?.enabled == false) BasicText(stringResource(R.string.settings_screen_unavailable),
             style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 18.tpx))
         // The game on this screen's shape with the console's ambient look, for the Ambient mode rows
@@ -501,20 +513,22 @@ private fun PsSettingsPanel(tab: PsSettingsTab, focused: PsRow?, modifier: Modif
             BasicText(stringResource(R.string.settings_game_saved_note), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 17.tpx))
         }
     }
-    if (compact) {
+    if (dock) {
         HelpDock(modifier, icon, title, focused?.key to detail, focused?.impact != null, footer = savedNote, body = body)
         return
     }
     SettingsPanelFrame(modifier) {
-        Box(Modifier.size(120.px).clip(CircleShape).background(colors.accent), contentAlignment = Alignment.Center) {
-            Symbol(icon, 64.tpx, colors.onAccent, filled = true)
-        }
+        com.limelight.shell.screens.SettingsPanelDisc(icon)
         // The benchmark's result between the icon and the name (prototype variant A, owner 2026-12-13), clear of the icon
         focused?.gpuFit?.let { com.limelight.shell.screens.GpuFitHelp(it, Modifier.padding(top = com.limelight.shell.screens.GPU_FIT_HELP_GAP.px)) }
         BasicText(title, style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 30.tpx),
             modifier = Modifier.padding(top = 8.px))
-        AutoScrollingHelp(focused?.key to detail, Modifier.weight(1f), content = body)
-        if (focused?.impact != null) ImpactLegend()
+        // A compact stage's narrow panel keeps the chips' legend in the help's scroll
+        AutoScrollingHelp(focused?.key to detail, Modifier.weight(1f)) {
+            body()
+            if (compact && focused?.impact != null) ImpactLegend(wrap = true)
+        }
+        if (!compact && focused?.impact != null) ImpactLegend()
         savedNote()
     }
 }

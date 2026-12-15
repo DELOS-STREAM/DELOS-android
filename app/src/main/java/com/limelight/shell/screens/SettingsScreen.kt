@@ -127,6 +127,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.limelight.shell.ui.StageMetrics
 import com.limelight.shell.ui.StageShape
 import com.limelight.shell.ui.cpx
+import com.limelight.shell.ui.LocalRowValueUnder
 import com.limelight.shell.ui.glass
 import com.limelight.shell.ui.targetPx
 import com.limelight.shell.ui.InitialFocus
@@ -365,21 +366,29 @@ fun SettingsScreen(
         if (compact) {
             // Compact: no title (the status bar and the selected tab say where this is). The tabs are centred on the stage and the search circle is
             // flush with the content's right edge; when the tabs would run into it the whole group is flush right instead. The list takes the
-            // full width and the description is a dock under it, so the focused row and its help are always on screen together
+            // full width and the description is a dock under it, so the focused row and its help are always on screen together; where the dock
+            // leaves fewer than three whole rows the description stands beside the list instead, the rows on two lines (SettingsFit)
             val searchSize = SettingsLayout.searchSize(stage)
             val tabsY = SettingsLayout.tabsY(stage)
             val listTop = SettingsLayout.listTop(stage)
             val bottom = SettingsLayout.bottom(stage)
+            val rowsTop = listTop + 14f + SettingsLayout.SECTION_HEADING
             TabRow(tabsY, SettingsLayout.TABS_HEIGHT.px, left = margin, right = stage.stageWidth - margin - searchSize - SettingsLayout.SEARCH_GAP) { tabs() }
             CircleIconButton(Symbols.SEARCH, stringResource(R.string.settings_screen_search),
                 Modifier.offset((stage.stageWidth - margin - searchSize).px, (tabsY + (SettingsLayout.TABS_HEIGHT - searchSize) / 2f).px).size(searchSize.px)) { shell.onSettingsSearch?.invoke() }
-            Column(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px),
+            if (!hideDescription && SettingsFit.variant(stage, rowsTop) == SettingsFit.Variant.BESIDE) {
+                Row(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px),
+                    horizontalArrangement = Arrangement.spacedBy(SettingsFit.PANEL_GAP.px)) {
+                    CompositionLocalProvider(LocalRowValueUnder provides true) { list(Modifier.weight(1f)) }
+                    DescriptionPanel(tab, focused, Modifier.width(SettingsFit.panelWidth(stage).px).fillMaxHeight(), appearance, backgroundPreview, AmbientSettings.read(values), dock = false)
+                }
+            } else Column(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px),
                 verticalArrangement = Arrangement.spacedBy(HelpDockLayout.LIST_GAP.px)) {
                 list(Modifier.weight(1f).fillMaxWidth())
                 if (!hideDescription) {
                     // Three whole rows under the first section's heading stay in view above the dock where the stage has the room
-                    val dockHeight = HelpDockLayout.height(stage.stageHeight, listTop + 14f + SettingsLayout.SECTION_HEADING, bottom, SettingsLayout.tallRow(stage))
-                    DescriptionPanel(tab, focused, Modifier.fillMaxWidth().height(dockHeight.px), appearance, backgroundPreview, AmbientSettings.read(values))
+                    val dockHeight = HelpDockLayout.height(stage.stageHeight, rowsTop, bottom, SettingsLayout.tallRow(stage))
+                    DescriptionPanel(tab, focused, Modifier.fillMaxWidth().height(dockHeight.px), appearance, backgroundPreview, AmbientSettings.read(values), dock = true)
                 }
             }
         } else {
@@ -391,7 +400,7 @@ fun SettingsScreen(
             Row(Modifier.fillMaxSize().padding(start = SettingsLayout.TITLE_X.px, end = SettingsLayout.TITLE_X.px, top = SettingsLayout.listTop(stage).px, bottom = SettingsLayout.bottom(stage).px),
                 horizontalArrangement = Arrangement.spacedBy(56.px)) {
                 list(Modifier.weight(1f))
-                if (!hideDescription) DescriptionPanel(tab, focused, Modifier.width(520.px), appearance, backgroundPreview, AmbientSettings.read(values))
+                if (!hideDescription) DescriptionPanel(tab, focused, Modifier.width(520.px), appearance, backgroundPreview, AmbientSettings.read(values), dock = false)
             }
         }
     }
@@ -565,15 +574,17 @@ internal fun TabPill(icon: String?, label: String, selected: Boolean, modifier: 
 @Composable
 private fun DescriptionPanel(
     tab: SettingsTab, focused: SettingsItem?, modifier: Modifier, appearance: Appearance, backgroundPreview: ImageBitmap?, ambient: AmbientSettings,
+    /** The compact dock under the list; otherwise the panel beside it (16:9, or a compact stage's [SettingsFit.Variant.BESIDE]). */
+    dock: Boolean,
 ) {
     val colors = LocalDelosColors.current
     val res = textResources()
     val compact = LocalStage.current.shape == StageShape.COMPACT
     val body: @Composable ColumnScope.() -> Unit = {
         // The compact dock has no room between its icon and name: the benchmark's result opens its body
-        if (compact) focused?.gpuFit?.let { GpuFitHelp(it) }
+        if (dock) focused?.gpuFit?.let { GpuFitHelp(it) }
         BasicText(focused?.detail?.takeIf { it.isNotBlank() } ?: tab.description(res),
-            style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = (if (compact) 21 else 22).tpx, lineHeight = 1.45.em))
+            style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = (if (dock) 21 else 22).tpx, lineHeight = 1.45.em))
         if (focused?.enabled == false) BasicText(stringResource(R.string.settings_screen_unavailable), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 18.tpx))
         val rowValue = focused?.value
         if (rowValue is RowValue.Text) BasicText(rowValue.text,
@@ -582,8 +593,10 @@ private fun DescriptionPanel(
         if (focused?.key == "ui_palette") {
             Row(horizontalArrangement = Arrangement.spacedBy(16.px)) {
                 listOf(colors.accent to R.string.settings_screen_palette_main, colors.accent2 to R.string.settings_screen_palette_secondary, colors.accent3 to R.string.settings_screen_palette_accent).forEach { (color, name) ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.px)) {
-                        Box(Modifier.size(width = 120.cpx, height = 72.cpx).clip(RoundedCornerShape(18.px)).background(color).border(1.px, colors.line, RoundedCornerShape(18.px)))
+                    // Compact: a third of a narrow panel at most (the panel beside the list), 120 px where there is the room
+                    Column(if (compact) Modifier.weight(1f, fill = false) else Modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.px)) {
+                        Box((if (compact) Modifier.widthIn(max = 120.cpx).fillMaxWidth().height(72.cpx) else Modifier.size(width = 120.cpx, height = 72.cpx))
+                            .clip(RoundedCornerShape(18.px)).background(color).border(1.px, colors.line, RoundedCornerShape(18.px)))
                         BasicText(stringResource(name), style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 18.tpx))
                     }
                 }
@@ -606,20 +619,21 @@ private fun DescriptionPanel(
             }
         }
     }
-    if (compact) {
+    if (dock) {
         HelpDock(modifier, focused?.icon ?: tab.icon, focused?.label ?: tab.label(res), focused?.key to focused?.detail, focused?.impact != null, body = body)
         return
     }
     SettingsPanelFrame(modifier) {
-        Box(Modifier.size(120.px).clip(CircleShape).background(colors.accent), contentAlignment = Alignment.Center) {
-            Symbol(focused?.icon ?: tab.icon, 64.tpx, colors.onAccent, filled = true)
-        }
+        SettingsPanelDisc(focused?.icon ?: tab.icon)
         // The benchmark's result between the icon and the name (prototype variant A, owner 2026-12-13), clear of the icon
         focused?.gpuFit?.let { GpuFitHelp(it, Modifier.padding(top = GPU_FIT_HELP_GAP.px)) }
         BasicText(focused?.label ?: tab.label(res), style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 30.tpx), modifier = Modifier.padding(top = 8.px))
-        AutoScrollingHelp(focused?.key to focused?.detail, Modifier.weight(1f), content = body)
-        // What the three chips of the focused row mean
-        if (focused?.impact != null) ImpactLegend()
+        // What the three chips of the focused row mean: under the help, in its scroll on a compact stage's narrow panel
+        AutoScrollingHelp(focused?.key to focused?.detail, Modifier.weight(1f)) {
+            body()
+            if (compact && focused?.impact != null) ImpactLegend(wrap = true)
+        }
+        if (!compact && focused?.impact != null) ImpactLegend()
     }
 }
 
@@ -735,8 +749,26 @@ internal fun SettingsPanelFrame(modifier: Modifier, content: @Composable ColumnS
     Column(modifier.clip(shape)
         // The same gentle frosted glass as the focused row
         .then(LocalBackdropHaze.current?.let { Modifier.backdropBlur(it, 8f, colors.surface) } ?: Modifier.background(colors.surface))
-        .border(1.px, colors.line, shape).padding(44.px),
+        .border(1.px, colors.line, shape).settingsPanelPadding(),
         verticalArrangement = Arrangement.spacedBy(18.px), content = content)
+}
+
+/**
+ * The padding inside a description panel: 44 px on every side; the narrow panel beside a compact list ([SettingsFit.Variant.BESIDE])
+ * scales it with the stage and keeps 36 px at the sides.
+ */
+@Composable
+internal fun Modifier.settingsPanelPadding(): Modifier =
+    if (LocalStage.current.shape == StageShape.COMPACT) padding(horizontal = 36.cpx, vertical = 44.cpx) else padding(44.px)
+
+/** The description panel's icon disc: 120 px with the 64 px glyph; on a compact stage the disc scales with it and the glyph is 52. */
+@Composable
+internal fun SettingsPanelDisc(icon: String) {
+    val colors = LocalDelosColors.current
+    val compact = LocalStage.current.shape == StageShape.COMPACT
+    Box(Modifier.size(120.cpx).clip(CircleShape).background(colors.accent), contentAlignment = Alignment.Center) {
+        Symbol(icon, (if (compact) 52 else 64).tpx, colors.onAccent, filled = true)
+    }
 }
 
 /** Controller letter picker and typed search share one query and jump to the exact settings row. */

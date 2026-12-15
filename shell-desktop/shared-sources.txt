@@ -383,6 +383,7 @@ com/limelight/shell/screens/PhoneKeyScreen.kt
 com/limelight/shell/screens/PlaytimeBlock.kt
 com/limelight/shell/screens/ProfileScreen.kt
 com/limelight/shell/screens/SettingsActions.kt
+com/limelight/shell/screens/SettingsFit.kt
 com/limelight/shell/screens/SettingsScreen.kt
 com/limelight/shell/screens/SettingsSearchAliases.kt
 com/limelight/shell/screens/SettingsSearchText.kt
