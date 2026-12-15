@@ -441,7 +441,7 @@ private fun SignInPrompt(
             ) {
                 val account = shownSaved
                 if (account != null) PillButton(stringResource(R.string.ps_sign_in_keep), Symbols.CHECK, { onKeep(account) },
-                    Modifier.padding(end = maxOf(36f, FocusSpacing.PILL.minGap(widest)).px).then(measured)
+                    Modifier.padding(end = PsPills.signInGap(widest).px).then(measured)
                         .then(if (saved != null) Modifier.focusRequester(first) else Modifier), primary = true)
             }
             PillButton(stringResource(R.string.ps_sign_in_button), Symbols.PLAYSTATION_MARK, { error = null; signIn() },
@@ -667,6 +667,18 @@ private fun PinKey(
     ) { content(focused) }
 }
 
+/** The gaps between the PlayStation screens' pills (stage px), never under the focus spacing of the wider pill (with the focus air). */
+internal object PsPills {
+    /** Sign-in: Keep (the saved account) and Sign in, the design's 36. */
+    const val SIGN_IN_GAP = 36f
+
+    /** Paired: Play now and Back to start, the design's 18 ([FocusRow] widens it for the wider pill the same way). */
+    const val DONE_GAP = 18f
+
+    /** The sign-in pills' gap once the wider of them is [widest] stage px (0 before they are measured). */
+    fun signInGap(widest: Float): Float = maxOf(SIGN_IN_GAP, FocusSpacing.PILL.minGap(widest))
+}
+
 /** The [PinPad]'s keys and their gap (stage px); the gap follows the focus spacing rule for the letter picker's look. */
 internal object PinKey {
     const val WIDTH = 136f
@@ -685,7 +697,7 @@ private fun DoneStep(step: PsPairStep.Done) {
     InitialFocus(first)
     CenterColumn(gap = 48f) {
         Heading(stringResource(R.string.ps_paired_title, step.name), stringResource(R.string.ps_paired_note))
-        FocusRow(FocusSpacing.PILL, 18f) {
+        FocusRow(FocusSpacing.PILL, PsPills.DONE_GAP) {
             PillButton(stringResource(R.string.ps_play_now), Symbols.PLAY_ARROW, {
                 shell.navigate(Screen.Start)
                 startPsStream(context, step.consoleId, step.name, feedback)
