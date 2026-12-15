@@ -1038,11 +1038,14 @@ private fun Modifier.blurUnder(glass: () -> androidx.compose.ui.graphics.Path?, 
     val stream = androidx.compose.ui.graphics.rememberGraphicsLayer()
     val radius = with(androidx.compose.ui.platform.LocalDensity.current) { com.limelight.shell.ui.HintSize.BLUR.px.toPx() }
     var origin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    // As every hint's glass colours what it blurs (Haze's colour effect there)
+    val tint = remember { com.limelight.shell.ui.hintGlassFilter() }
     return this.onGloballyPositioned { origin = it.positionInWindow() }.drawWithContent {
         val path = glass()
         if (path == null) { drawContent(); return@drawWithContent }
         sharp.record { this@drawWithContent.drawContent() }
         blurred.renderEffect = androidx.compose.ui.graphics.BlurEffect(radius, radius, androidx.compose.ui.graphics.TileMode.Clamp)
+        blurred.colorFilter = tint
         blurred.record { this@drawWithContent.drawContent() }
         val local = androidx.compose.ui.graphics.Path().apply { addPath(path); translate(-origin) }
         // Sharp outside the glass, blurred inside it (a blur drawn over the sharp copy would leave the sharp one showing through)
@@ -1051,6 +1054,7 @@ private fun Modifier.blurUnder(glass: () -> androidx.compose.ui.graphics.Path?, 
             // The live stream first, blurred as the menu is, then the menu's own blurred layers over it
             backdrop?.frame?.let { f ->
                 stream.renderEffect = androidx.compose.ui.graphics.BlurEffect(radius, radius, androidx.compose.ui.graphics.TileMode.Clamp)
+                stream.colorFilter = tint
                 stream.record {
                     drawImage(f.image, dstOffset = androidx.compose.ui.unit.IntOffset((f.bounds.left - origin.x).roundToInt(), (f.bounds.top - origin.y).roundToInt()),
                         dstSize = androidx.compose.ui.unit.IntSize(f.bounds.width.roundToInt(), f.bounds.height.roundToInt()),

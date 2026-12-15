@@ -39,7 +39,8 @@ class TutorialRemasterFitTest {
 
     private fun text(lang: String, id: Int, arg: String? = null): String {
         val table = strings.getOrPut(lang) {
-            val dir = File("src/main/res/$lang")
+            // app/ under Gradle's Android tests, the repository's root or linux-desktop/ on the desktop
+            val dir = listOf(File("src/main/res"), File("app/src/main/res"), File("../app/src/main/res")).first { it.isDirectory }.resolve(lang)
             dir.listFiles { f -> f.name.startsWith("strings") }.orEmpty().flatMap { f ->
                 Regex("""<string name="([a-z0-9_]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).findAll(f.readText()).map { it.groupValues[1] to it.groupValues[2] }.toList()
             }.toMap()

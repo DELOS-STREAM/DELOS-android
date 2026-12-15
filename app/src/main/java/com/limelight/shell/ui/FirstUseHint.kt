@@ -162,6 +162,10 @@ object HintSize {
     const val SIDE = 72f
 }
 
+/** The glass's colour on what it blurs: saturated ([HintSize.SATURATION]) and a little darker, the same for every hint. */
+fun hintGlassFilter(): ColorFilter =
+    ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(HintSize.SATURATION); timesAssign(ColorMatrix().apply { setToScale(.9f, .9f, .9f, 1f) }) })
+
 /**
  * Liquid glass (owner, 2026-12-16; the first-use hint): the content under it blurred live ([HintSize.BLUR] stage px) and saturated
  * ([HintSize.SATURATION]), under a translucent gradient fill, with a 1 px light edge at the top inside and a faint accent2 rim. Where live
@@ -180,10 +184,11 @@ fun Modifier.liquidGlass(haze: HazeState?, shape: Shape, translucent: Boolean = 
     // Without a live blur the glass stays glass: the same fill, denser, so the content under it still shows faintly (owner, 2026-12-15:
     // an opaque plate in the stream menu read as a different element)
     else Brush.verticalGradient(listOf(top.copy(alpha = .78f), bottom.copy(alpha = .84f)))
-    // Over the stream the blurred game itself is the glass (owner, 2026-12-16: live liquid glass): a lighter fill lets it show through
-    val blur = if (live && haze == null) Modifier.background(Brush.verticalGradient(listOf(top.copy(alpha = .22f), bottom.copy(alpha = .3f)))) else if (live) {
+    // [translucent] and no [haze]: the content under it is blurred and saturated by its owner (the stream menu's blurUnder, with
+    // [hintGlassFilter]), so the glass looks the same as every other hint's
+    val blur = if (live && haze == null) Modifier.background(fill) else if (live) {
         val r = HintSize.BLUR.px
-        val saturate = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(HintSize.SATURATION); timesAssign(ColorMatrix().apply { setToScale(.9f, .9f, .9f, 1f) }) }) }
+        val saturate = remember { hintGlassFilter() }
         Modifier.hazeBlur(HazeInput.Sources(haze!!), style = HazeBlurStyle {
             blurRadius(r)
             noiseFactor(0f)
