@@ -655,7 +655,7 @@ Variant **A · Descent** of issue [#107](https://github.com/DELOS-STREAM/DELOS-a
    picture fills the stage (a screenshot keeps its aspect ratio, letterboxed); the thumbnail stays until the full picture
    (Steam's 1920 × 1080; IGDB's `screenshot_huge`, `1080p` on a 4:3 stage) is decoded. The page behind is blurred (40 px,
    a dark tint).
-2. **The dock:** a tall glass dock 64 px from the sides and 28 px above the hint bar (corner 46 px, padding 24/44/30 px):
+2. **The dock:** a tall glass dock 64 px from the sides on the content area above the hint bar (corner 46 px, padding 24/44/30 px):
    a tint of 0.20 over a real 40 px backdrop blur, a top highlight and a hairline. On a video its first row is the
    timeline: the elapsed time, the seek bar (10 px; buffered in white, played in gold; 16 px with its knob when focused,
    dragged or hovered) and the remaining time. The second row has the count and the title left ("3 / 11 · Launch
@@ -664,6 +664,15 @@ Variant **A · Descent** of issue [#107](https://github.com/DELOS-STREAM/DELOS-a
    a 170 px volume slider). On a screenshot the timeline and the sound go and the transport is previous, a page indicator
    (a dot per item, videos as rings, the current one a 40 px gold bar) and next. A glass close button (76 px) sits top
    right. Previous and next are dimmed at the ends.
+   **Where it sits:** the dock's bottom is the content area's (the hint glyphs, 56 px, and Play's ring reach); Close's top is the
+   content area's under the top edge with its 1.08 growth and ring counted (64 + 7 px), so neither ring enters the rule's gaps.
+   **Compact stages** (`DockFit.kt · dockFit`, prototype `build/audit-protos/viewer-dock` variant B, owner 2026-12-15): where Forward
+   would come within 27.4 px of the sound or the name would keep less than 120 px beside the count (1:1, Thor, Pocket Micro, Retroid
+   Mini, a split half), the count and the name move out of the dock into a glass caption at the top left in Close's row (76 px high,
+   up to 24 px from Close; it fades and rises with Close), and the volume folds into Mute: Mute stands alone at the dock's right, and
+   while it is focused a small volume bar (150 × 44) shows above it and Left / Right change the volume. The dock keeps its height, the
+   seek row and the centred transport, so the morph between a screenshot and a trailer is unchanged. 16:9, 20:9, Retroid 5 and 4:3
+   keep today's dock.
 3. **Icons are centred by their ink:** `CenteredGlyph` measures each glyph once (drawn into a bitmap) and places its ink
    bounds' centre on the button's centre; the play triangle uses its ink centroid instead (the usual optical nudge to
    the right). The ±5 s arrows (`arrow-counter-clockwise`, `arrow-clockwise`) carry a "5" centred the same way.

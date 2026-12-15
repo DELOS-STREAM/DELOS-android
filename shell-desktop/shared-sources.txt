@@ -381,6 +381,7 @@ com/limelight/shell/screens/DeviceDetailsScreen.kt
 com/limelight/shell/screens/OscPreviewScreen.kt
 com/limelight/shell/screens/OverviewController.kt
 com/limelight/shell/screens/OverviewDock.kt
+com/limelight/shell/screens/DockFit.kt
 com/limelight/shell/screens/OverviewParts.kt
 com/limelight/shell/screens/OverviewVideo.kt
 com/limelight/shell/screens/OverviewViewer.kt

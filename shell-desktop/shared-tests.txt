@@ -83,3 +83,4 @@ com/limelight/shell/ui/DialogLayoutTest.kt
 com/limelight/shell/screens/PhoneKeyLayoutTest.kt
 com/limelight/shell/screens/LibraryFilterLayoutTest.kt
 com/limelight/shell/ui/EdgeDissolveTest.kt
+com/limelight/shell/screens/DockFitTest.kt
