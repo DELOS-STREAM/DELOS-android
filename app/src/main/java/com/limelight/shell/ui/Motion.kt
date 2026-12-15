@@ -71,6 +71,25 @@ object Motion {
     const val INFO_OUT = 120
     const val INFO_IN_DELAY = 80
 
+    /**
+     * Along with that fade-through the info row and the title slide [INFO_SLIDE] stage pixels in the direction of the move (owner,
+     * 2026-12-15): to the next cover the old row leaves sliding left and the new one (and the title) arrive from the right, to the previous
+     * one mirrored ([infoTravel]); on [TitleEase], the title's own entrance curve (it settles over [TITLE_IN]). Reduced motion and a TV
+     * keep the fade only.
+     */
+    const val INFO_SLIDE = 32f
+    const val TITLE_IN = 800
+
+    /** The title's and the info row's slide: ease-out without overshoot, a long soft landing. */
+    val TitleEase: Easing = CubicBezierEasing(.3f, 0f, .2f, 1f)
+
+    /**
+     * Which way Home's title and info row slide when the focus goes from cover [from] to cover [to] (their places in the row; -1:
+     * unknown): 1 the new one comes in from the right (a cover further on), -1 from the left, 0 no slide (the same cover, an unknown
+     * one, or no [slides]: reduced motion, a TV).
+     */
+    fun infoTravel(from: Int, to: Int, slides: Boolean): Int = if (!slides || from < 0 || to < 0) 0 else Integer.signum(to - from)
+
     /** The focus ring gliding to the next element. */
     const val RING = 560
 

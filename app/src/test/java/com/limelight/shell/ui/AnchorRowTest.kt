@@ -87,6 +87,32 @@ class AnchorRowTest {
         assertEquals(row.end, row.position, .01f)
     }
 
+    @Test fun `a long press waits for its step, then opens at once where the cover will rest`() {
+        // The step is not taken yet, or taken but not laid out: wait
+        assertEquals(null, AnchorRow.menuRest(asked = false, laidOut = false, restAtLayout = 0f, restNow = 0f, frames = 0))
+        assertEquals(null, AnchorRow.menuRest(asked = true, laidOut = false, restAtLayout = 0f, restNow = 546f, frames = 5))
+        // Laid out mid-glide: open now, moved back by what the row glided on from that layout, not by what is left at this moment
+        assertEquals(400f, AnchorRow.menuRest(asked = true, laidOut = true, restAtLayout = 400f, restNow = 380f, frames = 1))
+        // Nothing glides (the cover was already at the anchor, reduced motion, the pointer's focus): where it is, after the row's layouts
+        assertEquals(null, AnchorRow.menuRest(asked = true, laidOut = false, restAtLayout = 0f, restNow = 0f, frames = 1))
+        assertEquals(0f, AnchorRow.menuRest(asked = false, laidOut = false, restAtLayout = 0f, restNow = 0f, frames = AnchorRow.MENU_FRAMES))
+    }
+
+    @Test fun `the menu's place is where the long-pressed cover lands`() {
+        val row = FakeRow(gap = 546f, items = 12, end = 11 * 546f - 900f)
+        val driver = ListScrollDriver(1f)
+        // The cover three items on is long-pressed: its step starts the glide; a few frames on, a layout records where it is drawn
+        val step = AnchorRow.step(3, driver.remaining, row.back(), row.forward(), row::offsetOf) as AnchorRow.Step.Glide
+        driver.retarget(step.delta)
+        repeat(5) { row.scrollBy(driver.step(.016f)) }
+        val drawnAt = 3 * 546f - row.position
+        val rest = AnchorRow.menuRest(asked = true, laidOut = true, restAtLayout = driver.remaining, restNow = driver.remaining, frames = 5)!!
+        val menuAt = drawnAt - rest
+        while (driver.active) row.scrollBy(driver.step(.016f))
+        assertEquals(3 * 546f - row.position, menuAt, .5f)
+        assertEquals(0f, menuAt, .5f)
+    }
+
     /** A row of [items] spaced [gap] apart that scrolls from 0 to [end]; item offsets from the anchor at [position]. */
     private class FakeRow(val gap: Float, val items: Int, val end: Float) {
         var position = 0f

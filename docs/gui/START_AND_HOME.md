@@ -286,7 +286,8 @@ The start screen is shown on every launch.
    library filter's momentum (owner, 2026-12-15; `ui/AnchorRow.kt · RowAnchor`): a held D-pad glides on at a steady pace,
    the row slows down softly and the focused cover lands exactly on its place; toward the last games the row aims at its
    end and lands there. A TV keeps the 200 ms easeOutCubic glide, reduced motion jumps. A touch drag and fling, a
-   trackpad and the mouse wheel keep their own scrolling and stop the glide.
+   trackpad and the mouse wheel keep their own scrolling and stop the glide. A long press on a cover that is not focused
+   opens its menu at once where the cover will come to rest, and the cover glides in under it.
 5. A **top center bar** holds icons for **settings, profile and devices** (e.g. renaming a PC on the client side).
 6. On the **right**, separately: **battery, Wi-Fi** and other status. Delos draws its own status bar; the system bars
    are hidden.
@@ -608,7 +609,11 @@ No handheld stage is that narrow. The 480-wide stress stage is.
    not move.
 8. When the focus moves to another game the streaming time and the badges fade through (the old ones out in 120 ms, the
    new ones in over 280 ms from 80 ms); the badges glide to their new x and, in B+, the title box's width and the info row
-   beside it on the geometry spring (190 / 0.8). Reduced motion keeps only the fades.
+   beside it on the geometry spring (190 / 0.8). Along with the fade the info row slides 32 px in the direction of the move
+   (owner, 2026-12-15): to the next cover the old row slides left as it fades out and the new one comes in from the right,
+   to the previous cover mirrored; the title enters from the same side, both on the title's curve (cubic-bezier .3, 0, .2, 1,
+   800 ms, no overshoot; the old row's slide takes its 120 ms fade). Reduced motion keeps only the fades; a TV keeps the fade
+   for the info row and the title's entrance from the right.
 
 | Interface scale | Title box starts at | Free above and under the title box | Logo to bar and to row | Ring clearance |
 |---|---|---|---|---|

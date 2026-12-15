@@ -1,9 +1,9 @@
 package com.limelight.shell.ui
 
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -11,6 +11,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import kotlin.math.abs
 import kotlin.math.max
@@ -65,7 +66,27 @@ object AnchorRow {
         if (back != null) to = max(to, -back)
         return to - remaining
     }
+
+    /**
+     * How far (pixels, forward positive) the row still glides past where a long-pressed item of it is drawn now, so its context menu
+     * opens at once where the item comes to rest (its bounds moved back by that); null: wait a frame. [asked]: the row has taken the
+     * press's focus step; [laidOut]: the row has been laid out since, with [restAtLayout] still to glide at that layout (the item's
+     * bounds are that layout's); [restNow]: what is left to glide now. [frames]: frames waited: once nothing glides, an item the step
+     * did not move (already at the anchor), moved at once (reduced motion) or that no step follows (the pointer's focus,
+     * [PointerFocus]) rests where it is drawn after [MENU_FRAMES], each of which lays the row out.
+     */
+    fun menuRest(asked: Boolean, laidOut: Boolean, restAtLayout: Float, restNow: Float, frames: Int): Float? = when {
+        asked && laidOut -> restAtLayout
+        abs(restNow) < 1f && frames >= MENU_FRAMES -> 0f
+        else -> null
+    }
+
+    /** Frames a long press waits before an item nothing glides takes the place it is drawn at as its resting place. */
+    const val MENU_FRAMES = 2
 }
+
+/** The anchored row an element sits in ([RowAnchor]): a long press opens its context menu where the element comes to rest. */
+val LocalAnchoredRow = staticCompositionLocalOf<RowAnchor?> { null }
 
 /**
  * One anchored row ([AnchorRow]): its [state] and, off a TV, the spring of its focus steps (the library filter's [FocusScroller]).
@@ -73,14 +94,23 @@ object AnchorRow {
  */
 @Stable
 class RowAnchor internal constructor(val state: LazyListState, private val scroller: FocusScroller?) {
+    /** What a TV's tween ([AnchorRow.Glide]) still has to go. */
+    private var tweenLeft = 0f
+
     /** Pixels the running focus glide still has to go (forward positive): where the row comes to rest, relative to where it is. */
-    val remaining: Float get() = scroller?.remaining ?: 0f
+    val remaining: Float get() = scroller?.remaining ?: tweenLeft
+
+    /** Focus steps taken so far ([anchor] calls), so a long press can tell that its own step has been taken. Main thread. */
+    var steps = 0
+        private set
 
     /** Brings item [index] to the anchor; with [reducedMotion] at once. A drag, a fling or the wheel takes over and ends the glide. */
     suspend fun anchor(index: Int, reducedMotion: Boolean) {
+        steps++
         val spring = scroller != null && !reducedMotion
         val step = AnchorRow.step(
-            index, remaining,
+            // A TV's tween starts again from where the row is
+            index, if (spring) remaining else 0f,
             back = if (spring) state.roomBack() else null,
             forward = if (spring) state.roomForward() else null,
         ) { i -> state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == i }?.offset }
@@ -89,8 +119,24 @@ class RowAnchor internal constructor(val state: LazyListState, private val scrol
             AnchorRow.Step.Stay -> Unit
             is AnchorRow.Step.Glide -> when {
                 reducedMotion -> state.scrollBy(step.delta)
-                scroller == null -> state.animateScrollBy(step.delta, AnchorRow.Glide)
+                scroller == null -> tween(step.delta)
                 else -> scroller.request(step.delta)
+            }
+        }
+    }
+
+    /** A TV's step: `animateScrollBy` on [AnchorRow.Glide], keeping what is left of it in [tweenLeft]; a new step starts it again. */
+    private suspend fun tween(delta: Float) {
+        state.scroll {
+            var done = 0f
+            tweenLeft = delta
+            try {
+                animate(0f, delta, animationSpec = AnchorRow.Glide) { value, _ ->
+                    done += scrollBy(value - done)
+                    tweenLeft = delta - done
+                }
+            } finally {
+                tweenLeft = 0f
             }
         }
     }

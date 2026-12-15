@@ -21,6 +21,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -38,6 +40,7 @@ import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import com.limelight.shell.ui.AnchorRow
 import com.limelight.shell.ui.rememberRowAnchor
+import com.limelight.shell.ui.LocalAnchoredRow
 import com.limelight.shell.ui.anchorRowFade
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
@@ -556,13 +559,14 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
         // A compact stage lays the block out between the status bar and the covers (HomeCompact)
         val infoStart = if (compact) Compact.SIDE else HomeStandard.SIDE
         val infoTop = home?.titleTop ?: standard.titleTop
-        GameInfo(pc, infoGame, home, standard, playtime, resumes,
+        GameInfo(pc, infoGame, remember(apps, infoGame) { apps.indexOf(infoGame) }, home, standard, playtime, resumes,
             // The block (logo, GAME INFO label and pill row) sits high enough that the pills clear the focused cover
             modifier = Modifier.graphicsLayer { alpha = infoDim }.padding(start = infoStart.px, top = infoTop.px), reducedMotion = appearance.reducedMotion,
             // The same condition as the animated background's: the genre takes the game's colors only while it does
             matchGameColors = appearance.matchGameColors && !appearance.materialYou,
             overview = overview, titleProbe = titleProbe)
-        CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll, LocalEntranceStagger provides intro) {
+        // A long-pressed cover opens its menu where the row's glide lays it to rest (focusEffects)
+        CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll, LocalEntranceStagger provides intro, LocalAnchoredRow provides rowAnchor) {
             val density = LocalDensity.current.density
             // Faded out for a moment while a long wrap jumps close to the other end
             val rowAlpha = remember { Animatable(1f) }
@@ -904,10 +908,17 @@ private fun gameMenuHeader(res: ShellText, app: App, hidden: Boolean, running: A
 
 @Composable
 private fun GameInfo(
-    pc: Pc, app: App, home: HomeCompactLayout?, standard: StandardInfo, playtime: Playtime, resumes: Int,
+    pc: Pc, app: App, index: Int, home: HomeCompactLayout?, standard: StandardInfo, playtime: Playtime, resumes: Int,
     modifier: Modifier, reducedMotion: Boolean, matchGameColors: Boolean, overview: OverviewController, titleProbe: TitleProbe,
 ) {
     val k = LocalStage.current.dpPerPx * LocalDensity.current.density
+    // Which way the title and the info row slide as the game changes ([index]: its cover's place in the row): along the focus's move,
+    // not with reduced motion or on a TV (Motion.infoTravel)
+    val tv = com.limelight.shell.ui.rememberTv()
+    val lastIndex = remember { intArrayOf(index) }
+    val travel = remember(homeKey(pc, app)) {
+        Motion.infoTravel(lastIndex[0], index, slides = !reducedMotion && !tv).also { lastIndex[0] = index }
+    }
     // While the game overview is open the title is the one in its header and the info row has gone away. A text title flies there
     // (the overview's Title); a logo fades out here while the header's fades in at its own place, and back (OverviewMotion.logoLeaving)
     val titleShown = Modifier.graphicsLayer { alpha = if (overview.app != null) 0f else 1f }
@@ -951,7 +962,7 @@ private fun GameInfo(
         val logoImage = logo.image
         // The SteamGridDB logo stands in for the icon and the name
         if (logoImage != null) Box(Modifier.height(titleBox.px).then(logoShown).padding(vertical = logoPad.px), contentAlignment = Alignment.CenterStart) {
-            Box(Modifier.gameTitleEntrance(homeKey(pc, app), logoImage, reducedMotion)) {
+            Box(Modifier.gameTitleEntrance(homeKey(pc, app), logoImage, reducedMotion, travel)) {
                 Image(
                     logoImage, contentDescription = app.name, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart,
                     modifier = Modifier.height(logoHeight.px).widthIn(max = logoWidth.px).onGloballyPositioned {
@@ -1002,7 +1013,7 @@ private fun GameInfo(
                         titleProbe.coordinates = it
                         titleProbe.fontSize = size.toFloat()
                     }
-                    .gameTitleEntrance(homeKey(pc, app), null, reducedMotion),
+                    .gameTitleEntrance(homeKey(pc, app), null, reducedMotion, travel),
             )
         } else Box(Modifier.height(titleBox.px)) // Keep the title space while the logo lookup is pending.
     }
@@ -1049,14 +1060,20 @@ private fun GameInfo(
         }
     }
     // Another game (owner, 2026-12-15; prototype build/home-info-proto): the streaming time and the badges fade through (Motion.INFO_OUT,
-    // INFO_IN_DELAY, FADE); the badges glide to their new x on the geometry spring; with reduced motion they only fade
+    // INFO_IN_DELAY, FADE) and slide Motion.INFO_SLIDE along the move ([travel]): the old row out the way the covers go, the new one in
+    // from the other side in step with the title (its curve and time, Motion.TitleEase, TITLE_IN); the badges glide to their new x on the
+    // geometry spring; with reduced motion they only fade, on a TV they do not slide
     val badgesX = rememberInfoGlide(animate = !reducedMotion)
     val info: @Composable (above: Boolean, infoModifier: Modifier) -> Unit = { above, infoModifier ->
         AnimatedContent(
             targetState = ShownInfo(app, playtime),
             modifier = infoRise.then(infoModifier),
             transitionSpec = {
-                fadeIn(tween(Motion.FADE, Motion.INFO_IN_DELAY, Motion.Ease)) togetherWith fadeOut(tween(Motion.INFO_OUT, easing = Motion.Ease)) using null
+                val slide = (Motion.INFO_SLIDE * k).roundToInt() * travel
+                val fade = fadeIn(tween(Motion.FADE, Motion.INFO_IN_DELAY, Motion.Ease)) togetherWith fadeOut(tween(Motion.INFO_OUT, easing = Motion.Ease))
+                if (slide == 0) fade using null
+                else (fade.targetContentEnter + slideInHorizontally(tween(Motion.TITLE_IN, easing = Motion.TitleEase)) { slide }) togetherWith
+                    (fade.initialContentExit + slideOutHorizontally(tween(Motion.INFO_OUT, easing = Motion.TitleEase)) { -slide }) using null
             },
             contentKey = { homeKey(pc, it.app) },
             label = "homeInfo",
@@ -1225,17 +1242,20 @@ private const val SWIPE_CUE_MS = 1800
 
 /** Both artwork logos and confirmed text fallbacks share the same selection entrance. */
 @Composable
-private fun Modifier.gameTitleEntrance(game: String, image: ImageBitmap?, reducedMotion: Boolean): Modifier {
+private fun Modifier.gameTitleEntrance(game: String, image: ImageBitmap?, reducedMotion: Boolean, travel: Int): Modifier {
     val pixelsPerStagePixel = LocalStage.current.dpPerPx * LocalDensity.current.density
     val entrance = remember(game, image, reducedMotion) { Animatable(if (reducedMotion) 1f else 0f) }
     LaunchedEffect(entrance) {
-        entrance.animateTo(1f, tween(800, easing = CubicBezierEasing(.3f, 0f, .2f, 1f)))
+        entrance.animateTo(1f, tween(Motion.TITLE_IN, easing = Motion.TitleEase))
     }
+    // From the side the focus moved to, like the info row ([travel]; Motion.infoTravel); from the right when it is not known (the
+    // first title) and on a TV, as always
+    val from = if (travel == 0) 1 else travel
     return graphicsLayer {
         val progress = entrance.value
         // Reveal the title before the movement ends, so its slow settling stays visible.
         alpha = (progress * 1.5f).coerceIn(0f, 1f)
-        translationX = (1f - progress) * 32f * pixelsPerStagePixel
+        translationX = (1f - progress) * Motion.INFO_SLIDE * from * pixelsPerStagePixel
     }
 }
 
