@@ -87,7 +87,7 @@ fun StartScreen(profiles: Profiles, store: ProfileStore, pcs: List<Pc>, startup:
     val res = textResources()
     val actions = LocalDeviceActions.current
     val shell = LocalShell.current
-    val paired = pcs.filter { it.paired }.sortedBy { it.name.lowercase() }
+    val paired = com.limelight.shell.data.startOrder(pcs)
     // The focus starts on the first circle from the left; back on this screen it returns to the element the user was on (owner,
     // 2026-12-06), as long as it is still there
     val focusKey = StartFocus.pc?.takeIf { key -> key == StartFocus.ADD || key == StartFocus.SETTINGS || paired.any { it.uuid == key } }
