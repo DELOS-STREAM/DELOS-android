@@ -38,6 +38,32 @@ object CircleRowLayout {
     const val ITEM_WIDTH = 220f
     const val LABEL_LINES = 2
 
+    /** The widest a label and its status line stand beside their circle ([CircleItem]'s `beside`; the start screen's variants). */
+    const val BESIDE_TEXT = 300f
+
+    /** The least air between a focused circle's ring and the label beside it, × the interface size. */
+    const val BESIDE_AIR = 24f
+
+    /**
+     * How far the label beside a circle slides right while its circle is focused (owner, 2026-12-15): at rest it stands [labelGap] from the
+     * circle, [LABEL_AIR] from where the focused ring will reach; focused, it gets [BESIDE_AIR] × the interface size from the ring. Only the
+     * focused item's label moves, into the gap after it ([GAP] keeps the next circle's reach and [FocusSpacing.CLEAR] clear of it).
+     */
+    fun besideSlide(textScale: Float): Float = maxOf(0f, BESIDE_AIR * textScale - LABEL_AIR)
+
+    /**
+     * Where a full-size row of [side] px circles with their labels beside them starts: at its anchor the focused circle's ring ([LOOK])
+     * reaches out to the DELOS logo's left edge ([StatusBarLayout.edge]; owner, 2026-12-15: the row aligned with the logo, above all
+     * while focused). The row is centred while it fits with this room at both ends.
+     */
+    fun besideStart(textScale: Float, safeLeft: Float, side: Float): Float = StatusBarLayout.edge(textScale, safeLeft) + LOOK.reach(side)
+
+    /** Where that row ends while it scrolls: the last item's label, slid while focused ([besideSlide]), at the clock's right edge. */
+    fun besideEnd(textScale: Float, safeRight: Float): Float = StatusBarLayout.edge(textScale, safeRight) + besideSlide(textScale)
+
+    /** That row's start fade: the home row's ([AnchorRow.START_SOLID]), but never over the focused ring at the logo's edge. */
+    fun besideStartFade(textScale: Float, safeLeft: Float): Float = minOf(AnchorRow.START_SOLID, StatusBarLayout.edge(textScale, safeLeft))
+
     /** The widest label and status line of an item on a compact stage (a longer name is cut in its middle, a longer status wraps). */
     const val LABEL_MAX = 260f
     const val META_MAX = 240f
@@ -65,7 +91,8 @@ object CircleRowLayout {
      * 16 px (the label's line has about 6 px of air above its capitals, so the ring stays about 20 px from the letters; owner,
      * 2026-11-29: 8 px still looked tight).
      */
-    fun labelGap(side: Float): Float = LOOK.reach(side) + 16f
+    fun labelGap(side: Float): Float = LOOK.reach(side) + LABEL_AIR
+    const val LABEL_AIR = 16f
 
     /** The gap between two rows of a grid of circles (the avatar picker) on a compact stage: the reach of a focused circle and [FOCUS_AIR] above it. */
     fun rowGap(side: Float): Float = LOOK.reach(side) + FOCUS_AIR

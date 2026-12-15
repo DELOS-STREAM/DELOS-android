@@ -403,6 +403,7 @@ internal object ScreenPreviews {
         val colors = remember(appearance, playStation) { if (playStation) com.limelight.shell.ps.playStationColors() else delosColors(appearance, null) }
         CompositionLocalProvider(
             LocalContext provides world.context, LocalDelosColors provides colors, LocalReducedMotion provides appearance.reducedMotion,
+            com.limelight.shell.ui.LocalEdgeBlur provides appearance.edgeBlur.sigma,
             LocalBoxArt provides world.boxArt, LocalArtwork provides world.artwork, LocalGameMetadata provides world.metadata,
             LocalIgdbImages provides world.igdbImages,
         ) {

@@ -312,10 +312,8 @@ internal fun nativeSettings(
             selected = if (a.reducedMotion) 1 else 0, onPick = { i -> update { it.copy(reducedMotion = i == 1) } }),
         res.getString(R.string.settings_native_animations_description), choiceHelp = NativeSettingsHelp.choice(res, "ui_reduced_motion", if (a.reducedMotion) "reduced" else "full"))
     // A TV always draws the plain fade (docs/gui/PERFORMANCE.md): no row there
-    if (!tv) row("ui_edge_blur", Symbols.BLUR_ON, res.getString(R.string.settings_native_edge_blur_title),
-        RowValue.Choice(a.edgeBlur.label(res), { dir -> update { it.copy(edgeBlur = EdgeBlur.entries[Math.floorMod(it.edgeBlur.ordinal + dir, EdgeBlur.entries.size)]) } },
-            options = EdgeBlur.entries.map { it.label(res) }, selected = a.edgeBlur.ordinal, onPick = { i -> update { it.copy(edgeBlur = EdgeBlur.entries[i]) } }),
-        res.getString(R.string.settings_native_edge_blur_description))
+    if (!tv) row(com.limelight.shell.ps.EDGE_BLUR_KEY, Symbols.BLUR_ON, res.getString(R.string.settings_native_edge_blur_title),
+        edgeBlurValue(res, a, update), res.getString(R.string.settings_native_edge_blur_description))
     if (com.limelight.shell.ui.uiHapticsAvailable()) row("ui_haptics", Symbols.HAPTICS, res.getString(R.string.settings_native_haptics_title), RowValue.Toggle(a.haptics) { on -> update { it.copy(haptics = on) } },
         res.getString(R.string.settings_native_haptics_description), tab = SettingsTab.CONTROLS)
     row("ui_sounds", Symbols.MUSIC_NOTE, res.getString(R.string.settings_native_sounds_title), RowValue.Toggle(a.sounds) { on -> update { it.copy(sounds = on) } },
@@ -562,6 +560,15 @@ internal fun nativeSettings(
         res.getString(R.string.settings_native_hltb_description), tab = SettingsTab.ABOUT, section = gameDataSection)
     return list
 }
+
+/**
+ * The value of Settings → Appearance → Edge blur ([EdgeBlur], words only), on the PC settings' Appearance tab and the PlayStation
+ * settings' alike: one profile value, written through the appearance store's [update].
+ */
+internal fun edgeBlurValue(res: ShellText, a: Appearance, update: ((Appearance) -> Appearance) -> Unit): RowValue.Choice =
+    RowValue.Choice(a.edgeBlur.label(res), { dir ->
+        update { it.copy(edgeBlur = EdgeBlur.entries[Math.floorMod(it.edgeBlur.ordinal + dir, EdgeBlur.entries.size)]) }
+    }, options = EdgeBlur.entries.map { it.label(res) }, selected = a.edgeBlur.ordinal, onPick = { i -> update { it.copy(edgeBlur = EdgeBlur.entries[i]) } })
 
 /** Whether the "Dim after" row shows: only with a companion display, and not while idle dimming is off. */
 internal fun companionDimDelayShown(hasCompanion: Boolean, dim: CompanionDim.Policy): Boolean = hasCompanion && dim.enabled

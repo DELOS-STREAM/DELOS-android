@@ -66,6 +66,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.produceState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -286,7 +287,8 @@ fun SettingsScreen(
     val navigation = key(tab) { rememberFocusedListNavigation(rows.map { it.key }) }
     val scroll = remember(tab) { ScrollState(0) }
     val compact = stage.shape == StageShape.COMPACT
-    val bringIntoView = rememberMarginBringIntoView(scroll, before = 72f * k, after = (if (compact) SettingsLayout.COMPACT_LIST_AFTER else 110f) * k, stagePx = k, toEnds = true)
+    val room = SettingsLayout.listRoom(compact) * k
+    val bringIntoView = rememberMarginBringIntoView(scroll, before = room, after = room, stagePx = k, toEnds = true)
     val window = LocalWindowInfo.current
     val target = shell.settingsFocus?.takeIf { id -> rows.any { it.key == id } } ?: rows.firstOrNull()?.key
     LaunchedEffect(tab, target, navigation) {
@@ -333,7 +335,7 @@ fun SettingsScreen(
             key(tab) {
                 // One ring glides between the rows; the host carries the list's weight and its viewport (room at the sides for the plate's glow,
                 // edges that fade while rows continue behind them), so the ring fades with the rows
-                com.limelight.shell.ui.SettingRowList(listModifier.settingListViewport(stage, scroll, if (compact) SettingsLayout.COMPACT_LIST_FADE_TOP else 14f, if (compact) SettingsLayout.COMPACT_LIST_FADE else 90f)) {
+                com.limelight.shell.ui.SettingRowList(listModifier.settingListViewport(stage, scroll, SettingsLayout.listFade(compact))) {
                     Column(Modifier.fillMaxSize().focusedListBoundary(navigation).smoothWheelScrolling(scroll).verticalScroll(scroll)
                         .padding(start = (18f + SETTING_LIST_ROOM).px, end = (18f + SETTING_LIST_ROOM).px, top = 14.px, bottom = 140.px),
                         verticalArrangement = Arrangement.spacedBy(SETTING_ROWS.gap.px)) {
@@ -836,9 +838,10 @@ private fun SettingsSearch(all: List<SettingsItem>) {
             val navigation = rememberFocusedListNavigation(results.map { it.key }, allowUpExit = compact)
             val scroll = remember { ScrollState(0) }
             val k = stage.dpPerPx * LocalDensity.current.density
-            val bringIntoView = rememberMarginBringIntoView(scroll, before = 72f * k, after = (if (compact) SettingsLayout.COMPACT_LIST_AFTER else 110f) * k, stagePx = k)
+            val room = SettingsLayout.listRoom(compact) * k
+            val bringIntoView = rememberMarginBringIntoView(scroll, before = room, after = room, stagePx = k)
             CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView) {
-                com.limelight.shell.ui.SettingRowList(Modifier.fillMaxSize().settingListViewport(stage, scroll, if (compact) SettingsLayout.COMPACT_LIST_FADE_TOP else 14f, 40f)) {
+                com.limelight.shell.ui.SettingRowList(Modifier.fillMaxSize().settingListViewport(stage, scroll, SettingsLayout.listFade(compact))) {
                     Column(
                         Modifier.fillMaxSize().focusedListBoundary(navigation).smoothWheelScrolling(scroll).verticalScroll(scroll)
                             .padding(start = (18f + SETTING_LIST_ROOM).px, end = (18f + SETTING_LIST_ROOM).px, top = SettingsLayout.SEARCH_LIST_TOP.px, bottom = 48.px),
@@ -879,33 +882,93 @@ private fun SettingsSearch(all: List<SettingsItem>) {
         }
         return
     }
-    val columns = LetterPicker.columns(keys.length)
-    val keySize = LetterPicker.keySize(columns)
     Column(Modifier.fillMaxSize().padding(start = 150.px, end = 150.px, top = SettingsLayout.top(stage).px, bottom = SettingsLayout.bottom(stage).px)) {
         BasicText(stringResource(R.string.settings_screen_search_title), style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 46.tpx))
         BasicText(stringResource(R.string.settings_screen_search_hint), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 22.tpx), modifier = Modifier.padding(top = 14.px, bottom = 32.px))
         Row(horizontalArrangement = Arrangement.spacedBy(70.px), modifier = Modifier.weight(1f)) {
-            Column(Modifier.width(820.px)) {
-                TextFieldPill(field, Symbols.SEARCH, placeholder = stringResource(R.string.settings_screen_search_placeholder), maxLength = 80, width = 790f)
-                Column(Modifier.padding(top = LetterPicker.FIELD_TO_KEYS.gap.px).rowNavGrid(), verticalArrangement = Arrangement.spacedBy(LetterPicker.KEYS.gap.px)) {
-                    // Nine keys to a row; a language with more than six rows of keys (Japanese kana) gets more, slightly smaller ones
-                    keys.chunked(columns).forEachIndexed { row, letters ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(LetterPicker.KEYS.gap.px)) {
-                            letters.forEachIndexed { col, letter ->
-                                LetterKey(letter.toString(), keySize, if (row == 0 && col == 0) Modifier.focusRequester(first) else Modifier) { type(letter) }
-                            }
-                        }
-                    }
-                }
-                FocusRow(FocusSpacing.PILL, LetterPicker.PILL_GAP, Modifier.padding(top = LetterPicker.KEYS_TO_PILLS.gap.px)) {
-                    PillButton(stringResource(R.string.settings_screen_search_space), null, space)
-                    PillButton(stringResource(R.string.settings_screen_search_delete), Symbols.BACKSPACE, delete)
-                    PillButton(stringResource(R.string.settings_screen_search_clear), Symbols.CLEAR, clear)
-                }
-            }
+            SearchPicker(field, keys, first, type, space, delete, clear)
             Column(Modifier.weight(1f)) {
                 BasicText(count, style = countStyle, modifier = Modifier.padding(bottom = 16.px))
                 list()
+            }
+        }
+    }
+}
+
+/**
+ * The non-compact stage's letter picker in its 820 px column, laid out by [LetterPicker.fit] for the height its row leaves it: today's
+ * field, keys and Space / Delete / Clear pills; or Delete and Clear as circles beside the field and Space as the last key, the keys as
+ * large as the height allows (74 down to 64); or today's keys scrolling up and down in their box, the pills under it.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SearchPicker(field: TextFieldState, keys: String, first: FocusRequester, type: (Char) -> Unit, space: () -> Unit, delete: () -> Unit, clear: () -> Unit) {
+    val stage = LocalStage.current
+    val k = stage.dpPerPx * LocalDensity.current.density
+    val spaceLabel = stringResource(R.string.settings_screen_search_space)
+    val deleteLabel = stringResource(R.string.settings_screen_search_delete)
+    val clearLabel = stringResource(R.string.settings_screen_search_clear)
+    val placeholder = stringResource(R.string.settings_screen_search_placeholder)
+    // Space as a key: its word (the keys' 28 px SemiBold) and the wide key's padding
+    val measurer = rememberTextMeasurer()
+    val keyStyle = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 28.tpx)
+    val spaceWidth = remember(spaceLabel, keyStyle, k) { measurer.measure(spaceLabel, keyStyle).size.width / k + 2f * LetterPicker.WIDE_PADDING }
+    BoxWithConstraints(Modifier.width(LetterPicker.WIDTH.px)) {
+        val fit = LetterPicker.fit(keys.length, constraints.maxHeight / k, spaceWidth)
+        val columns = LetterPicker.columns(keys.length)
+        // Nine keys to a row; a language with more than six rows of keys (Japanese kana) gets more, slightly smaller ones; Space ends
+        // the keys beside the field (on a row of its own where the last row has no room for it)
+        val rows: @Composable (Modifier) -> Unit = { modifier ->
+            Column(modifier.rowNavGrid(), verticalArrangement = Arrangement.spacedBy(LetterPicker.KEYS.gap.px)) {
+                val chunks = keys.chunked(columns)
+                chunks.forEachIndexed { row, letters ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(LetterPicker.KEYS.gap.px)) {
+                        letters.forEachIndexed { col, letter ->
+                            LetterKey(letter.toString(), fit.key, if (row == 0 && col == 0) Modifier.focusRequester(first) else Modifier) { type(letter) }
+                        }
+                        if (fit.mode == LetterPicker.Mode.BESIDE && !fit.spaceRow && row == chunks.lastIndex) LetterKey(spaceLabel, fit.key, Modifier, wide = true, click = space)
+                    }
+                }
+                if (fit.mode == LetterPicker.Mode.BESIDE && fit.spaceRow) LetterKey(spaceLabel, fit.key, Modifier, wide = true, click = space)
+            }
+        }
+        val pills: @Composable () -> Unit = {
+            FocusRow(FocusSpacing.PILL, LetterPicker.PILL_GAP, Modifier.padding(top = LetterPicker.KEYS_TO_PILLS.gap.px)) {
+                PillButton(spaceLabel, null, space)
+                PillButton(deleteLabel, Symbols.BACKSPACE, delete)
+                PillButton(clearLabel, Symbols.CLEAR, clear)
+            }
+        }
+        val keysTop = Modifier.padding(top = LetterPicker.FIELD_TO_KEYS.gap.px)
+        Column {
+            when (fit.mode) {
+                LetterPicker.Mode.TODAY -> {
+                    TextFieldPill(field, Symbols.SEARCH, placeholder = placeholder, maxLength = 80, width = 790f)
+                    rows(keysTop)
+                    pills()
+                }
+                LetterPicker.Mode.BESIDE -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextFieldPill(field, Symbols.SEARCH, placeholder = placeholder, maxLength = 80, width = LetterPicker.BESIDE_FIELD)
+                        Spacer(Modifier.width(LetterPicker.CIRCLE_TO_FIELD.px))
+                        CircleIconButton(Symbols.BACKSPACE, deleteLabel, Modifier.size(LetterPicker.CIRCLE.px), clickCue = Cue.SELECT, click = delete)
+                        Spacer(Modifier.width(LetterPicker.CIRCLE_GAP.px))
+                        CircleIconButton(Symbols.CLEAR, clearLabel, Modifier.size(LetterPicker.CIRCLE.px), clickCue = Cue.SELECT, click = clear)
+                    }
+                    rows(keysTop)
+                }
+                LetterPicker.Mode.SCROLL -> {
+                    TextFieldPill(field, Symbols.SEARCH, placeholder = placeholder, maxLength = 80, width = 790f)
+                    // The focused row keeps one row of air to a cut edge, so the next row shows; the edges fade only while rows are beyond them
+                    val scroll = rememberScrollState()
+                    val row = (fit.key + LetterPicker.GAP) * k
+                    val bringIntoView = rememberMarginBringIntoView(scroll, before = row, after = row, stagePx = k)
+                    CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView) {
+                        rows(keysTop.height(fit.keysHeight.px).fadeEdges(stage, scroll, LetterPicker.SCROLL_FADE, LetterPicker.SCROLL_FADE)
+                            .smoothWheelScrolling(scroll).verticalScroll(scroll))
+                    }
+                    pills()
+                }
             }
         }
     }
@@ -968,7 +1031,7 @@ private fun LetterKey(letter: String, size: Int, modifier: Modifier, wide: Boole
     Box(modifier.then(if (wide) Modifier.height(size.px).widthIn(min = size.px) else Modifier.size(size.px))
         .focusEffects(click, corner = 18f, focusScale = LetterPicker.KEY_LOOK.scale, ring = LetterPicker.KEY_RING, glow = null, onFocusChange = { focused = it })
         .clip(RoundedCornerShape(18.px)).background(if (focused) colors.surface2 else colors.surface)
-        .then(if (wide) Modifier.padding(horizontal = 24.px) else Modifier), contentAlignment = Alignment.Center) {
+        .then(if (wide) Modifier.padding(horizontal = LetterPicker.WIDE_PADDING.px) else Modifier), contentAlignment = Alignment.Center) {
         BasicText(letter, maxLines = 1, style = TextStyle(color = if (focused) colors.accent else colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 28.tpx))
     }
 }
@@ -1018,14 +1081,25 @@ internal object SettingsLayout {
     const val SECTION_TOP = 2f
 
     /**
-     * The compact list's bottom fade and the room the focused row keeps to the list's end, shorter than the 90 / 110 px of the tall 16:9
-     * list: the plate's glow (48 px under the row) ends above the fade.
+     * The fade at both ends of a settings list (Settings and its search results, per-app settings, the PlayStation settings, debug info)
+     * while rows are scrolled away behind it, the top as the bottom (owner, 2026-12-15: the 90 px bottom looked better than the 14 px
+     * top): 90 px on the tall lists, 40 on a compact one.
      */
+    const val LIST_FADE = 90f
     const val COMPACT_LIST_FADE = 40f
-    const val COMPACT_LIST_AFTER = 90f
 
-    /** The compact list's top fade while rows are scrolled away behind it: they dissolve over 24 px under the tabs instead of ending at them. */
-    const val COMPACT_LIST_FADE_TOP = 24f
+    /**
+     * The room the focused row keeps to both ends of a settings list ([com.limelight.shell.ui.MarginBringIntoView]): 20 px more than
+     * [LIST_FADE] on the tall lists, 50 more than [COMPACT_LIST_FADE] on a compact one, so the row and its plate stay clear of the fade.
+     */
+    const val LIST_ROOM = 110f
+    const val COMPACT_LIST_ROOM = 90f
+
+    /** [LIST_FADE] or [COMPACT_LIST_FADE]. */
+    fun listFade(compact: Boolean): Float = if (compact) COMPACT_LIST_FADE else LIST_FADE
+
+    /** [LIST_ROOM] or [COMPACT_LIST_ROOM]. */
+    fun listRoom(compact: Boolean): Float = if (compact) COMPACT_LIST_ROOM else LIST_ROOM
 
     /** The search results' room above their first row, inside their scrolling list. */
     const val SEARCH_LIST_TOP = 14f

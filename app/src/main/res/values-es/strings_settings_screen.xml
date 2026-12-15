@@ -77,7 +77,7 @@
     <string name="settings_native_hero_blur_title">Desenfoque del fondo de la app</string>
     <string name="settings_native_hero_blur_description">Suaviza las ilustraciones de la app detrás de la biblioteca para que sus detalles distraigan menos. Un desenfoque mayor hace la imagen menos reconocible. Requiere Fondo de app.</string>
     <string name="settings_native_edge_blur_title">Desenfoque de bordes</string>
-    <string name="settings_native_edge_blur_description">Las filas, listas y menús que continúan más allá de su borde se desenfocan suavemente al desvanecerse. Siempre desactivado en un televisor, con Ahorro de batería, con Animaciones en Reducidas y en Android 11 o anterior.</string>
+    <string name="settings_native_edge_blur_description">Las filas, listas y menús que continúan más allá de su borde se desenfocan suavemente al desvanecerse. Siempre desactivado con Ahorro de batería, con Animaciones en Reducidas y en Android 11 o anterior.</string>
     <string name="settings_option_edge_blur_off">Desactivado</string>
     <string name="settings_option_edge_blur_soft">Suave</string>
     <string name="settings_option_edge_blur_strong">Intenso</string>

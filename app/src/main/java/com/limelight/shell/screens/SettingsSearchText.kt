@@ -4,7 +4,10 @@ import com.limelight.shell.ui.FocusGap
 import com.limelight.shell.ui.FocusLook
 import com.limelight.shell.ui.FocusRing
 import com.limelight.shell.ui.FocusSpacing
+import com.limelight.shell.ui.PILL_HEIGHT
 import com.limelight.shell.ui.SETTING_ROWS
+import kotlin.math.ceil
+import kotlin.math.floor
 import java.text.Normalizer
 import java.util.Locale
 
@@ -100,7 +103,7 @@ internal object LetterPicker {
     const val MAX_ROWS = 6
     const val KEY = 74
     const val GAP = 12
-    private const val WIDTH = 820
+    const val WIDTH = 820
 
     const val COMPACT_ROWS = 2
     const val COMPACT_KEY = 64
@@ -140,6 +143,62 @@ internal object LetterPicker {
     const val COMPACT_RING_ROOM = 12f
 
     fun columns(keys: Int): Int = if (keys <= COLUMNS * MAX_ROWS) COLUMNS else (keys + MAX_ROWS - 1) / MAX_ROWS
+
+    /**
+     * How the picker's column fits the height its row leaves it on a non-compact stage (owner, 2026-12-15; prototype
+     * `build/audit-protos/search/index.html`, "B, then C"): [Mode.TODAY] while the field, the keys and the Space / Delete / Clear pills fit
+     * (with the pills' focus reach); else Delete and Clear stand as circles beside the field, Space is the last key and the keys take
+     * what the height allows down to the [MIN_KEY] target ([Mode.BESIDE]); below that today's keys scroll up and down in a box of whole
+     * rows and a [PEEK] of the next, the pills under it ([Mode.SCROLL]). The compact stage keeps its own picker.
+     */
+    enum class Mode { TODAY, BESIDE, SCROLL }
+
+    /** A [Mode] with its [key] edge, its [rows] of keys (Space's own row included), the [visible] rows of a scrolling box and whether Space has a row of its own. */
+    data class Fit(val mode: Mode, val key: Int, val rows: Int, val visible: Int, val spaceRow: Boolean) {
+        /** The height of the keys' box: all rows, or the visible ones and the peek of the next when they scroll. */
+        val keysHeight: Float get() = if (mode == Mode.SCROLL && visible < rows) visible * (key + GAP) - GAP + PEEK else rows * (key + GAP) - GAP.toFloat()
+    }
+
+    /** The least key (a touch target), the padding at both ends of a wide key's word (Space). */
+    const val MIN_KEY = 64
+    const val WIDE_PADDING = 24f
+
+    /** [Mode.BESIDE]: the Delete and Clear circles (the pills' height), their gaps to the field and to each other (both focus reaches and 8 px), the narrower field. */
+    const val CIRCLE = 76f
+    const val CIRCLE_TO_FIELD = 48f
+    const val CIRCLE_GAP = 32f
+    const val BESIDE_FIELD = WIDTH - 2f * CIRCLE - CIRCLE_TO_FIELD - CIRCLE_GAP
+
+    /** [Mode.SCROLL]: the part of the next row that shows under the last whole one, and the fade at a cut edge. */
+    const val PEEK = 30f
+    const val SCROLL_FADE = 24f
+
+    /** The Space / Delete / Clear pills' focus reach under the column. */
+    private val PILL_REACH = FocusSpacing.PILL.reach(PILL_HEIGHT)
+
+    /** Today's column: the field, [rows] of keys [key] high, the pills and their focus reach. */
+    fun columnHeight(rows: Int, key: Int): Float =
+        FIELD_HEIGHT + FIELD_TO_KEYS.gap + rows * key + (rows - 1) * GAP + KEYS_TO_PILLS.gap + PILL_HEIGHT + PILL_REACH
+
+    /** The picker for [keys] keys in a column [height] stage px high, whose Space key's word and padding are [space] wide. */
+    fun fit(keys: Int, height: Float, space: Float): Fit {
+        val columns = columns(keys)
+        val key = keySize(columns)
+        val rows = (keys + columns - 1) / columns
+        if (columnHeight(rows, key) <= height + .5f) return Fit(Mode.TODAY, key, rows, rows, false)
+        // Space follows the last letter, or starts a row of its own when the last row has no room for it
+        val last = keys - (rows - 1) * columns
+        fun spaceRow(k: Int): Boolean = last + ceil((maxOf(space, k.toFloat()) + GAP) / (k + GAP)).toInt() > columns
+        fun keyFor(r: Int): Int = floor((height - FIELD_HEIGHT - FIELD_TO_KEYS.gap - (r - 1) * GAP) / r).toInt()
+        var own = spaceRow(key)
+        var k = minOf(key, keyFor(rows + if (own) 1 else 0))
+        own = spaceRow(maxOf(k, MIN_KEY))
+        k = minOf(key, keyFor(rows + if (own) 1 else 0))
+        if (k >= MIN_KEY) return Fit(Mode.BESIDE, k, rows + if (own) 1 else 0, rows + if (own) 1 else 0, own)
+        val box = height - FIELD_HEIGHT - FIELD_TO_KEYS.gap - KEYS_TO_PILLS.gap - PILL_HEIGHT - PILL_REACH
+        val visible = floor((box - PEEK + GAP) / (key + GAP)).toInt().coerceIn(1, rows)
+        return Fit(Mode.SCROLL, key, rows, visible, false)
+    }
 
     /** The key edge in stage px: [KEY] up to nine columns, else what fits the 820 px of the picker. */
     fun keySize(columns: Int): Int = ((WIDTH - GAP * (columns - 1)) / columns).coerceAtMost(KEY)

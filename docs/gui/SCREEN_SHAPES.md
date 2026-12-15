@@ -103,7 +103,9 @@ Owner's rule.
    row).
 3. The Artwork grid is the stage's width.
 4. Their edges fade only while content continues behind them (`fadeEdges(stage, scroll, …)`), so nothing is dimmed at
-   the first and at the last row.
+   the first and at the last row. A settings list fades alike at its top and bottom (`SettingsLayout.listFade`: 90 px,
+   compact 40 px; owner, 2026-12-15), and the focused row keeps `SettingsLayout.listRoom` (110 px, compact 90 px) to both
+   ends, clear of the fades (`SettingsListFadeTest`).
 
 ### 4.3 A focus is never cut
 
@@ -301,6 +303,26 @@ only at an edge with more to scroll to.
 | Fade | 80 px, only at an edge where the row goes on |
 | Popover card | Keeps 48 px from the sides and the top and scrolls inside |
 | Dock | Sits 48 px above the bottom |
+
+### 6.11 Compact layout variants
+
+Owner-approved variants (2026-12-15, prototypes in `build/audit-protos/`). Each screen keeps today's layout wherever it fits; a pure fit
+function picks the variant from measured text sizes where it does not.
+
+**PlayStation PIN step** (`ps/PinStepFit.kt · pinStepFit`, prototype `ps-pin` B with fallback C):
+
+| Layout | When | What |
+|---|---|---|
+| Today | The column beside the pad holds the 702 px of boxes and the area holds everything (16:9, 16:10, 20:9, 4:3) | Steps, eyebrow, title, note, eight boxes, hint line; the 3 × 4 pad right |
+| One column | It fits with keys at least 80 high, or 64 with the title beside the steps (1:1 and Thor at every size, Retroid Mini 100 %) | Compact steps (done steps as ✓ discs, only the current labelled), eyebrow, title, note at full width; the boxes in one row (the line beside them where 300 px are left); the pad as two rows of six (1–5 Clear, 6–0 ⌫), keys (width − 5 gaps) / 6 wide, at most 136 |
+| Scrolling text | Everywhere else (Pocket Micro, Retroid Mini 120 / 130 %) | The 3 × 4 pad right, keys as high as the area allows (136:92, 64–92); the text left scrolls under a 40 px fade: steps, title, boxes (2 × 4 where the column is under 702), the line, the note, the eyebrow; the steps go to the end where the boxes would leave the first view; the boxes are brought into view at each digit |
+
+Preview: `pair_ps --es preview_state pin` or `pin_typed`.
+
+**Device benchmark running page** (`screens/BenchmarkResultFit.kt · runningOrbitScale`, prototype `benchmark` A): the orbit and the mark scale
+0.5–1 so the rest of the column (kicker, step row, bar, percentage; 6 / 22 / 28 / 14 apart) keeps its size in the content area.
+Pocket Micro 0.61 / 0.54 / 0.50, Retroid Mini 0.82 / 0.76 / 0.72, Thor 130 % 0.97; every other shape and size keeps the full orbit.
+Preview: `benchmark --es preview_state running`.
 
 ### 6.10 Problem card and toast
 

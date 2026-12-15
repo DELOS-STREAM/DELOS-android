@@ -251,6 +251,10 @@ them.
    In Settings, per-app settings and the PlayStation settings (`toEnds`) a scroll that would stop less than the before /
    after margin short of the list's start or end goes on to it, in the direction it travels: the first and last rows,
    their plate and glow are never left half under the faded edge (owner, 2026-12-13).
+   The settings lists (Settings and its search results, per-app settings, the PlayStation settings, debug info) fade alike
+   at the top and the bottom while rows continue behind that edge (`SettingsLayout.listFade`: 90 px, compact 40 px; owner,
+   2026-12-15: the top as the bottom), and the focused row keeps the same margin to both ends (`SettingsLayout.listRoom`:
+   110 px, compact 90 px), 20 / 50 px clear of the fade.
 2. Foundation 1.12 ignores a custom `BringIntoViewSpec.scrollAnimationSpec`. The spec therefore measures and returns
    zero framework distance while `FocusScroller` drives the scroll.
 3. The scroll is a critically damped spring.
@@ -441,10 +445,17 @@ when their last applicable row is absent. Search uses the same section titles an
 Chinese letter pickers include readings for the localized headings. Grouping never changes dependency or visibility
 rules; a dependent row stays after its parent. Apple must port this grouping 1:1, not infer groups from legacy XML categories.
 
+On a full-size stage the search's letter picker keeps four rows of keys and the Space / Delete / Clear pills under them.
+An alphabet with more rows (Czech, Korean, Japanese, Ukrainian) moves Delete and Clear into circles beside the field and
+Space to the end of the keys, the keys as large as the room allows down to the 64 px target; where even that is too
+small, the keys keep their size and scroll up and down in their box (owner, 2026-12-15, prototype `build/audit-protos/search`,
+"B, then C"; `LetterPicker.fit`). The compact picker (two rows scrolling sideways) is unchanged.
+
 ### PlayStation settings tabs
 
 `shell/ps/PsSettingsScreen.kt` reuses `TabPill`, the shared gliding plate and the help panel.
-Its tabs are Stream, Picture, Network, Controls and Audio; L1/R1 switch them.
+Its tabs are Stream, Picture, Network, Controls, Audio and Appearance (Ambient mode, and Edge blur: the profile's one value, the
+same row as in Settings → Appearance); L1/R1 switch them.
 Its rows use the same localized, non-focusable section heading as global Settings; the ordered sections are in
 [Settings](../SETTINGS.md#playstation-settings). `PsSettingsLayout.kt` gives every classic, automatic-bitrate and
 console-only row exactly one section. Hidden and unavailable rows keep their existing rules.
@@ -593,14 +604,14 @@ The hero banner is `GameBanner`; its geometry is in `GameSettingsLayout`.
 | Header block, on the banner | y 106..198 at interface size 1; taller where its two scaled lines need it (`GameSettingsLayout.headHeight`), and everything under it moves down by as much |
 | Stream / Display `SelectionPillHost` tabs | y 206..272, exactly where the global settings' tabs are |
 | Shared `SettingRowList` (gliding plate, `FocusScroller`, entrance rise) | Starts at y 296 |
-| Top fade of the list | 14 px |
+| Top fade of the list | 90 px while rows are scrolled away above it (`SettingsLayout.listFade`, compact 40 px) |
 | Padding inside the list | 30 px |
 | First row | Begins at y 326 like the global list's, so its ring and scale are fully visible |
 | List width | 1080 |
 | Rows | From x 150 as the title |
 | List height | 688 px |
-| Bottom fade of the list | 70 px |
-| Rows that fit with the 120 px rows of the impact chips | About five (688 px list height minus the 70 px bottom fade) |
+| Bottom fade of the list | 90 px while rows continue below it, as the top's |
+| Rows that fit with the 120 px rows of the impact chips | About five (688 px list height minus the 90 px bottom fade) |
 | Description panel | Starts at y 312 like the global one |
 
 ### 12.3 Header block

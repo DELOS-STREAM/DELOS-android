@@ -57,6 +57,26 @@ class EdgeDissolveSceneTest {
         return values.max() - values.min()
     }
 
+    /** The alpha (0..1) at [x] on the row's middle line. */
+    private fun alphaAt(x: Int): Float {
+        frame += 16_000_000L
+        return (scene.render(frame).peekPixels()!!.getColor(x, 20) ushr 24) / 255f
+    }
+
+    /** Every strength, Off too, keeps the alpha fade: opaque inside the row, half way through the fade about half, at the edge gone. */
+    @Test
+    fun `every strength fades the alpha to the edge`() {
+        for (strength in EdgeBlur.entries) {
+            blur.floatValue = strength.sigma
+            val inside = alphaAt(150)
+            val middle = alphaAt(350)
+            val edge = alphaAt(398)
+            assertTrue(inside > .99f, "$strength inside: $inside")
+            assertTrue(middle in .35f..0.65f, "$strength middle of the fade: $middle")
+            assertTrue(edge < .05f, "$strength edge: $edge")
+        }
+    }
+
     @Test
     fun `soft keeps the row sharp and blurs its fade more and more towards the edge`() {
         for (columns in listOf(true, false)) {
@@ -78,6 +98,22 @@ class EdgeDissolveSceneTest {
             val c = contrastAt(x, columns)
             assertTrue(c < .05f, "x $x ($columns): $c")
         }
+    }
+
+    /**
+     * Changing the setting while the row stands still re-draws it at once (the owner switched Off / Soft / Strong and saw no change):
+     * the fade's node reads the setting while drawing and is drawn again when it changes, without anything else moving.
+     */
+    @Test
+    fun `a change of the setting redraws a row that is already drawn`() {
+        val soft = contrastAt(370, columns = true)
+        assertTrue(soft < .1f, "soft: $soft")
+        blur.floatValue = EdgeBlur.OFF.sigma
+        val off = contrastAt(370, columns = true)
+        assertTrue(off > .9f, "off after soft: $off")
+        blur.floatValue = EdgeBlur.STRONG.sigma
+        val strong = contrastAt(370, columns = true)
+        assertTrue(strong < .05f, "strong after off: $strong")
     }
 
     @Test
