@@ -427,8 +427,9 @@ See [FRAME_GENERATION.md](../FRAME_GENERATION.md).
 
 ### 8.4 Legend
 
-While a row with chips is focused, the description panel shows a legend under the scrolling help, outside the scroll
-area. The legend holds the three glyphs with their names and "Cost of the current value: 1 bar low, 2 medium, 3 high".
+While a row with chips is focused, the description panel shows a legend under the help: at the panel's bottom while
+everything fits, else right after the help, inside the panel's one scrolling area (a compact stage's narrow panel puts it
+right under the help). The legend holds the three glyphs with their names and "Cost of the current value: 1 bar low, 2 medium, 3 high".
 
 ## 9. Settings tabs
 
@@ -589,7 +590,7 @@ The hero banner is `GameBanner`; its geometry is in `GameSettingsLayout`.
 | Element | Position or size |
 |---|---|
 | Persistent status bar: the DELOS logo at the left, cellular signal (devices with a modem, section 16) / network (Wi-Fi bars; the Ethernet glyph when the default network is a cable; Wi-Fi off without a network) / battery / clock at the right | y 0..104 |
-| Header block, on the banner | y 106..198 |
+| Header block, on the banner | y 106..198 at interface size 1; taller where its two scaled lines need it (`GameSettingsLayout.headHeight`), and everything under it moves down by as much |
 | Stream / Display `SelectionPillHost` tabs | y 206..272, exactly where the global settings' tabs are |
 | Shared `SettingRowList` (gliding plate, `FocusScroller`, entrance rise) | Starts at y 296 |
 | Top fade of the list | 14 px |
@@ -607,7 +608,7 @@ The hero banner is `GameBanner`; its geometry is in `GameSettingsLayout`.
 | Element | Value |
 |---|---|
 | Eyebrow | `APP SETTINGS · <PC>` |
-| App's name | Unbounded 46, 1.35 line height so descenders are never cut |
+| App's name | Unbounded 46, 1.35 line height so descenders are never cut; the block is never shorter than the eyebrow's and the name's scaled lines |
 | Shared `Chip` | "N custom settings" / "Follows your profile" |
 | `PillButton` | Reset all |
 
@@ -622,6 +623,7 @@ The hero banner is `GameBanner`; its geometry is in `GameSettingsLayout`.
 | Padding | 44 |
 | Radius | 34 |
 | Icon | 120 px |
+| Scrolling | Only the icon stays put; the benchmark's result, the name, the source box, the help, the legend and the note scroll as one area (`SettingsHelpPanel`) |
 
 ### 12.5 Custom rows and reset
 

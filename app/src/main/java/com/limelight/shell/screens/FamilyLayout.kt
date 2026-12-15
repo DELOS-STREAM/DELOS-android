@@ -5,6 +5,7 @@ import com.limelight.shell.ui.FocusLook
 import com.limelight.shell.ui.FocusSpacing
 import com.limelight.shell.ui.SETTING_ROWS
 import com.limelight.shell.ui.StageMetrics
+import com.limelight.shell.ui.compactScale
 import com.limelight.shell.ui.StageShape
 
 /*
@@ -74,6 +75,35 @@ internal object HelpDockLayout {
     /** Whether the legend sits at the right of the name ([innerWidth]: the dock's width less its padding); otherwise it goes into the body. */
     fun legendInHeader(innerWidth: Float, titleWidth: Float, legendWidth: Float): Boolean =
         DISC + TITLE_GAP + titleWidth + LEGEND_GAP + legendWidth <= innerWidth
+}
+
+/**
+ * The description panel beside a list ([SettingsHelpPanel]: 16:9's 520 px panel, a compact stage's BESIDE column): [PAD] inside it (scaled with
+ * the stage on a compact one, [COMPACT_PAD_X] at its sides), the [DISC] at the top, [GAP] under it and then the ONE area that scrolls: the
+ * benchmark's result, the name, the per-game source box, the help, the chips' legend and the autosave note, in that order.
+ */
+internal object SettingsPanelLayout {
+    const val PAD = 44f
+    const val COMPACT_PAD_X = 36f
+    const val DISC = 120f
+
+    /** Between the panel's blocks. */
+    const val GAP = 18f
+
+    /** How far the scrolling area fades at an edge it continues behind (the panel's help faded as far before). */
+    const val FADE = 24f
+
+    /** The panel's help rests 3 s before it starts to travel, as before. */
+    const val FIRST_PAUSE_MS = 3000L
+
+    /** Above the help, beyond [GAP]: it starts as far under the name (or the source box) as it did. */
+    const val HELP_TOP = 24f
+
+    /** The least room above the legend and the note (the help's old bottom inset and [GAP]); while everything fits they rest at the bottom. */
+    const val FOOT_GAP = 42f
+
+    /** The scrolling area's height in a panel [panelHeight] high: all of it but the padding and the disc. */
+    fun scrollHeight(stage: StageMetrics, panelHeight: Float): Float = panelHeight - 2f * PAD * stage.compactScale - DISC * stage.compactScale - GAP
 }
 
 /**

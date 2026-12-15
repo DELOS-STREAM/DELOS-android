@@ -42,7 +42,6 @@ import com.limelight.shell.screens.SectionHeading
 import com.limelight.shell.screens.HelpDockLayout
 import com.limelight.shell.screens.SettingsLayout
 import com.limelight.shell.screens.SettingsFit
-import com.limelight.shell.screens.SettingsPanelFrame
 import com.limelight.shell.screens.ShoulderLabel
 import com.limelight.shell.screens.TabPill
 import com.limelight.shell.screens.TabRow
@@ -517,20 +516,23 @@ private fun PsSettingsPanel(
         HelpDock(modifier, icon, title, focused?.key to detail, focused?.impact != null, footer = savedNote, body = body)
         return
     }
-    SettingsPanelFrame(modifier) {
-        com.limelight.shell.screens.SettingsPanelDisc(icon)
-        // The benchmark's result between the icon and the name (prototype variant A, owner 2026-12-13), clear of the icon
-        focused?.gpuFit?.let { com.limelight.shell.screens.GpuFitHelp(it, Modifier.padding(top = com.limelight.shell.screens.GPU_FIT_HELP_GAP.px)) }
-        BasicText(title, style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 30.tpx),
-            modifier = Modifier.padding(top = 8.px))
-        // A compact stage's narrow panel keeps the chips' legend in the help's scroll
-        AutoScrollingHelp(focused?.key to detail, Modifier.weight(1f)) {
+    com.limelight.shell.screens.SettingsHelpPanel(modifier, icon, focused?.key to detail,
+        head = {
+            // The benchmark's result between the icon and the name (prototype variant A, owner 2026-12-13), clear of the icon
+            focused?.gpuFit?.let { com.limelight.shell.screens.GpuFitHelp(it, Modifier.padding(top = com.limelight.shell.screens.GPU_FIT_HELP_GAP.px)) }
+            BasicText(title, style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 30.tpx),
+                modifier = Modifier.padding(top = 8.px))
+        },
+        body = {
             body()
+            // A compact stage's narrow panel keeps the chips' legend right under the help
             if (compact && focused?.impact != null) ImpactLegend(wrap = true)
-        }
-        if (!compact && focused?.impact != null) ImpactLegend()
-        savedNote()
-    }
+        },
+        foot = {
+            if (!compact && focused?.impact != null) ImpactLegend()
+            savedNote()
+        },
+    )
 }
 
 /** Console-independent row values used by the screen for both PS4 and PS5. */
