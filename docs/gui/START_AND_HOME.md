@@ -588,10 +588,17 @@ No handheld stage is that narrow. The 480-wide stress stage is.
 4. The title box of 200 (the logo 180 high with 10 px of air) is centered between the status bar and the row.
 5. The logo keeps its full 180 px at every scale. The build before this layout drew it 157 at 1.15 and 115 at 1.3.
 6. Where the title box is lower than the title needs (the ink of the 84 px title font at the interface scale and 10 px above
-   and below, `HomeStandard.titleNeed`: 16:9 at 1.2 and 1.3, a 20:9 phone at every scale), the title and the info row
-   share one band instead (variant B, owner 2026-12-15): the title box (up to 200) on the left, the info row's two-line form
-   (the streaming time over the badges) 48 px right of it, centred on each other between the content area's top and the
-   44 px above the focused ring. The covers' row and the hint bar do not move.
+   and below, `HomeStandard.titleNeed`: 16:9 at 1.2 and 1.3, a 20:9 phone at every scale), the gap under the title gives way
+   first (U2, owner 2026-12-15, prototype `build/home-info-proto`): the box grows to what the full-size title needs, stays
+   64 px under the status bar, its text centred by the ink, and the gap to the info row shrinks, never under 16 (16:9 at
+   1.2: 49.9, at 1.3: 20.7; 20:9 at 1: 33.3). The info row and the covers stay where they are; the title never shrinks.
+7. Only where even 16 px is not enough (20:9 at 1.2 and 1.3) the title and the info row share one band (B+): the title box
+   (up to 200) on the left, the info row's two-line form (the streaming time over the badges) 48 px right of it, centred on
+   each other between the content area's top and the 44 px above the focused ring. The covers' row and the hint bar do
+   not move.
+8. When the focus moves to another game the streaming time and the badges fade through (the old ones out in 120 ms, the
+   new ones in over 280 ms from 80 ms); the badges glide to their new x and, in B+, the title box's width and the info row
+   beside it on the geometry spring (190 / 0.8). Reduced motion keeps only the fades.
 
 | Interface scale | Title box starts at | Free above and under the title box | Logo to bar and to row | Ring clearance |
 |---|---|---|---|---|

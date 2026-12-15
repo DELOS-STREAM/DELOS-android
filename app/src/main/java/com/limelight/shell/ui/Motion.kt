@@ -63,6 +63,14 @@ object Motion {
     /** Colors and opacities (`ease`). */
     const val FADE = 280
 
+    /**
+     * Home's info row changing to another game (owner, 2026-12-15; prototype `build/home-info-proto`): a fade-through on [Ease], the old
+     * streaming time and badges leave in [INFO_OUT], the new ones fade in over [FADE] from [INFO_IN_DELAY] (two texts at half strength
+     * would read as one garbled line). What moves (the badges' x, the title box's width) follows the geometry spring.
+     */
+    const val INFO_OUT = 120
+    const val INFO_IN_DELAY = 80
+
     /** The focus ring gliding to the next element. */
     const val RING = 560
 

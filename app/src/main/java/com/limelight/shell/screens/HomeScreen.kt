@@ -17,6 +17,11 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.keyframes
@@ -548,7 +553,7 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
         // Behind an open context menu the info block dims to 40 %
         val infoDim by animateFloatAsState(if (shell.layer is Layer.Context) .4f else 1f, tween(Motion.FADE, easing = Motion.Ease), label = "infoDim")
         // A compact stage lays the block out between the status bar and the covers (HomeCompact)
-        val infoStart = if (compact) Compact.SIDE else 150f
+        val infoStart = if (compact) Compact.SIDE else HomeStandard.SIDE
         val infoTop = home?.titleTop ?: standard.titleTop
         GameInfo(pc, infoGame, home, standard, playtime, resumes,
             // The block (logo, GAME INFO label and pill row) sits high enough that the pills clear the focused cover
@@ -935,9 +940,11 @@ private fun GameInfo(
     val logoPad = if (home != null && home.titleBox < 100f) 4f else HomeStandard.LOGO_PAD
     val titleGap = home?.titleGap ?: standard.titleGap
     val logoHeight = titleBox - 2f * logoPad
-    val logoWidth = if (compact) minOf(900f, stage.stageWidth - 2f * Compact.SIDE) else 900f
-    // Variant B (owner, 2026-12-15; HomeStandard): the title and, beside it, the info row's two-line form
+    val logoWidth = if (compact) minOf(HomeStandard.TITLE_MAX_BESIDE, stage.stageWidth - 2f * Compact.SIDE) else HomeStandard.TITLE_MAX_BESIDE
+    // B+ (owner, 2026-12-15; HomeStandard): the title and, beside it, the info row's two-line form; U2 centres the title's ink on a box
+    // that is only as tall as the full-size title needs
     val beside = !compact && standard.beside
+    val inkCentred = !compact && standard.inkCentred
     val title: @Composable () -> Unit = {
         val logo by rememberArtworkResult(LocalArtwork.current, pc, app, ArtKind.LOGO)
         val logoImage = logo.image
@@ -966,11 +973,9 @@ private fun GameInfo(
             }
         // The title is centred in its box like a logo
         } else if (logo.resolved) Row(Modifier.height(titleBox.px).then(titleShown), verticalAlignment = Alignment.CenterVertically) {
-            val size = when {
-                app.name.length > 22 -> if (compact) 44 else 56
-                app.name.length > 13 -> if (compact) 50 else 68
-                else -> if (compact) 60 else 84
-            }
+            val size = HomeStandard.titleSize(app.name, compact)
+            // The line is taller than the ink: lifted by this, the ink is centred on the box
+            val inkLift = Modifier.wrapContentHeight(unbounded = true).offset(y = (-HomeStandard.TITLE_INK_SHIFT * size * stage.textScale).px)
             BasicText(
                 app.name,
                 maxLines = 1,
@@ -981,14 +986,15 @@ private fun GameInfo(
                     fontFamily = Unbounded, fontWeight = FontWeight.Bold, fontSize = size.tpx, letterSpacing = (-.01).em,
                 ),
                 // A compact stage's box may be lower than the line of the title: the line is centred on it, not cut to it. Beside the info
-                // row (B) the title's ink is centred on the box and the title is at most a logo's width
+                // row (B+) and in a box only as tall as the title needs (U2) the title's ink is centred on the box; beside, the title is at
+                // most a logo's width
                 modifier = Modifier
                     .then(
                         when {
-                            beside -> Modifier.widthIn(max = logoWidth.px).wrapContentHeight(unbounded = true)
-                                .offset(y = (-HomeStandard.TITLE_INK_SHIFT * size * stage.textScale).px)
+                            beside -> Modifier.widthIn(max = logoWidth.px).then(inkLift)
                             compact -> Modifier.padding(end = Compact.SIDE.px).wrapContentHeight(unbounded = true)
-                            else -> Modifier.padding(end = 150f.px)
+                            inkCentred -> Modifier.padding(end = HomeStandard.SIDE.px).then(inkLift)
+                            else -> Modifier.padding(end = HomeStandard.SIDE.px)
                         }
                     )
                     .onGloballyPositioned {
@@ -999,7 +1005,8 @@ private fun GameInfo(
             )
         } else Box(Modifier.height(titleBox.px)) // Keep the title space while the logo lookup is pending.
     }
-    val info: @Composable (above: Boolean, infoModifier: Modifier) -> Unit = { above, infoModifier ->
+    // The info row of one game; [badgesX] / [drives]: InfoBar
+    val infoOf: @Composable (app: App, playtime: Playtime, above: Boolean, badgesX: InfoGlide, drives: Boolean) -> Unit = { app, playtime, above, badgesX, drives ->
         val metadata = LocalGameMetadata.current.entry(pc, app).data
         // Up to two genres and two themes: Steam's user tags when the game has them, else IGDB's lists (the filter
         // still offers every IGDB genre and theme); the facts come first
@@ -1026,7 +1033,8 @@ private fun GameInfo(
                 if (genres.isNotEmpty()) GenrePill(genres, gameColors)
                 if (themes.isNotEmpty()) ThemePill(themes, gameColors)
             },
-            modifier = infoRise.then(infoModifier),
+            badgesX = badgesX,
+            drives = drives,
         ) {
             if (app.running) Chip(Symbols.RUNNING, stringResource(R.string.home_chip_running_on, pc.name))
             when (hdrKind) {
@@ -1039,10 +1047,28 @@ private fun GameInfo(
             if (virtualDisplay) Chip(Symbols.SCREEN_SHARE, stringResource(R.string.home_chip_virtual_display))
         }
     }
+    // Another game (owner, 2026-12-15; prototype build/home-info-proto): the streaming time and the badges fade through (Motion.INFO_OUT,
+    // INFO_IN_DELAY, FADE); the badges glide to their new x on the geometry spring; with reduced motion they only fade
+    val badgesX = rememberInfoGlide(animate = !reducedMotion)
+    val info: @Composable (above: Boolean, infoModifier: Modifier) -> Unit = { above, infoModifier ->
+        AnimatedContent(
+            targetState = ShownInfo(app, playtime),
+            modifier = infoRise.then(infoModifier),
+            transitionSpec = {
+                fadeIn(tween(Motion.FADE, Motion.INFO_IN_DELAY, Motion.Ease)) togetherWith fadeOut(tween(Motion.INFO_OUT, easing = Motion.Ease)) using null
+            },
+            contentKey = { homeKey(pc, it.app) },
+            label = "homeInfo",
+        ) { shown ->
+            infoOf(shown.app, shown.playtime, above, badgesX, transition.targetState == EnterExitState.Visible)
+        }
+    }
+    // B+: the title box's width glides with the game, carrying the info row beside it (not with reduced motion)
+    val titleWidth = rememberInfoGlide(animate = beside && !reducedMotion)
     if (beside) {
         // The badges take the room up to the covers' end margin (they scroll where they do not fit, BadgesFit)
-        Row(modifier.padding(end = 150f.px), verticalAlignment = Alignment.CenterVertically) {
-            title()
+        Row(modifier.padding(end = HomeStandard.SIDE.px), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.glideWidth(titleWidth)) { title() }
             Spacer(Modifier.width(HomeStandard.BESIDE_GAP.px))
             info(true, Modifier.weight(1f, fill = false))
         }
@@ -1052,6 +1078,9 @@ private fun GameInfo(
         info(home?.blockAbove ?: false, Modifier.widthIn(max = (if (compact) stage.stageWidth - 2f * Compact.SIDE else 1620f).px))
     }
 }
+
+/** What Home's info row shows: one game and its streaming time (the row fades through when the game changes, not when the time does). */
+private data class ShownInfo(val app: App, val playtime: Playtime)
 
 /** The dashboard's title where it was last laid out, text or logo, and the text's font size (null for a logo), for the overview's title flight. */
 internal class TitleProbe {
