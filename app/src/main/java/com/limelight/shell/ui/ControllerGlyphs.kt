@@ -175,7 +175,9 @@ data class PadDescriptor(
     /** The glyph family: the vendor first (Sony, Nintendo, Microsoft), then the device name (a pad through a driver or a dongle that reports another vendor). */
     val family: PadFamily
         get() {
-            if (gamepad && (builtIn == true && aynHost || builtIn == null && legacyAynPad())) return PadFamily.AYN
+            if (gamepad && (aynHost && (builtIn == true || vendorId == VENDOR_AYN && !forwardedNonXbox()) || builtIn == null && legacyAynPad())) {
+                return PadFamily.AYN
+            }
             when (vendorId) {
                 VENDOR_SONY -> return if (productId in DUALSHOCK_PRODUCTS || name.lowercase().let { "dualshock" in it || "ds4" in it }) PadFamily.DUALSHOCK else PadFamily.DUALSENSE
                 VENDOR_NINTENDO -> return PadFamily.NINTENDO
@@ -192,14 +194,26 @@ data class PadDescriptor(
             }
         }
 
+    /** A Sony or Nintendo pad the AYN firmware forwards under its own vendor keeps its name, so it keeps its glyphs. */
+    private fun forwardedNonXbox(): Boolean = name.lowercase().let { n ->
+        listOf("dualsense", "dualshock", "playstation", "nintendo", "joy-con", "pro controller").any { it in n } // l10n-ignore: device names
+    }
+
     /** Old Android does not report external status; require the known signature, not the vendor alone. */
-    private fun legacyAynPad(): Boolean = vendorId == 0x2020 && (productId == 0x0111 || productId == 0x3001) &&
+    private fun legacyAynPad(): Boolean = vendorId == VENDOR_AYN && (productId == 0x0111 || productId == 0x3001) &&
         name.trim().startsWith("Odin", ignoreCase = true) // l10n-ignore: hardware device name
 
     companion object {
         const val VENDOR_SONY = 0x054c
         const val VENDOR_NINTENDO = 0x057e
         const val VENDOR_MICROSOFT = 0x045e
+
+        /**
+         * AYN's own USB vendor: on an AYN handheld this is the built-in controller in every firmware mode, also in Xbox mode, where
+         * it is named "Xbox Wireless Controller" (0x2020:0x0112) and reports itself as external (measured on the Odin 2 Portal,
+         * 2026-12-15). A pad plugged into the handheld keeps its own vendor, so it keeps its own glyphs.
+         */
+        const val VENDOR_AYN = 0x2020
 
         /** DualShock 4 (both revisions and the USB wireless adapter); the other Sony pads are DualSense (0x0ce6) and DualSense Edge (0x0df2). */
         private val DUALSHOCK_PRODUCTS = setOf(0x05c4, 0x09cc, 0x0ba0)

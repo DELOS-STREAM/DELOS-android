@@ -105,7 +105,11 @@ class ControllerGlyphsTest {
         }
         assertEquals(PadFamily.XBOX, pad(PadDescriptor.VENDOR_MICROSOFT, 0, "Xbox Wireless Controller").copy(builtIn = false, aynHost = true).family)
         assertEquals(PadFamily.DUALSENSE, pad(PadDescriptor.VENDOR_SONY, 0x0ce6, "DualSense").copy(builtIn = false, aynHost = true).family)
-        assertEquals(PadFamily.GENERIC, pad(0x2020, 0x0111, "Odin Controller").copy(builtIn = false, aynHost = true).family)
+        // The built-in pad keeps AYN's vendor in every firmware mode, even reported as external (Odin 2 Portal in Xbox mode).
+        assertEquals(PadFamily.AYN, pad(0x2020, 0x0111, "Odin Controller").copy(builtIn = false, aynHost = true).family)
+        assertEquals(PadFamily.AYN, pad(0x2020, 0x0112, "Xbox Wireless Controller").copy(builtIn = false, aynHost = true).family)
+        assertEquals(PadFamily.DUALSENSE, pad(0x2020, 0x0111, "DualSense Wireless Controller").copy(builtIn = false, aynHost = true).family)
+        assertEquals(PadFamily.XBOX, pad(0x2020, 0x0112, "Xbox Wireless Controller").copy(builtIn = false).family)
         assertEquals(PadFamily.GENERIC, pad(0, 0, "Keyboard", gamepad = false).copy(builtIn = true, aynHost = true).family)
     }
 
