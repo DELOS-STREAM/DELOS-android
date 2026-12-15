@@ -70,7 +70,7 @@
     <string name="tutorial_leave_quit">Sair do app fecha o jogo no PC</string>
     <string name="tutorial_ps_buttons_title">Botões do PlayStation</string>
     <string name="tutorial_ps_buttons_body">Um portátil não tem touchpad nem botão Criar. Em um stream do PlayStation, Select e Voltar fazem esse papel.</string>
-    <string name="tutorial_ps_buttons_try">Pressione brevemente Select</string>
+    <string name="tutorial_ps_buttons_try">Experimente os três</string>
     <string name="tutorial_ps_select_tap">Pressione brevemente Select</string>
     <string name="tutorial_ps_select_hold">Segure Select</string>
     <string name="tutorial_ps_back_hold">Segure Voltar</string>

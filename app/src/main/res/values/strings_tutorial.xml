@@ -70,7 +70,7 @@
     <string name="tutorial_leave_quit">Quit app closes the game on your PC</string>
     <string name="tutorial_ps_buttons_title">PlayStation buttons</string>
     <string name="tutorial_ps_buttons_body">A handheld has no touchpad or Create button. On a PlayStation stream, Select and Back stand in for them.</string>
-    <string name="tutorial_ps_buttons_try">Tap Select</string>
+    <string name="tutorial_ps_buttons_try">Try all three</string>
     <string name="tutorial_ps_select_tap">Tap Select</string>
     <string name="tutorial_ps_select_hold">Hold Select</string>
     <string name="tutorial_ps_back_hold">Hold Back</string>

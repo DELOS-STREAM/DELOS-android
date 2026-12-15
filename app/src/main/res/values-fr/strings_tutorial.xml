@@ -70,7 +70,7 @@
     <string name="tutorial_leave_quit">Quitter l’appli ferme le jeu sur ton PC</string>
     <string name="tutorial_ps_buttons_title">Boutons PlayStation</string>
     <string name="tutorial_ps_buttons_body">Une console portable n’a ni pavé tactile ni bouton Créer. Dans un stream PlayStation, Select et Retour les remplacent.</string>
-    <string name="tutorial_ps_buttons_try">Appuie brièvement sur Select</string>
+    <string name="tutorial_ps_buttons_try">Essaie les trois</string>
     <string name="tutorial_ps_select_tap">Appuie brièvement sur Select</string>
     <string name="tutorial_ps_select_hold">Maintiens Select</string>
     <string name="tutorial_ps_back_hold">Maintiens Retour</string>

@@ -70,7 +70,7 @@
     <string name="tutorial_leave_quit">Cerrar app cierra el juego en tu PC</string>
     <string name="tutorial_ps_buttons_title">Botones de PlayStation</string>
     <string name="tutorial_ps_buttons_body">Una consola portátil no tiene panel táctil ni botón Crear. En un stream de PlayStation, Select y Atrás los sustituyen.</string>
-    <string name="tutorial_ps_buttons_try">Pulsa brevemente Select</string>
+    <string name="tutorial_ps_buttons_try">Prueba los tres</string>
     <string name="tutorial_ps_select_tap">Pulsa brevemente Select</string>
     <string name="tutorial_ps_select_hold">Mantén pulsado Select</string>
     <string name="tutorial_ps_back_hold">Mantén pulsado Atrás</string>

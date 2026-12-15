@@ -109,7 +109,7 @@ internal enum class Lesson(
     HOLD_GUIDE(Chapter.PLAY, R.string.tutorial_hold_title, R.string.tutorial_hold_body, R.string.tutorial_hold_try, Scene.HOLD, listOf(BACK_BUTTON, GUIDE)),
     WINDOWS_BACK(Chapter.PLAY, R.string.tutorial_windows_back_title, R.string.tutorial_windows_back_body, R.string.tutorial_windows_back_try, Scene.WINDOWS_BACK, listOf(Glyph.A)),
     LEAVE(Chapter.PLAY, R.string.tutorial_leave_title, R.string.tutorial_leave_body, R.string.tutorial_leave_try, Scene.LEAVE, listOf(Glyph.A)),
-    PS_BUTTONS(Chapter.PLAYSTATION, R.string.tutorial_ps_buttons_title, R.string.tutorial_ps_buttons_body, R.string.tutorial_ps_buttons_try, Scene.PS_BUTTONS, listOf(Glyph.MENU_LEFT)),
+    PS_BUTTONS(Chapter.PLAYSTATION, R.string.tutorial_ps_buttons_title, R.string.tutorial_ps_buttons_body, R.string.tutorial_ps_buttons_try, Scene.PS_BUTTONS, listOf(Glyph.MENU_LEFT, BACK_BUTTON)),
 
     SWIPE(Chapter.NAVIGATE, R.string.tutorial_swipe_title, R.string.tutorial_swipe_body, R.string.tutorial_swipe_try, Scene.ROW, ghost = GhostPath.SWIPE_LEFT),
     TAP(Chapter.NAVIGATE, R.string.tutorial_choose_title, R.string.tutorial_tap_body, R.string.tutorial_tap_try, Scene.COVER, ghost = GhostPath.DOUBLE_TAP),
@@ -144,13 +144,18 @@ internal sealed interface Page {
 /** The PlayStation's lessons: the PC | PlayStation switch and the PlayStation chapter, left out where the platform has no PlayStation. */
 private val PS_LESSONS = setOf(Lesson.SWITCH, Lesson.PS_BUTTONS, Lesson.PS_TOUCH)
 
-internal fun pages(touch: Boolean, replay: Boolean, tv: Boolean, menuButtons: Set<Int>, playStation: Boolean): List<Page> = buildList {
+/**
+ * The tutorial's pages. [playStationPad]: the controller is a DualSense or a DualShock 4, which has its own touchpad, Create and PS
+ * buttons, so the lesson on a handheld's stand-ins for them is left out.
+ */
+internal fun pages(touch: Boolean, replay: Boolean, tv: Boolean, menuButtons: Set<Int>, playStation: Boolean, playStationPad: Boolean): List<Page> = buildList {
     if (replay) add(Page.Intro)
     add(Page.Input)
     var chapter: Chapter? = null
     (if (touch) TOUCH_LESSONS else PAD_LESSONS).forEach { lesson ->
         if (tv && (lesson == Lesson.HOLD_GUIDE || (lesson == Lesson.STREAM && menuButtons.isEmpty()))) return@forEach
         if (!playStation && lesson in PS_LESSONS) return@forEach
+        if (playStationPad && lesson == Lesson.PS_BUTTONS) return@forEach
         if (lesson.chapter != chapter) { chapter = lesson.chapter; add(Page.Opening(lesson.chapter)) }
         add(Page.Learn(lesson))
     }
@@ -176,9 +181,6 @@ internal object TutorialPreview {
     var benchmarkNext: Boolean? = null
 }
 
-/** How long a Back or Guide press must last to be Guide (GuideTapHold.HOLD_MS). */
-private const val HOLD_MS = 500L
-
 /**
  * The tutorial (issue #129, owner 2026-11-24): after the intro and the profile, "How do you play?", then one lesson per page with the
  * app's real elements, each waiting for the real input, chapter cards between, and "Pair your first device" at the end. Everything it
@@ -200,7 +202,8 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, onDone: () -> Unit
     val menuButtons = StreamMenuSettings.buttons(profileSettings, tv)
     var touch by rememberSaveable { mutableStateOf(TutorialPreview.touch ?: (ControllerGlyphs.kind == InputKind.TOUCH || ControllerGlyphs.kind == InputKind.POINTER)) }
     val list = remember(touch, screen.replay, tv, menuButtons) {
-        pages(touch, screen.replay, tv, menuButtons, com.limelight.shell.ps.PLAYSTATION_SUPPORTED)
+        pages(touch, screen.replay, tv, menuButtons, com.limelight.shell.ps.PLAYSTATION_SUPPORTED,
+            ControllerGlyphs.family == PadFamily.DUALSENSE || ControllerGlyphs.family == PadFamily.DUALSHOCK)
     }
     var index by rememberSaveable { mutableIntStateOf(TutorialPreview.page?.let { key -> list.indexOfFirst { it.previewKey() == key } }?.coerceAtLeast(0) ?: 0) }
     var forward by remember { mutableStateOf(true) }
@@ -228,8 +231,24 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, onDone: () -> Unit
         } else next()
     }
 
+    // Back: an open layer first, then one page back (past a chapter card, which would move on again by itself)
+    val back: () -> Unit = {
+        when {
+            shell.picker != null -> { feedback.play(Cue.MENU_CLOSE); shell.closePicker() }
+            lesson == Lesson.BACK && scene.menu -> { scene.menu = false; feedback.play(Cue.BACK); complete() }
+            lesson == Lesson.STREAM_TOUCH && !success -> { scene.stream = true; complete() }
+            scene.menu -> scene.menu = false
+            scene.side -> scene.side = false
+            page is Page.Intro -> { tutorialStore.markSeen(); shell.navigate(screen.back ?: Screen.Settings) }
+            else -> {
+                val to = backTarget(list, index, screen.replay)
+                if (to != null) { feedback.play(Cue.BACK); go(to) }
+                else if (screen.replay) { tutorialStore.markSeen(); shell.navigate(screen.back ?: Screen.Settings) }
+            }
+        }
+    }
     // The pad's global buttons are the tutorial's while it runs: Home's side menu, options and filters must not open behind it
-    val handle by rememberUpdatedState<(AndroidKey) -> Boolean>({ event -> handleKey(event, page, lesson, scene, success, complete, skip, next, windowsBack, streamShortcut, menuButtons) })
+    val handle by rememberUpdatedState<(AndroidKey) -> Boolean>({ event -> handleKey(event, page, lesson, scene, success, complete, skip, next, back, windowsBack, streamShortcut, menuButtons) })
     DisposableEffect(keys, shell) {
         val listener = keys.listener
         val capture = keys.capture
@@ -241,18 +260,7 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, onDone: () -> Unit
         shell.onShoulder = null
         onDispose { keys.listener = listener; keys.capture = capture; keys.captureMapped = mapped; shell.onShoulder = shoulder }
     }
-    BackHandler {
-        when {
-            shell.picker != null -> { feedback.play(Cue.MENU_CLOSE); shell.closePicker() }
-            lesson == Lesson.BACK && scene.menu -> { scene.menu = false; feedback.play(Cue.BACK); complete() }
-            lesson == Lesson.STREAM_TOUCH && !success -> { scene.stream = true; complete() }
-            scene.menu -> scene.menu = false
-            scene.side -> scene.side = false
-            page is Page.Intro -> { tutorialStore.markSeen(); shell.navigate(screen.back ?: Screen.Settings) }
-            index > (if (screen.replay) 1 else 0) -> { feedback.play(Cue.BACK); go(index - 1) }
-            screen.replay -> { tutorialStore.markSeen(); shell.navigate(screen.back ?: Screen.Settings) }
-        }
-    }
+    BackHandler(onBack = back)
 
     val haze = rememberHazeState()
     Box(Modifier.fillMaxSize()) {
@@ -344,29 +352,32 @@ private class SceneState(menuOpen: Boolean) {
     var holdSince by mutableLongStateOf(0L)
     var hold by mutableFloatStateOf(0f)
     var guideSent by mutableStateOf(false)
-    var selectTapped by mutableStateOf(false)
+    val ps = PsButtonsPresses()
 }
 
-/** The tutorial's own key handling (keys.capture): true consumes the event. */
-private fun handleKey(event: AndroidKey, page: Page, lesson: Lesson?, scene: SceneState, success: Boolean, complete: () -> Unit, skip: () -> Unit, next: () -> Unit, windowsBack: Boolean, streamShortcut: ButtonShortcut?, menuButtons: Set<Int>): Boolean {
+/** The tutorial's own key handling (keys.capture): true consumes the event. [back] is the page's Back. */
+private fun handleKey(event: AndroidKey, page: Page, lesson: Lesson?, scene: SceneState, success: Boolean, complete: () -> Unit, skip: () -> Unit, next: () -> Unit, back: () -> Unit, windowsBack: Boolean, streamShortcut: ButtonShortcut?, menuButtons: Set<Int>): Boolean {
     val up = event.action == AndroidKey.ACTION_UP && event.repeatCount == 0 && !event.isCanceled
     val down = event.action == AndroidKey.ACTION_DOWN && event.repeatCount == 0
+    val takesBack = lessonTakesBack(lesson, event.keyCode, event.flags)
     // Capture every shortcut member before the ordinary lesson bindings (including Y for a custom chord).
     if (lesson == Lesson.STREAM && streamShortcut != null) {
         if (event.keyCode in menuButtons) {
             if (!success && !event.isCanceled) streamShortcut.onKey(event.keyCode, event.action, event.repeatCount)
             return true
         }
-        if (event.keyCode == ShellKeys.KEYCODE_BACK || event.keyCode == ShellKeys.KEYCODE_BUTTON_MODE) return true
+        if (takesBack) return true
     }
     when (event.keyCode) {
         ShellKeys.KEYCODE_BUTTON_Y -> { if (up && page !is Page.Intro && page !is Page.End) skip(); return true }
         ShellKeys.KEYCODE_BUTTON_SELECT -> {
-            if (up && !success) when (lesson) {
-                Lesson.SIDE -> { scene.side = true; complete() }
-                Lesson.PS_BUTTONS -> { scene.selectTapped = true; complete() }
-                else -> Unit
+            if (lesson == Lesson.PS_BUTTONS) {
+                // A tap is the touchpad, a hold Create, as on the stream (PsButtons ticks the hold and completes the lesson)
+                if (down) scene.ps.down(select = true, event.downTime)
+                else if (event.action == AndroidKey.ACTION_UP) scene.ps.up(select = true, event.eventTime, event.isCanceled)
+                return true
             }
+            if (up && !success && lesson == Lesson.SIDE) { scene.side = true; complete() }
             return true
         }
         ShellKeys.KEYCODE_BUTTON_START, ShellKeys.KEYCODE_BUTTON_X -> {
@@ -378,15 +389,23 @@ private fun handleKey(event: AndroidKey, page: Page, lesson: Lesson?, scene: Sce
             return true
         }
         ShellKeys.KEYCODE_BACK, ShellKeys.KEYCODE_BUTTON_MODE -> {
-            // The stream lessons take Back and Guide as the stream does: a tap opens the menu, a hold is Guide
-            if (lesson != Lesson.STREAM && lesson != Lesson.HOLD_GUIDE) return false
+            // The lessons about Back and Guide take them as the stream does; everywhere else (and B's Back always) Back is the page's
+            if (!takesBack) return false
+            if (lesson == Lesson.PS_BUTTONS) {
+                // A hold is the PS button; a tap of Back stays the page's Back
+                if (down) scene.ps.down(select = false, event.downTime)
+                else if (event.action == AndroidKey.ACTION_UP &&
+                    scene.ps.up(select = false, event.eventTime, event.isCanceled) && event.keyCode == ShellKeys.KEYCODE_BACK) back()
+                return true
+            }
+            // The stream lessons: a tap opens the menu, a hold is Guide
             if (windowsBack && event.keyCode == ShellKeys.KEYCODE_BACK) return true
             if (down) scene.holdSince = event.downTime
             if (up) {
                 val held = event.eventTime - event.downTime
                 scene.holdSince = 0L
                 scene.hold = 0f
-                if (held < HOLD_MS && lesson == Lesson.STREAM && !success) { scene.stream = true; complete() }
+                if (held < TUTORIAL_HOLD_MS && lesson == Lesson.STREAM && !success) { scene.stream = true; complete() }
             }
             return true
         }
@@ -587,8 +606,8 @@ private fun BoxScope.LessonScene(lesson: Lesson, scene: SceneState, success: Boo
                 if (since == 0L) return@LaunchedEffect
                 while (scene.holdSince == since) {
                     val held = com.limelight.shell.platform.SystemClock.uptimeMillis() - since
-                    scene.hold = (held / HOLD_MS.toFloat()).coerceIn(0f, 1f)
-                    if (held >= HOLD_MS && !success) { scene.guideSent = true; complete() }
+                    scene.hold = (held / TUTORIAL_HOLD_MS.toFloat()).coerceIn(0f, 1f)
+                    if (held >= TUTORIAL_HOLD_MS && !success) { scene.guideSent = true; complete() }
                     withFrameNanos { }
                 }
             }
@@ -633,7 +652,7 @@ private fun BoxScope.LessonScene(lesson: Lesson, scene: SceneState, success: Boo
                     Modifier.fillMaxWidth().focusRequester(first))
             }
         }
-        Scene.PS_BUTTONS -> PsButtons(scene.selectTapped || success)
+        Scene.PS_BUTTONS -> PsButtons(scene.ps, complete)
         Scene.PS_TOUCH -> PsTouchpad(complete)
     }
 }
@@ -877,23 +896,36 @@ private const val PS_GRID_PAD_Y = 14f
 private const val PS_GRID_ROW_GAP = 14f
 
 /**
- * A handheld's buttons on a PlayStation stream: Select (tap: touchpad, hold: Create) and Back (hold: PS). On a compact stage the rows
- * narrow to the stage less its reach, or stand in two columns ([LessonFit.psColumns]).
+ * A handheld's buttons on a PlayStation stream: Select (tap: touchpad, hold: Create) and Back (hold: PS). Each row lights when its press
+ * is tried ([PsButtonsPresses], timed as the stream times it); all three complete the lesson. A finger on a row presses its button. On a
+ * compact stage the rows narrow to the stage less its reach, or stand in two columns ([LessonFit.psColumns]).
  */
 @Composable
-private fun PsButtons(tapped: Boolean) {
+private fun PsButtons(press: PsButtonsPresses, complete: () -> Unit) {
     val stage = LocalStage.current
     val fit = LocalLessonFit.current
+    // A held button is Create or PS once the hold time passes, while it is still down
+    LaunchedEffect(press.selectSince, press.backSince) {
+        while (press.selectSince != 0L || press.backSince != 0L) {
+            press.tick(com.limelight.shell.platform.SystemClock.uptimeMillis())
+            withFrameNanos { }
+        }
+    }
+    LaunchedEffect(press.done) { if (press.done) complete() }
+    val tried = press.tried
     androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = Alignment.Center) {
         val room = maxWidth.value / stage.dpPerPx - 2 * LessonSize.REACH
         val select = @Composable { width: Float, grid: Boolean ->
-            PsButtonRow(Glyph.MENU_LEFT, stringResource(R.string.tutorial_ps_select_tap), Symbols.PAD_DUALSENSE_TOUCHPAD, tapped, width, grid)
+            PsButtonRow(Glyph.MENU_LEFT, stringResource(R.string.tutorial_ps_select_tap), Symbols.PAD_DUALSENSE_TOUCHPAD, PsStandIn.TOUCHPAD in tried, width, grid,
+                Modifier.fingerPress(press, select = true))
         }
         val hold = @Composable { width: Float, grid: Boolean ->
-            PsButtonRow(Glyph.MENU_LEFT, stringResource(R.string.tutorial_ps_select_hold), Symbols.PAD_DUALSENSE_CREATE, false, width, grid)
+            PsButtonRow(Glyph.MENU_LEFT, stringResource(R.string.tutorial_ps_select_hold), Symbols.PAD_DUALSENSE_CREATE, PsStandIn.CREATE in tried, width, grid,
+                Modifier.fingerPress(press, select = true))
         }
         val back = @Composable { width: Float, grid: Boolean ->
-            PsButtonRow(BACK_BUTTON, stringResource(R.string.tutorial_ps_back_hold), Symbols.PAD_DUALSENSE_PS, false, width, grid)
+            PsButtonRow(BACK_BUTTON, stringResource(R.string.tutorial_ps_back_hold), Symbols.PAD_DUALSENSE_PS, PsStandIn.PS in tried, width, grid,
+                Modifier.fingerPress(press, select = false))
         }
         if (fit.psColumns == 2) {
             val column = (minOf(LessonSize.PS_GRID_MAX, room) - LessonSize.PS_GRID_GAP) / 2f
@@ -912,12 +944,24 @@ private fun PsButtons(tapped: Boolean) {
     }
 }
 
+/** A finger on a PlayStation row presses its button: Select ([select]) or Back, down while the finger is (a tap of Back goes nowhere). */
+private fun Modifier.fingerPress(press: PsButtonsPresses, select: Boolean): Modifier = pointerInput(press, select) {
+    awaitEachGesture {
+        awaitFirstDown()
+        press.down(select, com.limelight.shell.platform.SystemClock.uptimeMillis())
+        do {
+            val event = awaitPointerEvent()
+        } while (event.changes.any { it.pressed })
+        press.up(select, com.limelight.shell.platform.SystemClock.uptimeMillis(), canceled = false)
+    }
+}
+
 @Composable
-private fun PsButtonRow(glyph: Glyph, text: String, result: String, lit: Boolean, width: Float, grid: Boolean) {
+private fun PsButtonRow(glyph: Glyph, text: String, result: String, lit: Boolean, width: Float, grid: Boolean, modifier: Modifier) {
     val colors = LocalDelosColors.current
     val shape = RoundedCornerShape(26.px)
     val tint = if (lit) TutorialGreen else colors.line
-    Row(Modifier.width(width.px).clip(shape).glass(colors.surface2).border(1.5.px, tint, shape)
+    Row(modifier.width(width.px).clip(shape).glass(colors.surface2).border(1.5.px, tint, shape)
         .padding(horizontal = (if (grid) PS_GRID_PAD_X else 30f).px, vertical = (if (grid) PS_GRID_PAD_Y else 22f).px),
         horizontalArrangement = Arrangement.spacedBy((if (grid) PS_GRID_ROW_GAP else 22f).px), verticalAlignment = Alignment.CenterVertically) {
         GlyphButton(glyph, PS_GLYPH.toInt())

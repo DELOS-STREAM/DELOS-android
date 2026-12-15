@@ -68,7 +68,7 @@
     <string name="tutorial_leave_quit">앱 종료는 PC의 게임을 닫아요</string>
     <string name="tutorial_ps_buttons_title">PlayStation 버튼</string>
     <string name="tutorial_ps_buttons_body">휴대용 게임기에는 터치패드나 만들기 버튼이 없어요. PlayStation 스트림에서는 셀렉트와 뒤로가 대신해요.</string>
-    <string name="tutorial_ps_buttons_try">셀렉트 짧게 누르기</string>
+    <string name="tutorial_ps_buttons_try">세 가지 모두 해 보기</string>
     <string name="tutorial_ps_select_tap">셀렉트 짧게 누르기</string>
     <string name="tutorial_ps_select_hold">셀렉트 길게 누르기</string>
     <string name="tutorial_ps_back_hold">뒤로 길게 누르기</string>

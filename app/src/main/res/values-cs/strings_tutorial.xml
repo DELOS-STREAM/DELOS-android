@@ -71,7 +71,7 @@
     <string name="tutorial_leave_quit">Volba Ukončit aplikaci zavře hru na PC</string>
     <string name="tutorial_ps_buttons_title">Tlačítka PlayStation</string>
     <string name="tutorial_ps_buttons_body">Handheld nemá touchpad ani tlačítko Vytvořit. Ve streamu z PlayStation je zastoupí Select a Zpět.</string>
-    <string name="tutorial_ps_buttons_try">Krátce stiskni Select</string>
+    <string name="tutorial_ps_buttons_try">Vyzkoušej všechna tři</string>
     <string name="tutorial_ps_select_tap">Krátce stiskni Select</string>
     <string name="tutorial_ps_select_hold">Podrž Select</string>
     <string name="tutorial_ps_back_hold">Podrž Zpět</string>

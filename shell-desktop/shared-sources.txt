@@ -401,6 +401,7 @@ com/limelight/shell/screens/StartWorldSwipe.kt
 com/limelight/shell/screens/TutorialInputFit.kt
 com/limelight/shell/screens/TutorialLessonFit.kt
 com/limelight/shell/screens/TutorialParts.kt
+com/limelight/shell/screens/TutorialPress.kt
 com/limelight/shell/screens/TutorialScreen.kt
 com/limelight/shell/screens/WelcomeIntro.kt
 com/limelight/shell/settings/BackGameBarSettings.kt

@@ -69,7 +69,7 @@
     <string name="tutorial_leave_quit">App beenden schließt das Spiel auf deinem PC</string>
     <string name="tutorial_ps_buttons_title">PlayStation-Tasten</string>
     <string name="tutorial_ps_buttons_body">Ein Handheld hat weder Touchpad noch Erstellen-Taste. Bei einem PlayStation-Stream übernehmen Select und Zurück diese Funktionen.</string>
-    <string name="tutorial_ps_buttons_try">Drücke kurz Select</string>
+    <string name="tutorial_ps_buttons_try">Probiere alle drei aus</string>
     <string name="tutorial_ps_select_tap">Drücke kurz Select</string>
     <string name="tutorial_ps_select_hold">Halte Select gedrückt</string>
     <string name="tutorial_ps_back_hold">Halte Zurück gedrückt</string>

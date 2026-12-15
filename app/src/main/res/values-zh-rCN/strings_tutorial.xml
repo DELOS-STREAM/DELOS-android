@@ -68,7 +68,7 @@
     <string name="tutorial_leave_quit">退出应用会关闭 PC 上的游戏</string>
     <string name="tutorial_ps_buttons_title">PlayStation 按键</string>
     <string name="tutorial_ps_buttons_body">掌机没有触摸板或 创建 按键。在 PlayStation 串流中，选择键和返回键会代替它们。</string>
-    <string name="tutorial_ps_buttons_try">短按选择键</string>
+    <string name="tutorial_ps_buttons_try">三个都试一下</string>
     <string name="tutorial_ps_select_tap">短按选择键</string>
     <string name="tutorial_ps_select_hold">长按选择键</string>
     <string name="tutorial_ps_back_hold">长按返回键</string>

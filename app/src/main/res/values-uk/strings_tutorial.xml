@@ -71,7 +71,7 @@
     <string name="tutorial_leave_quit">Закрити застосунок закриває гру на ПК</string>
     <string name="tutorial_ps_buttons_title">Кнопки PlayStation</string>
     <string name="tutorial_ps_buttons_body">Портативна консоль не має сенсорної панелі чи кнопки Створити. У стрімі з PlayStation їх замінюють Select і Назад.</string>
-    <string name="tutorial_ps_buttons_try">Коротко натисни Select</string>
+    <string name="tutorial_ps_buttons_try">Спробуй усі три</string>
     <string name="tutorial_ps_select_tap">Коротко натисни Select</string>
     <string name="tutorial_ps_select_hold">Утримуй Select</string>
     <string name="tutorial_ps_back_hold">Утримуй Назад</string>

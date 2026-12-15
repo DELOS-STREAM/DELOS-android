@@ -68,7 +68,7 @@
     <string name="tutorial_leave_quit">アプリ終了でPC上のゲームを閉じます</string>
     <string name="tutorial_ps_buttons_title">PlayStationのボタン</string>
     <string name="tutorial_ps_buttons_body">携帯ゲーム機にはタッチパッドやクリエイトボタンがありません。PlayStationのストリームでは、セレクトと戻るで代用できます。</string>
-    <string name="tutorial_ps_buttons_try">セレクトを短く押す</string>
+    <string name="tutorial_ps_buttons_try">3つとも試す</string>
     <string name="tutorial_ps_select_tap">セレクトを短く押す</string>
     <string name="tutorial_ps_select_hold">セレクトを長押し</string>
     <string name="tutorial_ps_back_hold">戻るを長押し</string>
