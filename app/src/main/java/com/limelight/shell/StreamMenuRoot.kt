@@ -1023,12 +1023,11 @@ private val UPSCALER_TILE = BarItem.BITRATE
 
 /**
  * Draws the content, then the same content blurred inside [glass] (window px), so whatever lies under a glass drawn above it is
- * blurred: a backdrop blur without a separate source (owner, 2026-12-15). Android 12+ only (RenderEffect); before it the glass's
+ * blurred: a backdrop blur without a separate source (owner, 2026-12-15). Where the platform has no RenderEffect (Android before 12) the
  * denser fill does the work.
  */
 @Composable
 private fun Modifier.blurUnder(glass: () -> androidx.compose.ui.graphics.Path?): Modifier {
-    if (android.os.Build.VERSION.SDK_INT < 31) return this
     val sharp = androidx.compose.ui.graphics.rememberGraphicsLayer()
     val blurred = androidx.compose.ui.graphics.rememberGraphicsLayer()
     val radius = with(androidx.compose.ui.platform.LocalDensity.current) { com.limelight.shell.ui.HintSize.BLUR.px.toPx() }
