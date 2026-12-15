@@ -837,7 +837,7 @@ private val NudgeEasing = CubicBezierEasing(.16f, 1f, .3f, 1f)
 
 /**
  * The seek flash: a gold arc on the side of the seek (a 108° stretch of a 300 px ring, its open side towards the middle) over a soft
- * gold glow, with the seek glyph and the running total ("5 s", "10 s"…), centred at 22 % or 78 % of the width and 42 % of the height.
+ * gold glow, with the seek glyph and the signed running total ("+5 s", "−10 s"…), centred at 22 % or 78 % of the width and 42 % of the height.
  * Each press nudges it 26 px outward and lets it settle back; it fades in on the first press, holds while the presses come within
  * [SEEK_FLASH_CHAIN_MS] and then fades out. It shows whether or not the dock does.
  */
@@ -870,7 +870,8 @@ internal fun SeekFlash(state: DockState, reduced: Boolean) {
         )
         val icon = if (side < 0) Symbols.PLAYER_SEEK_BACK else Symbols.PLAYER_SEEK_FORWARD
         drawCentered(paint, icon, regular, 48f * k * stage.textScale, colors.text.copy(alpha = a), centroid = false, at = c + Offset(0f, -22f * k))
-        drawCentered(paint, total, unbounded, 30f * k * stage.textScale, colors.text.copy(alpha = a), centroid = false, at = c + Offset(0f, 33f * k))
+        val sign = if (side > 0) "+" else "\u2212"
+        drawCentered(paint, sign + total, unbounded, 30f * k * stage.textScale, colors.text.copy(alpha = a), centroid = false, at = c + Offset(0f, 33f * k))
     }
 }
 
