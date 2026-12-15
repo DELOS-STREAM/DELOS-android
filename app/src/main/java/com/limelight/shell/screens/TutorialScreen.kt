@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -247,9 +248,24 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, paired: Boolean, o
             AnimatedContent(index to input, transitionSpec = { pageSlide(forward, reduced) }, label = "tutorialPage") { (at, shownInput) ->
                 val shown = list.getOrNull(at.coerceIn(list.indices)) ?: return@AnimatedContent
                 // Every page holds the focus somewhere (its own element asks after this), or the window would drop the pad's keys
+                // only when the page's own element has not taken it: asking the page box after its card pulls the focus up to the box,
+                // where the D-pad finds nothing to move to. The input page lays its cards out again once it knows its variant, which drops
+                // the focus they had; the box then catches it and hands it on to its first element (owner, 2026-12-15: no focus after a
+                // cold start)
                 val pageFocus = remember { FocusRequester() }
-                InitialFocus(pageFocus)
-                Box(Modifier.fillMaxSize().focusRequester(pageFocus).focusable()) {
+                var holdsFocus by remember { mutableStateOf(false) }
+                var boxFocused by remember { mutableStateOf(false) }
+                val windowInfo = androidx.compose.ui.platform.LocalWindowInfo.current
+                val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+                LaunchedEffect(Unit) {
+                    snapshotFlow { windowInfo.isWindowFocused }.first { it }
+                    repeat(30) { withFrameNanos { } }
+                    if (!holdsFocus) runCatching { pageFocus.requestFocus() }
+                }
+                LaunchedEffect(boxFocused) {
+                    if (boxFocused) { withFrameNanos { }; focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Enter) }
+                }
+                Box(Modifier.fillMaxSize().onFocusChanged { holdsFocus = it.hasFocus; boxFocused = it.isFocused }.focusRequester(pageFocus).focusable()) {
                     when (shown) {
                         Page.Intro -> WelcomeIntro(onBegin = next, onSkip = null)
                         Page.Input -> InputPage(TutorialPlan.inputCards(device), shownInput, device) { picked ->
@@ -439,7 +455,8 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
     val colors = LocalDelosColors.current
     val entrance = rememberEntrance("input")
     val requesters = remember(cards) { cards.associateWith { FocusRequester() } }
-    InitialFocus(requesters[current] ?: requesters.getValue(cards.first()))
+    // The first card (left or top) always starts with the focus (owner, 2026-12-15)
+    InitialFocus(requesters.getValue(cards.first()))
     data class Card(val input: TutorialInput, val title: String, val note: String, val icon: String)
     val choices = cards.map { input ->
         when (input) {

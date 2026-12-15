@@ -27,9 +27,9 @@ fun InitialFocus(requester: FocusRequester, key: Any? = Unit) {
         snapshotFlow { windowInfo.isWindowFocused }.first { it }
         feedback.silenceNextFocus()
         // A target composed during layout (a SubcomposeLayout picking its variant, the tutorial's input cards) is attached a frame or
-        // two later: keep asking until it is, so the controller always has a focus to start from (owner, 2026-12-15)
-        repeat(12) {
-            if (runCatching { requester.requestFocus() }.isSuccess) return@LaunchedEffect
+        // two later, or after a page entrance: keep asking (up to two seconds) until it is, so the controller always has a focus to start from (owner, 2026-12-15)
+        repeat(120) {
+            if (runCatching { requester.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
             androidx.compose.runtime.withFrameNanos { }
         }
     }
