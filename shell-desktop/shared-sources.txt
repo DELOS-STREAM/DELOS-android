@@ -297,6 +297,7 @@ com/limelight/shell/StreamMenuRoot.kt
 com/limelight/shell/StreamResult.kt
 com/limelight/shell/StreamStats.kt
 com/limelight/shell/StatsMetric.kt
+com/limelight/shell/CompactStatsFit.kt
 com/limelight/shell/StatsOverlay.kt
 com/limelight/shell/companion/CompanionArtworkPage.kt
 com/limelight/shell/companion/CompanionContentPages.kt

@@ -380,6 +380,10 @@ internal object StreamMenuLayout {
     const val STATS_EDGE_INSET = 46f
     const val STATS_COMPACT_HEIGHT = 64f
 
+    /** The Compact notch in two lines on narrow stages ([compactStatsFit]): 6 + two 52 px lines + 4, bottom corners 40. */
+    const val STATS_COMPACT_TWO_LINE_HEIGHT = 114f
+    const val STATS_COMPACT_TWO_LINE_RADIUS = 40f
+
     /** The Compact notch's backdrop blur radius, stage pixels (owner, 2026-12-06; was 20). */
     const val STATS_COMPACT_BLUR = 10f
 

@@ -20,6 +20,7 @@ com/limelight/shell/SideMenuHiddenRowTest.kt
 com/limelight/shell/StreamMenuSwipeTest.kt
 com/limelight/shell/StatsMetricTest.kt
 com/limelight/shell/CompactStatsMenuTest.kt
+com/limelight/shell/CompactStatsFitTest.kt
 com/limelight/shell/ScreenshotButtonTest.kt
 com/limelight/shell/companion/CompanionFitTest.kt
 com/limelight/shell/companion/SheetHeaderFitTest.kt
