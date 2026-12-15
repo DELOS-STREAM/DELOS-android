@@ -41,6 +41,13 @@ object CircleRowLayout {
     /** The widest a label and its status line stand beside their circle ([CircleItem]'s `beside`; the start screen's variants). */
     const val BESIDE_TEXT = 300f
 
+    /**
+     * The room a full-size row of items beside their labels keeps at each end: the content's side ([SIDE] and the cutout), as a compact
+     * row does. It stands centred inside them while it fits, else scrolls from them, its cut ends fading over [EDGE] at the stage's
+     * edges and the focused item [FOCUS_MARGIN] from them (prototype `build/audit-protos/start`).
+     */
+    fun besidePad(safeLeft: Float, safeRight: Float): Float = SIDE + maxOf(safeLeft, safeRight)
+
     /** The widest label and status line of an item on a compact stage (a longer name is cut in its middle, a longer status wraps). */
     const val LABEL_MAX = 260f
     const val META_MAX = 240f

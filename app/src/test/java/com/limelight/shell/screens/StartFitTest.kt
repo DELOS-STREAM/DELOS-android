@@ -1,5 +1,6 @@
 package com.limelight.shell.screens
 
+import com.limelight.shell.ui.CircleRowLayout
 import com.limelight.shell.ui.StageMetrics
 import com.limelight.shell.ui.StagePlanner
 import com.limelight.shell.ui.StageShape
@@ -191,6 +192,62 @@ class StartFitTest {
             if (fit.layout == StartFit.Layout.SCROLL) assertTrue("$lang $shape $s", shape in listOf("thor", "1:1") && s >= 1.2f)
         }
         for (lang in words.keys) for (shape in listOf("4:3", "1:1", "thor")) assertTrue("$lang $shape", choose(lang, shape, 1f).layout != StartFit.Layout.SCROLL)
+    }
+
+    /** The width of a label and its status line beside their circle (one line each, the column at most [CircleRowLayout.BESIDE_TEXT]). */
+    private fun besideText(label: List<FloatArray>, meta: List<FloatArray>, dot: Boolean, s: Float): Float {
+        fun width(words: FloatArray, size: Float, space: Float) = (words.sum() + space * (words.size - 1)) * size
+        val l = label.maxOf { width(it, 26f * s, .242f) }
+        val m = meta.maxOf { width(it, 20f * s, .247f) } + if (dot) 20f else 0f
+        return minOf(CircleRowLayout.BESIDE_TEXT, maxOf(l, m))
+    }
+
+    @Test
+    fun theBesideRowStaysInsideTheContentsSides() {
+        // Odin, 2026-12-15: four PCs beside their labels on 16:9 at 120 % ran from x ≈ 15 past the right edge, the first ring touching the
+        // screen's edge. The row keeps the content's sides (72 px): centred inside them while it fits, else it scrolls from them with its
+        // cut ends fading at the stage's edges, the focused circle and its ring always clear of the fade and inside the content
+        val pcs = listOf(names[0] to "online", names[1] to "asleep", 3.773f to "online", 6.798f to "asleep") // + LAPTOP, LIVING-ROOM
+        for (shape in listOf("16:9", "3:2", "20:9")) for (s in listOf(1.2f, 1.3f)) for (count in listOf(2, 4)) for (lang in words.keys) {
+            val case = "$lang $shape $s $count PCs"
+            val (wd, ht, dpi) = shapes.toMap().getValue(shape).let { Triple(it[0], it[1], it[2]) }
+            val st = stage(wd, ht, dpi, s)
+            val fit = choose(lang, shape, s)
+            assertTrue(case, fit.beside)
+            val w = words.getValue(lang)
+            val texts = pcs.take(count).map { (name, meta) -> besideText(listOf(floatArrayOf(name)), w.getValue(meta), meta == "online", s) } +
+                besideText(w.getValue("pairNew"), w.getValue("pairMeta"), false, s)
+            val sizes = texts.map { fit.side + CircleRowLayout.labelGap(fit.side) + it }
+            val gap = CircleRowLayout.GAP.gap
+            val pad = CircleRowLayout.besidePad(st.safe.left, st.safe.right)
+            val width = st.stageWidth
+            val left = 72f + st.safe.left
+            val right = width - 72f - st.safe.right
+            val reach = CircleRowLayout.LOOK.reach(fit.side)
+            val content = sizes.sum() + gap * (sizes.size - 1)
+            // ScrollRow: centred while the row and its pads fit the stage
+            if (content + 2f * pad <= width) {
+                assertTrue("$case: ${(width - content) / 2f}", (width - content) / 2f >= left - .5f)
+                continue
+            }
+            // Scrolling: the focus walks right from the first item; each step scrolls just so far that the focused item stays
+            // FOCUS_MARGIN from the cut end (rememberMarginBringIntoView), never past the row's end pad
+            val max = content + 2f * pad - width
+            var offset = 0f
+            var x = pad
+            for ((i, size) in sizes.withIndex()) {
+                offset = minOf(max, maxOf(offset, x + size + CircleRowLayout.FOCUS_MARGIN - width))
+                val start = x - offset
+                val end = start + size
+                // The focused item stands inside the content's sides; its circle's ring stays clear of the fades
+                assertTrue("$case item $i: $start", start >= left - .5f)
+                assertTrue("$case item $i: $end", end <= right + .5f)
+                assertTrue("$case item $i ring: ${start - reach}", start - reach >= (if (offset > 0f) CircleRowLayout.EDGE else 0f) - .5f)
+                x += size + gap
+            }
+            // At the end the last item rests at the content's right side
+            assertEquals(case, right, x - gap - offset, .5f)
+        }
     }
 
     @Test

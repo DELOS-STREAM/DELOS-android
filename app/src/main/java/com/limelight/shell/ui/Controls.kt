@@ -504,6 +504,8 @@ fun Circles(centred: Boolean = false, content: @Composable RowScope.() -> Unit) 
     val stage = LocalStage.current
     val compact = stage.compact
     val c = CircleRowLayout
+    // A full-size row beside its labels keeps the content's sides like a compact row ([CircleRowLayout.besidePad])
+    val besideRow = centred && !compact
     val wide = c.GAP.gap.px
     val tight = c.tightGap(stage.compactScale).px
     // One ring glides between the circles (docs/GUI.md, "Motion") instead of every circle fading its own
@@ -517,10 +519,14 @@ fun Circles(centred: Boolean = false, content: @Composable RowScope.() -> Unit) 
         val maxGap = c.MAX_GAP.px
         ScrollRow(
             // The column around it keeps 48 px at each side: the row reaches over them, so its cut edges are the stage's own
-            Modifier.then(if (compact) Modifier.overdraw(Compact.MARGIN.px, 0.px) else Modifier).fillMaxWidth().onSizeChanged { viewport.intValue = it.width }, gap = c.GAP.gap, centered = true, edge = if (compact) c.EDGE else 40f,
+            Modifier.then(if (compact) Modifier.overdraw(Compact.MARGIN.px, 0.px) else Modifier).fillMaxWidth().onSizeChanged { viewport.intValue = it.width }, gap = c.GAP.gap, centered = true, edge = if (compact || besideRow) c.EDGE else 40f,
             // (beside their labels the column's gaps already keep both focus reaches: no air)
             padVertical = if (compact && !centred) c.RING_AIR else 0f, focusMargin = c.FOCUS_MARGIN, bleed = c.GLOW_ROOM,
-            minPad = if (compact) c.SIDE else 0f,
+            minPad = when {
+                compact -> c.SIDE
+                besideRow -> c.besidePad(stage.safe.left, stage.safe.right)
+                else -> 0f
+            },
             arrangement = if (compact) remember(wide, tight, pad, peek, maxGap) { FitGapArrangement(wide, tight, { viewport.intValue }, pad, peek, maxGap) } else null,
             verticalAlignment = if (centred) Alignment.CenterVertically else Alignment.Top,
             content = content,
