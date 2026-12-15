@@ -242,14 +242,18 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
     val listTop = GameSettingsLayout.listTop(stage)
     val listInnerTop = if (compact) GameSettingsLayout.COMPACT_LIST_INNER_TOP else GameSettingsLayout.LIST_INNER_TOP
     val listX = if (compact) margin - 18f else GameSettingsLayout.LIST_X
+    // Compact: where the dock would leave fewer than three whole rows the description stands beside the list instead, the rows on two lines
+    val beside = compact && !hideDescription && SettingsFit.variant(stage, listTop + listInnerTop) == SettingsFit.Variant.BESIDE
+    val panelWidth = SettingsFit.panelWidth(stage)
     // The list spans the panel's room too while a companion window shows the description
     val listWidth = when {
+        beside -> stage.stageWidth - margin - panelWidth - SettingsFit.PANEL_GAP - listX
         compact -> stage.stageWidth - 2 * (margin - 18f)
         hideDescription -> stage.stageWidth - 2 * GameSettingsLayout.LIST_X
         else -> stage.stageWidth - GameSettingsLayout.LIST_WIDTH_LESS
     }
     val dockHeight = HelpDockLayout.height(stage.stageHeight, listTop + listInnerTop, bottom, SettingsLayout.tallRow(stage))
-    val listBottom = if (compact && !hideDescription) bottom + dockHeight + HelpDockLayout.LIST_GAP else bottom
+    val listBottom = if (compact && !hideDescription && !beside) bottom + dockHeight + HelpDockLayout.LIST_GAP else bottom
     // Nothing to reset: dimmed and skipped. Down returns to the row last focused, not the nearest one
     val resetModifier = Modifier.alpha(if (custom.isEmpty()) .4f else 1f)
         .onFocusChanged { onBanner = it.hasFocus }
@@ -296,7 +300,7 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
             // Centred on the stage, like the global settings' tabs
             TabRow(headTop + GameSettingsLayout.HEAD_TO_TABS, SettingsLayout.TABS_HEIGHT.px, left = margin, right = stage.stageWidth - margin, content = tabs)
         }
-        CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView, LocalEntranceStagger provides rememberEntranceStagger(tab to game)) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView, LocalEntranceStagger provides rememberEntranceStagger(tab to game), LocalRowValueUnder provides beside) {
             key(tab, game) {
                 // One ring glides between the rows; the host carries the list's size and viewport (room at the sides for the plate's glow, edges
                 // that fade while rows continue behind them), so the ring fades with the rows
@@ -354,13 +358,17 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
             }
         }
         if (!hideDescription) GameSettingsPanel(
-            if (compact) Modifier.align(Alignment.BottomCenter).padding(start = margin.px, end = margin.px, bottom = bottom.px).fillMaxWidth().height(dockHeight.px)
-            else Modifier.align(Alignment.TopEnd).padding(top = (headTop + GameSettingsLayout.HEAD_TO_PANEL).px, end = SettingsLayout.TITLE_X.px, bottom = bottom.px)
-                .width(520.px).fillMaxHeight(),
+            when {
+                beside -> Modifier.align(Alignment.TopEnd).padding(top = listTop.px, end = margin.px, bottom = bottom.px).width(panelWidth.px).fillMaxHeight()
+                compact -> Modifier.align(Alignment.BottomCenter).padding(start = margin.px, end = margin.px, bottom = bottom.px).fillMaxWidth().height(dockHeight.px)
+                else -> Modifier.align(Alignment.TopEnd).padding(top = (headTop + GameSettingsLayout.HEAD_TO_PANEL).px, end = SettingsLayout.TITLE_X.px, bottom = bottom.px)
+                    .width(520.px).fillMaxHeight()
+            },
             game = screen.app.name, focused = focused, isCustom = focused?.key in custom, touch = touch,
             currentLabel = currentLabel, profileLabel = profileLabel,
             detail = detail, tabCustom = tabCustom,
             showImpactLegend = focused != null && impact(focused.key, values) != null, gpuFit = gpuFit,
+            dock = compact && !beside,
         )
     }
 }
@@ -531,6 +539,8 @@ internal fun GameSettingsPanel(
     currentLabel: String?, profileLabel: String?, detail: String?, tabCustom: List<Int>,
     showImpactLegend: Boolean = false,
     gpuFit: com.limelight.shell.settings.GpuFitNote? = null,
+    /** The compact dock under the list; otherwise the panel beside it (16:9, or a compact stage's [SettingsFit.Variant.BESIDE]). */
+    dock: Boolean,
 ) {
     val colors = LocalDelosColors.current
     val res = textResources()
@@ -540,17 +550,17 @@ internal fun GameSettingsPanel(
     }
     val help: @Composable () -> Unit = {
         // The compact dock has no room between its icon and name: the benchmark's result opens its body
-        if (compact) gpuFit?.let { GpuFitHelp(it) }
+        if (dock) gpuFit?.let { GpuFitHelp(it) }
         BasicText(detail?.takeIf { it.isNotBlank() } ?: stringResource(R.string.settings_game_only_this_game, game),
-            style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = (if (compact) 21 else 22).tpx, lineHeight = 1.45.em))
+            style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = (if (dock) 21 else 22).tpx, lineHeight = 1.45.em))
     }
     val savedNote: @Composable () -> Unit = {
-        Row(Modifier.padding(top = (if (compact) 0 else 10).px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
+        Row(Modifier.padding(top = (if (dock) 0 else 10).px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
             Symbol(Symbols.CHECK_CIRCLE, 20.tpx, colors.text3)
             BasicText(stringResource(R.string.settings_game_saved_note), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 17.tpx))
         }
     }
-    if (compact) {
+    if (dock) {
         // One scrolling body under the header: where the value comes from (custom for this game, with the profile's value, or the profile's)
         // first, then the help, what the impact chips mean and the autosave note
         HelpDock(modifier, focused?.icon ?: Symbols.TUNE, focused?.label ?: stringResource(R.string.settings_game_panel_title), focused?.key to detail,
@@ -561,16 +571,18 @@ internal fun GameSettingsPanel(
         return
     }
     SettingsPanelFrame(modifier) {
-        Box(Modifier.size(120.px).clip(androidx.compose.foundation.shape.CircleShape).background(colors.accent), contentAlignment = Alignment.Center) {
-            Symbol(focused?.icon ?: Symbols.TUNE, 64.tpx, colors.onAccent, filled = true)
-        }
+        SettingsPanelDisc(focused?.icon ?: Symbols.TUNE)
         // The benchmark's result between the icon and the name (prototype variant A, owner 2026-12-13), clear of the icon
         gpuFit?.let { GpuFitHelp(it, Modifier.padding(top = GPU_FIT_HELP_GAP.px)) }
         BasicText(focused?.label ?: stringResource(R.string.settings_game_panel_title), style = TextStyle(color = colors.text, fontFamily = Unbounded,
             fontWeight = FontWeight.SemiBold, fontSize = 30.tpx), modifier = Modifier.padding(top = 8.px))
         source()
-        AutoScrollingHelp(focused?.key to detail, Modifier.weight(1f)) { help() }
-        if (showImpactLegend) ImpactLegend()
+        // A compact stage's narrow panel keeps the chips' legend in the help's scroll
+        AutoScrollingHelp(focused?.key to detail, Modifier.weight(1f)) {
+            help()
+            if (compact && showImpactLegend) ImpactLegend(wrap = true)
+        }
+        if (!compact && showImpactLegend) ImpactLegend()
         savedNote()
     }
 }
