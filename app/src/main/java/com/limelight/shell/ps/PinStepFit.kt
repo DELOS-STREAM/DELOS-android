@@ -1,5 +1,6 @@
 package com.limelight.shell.ps
 
+import com.limelight.shell.platform.ShellKeys
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -116,3 +117,33 @@ private fun scroll(width: Float, height: Float, texts: PinTexts): PinFit = with(
     val stepsAtEnd = STEP_DISC + SCROLL_GAP + texts.title(column) + SCROLL_GAP + boxes > height + .5f
     return PinFit(PinLayout.SCROLL, keyWidth, keyHeight, stepsAtEnd = stepsAtEnd, boxGrid = grid)
 }
+
+/**
+ * The PIN step's entry: the digits typed so far, whether the console is being paired ([busy]: no typing, erasing or clearing then) and
+ * the last failure ([error], gone with the next digit or a clear). The eighth digit makes it [complete]; a failed pairing empties it.
+ */
+internal data class PinEntry(val pin: String = "", val busy: Boolean = false, val error: String? = null) {
+    /** All [LENGTH] digits are in and nothing is pairing yet: pair now. */
+    val complete: Boolean get() = pin.length == LENGTH && !busy
+
+    fun type(digit: Char): PinEntry = if (busy || pin.length >= LENGTH || digit !in '0'..'9') this else copy(pin = pin + digit, error = null)
+    fun erase(): PinEntry = if (busy) this else copy(pin = pin.dropLast(1))
+    fun clear(): PinEntry = if (busy) this else copy(pin = "", error = null)
+    fun pairing(): PinEntry = copy(busy = true)
+    fun paired(): PinEntry = copy(busy = false)
+    fun failed(message: String): PinEntry = PinEntry(error = message)
+
+    /** A keyboard key [code]: a digit types, Backspace erases; null for any other key (not the step's). */
+    fun key(code: Int): PinEntry? = when (code) {
+        in ShellKeys.KEYCODE_0..ShellKeys.KEYCODE_9 -> type('0' + (code - ShellKeys.KEYCODE_0))
+        ShellKeys.KEYCODE_DEL -> erase()
+        else -> null
+    }
+
+    companion object {
+        const val LENGTH = 8
+    }
+}
+
+/** The pad's rows: 1–9 and Clear, 0, erase in three columns; 1–5 Clear and 6–0 erase in six (C: Clear, ⌫: erase). */
+internal fun pinPadKeys(columns: Int): List<String> = (if (columns == 3) "123456789C0⌫" else "12345C67890⌫").chunked(columns)

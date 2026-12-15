@@ -22,6 +22,7 @@ com/limelight/shell/StatsMetricTest.kt
 com/limelight/shell/CompactStatsMenuTest.kt
 com/limelight/shell/CompactStatsFitTest.kt
 com/limelight/shell/ps/PinStepFitTest.kt
+com/limelight/shell/ps/PinEntryTest.kt
 com/limelight/shell/ScreenshotButtonTest.kt
 com/limelight/shell/companion/CompanionFitTest.kt
 com/limelight/shell/companion/SheetHeaderFitTest.kt
@@ -88,3 +89,4 @@ com/limelight/shell/ui/EdgeDissolveTest.kt
 com/limelight/shell/screens/DockFitTest.kt
 com/limelight/shell/screens/TutorialLessonFitTest.kt
 com/limelight/shell/screens/OverviewHeaderFitTest.kt
+com/limelight/shell/ps/PsModelTest.kt

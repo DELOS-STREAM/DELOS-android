@@ -1,6 +1,5 @@
 package com.limelight.shell.ps
 
-import com.limelight.shell.platform.ShellKeys
 import com.limelight.shell.platform.shellKeyEvent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -449,27 +448,30 @@ private fun PinStep(screen: Screen.PairPs, step: PsPairStep.Pin) {
     val colors = LocalDelosColors.current
     val stage = LocalStage.current
     val res = textResources()
-    var pin by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    // What is typed, whether it pairs and why it failed ([PinEntry])
+    var entry by remember { mutableStateOf(PinEntry()) }
+    val pin = entry.pin
+    val busy = entry.busy
+    val error = entry.error
     val first = remember { FocusRequester() }
     InitialFocus(first)
     val name = step.host.name ?: "PlayStation"
-    fun type(digit: Char) { if (!busy && pin.length < 8) { error = null; pin += digit } }
-    fun erase() { if (!busy) pin = pin.dropLast(1) }
+    fun type(digit: Char) { entry = entry.type(digit) }
+    fun erase() { entry = entry.erase() }
     // The eighth digit pairs at once (prototype F); a wrong PIN empties the boxes and says why
     LaunchedEffect(pin) {
-        if (pin.length != 8 || busy) return@LaunchedEffect
-        busy = true
+        if (!entry.complete) return@LaunchedEffect
+        val typed = entry.pin
+        entry = entry.pairing()
         val account = PsAccountId.fromBase64(step.accountId)
         val result = withContext(Dispatchers.IO) {
-            runCatching { PsRegistrationClient.register(step.host.address, PS_PORT, step.host.target, account!!, pin.toInt()) }
+            runCatching { PsRegistrationClient.register(step.host.address, PS_PORT, step.host.target, account!!, typed.toInt()) }
         }
-        busy = false
+        entry = entry.paired()
         result.onSuccess { c ->
             PsConsoleStore.get(context).add(c.nickname ?: name, step.host.address.hostAddress.orEmpty(), c)
             shell.navigate(Screen.PairPs(PsPairStep.Done(c.nickname ?: name, PsHexId.of(c.mac)), back = Screen.Start))
-        }.onFailure { error = res.getString(R.string.ps_pin_failed, it.message ?: ""); pin = "" }
+        }.onFailure { entry = entry.failed(res.getString(R.string.ps_pin_failed, it.message ?: "")) }
     }
     val side = if (stage.compact) Compact.SIDE else 120f
     val pinTitle = stringResource(R.string.ps_pin_title)
@@ -508,15 +510,10 @@ private fun PinStep(screen: Screen.PairPs, step: PsPairStep.Pin) {
         .padding(start = (side + stage.safe.left).px, end = (side + stage.safe.right).px)
         // Digits typed on a keyboard go into the boxes too
         .onPreviewKeyEvent { e ->
-            val code = e.shellKeyEvent.keyCode
-            when {
-                e.type != KeyEventType.KeyDown -> false
-                code in ShellKeys.KEYCODE_0..ShellKeys.KEYCODE_9 -> { type('0' + (code - ShellKeys.KEYCODE_0)); true }
-                code == ShellKeys.KEYCODE_DEL -> { erase(); true }
-                else -> false
-            }
+            if (e.type != KeyEventType.KeyDown) false
+            else entry.key(e.shellKeyEvent.keyCode)?.let { entry = it; true } ?: false
         }
-    val clear = { if (!busy) { error = null; pin = "" } }
+    val clear = { entry = entry.clear() }
     @Composable fun Eyebrow(top: Boolean = true) = BasicText(eyebrow, style = eyebrowStyle, modifier = if (top) Modifier.padding(top = PinStepSize.EYEBROW_TOP.px) else Modifier)
     @Composable fun Title(modifier: Modifier = Modifier) = BasicText(pinTitle, modifier, style = titleStyle)
     @Composable fun Note() = BasicText(pinNote, style = noteStyle)
@@ -618,12 +615,11 @@ private fun PinPad(
 ) {
     val colors = LocalDelosColors.current
     val panel = RoundedCornerShape(36.px)
-    val keys = if (columns == 3) "123456789C0⌫" else "12345C67890⌫"
     Column(
         modifier.clip(panel).glass(colors.surface).border(1.px, colors.line, panel).padding(PinKey.PAD.px),
         verticalArrangement = Arrangement.spacedBy(PinKey.KEYS.gap.px),
     ) {
-        keys.chunked(columns).forEach { row ->
+        pinPadKeys(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(PinKey.KEYS.gap.px)) {
                 row.forEach { d ->
                     when (d) {
