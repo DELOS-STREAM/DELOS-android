@@ -45,11 +45,11 @@ object CircleRowLayout {
     const val BESIDE_AIR = 24f
 
     /**
-     * The gap between a circle [side] px and the label beside it, reserved for every item so the label never moves with the focus: the
-     * focused ring's reach ([LOOK]) and then the air the prototype shows between the circle and its label at rest ([labelGap]), at least
-     * [BESIDE_AIR] × the interface size (owner, 2026-12-15: the focused ring nearly touched "GAMING-PC").
+     * How far the label beside a circle slides right while its circle is focused (owner, 2026-12-15): at rest it stands [labelGap] from the
+     * circle, [LABEL_AIR] from where the focused ring will reach; focused, it gets [BESIDE_AIR] × the interface size from the ring. Only the
+     * focused item's label moves, into the gap after it ([GAP] keeps the next circle's reach and [FocusSpacing.CLEAR] clear of it).
      */
-    fun besideLabelGap(side: Float, textScale: Float): Float = LOOK.reach(side) + maxOf(labelGap(side), BESIDE_AIR * textScale)
+    fun besideSlide(textScale: Float): Float = maxOf(0f, BESIDE_AIR * textScale - LABEL_AIR)
 
     /**
      * Where a full-size row of [side] px circles with their labels beside them starts: at its anchor the focused circle's ring ([LOOK])
@@ -58,8 +58,8 @@ object CircleRowLayout {
      */
     fun besideStart(textScale: Float, safeLeft: Float, side: Float): Float = StatusBarLayout.edge(textScale, safeLeft) + LOOK.reach(side)
 
-    /** Where that row ends while it scrolls: the last item's label at the clock's right edge. */
-    fun besideEnd(textScale: Float, safeRight: Float): Float = StatusBarLayout.edge(textScale, safeRight)
+    /** Where that row ends while it scrolls: the last item's label, slid while focused ([besideSlide]), at the clock's right edge. */
+    fun besideEnd(textScale: Float, safeRight: Float): Float = StatusBarLayout.edge(textScale, safeRight) + besideSlide(textScale)
 
     /** That row's start fade: the home row's ([AnchorRow.START_SOLID]), but never over the focused ring at the logo's edge. */
     fun besideStartFade(textScale: Float, safeLeft: Float): Float = minOf(AnchorRow.START_SOLID, StatusBarLayout.edge(textScale, safeLeft))
@@ -91,7 +91,8 @@ object CircleRowLayout {
      * 16 px (the label's line has about 6 px of air above its capitals, so the ring stays about 20 px from the letters; owner,
      * 2026-11-29: 8 px still looked tight).
      */
-    fun labelGap(side: Float): Float = LOOK.reach(side) + 16f
+    fun labelGap(side: Float): Float = LOOK.reach(side) + LABEL_AIR
+    const val LABEL_AIR = 16f
 
     /** The gap between two rows of a grid of circles (the avatar picker) on a compact stage: the reach of a focused circle and [FOCUS_AIR] above it. */
     fun rowGap(side: Float): Float = LOOK.reach(side) + FOCUS_AIR
