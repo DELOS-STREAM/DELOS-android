@@ -457,16 +457,15 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
         BasicText(stringResource(R.string.tutorial_input), Modifier.graphicsLayer { stagger(entrance(), 80f, 40f) },
             style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.Bold, fontSize = (if (stage.compact) 60 else 82).tpx))
     }
-    val note: @Composable () -> Unit = {
+    val note: @Composable (Boolean) -> Unit = { start ->
         BasicText(stringResource(R.string.tutorial_input_note), Modifier.widthIn(max = 1100.px).graphicsLayer { stagger(entrance(), 160f) },
-            style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 30.tpx, textAlign = androidx.compose.ui.text.style.TextAlign.Center))
+            style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 30.tpx, textAlign = if (start) androidx.compose.ui.text.style.TextAlign.Start else androidx.compose.ui.text.style.TextAlign.Center))
     }
-    var focusedChoice by remember(current) { mutableStateOf(current) }
     val cardViews: @Composable (Float, Float, List<TutorialInputFit.StackCard>?, Boolean) -> Unit = { scale, iconShare, stack, brief ->
         choices.forEachIndexed { i, card ->
             Box(Modifier.graphicsLayer { stagger(entrance(), 260f + 100f * i, 60f) }) {
                 TutorialChoiceCard(card.title, card.note, card.icon, badgeText.takeIf { card.input == badged }, Modifier, requesters.getValue(card.input),
-                    scale, stack?.get(i), iconShare, brief, onFocus = { if (it) focusedChoice = card.input }) { onPick(card.input) }
+                    scale, stack?.get(i), iconShare, brief) { onPick(card.input) }
             }
         }
     }
@@ -476,7 +475,7 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
     SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
         val unit = stage.dpPerPx * density
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val parts = listOf(subcompose("kicker", kicker), subcompose("heading", heading), subcompose("note", note)).map { it.first().measure(loose) }
+        val parts = listOf(subcompose("kicker", kicker), subcompose("heading", heading), subcompose("note") { note(false) }).map { it.first().measure(loose) }
         val (kick, head, line) = parts
         val text = parts.sumOf { it.height } / unit
         fun limit(width: Float) = Constraints(maxWidth = (width * unit).toInt().coerceAtLeast(1))
@@ -506,13 +505,22 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
             val stack = TutorialInputFit.stackFit(area.top, areaHeight, text, TutorialInputFit.stackWidth(constraints.maxWidth / unit, stage.safe.left + stage.safe.right), icon) { w ->
                 choices.map { stackText(it, w) }
             }
+            val wordWidths = HashMap<String, Float>()
+            fun titlesFit(width: Float): Boolean = !stage.compact || choices.all { card ->
+                TutorialInputFit.titleFits(card.title, width) { word ->
+                    wordWidths.getOrPut(word) { measurer.measure(word, titleStyle, maxLines = 1).size.width / unit }
+                }
+            }
+            val stackFits = stack.fit.block >= 1f && titlesFit(stack.cards.first().let { it.text.right - it.text.left })
             val rowGap = TutorialInputFit.STACK_GAP
             val sideGap = TutorialInputFit.SIDE_GAP
             fun alternate(width: Float, available: Float, horizontal: Boolean, brief: Boolean = false): Pair<Float, List<TutorialInputFit.StackCard>>? {
                 if (width < 240f) return null
                 for (i in 0..10) {
                     val scale = 1f - .05f * i
-                    val cells = TutorialInputFit.stack(width, icon, choices.map { stackText(it, TutorialInputFit.stackTextWidth(width, icon, scale), brief) }, scale)
+                    val textWidth = TutorialInputFit.stackTextWidth(width, icon, scale)
+                    if (!titlesFit(textWidth)) continue
+                    val cells = TutorialInputFit.stack(width, icon, choices.map { stackText(it, textWidth, brief) }, scale)
                     val height = cells.first().height
                     val reach = TutorialInputFit.LOOK.reach(height)
                     val block = if (horizontal) height + 2 * reach else cells.size * height + (cells.size - 1) * TutorialInputFit.stackGap(height) + 2 * reach
@@ -522,10 +530,10 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
             }
             val topText = text + TutorialInputFit.GAP_TITLE + TutorialInputFit.GAP_NOTE
             val shortWidth = minOf(TutorialInputFit.CARD_WIDTH, (areaWidth - (choices.size - 1) * rowGap) / (choices.size + .1f))
-            val short = if (!stage.compact || stack.fit.block < 1f) alternate(shortWidth, areaHeight - topText - TutorialInputFit.STACK_GAP_CARDS, true) else null
-            val side = if (short == null && stack.fit.block < 1f) listOf(.40f, .36f, .32f, .28f, .24f).firstNotNullOfOrNull { fraction ->
+            val short = if (!stage.compact || !stackFits) alternate(shortWidth, areaHeight - topText - TutorialInputFit.STACK_GAP_CARDS, true) else null
+            val side = if (short == null && !stackFits) listOf(.40f, .36f, .32f, .28f, .24f).firstNotNullOfOrNull { fraction ->
                 val headingWidth = areaWidth * fraction
-                val header = subcompose("side-head$fraction") { kicker(); heading(); note() }
+                val header = subcompose("side-head$fraction") { kicker(); heading(); note(true) }
                     .sumOf { it.measure(limit(headingWidth)).height } / unit + TutorialInputFit.GAP_TITLE + TutorialInputFit.GAP_NOTE
                 if (header > areaHeight) null else alternate((areaWidth - headingWidth - sideGap) / 1.1f, areaHeight, false)
                     ?.let { Triple(headingWidth, it.first, it.second) }
@@ -534,19 +542,19 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
                 val variant = subcompose("alternative") {
                     val bounds = Modifier.fillMaxSize().padding(top = area.top.px, bottom = area.bottom.px,
                         start = (Compact.MARGIN + stage.safe.left).px, end = (Compact.MARGIN + stage.safe.right).px)
-                    val labels: @Composable ColumnScope.() -> Unit = {
+                    val labels: @Composable ColumnScope.(Boolean) -> Unit = { start ->
                         kicker()
                         Spacer(Modifier.height(TutorialInputFit.GAP_TITLE.px))
                         heading()
                         Spacer(Modifier.height(TutorialInputFit.GAP_NOTE.px))
-                        note()
+                        note(start)
                     }
                     if (short != null) Column(bounds, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        labels()
+                        labels(false)
                         Spacer(Modifier.height(TutorialInputFit.STACK_GAP_CARDS.px))
                         Row(horizontalArrangement = Arrangement.spacedBy(rowGap.px)) { cardViews(short.first, 1f, short.second, false) }
                     } else if (side != null) Row(bounds, horizontalArrangement = Arrangement.spacedBy(sideGap.px, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.width(side.first.px), content = labels)
+                        Column(Modifier.width(side.first.px)) { labels(true) }
                         Column(verticalArrangement = Arrangement.spacedBy(TutorialInputFit.stackGap(side.third.first().height).px)) { cardViews(side.second, 1f, side.third, false) }
                     }
                 }.single().measure(constraints)
@@ -554,32 +562,28 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
             }
             fit = stack.fit
             gapCards = TutorialInputFit.STACK_GAP_CARDS
-            if (fit.block < 1f) {
-                data class Brief(val trim: Int, val headingWidth: Float?, val width: Float, val noteHeight: Float,
+            if (!stackFits) {
+                data class Brief(val trim: Int, val headingWidth: Float?,
                                  val scale: Float, val cards: List<TutorialInputFit.StackCard>)
                 val briefWidth = stack.cards.first().width
-                fun noteHeight(width: Float) = choices.maxOf {
-                    measurer.measure(it.note, noteStyle, constraints = limit(width)).size.height
-                } / unit
-                val labels: @Composable (Int) -> Unit = { trim ->
+                val labels: @Composable (Int, Boolean) -> Unit = { trim, start ->
                     if (trim == 0) { kicker(); Spacer(Modifier.height(TutorialInputFit.GAP_TITLE.px)) }
                     heading()
-                    if (trim < 2) { Spacer(Modifier.height(TutorialInputFit.GAP_NOTE.px)); note() }
+                    if (trim < 2) { Spacer(Modifier.height(TutorialInputFit.GAP_NOTE.px)); note(start) }
                 }
                 val brief = (0..2).firstNotNullOfOrNull { trim ->
                     fun candidate(headingWidth: Float?): Brief? {
                         val width = headingWidth?.let { (areaWidth - it - sideGap) / 1.1f } ?: briefWidth
-                        val labelHeight = subcompose("brief-labels$trim:$headingWidth") { Column { labels(trim) } }.single()
+                        val labelHeight = subcompose("brief-labels$trim:$headingWidth") { Column { labels(trim, headingWidth != null) } }.single()
                             .measure(limit(headingWidth ?: areaWidth)).height / unit
                         val available = areaHeight - if (headingWidth == null) labelHeight + gapCards else 0f
                         if (labelHeight > areaHeight) return null
-                        val note = noteHeight(width)
-                        return alternate(width, available - note - TutorialInputFit.TEXT_GAP, false, brief = true)
-                            ?.let { Brief(trim, headingWidth, width, note, it.first, it.second) }
+                        return alternate(width, available, false, brief = true)
+                            ?.let { Brief(trim, headingWidth, it.first, it.second) }
                     }
                     candidate(null) ?: listOf(.40f, .36f, .32f, .28f, .24f).firstNotNullOfOrNull { candidate(areaWidth * it) }
                 }
-                val layout = brief ?: Brief(2, null, briefWidth, noteHeight(briefWidth), TutorialInputFit.STACK_MIN_SCALE,
+                val layout = brief ?: Brief(2, null, TutorialInputFit.STACK_MIN_SCALE,
                     TutorialInputFit.stack(briefWidth, icon, choices.map {
                         stackText(it, TutorialInputFit.stackTextWidth(briefWidth, icon, TutorialInputFit.STACK_MIN_SCALE), brief = true)
                     }, TutorialInputFit.STACK_MIN_SCALE))
@@ -594,16 +598,14 @@ private fun InputPage(cards: List<TutorialInput>, current: TutorialInput, device
                             verticalArrangement = Arrangement.spacedBy(TutorialInputFit.stackGap(layout.cards.first().height).px)) {
                             cardViews(layout.scale, 1f, layout.cards, true)
                         }
-                        BasicText(choices.firstOrNull { it.input == focusedChoice }?.note ?: choices.first().note,
-                            Modifier.padding(top = TutorialInputFit.TEXT_GAP.px).width(layout.width.px).height(layout.noteHeight.px), style = noteStyle)
                     }
                     val sideWidth = layout.headingWidth
                     if (sideWidth == null) Column(bounds, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        labels(layout.trim)
+                        labels(layout.trim, false)
                         Spacer(Modifier.height(gapCards.px))
                         cards()
                     } else Row(bounds, horizontalArrangement = Arrangement.spacedBy(sideGap.px, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.width(sideWidth.px)) { labels(layout.trim) }
+                        Column(Modifier.width(sideWidth.px)) { labels(layout.trim, true) }
                         Column(content = cards)
                     }
                 }.single().measure(constraints)

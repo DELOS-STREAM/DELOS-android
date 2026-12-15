@@ -168,6 +168,34 @@ class TutorialRemasterFitTest {
         }
     }
 
+    @Test
+    fun compactInputTitlesKeepWholeWordsAtEveryInterfaceSize() {
+        val locales = listOf("values", "values-cs", "values-de", "values-es", "values-fr",
+            "values-ja", "values-ko", "values-pt-rBR", "values-uk", "values-zh-rCN")
+        val choices = listOf(R.string.tutorial_controller, R.string.tutorial_touch, R.string.tutorial_keyboard, R.string.tutorial_remote)
+        for (shape in shapes.filter { it.compact }) for (s in scales) for (lang in locales) {
+            val area = contentArea(shape.height, s, 0f, 0f, ScreenHeader.EDGE, ScreenFooter.PAGE_HINT_BAR)
+            val cardWidth = TutorialInputFit.stackWidth(shape.width, 0f)
+            val scale = TutorialInputFit.STACK_MIN_SCALE
+            val icon = TutorialInputFit.STACK_ICON * s
+            val room = TutorialInputFit.stackTextWidth(cardWidth, icon, scale)
+            fun width(word: String) = word.sumOf { if (it.code >= 0x3000) 1.0 else .7 }.toFloat() * TutorialInputFit.COMPACT_TITLE * s
+            val cards = choices.map { id ->
+                val title = text(lang, id)
+                val where = "${shape.name} $lang $s: $title"
+                val widest = title.split(' ').maxOf(::width)
+                assertFalse(where, TutorialInputFit.titleFits(title, widest - 1f, ::width))
+                assertTrue(where, TutorialInputFit.titleFits(title, room, ::width))
+                val rows = wrapWords(title, room / (TutorialInputFit.COMPACT_TITLE * s)).size
+                TutorialInputFit.StackText(widest, rows * TutorialInputFit.COMPACT_TITLE * s * 1.2f, 0f, brief = true)
+            }
+            val height = TutorialInputFit.stack(cardWidth, icon, cards, scale).first().height
+            val reach = TutorialInputFit.LOOK.reach(height)
+            assertTrue("${shape.name} $lang $s", height + 2f * reach < area.height)
+            assertTrue(TutorialInputFit.stackGap(height) >= reach + 24f)
+        }
+    }
+
     /** Words of [text] on lines of at most [chars] characters. */
     private fun wrapWords(text: String, chars: Float): List<String> {
         val out = mutableListOf<String>()

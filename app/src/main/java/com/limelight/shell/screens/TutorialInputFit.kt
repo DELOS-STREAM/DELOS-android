@@ -19,6 +19,11 @@ import com.limelight.shell.ui.FocusLook
  */
 internal object TutorialInputFit {
     const val CARD_WIDTH = 560f
+    const val COMPACT_TITLE = 40f
+
+    /** As in CoverTitle, the widest whole word determines a layout’s minimum title width. */
+    fun titleFits(title: String, room: Float, wordWidth: (String) -> Float): Boolean =
+        title.splitToSequence(' ').all { wordWidth(it) <= room }
     const val CARD_HEIGHT = 440f
     const val CARD_CORNER = 40f
     const val CARD_PADDING = 48f

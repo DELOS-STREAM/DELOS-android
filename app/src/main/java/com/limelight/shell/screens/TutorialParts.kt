@@ -469,7 +469,8 @@ internal fun TutorialProgress(index: Int, count: Int) {
 
 /** The choice card's title and its line, also measured by the input page's fit ([TutorialInputFit]). */
 @Composable @ReadOnlyComposable
-internal fun choiceTitleStyle() = TextStyle(color = LocalDelosColors.current.text, fontFamily = Unbounded, fontWeight = FontWeight.Bold, fontSize = 48.tpx)
+internal fun choiceTitleStyle() = TextStyle(color = LocalDelosColors.current.text, fontFamily = Unbounded, fontWeight = FontWeight.Bold,
+    fontSize = (if (LocalStage.current.compact) TutorialInputFit.COMPACT_TITLE else 48f).tpx)
 
 @Composable @ReadOnlyComposable
 internal fun choiceNoteStyle() = TextStyle(color = LocalDelosColors.current.text2, fontFamily = Figtree, fontSize = 27.tpx, lineHeight = 1.35.em)
@@ -492,7 +493,7 @@ internal fun TutorialChoiceBadge(text: String, modifier: Modifier = Modifier) {
  */
 @Composable
 internal fun TutorialChoiceCard(title: String, note: String, icon: String, badge: String?, modifier: Modifier, requester: FocusRequester, scale: Float = 1f,
-    stack: TutorialInputFit.StackCard? = null, iconShare: Float = 1f, brief: Boolean = false, onFocus: (Boolean) -> Unit = {}, onClick: () -> Unit) {
+    stack: TutorialInputFit.StackCard? = null, iconShare: Float = 1f, brief: Boolean = false, onClick: () -> Unit) {
     val colors = LocalDelosColors.current
     var focused by remember { mutableStateOf(false) }
     val corner = TutorialInputFit.CARD_CORNER * scale
@@ -501,7 +502,7 @@ internal fun TutorialChoiceCard(title: String, note: String, icon: String, badge
     Box(modifier.width((stack?.width ?: (TutorialInputFit.CARD_WIDTH * scale)).px)
         .height((stack?.height ?: (TutorialInputFit.CARD_HEIGHT * scale)).px)
         .focusRequester(requester)
-        .focusEffects(onClick, corner = corner, focusScale = TutorialInputFit.LOOK.scale, onLookChange = { focused = it; onFocus(it) })
+        .focusEffects(onClick, corner = corner, focusScale = TutorialInputFit.LOOK.scale, onLookChange = { focused = it })
         .clip(shape).glass(colors.surface).border(1.px, colors.line, shape)) {
         Canvas(Modifier.fillMaxSize()) {
             if (focused) drawRect(Brush.radialGradient(listOf(colors.accent.copy(alpha = .16f), Color.Transparent), center = Offset(size.width * .25f, size.height * .3f), radius = size.maxDimension * .7f))
