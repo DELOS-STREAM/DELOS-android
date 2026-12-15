@@ -162,7 +162,6 @@ object HintSize {
  */
 @Composable
 fun Modifier.liquidGlass(haze: HazeState?, shape: Shape, translucent: Boolean = false): Modifier {
-    val colors = LocalDelosColors.current
     val context = LocalContext.current
     val reduced = LocalReducedMotion.current
     val top = Color.hsl(220f, .30f, .30f)
@@ -170,7 +169,9 @@ fun Modifier.liquidGlass(haze: HazeState?, shape: Shape, translucent: Boolean = 
     // [translucent]: the window behind is blurred already (a hint's own window over the stream, the stream menu's window)
     val live = (haze != null || translucent) && !reduced && liveBlurAllowed(context)
     val fill = if (live) Brush.verticalGradient(listOf(top.copy(alpha = .42f), bottom.copy(alpha = .5f)))
-    else Brush.verticalGradient(listOf(androidx.compose.ui.graphics.lerp(colors.bg, top, .6f), androidx.compose.ui.graphics.lerp(colors.bg, bottom, .8f)))
+    // Without a live blur the glass stays glass: the same fill, denser, so the content under it still shows faintly (owner, 2026-12-15:
+    // an opaque plate in the stream menu read as a different element)
+    else Brush.verticalGradient(listOf(top.copy(alpha = .78f), bottom.copy(alpha = .84f)))
     val blur = if (live && haze == null) Modifier.background(fill) else if (live) {
         val r = HintSize.BLUR.px
         val saturate = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(HintSize.SATURATION) }) }
@@ -194,8 +195,7 @@ fun Modifier.liquidGlass(haze: HazeState?, shape: Shape, translucent: Boolean = 
                 drawOutline(outline, Color.White.copy(alpha = .22f), style = Stroke(w * 2f))
             }
         }
-        .border(1.px, Color.White.copy(alpha = .16f), shape)
-        .border(1.px, colors.accent2.copy(alpha = .14f), shape)
+        .border(1.px, Color.White.copy(alpha = .14f), shape)
 }
 
 /**
@@ -457,8 +457,8 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
 }
 
 /**
- * The dim round a hint: [dim] black everywhere but under the [hint] itself (cut exactly to its box, so no lighter frame shows round it)
- * and round its [anchor], whose cut-out has a soft 24 px edge.
+ * The dim round a hint: [dim] black over the whole screen, the hint drawn on top of it (owner, 2026-12-15: no undimmed frame round the
+ * hint, the same on every screen), and a soft 24 px cut-out round its [anchor] so the thing it points at stays readable.
  */
 @Composable
 private fun HintScrim(dim: Float, hint: HintBox, anchor: HintBox?, k: Float) {
@@ -466,8 +466,6 @@ private fun HintScrim(dim: Float, hint: HintBox, anchor: HintBox?, k: Float) {
     Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }) {
         drawRect(Color.Black.copy(alpha = dim))
         val out = androidx.compose.ui.graphics.BlendMode.DstOut
-        drawRoundRect(Color.Black, androidx.compose.ui.geometry.Offset(hint.left * k, hint.top * k), androidx.compose.ui.geometry.Size(hint.width * k, hint.height * k),
-            androidx.compose.ui.geometry.CornerRadius(minOf(34f * k, hint.height * k / 2f)), blendMode = out)
         if (anchor != null) {
             val steps = 6
             for (n in steps downTo 0) {
