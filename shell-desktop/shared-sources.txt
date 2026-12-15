@@ -339,6 +339,7 @@ com/limelight/shell/data/SteamGridDbRetry.kt
 com/limelight/shell/keyboard/FullKeyboard.kt
 com/limelight/shell/keyboard/FullKeyboardInput.kt
 com/limelight/shell/keyboard/FullKeyboardState.kt
+com/limelight/shell/keyboard/KeyboardFit.kt
 com/limelight/shell/link/LinkFormats.kt
 com/limelight/shell/link/LinkGuidance.kt
 com/limelight/shell/link/LinkProbeClient.kt

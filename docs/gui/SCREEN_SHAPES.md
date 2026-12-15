@@ -427,7 +427,8 @@ Per-game header:
 
 ### 7.5 Keyboard
 
-The keyboard (`FullKeyboard`) is width-aware and has no compact layout of its own. The check is under
+The keyboard (`FullKeyboard`) is width-aware. On a compact stage it keeps the 16:9 key on the shell's stage and takes
+seven rows where six do not fit (`KeyboardFit`, [FULL_KEYBOARD.md](FULL_KEYBOARD.md#compact-stages)). The check is under
 [Verification](#verification).
 
 ## 8. Companion screen
