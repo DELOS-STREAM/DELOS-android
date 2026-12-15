@@ -546,7 +546,7 @@ private fun TileCell(
     val press = rememberPressPulse()
     val scale by animateFocusScale(focused, press.pressed, L.FOCUS_SCALE, label = "tileScale")
     val iconScale by animateFloatAsState(if (focused) L.ICON_FOCUS_SCALE else 1f, if (rm) snap() else tween(Motion.FOCUS, easing = EaseSpring), label = "iconScale")
-    val labelShift by animateFloatAsState(if (focused) L.LABEL_FOCUS_SHIFT else 0f, if (rm) snap() else tween(Motion.FOCUS, easing = EaseSpring), label = "labelShift")
+    val labelShift by animateFloatAsState(if (focused) L.labelFocusShift(g.tile, g.ring) else 0f, if (rm) snap() else tween(Motion.FOCUS, easing = EaseOut), label = "labelShift")
     val focusFill by animateFloatAsState(if (focused) 1f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "focusFill")
     val onFill by animateFloatAsState(if (on) 1f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "onFill")
     val lift by animateFloatAsState(if (focused) 1f else 0f, tween(Motion.FOCUS, easing = EaseOut), label = "tileLift")

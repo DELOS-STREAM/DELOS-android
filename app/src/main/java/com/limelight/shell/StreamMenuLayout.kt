@@ -11,6 +11,7 @@ import kotlin.math.floor
 import com.limelight.shell.ui.FocusGap
 import com.limelight.shell.ui.InsetGroupLayout
 import com.limelight.shell.ui.FocusLook
+import com.limelight.shell.ui.FocusSpacing
 
 /**
  * The decisions of the stream menu that need no Compose: which tile of the dock a page belongs to, where the
@@ -321,7 +322,13 @@ internal object StreamMenuLayout {
     const val LABEL_SIZE = 24f
     const val LABEL_LINE_HEIGHT = 1.2f
     const val LABEL_GAP = 24f
-    const val LABEL_FOCUS_SHIFT = 8f
+
+    /**
+     * How far a focused tile's label slides down with its growth (on the tile's focus timing, without overshoot): the ring, [ring] around
+     * the [tile], keeps the focus air ([FocusSpacing.AIR]) from it; 18 px for the full-size dock.
+     */
+    fun labelFocusShift(tile: Float, ring: Float): Float = maxOf(0f, (ring - tile) / 2f + FocusSpacing.AIR - LABEL_GAP)
+    val LABEL_FOCUS_SHIFT = labelFocusShift(TILE, RING)
     const val PILL_HEIGHT = 34f
     const val PILL_SIZE = 18f
     const val PILL_PADDING_X = 15f
