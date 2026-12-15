@@ -130,7 +130,7 @@ class TutorialRemasterFitTest {
         for (shape in shapes) for (s in scales) for (lang in listOf("values", "values-cs")) {
             val area = contentArea(shape.height, s, 0f, 0f, ScreenHeader.EDGE, ScreenFooter.PAGE_HINT_BAR)
             val width = shape.width - 2 * Compact.MARGIN
-            val headingSize = (if (shape.compact) 60f else 82f) * s
+            val headingSize = (if (shape.compact) TutorialInputFit.COMPACT_HEADING else 82f) * s
             val heading = lines(text(lang, R.string.tutorial_input), .7f, headingSize, width) * headingSize
             val intro = lines(text(lang, R.string.tutorial_input_note), .48f, 30f * s, width) * 36f * s
             val kicker = 26.4f * s
@@ -179,11 +179,22 @@ class TutorialRemasterFitTest {
             val scale = TutorialInputFit.STACK_MIN_SCALE
             val icon = TutorialInputFit.STACK_ICON * s
             val room = TutorialInputFit.stackTextWidth(cardWidth, icon, scale)
+            val width = shape.width - 2 * Compact.MARGIN
+            val heading = text(lang, R.string.tutorial_input)
+            val kicker = text(lang, R.string.tutorial_input_kicker)
+            val intro = text(lang, R.string.tutorial_input_note)
+            val headingWidth = heading.length * .7f * TutorialInputFit.COMPACT_HEADING * s
+            val kickerWidth = kicker.length * .85f * 22f * s
+            val introWidth = intro.take(TutorialInputFit.INTRO_MEASURE).length * .7f * 30f * s
+            assertTrue(TutorialInputFit.headerFits(width, headingWidth, kickerWidth, introWidth))
+            assertFalse(TutorialInputFit.headerFits(introWidth - 1f, 0f, 0f, introWidth))
+            assertEquals(shape.name == "1:1", TutorialInputFit.preferStack(shape.width, shape.height))
             fun width(word: String) = word.sumOf { if (it.code >= 0x3000) 1.0 else .7 }.toFloat() * TutorialInputFit.COMPACT_TITLE * s
             val cards = choices.map { id ->
                 val title = text(lang, id)
                 val where = "${shape.name} $lang $s: $title"
                 val widest = title.split(' ').maxOf(::width)
+                assertTrue(where, width(title) <= room)
                 assertFalse(where, TutorialInputFit.titleFits(title, widest - 1f, ::width))
                 assertTrue(where, TutorialInputFit.titleFits(title, room, ::width))
                 val rows = wrapWords(title, room / (TutorialInputFit.COMPACT_TITLE * s)).size
@@ -191,7 +202,9 @@ class TutorialRemasterFitTest {
             }
             val height = TutorialInputFit.stack(cardWidth, icon, cards, scale).first().height
             val reach = TutorialInputFit.LOOK.reach(height)
-            assertTrue("${shape.name} $lang $s", height + 2f * reach < area.height)
+            val headerHeight = (TutorialInputFit.COMPACT_HEADING * 1.15f + 26.4f) * s +
+                lines(intro, .7f, 30f * s, width) * 36f * s + TutorialInputFit.GAP_TITLE + TutorialInputFit.GAP_NOTE
+            assertTrue("${shape.name} $lang $s", headerHeight + height + 2f * reach + TutorialInputFit.STACK_GAP_CARDS < area.height)
             assertTrue(TutorialInputFit.stackGap(height) >= reach + 24f)
         }
     }
