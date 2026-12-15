@@ -58,6 +58,15 @@ class OverviewDockTest {
         }
     }
 
+    @Test fun `Left and Right on a hidden video dock seek at once and keep seeking while held`() {
+        assertTrue(dockSeeksAtOnce(hidden = true, held = false, video = true))
+        // The dock shows after the first press: the held key's repeats seek on, a new press walks the focus from Play
+        assertTrue(dockSeeksAtOnce(hidden = false, held = true, video = true))
+        assertFalse(dockSeeksAtOnce(hidden = false, held = false, video = true))
+        // A screenshot never seeks
+        assertFalse(dockSeeksAtOnce(hidden = true, held = false, video = false))
+    }
+
     @Test fun `repeated seeks one way add up, a pause or the other way starts again`() {
         assertEquals(2 * SEEK_STEP, seekFlashTotal(SEEK_STEP, 1, 1_000, 1, 1_500))
         assertEquals(SEEK_STEP, seekFlashTotal(2 * SEEK_STEP, 1, 1_000, -1, 1_200))

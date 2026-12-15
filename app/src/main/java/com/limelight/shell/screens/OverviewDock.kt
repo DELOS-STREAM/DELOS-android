@@ -142,7 +142,17 @@ internal fun dockStep(slot: DockSlot, dx: Int, dy: Int, video: Boolean, muteOnly
     return if (at < 0) dockDefault(video) else row[(at + dx).coerceIn(0, row.lastIndex)]
 }
 
-/** One seek of the viewer: the ± buttons, a double tap at a side, Left and Right on the timeline (seconds; owner, 2026-11-21). */
+/**
+ * Whether Left / Right on a [video] seeks [SEEK_STEP] s at once instead of moving the dock's focus: the dock was [hidden] when the
+ * press came (owner, 2026-12-15), or the key that did so is still [held] (its repeats seek on). Up, Down and A on the hidden dock
+ * act on its first stop (Play) as on the shown dock.
+ */
+internal fun dockSeeksAtOnce(hidden: Boolean, held: Boolean, video: Boolean): Boolean = video && (hidden || held)
+
+/**
+ * One seek of the viewer: the ± buttons, a double tap at a side, Left and Right on the timeline or the hidden dock (seconds; owner,
+ * 2026-11-21).
+ */
 internal const val SEEK_STEP = 5
 
 /** Repeated seeks in one direction within this long add up in the flash (5, 10…). */

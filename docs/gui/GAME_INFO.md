@@ -708,7 +708,8 @@ Variant **A · Descent** of issue [#107](https://github.com/DELOS-STREAM/DELOS-a
    browse screenshots and videos alike; the new picture slides in 160 px from the side of the key while the old one
    leaves 90 px the other way. A selects the focused button, Y mutes (keyboard F or M), B closes (Esc); Return is A,
    Space also selects the focused stop (mapped to A before viewer input). The focus returns to its first stop whenever the dock hides, so a
-   key on the hidden dock acts at once (A plays or pauses). Down from the timeline lands on play, not on
+   key on the hidden dock acts at once: Left and Right seek 5 s with the seek flash (6.), and a held one keeps seeking
+   while the dock shows (owner, 2026-12-15); A plays or pauses, Up and Down act on Play. Down from the timeline lands on play, not on
    the row's first button: an owner-approved exception to the row-first focus rule. The hint bar shows Seek 5 s (or
    Volume), Play or Pause (or Select), Mute or Sound on, L1 R1 Browse and Back; on a screenshot Select, L1 R1 Browse and
    Back.

@@ -330,6 +330,8 @@ internal fun OverviewViewer(
             shell.overviewViewer = null
         }
     }
+    // The Left / Right that seeked on the hidden dock: its repeats seek on until it is let go
+    val seekKey = remember { arrayOfNulls<Key>(1) }
     val requester = remember { FocusRequester() }
     LaunchedEffect(Unit) { requester.requestFocus() }
     BackHandler(enabled = shell.layer == null && shell.picker == null) { controls.onInput(); onCloseRequest() }
@@ -338,12 +340,21 @@ internal fun OverviewViewer(
         Modifier.fillMaxSize()
             .onGloballyPositioned { root = it }
             .onPreviewKeyEvent { event ->
+                val hidden = !controls.controlsVisible
                 controls.onInput()
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent event.key in VIEWER_KEYS
+                if (event.type != KeyEventType.KeyDown) {
+                    if (event.key == seekKey[0]) seekKey[0] = null
+                    return@onPreviewKeyEvent event.key in VIEWER_KEYS
+                }
                 when (event.key) {
                     Key.Back, Key.ButtonB -> onCloseRequest()
-                    Key.DirectionLeft -> step(-1, 0)
-                    Key.DirectionRight -> step(1, 0)
+                    Key.DirectionLeft, Key.DirectionRight -> {
+                        val dx = if (event.key == Key.DirectionLeft) -1 else 1
+                        if (dockSeeksAtOnce(hidden, event.key == seekKey[0], video != null)) {
+                            seekKey[0] = event.key
+                            seek(dx)
+                        } else step(dx, 0)
+                    }
                     Key.DirectionUp -> step(0, -1)
                     Key.DirectionDown -> step(0, 1)
                     Key.ButtonA, Key.DirectionCenter -> activate(dock.slot)
