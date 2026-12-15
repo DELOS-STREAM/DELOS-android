@@ -209,7 +209,7 @@ The geometry is in pure functions with unit tests over the stages 1099 × 957, 1
 
 1. Centered screens (`CenterColumn`) keep clear of both bars and scroll when still too tall.
 2. Headlines are 48 (not 64) and at most the stage's width less 2 × 72. A long one, "Enter this PIN on <PC>", wraps.
-3. The avatar picker has 4 columns.
+3. The avatar picker has 4 columns where they fit; else all sixteen avatars in one row that scrolls sideways (`CreateProfileFit`).
 
 ### 6.5 Circle rows
 

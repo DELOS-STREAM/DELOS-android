@@ -370,6 +370,8 @@ com/limelight/shell/screens/MetadataUi.kt
 com/limelight/shell/screens/NativeSettings.kt
 com/limelight/shell/screens/NativeSettingsHelp.kt
 com/limelight/shell/screens/BenchmarkResultFit.kt
+com/limelight/shell/screens/DeviceDetailsFit.kt
+com/limelight/shell/screens/CreateProfileFit.kt
 com/limelight/shell/screens/DeviceBenchmarkScreen.kt
 com/limelight/shell/screens/DeviceDetailsScreen.kt
 com/limelight/shell/screens/OscPreviewScreen.kt

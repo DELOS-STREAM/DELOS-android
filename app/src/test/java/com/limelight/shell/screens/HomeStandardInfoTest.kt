@@ -3,10 +3,14 @@ package com.limelight.shell.screens
 import com.limelight.shell.ui.Compact
 import com.limelight.shell.ui.ScreenInsets
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The 16:9 home: the logo is centred between the status bar and the info row, and the row keeps its distance from the focused cover's ring. */
+/**
+ * The 16:9 home: the logo is centred between the status bar and the info row, and the row keeps its distance from the focused cover's ring;
+ * where that box is lower than the title, the title and the info row share one band (variant B).
+ */
 class HomeStandardInfoTest {
     private val scales = listOf(1f, 1.05f, 1.1f, 1.15f, 1.2f, 1.3f)
 
@@ -49,6 +53,7 @@ class HomeStandardInfoTest {
     fun theLogoIsCentredWithTheLeastAirAboveAndUnder() {
         for (scale in scales) {
             val l = HomeStandard.layout(scale)
+            if (l.beside) continue
             val statusBottom = (Compact.STATUS_BAR - ScreenInsets.STATUS_BAR_INSET) * scale
             // Centred: the same gap from the status bar to the box and from the box to the row
             assertEquals("scale $scale", l.titleTop - statusBottom, l.titleGap, .01f)
@@ -68,7 +73,7 @@ class HomeStandardInfoTest {
         assertEquals(144.15f, HomeStandard.layout(1f).titleBox, .01f)
         for (scale in scales) {
             val l = HomeStandard.layout(scale)
-            assertEquals("scale $scale", minOf(200f, HomeStandard.infoTop(scale) - (Compact.STATUS_BAR - ScreenInsets.STATUS_BAR_INSET) * scale - 2f * ScreenInsets.GAP_TOP), l.titleBox, .01f)
+            if (!l.beside) assertEquals("scale $scale", minOf(200f, HomeStandard.infoTop(scale) - (Compact.STATUS_BAR - ScreenInsets.STATUS_BAR_INSET) * scale - 2f * ScreenInsets.GAP_TOP), l.titleBox, .01f)
             assertEquals("scale $scale 4:3", 200f, HomeStandard.layout(scale, stageHeight = 1440f).titleBox, 0f)
         }
         assertEquals(180f, HomeStandard.LOGO_HEIGHT, 0f)
@@ -78,6 +83,7 @@ class HomeStandardInfoTest {
     fun theInfoRowClearsTheFocusedRing() {
         for (scale in scales) {
             val l = HomeStandard.layout(scale)
+            if (l.beside) continue
             val clearance = HomeStandard.ringTop(scale) - (HomeStandard.infoTop(scale) + l.infoHeight)
             assertTrue("scale $scale clearance $clearance", clearance >= HomeCompact.GAP_CHIPS)
             assertEquals(44f * scale, l.infoHeight, .01f)
@@ -89,5 +95,50 @@ class HomeStandardInfoTest {
         val l = HomeStandard.layout(1.3f, safeTop = 40f)
         assertTrue("box ${l.titleBox}", l.titleBox < 200f && l.titleBox > 0f)
         assertEquals(ScreenInsets.GAP_TOP, l.titleGap, .01f)
+    }
+
+    /** Stage heights of the shapes the home runs on at full size (the width does not change the home's heights). */
+    private val wide = 1080f
+    private val low = 1005f // 20:9, 2233 × 1005
+    private val tall = listOf(1200f, 1440f) // 16:10, 4:3
+
+    @Test
+    fun todaysLayoutStaysWhereItsBoxHoldsTheTitle() {
+        // 16:9 at 100 % (box 144, the title needs 100) is today's home, unchanged; 16:10 and 4:3 keep it at every size
+        assertFalse(HomeStandard.layout(1f).beside)
+        for (scale in listOf(1f, 1.2f, 1.3f)) for (height in tall) {
+            val l = HomeStandard.layout(scale, stageHeight = height)
+            assertFalse("$height at $scale", l.beside)
+            assertTrue("$height at $scale box ${l.titleBox}", l.titleBox >= HomeStandard.titleNeed(scale))
+        }
+    }
+
+    @Test
+    fun theTitleGoesBesideTheInfoRowWhereItsBoxCutsIt() {
+        // 16:9 at 120 % (box 102, the title needs 116: the "g" was cut) and 130 %; 20:9 at every size (box 69 / 27 / 6)
+        val todayBox = minOf(200f, HomeStandard.infoTop(1.2f) - (Compact.STATUS_BAR - ScreenInsets.STATUS_BAR_INSET) * 1.2f - 2f * ScreenInsets.GAP_TOP)
+        assertEquals(101.8f, todayBox, .1f)
+        assertTrue(todayBox < HomeStandard.titleNeed(1.2f))
+        for ((height, scale) in listOf(wide to 1.2f, wide to 1.3f, low to 1f, low to 1.2f, low to 1.3f)) {
+            assertTrue("$height at $scale", HomeStandard.layout(scale, stageHeight = height).beside)
+        }
+    }
+
+    @Test
+    fun besideTheTitleAndTheInfoRowFitTheBand() {
+        // The band runs from the content area's top to the info gap above the focused ring; the box (≤ 200) holds the title's ink and a
+        // logo's air, the two-line info row is centred on it, and neither leaves the band (20:9 at 130 % has about 3 px to spare)
+        for ((height, scale) in listOf(wide to 1.2f, wide to 1.3f, low to 1f, low to 1.2f, low to 1.3f)) {
+            val l = HomeStandard.layout(scale, stageHeight = height)
+            val top = (Compact.STATUS_BAR - ScreenInsets.STATUS_BAR_INSET) * scale + ScreenInsets.GAP_TOP
+            val bottom = HomeStandard.ringTop(scale, height) - HomeStandard.INFO_RING_GAP
+            val block = maxOf(l.titleBox, l.infoHeight)
+            assertTrue("$height at $scale box ${l.titleBox}", l.titleBox >= HomeStandard.titleNeed(scale) && l.titleBox <= HomeStandard.TITLE_BOX)
+            assertEquals("$height at $scale info", HomeCompact.infoHeight(scale, above = true), l.infoHeight, .001f)
+            assertTrue("$height at $scale top ${l.titleTop} under $top", l.titleTop >= top - .01f)
+            assertTrue("$height at $scale bottom ${l.titleTop + block} over $bottom", l.titleTop + block <= bottom + .01f)
+            // Centred in the band
+            assertEquals("$height at $scale centred", l.titleTop - top, bottom - (l.titleTop + block), .01f)
+        }
     }
 }
