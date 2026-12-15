@@ -66,6 +66,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.produceState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -879,33 +880,93 @@ private fun SettingsSearch(all: List<SettingsItem>) {
         }
         return
     }
-    val columns = LetterPicker.columns(keys.length)
-    val keySize = LetterPicker.keySize(columns)
     Column(Modifier.fillMaxSize().padding(start = 150.px, end = 150.px, top = SettingsLayout.top(stage).px, bottom = SettingsLayout.bottom(stage).px)) {
         BasicText(stringResource(R.string.settings_screen_search_title), style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 46.tpx))
         BasicText(stringResource(R.string.settings_screen_search_hint), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 22.tpx), modifier = Modifier.padding(top = 14.px, bottom = 32.px))
         Row(horizontalArrangement = Arrangement.spacedBy(70.px), modifier = Modifier.weight(1f)) {
-            Column(Modifier.width(820.px)) {
-                TextFieldPill(field, Symbols.SEARCH, placeholder = stringResource(R.string.settings_screen_search_placeholder), maxLength = 80, width = 790f)
-                Column(Modifier.padding(top = LetterPicker.FIELD_TO_KEYS.gap.px).rowNavGrid(), verticalArrangement = Arrangement.spacedBy(LetterPicker.KEYS.gap.px)) {
-                    // Nine keys to a row; a language with more than six rows of keys (Japanese kana) gets more, slightly smaller ones
-                    keys.chunked(columns).forEachIndexed { row, letters ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(LetterPicker.KEYS.gap.px)) {
-                            letters.forEachIndexed { col, letter ->
-                                LetterKey(letter.toString(), keySize, if (row == 0 && col == 0) Modifier.focusRequester(first) else Modifier) { type(letter) }
-                            }
-                        }
-                    }
-                }
-                FocusRow(FocusSpacing.PILL, LetterPicker.PILL_GAP, Modifier.padding(top = LetterPicker.KEYS_TO_PILLS.gap.px)) {
-                    PillButton(stringResource(R.string.settings_screen_search_space), null, space)
-                    PillButton(stringResource(R.string.settings_screen_search_delete), Symbols.BACKSPACE, delete)
-                    PillButton(stringResource(R.string.settings_screen_search_clear), Symbols.CLEAR, clear)
-                }
-            }
+            SearchPicker(field, keys, first, type, space, delete, clear)
             Column(Modifier.weight(1f)) {
                 BasicText(count, style = countStyle, modifier = Modifier.padding(bottom = 16.px))
                 list()
+            }
+        }
+    }
+}
+
+/**
+ * The non-compact stage's letter picker in its 820 px column, laid out by [LetterPicker.fit] for the height its row leaves it: today's
+ * field, keys and Space / Delete / Clear pills; or Delete and Clear as circles beside the field and Space as the last key, the keys as
+ * large as the height allows (74 down to 64); or today's keys scrolling up and down in their box, the pills under it.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SearchPicker(field: TextFieldState, keys: String, first: FocusRequester, type: (Char) -> Unit, space: () -> Unit, delete: () -> Unit, clear: () -> Unit) {
+    val stage = LocalStage.current
+    val k = stage.dpPerPx * LocalDensity.current.density
+    val spaceLabel = stringResource(R.string.settings_screen_search_space)
+    val deleteLabel = stringResource(R.string.settings_screen_search_delete)
+    val clearLabel = stringResource(R.string.settings_screen_search_clear)
+    val placeholder = stringResource(R.string.settings_screen_search_placeholder)
+    // Space as a key: its word (the keys' 28 px SemiBold) and the wide key's padding
+    val measurer = rememberTextMeasurer()
+    val keyStyle = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 28.tpx)
+    val spaceWidth = remember(spaceLabel, keyStyle, k) { measurer.measure(spaceLabel, keyStyle).size.width / k + 2f * LetterPicker.WIDE_PADDING }
+    BoxWithConstraints(Modifier.width(LetterPicker.WIDTH.px)) {
+        val fit = LetterPicker.fit(keys.length, constraints.maxHeight / k, spaceWidth)
+        val columns = LetterPicker.columns(keys.length)
+        // Nine keys to a row; a language with more than six rows of keys (Japanese kana) gets more, slightly smaller ones; Space ends
+        // the keys beside the field (on a row of its own where the last row has no room for it)
+        val rows: @Composable (Modifier) -> Unit = { modifier ->
+            Column(modifier.rowNavGrid(), verticalArrangement = Arrangement.spacedBy(LetterPicker.KEYS.gap.px)) {
+                val chunks = keys.chunked(columns)
+                chunks.forEachIndexed { row, letters ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(LetterPicker.KEYS.gap.px)) {
+                        letters.forEachIndexed { col, letter ->
+                            LetterKey(letter.toString(), fit.key, if (row == 0 && col == 0) Modifier.focusRequester(first) else Modifier) { type(letter) }
+                        }
+                        if (fit.mode == LetterPicker.Mode.BESIDE && !fit.spaceRow && row == chunks.lastIndex) LetterKey(spaceLabel, fit.key, Modifier, wide = true, click = space)
+                    }
+                }
+                if (fit.mode == LetterPicker.Mode.BESIDE && fit.spaceRow) LetterKey(spaceLabel, fit.key, Modifier, wide = true, click = space)
+            }
+        }
+        val pills: @Composable () -> Unit = {
+            FocusRow(FocusSpacing.PILL, LetterPicker.PILL_GAP, Modifier.padding(top = LetterPicker.KEYS_TO_PILLS.gap.px)) {
+                PillButton(spaceLabel, null, space)
+                PillButton(deleteLabel, Symbols.BACKSPACE, delete)
+                PillButton(clearLabel, Symbols.CLEAR, clear)
+            }
+        }
+        val keysTop = Modifier.padding(top = LetterPicker.FIELD_TO_KEYS.gap.px)
+        Column {
+            when (fit.mode) {
+                LetterPicker.Mode.TODAY -> {
+                    TextFieldPill(field, Symbols.SEARCH, placeholder = placeholder, maxLength = 80, width = 790f)
+                    rows(keysTop)
+                    pills()
+                }
+                LetterPicker.Mode.BESIDE -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextFieldPill(field, Symbols.SEARCH, placeholder = placeholder, maxLength = 80, width = LetterPicker.BESIDE_FIELD)
+                        Spacer(Modifier.width(LetterPicker.CIRCLE_TO_FIELD.px))
+                        CircleIconButton(Symbols.BACKSPACE, deleteLabel, Modifier.size(LetterPicker.CIRCLE.px), clickCue = Cue.SELECT, click = delete)
+                        Spacer(Modifier.width(LetterPicker.CIRCLE_GAP.px))
+                        CircleIconButton(Symbols.CLEAR, clearLabel, Modifier.size(LetterPicker.CIRCLE.px), clickCue = Cue.SELECT, click = clear)
+                    }
+                    rows(keysTop)
+                }
+                LetterPicker.Mode.SCROLL -> {
+                    TextFieldPill(field, Symbols.SEARCH, placeholder = placeholder, maxLength = 80, width = 790f)
+                    // The focused row keeps one row of air to a cut edge, so the next row shows; the edges fade only while rows are beyond them
+                    val scroll = rememberScrollState()
+                    val row = (fit.key + LetterPicker.GAP) * k
+                    val bringIntoView = rememberMarginBringIntoView(scroll, before = row, after = row, stagePx = k)
+                    CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView) {
+                        rows(keysTop.height(fit.keysHeight.px).fadeEdges(stage, scroll, LetterPicker.SCROLL_FADE, LetterPicker.SCROLL_FADE)
+                            .smoothWheelScrolling(scroll).verticalScroll(scroll))
+                    }
+                    pills()
+                }
             }
         }
     }
@@ -968,7 +1029,7 @@ private fun LetterKey(letter: String, size: Int, modifier: Modifier, wide: Boole
     Box(modifier.then(if (wide) Modifier.height(size.px).widthIn(min = size.px) else Modifier.size(size.px))
         .focusEffects(click, corner = 18f, focusScale = LetterPicker.KEY_LOOK.scale, ring = LetterPicker.KEY_RING, glow = null, onFocusChange = { focused = it })
         .clip(RoundedCornerShape(18.px)).background(if (focused) colors.surface2 else colors.surface)
-        .then(if (wide) Modifier.padding(horizontal = 24.px) else Modifier), contentAlignment = Alignment.Center) {
+        .then(if (wide) Modifier.padding(horizontal = LetterPicker.WIDE_PADDING.px) else Modifier), contentAlignment = Alignment.Center) {
         BasicText(letter, maxLines = 1, style = TextStyle(color = if (focused) colors.accent else colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 28.tpx))
     }
 }

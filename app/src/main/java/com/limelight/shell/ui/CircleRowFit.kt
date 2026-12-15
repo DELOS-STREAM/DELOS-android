@@ -38,6 +38,9 @@ object CircleRowLayout {
     const val ITEM_WIDTH = 220f
     const val LABEL_LINES = 2
 
+    /** The widest a label and its status line stand beside their circle ([CircleItem]'s `beside`; the start screen's variants). */
+    const val BESIDE_TEXT = 300f
+
     /** The widest label and status line of an item on a compact stage (a longer name is cut in its middle, a longer status wraps). */
     const val LABEL_MAX = 260f
     const val META_MAX = 240f
