@@ -7,7 +7,7 @@ import discord
 
 from . import changelog as cl
 from . import lifecycle as life
-from .routing import ANDROID_REPO, APPLE_REPO, issue_route, plain_name
+from .routing import ANDROID_REPO, APPLE_REPO, LINUX_REPO, issue_route, plain_name
 
 log = logging.getLogger('delos-bot')
 IDEA_EMOJI = '🐙'
@@ -219,7 +219,7 @@ class ForumLifecycle:
         if not isinstance(forum, discord.ForumChannel):
             return
         async with self.forum_lock:
-            platform = 'Apple' if repo == APPLE_REPO else 'Android' if repo == ANDROID_REPO else None
+            platform = {APPLE_REPO: 'Apple', ANDROID_REPO: 'Android', LINUX_REPO: 'Linux'}.get(repo)
             text = (item.get('body') or '').split('\n---\n')[0].strip()
             content = (cl.chunks(text, 1500)[0] + '…' if len(text) > 1500 else text) or item['title']
             key = f'{repo}#{item["number"]}'
