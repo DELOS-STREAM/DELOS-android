@@ -109,6 +109,12 @@ can watch and listen, and Delos cannot tell where those packets come from. Detai
 PlayStation stream encryption is implemented by `ps/PsStream.kt`, `ps/PsGkCrypt.kt` and `ps/PsVideo.kt`;
 it does not use the PC host's encryption setting. See [docs/PS_REMOTE_PLAY.md](docs/PS_REMOTE_PLAY.md).
 
+### Discord report publication
+
+| Data | Access and lifetime |
+|---|---|
+| Report discussion and media | A forum moderator reviews the current thread for private data and approves publication with the GitHub reaction. Media is cached in a private temporary directory only during transfer, then removed locally. GitHub stores published text and attachments under the destination issue's access rules. The bot does not publish signed Discord file URLs. |
+
 ### Network
 
 - Delos does not normally run a TCP server. It binds UDP sockets that receive network input: PC discovery, streams and link tests,

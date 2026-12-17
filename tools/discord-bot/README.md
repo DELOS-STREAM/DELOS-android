@@ -32,12 +32,13 @@ Channels are found by the name after `・`, roles by the end of their name (`�
 3. Private channels (`🧪・beta-testing`, moderators) are invisible to the bot until its role is added to them.
 4. `cp .env.example .env`, fill in `DISCORD_TOKEN` and `GITHUB_TOKEN`, `chmod 600 .env`. `GITHUB_TOKEN` is a fine-grained token (resource owner DELOS-STREAM) for DELOS-android and DELOS-apple with **Issues: Read and write** (needed for ideas → GitHub; without it everything else works). The organisation allows at most 366 days: the current token expires on 2027-12-01; create a new one before then and replace it in `.env`.
 
-For Discord reports promoted to issues, the moderator reaction approves publication of the report author's attachments, including
-their replies. Before reacting, check the thread for personal or sensitive material; GitHub copies persist in repository history.
-`ATTACHMENTS_REPO` optionally overrides the issue repository (`owner/repo`); use a repository the issue's readers can access.
-`ATTACHMENTS_BRANCH` defaults to `discord-attachments`, an orphan branch created on first use. The existing token needs
-**Contents: Read and write** there as well as Issues write on the issue repository. Files over 100 MB and failed copies are listed
-with expiring Discord links. The issue is still created.
+For bug reports, the moderator reaction on the starter publishes the current human discussion in order, not bot status messages.
+Review the whole thread and its files before reacting: do not publish personal or sensitive material. Discord mentions and media
+URLs are removed from the copied text. Long discussions continue in GitHub issue comments.
+The bot downloads supported images and videos to a temporary directory, attaches them to the GitHub issue using
+[GitHub CLI](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli), and deletes the local copies.
+The token needs Issues write and GitHub push access for attachments. The bot reports unsupported, oversized, or unsuccessful
+uploads in Discord; it never links to the original files from the issue.
 
 ## Run (Docker or colima)
 

@@ -1,7 +1,5 @@
 """DELOS bot: release announcements, changelogs, GitHub issues and forum lifecycle."""
 import asyncio
-import base64
-from urllib.parse import quote
 import logging
 import os
 import time
@@ -55,6 +53,7 @@ class GitHub:
             self.headers['Authorization'] = f'Bearer {token}'
         self.session: aiohttp.ClientSession | None = None
         self.can_write = bool(token)
+        self.token = token
 
     async def start(self):
         self.session = aiohttp.ClientSession(headers=self.headers, timeout=aiohttp.ClientTimeout(total=30))
@@ -78,38 +77,27 @@ class GitHub:
             r.raise_for_status()
             return await r.json()
 
-    async def _attachment_request(self, method, path, payload, *, accept_conflict=False):
-        async with self.session.request(method, f'https://api.github.com/{path}', json=payload) as response:
-            if accept_conflict and response.status in (409, 422):
-                return
+    async def comment_on_issue(self, repo, number, body):
+        async with self.session.post(f'https://api.github.com/repos/{repo}/issues/{number}/comments',
+                                     json={'body': body}) as response:
             response.raise_for_status()
-            return await response.json()
 
-    async def copy_attachment(self, repo, thread_id, index, filename, data):
-        repo = os.environ.get('ATTACHMENTS_REPO') or repo
-        branch = os.environ.get('ATTACHMENTS_BRANCH') or 'discord-attachments'
-        root = f'repos/{repo}'
+    async def attach_media(self, repo, number, paths):
+        # Edit the issue already created by REST so a partial upload never creates a duplicate issue.
+        args = ['gh', 'issue', 'edit', str(number), '--repo', f'github.com/{repo}']
+        for path in paths:
+            args.extend(('--attach', str(path)))
+        cli_env = {key: os.environ[key] for key in ('HOME', 'PATH') if key in os.environ}
+        cli_env.update(GH_TOKEN=self.token, GH_PROMPT_DISABLED='1')
+        proc = await asyncio.create_subprocess_exec(*args, stdin=asyncio.subprocess.DEVNULL,
+                                                   stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
+                                                   env=cli_env)
         try:
-            await self.json(f'{root}/git/ref/heads/{quote(branch, safe="/")}')
-        except aiohttp.ClientResponseError as error:
-            if error.status != 404:
-                raise
-            tree = await self._attachment_request('POST', f'{root}/git/trees', {'tree': [
-                {'path': '.gitignore', 'mode': '100644', 'type': 'blob', 'content': '# Discord attachments\n'},
-            ]})
-            commit = await self._attachment_request('POST', f'{root}/git/commits', {
-                'message': 'Initialize Discord attachment storage', 'tree': tree['sha'], 'parents': [],
-            })
-            # Another bot instance may have created the branch since the lookup.
-            await self._attachment_request('POST', f'{root}/git/refs', {
-                'ref': f'refs/heads/{branch}', 'sha': commit['sha'],
-            }, accept_conflict=True)
-        path = quote(f'{thread_id}/{index}-{filename}', safe='/')
-        saved = await self._attachment_request('PUT', f'{root}/contents/{path}', {
-            'message': 'Archive Discord report attachment', 'branch': branch,
-            'content': base64.b64encode(data).decode('ascii'),
-        })
-        return f'https://raw.githubusercontent.com/{repo}/{saved["commit"]["sha"]}/{path}'
+            return await asyncio.wait_for(proc.wait(), timeout=300) == 0
+        finally:
+            if proc.returncode is None:
+                proc.kill()
+                await proc.wait()
 
     async def changelog_section(self, repo: str, version: str) -> str | None:
         """The repository's platform section of the version in the shared changelog, or None."""
