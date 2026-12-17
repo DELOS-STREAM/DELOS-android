@@ -16,7 +16,7 @@ The bot of the DELOS Discord server. It runs 24/7 as a container (linux/arm64 or
 | Forum moderation | Same forums | `/solved [note]` and `/close [reason]` archive; `/reopen` unarchives. If the poster says it works, they or a moderator can confirm the bot’s one-time ✅ prompt to mark it solved |
 | Recurrence | Same forums | A “still broken” reply in a **Solved** or **Fixed** post reopens it when written by its author (or anyone if no issue is linked), except moderators. The bot asks for a diagnostic log and version, and posts the link in a visible moderators channel if available |
 | Polls | Text channels and threads | Moderators use `/poll create question options [duration] [multiple]` or `/poll ideas [duration]`. The bot posts native polls, then reports finalized winners or ties once, linking the winning ideas. Durations are in hours (1–168; default 24) |
-| Bot emotes | Across the server | Uses the DELOS emotes when available, with Unicode fallbacks; reaction controls remain 🐙 / `:delosGitHub:` and ✅ |
+| Bot emotes | Across the server | Uses the DELOS emotes when available, with Unicode fallbacks; reaction controls are `:delosGitHub:` (🐙 also works) and ✅; the bot names `:delosGitHub:` in its replies |
 | DELOS enjoyer | `👋・welcome` | The bot creates the self-assigned role `🎮 DELOS enjoyer` and posts one button that gives or drops it |
 | Slash commands | anywhere | `/download`, `/changelog [version] [platform]` (Android or Linux, from the shared changelog), `/faq`, `/enjoyer`, `/status` (moderators: last checks and problems) |
 

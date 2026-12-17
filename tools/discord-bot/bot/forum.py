@@ -126,7 +126,7 @@ class ForumLifecycle:
             platform, topic = life.classify(thread.name, starter.content)
             route = issue_route(thread.parent.name, {tag.name for tag in thread.applied_tags})
             emoji = self.emote('delosLove', '💛') if kind == 'idea' else self.emote('delosHi', '👋')
-            await self.transition(thread, 'New', life.first_reply(kind, topic, route.repo, emoji), platform=platform)
+            await self.transition(thread, 'New', life.first_reply(kind, topic, route.repo, emoji, self.emote(IDEA_CUSTOM_EMOJI, IDEA_EMOJI)), platform=platform)
             self.state.mark('forum', key)
 
     async def on_message(self, message):
