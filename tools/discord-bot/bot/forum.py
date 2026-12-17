@@ -3,6 +3,7 @@ import asyncio
 import logging
 import re
 
+import aiohttp
 import discord
 
 from . import changelog as cl
@@ -13,6 +14,51 @@ log = logging.getLogger('delos-bot')
 IDEA_EMOJI = '🐙'
 IDEA_CUSTOM_EMOJI = 'delosGitHub'
 NO_MENTIONS = discord.AllowedMentions.none()
+# Keep below GitHub's 100 MiB repository file limit.
+ATTACHMENT_LIMIT = 100_000_000
+
+
+async def report_attachments(thread, starter, cutoff, repo, github, problems):
+    files = list(starter.attachments)
+    try:
+        async for message in thread.history(after=starter, before=cutoff, oldest_first=True, limit=None):
+            if message.author.id == starter.author.id:
+                files.extend(message.attachments)
+    except discord.HTTPException:
+        log.warning('Could not read all Discord report replies')
+    lines = []
+    denied = False
+    for index, file in enumerate(files, 1):
+        name = re.sub(r'[^a-zA-Z0-9._-]+', '-', file.filename).strip('.-') or 'attachment'
+        if len(name) > 160:
+            stem, dot, extension = name.rpartition('.')
+            name = stem[:140] + dot + extension[:19] if dot else name[:160]
+        url = file.url
+        note = ' (Discord link, expires)'
+        if file.size > ATTACHMENT_LIMIT:
+            note += ' — exceeds the 100 MB copy limit'
+        elif not denied:
+            try:
+                data = await file.read()
+                if len(data) > ATTACHMENT_LIMIT:
+                    note += ' — exceeds the 100 MB copy limit'
+                else:
+                    url = await github.copy_attachment(repo, thread.id, index, name, data)
+                    note = ''
+            except aiohttp.ClientResponseError as error:
+                if error.status in (403, 404):
+                    denied = True
+                    problems.setdefault('attachments', 'GitHub attachment upload refused: check Contents write access and the target repository')
+                else:
+                    log.warning('GitHub attachment upload failed (HTTP %s)', error.status)
+            except (aiohttp.ClientError, discord.HTTPException, TimeoutError):
+                log.warning('Discord report attachment could not be copied')
+        label = name.replace('_', r'\_')
+        if not note and (file.content_type or '').startswith('image/'):
+            lines.append(f'![{label}](<{url}>)')
+        else:
+            lines.append(f'- [{label} ({file.size:,} bytes)](<{url}>){note}')
+    return '\n\n### Attachments\n\n' + '\n\n'.join(lines) if lines else ''
 
 
 def split_parts(repo: str, number: int, comment: str) -> list[str]:
@@ -194,9 +240,11 @@ class ForumLifecycle:
                 self.problems['ideas'] = 'GITHUB_TOKEN with Issues write access is missing: posts cannot become issues'
                 await thread.send(f'{self.emote("delosConfused", "⚠️")} This post could not be sent to GitHub yet.')
                 return
+            cutoff = discord.utils.utcnow()
             starter = thread.starter_message or await thread.fetch_message(thread.id)
+            attachments = await report_attachments(thread, starter, cutoff, route.repo, self.gh, self.problems) if route.kind != 'idea' else ''
             source = 'Idea' if route.kind == 'idea' else f'Report from #{plain_name(thread.parent.name)}'
-            body = (f'{starter.content.strip()}\n\n---\n{source} on the DELOS Discord by {starter.author.display_name}: '
+            body = (f'{starter.content.strip()}{attachments}\n\n---\n{source} on the DELOS Discord by {starter.author.display_name}: '
                     f'{thread.jump_url}\nTags: {", ".join(sorted(tags)) or "none"}\n\nCreated by DELOS bot from Discord')
             issue = await self.gh.create_issue(route.repo, thread.name, body, labels=list(route.labels), milestone=route.milestone)
             issue_key = f'{route.repo}#{issue["number"]}'

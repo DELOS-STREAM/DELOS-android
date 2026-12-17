@@ -1,5 +1,7 @@
 """DELOS bot: release announcements, changelogs, GitHub issues and forum lifecycle."""
 import asyncio
+import base64
+from urllib.parse import quote
 import logging
 import os
 import time
@@ -75,6 +77,39 @@ class GitHub:
         async with self.session.post(f'https://api.github.com/repos/{repo}/issues', json=payload) as r:
             r.raise_for_status()
             return await r.json()
+
+    async def _attachment_request(self, method, path, payload, *, accept_conflict=False):
+        async with self.session.request(method, f'https://api.github.com/{path}', json=payload) as response:
+            if accept_conflict and response.status in (409, 422):
+                return
+            response.raise_for_status()
+            return await response.json()
+
+    async def copy_attachment(self, repo, thread_id, index, filename, data):
+        repo = os.environ.get('ATTACHMENTS_REPO') or repo
+        branch = os.environ.get('ATTACHMENTS_BRANCH') or 'discord-attachments'
+        root = f'repos/{repo}'
+        try:
+            await self.json(f'{root}/git/ref/heads/{quote(branch, safe="/")}')
+        except aiohttp.ClientResponseError as error:
+            if error.status != 404:
+                raise
+            tree = await self._attachment_request('POST', f'{root}/git/trees', {'tree': [
+                {'path': '.gitignore', 'mode': '100644', 'type': 'blob', 'content': '# Discord attachments\n'},
+            ]})
+            commit = await self._attachment_request('POST', f'{root}/git/commits', {
+                'message': 'Initialize Discord attachment storage', 'tree': tree['sha'], 'parents': [],
+            })
+            # Another bot instance may have created the branch since the lookup.
+            await self._attachment_request('POST', f'{root}/git/refs', {
+                'ref': f'refs/heads/{branch}', 'sha': commit['sha'],
+            }, accept_conflict=True)
+        path = quote(f'{thread_id}/{index}-{filename}', safe='/')
+        saved = await self._attachment_request('PUT', f'{root}/contents/{path}', {
+            'message': 'Archive Discord report attachment', 'branch': branch,
+            'content': base64.b64encode(data).decode('ascii'),
+        })
+        return f'https://raw.githubusercontent.com/{repo}/{saved["commit"]["sha"]}/{path}'
 
     async def changelog_section(self, repo: str, version: str) -> str | None:
         """The repository's platform section of the version in the shared changelog, or None."""
