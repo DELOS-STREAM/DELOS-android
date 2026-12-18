@@ -404,6 +404,7 @@ com/limelight/shell/screens/SettingsSearchAliases.kt
 com/limelight/shell/screens/SettingsSearchText.kt
 com/limelight/shell/screens/SideMenuHeader.kt
 com/limelight/shell/screens/StartWorldSwipe.kt
+com/limelight/shell/screens/TabSwipe.kt
 com/limelight/shell/screens/TutorialInputFit.kt
 com/limelight/shell/screens/TutorialLessonFit.kt
 com/limelight/shell/screens/TutorialParts.kt

@@ -390,13 +390,14 @@ fun SettingsScreen(
             // screen together; where the dock leaves fewer than three whole rows the description stands beside the list instead, a row's value
             // under its name where the two do not fit one line (SettingsFit, RowValueFit)
             val rowsTop = listTop + 14f + SettingsLayout.SECTION_HEADING
+            // The content under the header switches the tab with a horizontal swipe (L16, tabSwipe)
             if (!hideDescription && SettingsFit.variant(stage, rowsTop) == SettingsFit.Variant.BESIDE) {
-                Row(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px),
+                Row(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px).tabSwipe(),
                     horizontalArrangement = Arrangement.spacedBy(SettingsFit.PANEL_GAP.px)) {
                     CompositionLocalProvider(LocalRowValueUnder provides true) { list(Modifier.weight(1f)) }
                     DescriptionPanel(tab, focused, Modifier.width(SettingsFit.panelWidth(stage).px).fillMaxHeight(), appearance, backgroundPreview, AmbientSettings.read(values), dock = false)
                 }
-            } else Column(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px),
+            } else Column(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px).tabSwipe(),
                 verticalArrangement = Arrangement.spacedBy(HelpDockLayout.LIST_GAP.px)) {
                 list(Modifier.weight(1f).fillMaxWidth())
                 if (!hideDescription) {
@@ -406,7 +407,7 @@ fun SettingsScreen(
                 }
             }
         } else {
-            Row(Modifier.fillMaxSize().padding(start = SettingsLayout.TITLE_X.px, end = SettingsLayout.TITLE_X.px, top = listTop.px, bottom = bottom.px),
+            Row(Modifier.fillMaxSize().padding(start = SettingsLayout.TITLE_X.px, end = SettingsLayout.TITLE_X.px, top = listTop.px, bottom = bottom.px).tabSwipe(),
                 horizontalArrangement = Arrangement.spacedBy(56.px)) {
                 list(Modifier.weight(1f))
                 if (!hideDescription) DescriptionPanel(tab, focused, Modifier.width(SettingsFit.widePanel(stage).px), appearance, backgroundPreview, AmbientSettings.read(values), dock = false)
