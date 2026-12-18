@@ -262,7 +262,8 @@ The start screen is shown on every launch.
    1.25 ×) and between them and the pill a glass card tells about the focused PC: its state, name and address, the games last
    played on it (their covers, from the PC's last cached app list) and the video the profile streams at (resolution, frame
    rate, codec, HDR: stream settings belong to the profile, not to a PC); on "Pair a new PC" how pairing goes. The card has one
-   height for every PC and crossfades with the focus; the PlayStation side keeps its room, so both sides stand level.
+   height for every PC and crossfades with the focus; the PlayStation side keeps its room, so both sides stand level. Where the
+   column is too tall the gaps and the card's covers get smaller, then the notice stands beside the pill (a 16:10 tablet).
 2. The **current / last used profile** sits at the bottom-left, on the hint bar's line (`ProfileChip`,
    `Alignment.BottomStart` in `screens/DeviceScreens.kt`), with profile switching and creation.
 3. The settings hold a **"Default device to connect to automatically"** picker and a switch to **skip the start

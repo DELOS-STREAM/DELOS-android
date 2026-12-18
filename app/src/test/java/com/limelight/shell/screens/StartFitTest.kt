@@ -167,6 +167,14 @@ class StartFitTest {
         val roomy = StartFit.choose(p, st)
         assertEquals(StartFit.TABLET_GAP, roomy.noticeGap, 0f)
         assertEquals(StartFit.CARD_COVER_H, roomy.cardCover, 0f)
+        assertFalse(roomy.noticeBeside)
+        // A 16:10 11 in tablet at 145 % (2052 × 1283): the gaps and covers at their floor and the notice beside the pill
+        val (lowParts, low) = parts("en", StageMetrics(1f, 2052f, 1283f, StageShape.TALL))
+        val lowFit = StartFit.choose(lowParts, low)
+        assertEquals(StartFit.Layout.TABLET, lowFit.layout)
+        assertTrue(lowFit.noticeBeside && !lowFit.beside)
+        assertEquals(StartFit.CARD_COVER_LEAST, lowFit.cardCover, 0f)
+        assertTrue("${lowFit.height} of ${low.area}", lowFit.height <= StartFit.region(low) + .5f)
         // Never on the Odin, a phone or Thor (TestPanels.notTablet)
         for ((panel, sizes) in TestPanels.notTablet) for (size in sizes) for (lang in words.keys) {
             val (pp, s) = parts(lang, panel.metrics(size))

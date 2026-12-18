@@ -88,8 +88,11 @@ internal object StartFit {
     const val CARD_COVER_SMALL = 144f
     const val CARD_COVER_LEAST = 120f
 
-    /** The column's gaps and the card's covers, giving way together in this order (L12). */
-    private val TABLET_STEPS = listOf(TABLET_GAP to CARD_COVER_H, TABLET_GAP_SMALL to CARD_COVER_SMALL, FLOOR to CARD_COVER_LEAST)
+    /** The column's gap, the card's covers and whether the notice stands beside the pill, giving way in this order (L12). */
+    private val TABLET_STEPS = listOf(
+        Triple(TABLET_GAP, CARD_COVER_H, false), Triple(TABLET_GAP_SMALL, CARD_COVER_SMALL, false),
+        Triple(FLOOR, CARD_COVER_LEAST, false), Triple(FLOOR, CARD_COVER_LEAST, true),
+    )
 
     /** The card's height with covers [cover] high. */
     fun cardHeight(cover: Float): Float = 2f * CARD_PAD + CARD_EYEBROW + CARD_GAP + cover
@@ -129,12 +132,14 @@ internal object StartFit {
         /** The notice's gap under the pill ([StartBlock.NOTICE_GAP], today's tightened [todayGap]) and the room a standard stage keeps for it. */
         val noticeGap: Float = StartBlock.NOTICE_GAP,
         val noticeRoom: Float = StartBlock.NOTICE_ROOM,
+        /** [Layout.TABLET]'s last step: the notice beside the pill. */
+        val tabletNoticeBeside: Boolean = false,
     ) {
         /** The labels stand beside their circles. */
         val beside: Boolean get() = layout != Layout.TODAY && layout != Layout.TABLET
 
         /** The notice stands beside the pill. */
-        val noticeBeside: Boolean get() = layout == Layout.BESIDE_NOTICE || layout == Layout.SCROLL
+        val noticeBeside: Boolean get() = layout == Layout.BESIDE_NOTICE || layout == Layout.SCROLL || tabletNoticeBeside
     }
 
     /** The notice's width beside a pill [pill] wide on a stage whose content is [width] wide (both sides use the wider pill). */
@@ -227,7 +232,8 @@ internal object StartFit {
     /**
      * [Layout.TABLET] on a stage that is not compact whose content area is clearly taller than the Odin's ([RoomShare.tablet]); null
      * elsewhere or where its column does not fit the area. Its circles grow by the room share up to [RoomShare.COVER_CAP], the labels
-     * under them in an item [tabletItem] wide; the notice stands [StartBlock.NOTICE_GAP] under the pill.
+     * under them in an item [tabletItem] wide; the notice stands under the pill, the column's gap down; where that is too tall the gaps
+     * and the card's covers give way ([TABLET_STEPS]), last the notice goes beside the pill.
      */
     fun tablet(parts: Parts, stage: Stage): Fit? {
         if (!RoomShare.tablet(stage.compact, stage.area)) return null
@@ -238,11 +244,17 @@ internal object StartFit {
         // ring's reach and the clear 8 px from the heading, the one above the pill the pill's from the card
         val ringClear = ceil(CircleRowLayout.LOOK.reach(side) + FocusSpacing.CLEAR)
         val pillClear = ceil(PILL_REACH + FocusSpacing.CLEAR)
-        for ((gap, cover) in TABLET_STEPS) {
+        // The pill with the notice under it, or (the last step) beside it, its line holding the pill's focus reach
+        val line = maxOf(PILL_HEIGHT, parts.noticeBeside)
+        val pillBeside = line + maxOf(0f, PILL_REACH - (line - PILL_HEIGHT) / 2f)
+        for ((gap, cover, beside) in TABLET_STEPS) {
             val gapTop = maxOf(gap, ringClear)
             val gapPill = maxOf(gap, pillClear)
-            val height = parts.heading + STATUS_GAP + statusRoom + gapTop + item + gap + cardHeight(cover) + gapPill + PILL_HEIGHT + gap + parts.notice
-            if (height <= region(stage) + .5f) return Fit(Layout.TABLET, side, gapTop, gapPill, statusRoom, height, noticeGap = gap, cardCover = cover)
+            val pill = if (beside) pillBeside else PILL_HEIGHT + gap + parts.notice
+            val height = parts.heading + STATUS_GAP + statusRoom + gapTop + item + gap + cardHeight(cover) + gapPill + pill
+            if (height <= region(stage) + .5f) {
+                return Fit(Layout.TABLET, side, gapTop, gapPill, statusRoom, height, noticeGap = gap, cardCover = cover, tabletNoticeBeside = beside)
+            }
         }
         return null
     }

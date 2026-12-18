@@ -169,9 +169,10 @@ fun StartScreen(profiles: Profiles, store: ProfileStore, pcs: List<Pc>, startup:
                 circles = { plan ->
                     Circles(beside = plan.fit.side.takeIf { plan.fit.beside }) {
                         // Every paired PC: the row scrolls when they do not fit.
-                        paired.forEachIndexed { i, pc ->
+                        paired.forEachIndexed { i, pc -> androidx.compose.runtime.key(pc.uuid) {
                             val default = pc.uuid == startup.defaultPc
                             val item = pcSide.items[i]
+                            // Keyed by the PC: when the order changes (a PC comes online), a circle's state and callbacks stay its PC's
                             CircleItem(
                                 Symbols.DESKTOP_WINDOWS, item.label,
                                 onClick = { actions.connect(pc) },
@@ -180,7 +181,7 @@ fun StartScreen(profiles: Profiles, store: ProfileStore, pcs: List<Pc>, startup:
                                 beside = plan.fit.beside, contextMenu = startMenu(res, pc, default, actions),
                                 onFocused = { focusedUuid = pc.uuid; cardKey = pc.uuid; lastFocus.value = pc.uuid },
                             )
-                        }
+                        } }
                         val add = pcSide.items.last()
                         CircleItem(
                             Symbols.ADD_DEVICE, add.label, { shell.navigate(Screen.PairPc(back = Screen.Start)) },
