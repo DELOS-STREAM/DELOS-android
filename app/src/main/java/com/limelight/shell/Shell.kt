@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.limelight.shell.ui.Motion
+import com.limelight.shell.ui.keepDirectionalFocus
 import com.limelight.shell.ui.sideMenuWidthPx
 import com.limelight.shell.platform.ShellText
 import androidx.annotation.StringRes
@@ -871,6 +872,7 @@ fun Shell(
         Box(
             Modifier
                 .fillMaxSize()
+                .keepDirectionalFocus()
                 .then(if (sideSwipeOpens()) Modifier.excludeSystemGestures { coordinates ->
                     val band = SideMenuSwipe.exclusion(coordinates.size.height.toFloat(), sideEdge, sideExclusionMax)
                     Rect(band.left, band.top, band.right, band.bottom)
