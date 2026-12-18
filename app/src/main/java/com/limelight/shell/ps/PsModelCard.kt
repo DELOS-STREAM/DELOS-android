@@ -88,12 +88,10 @@ internal fun PsModelLayer(open: Boolean, haze: HazeState, onPick: (PsModel) -> U
             InitialFocus(first)
             val k = stage.dpPerPx * density
             val shape = RoundedCornerShape(40.px)
-            // A compact stage keeps the dialog's margins: the card is at most the stage less Compact.MARGIN on each side, its two tiles
-            // share what is left, at most 458 each (docs/DESIGN_SYSTEM.md L2, as `DialogLayer`)
-            val cardWidth = if (stage.compact) minOf(1100f, stage.stageWidth - 2f * Compact.MARGIN) else 1100f
-            // The focused tile grows by FocusSpacing.TILE and draws its ring: 48 keeps both inside the card's clip
-            val padX = if (stage.compact) 48f else 64f
-            val tileWidth = minOf(458f, (cardWidth - 2f * padX - 28f) / 2f)
+            val sizes = PsModelCardSizes.of(stage.stageWidth, stage.compact)
+            val cardWidth = sizes.card
+            val padX = sizes.padX
+            val tileWidth = sizes.tile
             Column(
                 Modifier
                     .focusProperties { onExit = { if (isOpen) cancelFocusChange() } }
@@ -110,7 +108,7 @@ internal fun PsModelLayer(open: Boolean, haze: HazeState, onPick: (PsModel) -> U
                     .backdropBlur(haze, 24f, colors.surface)
                     .border(1.px, colors.line, shape)
                     .width(cardWidth.px)
-                    .padding(horizontal = padX.px, vertical = (if (stage.compact) 36 else 56).px),
+                    .padding(horizontal = padX.px, vertical = sizes.padY.px),
             ) {
                 // The prototype's card (owner, 2026-12-06): title and question at the left, the two tiles filling the width under them
                 BasicText(stringResource(R.string.ps_settings_title), Modifier.staggerEntrance(0, Motion.MENU_DELAY),
@@ -119,7 +117,7 @@ internal fun PsModelLayer(open: Boolean, haze: HazeState, onPick: (PsModel) -> U
                     style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 22.tpx))
                 FocusRow(FocusSpacing.TILE, 28f, Modifier.staggerEntrance(2, Motion.MENU_DELAY)) {
                     for (model in PsModel.entries) {
-                        ModelTile(model, tileWidth, if (model == PsModel.PS4) Modifier.focusRequester(first) else Modifier) { onPick(model) }
+                        ModelTile(model, tileWidth, ModelTileLook.of(stage.compact), if (model == PsModel.PS4) Modifier.focusRequester(first) else Modifier) { onPick(model) }
                     }
                 }
             }
@@ -127,9 +125,33 @@ internal fun PsModelLayer(open: Boolean, haze: HazeState, onPick: (PsModel) -> U
     }
 }
 
-/** A model's tile: its console glyph, its full name and what it streams. */
+/**
+ * The "Which console?" card's sizes, stage pixels: a compact stage keeps the dialog's margins, the card at most the stage less
+ * [Compact.MARGIN] on each side; its padding 64 everywhere (owner, 2026-12-18: more room from the edges); the two tiles share what is
+ * left, 28 apart, at most 458 each (docs/DESIGN_SYSTEM.md L2, L13).
+ */
+internal data class PsModelCardSizes(val card: Float, val padX: Float, val padY: Float, val tile: Float) {
+    companion object {
+        fun of(stageWidth: Float, compact: Boolean): PsModelCardSizes {
+            val card = if (compact) minOf(1100f, stageWidth - 2f * Compact.MARGIN) else 1100f
+            return PsModelCardSizes(card, 64f, if (compact) 48f else 56f, minOf(458f, (card - 2f * 64f - 28f) / 2f))
+        }
+    }
+}
+
+/**
+ * A model tile's content, stage pixels: on a compact stage a smaller glyph and texts with 24 inside the tile (docs/DESIGN_SYSTEM.md L13,
+ * owner 2026-12-18: the full sizes looked cramped in the narrower tile).
+ */
+internal data class ModelTileLook(val glyph: Int, val name: Int, val meta: Int, val gap: Int, val inside: Int) {
+    companion object {
+        fun of(compact: Boolean) = if (compact) ModelTileLook(60, 24, 18, 10, 24) else ModelTileLook(80, 28, 20, 14, 0)
+    }
+}
+
+/** A model's tile: its console glyph, its full name and what it streams, in the [look] of its stage. */
 @Composable
-private fun ModelTile(model: PsModel, width: Float, modifier: Modifier, onClick: () -> Unit) {
+private fun ModelTile(model: PsModel, width: Float, look: ModelTileLook, modifier: Modifier, onClick: () -> Unit) {
     val colors = LocalDelosColors.current
     var lit by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(28.px)
@@ -140,12 +162,13 @@ private fun ModelTile(model: PsModel, width: Float, modifier: Modifier, onClick:
             .width(width.px).height(260.px)
             .clip(shape)
             .glass(colors.surface)
-            .border(1.px, colors.line, shape),
+            .border(1.px, colors.line, shape)
+            .padding(horizontal = look.inside.px),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.px, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(look.gap.px, Alignment.CenterVertically),
     ) {
-        Symbol(model.glyph, 80.tpx, colors.accent2, filled = lit)
-        BasicText(model.fullName, style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 28.tpx))
-        BasicText(stringResource(model.meta), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 20.tpx))
+        Symbol(model.glyph, look.glyph.tpx, colors.accent2, filled = lit)
+        BasicText(model.fullName, style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = look.name.tpx))
+        BasicText(stringResource(model.meta), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = look.meta.tpx))
     }
 }
