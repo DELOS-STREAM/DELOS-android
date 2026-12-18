@@ -328,8 +328,7 @@ private fun MenuCard(
     val plate = animateColorAsState(if (plateDanger.value) MenuDanger else colors.accent, tween(Motion.ROW_FOCUS, easing = Motion.Ease), label = "menuPlate")
     val decoration = remember(k) { MenuPlate(k) }
     val parent = MenuPath.parent(menu.items, path)
-    val topFade by animateEdgeFade(scroll.value > 0, "menuTopFade")
-    val bottomFade by animateEdgeFade(scroll.value < scroll.maxValue, "menuBottomFade")
+    val shows = scroll.edgeShows()
 
     Box {
         // The shadow in a layer of its own, so the plate's frames do not redraw it
@@ -390,7 +389,7 @@ private fun MenuCard(
                         .then(
                             if (scroll.maxValue > 0) Modifier.fadeMask(
                                 stage, vertical = true, startClear = glow, startSolid = 34f + glow,
-                                endSolid = 34f + glow, endClear = glow, startShow = topFade, endShow = bottomFade,
+                                endSolid = 34f + glow, endClear = glow, startShow = shows.start, endShow = shows.end,
                             ) else Modifier
                         )
                         .focusedListBoundary(navigation)

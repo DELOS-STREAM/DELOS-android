@@ -78,7 +78,7 @@ import com.limelight.shell.StreamMenuLayout as L
 import com.limelight.shell.StreamMenuMotion as M
 import com.limelight.shell.ui.EaseOut
 import com.limelight.shell.ui.animateLabelSlide
-import com.limelight.shell.ui.animateEdgeFade
+import com.limelight.shell.ui.edgeShows
 import com.limelight.shell.ui.EaseSpring
 import com.limelight.shell.ui.Figtree
 import com.limelight.shell.ui.ControllerGlyphs
@@ -316,15 +316,14 @@ private fun DockScroller(scroll: ScrollState, edge: Int, onOutsideTap: () -> Uni
             1 -> bringIntoView.glideTo(scroll.maxValue.toFloat(), scroll.value.toFloat())
         }
     }
-    val more by remember(scroll) { derivedStateOf { (scroll.value > 0) to (scroll.value < scroll.maxValue) } }
-    val startFade by animateEdgeFade(more.first, "dockStartFade")
-    val endFade by animateEdgeFade(more.second, "dockEndFade")
+    // Each end fades with the scroll left to it (edgeShows)
+    val shows = scroll.edgeShows()
     val top = DockGeometry.ROOM_TOP
     Box(
         Modifier
             .offset(0.px, (-top).px)
             .size(g.width.px, (top + g.dockHeight).px)
-            .fadeMask(stage, vertical = false, startClear = 0f, startSolid = DockGeometry.FADE, endSolid = DockGeometry.FADE, endClear = 0f, startShow = startFade, endShow = endFade)
+            .fadeMask(stage, vertical = false, startClear = 0f, startSolid = DockGeometry.FADE, endSolid = DockGeometry.FADE, endClear = 0f, startShow = shows.start, endShow = shows.end)
             .pointerInput(Unit) { detectTapGestures { onOutsideTap() } }
             .smoothWheelScrolling(scroll, vertical = false)
             .horizontalScroll(scroll),

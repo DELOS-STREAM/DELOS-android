@@ -270,7 +270,6 @@ fun Modifier.anchorRowFade(stage: StageMetrics, state: LazyListState, endSolid: 
     // row's glide, which a TV's Mali GPU cannot afford within a frame (docs/gui/PERFORMANCE.md)
     val context = com.limelight.shell.platform.LocalContext.current
     if (androidx.compose.runtime.remember(context) { isTvDevice(context) }) return this
-    val endFade by animateEdgeFade(state.canScrollForward, "rowEndFade", EdgeFadeShow.ROW)
-    val startFade by animateEdgeFade(state.canScrollBackward, "rowStartFade", EdgeFadeShow.ROW)
-    return fadeMask(stage, vertical = false, startClear = 0f, startSolid = AnchorRow.START_SOLID, endSolid = endSolid, endClear = endClear, startShow = startFade, endShow = endFade)
+    val shows = state.edgeShows()
+    return fadeMask(stage, vertical = false, startClear = 0f, startSolid = AnchorRow.START_SOLID, endSolid = endSolid, endClear = endClear, startShow = shows.start, endShow = shows.end)
 }
