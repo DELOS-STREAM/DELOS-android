@@ -141,16 +141,20 @@ object Motion {
      * and no shimmer; so does reduced motion.
      */
     const val BUBBLE_FROM = .82f
-    const val BUBBLE_STIFFNESS = 420f
-    const val BUBBLE_DAMPING = .38f
-    const val BUBBLE_ALPHA_IN = 90
+    // Slower and softer than a pop, so it is seen (owner, 2026-12-19: "too fast to notice")
+    const val BUBBLE_STIFFNESS = 200f
+    const val BUBBLE_DAMPING = .45f
+    const val BUBBLE_ALPHA_IN = 160
     const val BUBBLE_OUT = 200
     const val BUBBLE_OUT_TO = .88f
     const val BUBBLE_TV = 160
-    const val RIPPLE_MS = 700
+    const val RIPPLE_MS = 1000
     const val RIPPLE_DELAY = 120
     const val RIPPLE_REACH = 320f
-    const val SHIMMER_MS = 650
+    const val SHIMMER_MS = 1000
+
+    /** A first-use hint shows this long after its screen is ready (its entrance settled), so its own entrance is seen (owner, 2026-12-19). */
+    const val HINT_DELAY = 500L
 
     /** The glass of a card that grows fades in faster than the card grows. */
     const val CARD_FADE_IN = (POP_IN * .6f).toInt()

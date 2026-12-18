@@ -245,9 +245,9 @@ class TutorialRemasterFitTest {
                 val where = "${shape.name} $place"
                 assertTrue(where, box.left >= HintSize.SIDE - .01f && box.right <= shape.width - HintSize.SIDE + .01f)
                 assertTrue(where, box.top >= area.top - .01f && box.bottom <= bottom + .01f)
-                // Over its anchor never; beside it, it lands onto its edge by HintSize.ONTO at most
+                // Over its anchor never; beside it, it lands onto it by HintSize.ONTO_SHARE of its width at most
                 if (place is HintPlace.Above || place is HintPlace.AboveEnd) assertTrue("$where over its anchor $anchor: $box (content area ${area.top}..$bottom)",
-                    !box.overlaps(anchor) || box.left >= anchor.right - HintSize.ONTO - .01f)
+                    !box.overlaps(anchor) || box.left >= anchor.right - box.width * HintSize.ONTO_SHARE - .01f)
             }
         }
     }
