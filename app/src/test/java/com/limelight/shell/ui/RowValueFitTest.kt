@@ -24,7 +24,9 @@ class RowValueFitTest {
     private fun rowWidth(s: StageMetrics) = s.stageWidth - 2f * SettingsLayout.margin(s) - SettingsFit.panelWidth(s) - SettingsFit.PANEL_GAP - 2f * 18f
 
     private fun name(text: String) = text.length * 15.7f
-    private fun choice(label: String) = 2f * RowValueFit.ARROW + 2f * RowValueFit.VALUE_GAP + minOf(label.length * 14f, RowValueFit.CHOICE_LABEL_TIGHT)
+    /** A choice in a narrow list: both arrows and the label at its natural width (no 260 px box). */
+    private fun choice(label: String) = 2f * RowValueFit.ARROW + 2f * RowValueFit.VALUE_GAP + label.length * 14f
+    private fun room(s: StageMetrics) = RowValueFit.room(rowWidth(s), s.compactScale)
     private fun slider(s: StageMetrics) = RowValueFit.SLIDER_TRACK * s.compactScale + RowValueFit.VALUE_GAP + RowValueFit.SLIDER_NUMBER_TIGHT
 
     private fun under(s: StageMetrics, name: Float, value: Float) =
@@ -51,6 +53,20 @@ class RowValueFitTest {
     @Test fun aPhonePutsALongNameWithALongValueUnder() {
         assertTrue(under(phone, name("Leistungsstatistiken beim Streamen anzeigen"), choice("Ausgewogen (Flüssigkeit bevorzugen)")))
         assertTrue(under(phone, name("Leistungsstatistiken beim Streamen anzeigen"), slider(phone)))
+    }
+
+    /**
+     * A long choice (the automatic resolution, in English and with the longest localized "Automatic", 11 letters: Bulgarian "Автоматично", as German and French) is never cut:
+     * on the phone it fits beside its name, whole; on the Thor it goes under the name, where the row's whole width holds it.
+     */
+    @Test fun aLongChoiceIsNeverCut() {
+        for (label in listOf("Automatic · 1564 × 720", "Автоматично · 1564 × 720")) {
+            val value = choice(label)
+            assertTrue(label, value > RowValueFit.CHOICE_LABEL_TIGHT)
+            assertFalse("phone $label", under(phone, name("Video resolution"), value))
+            assertTrue("thor $label", under(thor, name("Video resolution"), value))
+            assertTrue("thor under $label", value <= room(thor))
+        }
     }
 
     /** The Thor's lower screen: a short choice still fits beside its name; a slider or a long value goes under it. */

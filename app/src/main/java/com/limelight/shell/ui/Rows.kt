@@ -373,7 +373,7 @@ fun SettingRow(
                 // Touch: a round button that is always there and always takes its room (52 px + the gap)
                 if (override != null && override.touch) RowResetButton(override, focused && enabled)
                 Box(greyed) {
-                    RowValueView(value, focused, choice, calm, onPart = { dir ->
+                    RowValueView(value, focused, choice, calm, natural = narrow, onPart = { dir ->
                         partTap { if (value is RowValue.Toggle) activate() else adjust?.invoke(dir) }
                     })
                     // Controller: the pill takes no room at all. It is drawn over the free space left of the value (the value ends at the row's
@@ -576,7 +576,7 @@ private fun RowIcon(icon: String, focused: Boolean, calm: Boolean) {
 }
 
 @Composable
-private fun RowValueView(value: RowValue, focused: Boolean, choice: ChoiceMotion, calm: Boolean, onPart: (direction: Int) -> Unit = {}) {
+private fun RowValueView(value: RowValue, focused: Boolean, choice: ChoiceMotion, calm: Boolean, natural: Boolean = false, onPart: (direction: Int) -> Unit = {}) {
     val colors = LocalDelosColors.current
     val reduced = LocalReducedMotion.current
     val tight = LocalStage.current.shape == StageShape.COMPACT
@@ -593,11 +593,14 @@ private fun RowValueView(value: RowValue, focused: Boolean, choice: ChoiceMotion
         is RowValue.Choice -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(RowValueFit.VALUE_GAP.px)) {
             val arrows by arrowColor
             Symbol(Symbols.CHEVRON_LEFT, RowValueFit.ARROW.tpx, arrows, Modifier.chevronBump(choice, -1).partTap(-1))
-            // A new value slides in from the side the key came from. The label is at most 260 / 360 px, less where the row has less (both arrows kept)
+            // A new value slides in from the side the key came from. In a wide list the label is at most 260 / 360 px; in a narrow one
+            // ([natural]) it keeps its natural width, which the row gives it beside the name or, failing that, under it (RowValueFit),
+            // so it is never cut where the row has the room. Less only where even the row's whole width is less (both arrows kept)
             Row(Modifier.weight(1f, fill = false).valueSlide(choice), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px)) {
                 if (value.swatch != null) Box(Modifier.size(26.px).clip(CircleShape).background(value.swatch))
                 MarqueeText(value.label, style = text, active = focused,
-                    modifier = Modifier.weight(1f, fill = false).widthIn(max = (if (tight) RowValueFit.CHOICE_LABEL_TIGHT else RowValueFit.CHOICE_LABEL).px))
+                    modifier = Modifier.weight(1f, fill = false)
+                        .then(if (natural) Modifier else Modifier.widthIn(max = (if (tight) RowValueFit.CHOICE_LABEL_TIGHT else RowValueFit.CHOICE_LABEL).px)))
             }
             // The glyph has empty space on its right; shift it so its visible edge lines up with switches and values
             Symbol(Symbols.CHEVRON_RIGHT, RowValueFit.ARROW.tpx, arrows, Modifier.offset(x = 9.px).chevronBump(choice, 1).partTap(1))

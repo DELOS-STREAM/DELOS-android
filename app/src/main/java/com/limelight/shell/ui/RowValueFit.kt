@@ -12,7 +12,10 @@ internal object RowValueFit {
     const val ICON_COMPACT = 44f
     const val GAP = 22f
 
-    /** A choice: its two arrows (a 30 px glyph each) 12 px from its label, the label at most [CHOICE_LABEL] (a compact stage [CHOICE_LABEL_TIGHT]). */
+    /**
+     * A choice: its two arrows (a 30 px glyph each) 12 px from its label. In a wide list the label is at most [CHOICE_LABEL] (a compact
+     * stage [CHOICE_LABEL_TIGHT]); in a narrow list it has its natural width, beside the name or under it, never cut where the row has room.
+     */
     const val ARROW = 30f
     const val VALUE_GAP = 12f
     const val CHOICE_LABEL = 360f
