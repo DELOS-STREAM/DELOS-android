@@ -162,6 +162,8 @@ Primary buttons, rings, progress bars and cover art are not glass (`Glass.swift:
 
 Durations below are milliseconds, distances are stage pixels. Reuse runtime helpers rather than copying a timing curve into each component.
 
+**M1 · Everything that appears animates (owner, 2026-12-18):** every element that appears on or leaves the screen has an entrance and exit from this table. No element pops in or vanishes in one frame. A new kind of element with no fitting type gets a new type of the same family (the same curves, durations in the same range, physical for what it is: a hint bubble appears like a bubble), added here and to Patterns with one shared API in the same commit. Reduced motion fades or snaps; the Android TV reduced look keeps its short, still variants.
+
 | Token family | Android source and values | Apple counterpart | Gaps |
 |---|---|---|---|
 | Entrance / exit curves | `ui/Motion.kt:7 · EaseOut (.16,1,.3,1)`, `:29 · Motion.In (.5,0,.75,0)` | `Motion.swift:38,42 · easeOut/easeIn`, `:105 · out` | Render parity not verified |
