@@ -1129,16 +1129,16 @@ private fun rememberOverviewHeaderFit(
 }
 
 /**
- * The page's fade under the status bar and at the bottom: clear to 70 px, solid from 140, both with the status bar's zoom
- * ([com.limelight.shell.ui.BarZoom]) and below a top cutout, so scrolled content never shows behind the larger bar; at the bottom solid
- * until 60 px from the edge, or on a [compact] layout until the content area's bottom, clear at the hint glyphs' top.
+ * The page's fade under the status bar and at the bottom: clear to the status bar's lowest visible pixel (zoomed, below a top cutout),
+ * solid from the content area's top, so scrolled content never shows behind the bar at any interface size and the page at rest is whole;
+ * at the bottom solid until 60 px from the edge, or on a [compact] layout until the content area's bottom, clear at the hint glyphs' top.
  */
 private fun pageFade(stage: com.limelight.shell.ui.StageMetrics, compact: Boolean): FadeSpec.Fixed {
-    val zoom = com.limelight.shell.ui.BarZoom.factor
-    val clear = stage.safe.top + 70f * zoom
-    val solid = stage.safe.top + 140f * zoom
+    val area = stage.contentArea(ScreenHeader.STATUS_BAR, ScreenFooter.HINT_BAR)
+    val clear = com.limelight.shell.ui.ScreenInsets.headerContent(ScreenHeader.STATUS_BAR, stage.safe.top)
+    val solid = area.top
     if (!compact) return FadeSpec.Fixed(clear, solid, 60f, 0f)
-    val bottom = stage.contentArea(ScreenHeader.STATUS_BAR, ScreenFooter.HINT_BAR).bottom
+    val bottom = area.bottom
     return FadeSpec.Fixed(clear, solid, bottom, com.limelight.shell.ui.ScreenInsets.footerContent(ScreenFooter.HINT_BAR, stage.safe.bottom))
 }
 
