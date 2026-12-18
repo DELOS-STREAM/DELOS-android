@@ -256,7 +256,7 @@ internal fun PsStartContent(title: String, sides: List<com.limelight.shell.scree
                     modifier = if (c.id == focusKey) Modifier.focusRequester(first) else Modifier,
                     onFocused = { lastFocus.value = c.id },
                     meta = side.items.getOrNull(i)?.meta,
-                    big = true, selected = i == 0, scale = plan.scale, beside = plan.fit.beside,
+                    big = true, selected = i == 0, width = plan.item, scale = plan.scale, beside = plan.fit.beside,
                     contextMenu = ContextMenu(c.name, below = true, items = listOf(
                         MenuItem(Symbols.EDIT, res.getString(R.string.devices_menu_rename)) { rename(c) },
                         MenuItem(Symbols.CLOSE, res.getString(R.string.ps_console_remove)) {
@@ -274,7 +274,7 @@ internal fun PsStartContent(title: String, sides: List<com.limelight.shell.scree
             CircleItem(
                 Symbols.ADD_DEVICE, add.label, { shell.navigate(Screen.PairPs(PsPairStep.Find, back = Screen.Start)) },
                 modifier = if (focusKey == StartFocus.ADD) Modifier.focusRequester(first) else Modifier,
-                meta = add.meta, big = true, scale = plan.scale, beside = plan.fit.beside,
+                meta = add.meta, big = true, width = plan.item, scale = plan.scale, beside = plan.fit.beside,
                 onFocused = { lastFocus.value = StartFocus.ADD },
             )
         }
