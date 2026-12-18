@@ -58,8 +58,21 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 
+/**
+ * The PlayStation settings search's entries: every row of every shown tab in [rowsByTab], found by its summary, help details and the
+ * catalog's search [terms] (a PlayStation-only row has none); a result calls [open] with its own tab and row.
+ */
+internal fun psSearchEntries(
+    rowsByTab: Map<PsSettingsTab, List<PsRow>>, text: (Int) -> String, terms: (String) -> String?, open: (PsSettingsTab, String) -> Unit,
+): List<SettingsSearchEntry> = rowsByTab.flatMap { (tab, rows) ->
+    rows.map { row ->
+        SettingsSearchEntry(row.key, row.icon, row.label, text(tab.label), text(tab.section(row.key)),
+            "${row.summary} ${row.detail} ${terms(row.key).orEmpty()}") { open(tab, row.key) }
+    }
+}
+
 /** One row of the screen: a classic setting from the catalog or a PlayStation-only one. */
-private class PsRow(
+internal class PsRow(
     val key: String,
     val icon: String,
     val label: String,
@@ -119,16 +132,11 @@ fun PsSettingsScreen(
         }
     }
     if (search) {
-        // Every shown tab's rows; a result opens its tab with the row focused
-        val entries = shownTabs.flatMap { shown ->
-            key(shown) { rowsOf(shown) }.map { row ->
-                SettingsSearchEntry(row.key, row.icon, row.label, res.getString(shown.label), res.getString(shown.section(row.key)),
-                    "${row.summary} ${row.detail} ${profiles.catalog.all.firstOrNull { it.key == row.key }?.let { settingSearchTerms(res, it) }.orEmpty()}") {
-                    shell.navigate(Screen.PsSettings(ps5, startTab = shown.name, startRow = row.key))
-                }
-            }
-        }
-        SettingsSearch(entries)
+        val rowsByTab = shownTabs.associateWith { shown -> key(shown) { rowsOf(shown) } }
+        SettingsSearch(psSearchEntries(rowsByTab, { res.getString(it) },
+            { key -> profiles.catalog.all.firstOrNull { it.key == key }?.let { settingSearchTerms(res, it) } }) { shown, row ->
+            shell.navigate(Screen.PsSettings(ps5, startTab = shown.name, startRow = row))
+        })
         return
     }
     val rows = rowsOf(tab)
