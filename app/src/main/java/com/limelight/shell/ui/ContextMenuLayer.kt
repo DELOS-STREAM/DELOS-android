@@ -399,7 +399,9 @@ private fun MenuCard(
                 ) {
                     CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView) {
                         Column(
-                            Modifier.fillMaxWidth().padding(start = (4f + glow).px, end = (4f + glow).px, top = (6f + glow).px, bottom = (2f + glow).px),
+                            // The focused row's ring keeps FocusSpacing.AIR from the card's sides: the card's 14 and these 10
+                            // (docs/DESIGN_SYSTEM.md L13)
+                            Modifier.fillMaxWidth().padding(start = (10f + glow).px, end = (10f + glow).px, top = (6f + glow).px, bottom = (2f + glow).px),
                             verticalArrangement = Arrangement.spacedBy(L.ROWS.gap.px),
                         ) {
                             items.forEachIndexed { i, item ->
