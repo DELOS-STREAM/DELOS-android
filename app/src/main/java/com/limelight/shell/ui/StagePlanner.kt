@@ -16,7 +16,10 @@ enum class StageShape {
     /** Narrower than 16:9 down to 4:3 (16:10, 3:2, 5:3, 4:3). */
     TALL,
 
-    /** Too few stage pixels across for the prototype's layout (the legibility floor shrank the stage), or squarish. */
+    /**
+     * Too few stage pixels across or down for the prototype's layout (the legibility floor shrank the stage: a phone in landscape, a
+     * low window), or squarish.
+     */
     COMPACT,
 }
 
@@ -57,6 +60,12 @@ object StagePlanner {
     /** A stage narrower than this (stage pixels) is [StageShape.COMPACT]. */
     const val COMPACT_STAGE_WIDTH = 1500f
 
+    /**
+     * A stage lower than this (stage pixels) is [StageShape.COMPACT] too (owner, 2026-12-18): the standard header and tabs leave a
+     * phone in landscape (16:9 about 1523 × 856, 20:9 about 2128 × 956) two settings rows; the compact layouts are built for that.
+     */
+    const val COMPACT_STAGE_HEIGHT = 960f
+
     /** Relative tolerance around 16:9 that still counts as [StageShape.STANDARD] (1920 × 1056 with a bar; up to 1.83:1). */
     const val STANDARD_TOLERANCE = 0.03f
 
@@ -81,7 +90,7 @@ object StagePlanner {
     fun classify(stageWidth: Float, stageHeight: Float): StageShape {
         val aspect = stageWidth / stageHeight
         return when {
-            stageWidth < COMPACT_STAGE_WIDTH -> StageShape.COMPACT
+            stageWidth < COMPACT_STAGE_WIDTH || stageHeight < COMPACT_STAGE_HEIGHT -> StageShape.COMPACT
             abs(aspect - STANDARD_ASPECT) <= STANDARD_ASPECT * STANDARD_TOLERANCE -> StageShape.STANDARD
             aspect > STANDARD_ASPECT -> StageShape.WIDE
             aspect >= TALL_LIMIT * (1f - STANDARD_TOLERANCE) -> StageShape.TALL

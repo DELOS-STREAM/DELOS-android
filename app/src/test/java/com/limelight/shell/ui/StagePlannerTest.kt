@@ -131,8 +131,11 @@ class StagePlannerTest {
         assertEquals(StageShape.TALL, StagePlanner.classify(1920f, 1200f))
         assertEquals(StageShape.TALL, StagePlanner.classify(1920f, 1440f))
         assertEquals(StageShape.COMPACT, StagePlanner.classify(1920f, 1600f))
-        assertEquals(StageShape.COMPACT, StagePlanner.classify(1499f, 843f))
-        assertEquals(StageShape.STANDARD, StagePlanner.classify(1500f, 843f))
+        assertEquals(StageShape.COMPACT, StagePlanner.classify(1499f, 1080f))
+        // Too low for the standard header and tabs: a phone in landscape (owner, 2026-12-18)
+        assertEquals(StageShape.COMPACT, StagePlanner.classify(1706f, 959f))
+        assertEquals(StageShape.STANDARD, StagePlanner.classify(1707f, 960f))
+        assertEquals(StageShape.COMPACT, StagePlanner.classify(2128f, 956f))
     }
 
     @Test

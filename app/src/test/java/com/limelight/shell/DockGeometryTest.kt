@@ -58,8 +58,8 @@ class DockGeometryTest {
      * stage pixel makes the Retroid Pocket 5 1786 across, the Odin 2 Mini 1624 and the Retroid Pocket 4 Pro 1504.
      */
     private fun narrowStandard(textScale: Float = 1f) = listOf(
-        "rp5" to stage(1920f, 1080f, 400f, textScale), "odin 2 mini" to stage(1920f, 1080f, 440f, textScale),
-        "rp4 pro" to stage(1334f, 750f, 330f, textScale),
+        // The Odin 2 Mini (1624 × 913) and the Retroid Pocket 4 Pro (1504 × 846) are lower than 960 and so compact (owner, 2026-12-18)
+        "rp5" to stage(1920f, 1080f, 400f, textScale),
     )
 
     @Test
