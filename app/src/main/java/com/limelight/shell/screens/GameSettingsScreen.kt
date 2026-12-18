@@ -374,7 +374,7 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
                 beside -> Modifier.align(Alignment.TopEnd).padding(top = listTop.px, end = margin.px, bottom = bottom.px).width(panelWidth.px).fillMaxHeight()
                 compact -> Modifier.align(Alignment.BottomCenter).padding(start = margin.px, end = margin.px, bottom = bottom.px).fillMaxWidth().height(dockHeight.px)
                 else -> Modifier.align(Alignment.TopEnd).padding(top = GameSettingsLayout.panelTop(stage).px, end = SettingsLayout.TITLE_X.px, bottom = bottom.px)
-                    .width(520.px).fillMaxHeight()
+                    .width(SettingsFit.widePanel(stage.stageWidth).px).fillMaxHeight()
             },
             game = screen.app.name, focused = focused, isCustom = focused?.key in custom, touch = touch,
             currentLabel = currentLabel, profileLabel = profileLabel,

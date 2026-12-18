@@ -22,6 +22,18 @@ internal object SettingsFit {
     /** The whole rows the dock arrangement has to show at the tab's start; with fewer the panel moves beside the list. */
     const val MIN_WHOLE_ROWS = 3
 
+    /**
+     * The wide layout's description panel: 520 stage px on the Odin (its share of the content between the 150 px side margins), and
+     * that same share of a wider stage's content, so a tablet's or a 21:9 panel's help grows with the room instead of leaving it all to
+     * the list (L15, owner 2026-12-18: free room is used).
+     */
+    const val WIDE_PANEL = 520f
+    const val WIDE_PANEL_SHARE = WIDE_PANEL / (1920f - 2f * SettingsLayout.TITLE_X)
+
+    /** The wide panel's width on a stage [stageWidth] wide whose content keeps [margin] at each side, whole pixels. */
+    fun widePanel(stageWidth: Float, margin: Float = SettingsLayout.TITLE_X): Float =
+        maxOf(WIDE_PANEL, ((stageWidth - 2f * margin) * WIDE_PANEL_SHARE).roundToInt().toFloat())
+
     /** The panel beside a compact list: this share of the content's width (between the side margins), this far from the list's box. */
     const val PANEL_SHARE = .4f
     const val PANEL_GAP = 28f
