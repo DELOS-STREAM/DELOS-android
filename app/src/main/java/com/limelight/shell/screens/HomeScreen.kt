@@ -18,6 +18,10 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -572,18 +576,23 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
 
     // The covers of the first screenful enter one after the other (docs/GUI.md, "Motion"); the ones a scroll brings in later are just there
     val intro = remember(pc.uuid) { EntranceStagger(enabled = true, cap = Motion.STAGGER_CAP, lateAfterMs = Motion.STAGGER_WINDOW) }
+    // The info block above them enters in step with the first covers (its own places, so the covers keep theirs): the info row, then a
+    // tablet's description and its details column (M1)
+    val infoIntro = remember(pc.uuid) { EntranceStagger(enabled = true, cap = Motion.STAGGER_CAP, lateAfterMs = Motion.STAGGER_WINDOW) }
     CompositionLocalProvider(LocalDashboardArt provides dashboardArt) { Box(Modifier.fillMaxSize()) {
         // Behind an open context menu the info block dims to 40 %
         val infoDim by animateFloatAsState(if (shell.layer is Layer.Context) .4f else 1f, tween(Motion.FADE, easing = Motion.Ease), label = "infoDim")
         // A compact stage lays the block out between the status bar and the covers (HomeCompact)
         val infoStart = if (compact) Compact.SIDE else HomeStandard.SIDE
         val infoTop = home?.titleTop ?: standard.titleTop
-        GameInfo(pc, infoGame, remember(apps, infoGame) { apps.indexOf(infoGame) }, home, standard, playtime, resumes,
-            // The block (logo, GAME INFO label and pill row) sits high enough that the pills clear the focused cover
-            modifier = Modifier.graphicsLayer { alpha = infoDim }.padding(start = infoStart.px, top = infoTop.px), reducedMotion = appearance.reducedMotion,
-            // The same condition as the animated background's: the genre takes the game's colors only while it does
-            matchGameColors = appearance.matchGameColors && !appearance.materialYou,
-            overview = overview, titleProbe = titleProbe)
+        CompositionLocalProvider(LocalEntranceStagger provides infoIntro) {
+            GameInfo(pc, infoGame, remember(apps, infoGame) { apps.indexOf(infoGame) }, home, standard, playtime, resumes,
+                // The block (logo, GAME INFO label and pill row) sits high enough that the pills clear the focused cover
+                modifier = Modifier.graphicsLayer { alpha = infoDim }.padding(start = infoStart.px, top = infoTop.px), reducedMotion = appearance.reducedMotion,
+                // The same condition as the animated background's: the genre takes the game's colors only while it does
+                matchGameColors = appearance.matchGameColors && !appearance.materialYou,
+                overview = overview, titleProbe = titleProbe)
+        }
         // A long-pressed cover opens its menu where the row's glide lays it to rest (focusEffects)
         CompositionLocalProvider(LocalBringIntoViewSpec provides NoAutoScroll, LocalEntranceStagger provides intro, LocalAnchoredRow provides rowAnchor) {
             val density = LocalDensity.current.density
@@ -1058,6 +1067,11 @@ private fun GameInfo(
     // The info row of one game; [badgesX] / [drives]: InfoBar
     val infoOf: @Composable (app: App, playtime: Playtime, above: Boolean, badgesX: InfoGlide, drives: Boolean) -> Unit = { app, playtime, above, badgesX, drives ->
         val metadata = LocalGameMetadata.current.entry(pc, app).data
+        // Metadata that arrives while the game is shown: its badges fade in like the info change's arriving half (M1); a game shown with
+        // its metadata already there has them at once
+        val late = remember { if (metadata == null) Animatable(0f) else null }
+        if (late != null && metadata != null) LaunchedEffect(Unit) { late.animateTo(1f, tween(Motion.FADE, Motion.INFO_IN_DELAY, Motion.Ease)) }
+        val badgesAlpha: (() -> Float)? = if (late != null && metadata != null) ({ late.value }) else null
         // Up to two genres and two themes: Steam's user tags when the game has them, else IGDB's lists (the filter
         // still offers every IGDB genre and theme); the facts come first
         val genres = remember(metadata) {
@@ -1085,6 +1099,7 @@ private fun GameInfo(
             },
             badgesX = badgesX,
             drives = drives,
+            badgesAlpha = badgesAlpha,
         ) {
             if (app.running) Chip(Symbols.RUNNING, stringResource(R.string.home_chip_running_on, pc.name))
             when (hdrKind) {
@@ -1105,7 +1120,8 @@ private fun GameInfo(
     val info: @Composable (above: Boolean, infoModifier: Modifier) -> Unit = { above, infoModifier ->
         AnimatedContent(
             targetState = ShownInfo(app, playtime),
-            modifier = infoRise.then(infoModifier),
+            // Home's entrance (M1): it rises in with the first covers
+            modifier = infoRise.then(infoModifier).staggerEntrance(),
             transitionSpec = { directionalFadeThrough(travel, k) using null },
             contentKey = { homeKey(pc, it.app) },
             label = "homeInfo",
@@ -1118,17 +1134,28 @@ private fun GameInfo(
     val tablet = if (compact) null else standard.tablet
     if (tablet != null) {
         // A tablet (variant A, HomeStandard.tablet): the title, the info row and the description in the left column, the ratings and the facts
-        // in the right one, both centred on the band above the grown covers; the description and the right column fade through with the game
+        // in the right one, both centred on the band above the grown covers. Both enter with Home (M1) and fade through with the game along
+        // the move; details that arrive while the game is shown fade in (the fade alone), as does a box a game has and the last did not
+        val details = LocalGameMetadata.current.entry(pc, app).data?.details
+        val shownDetails = TabletDetails(app, details)
+        // The columns' heights glide to the new content on the geometry spring, so the band's centring never jumps (not with reduced motion)
+        val detailsSize = if (reducedMotion) null else SizeTransform(clip = false) { _, _ ->
+            spring(Motion.GEO_DAMPING, Motion.GEO_STIFFNESS, androidx.compose.ui.unit.IntSize.VisibilityThreshold)
+        }
+        val detailsChange: AnimatedContentTransitionScope<TabletDetails>.() -> ContentTransform = {
+            directionalFadeThrough(if (homeKey(pc, initialState.app) == homeKey(pc, targetState.app)) 0 else travel, k) using detailsSize
+        }
+        val detailsKey: (TabletDetails) -> Any = { homeKey(pc, it.app) to (it.details != null) }
         Row(modifier.padding(end = HomeStandard.SIDE.px).height(tablet.band.px), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(tablet.column.px)) {
                 title()
                 Spacer(Modifier.height(titleGap.px))
                 info(false, Modifier.fillMaxWidth())
                 AnimatedContent(
-                    targetState = app, modifier = infoRise, transitionSpec = { directionalFadeThrough(travel, k) using null },
-                    contentKey = { homeKey(pc, it) }, label = "homeAbout",
+                    targetState = shownDetails, modifier = infoRise.staggerEntrance(), transitionSpec = detailsChange,
+                    contentKey = detailsKey, label = "homeAbout",
                 ) { shown ->
-                    val summary = LocalGameMetadata.current.entry(pc, shown).data?.details?.summary
+                    val summary = shown.details?.summary
                     if (summary != null) BasicText(
                         summary, Modifier.padding(top = HomeStandard.TABLET_GAP.px), maxLines = tablet.lines, overflow = TextOverflow.Ellipsis,
                         style = TextStyle(color = colors.text, fontFamily = Figtree, fontSize = HomeStandard.ABOUT_SIZE.tpx, lineHeight = 1.5.em,
@@ -1138,10 +1165,10 @@ private fun GameInfo(
             }
             Spacer(Modifier.weight(1f))
             AnimatedContent(
-                targetState = app, modifier = infoRise.width(tablet.details.px), transitionSpec = { directionalFadeThrough(travel, k) using null },
-                contentKey = { homeKey(pc, it) }, label = "homeDetails",
+                targetState = shownDetails, modifier = infoRise.width(tablet.details.px).staggerEntrance(), transitionSpec = detailsChange,
+                contentKey = detailsKey, label = "homeDetails",
             ) { shown ->
-                LocalGameMetadata.current.entry(pc, shown).data?.details?.let { HomeTabletDetails(it, tablet.band, reducedMotion) }
+                shown.details?.let { HomeTabletDetails(it, tablet.band, reducedMotion) }
             }
         }
     } else if (beside) {
@@ -1190,6 +1217,9 @@ private fun HomeTabletDetails(details: com.limelight.shell.data.GameDetails, ban
 
 /** What Home's info row shows: one game and its streaming time (the row fades through when the game changes, not when the time does). */
 private data class ShownInfo(val app: App, val playtime: Playtime)
+
+/** What a tablet home's description and details column show: one game and its details once they are there (they fade in when they arrive). */
+private data class TabletDetails(val app: App, val details: com.limelight.shell.data.GameDetails?)
 
 /** The dashboard's title where it was last laid out, text or logo, and the text's font size (null for a logo), for the overview's title flight. */
 internal class TitleProbe {

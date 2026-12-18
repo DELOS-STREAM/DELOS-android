@@ -153,7 +153,17 @@ import com.limelight.shell.ui.LocalReducedMotion
 import com.limelight.shell.ui.LocalSelectionPill
 import com.limelight.shell.ui.Motion
 import com.limelight.shell.ui.selectionPillTarget
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.unit.IntSize
+import com.limelight.shell.ui.popEnter
+import com.limelight.shell.ui.popExit
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Color
@@ -615,19 +625,33 @@ internal fun TabPill(
                 onClick { if (!selected) changeCue?.let(feedback::play); currentClick(); true }
             }
             .height(targetPx(SettingsLayout.TABS_HEIGHT)).padding(horizontal = (if (collapse && !selected && !focused) 18 else 25).cpx),
-        horizontalArrangement = Arrangement.spacedBy(14.px), verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        // Icon, label and count 14 px apart; each gap belongs to what follows it, so the count's gap comes and goes with the count
+        val gap = 14.px
         // A tab without an icon is its label alone (the device benchmark's frame rates)
         if (icon != null) Symbol(icon, SettingsLayout.TAB_ICON.tpx, contentColor, filled = selected || focused)
         // A collapsed tab shows its icon alone until it is the selected or focused one
-        if (!collapse || selected || focused) BasicText(label, style = TextStyle(color = contentColor,
-            fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = SettingsLayout.TAB_LABEL.tpx))
-        // The count of this tab's custom per-game settings (a quiet accent3 pill; dark on the selected tab's accent pill)
-        if (badge > 0) {
+        val labelShown = !collapse || selected || focused
+        if (labelShown) BasicText(label, style = TextStyle(color = contentColor,
+            fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = SettingsLayout.TAB_LABEL.tpx),
+            modifier = if (icon != null) Modifier.padding(start = gap) else Modifier)
+        // The count of this tab's custom per-game settings (a quiet accent3 pill; dark on the selected tab's accent pill). It pops in and out
+        // (popEnter / popExit, M1) while the tab opens or closes its room on the geometry spring, showing its last count while it leaves
+        val shownBadge = remember { intArrayOf(badge) }
+        if (badge > 0) shownBadge[0] = badge
+        val room: FiniteAnimationSpec<IntSize> = if (reduced) snap() else spring(Motion.GEO_DAMPING, Motion.GEO_STIFFNESS, IntSize.VisibilityThreshold)
+        AnimatedVisibility(
+            visible = badge > 0,
+            // Not clipped while the room opens: the pop springs a little past its size
+            enter = popEnter(TransformOrigin.Center, reduced) + expandHorizontally(room, Alignment.Start, clip = false),
+            exit = popExit(TransformOrigin.Center, reduced) + shrinkHorizontally(room, Alignment.Start, clip = false),
+        ) {
             val badgeFill by animateColorAsState(if (selected) colors.onAccent.copy(alpha = .16f) else colors.accent3.copy(alpha = .22f), fade, label = "tabBadgeFill")
             val badgeText by animateColorAsState(if (selected) colors.onAccent else colors.accent3, fade, label = "tabBadgeText")
-            BasicText("$badge", style = TextStyle(color = badgeText, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 16.tpx),
-                modifier = Modifier.clip(CircleShape).background(badgeFill).padding(horizontal = 9.px, vertical = 2.px))
+            BasicText("${if (badge > 0) badge else shownBadge[0]}", style = TextStyle(color = badgeText, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 16.tpx),
+                modifier = Modifier.padding(start = if (icon != null || labelShown) gap else 0.px)
+                    .clip(CircleShape).background(badgeFill).padding(horizontal = 9.px, vertical = 2.px))
         }
     }
 }
