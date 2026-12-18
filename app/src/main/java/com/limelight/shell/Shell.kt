@@ -142,7 +142,6 @@ import com.limelight.shell.ui.StatusBar
 import com.limelight.shell.ui.Symbols
 import com.limelight.shell.ui.ToastHost
 import com.limelight.utils.ToastKind
-import com.limelight.shell.ui.ZoomedBar
 import com.limelight.shell.ui.AvatarBadge
 import com.limelight.shell.ui.ButtonCaptureLayer
 import com.limelight.shell.ui.DialogLayer
@@ -607,7 +606,6 @@ fun Shell(
         artwork.downloadAll(ready.pc, ready.apps, refresh = false) { shell.showToast(it.text(res), Symbols.ERROR) }
     }
     val showHidden by repo.showHidden.collectAsStateWithLifecycle()
-    val uiScale = appearance.uiScale / 100f
     val pc = when (val l = library) {
         is Library.Ready -> l.pc
         is Library.Offline -> l.pc
@@ -980,7 +978,7 @@ fun Shell(
                     }
                 }
                 // The on-screen controls preview is full screen like a stream
-                if (shell.screen != Screen.OscPreview) ZoomedBar(uiScale) {
+                if (shell.screen != Screen.OscPreview) com.limelight.shell.ui.ZoomedBar {
                     // The back button (no controller in use) does what B does: the same back dispatch, so a screen's own handler wins as for B
                     val goBack = rememberSystemBack()
                     // The game overview's screenshot viewer covers the whole screen, the status bar too; so do the intro film and the tutorial
@@ -1107,7 +1105,7 @@ fun Shell(
             val fullWindow = shell.screen is Screen.Boot || shell.screen is Screen.Tutorial || shell.screen is Screen.DeviceBenchmark
             ArtworkProgressBar((artworkProgress ?: metadata.progress.value).takeUnless { fullWindow },
                 label = res.getString(if (artworkProgress != null) R.string.shell_progress_artwork else R.string.shell_progress_metadata))
-            ShellHints(shell, library, pcs, tracker, keys, uiScale)
+            ShellHints(shell, library, pcs, tracker, keys)
             val launch = shell.launch
             val launchLogo = launch?.let { rememberArtwork(artwork, it.pc, it.app, ArtKind.LOGO).value }
             // Read off the main thread: profile and per-game settings; the card gets them when they are ready
@@ -1238,7 +1236,7 @@ private fun ShellBackdrop(shell: ShellState, appearance: Appearance, colors: Del
  * or closing, its viewer) recomposes just this, not the whole shell.
  */
 @Composable
-private fun ShellHints(shell: ShellState, library: Library, pcs: List<Pc>, tracker: FocusTracker, keys: GlobalKeys, uiScale: Float) {
+private fun ShellHints(shell: ShellState, library: Library, pcs: List<Pc>, tracker: FocusTracker, keys: GlobalKeys) {
     val res = textResources()
     val metadata = LocalGameMetadata.current
     val note = (library as? Library.Ready)?.takeIf { shell.screen == Screen.Home && shell.layer == null && shell.overviewGame == null }?.let { ready ->
@@ -1251,12 +1249,12 @@ private fun ShellHints(shell: ShellState, library: Library, pcs: List<Pc>, track
     val hintEntries = hints(res, shell, tracker.adjustable, tracker.hasContextMenu, filterHint).adaptedTo(ControllerGlyphs.kind)
     com.limelight.shell.companion.PublishCompanionContext(hintEntries, library, pcs)
     // A tap on the Filter pill (no controller in use) does what Y does: opens the library's filters
-    HintBarLayer(shell, hintEntries, note, uiScale) { if (keys.canFilter()) keys.onFilter?.invoke() }
+    HintBarLayer(shell, hintEntries, note) { if (keys.canFilter()) keys.onFilter?.invoke() }
 }
 
 /** The hint bar at the bottom, with the library [note]; it fades out with the game overview viewer's overlay. */
 @Composable
-private fun HintBarLayer(shell: ShellState, entries: List<Hint>, note: String?, uiScale: Float, onTap: ((Hint) -> Unit)?) {
+private fun HintBarLayer(shell: ShellState, entries: List<Hint>, note: String?, onTap: ((Hint) -> Unit)?) {
     val res = textResources()
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         val viewerHintsAlpha by androidx.compose.animation.core.animateFloatAsState(
@@ -1264,7 +1262,7 @@ private fun HintBarLayer(shell: ShellState, entries: List<Hint>, note: String?, 
             tween(Motion.FADE, easing = Motion.Ease), label = "viewerHints",
         )
         Box(Modifier.graphicsLayer { alpha = viewerHintsAlpha }) {
-            ZoomedBar(uiScale) {
+            com.limelight.shell.ui.ZoomedBar {
                 HintBar(entries, note = note, noteLabel = if (note != null) res.getString(R.string.shell_hint_library_label) else null, onTap = onTap)
             }
         }

@@ -89,7 +89,7 @@ fun StreamResultLayer(result: StreamResult?, haze: HazeState, reducedMotion: Boo
             // Smaller before overflowing (L12, inventory G-01): what the block is too tall for its area comes off the face first (down to
             // FACE_MIN, then it goes), then off the details box (down to DETAILS_MIN); measured, so it holds at every size and language
             val k = stage.dpPerPx * androidx.compose.ui.platform.LocalDensity.current.density
-            var overflow by remember(r.id, expanded, stage.stageWidth, stage.stageHeight, stage.textScale) { androidx.compose.runtime.mutableFloatStateOf(0f) }
+            var overflow by remember(r.id, expanded, stage.stageWidth, stage.stageHeight) { androidx.compose.runtime.mutableFloatStateOf(0f) }
             val faceFull = 220f * stage.compactScale
             val faceSide = faceFull - overflow
             val face = if (faceSide >= FACE_MIN) faceSide else 0f

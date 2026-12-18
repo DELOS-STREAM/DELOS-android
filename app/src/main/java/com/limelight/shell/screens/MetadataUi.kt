@@ -83,8 +83,8 @@ internal fun NativeHdrChip() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.px),
     ) {
-        Symbol(Symbols.HDR_ON, 22.tpx, Color.White)
-        BasicText("HDR", style = TextStyle(color = Color.White, fontFamily = Figtree, fontSize = 19.tpx))
+        Symbol(Symbols.HDR_ON, 23.tpx, Color.White)
+        BasicText("HDR", style = TextStyle(color = Color.White, fontFamily = Figtree, fontSize = 20.tpx))
     }
 }
 

@@ -260,7 +260,7 @@ fun SideMenuLayer(
         // reaches, the cutout included (docs/DESIGN_SYSTEM.md L1–L2)
         val stage = LocalStage.current
         val footer = if (stage.compact) ScreenFooter.HINT_BAR else ScreenFooter.EDGE
-        val panelBottom = if (stage.compact) ScreenInsets.footer(footer, stage.textScale, stage.safe.bottom) else 0f
+        val panelBottom = if (stage.compact) ScreenInsets.footer(footer, stage.safe.bottom) else 0f
         val bottom = panelBottom.px
         val area = stage.contentArea(ScreenHeader.EDGE, footer)
         val width = sideMenuWidth(need).px

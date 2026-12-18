@@ -235,7 +235,7 @@ fun ContextMenuLayer(
     val marginX = if (stage.compact) L.COMPACT_MARGIN else L.MARGIN_X
     // The card stays in the content area, clear of the status bar and the hint bar (it says what A and B do here); a menu taller than that
     // scrolls inside the card
-    val area = L.area(stageH, stage.textScale, stage.safe.top, stage.safe.bottom)
+    val area = L.area(stageH, stage.safe.top, stage.safe.bottom)
     val marginY = area.top
     val marginBottom = area.bottom
     val state = remember(m, stageAnchor, stageW, stageH, marginBottom) {
@@ -477,7 +477,7 @@ private fun Header(menu: ContextMenu, parent: MenuItem?, submenu: Boolean, onBac
                         if (!submenu && header?.running == true) Box(Modifier.size(10.px).clip(CircleShape).background(OnlineDot))
                         BasicText(
                             eyebrow.uppercase(), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            style = TextStyle(color = colors.text3, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 16.tpx, letterSpacing = .13.em),
+                            style = TextStyle(color = colors.text3, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 17.tpx, letterSpacing = .13.em),
                         )
                     }
                 }
@@ -489,7 +489,7 @@ private fun Header(menu: ContextMenu, parent: MenuItem?, submenu: Boolean, onBac
                 header?.meta?.let {
                     MarqueeText(
                         it,
-                        style = TextStyle(color = colors.text2, fontFamily = Figtree, fontWeight = FontWeight.Medium, fontSize = 19.tpx),
+                        style = TextStyle(color = colors.text2, fontFamily = Figtree, fontWeight = FontWeight.Medium, fontSize = 21.tpx),
                     )
                 }
             }
@@ -525,7 +525,7 @@ private fun MenuRow(item: MenuItem, index: Int, modifier: Modifier, onFocused: (
         Symbol(item.icon, 30.tpx, iconTint, filled = focused)
         MarqueeText(
             item.label, active = focused,
-            style = TextStyle(color = if (item.danger) MenuDanger else colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 23.tpx),
+            style = TextStyle(color = if (item.danger) MenuDanger else colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 25.tpx),
             modifier = Modifier.weight(1f),
         )
         if (item.children != null) Symbol(Symbols.CHEVRON_RIGHT, 26.tpx, colors.text3)

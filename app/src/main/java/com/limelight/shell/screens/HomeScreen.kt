@@ -260,7 +260,6 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
     val stage = LocalStage.current
     val boxArt = LocalBoxArt.current
     val pc = library.pc
-    val uiScale = appearance.uiScale / 100f
     val tv = com.limelight.shell.platform.LocalContext.current.let { context -> remember(context) { com.limelight.shell.ui.isTvDevice(context) } }
 
     val focusedIndex = apps.indexOfFirst { homeKey(pc, it) == shell.homeGame }.takeIf { it >= 0 } ?: 0
@@ -374,8 +373,8 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
 
     // The covers' sizes: the prototype's, or the compact stage's, which lays the whole screen out top-down (HomeCompact)
     val compact = stage.compact
-    val home = remember(stage.stageWidth, stage.stageHeight, stage.shape, stage.safe, uiScale) {
-        if (stage.compact) HomeCompact.layout(stage.stageWidth, stage.stageHeight, uiScale, stage.safe.top, stage.safe.bottom) else null
+    val home = remember(stage.stageWidth, stage.stageHeight, stage.shape, stage.safe) {
+        if (stage.compact) HomeCompact.layout(stage.stageWidth, stage.stageHeight, stage.safe.top, stage.safe.bottom) else null
     }
     val covers = remember(home) { if (home != null) CoverGeometry(home.coverScale, HomeCompact.rowStart(home.coverScale)) else StandardCovers }
     // The focused game's streaming time (docs/GUI.md): the stat block is always there, an app never streamed shows 0 hours and Never
@@ -389,7 +388,7 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
         infoGame = focused
     }
     val playtime = rememberPlaytime(profileStore, pc.uuid, infoGame.id, resumes)
-    val standard = remember(uiScale, stage.safe.top, stage.safe.bottom, stage.stageHeight) { HomeStandard.layout(uiScale, stage.safe.top, stage.stageHeight, stage.safe.bottom) }
+    val standard = remember(stage.safe.top, stage.safe.bottom, stage.stageHeight) { HomeStandard.layout(stage.safe.top, stage.stageHeight, stage.safe.bottom) }
 
     // The game overview below the dashboard (docs/gui/GAME_INFO.md, "Game overview"): Down, a swipe up on the cover or the hint opens it
     val overview = remember(pc.uuid) { OverviewController(scope) }
@@ -585,7 +584,7 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
                     .smoothWheelScrolling(rowState, vertical = false)
                     .wheelScrollsRow(rowState)
                     // The scroll area reaches down to the stage's bottom edge: the focused cover's glow (about 110 px under a 450 px cover) is never cut
-                    .padding(top = (if (home != null) home.coverTop - COMPACT_ROW_PAD else HomeStandard.rowTop(uiScale, stage.stageHeight, stage.safe.bottom)).px)
+                    .padding(top = (if (home != null) home.coverTop - COMPACT_ROW_PAD else HomeStandard.rowTop(stage.stageHeight, stage.safe.bottom)).px)
                     .graphicsLayer {
                         alpha = rowAlpha.value
                         translationX = rowBounce.value
@@ -995,7 +994,7 @@ private fun GameInfo(
         } else if (logo.resolved) Row(Modifier.height(titleBox.px).then(titleShown), verticalAlignment = Alignment.CenterVertically) {
             val size = HomeStandard.titleSize(app.name, compact)
             // The line is taller than the ink: lifted by this, the ink is centred on the box
-            val inkLift = Modifier.wrapContentHeight(unbounded = true).offset(y = (-HomeStandard.TITLE_INK_SHIFT * size * stage.textScale).px)
+            val inkLift = Modifier.wrapContentHeight(unbounded = true).offset(y = (-HomeStandard.TITLE_INK_SHIFT * size).px)
             BasicText(
                 app.name,
                 maxLines = 1,
@@ -1290,8 +1289,8 @@ internal fun Pill(entries: List<PillEntry>, textColor: Color, iconColor: Color, 
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
-                Symbol(entry.icon, 22.tpx, iconColor)
-                BasicText(entry.label, style = TextStyle(color = textColor, fontFamily = Figtree, fontSize = 19.tpx))
+                Symbol(entry.icon, 23.tpx, iconColor)
+                BasicText(entry.label, style = TextStyle(color = textColor, fontFamily = Figtree, fontSize = 20.tpx))
             }
         }
     }

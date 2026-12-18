@@ -98,9 +98,9 @@ fun sideMenuHeaderNeed(playtime: Playtime): Float {
     val k = stage.dpPerPx * LocalDensity.current.density
     val colors = LocalDelosColors.current
     val eyebrow = eyebrowStyle(colors.text3, shadow = null)
-    val number = valueStyle(colors.text, 30, FontWeight.Bold, shadow = null)
-    val unit = valueStyle(colors.text2, 20, FontWeight.SemiBold, shadow = null)
-    val last = valueStyle(colors.text2, 23, FontWeight.SemiBold, shadow = null)
+    val number = valueStyle(colors.text, 31, FontWeight.Bold, shadow = null)
+    val unit = valueStyle(colors.text2, 21, FontWeight.SemiBold, shadow = null)
+    val last = valueStyle(colors.text2, 24, FontWeight.SemiBold, shadow = null)
     fun w(text: String, style: TextStyle) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width / k
     val time = maxOf(w(texts.eyebrowTime, eyebrow) + eyebrowTrail(), w(texts.full.number, number) + 8f + w(texts.full.unit, unit))
     val lastWidth = maxOf(w(texts.eyebrowLast, eyebrow) + eyebrowTrail(), w(texts.last, last))
@@ -119,7 +119,6 @@ data class SidePc(val name: String, val state: SidePcState)
 @Composable
 fun SideMenuHeader(avatar: @Composable BoxScope.() -> Unit, name: String, pc: SidePc?, playtime: Playtime) {
     val colors = LocalDelosColors.current
-    val scale = LocalStage.current.textScale
     val res = textResources()
     val texts = rememberPlaytimeTexts(playtime, rememberResumes())
     val pcText = pc?.let { "${it.name} · ${res.getString(it.state.label)}" } ?: res.getString(R.string.shell_side_not_connected)
@@ -152,17 +151,17 @@ fun SideMenuHeader(avatar: @Composable BoxScope.() -> Unit, name: String, pc: Si
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.px)) {
                 Eyebrow(texts.eyebrowTime, colors.accent, shadow = null)
-                Row(Modifier.height((StatLines.value * scale).px), horizontalArrangement = Arrangement.spacedBy(8.px)) {
-                    BasicText(texts.full.number, Modifier.alignByBaseline(), style = valueStyle(colors.text, 30, FontWeight.Bold, shadow = null), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
-                    BasicText(texts.full.unit, Modifier.alignByBaseline(), style = valueStyle(colors.text2, 20, FontWeight.SemiBold, shadow = null), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
+                Row(Modifier.height(StatLines.value.px), horizontalArrangement = Arrangement.spacedBy(8.px)) {
+                    BasicText(texts.full.number, Modifier.alignByBaseline(), style = valueStyle(colors.text, 31, FontWeight.Bold, shadow = null), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
+                    BasicText(texts.full.unit, Modifier.alignByBaseline(), style = valueStyle(colors.text2, 21, FontWeight.SemiBold, shadow = null), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
                 }
             }
             StatDivider()
             Column(verticalArrangement = Arrangement.spacedBy(6.px)) {
                 Eyebrow(texts.eyebrowLast, colors.text3, shadow = null)
-                Box(Modifier.height((StatLines.value * scale).px), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.height(StatLines.value.px), contentAlignment = Alignment.CenterStart) {
                     BasicText(
-                        texts.last, style = valueStyle(colors.text2, 23, FontWeight.SemiBold, shadow = null),
+                        texts.last, style = valueStyle(colors.text2, 24, FontWeight.SemiBold, shadow = null),
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -178,7 +177,7 @@ fun SideMenuHeader(avatar: @Composable BoxScope.() -> Unit, name: String, pc: Si
 private fun PcLine(pc: SidePc?) {
     val colors = LocalDelosColors.current
     val res = textResources()
-    val style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 21.tpx)
+    val style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 22.tpx)
     if (pc == null) {
         BasicText(res.getString(R.string.shell_side_not_connected), style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
         return

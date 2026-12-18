@@ -118,7 +118,6 @@ import com.limelight.shell.ui.HintKeep
 import com.limelight.shell.ui.ScreenFooter
 import com.limelight.shell.ui.ScreenHeader
 import com.limelight.shell.ui.ScreenInsets
-import com.limelight.shell.ui.ZoomedBar
 import com.limelight.shell.ui.contentArea
 import com.limelight.shell.ui.InitialFocus
 import com.limelight.shell.ui.LocalDelosColors
@@ -292,8 +291,7 @@ fun DeviceBenchmarkScreen(screen: Screen.DeviceBenchmark) {
             is BenchPhase.Done -> if (slide == 1) res.getString(R.string.device_details_benchmark_footer) else null
             BenchPhase.Cannot -> null
         }
-        // Zoomed by the interface scale like the shell's hint bar, so ScreenFooter.PAGE_HINT_BAR holds its height
-        ZoomedBar(stage.textScale) {
+        com.limelight.shell.ui.ZoomedBar {
             HintBar(hints, note, Modifier.align(Alignment.BottomCenter).padding(ScreenInsets.PAGE_HINT_LIFT.px), onTap = { back() })
         }
     }
@@ -357,7 +355,7 @@ private fun RunningPage(done: Float, label: String, secondsLeft: Int?, areaHeigh
     val stage = LocalStage.current
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val k = androidx.compose.ui.platform.LocalDensity.current.density * stage.dpPerPx
-    val scale = remember(areaHeight, k, kicker, stage.textScale) {
+    val scale = remember(areaHeight, k, kicker) {
         fun height(style: TextStyle) = measurer.measure("0", style, maxLines = 1).size.height / k
         runningOrbitScale(areaHeight, BenchmarkRunning.rest(height(kickerStyle), height(stepStyle), height(meta)))
     }
@@ -610,10 +608,22 @@ private fun ResultSlide(outcome: DeviceBenchmarkOutcome, rows: List<DeviceBenchm
         val slideHeight = constraints.maxHeight.toDp()
         val controls = ResultControls(switch = switch != null && need.fit.layout.oneRange, scroll = body != null && body < groups.sum(),
             pages = need.fit.layout.pager && rows.size > 1)
-        // The shown slide at its natural height: it fills the slide when it fits; when nothing does it runs on below, never squeezed
+        // The shown slide at its natural height: it fills the slide when it fits; when nothing does (the Retroid Mini, the Pocket Micro) it
+        // scrolls in the slide, the last resort (L12), as the device page does: it opens at its end, Run again (the focus) whole with its
+        // focus room, the heading scrolling back in; never squeezed
+        val scrolls = BenchmarkResultFit.scrolls(need, height)
         val slide = subcompose(ResultSlot.SHOWN) {
-            ResultLayout(need.fit, above, below, slideHeight, body, groups, texts, noteMax, tabsWidth, frameRates, shown, onShown, table, range, heat,
-                switch, page, onPage, focus, onAgain)
+            if (scrolls) {
+                val scroll = rememberScrollState()
+                LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+                // Run again's focus ring keeps the focus air from the scroll's cut edges (L13)
+                Box(Modifier.height(slideHeight).fadeEdges(stage, scroll, OVERFLOW_FADE, OVERFLOW_FADE).verticalScroll(scroll)
+                    .padding(vertical = (FocusSpacing.PILL.reach(PILL_HEIGHT) + FocusSpacing.AIR).px), contentAlignment = Alignment.TopCenter) {
+                    ResultLayout(need.fit, above, below, null, body, groups, texts, noteMax, tabsWidth, frameRates, shown, onShown, table, range, heat,
+                        switch, page, onPage, focus, onAgain)
+                }
+            } else ResultLayout(need.fit, above, below, slideHeight, body, groups, texts, noteMax, tabsWidth, frameRates, shown, onShown, table, range,
+                heat, switch, page, onPage, focus, onAgain)
             SideEffect { onControls(controls) }
         }.single().measure(Constraints(minWidth = constraints.maxWidth, maxWidth = constraints.maxWidth))
         layout(constraints.maxWidth, constraints.maxHeight) { slide.place(0, 0) }

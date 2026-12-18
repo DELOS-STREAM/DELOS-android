@@ -252,10 +252,10 @@ The start screen is shown on every launch.
    `ps/PsInternetIndicator.kt · PsInternetLine`): on, the green status dot with its glow and "Internet play on"; off, the
    dim dot with a shadow and "Internet play off · Optional, turn it on in PlayStation settings". It is a plain line: no
    focus, no action. It follows the switch live; a platform without internet play and the PC side leave the line empty.
-   Where this column does not fit (16:9 and 3:2 at 120 / 130 %, compact stages; owner, 2026-12-15, prototype
+   Where this column does not fit (lower stages: a larger interface size, compact stages; owner, 2026-12-15, prototype
    `build/audit-protos/start`, variant B) each circle's name and status stand beside it instead of under it: 176 px
    circles, then 144 px ones with tighter gaps, then the notice beside the pill; only where even that is too tall does
-   the column scroll (Thor's lower screen at 120–130 %, 1:1 at 130 %). Both sides always take the same layout
+   the column scroll (the smallest stages). Both sides always take the same layout
    (`screens/StartFit.kt`, the catalog row "Start screen layouts" in [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md)).
 2. The **current / last used profile** sits at the bottom-left, on the hint bar's line (`ProfileChip`,
    `Alignment.BottomStart` in `screens/DeviceScreens.kt`), with profile switching and creation.
@@ -487,7 +487,7 @@ The block follows the design of issue #85.
 | Left edge on a compact stage | 72 |
 | Air between the block and the badges | 30 px (`HomeCompact.BLOCK_GAP_X`) |
 | Height of the badges | 37 |
-| Height of the block and of the row | 44 x scale (44 px at interface scale 1; it grows with the scale) |
+| Height of the block and of the row | 44 px |
 
 #### Language
 
@@ -517,7 +517,7 @@ The font is Figtree, like the rest of the body.
 | Divider height | 38 x scale px, exactly centered on the block |
 | Divider color | The accent at 70 % in the middle, fading to transparent over the top and bottom 22 % of its height |
 | Distance between the columns | 22 px |
-| Block height | 44 px at interface scale 1; it grows with the scale |
+| Block height | 44 px |
 
 1. The eyebrow `STREAMING TIME` stands over the amount, then comes the divider, then the eyebrow `LAST STREAMED` over
    the relative day.
@@ -577,16 +577,9 @@ Last resorts:
 2. A safety net: if the actual full block would leave the badges less than 160 px (a text longer than the layout allows
    for), the block shortens in the same order, so the badges never vanish.
 
-`HomeCompact.blockAbove` applies when the info area is under `460 x interface scale + 30 + 160` px wide: the widest
-block, its air and 160 px of badges.
-
-| Interface scale | The block stands above on a stage under |
-|---|---|
-| 1 | 794 px wide |
-| 1.15 (the default) | 863 px wide |
-| 1.3 | 932 px wide |
-
-No handheld stage is that narrow. The 480-wide stress stage is.
+`HomeCompact.blockAbove` applies when the info area is under `460 + 30 + 160` px wide (`HomeCompact.BESIDE_WIDTH`): the
+widest block, its air and 160 px of badges, so on a stage under 794 px wide. No stage is that narrow (the smallest is 960);
+the 480-wide stress stage is.
 
 #### 16:9 and the wide and tall shapes
 
@@ -594,16 +587,16 @@ No handheld stage is that narrow. The 480-wide stress stage is.
    on every stage height (`HomeStandard.rowTop`): drawn for 1080 px, it moves down by the extra height of a taller stage
    (a 4:3 tablet's 1920 x 1440) and up on a lower one, and the title box is centered in the room above. Its covers keep
    their 450 px.
-2. The info row is 44 x scale high.
+2. The info row is 44 px high.
 3. The info row ends 44 px above the focused cover's ring (`HomeStandard.INFO_RING_GAP`). At least 24 is required.
 4. The title box of 200 (the logo 180 high with 10 px of air) is centered between the status bar and the row.
-5. The logo keeps its full 180 px at every scale. The build before this layout drew it 157 at 1.15 and 115 at 1.3.
-6. Where the title box is lower than the title needs (the ink of the 84 px title font at the interface scale and 10 px above
-   and below, `HomeStandard.titleNeed`: 16:9 at 1.2 and 1.3, a 20:9 phone at every scale), the gap under the title gives way
-   first (U2, owner 2026-12-15, prototype `build/home-info-proto`): the box grows to what the full-size title needs, stays
-   64 px under the status bar, its text centred by the ink, and the gap to the info row shrinks, never under 16 (16:9 at
-   1.2: 49.9, at 1.3: 20.7; 20:9 at 1: 33.3). The info row and the covers stay where they are; the title never shrinks.
-7. Only where even 16 px is not enough (20:9 at 1.2 and 1.3) the title and the info row share one band (B+): the title box
+5. The logo keeps its full 180 px wherever the box holds it.
+6. Where the title box is lower than the title needs (the ink of the 84 px title font and 10 px above and below,
+   `HomeStandard.TITLE_NEED`: a low wide stage such as a 20:9 phone), the gap under the title gives way first (U2, owner
+   2026-12-15, prototype `build/home-info-proto`): the box grows to what the full-size title needs, stays 64 px under the
+   status bar, its text centred by the ink, and the gap to the info row shrinks, never under 16 (20:9: 33.3). The info row
+   and the covers stay where they are; the title never shrinks.
+7. Only where even 16 px is not enough (a lower wide stage) the title and the info row share one band (B+): the title box
    (up to 200) on the left, the info row's two-line form (the streaming time over the badges) 48 px right of it, centred on
    each other between the content area's top and the 44 px above the focused ring. The covers' row and the hint bar do
    not move.
@@ -615,23 +608,21 @@ No handheld stage is that narrow. The 480-wide stress stage is.
    800 ms, no overshoot; the old row's slide takes its 120 ms fade). Reduced motion keeps only the fades; a TV keeps the fade
    for the info row and the title's entrance from the right.
 
-| Interface scale | Title box starts at | Free above and under the title box | Logo to bar and to row | Ring clearance |
-|---|---|---|---|---|
-| 1 | 156.5 | 52.5 px | 62.5 | Not stated |
-| 1.15 | 154.1 | 34.5 px | 44.5 | 44 |
-| 1.3 | 151.7 | 16.5 px | 26.5 | Not stated |
+| Stage | Title box starts at | Free above and under the title box | Logo to bar and to row |
+|---|---|---|---|
+| 1920 × 1080 | 156.5 | 52.5 px | 62.5 |
 
 #### Compact stages
 
 1. The block needs no row of its own. It stands beside the badges, which do not wrap, so the row is one line.
-2. The row's height is the block's, 44 x scale. It replaces the two rows of badges plus a block row.
-3. The block does not reduce the covers: `twoRowsHeight` is still counted by the comfortable cover size.
+2. The row's height is the block's, 44 px. It replaces the two rows of badges plus a block row.
+3. The block does not reduce the covers: `TWO_ROWS_HEIGHT` is still counted by the comfortable cover size.
 4. The room that the single row saves goes to the title box (up to 160, a logo up to 140 high instead of 100) and the
    gaps.
 5. The title box is centered: the gap above it and the one under it are equal and at least 16.
-6. The least gaps 16 / 24 / 28 still hold on all six stages at both scales.
+6. The least gaps 16 / 24 / 28 still hold on all six stages.
 
-| Stage | Cover scale at interface scale 1 | Cover scale at interface scale 1.15 |
+| Stage | Cover scale | Cover scale (before 2026-12-18, at the old text scale 1.15) |
 |---|---|---|
 | 1099x957 | 0.655 | 0.655 |
 | 1488x893 | 0.767 | 0.690 |

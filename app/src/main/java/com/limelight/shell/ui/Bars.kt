@@ -88,23 +88,6 @@ import kotlinx.coroutines.launch
 import com.limelight.shell.system.WifiStatus
 import kotlin.math.roundToInt
 
-/**
- * The status and hint bars are scaled as a whole by the interface scale (the prototype's CSS zoom);
- * inside them text keeps its base size relative to the bar.
- */
-@Composable
-fun ZoomedBar(uiScale: Float, content: @Composable () -> Unit) {
-    val stage = LocalStage.current
-    CompositionLocalProvider(
-        // The bar's stage is as many stage pixels across as the zoomed bar really has room for
-        LocalStage provides stage.copy(
-            dpPerPx = stage.dpPerPx * uiScale, textScale = 1f, safe = stage.safe.dividedBy(uiScale),
-            stageWidth = stage.stageWidth / uiScale, stageHeight = stage.stageHeight / uiScale,
-        ),
-        content = content,
-    )
-}
-
 /** A top navigation button of the status bar. */
 @Immutable
 data class NavButton(val icon: String, val label: String, val current: Boolean, val onClick: () -> Unit)
@@ -221,7 +204,7 @@ private fun StatusCluster(
 }
 
 /**
- * The status bar of a compact stage (about 1050 to 1490 stage pixels across, fewer with a larger interface scale): the same three parts,
+ * The status bar of a compact stage (about 960 to 1490 stage pixels across): the same three parts,
  * but the navigation's buttons are 56 px, the connected PC is only its status dot with the PC glyph (its name is in Home's hint bar and
  * on the Devices screen; a screen reader still gets it) and the wordmark goes under [Compact.NARROW_STAGE]. [fitStatusBar] places the
  * navigation: on the bar's middle while that leaves [StatusBarLayout.MIN_GAP] to both clusters, else in the middle of the free space
@@ -915,7 +898,7 @@ fun GlyphButton(glyph: Glyph, size: Int = 38) {
             }
         }
         is Glyph.Key -> Box(
-            Modifier.height((size * LocalStage.current.textScale).px).clip(androidx.compose.foundation.shape.RoundedCornerShape((size * .22f).px)).background(colors.text)
+            Modifier.height(size.px).clip(androidx.compose.foundation.shape.RoundedCornerShape((size * .22f).px)).background(colors.text)
                 .padding(horizontal = (size * .22f).px),
             contentAlignment = Alignment.Center,
         ) {
@@ -933,10 +916,8 @@ fun GlyphButton(glyph: Glyph, size: Int = 38) {
 /** One complete cap of the shared font, [size] stage pixels high. */
 @Composable
 private fun FontCap(symbol: String, size: Int, color: Color, filled: Boolean = true) {
-    // The glyph is text (em.tpx grows with the text scale): its box grows the same way, so the cap is never cut at a text scale above 100 %
     val em = size / BUTTON_INK_FRACTION
-    val scale = LocalStage.current.textScale
-    Box(Modifier.width((em * scale).px).height((size * scale).px), contentAlignment = Alignment.Center) {
-        Symbol(symbol, em.tpx, color, modifier = Modifier.requiredSize((em * scale).px), filled = filled)
+    Box(Modifier.width(em.px).height(size.px), contentAlignment = Alignment.Center) {
+        Symbol(symbol, em.tpx, color, modifier = Modifier.requiredSize(em.px), filled = filled)
     }
 }

@@ -222,8 +222,11 @@ private fun DetailsPager(rows: List<Pair<DeviceDetails.Row, String>>, page: Int,
 /** The parts rise in one after another, 80 ms apart, like the benchmark result. */
 private const val ENTRANCE_STEP = 80
 
-/** The fade at the device page's cut edges while it scrolls (no layout fits). */
-private const val OVERFLOW_FADE = 32f
+/**
+ * The fade at a page's cut edges while its last layout scrolls because no layout fits (L12): the device page, the benchmark's result
+ * slide, "Who's playing?".
+ */
+internal const val OVERFLOW_FADE = 32f
 
 /** The title: 56, or [small] the size of the small heading ([headingSize]: the benchmark's result slide on a low stage). */
 @Composable
@@ -289,7 +292,7 @@ internal fun DeviceDetailsPage(title: String, note: String, details: DeviceDetai
         val fillHeight = if (fill) constraints.maxHeight.toDp() else null
         // When not even the last layout fits (a small stage, a large interface), the page scrolls in the area, the last resort (L12),
         // instead of running into the hint bar; never squeezed
-        val overflows = need.height > height
+        val overflows = DeviceDetailsFit.scrolls(need, height)
         val shown = subcompose(DetailsSlot.SHOWN) {
             if (overflows) {
                 val scroll = rememberScrollState()
