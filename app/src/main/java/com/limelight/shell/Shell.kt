@@ -989,7 +989,11 @@ fun Shell(
                     val barAlpha by androidx.compose.animation.core.animateFloatAsState(
                         if (immersive) 0f else 1f, tween(Motion.FADE, easing = Motion.Ease), label = "statusBarUnderViewer",
                     )
-                    Box(Modifier.graphicsLayer { alpha = barAlpha }) {
+                    // A hidden bar takes no clicks and holds no window buttons, so a desktop window shows its corner buttons there instead
+                    // (DELOS-linux inventory G-02: invisible buttons that still closed the window)
+                    if (barAlpha > 0f) CompositionLocalProvider(
+                        com.limelight.shell.ui.LocalWindowControls provides com.limelight.shell.ui.LocalWindowControls.current.takeUnless { immersive },
+                    ) { Box(Modifier.graphicsLayer { alpha = barAlpha }) {
                         StatusBar(
                             // Settings are the profile's, global for every PC (#179): no PC in the bar there, a badge names the settings instead
                             nav.takeIf { shell.screen.main }, pcName = pc?.name.takeIf { shell.screen.main && shell.screen != Screen.Settings }, pcOnline = pc?.online == true,
@@ -1006,7 +1010,7 @@ fun Shell(
                         // Under the bar, over the start screen only (its PC and PlayStation tabs; owner, 2026-11-27): it names a
                         // network problem and is gone while there is none
                         if (shell.screen == Screen.Start) com.limelight.shell.ui.SignalPill(signal)
-                    }
+                    } }
                 }
             }
 

@@ -141,7 +141,9 @@ fun StatusBar(
     val controls = LocalWindowControls.current
     val start = if (controls?.atStart == true) WindowControls.EDGE else StatusBarLayout.SIDE
     val end = if (controls != null && !controls.atStart) WindowControls.EDGE else StatusBarLayout.SIDE
-    Box(modifier.fillMaxWidth().padding(top = safe.top.px).height(104.px).padding(start = start.px + safe.left.px, end = end.px + safe.right.px)) {
+    Box(modifier.fillMaxWidth().padding(top = safe.top.px).height(104.px)) {
+        controls?.dragArea?.invoke(Modifier.matchParentSize())
+    Box(Modifier.fillMaxSize().padding(start = start.px + safe.left.px, end = end.px + safe.right.px)) {
         Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
             WindowControlsAtStart()
             StatusBarBack(onBack)
@@ -154,6 +156,7 @@ fun StatusBar(
         }
         if (nav != null) TopNav(nav, Modifier.align(Alignment.Center))
         StatusCluster(wifi, battery, clock, Modifier.align(Alignment.CenterEnd), cell = cell)
+    }
     }
 }
 
@@ -241,7 +244,9 @@ private fun CompactStatusBar(
     val minGap = c.MIN_GAP.px
     val buttons = nav?.size ?: 0
     val navWidth = c.navWidth(buttons, c.NAV_BUTTON, c.NAV_GAP).px
-    SubcomposeLayout(modifier.fillMaxWidth().padding(top = safe.top.px).height(104.px)) { constraints ->
+    Box(modifier.fillMaxWidth().padding(top = safe.top.px).height(104.px)) {
+    controls?.dragArea?.invoke(Modifier.matchParentSize())
+    SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
         val open = Constraints(maxHeight = constraints.maxHeight)
         val width = constraints.maxWidth
         // The back button and the brand: the whole left cluster, measured as it is (the navigation's place follows it as the button comes and goes)
@@ -283,6 +288,7 @@ private fun CompactStatusBar(
             status.placeRelative(statusX, y(status))
             edges?.rightStartPx = statusX
         }
+    }
     }
 }
 
