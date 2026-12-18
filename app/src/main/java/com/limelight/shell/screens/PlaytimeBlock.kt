@@ -195,14 +195,21 @@ internal fun StatRow(texts: PlaytimeTexts, fit: PlaytimeFit, height: Dp) {
 internal fun Eyebrow(text: String, color: Color, shadow: Shadow? = TEXT_SHADOW) {
     BasicText(
         text,
-        style = TextStyle(
-            color = color, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 13.tpx, letterSpacing = .16.em, shadow = shadow,
-            lineHeight = StatLines.eyebrow.tpx, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
-        ),
-        modifier = Modifier.padding(end = (EYEBROW_TRAIL * LocalStage.current.textScale).px),
+        style = eyebrowStyle(color, shadow),
+        modifier = Modifier.padding(end = eyebrowTrail().px),
         maxLines = 1, softWrap = false, overflow = TextOverflow.Visible,
     )
 }
+
+@Composable
+internal fun eyebrowStyle(color: Color, shadow: Shadow? = TEXT_SHADOW) = TextStyle(
+    color = color, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 13.tpx, letterSpacing = .16.em, shadow = shadow,
+    lineHeight = StatLines.eyebrow.tpx, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
+
+/** The room after an eyebrow, stage pixels: its letter spacing trails the last letter. */
+@Composable
+internal fun eyebrowTrail(): Float = EYEBROW_TRAIL * LocalStage.current.textScale
 
 @Composable
 internal fun valueStyle(color: Color, size: Int, weight: FontWeight, shadow: Shadow? = TEXT_SHADOW) = TextStyle(

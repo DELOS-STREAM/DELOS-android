@@ -134,6 +134,7 @@ import com.limelight.shell.screens.SideMenuHeader
 import com.limelight.shell.screens.SidePc
 import com.limelight.shell.screens.SidePcState
 import com.limelight.shell.screens.rememberProfilePlaytime
+import com.limelight.shell.screens.sideMenuHeaderNeed
 import com.limelight.shell.ui.SideMenuLayer
 import com.limelight.shell.ui.SideMenuScroll
 import com.limelight.shell.ui.px
@@ -619,7 +620,10 @@ fun Shell(
     // Touch: a drag in from the left edge opens the side menu and the panel follows the finger; a drag to the left closes it
     // (SideMenuSwipe). Reduced motion: the drag only toggles the menu once it is long enough.
     val sideDrag = remember { SideMenuDrag() }
-    val sideWidth by rememberUpdatedState(sideMenuWidthPx())
+    // The side menu widens for its header's texts (the streaming time never shrinks or gets cut)
+    val sidePlaytime = rememberProfilePlaytime(profileStore)
+    val sideNeed = sideMenuHeaderNeed(sidePlaytime)
+    val sideWidth by rememberUpdatedState(sideMenuWidthPx(sideNeed))
     val density = LocalDensity.current
     val sideFling by rememberUpdatedState(with(density) { SideMenuSwipe.FLING_DP_PER_S.dp.toPx() })
 
@@ -1020,13 +1024,14 @@ fun Shell(
                 SideMenuLayer(
                     shell.layer == Layer.Side,
                     haze,
+                    sideNeed,
                     drag = if (sideDrag.engaged) ({ sideDrag.progress }) else null,
                     header = {
                         SideMenuHeader(
                             avatar = { profile?.let { AvatarBadge(it.look, 72f, 40f) } },
                             name = profile?.name ?: "Delos", // l10n-ignore
                             pc = pc?.let { SidePc(it.name, SidePcState.of(it, connecting = shell.launch?.pc?.uuid == it.uuid)) },
-                            playtime = rememberProfilePlaytime(profileStore),
+                            playtime = sidePlaytime,
                         )
                     },
                 ) { first ->

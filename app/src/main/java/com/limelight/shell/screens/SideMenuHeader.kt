@@ -32,7 +32,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import com.limelight.shell.platform.LocalContext
 import com.limelight.R
@@ -82,6 +84,28 @@ fun rememberProfilePlaytime(profiles: ProfileStore): Playtime {
     val current by profiles.profiles.collectAsState()
     val resumes = rememberResumes()
     return remember(store, current, changes, resumes) { store.total(ProfileStore.currentId(context)) }
+}
+
+/**
+ * The width the header's stat card needs for its texts on one line at their full size, stage pixels from the card's outer edges (its
+ * margin included): the side menu widens to it (`ui/Layers.kt · sideMenuWidth`) instead of shrinking or cutting the streaming time.
+ */
+@Composable
+fun sideMenuHeaderNeed(playtime: Playtime): Float {
+    val texts = rememberPlaytimeTexts(playtime, rememberResumes())
+    val measurer = rememberTextMeasurer()
+    val stage = LocalStage.current
+    val k = stage.dpPerPx * LocalDensity.current.density
+    val colors = LocalDelosColors.current
+    val eyebrow = eyebrowStyle(colors.text3, shadow = null)
+    val number = valueStyle(colors.text, 30, FontWeight.Bold, shadow = null)
+    val unit = valueStyle(colors.text2, 20, FontWeight.SemiBold, shadow = null)
+    val last = valueStyle(colors.text2, 23, FontWeight.SemiBold, shadow = null)
+    fun w(text: String, style: TextStyle) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width / k
+    val time = maxOf(w(texts.eyebrowTime, eyebrow) + eyebrowTrail(), w(texts.full.number, number) + 8f + w(texts.full.unit, unit))
+    val lastWidth = maxOf(w(texts.eyebrowLast, eyebrow) + eyebrowTrail(), w(texts.last, last))
+    // margin 12 + padding 24 on each side, the two gaps of 28 around the 2 px divider; +1 for rounding of the measured widths
+    return 2 * (12f + 24f) + time + 28f + 2f + 28f + lastWidth + 1f
 }
 
 /** The PC in the side menu's header: its name and live state. */
