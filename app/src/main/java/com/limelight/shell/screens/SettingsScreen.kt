@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -408,7 +409,7 @@ fun SettingsScreen(
             Row(Modifier.fillMaxSize().padding(start = SettingsLayout.TITLE_X.px, end = SettingsLayout.TITLE_X.px, top = listTop.px, bottom = bottom.px),
                 horizontalArrangement = Arrangement.spacedBy(56.px)) {
                 list(Modifier.weight(1f))
-                if (!hideDescription) DescriptionPanel(tab, focused, Modifier.width(SettingsFit.widePanel(stage.stageWidth).px), appearance, backgroundPreview, AmbientSettings.read(values), dock = false)
+                if (!hideDescription) DescriptionPanel(tab, focused, Modifier.width(SettingsFit.widePanel(stage).px), appearance, backgroundPreview, AmbientSettings.read(values), dock = false)
             }
         }
     }
@@ -649,7 +650,9 @@ private fun DescriptionPanel(
         if (focused?.key in GAME_BACKGROUND_ROWS) {
             val hero = LocalShell.current.hero
             val image = backgroundPreview
-            Box(Modifier.fillMaxWidth().height(150.cpx).clip(RoundedCornerShape(20.px)).background(colors.bg2), contentAlignment = Alignment.Center) {
+            // A tablet's panel (SettingsFit.tablet) shows it large, 16:9 at the panel's width
+            val large = !dock && SettingsFit.tablet(LocalStage.current)
+            Box(Modifier.fillMaxWidth().then(if (large) Modifier.aspectRatio(16f / 9f) else Modifier.height(150.cpx)).clip(RoundedCornerShape(20.px)).background(colors.bg2), contentAlignment = Alignment.Center) {
                 if (appearance.heroBackground && hero != null) {
                     Box(Modifier.fillMaxSize().graphicsLayer { alpha = appearance.heroOpacity / 100f }) {
                         if (image != null) Image(image!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
