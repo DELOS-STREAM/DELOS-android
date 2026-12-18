@@ -863,6 +863,20 @@ internal fun SettingsSearch(all: List<SettingsSearchEntry>) {
     InitialFocus(first)
     val results = searchEntries(res, all, query)
     val compact = stage.shape == StageShape.COMPACT
+    val margin = SettingsLayout.margin(stage)
+    // The widest result name or place as drawn (stage px): a non-compact stage keeps the results beside the picker only where they fit
+    // (LetterPicker.beside), else they go under it as on a compact stage
+    val measurer = rememberTextMeasurer()
+    val stagePx = stage.dpPerPx * LocalDensity.current.density
+    val nameStyle = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 28.tpx)
+    val placeStyle = TextStyle(fontFamily = Figtree, fontSize = 21.tpx)
+    val widest = if (compact) 0f else remember(all.size, stagePx, nameStyle, placeStyle) {
+        all.maxOfOrNull { e ->
+            maxOf(measurer.measure(e.label, nameStyle, maxLines = 1, softWrap = false).size.width,
+                measurer.measure(dotJoin(res, e.place, e.section), placeStyle, maxLines = 1, softWrap = false).size.width) / stagePx
+        } ?: 0f
+    }
+    val stacked = compact || !LetterPicker.beside(stage.stageWidth, margin, widest)
     val keys = stringResource(R.string.settings_screen_search_letters)
     val type: (Char) -> Unit = { letter -> field.setTextAndPlaceCursorAtEnd((query + letter.lowercaseChar()).take(80)) }
     val space = { field.setTextAndPlaceCursorAtEnd((query + " ").take(80)) }
@@ -870,19 +884,18 @@ internal fun SettingsSearch(all: List<SettingsSearchEntry>) {
     val clear = { field.clearText() }
     val countStyle = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 22.tpx)
     val count = pluralStringResource(R.plurals.settings_screen_search_count, results.size, results.size)
-    // The results: on the compact stage they are under the picker, so Up from the first one goes back to it
+    // The results: in the compact arrangement they are under the picker, so Up from the first one goes back to it
     val list: @Composable () -> Unit = {
         if (results.isEmpty()) BasicText(stringResource(R.string.settings_screen_search_none), style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 26.tpx))
         key(query) {
             // At most 110 entries (77 visible catalog rows + 33 native rows): keep
             // every neighbour composed while the animated scroll catches up.
-            val navigation = rememberFocusedListNavigation(results.map { it.key }, allowUpExit = compact)
+            val navigation = rememberFocusedListNavigation(results.map { it.key }, allowUpExit = stacked)
             val scroll = remember { ScrollState(0) }
-            val k = stage.dpPerPx * LocalDensity.current.density
-            val room = SettingsLayout.listRoom(compact) * k
-            val bringIntoView = rememberMarginBringIntoView(scroll, before = room, after = room, stagePx = k)
+            val room = SettingsLayout.listRoom(stacked) * stagePx
+            val bringIntoView = rememberMarginBringIntoView(scroll, before = room, after = room, stagePx = stagePx)
             CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView) {
-                com.limelight.shell.ui.SettingRowList(Modifier.fillMaxSize().settingListViewport(stage, scroll, SettingsLayout.listFade(compact))) {
+                com.limelight.shell.ui.SettingRowList(Modifier.fillMaxSize().settingListViewport(stage, scroll, SettingsLayout.listFade(stacked))) {
                     Column(
                         Modifier.fillMaxSize().focusedListBoundary(navigation).smoothWheelScrolling(scroll).verticalScroll(scroll)
                             .padding(start = (18f + SETTING_LIST_ROOM).px, end = (18f + SETTING_LIST_ROOM).px, top = SettingsLayout.SEARCH_LIST_TOP.px, bottom = 48.px),
@@ -901,12 +914,12 @@ internal fun SettingsSearch(all: List<SettingsSearchEntry>) {
             }
         }
     }
-    if (compact) {
-        // Compact: no title and no squeezed grid. The field with the count beside it, the letters as two rows of full-size keys that scroll
-        // sideways together (Delete and Clear stay put at their right), and the results under them at the full width
-        val margin = SettingsLayout.margin(stage)
+    if (stacked) {
+        // Compact (and a full-size stage whose results' column would cut them): no title and no squeezed grid. The field with the count
+        // beside it, the letters as two rows of full-size keys that scroll sideways together (Delete and Clear stay put at their right),
+        // and the results under them at the full width
         val fieldBreath = remember { FocusBreath() }
-        val k = stage.dpPerPx * LocalDensity.current.density
+        val k = stagePx
         Column(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = SettingsLayout.top(stage).px, bottom = SettingsLayout.bottom(stage).px)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextFieldPill(field, Symbols.SEARCH, placeholder = stringResource(R.string.settings_screen_search_placeholder), maxLength = 80,
@@ -925,10 +938,10 @@ internal fun SettingsSearch(all: List<SettingsSearchEntry>) {
         }
         return
     }
-    Column(Modifier.fillMaxSize().padding(start = 150.px, end = 150.px, top = SettingsLayout.top(stage).px, bottom = SettingsLayout.bottom(stage).px)) {
+    Column(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = SettingsLayout.top(stage).px, bottom = SettingsLayout.bottom(stage).px)) {
         BasicText(stringResource(R.string.settings_screen_search_title), style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 46.tpx))
         BasicText(stringResource(R.string.settings_screen_search_hint), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 22.tpx), modifier = Modifier.padding(top = 14.px, bottom = 32.px))
-        Row(horizontalArrangement = Arrangement.spacedBy(70.px), modifier = Modifier.weight(1f)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(LetterPicker.RESULTS_GAP.px), modifier = Modifier.weight(1f)) {
             SearchPicker(field, keys, first, type, space, delete, clear)
             Column(Modifier.weight(1f)) {
                 BasicText(count, style = countStyle, modifier = Modifier.padding(bottom = 16.px))
