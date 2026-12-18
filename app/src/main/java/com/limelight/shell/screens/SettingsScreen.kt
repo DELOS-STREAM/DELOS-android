@@ -523,7 +523,9 @@ internal fun TabRow(
 
 /**
  * The scroll of a tab row that does not fit its room: the row keeps its tabs' sizes and gaps and scrolls, fading at the edge that has more
- * behind it ([TabPill] brings the selected tab into view). A row that fits is untouched: nothing to scroll, no fade.
+ * behind it ([TabPill] brings the selected tab into view). A row that fits is untouched: nothing to scroll, no fade. The scroll itself never
+ * takes the focus (a scroll container does with a controller or keyboard): it draws no ring, so Up from the start screen's circles seemed to
+ * lose the focus (Steam Deck); a tab that takes the focus ([TabPill] `focusRest`, a TV) still does.
  */
 @Composable
 internal fun Modifier.tabScroll(scroll: ScrollState): Modifier {
@@ -533,7 +535,7 @@ internal fun Modifier.tabScroll(scroll: ScrollState): Modifier {
     return this.then(
         if (overflow) Modifier.fadeMask(stage, vertical = false, startClear = 0f, startSolid = if (scroll.value > 0) fade else 0f,
             endSolid = if (scroll.value < scroll.maxValue) fade else 0f, endClear = 0f) else Modifier
-    ).smoothWheelScrolling(scroll, vertical = false).horizontalScroll(scroll)
+    ).smoothWheelScrolling(scroll, vertical = false).focusProperties { canFocus = false }.horizontalScroll(scroll)
 }
 
 /**
