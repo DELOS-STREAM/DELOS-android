@@ -164,7 +164,7 @@ fun CenterColumn(gap: Float, modifier: Modifier = Modifier, minGap: Float = 0f, 
                         .fillMaxWidth()
                         .then(
                             // The whole content column scrolls: a plain fade, no edge dissolve (whole-screen scroll, EdgeDissolve)
-                            if (scrolls) Modifier.fadeMask(stage, vertical = true, startClear = 0f, startSolid = CENTER_FADE * topFade, endSolid = CENTER_FADE * bottomFade, endClear = 0f, dissolve = false)
+                            if (scrolls) Modifier.fadeMask(stage, vertical = true, startClear = 0f, startSolid = CENTER_FADE, endSolid = CENTER_FADE, endClear = 0f, dissolve = false, startShow = topFade, endShow = bottomFade)
                             else Modifier
                         )
                         .smoothWheelScrolling(scroll)
@@ -602,8 +602,8 @@ internal fun LogoRow(
                     .overdraw(0.px, glow)
                     .then(
                         if (overflow) Modifier.fadeMask(
-                            stage, vertical = false, startClear = 0f, startSolid = c.logoStartFade(stage.safe.left) * startFade,
-                            endSolid = AnchorRow.END_SOLID * endFade, endClear = AnchorRow.END_CLEAR * endFade,
+                            stage, vertical = false, startClear = 0f, startSolid = c.logoStartFade(stage.safe.left),
+                            endSolid = AnchorRow.END_SOLID, endClear = AnchorRow.END_CLEAR, startShow = startFade, endShow = endFade,
                         ) else Modifier
                     )
                     .smoothWheelScrolling(scroll, vertical = false)
@@ -721,8 +721,8 @@ fun ScrollRow(
                 }
                 .then(
                     if (overflow) Modifier.fadeMask(
-                        stage, vertical = false, startClear = bleed * startFade, startSolid = (bleed + edge) * startFade,
-                        endSolid = (bleed + edge) * endFade, endClear = bleed * endFade,
+                        stage, vertical = false, startClear = bleed, startSolid = bleed + edge,
+                        endSolid = bleed + edge, endClear = bleed, startShow = startFade, endShow = endFade,
                     ) else Modifier
                 )
                 .then(if (arrangement != null) Modifier.fillMaxWidth() else Modifier)

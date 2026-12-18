@@ -126,12 +126,15 @@ enum class DissolveBackend { SHADER, BANDS, NONE }
 
 /**
  * Where an edge fade is transparent and opaque.
- * - [Fixed] ([fadeMask]): stage px from each edge, transparent up to the clear distance, opaque from the solid one.
+ * - [Fixed] ([fadeMask]): stage px from each edge, transparent up to the clear distance, opaque from the solid one, each edge shown
+ *   [startShow] / [endShow] (0..1, [animateEdgeFade]): its zones and its blur both scale with it, so an edge comes and goes animated.
  * - [Live] ([fadeEdges]): each edge fades over [start] / [end] stage px; [startPx] / [endPx] get that length in raw px while drawing
- *   and return how much of it shows (what is hidden behind the edge).
+ *   and return how much of it shows (what is hidden behind the edge); the blur scales with the part shown.
  */
 sealed interface FadeSpec {
-    data class Fixed(val startClear: Float, val startSolid: Float, val endSolid: Float, val endClear: Float) : FadeSpec
+    data class Fixed(
+        val startClear: Float, val startSolid: Float, val endSolid: Float, val endClear: Float, val startShow: Float = 1f, val endShow: Float = 1f,
+    ) : FadeSpec
 
     class Live(val start: Float, val end: Float, val startPx: (Float) -> Float, val endPx: (Float) -> Float) : FadeSpec
 }
@@ -279,12 +282,24 @@ private class EdgeFadeNode(var stage: StageMetrics, var vertical: Boolean, var s
     override fun ContentDrawScope.draw() {
         val length = if (vertical) size.height else size.width
         val live = spec as? FadeSpec.Live
+        // How far each edge is shown (0..1): its blur scales with it as its zones do, so the dissolve never outlasts the fade and jumps off
+        var startShow = 1f
+        var endShow = 1f
         val zones = when (val s = spec) {
-            is FadeSpec.Fixed -> FadeZones(stagePx(s.startClear, stage), stagePx(s.startSolid, stage), stagePx(s.endSolid, stage), stagePx(s.endClear, stage))
+            is FadeSpec.Fixed -> {
+                startShow = s.startShow.coerceIn(0f, 1f)
+                endShow = s.endShow.coerceIn(0f, 1f)
+                FadeZones(stagePx(s.startClear, stage) * startShow, stagePx(s.startSolid, stage) * startShow,
+                    stagePx(s.endSolid, stage) * endShow, stagePx(s.endClear, stage) * endShow)
+            }
             is FadeSpec.Live -> {
                 val fullStart = stagePx(s.start, stage)
                 val fullEnd = stagePx(s.end, stage)
-                FadeZones(0f, s.startPx(fullStart).coerceIn(0f, fullStart), s.endPx(fullEnd).coerceIn(0f, fullEnd), 0f)
+                val shownStart = s.startPx(fullStart).coerceIn(0f, fullStart)
+                val shownEnd = s.endPx(fullEnd).coerceIn(0f, fullEnd)
+                startShow = if (fullStart > 0f) shownStart / fullStart else 0f
+                endShow = if (fullEnd > 0f) shownEnd / fullEnd else 0f
+                FadeZones(0f, shownStart, shownEnd, 0f)
             }
         }
         // A live fade with nothing behind either edge draws nothing (the focus ring of an item resting at an end stays whole)
@@ -293,7 +308,7 @@ private class EdgeFadeNode(var stage: StageMetrics, var vertical: Boolean, var s
             return
         }
         val sigma = sigma()
-        if (sigma > 0f) drawDissolved(dissolveZones(zones, length), length, sigma) else drawContent()
+        if (sigma > 0f) drawDissolved(dissolveZones(zones, length), length, sigma * startShow, sigma * endShow) else drawContent()
         drawMask(zones, length, live != null)
     }
 
@@ -311,32 +326,33 @@ private class EdgeFadeNode(var stage: StageMetrics, var vertical: Boolean, var s
         return if (reason == null) stagePx(setting, stage) else 0f
     }
 
-    private fun ContentDrawScope.drawDissolved(z: FadeZones, length: Float, sigma: Float) {
+    /** The dissolve of [z] with the blur [startSigma] at the start edge's outer end and [endSigma] at the end's (0: that edge stays sharp). */
+    private fun ContentDrawScope.drawDissolved(z: FadeZones, length: Float, startSigma: Float, endSigma: Float) {
         val content = this
         when (dissolveBackend) {
             DissolveBackend.SHADER -> {
-                val reach = ceil(EdgeDissolve.REACH * sigma)
-                val start = dissolveStrip(true, z.startSolid, z.startClear, z.startClear, length, reach)
-                val end = dissolveStrip(false, z.endSolid, z.endClear, z.endClear, length, reach)
+                val start = if (startSigma > 0f) dissolveStrip(true, z.startSolid, z.startClear, z.startClear, length, ceil(EdgeDissolve.REACH * startSigma)) else null
+                val end = if (endSigma > 0f) dissolveStrip(false, z.endSolid, z.endClear, z.endClear, length, ceil(EdgeDissolve.REACH * endSigma)) else null
                 if (start == null && end == null) {
                     drawContent()
                     return
                 }
                 // The sharp part between the strips; the strips draw their own
                 along(start?.drawTo ?: 0f, end?.drawFrom ?: length) { content.drawContent() }
-                start?.let { drawStrip(0, it, sigma) { dissolveShaderEffect(vertical, it.inner, it.outer, sigma) } }
-                end?.let { drawStrip(EdgeDissolve.BANDS, it, sigma) { dissolveShaderEffect(vertical, it.inner, it.outer, sigma) } }
+                start?.let { drawStrip(0, it, startSigma) { dissolveShaderEffect(vertical, it.inner, it.outer, startSigma) } }
+                end?.let { drawStrip(EdgeDissolve.BANDS, it, endSigma) { dissolveShaderEffect(vertical, it.inner, it.outer, endSigma) } }
             }
             DissolveBackend.BANDS -> {
                 // The sharp row under all of it, then each quarter's blur over it (σ / 4 … σ), as the prototype stacks its layers
                 drawContent()
                 for (k in 0 until EdgeDissolve.BANDS) {
-                    val bandSigma = sigma * (k + 1) / EdgeDissolve.BANDS
-                    val reach = ceil(EdgeDissolve.REACH * bandSigma)
-                    fun band(solid: Float, clear: Float, start: Boolean) = dissolveStrip(start,
-                        solid - (solid - clear) * k / EdgeDissolve.BANDS, solid - (solid - clear) * (k + 1) / EdgeDissolve.BANDS, clear, length, reach)
-                    band(z.startSolid, z.startClear, true)?.let { drawStrip(k, it, bandSigma) { dissolveBandEffect(vertical, it.inner, it.outer, bandSigma) } }
-                    band(z.endSolid, z.endClear, false)?.let { drawStrip(EdgeDissolve.BANDS + k, it, bandSigma) { dissolveBandEffect(vertical, it.inner, it.outer, bandSigma) } }
+                    fun band(solid: Float, clear: Float, start: Boolean, bandSigma: Float) = if (bandSigma <= 0f) null else dissolveStrip(start,
+                        solid - (solid - clear) * k / EdgeDissolve.BANDS, solid - (solid - clear) * (k + 1) / EdgeDissolve.BANDS, clear, length,
+                        ceil(EdgeDissolve.REACH * bandSigma))
+                    val startBand = startSigma * (k + 1) / EdgeDissolve.BANDS
+                    val endBand = endSigma * (k + 1) / EdgeDissolve.BANDS
+                    band(z.startSolid, z.startClear, true, startBand)?.let { drawStrip(k, it, startBand) { dissolveBandEffect(vertical, it.inner, it.outer, startBand) } }
+                    band(z.endSolid, z.endClear, false, endBand)?.let { drawStrip(EdgeDissolve.BANDS + k, it, endBand) { dissolveBandEffect(vertical, it.inner, it.outer, endBand) } }
                 }
             }
             DissolveBackend.NONE -> drawContent()

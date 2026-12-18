@@ -272,5 +272,5 @@ fun Modifier.anchorRowFade(stage: StageMetrics, state: LazyListState, endSolid: 
     if (androidx.compose.runtime.remember(context) { isTvDevice(context) }) return this
     val endFade by animateEdgeFade(state.canScrollForward, "rowEndFade", EdgeFadeShow.ROW)
     val startFade by animateEdgeFade(state.canScrollBackward, "rowStartFade", EdgeFadeShow.ROW)
-    return fadeMask(stage, vertical = false, startClear = 0f, startSolid = AnchorRow.START_SOLID * startFade, endSolid = endSolid * endFade, endClear = endClear * endFade)
+    return fadeMask(stage, vertical = false, startClear = 0f, startSolid = AnchorRow.START_SOLID, endSolid = endSolid, endClear = endClear, startShow = startFade, endShow = endFade)
 }

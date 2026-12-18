@@ -315,8 +315,8 @@ fun <K : Any> ColumnScope.SideMenuScroll(navigation: FocusedListNavigation<K>, c
         SettingRowList(
             Modifier.weight(1f).overdraw(GLOW_SIDE.px, GLOW_VERTICAL.px).fadeMask(
                 stage, vertical = true,
-                startClear = GLOW_VERTICAL * topFade, startSolid = (GLOW_VERTICAL + 16f) * topFade,
-                endSolid = (GLOW_VERTICAL + 40f) * bottomFade, endClear = GLOW_VERTICAL * bottomFade,
+                startClear = GLOW_VERTICAL, startSolid = GLOW_VERTICAL + 16f,
+                endSolid = GLOW_VERTICAL + 40f, endClear = GLOW_VERTICAL, startShow = topFade, endShow = bottomFade,
             ),
         ) {
             Column(

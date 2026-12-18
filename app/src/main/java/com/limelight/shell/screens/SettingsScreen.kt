@@ -62,6 +62,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.style.TextAlign
 import com.limelight.shell.ui.fadeMask
+import com.limelight.shell.ui.animateEdgeFade
 import com.limelight.shell.ui.focusRoom
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -534,10 +535,12 @@ internal const val TAB_SCROLL_FADE = 40f
 internal fun Modifier.tabScroll(scroll: ScrollState): Modifier {
     val stage = LocalStage.current
     val overflow = scroll.maxValue != Int.MAX_VALUE && scroll.maxValue > 0
-    val fade = if (overflow) TAB_SCROLL_FADE else 0f
+    // Each end's fade and blur come and go animated as the row reaches or leaves it, never with a jump
+    val startFade by animateEdgeFade(scroll.value > 0, "tabStartFade")
+    val endFade by animateEdgeFade(scroll.value < scroll.maxValue, "tabEndFade")
     return this.then(
-        if (overflow) Modifier.fadeMask(stage, vertical = false, startClear = 0f, startSolid = if (scroll.value > 0) fade else 0f,
-            endSolid = if (scroll.value < scroll.maxValue) fade else 0f, endClear = 0f) else Modifier
+        if (overflow) Modifier.fadeMask(stage, vertical = false, startClear = 0f, startSolid = TAB_SCROLL_FADE, endSolid = TAB_SCROLL_FADE, endClear = 0f,
+            startShow = startFade, endShow = endFade) else Modifier
     ).smoothWheelScrolling(scroll, vertical = false).focusProperties { canFocus = false }.horizontalScroll(scroll)
 }
 

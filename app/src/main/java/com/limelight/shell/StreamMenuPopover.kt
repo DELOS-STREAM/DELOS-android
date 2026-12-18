@@ -401,7 +401,7 @@ internal fun ColumnScope.PopoverPage(
                 glow = null,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (scroll.maxValue > 0) Modifier.fadeEdges(stage, top = 26f * topFade, bottom = 64f * bottomFade) else Modifier)
+                    .then(if (scroll.maxValue > 0) Modifier.fadeEdges(stage, top = 26f, bottom = 64f, topShow = topFade, bottomShow = bottomFade) else Modifier)
                     .smoothWheelScrolling(scroll)
                     .verticalScroll(scroll),
                 decoration = { alpha -> rowDecoration.draw(this, colors.accent, alpha) },

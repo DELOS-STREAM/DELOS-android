@@ -329,7 +329,7 @@ private fun DockScroller(scroll: ScrollState, edge: Int, onOutsideTap: () -> Uni
         Modifier
             .offset(0.px, (-top).px)
             .size(g.width.px, (top + g.dockHeight).px)
-            .fadeMask(stage, vertical = false, startClear = 0f, startSolid = DockGeometry.FADE * startFade, endSolid = DockGeometry.FADE * endFade, endClear = 0f)
+            .fadeMask(stage, vertical = false, startClear = 0f, startSolid = DockGeometry.FADE, endSolid = DockGeometry.FADE, endClear = 0f, startShow = startFade, endShow = endFade)
             .pointerInput(Unit) { detectTapGestures { onOutsideTap() } }
             .smoothWheelScrolling(scroll, vertical = false)
             .horizontalScroll(scroll),
