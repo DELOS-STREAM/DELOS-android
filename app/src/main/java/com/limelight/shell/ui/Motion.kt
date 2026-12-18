@@ -94,6 +94,19 @@ object Motion {
      */
     fun infoTravel(from: Int, to: Int, slides: Boolean): Int = if (!slides || from < 0 || to < 0) 0 else Integer.signum(to - from)
 
+    /**
+     * The leaving half of Home's info change [elapsedMs] after the game changed, for what leaves outside an `AnimatedContent` (the old
+     * title, which takes no room): its opacity, fading out over [INFO_OUT] on [Ease], and its offset in stage px, sliding [INFO_SLIDE]
+     * against the move ([travel], [infoTravel]) on [TitleEase] over the same time; `directionalFadeThrough`'s exit in numbers.
+     */
+    fun infoLeave(elapsedMs: Float, travel: Int): InfoLeave {
+        val t = (elapsedMs / INFO_OUT).coerceIn(0f, 1f)
+        return InfoLeave(1f - Ease.transform(t), -INFO_SLIDE * travel * TitleEase.transform(t))
+    }
+
+    /** What leaves in Home's info change at one moment ([infoLeave]): its [alpha] and its sideways offset [dx] in stage px. */
+    data class InfoLeave(val alpha: Float, val dx: Float)
+
     /** The focus ring gliding to the next element. */
     const val RING = 560
 

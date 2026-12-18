@@ -74,6 +74,9 @@ import com.limelight.shell.settings.GameSettingsStore
 import com.limelight.shell.ui.accent3OnDark
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -990,7 +993,6 @@ private fun GameInfo(
         }
     }
     val colors = LocalDelosColors.current
-    val art = appArt(pc, app)
     // A compact stage shows the title smaller in a shorter box ([home] says how tall); the title box is centred between the status bar and the info row
     val stage = LocalStage.current
     val compact = home != null
@@ -1004,24 +1006,27 @@ private fun GameInfo(
     // that is only as tall as the full-size title needs
     val beside = !compact && standard.beside
     val inkCentred = !compact && standard.inkCentred
-    val title: @Composable () -> Unit = {
-        val logo by rememberArtworkResult(LocalArtwork.current, pc, app, ArtKind.LOGO)
+    // One game's title; [leaving]: the previous game's, on its way out ([leave] its look), which no longer feeds the overview's title flight
+    val titleOf: @Composable (shown: App, leaving: Boolean, leave: Modifier) -> Unit = { shown, leaving, leave ->
+        val logo by rememberArtworkResult(LocalArtwork.current, pc, shown, ArtKind.LOGO)
         val logoImage = logo.image
         // The SteamGridDB logo stands in for the icon and the name
-        if (logoImage != null) Box(Modifier.height(titleBox.px).then(logoShown).padding(vertical = logoPad.px), contentAlignment = Alignment.CenterStart) {
-            Box(Modifier.gameTitleEntrance(homeKey(pc, app), logoImage, reducedMotion, travel)) {
+        if (logoImage != null) Box(leave.height(titleBox.px).then(logoShown).padding(vertical = logoPad.px), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.gameTitleEntrance(homeKey(pc, shown), logoImage, reducedMotion, travel)) {
                 Image(
-                    logoImage, contentDescription = app.name, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart,
+                    logoImage, contentDescription = shown.name, contentScale = ContentScale.Fit, alignment = Alignment.CenterStart,
                     modifier = Modifier.height(logoHeight.px).widthIn(max = logoWidth.px).onGloballyPositioned {
                         // The overview's header logo takes over from here (crossfading) only when it is a logo too
-                        titleProbe.coordinates = it
-                        titleProbe.fontSize = null
+                        if (!leaving) {
+                            titleProbe.coordinates = it
+                            titleProbe.fontSize = null
+                        }
                     },
                 )
                 // The chosen animated logo plays over its first frame, fitted into the same box (start-aligned like the still)
                 val artwork = LocalArtwork.current
                 val animatedArt = LocalDashboardArt.current
-                val animation by rememberAnimatedArtwork(artwork, pc, app, ArtKind.LOGO)
+                val animation by rememberAnimatedArtwork(artwork, pc, shown, ArtKind.LOGO)
                 if (animatedArt != null && animation != null) {
                     val k = LocalStage.current.dpPerPx * LocalDensity.current.density
                     AnimatedArtLayer(
@@ -1031,17 +1036,17 @@ private fun GameInfo(
                 }
             }
         // The title is centred in its box like a logo
-        } else if (logo.resolved) Row(Modifier.height(titleBox.px).then(titleShown), verticalAlignment = Alignment.CenterVertically) {
-            val size = HomeStandard.titleSize(app.name, compact)
+        } else if (logo.resolved) Row(leave.height(titleBox.px).then(titleShown), verticalAlignment = Alignment.CenterVertically) {
+            val size = HomeStandard.titleSize(shown.name, compact)
             // The line is taller than the ink: lifted by this, the ink is centred on the box
             val inkLift = Modifier.wrapContentHeight(unbounded = true).offset(y = (-HomeStandard.TITLE_INK_SHIFT * size).px)
             BasicText(
-                app.name,
+                shown.name,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = TextStyle(
                     // The color of the game background (its main hue once rendered), else the game's own
-                    brush = Brush.verticalGradient(.25f to colors.text, 1f to hsl(HeroBitmaps.hue(homeKey(pc, app)) ?: art.hue2, 70f, 58f)),
+                    brush = Brush.verticalGradient(.25f to colors.text, 1f to hsl(HeroBitmaps.hue(homeKey(pc, shown)) ?: appArt(pc, shown).hue2, 70f, 58f)),
                     fontFamily = Unbounded, fontWeight = FontWeight.Bold, fontSize = size.tpx, letterSpacing = (-.01).em,
                 ),
                 // A compact stage's box may be lower than the line of the title: the line is centred on it, not cut to it. Beside the info
@@ -1057,12 +1062,50 @@ private fun GameInfo(
                         }
                     )
                     .onGloballyPositioned {
-                        titleProbe.coordinates = it
-                        titleProbe.fontSize = size.toFloat()
+                        if (!leaving) {
+                            titleProbe.coordinates = it
+                            titleProbe.fontSize = size.toFloat()
+                        }
                     }
-                    .gameTitleEntrance(homeKey(pc, app), null, reducedMotion, travel),
+                    .gameTitleEntrance(homeKey(pc, shown), null, reducedMotion, travel),
             )
-        } else Box(Modifier.height(titleBox.px)) // Keep the title space while the logo lookup is pending.
+        } else Box(leave.height(titleBox.px)) // Keep the title space while the logo lookup is pending.
+    }
+    // Another game (M1): the old title leaves the way the info row's old content does (Motion.infoLeave: out over INFO_OUT, sliding
+    // INFO_SLIDE against the move), over the place of the new one, which enters (gameTitleEntrance); it takes no room, so nothing beside or
+    // under it moves. The current title's composition moves into the leaving place (key), so the old one keeps its logo to the end
+    val lastTitle = remember { arrayOf(app) }
+    val leavingTitle = remember(homeKey(pc, app)) {
+        lastTitle[0].takeIf { homeKey(pc, it) != homeKey(pc, app) }.also { lastTitle[0] = app }
+    }
+    var titleLeft by remember(homeKey(pc, app)) { mutableStateOf(false) }
+    val title: @Composable () -> Unit = {
+        Box {
+            for (shown in listOfNotNull(leavingTitle.takeUnless { titleLeft }, app)) key(homeKey(pc, shown)) {
+                val leaving = homeKey(pc, shown) != homeKey(pc, app)
+                val out = remember(leaving) { Animatable(0f) }
+                if (leaving) LaunchedEffect(Unit) {
+                    out.animateTo(Motion.INFO_OUT.toFloat(), tween(Motion.INFO_OUT, easing = LinearEasing))
+                    titleLeft = true
+                }
+                titleOf(
+                    shown, leaving,
+                    if (!leaving) Modifier
+                    else Modifier
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            layout(0, 0) { placeable.place(0, 0) }
+                        }
+                        .graphicsLayer {
+                            val look = Motion.infoLeave(out.value, travel)
+                            alpha = look.alpha
+                            translationX = look.dx * k
+                            // Drawn without a layer of its own: the logo and the text's gradient are not cut to the zero-size box
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        },
+                )
+            }
+        }
     }
     // The info row of one game; [badgesX] / [drives]: InfoBar
     val infoOf: @Composable (app: App, playtime: Playtime, above: Boolean, badgesX: InfoGlide, drives: Boolean) -> Unit = { app, playtime, above, badgesX, drives ->
