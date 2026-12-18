@@ -382,7 +382,8 @@ fun SettingsScreen(
             // Compact: no title (the status bar and the selected tab say where this is). The tabs are centred on the stage and the search circle is
             // flush with the content's right edge; when the tabs would run into it the whole group is flush right instead. The list takes the
             // full width and the description is a dock under it, so the focused row and its help are always on screen together; where the dock
-            // leaves fewer than three whole rows the description stands beside the list instead, the rows on two lines (SettingsFit)
+            // leaves fewer than three whole rows the description stands beside the list instead, a row's value under its name where the two
+            // do not fit one line (SettingsFit, RowValueFit)
             val searchSize = SettingsLayout.searchSize(stage)
             val tabsY = SettingsLayout.tabsY(stage)
             val listTop = SettingsLayout.listTop(stage)
