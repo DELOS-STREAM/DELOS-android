@@ -107,6 +107,13 @@ object Motion {
     /** What leaves in Home's info change at one moment ([infoLeave]): its [alpha] and its sideways offset [dx] in stage px. */
     data class InfoLeave(val alpha: Float, val dx: Float)
 
+    /**
+     * The opacity of a face of Home's title that another face of the same game replaces (the name for the logo, the logo for the name
+     * while new artwork downloads), [elapsedMs] after: out over [FADE] on [Ease] while the new face makes its entrance (Apple
+     * `GameTitle.faceChange`).
+     */
+    fun faceLeave(elapsedMs: Float): Float = 1f - Ease.transform((elapsedMs / FADE).coerceIn(0f, 1f))
+
     /** The focus ring gliding to the next element. */
     const val RING = 560
 

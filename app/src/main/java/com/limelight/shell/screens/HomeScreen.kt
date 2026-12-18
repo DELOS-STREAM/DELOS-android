@@ -75,6 +75,7 @@ import com.limelight.shell.ui.accent3OnDark
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.runtime.derivedStateOf
@@ -1006,10 +1007,10 @@ private fun GameInfo(
     // that is only as tall as the full-size title needs
     val beside = !compact && standard.beside
     val inkCentred = !compact && standard.inkCentred
-    // One game's title; [leaving]: the previous game's, on its way out ([leave] its look), which no longer feeds the overview's title flight
-    val titleOf: @Composable (shown: App, leaving: Boolean, leave: Modifier) -> Unit = { shown, leaving, leave ->
-        val logo by rememberArtworkResult(LocalArtwork.current, pc, shown, ArtKind.LOGO)
-        val logoImage = logo.image
+    // One face of one game's title (the logo, the name or the kept space); [leaving]: one on its way out ([leave] its look), which no
+    // longer feeds the overview's title flight
+    val titleFaceOf: @Composable (shown: App, face: TitleFaceShown, leaving: Boolean, leave: Modifier) -> Unit = { shown, face, leaving, leave ->
+        val logoImage = face.image
         // The SteamGridDB logo stands in for the icon and the name
         if (logoImage != null) Box(leave.height(titleBox.px).then(logoShown).padding(vertical = logoPad.px), contentAlignment = Alignment.CenterStart) {
             Box(Modifier.gameTitleEntrance(homeKey(pc, shown), logoImage, reducedMotion, travel)) {
@@ -1036,7 +1037,7 @@ private fun GameInfo(
                 }
             }
         // The title is centred in its box like a logo
-        } else if (logo.resolved) Row(leave.height(titleBox.px).then(titleShown), verticalAlignment = Alignment.CenterVertically) {
+        } else if (face.face == TitleFace.NAME) Row(leave.height(titleBox.px).then(titleShown), verticalAlignment = Alignment.CenterVertically) {
             val size = HomeStandard.titleSize(shown.name, compact)
             // The line is taller than the ink: lifted by this, the ink is centred on the box
             val inkLift = Modifier.wrapContentHeight(unbounded = true).offset(y = (-HomeStandard.TITLE_INK_SHIFT * size).px)
@@ -1071,40 +1072,35 @@ private fun GameInfo(
             )
         } else Box(leave.height(titleBox.px)) // Keep the title space while the logo lookup is pending.
     }
-    // Another game (M1): the old title leaves the way the info row's old content does (Motion.infoLeave: out over INFO_OUT, sliding
-    // INFO_SLIDE against the move), over the place of the new one, which enters (gameTitleEntrance); it takes no room, so nothing beside or
-    // under it moves. The current title's composition moves into the leaving place (key), so the old one keeps its logo to the end
-    val lastTitle = remember { arrayOf(app) }
-    val leavingTitle = remember(homeKey(pc, app)) {
-        lastTitle[0].takeIf { homeKey(pc, it) != homeKey(pc, app) }.also { lastTitle[0] = app }
-    }
-    var titleLeft by remember(homeKey(pc, app)) { mutableStateOf(false) }
-    val title: @Composable () -> Unit = {
-        Box {
-            for (shown in listOfNotNull(leavingTitle.takeUnless { titleLeft }, app)) key(homeKey(pc, shown)) {
-                val leaving = homeKey(pc, shown) != homeKey(pc, app)
-                val out = remember(leaving) { Animatable(0f) }
-                if (leaving) LaunchedEffect(Unit) {
-                    out.animateTo(Motion.INFO_OUT.toFloat(), tween(Motion.INFO_OUT, easing = LinearEasing))
-                    titleLeft = true
-                }
-                titleOf(
-                    shown, leaving,
-                    if (!leaving) Modifier
-                    else Modifier
-                        .layout { measurable, constraints ->
-                            val placeable = measurable.measure(constraints)
-                            layout(0, 0) { placeable.place(0, 0) }
-                        }
-                        .graphicsLayer {
-                            val look = Motion.infoLeave(out.value, travel)
-                            alpha = look.alpha
-                            translationX = look.dx * k
-                            // Drawn without a layer of its own: the logo and the text's gradient are not cut to the zero-size box
-                            compositingStrategy = CompositingStrategy.ModulateAlpha
-                        },
-                )
+    // One game's title; [leaving]: the previous game's, on its way out. Its face changes with a crossfade (M1; Apple `TitleFace`): the old
+    // face fades out over FADE on Ease, taking no room, while the new one makes its entrance; a renewed logo keeps the face and is
+    // swapped in place
+    val titleOf: @Composable (shown: App, leaving: Boolean) -> Unit = { shown, leaving ->
+        val logo by rememberArtworkResult(LocalArtwork.current, pc, shown, ArtKind.LOGO)
+        LeavingContent(TitleFaceShown(TitleFace.of(logo.image != null, logo.resolved), logo.image), { it.face }, Motion.FADE, 0) { face, out, _ ->
+            val faceLeave = if (out == null) Modifier else Modifier.noRoom().graphicsLayer {
+                alpha = Motion.faceLeave(out())
+                compositingStrategy = CompositingStrategy.ModulateAlpha
             }
+            titleFaceOf(shown, face, leaving || out != null, faceLeave)
+        }
+    }
+    // Another game (M1): the old title leaves the way the info row's old content does (Motion.infoLeave: out over INFO_OUT, sliding
+    // INFO_SLIDE against the move it left with), over the place of the new one, which enters (gameTitleEntrance); it takes no room, so
+    // nothing beside or under it moves. Its composition moves into the leaving place, so it keeps its logo to the end, and quick moves
+    // let every old title fade to its end
+    val title: @Composable () -> Unit = {
+        LeavingContent(app, { homeKey(pc, it) }, Motion.INFO_OUT, travel) { shown, out, leftWith ->
+            Box(
+                if (out == null) Modifier
+                else Modifier.noRoom().graphicsLayer {
+                    val look = Motion.infoLeave(out(), leftWith)
+                    alpha = look.alpha
+                    translationX = look.dx * k
+                    // Drawn without a layer of its own: the logo and the text's gradient are not cut to the zero-size box
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                },
+            ) { titleOf(shown, out != null) }
         }
     }
     // The info row of one game; [badgesX] / [drives]: InfoBar
@@ -1409,6 +1405,83 @@ private const val SWIPE_CUE_MS = 1800
 
 /** The "Game info" chip's distance from the focused cover's lower edge (stage px). */
 private const val GAME_INFO_CHIP_BOTTOM = 22f
+
+/**
+ * What Home's title box shows for one game (Apple `TitleFace`): its logo, its name, or nothing while the logo is looked for. A change
+ * of face crossfades ([LeavingContent]); a renewed logo keeps the face and is swapped in place.
+ */
+internal enum class TitleFace {
+    LOGO, NAME, PENDING;
+
+    companion object {
+        fun of(logo: Boolean, resolved: Boolean): TitleFace = if (logo) LOGO else if (resolved) NAME else PENDING
+    }
+}
+
+/** One face of the title and its logo when it is one. */
+internal data class TitleFaceShown(val face: TitleFace, val image: ImageBitmap?)
+
+/**
+ * What a [LeavingContent] shows: the current item and those on their way out, each with its own place ([serial]: a composition that
+ * moves from current to leaving keeps its state) and, once leaving, the [leftWith] it was given then (Home's title: the move's travel).
+ */
+internal class LeavingItems<T>(first: T, private val keyOf: (T) -> Any) {
+    class Item<T>(val value: T, val serial: Int, val leftWith: Int = 0)
+
+    var current = Item(first, 0)
+        private set
+    val leaving = mutableStateListOf<Item<T>>()
+    private var serial = 0
+
+    /**
+     * [value] is shown now: another item (by its key) sends the current one away with [leftWith], to fade to its end however many
+     * follow; the same one only takes the new value. An item that comes back while it is still leaving gets a new place, so it enters
+     * afresh while its old self goes on fading.
+     */
+    fun show(value: T, leftWith: Int): Item<T> {
+        if (keyOf(value) != keyOf(current.value)) {
+            leaving.add(Item(current.value, current.serial, leftWith))
+            current = Item(value, ++serial)
+        } else if (value != current.value) current = Item(value, current.serial)
+        return current
+    }
+
+    /** [item] has faded out. */
+    fun gone(item: Item<T>) {
+        leaving.remove(item)
+    }
+}
+
+/**
+ * [current] and what it replaced while that leaves (M1): items with another key (by [keyOf]) leave over [durationMs], drawn by
+ * [content] with their elapsed time (`out`, ms; null for the current one) and the [leftWith] they left with, over the current one's place.
+ * The content makes a leaving item take no room ([noRoom]); its composition is the one it had while current, so it keeps what it showed.
+ */
+@Composable
+private fun <T> LeavingContent(
+    current: T, keyOf: (T) -> Any, durationMs: Int, leftWith: Int,
+    content: @Composable (value: T, out: (() -> Float)?, leftWith: Int) -> Unit,
+) {
+    val items = remember { LeavingItems(current, keyOf) }
+    val shown = items.show(current, leftWith)
+    Box {
+        for (item in items.leaving + shown) key(item.serial) {
+            val leaving = item !== shown
+            val out = remember(leaving) { Animatable(0f) }
+            if (leaving) LaunchedEffect(Unit) {
+                out.animateTo(durationMs.toFloat(), tween(durationMs, easing = LinearEasing))
+                items.gone(item)
+            }
+            content(item.value, if (leaving) ({ out.value }) else null, item.leftWith)
+        }
+    }
+}
+
+/** Measured as it is but taking no room: drawn from its parent's top start, over what is there (a leaving title, [LeavingContent]). */
+private fun Modifier.noRoom(): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(0, 0) { placeable.place(0, 0) }
+}
 
 /** Both artwork logos and confirmed text fallbacks share the same selection entrance. */
 @Composable
