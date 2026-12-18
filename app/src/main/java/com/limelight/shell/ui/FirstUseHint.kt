@@ -167,6 +167,20 @@ object HintSize {
     /** The content area's sides, the status bar's and the hint bar's edge (72 px). */
     const val SIDE = 72f
 
+    /**
+     * How far a card beside its anchor lands onto it (owner, 2026-12-19: Home's bubble taps onto the focused cover): its pointer's tip
+     * this far inside the anchor's edge, where the ripple starts.
+     */
+    const val ONTO = 48f
+
+    /** The soap-film shimmer's colours round the rim (prototype `build/bubble-proto` variant 6), the last one fading out. */
+    val SHIMMER = listOf(Color(0xFF7CF3FF), Color(0xFFC58BFF), Color(0xFFFFD27A), Color(0x007CF3FF))
+
+    /** The ripple's rings: their start and end stroke (stage px) and their alpha, the first and the second. */
+    const val RIPPLE_STROKE = 3f
+    const val RIPPLE_STROKE_END = .8f
+    val RIPPLE_ALPHA = floatArrayOf(.55f, .3f)
+
     /** The Close chip's glyph (its label is 17 px): 1.6 × the label at least, as the hint bar's. */
     const val CLOSE_GLYPH = 28
 
@@ -188,7 +202,7 @@ fun hintGlassFilter(): ColorFilter =
  * [translucent]: the platform blurs the window behind already (a window with a background blur): only the translucent fill is drawn.
  */
 @Composable
-fun Modifier.liquidGlass(haze: HazeState?, shape: Shape, translucent: Boolean = false): Modifier {
+fun Modifier.liquidGlass(haze: HazeState?, shape: Shape, translucent: Boolean = false, shimmer: (() -> Float)? = null): Modifier {
     val context = LocalContext.current
     val reduced = LocalReducedMotion.current
     val top = Color.hsl(220f, .30f, .30f)
@@ -220,7 +234,18 @@ fun Modifier.liquidGlass(haze: HazeState?, shape: Shape, translucent: Boolean = 
         // resampled while the bubble scaled; and the glass's clipped edge showed through it
         .drawWithContent {
             drawContent()
-            drawOutline(shape.createOutline(size, layoutDirection, this), rim, style = Stroke(stagePx(1f, stage)))
+            val outline = shape.createOutline(size, layoutDirection, this)
+            drawOutline(outline, rim, style = Stroke(stagePx(1f, stage)))
+            // The soap-film shimmer as the bubble lands (Motion "Bubble"): an iridescent band runs once round the rim, over the glass,
+            // which keeps its blur; [shimmer] 0 to 1, none at 1
+            val p = shimmer?.invoke() ?: 1f
+            if (p < 1f) {
+                val a = p * 2f * kotlin.math.PI.toFloat()
+                val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+                val d = androidx.compose.ui.geometry.Offset(kotlin.math.cos(a) * size.width / 2f, kotlin.math.sin(a) * size.height / 2f)
+                drawOutline(outline, Brush.linearGradient(HintSize.SHIMMER, start = c + d, end = c - d), alpha = kotlin.math.sin(p * kotlin.math.PI.toFloat()) * .7f,
+                    style = Stroke(stagePx(2.5f, stage)))
+            }
         }
         .clip(shape)
         .then(blur)
@@ -249,7 +274,7 @@ internal fun hintRim(accent2: Color): Color {
  */
 @Composable
 fun FirstUseHintCard(content: HintContent, haze: HazeState?, onClose: () -> Unit, modifier: Modifier = Modifier, caret: HintCaret? = null, translucent: Boolean = false,
-                     onGlass: ((Path?) -> Unit)? = null) {
+                     onGlass: ((Path?) -> Unit)? = null, shimmer: (() -> Float)? = null) {
     val colors = LocalDelosColors.current
     // Always the full pill, rows or not (owner, 2026-12-15: left and right ends fully round, never a blob or a 34 px card)
     val corner = 999f
@@ -275,7 +300,7 @@ fun FirstUseHintCard(content: HintContent, haze: HazeState?, onClose: () -> Unit
                 val o = shape.createOutline(androidx.compose.ui.geometry.Size(c.size.width.toFloat(), c.size.height.toFloat()), direction, density)
                 onGlass(Path().apply { addOutline(o); translate(c.positionInWindow()) })
             })
-            .liquidGlass(haze, shape, translucent).then(pad)
+            .liquidGlass(haze, shape, translucent, shimmer).then(pad)
             .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(20.px),
         // The Tip disc is centred on the text block in every hint, rows or not (owner, 2026-12-15)
@@ -511,9 +536,11 @@ fun FirstUseHintLayer(
         val p = shown[1] as? HintPlace ?: return@AnimatedVisibility
         val area = stage.contentArea(header, footer)
         val k = stage.dpPerPx * androidx.compose.ui.platform.LocalDensity.current.density
-        // A bubble (M1, Motion "Bubble"; owner, 2026-12-18): the card inflates out of its pointer's tip, its centre without a pointer
-        HintPlacement(p, area, stage, dim, lifts, { caret ->
-            FirstUseHintCard(c, haze, onClose, bubble { hintTip(caret, k, size) }, caret = caret, translucent = translucent, onGlass = onGlass)
+        // A bubble (M1, Motion "Bubble"; owner, 2026-12-19): the card taps into place out of its pointer's tip (its centre without a pointer),
+        // a ripple runs out from the tip and a shimmer round its rim
+        HintPlacement(p, area, stage, dim, lifts, { caret, shimmer ->
+            FirstUseHintCard(c, haze, onClose, bubble { hintTip(caret, k, size) }, caret = caret, translucent = translucent, onGlass = onGlass,
+                shimmer = shimmer)
         })
     }
     }
@@ -552,7 +579,7 @@ object HintLayout {
     /** Home's hint width over the covers right of the focused one ([anchor]), or null where they leave less than [HintSize.HOME_MIN_WIDTH]. */
     fun besideWidth(anchor: HintBox?, stageWidth: Float, safeRight: Float): Float? {
         val a = anchor ?: return null
-        val w = minOf(HintSize.HOME_WIDTH, stageWidth - HintSize.SIDE - safeRight - a.right - HintSize.ANCHOR_GAP)
+        val w = minOf(HintSize.HOME_WIDTH, stageWidth - HintSize.SIDE - safeRight - (a.right - HintSize.ONTO))
         return w.takeIf { it >= HintSize.HOME_MIN_WIDTH }
     }
 
@@ -567,8 +594,9 @@ object HintLayout {
                 ((a.left + a.right) / 2f - hintWidth / 2f).coerceIn(left, maxOf(left, right - hintWidth)) to maxOf(areaTop, a.top - HintSize.ANCHOR_GAP - hintHeight)
             }
             // Over the dimmed covers right of the focused one, its middle at the cover's; else the top end corner
-            is HintPlace.AboveEnd -> if (anchor != null && right - anchor.right - HintSize.ANCHOR_GAP >= hintWidth)
-                (anchor.right + HintSize.ANCHOR_GAP) to ((anchor.top + anchor.bottom) / 2f - hintHeight / 2f).coerceIn(areaTop, maxOf(areaTop, areaBottom - hintHeight))
+            // Landing onto the cover's edge, its caret's tip [HintSize.ONTO] inside it (owner, 2026-12-19)
+            is HintPlace.AboveEnd -> if (anchor != null && right - (anchor.right - HintSize.ONTO) >= hintWidth)
+                (anchor.right - HintSize.ONTO) to ((anchor.top + anchor.bottom) / 2f - hintHeight / 2f).coerceIn(areaTop, maxOf(areaTop, areaBottom - hintHeight))
             // No room beside it (a compact stage): over it, pointing down at it like [HintPlace.Above]
             else if (anchor != null) ((anchor.left + anchor.right) / 2f - hintWidth / 2f).coerceIn(left, maxOf(left, right - hintWidth)) to
                 maxOf(areaTop, anchor.top - HintSize.ANCHOR_GAP - hintHeight)
@@ -600,7 +628,8 @@ object HintLayout {
      */
     fun fit(preferred: HintBox, preferredCaret: HintCaret.Side?, area: HintBox, anchor: HintBox?, width: Float, measure: (Float) -> Pair<Float, Float>): Fit {
         fun inside(b: HintBox) = b.left >= area.left - EPS && b.right <= area.right + EPS && b.top >= area.top - EPS && b.bottom <= area.bottom + EPS
-        fun clear(b: HintBox) = inside(b) && (anchor == null || !b.overlaps(anchor))
+        // Off its anchor, but a card beside it lands onto its edge by [HintSize.ONTO] (its caret's tip inside it)
+        fun clear(b: HintBox) = inside(b) && (anchor == null || !b.overlaps(anchor) || b.left >= anchor.right - HintSize.ONTO - EPS)
         val ax = if (anchor != null) (anchor.left + anchor.right) / 2f else 0f
         if (clear(preferred)) return Fit(preferred, preferredCaret, ax)
         val tip = HintSize.CARET / 2f
@@ -634,7 +663,7 @@ object HintLayout {
             // 2. Beside the anchor's end, its caret at the anchor's middle
             for (max in widths) {
                 val (w, bh) = size(max)
-                val x = anchor.right + HintSize.ANCHOR_GAP
+                val x = anchor.right - HintSize.ONTO
                 val y = ((anchor.top + anchor.bottom) / 2f - bh / 2f).coerceIn(area.top, maxOf(area.top, area.bottom - bh))
                 val box = HintBox(x, y, x + w + tip, y + bh)
                 if (clear(box)) return Fit(box, HintCaret.Side.START)
@@ -663,12 +692,26 @@ object HintLayout {
  * ([HintLiftLayer]), which stays interactive where it is (the scrim and the copy take no input).
  */
 @Composable
-private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetrics, dim: Float, lifts: HintLifts?, hint: @Composable (HintCaret?) -> Unit) {
+private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetrics, dim: Float, lifts: HintLifts?,
+                          hint: @Composable (HintCaret?, (() -> Float)?) -> Unit) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val k = stage.dpPerPx * density.density
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val reduced = LocalReducedMotion.current
     val glide = remember { HintGlide(scope) }
+    // The landing (Motion "Bubble"): the ripple from the tip and the rim's shimmer, as the card appears and as it pops out of a new tip;
+    // none with reduced motion or the Android TV look
+    val landing = remember { androidx.compose.animation.core.Animatable(1f) }
+    val lands = !reduced && !TvLook.on
+    androidx.compose.runtime.LaunchedEffect(glide.pops, lands) {
+        if (!lands) return@LaunchedEffect
+        landing.snapTo(0f)
+        landing.animateTo(1f, tween(Motion.RIPPLE_DELAY + Motion.RIPPLE_MS, easing = androidx.compose.animation.core.LinearEasing))
+    }
+    val shimmer: () -> Float = { (landing.value * (Motion.RIPPLE_DELAY + Motion.RIPPLE_MS) / Motion.SHIMMER_MS).coerceAtMost(1f) }
+    val accent2 = LocalDelosColors.current.accent2
+    // The tip in this layer's px, read while the ripple draws (the card's height is the last measured)
+    val drawnHeight = remember { floatArrayOf(0f) }
     // The last box of the lifted element: an exit fade keeps the card where it was after the element let go of it
     val last = remember { arrayOfNulls<Rect>(1) }
     androidx.compose.ui.layout.SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
@@ -688,7 +731,7 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
             ?: HintLayout.width(place, stageWidth, stage.safe.left, stage.safe.right)
         val besideProbe = place is HintPlace.AboveEnd && anchorBox != null && HintLayout.besideWidth(anchorBox, stageWidth, stage.safe.right) != null
         val probeWidth = if (besideProbe) width - HintSize.CARET / 2f else width
-        val probe = subcompose("probe") { hint(null) }.first().measure(Constraints(maxWidth = (probeWidth * k).toInt().coerceAtLeast(1)))
+        val probe = subcompose("probe") { hint(null, null) }.first().measure(Constraints(maxWidth = (probeWidth * k).toInt().coerceAtLeast(1)))
         // Every hint with an anchor points at it (owner, 2026-12-15): down when it stands over the anchor, to the start when beside it
         val beside = besideProbe
         val downRoom = if (anchorBox != null && !beside) HintSize.CARET / 2f else 0f
@@ -703,7 +746,7 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
         // Off its anchor and inside the content area (HintLayout.fit): the narrower hints it may try are measured only when it needs room
         var probes = 0
         val fit = HintLayout.fit(preferred, preferredSide, areaBox, anchorBox, width) { max ->
-            val m = subcompose("probe${probes++}") { hint(null) }.first().measure(Constraints(maxWidth = (max * k).toInt().coerceAtLeast(1)))
+            val m = subcompose("probe${probes++}") { hint(null, null) }.first().measure(Constraints(maxWidth = (max * k).toInt().coerceAtLeast(1)))
             m.width / k to m.height / k
         }
         val box = fit.box
@@ -718,12 +761,25 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
         glide.aim(box.left, box.top, box.width, fit.caret, at, lifts?.element ?: 0, alternate != null, still = reduced)
         val caret = glide.side?.let { HintCaret(it, glide.at()) }
         val scrim = subcompose("scrim") { HintLiftLayer(dim, lifts) }.first().measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight))
-        val drawn = subcompose("hint") { hint(caret) }.first().measure(Constraints(maxWidth = kotlin.math.ceil(glide.width * k).toInt().coerceAtLeast(1)))
+        val drawn = subcompose("hint") { hint(caret, if (lands && caret != null) shimmer else null) }.first()
+            .measure(Constraints(maxWidth = kotlin.math.ceil(glide.width * k).toInt().coerceAtLeast(1)))
+        drawnHeight[0] = drawn.height.toFloat()
+        // The ripple lies over the lifted cover and under the card: it starts where the card touches its anchor
+        val ripple = if (lands && caret != null) subcompose("ripple") {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val side = glide.side ?: return@Canvas
+                val x = glide.x() * k
+                val y = glide.y() * k
+                val tip = if (side == HintCaret.Side.START) Offset(x, y + glide.at() * k) else Offset(x + glide.at() * k, y + drawnHeight[0])
+                hintRipple(landing.value, tip, k, accent2)
+            }
+        }.first().measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight)) else null
         layout(constraints.maxWidth, constraints.maxHeight) {
             scrim.place(0, 0)
+            ripple?.place(0, 0)
             drawn.placeWithLayer((glide.x() * k).roundToInt(), (glide.y() * k).roundToInt()) {
                 val pop = glide.pop.value
-                if (pop < 1f) {
+                if (pop != 1f) {
                     val s = Motion.BUBBLE_FROM + (1f - Motion.BUBBLE_FROM) * pop
                     scaleX = s
                     scaleY = s
@@ -732,6 +788,24 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
                 }
             }
         }
+    }
+}
+
+/**
+ * The bubble's landing ripple (Motion "Bubble"; owner, 2026-12-19): at [progress] (0 to 1 over [Motion.RIPPLE_DELAY] + [Motion.RIPPLE_MS])
+ * two accent2 rings run out from [tip] ([k] px per stage px), each over [Motion.RIPPLE_MS] on [EaseOut] to [Motion.RIPPLE_REACH], the
+ * second [Motion.RIPPLE_DELAY] later, thinning ([HintSize.RIPPLE_STROKE] to [HintSize.RIPPLE_STROKE_END]) and fading
+ * ([HintSize.RIPPLE_ALPHA]).
+ */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.hintRipple(progress: Float, tip: Offset, k: Float, accent2: Color) {
+    if (progress >= 1f) return
+    val total = (Motion.RIPPLE_DELAY + Motion.RIPPLE_MS).toFloat()
+    for (ring in 0..1) {
+        val a = ((progress * total - ring * Motion.RIPPLE_DELAY) / Motion.RIPPLE_MS).coerceIn(0f, 1f)
+        if (a <= 0f || a >= 1f) continue
+        val r = (10f + Motion.RIPPLE_REACH * EaseOut.transform(a)) * k
+        val w = (HintSize.RIPPLE_STROKE + (HintSize.RIPPLE_STROKE_END - HintSize.RIPPLE_STROKE) * a) * k
+        drawCircle(accent2.copy(alpha = (1f - a) * HintSize.RIPPLE_ALPHA[ring]), r, tip, style = Stroke(w))
     }
 }
 
@@ -750,6 +824,9 @@ private class HintGlide(private val scope: kotlinx.coroutines.CoroutineScope) {
     var side by androidx.compose.runtime.mutableStateOf<HintCaret.Side?>(null)
         private set
     var width by androidx.compose.runtime.mutableFloatStateOf(0f)
+        private set
+    /** Bumped as the card pops out of a new tip (its landing ripple and shimmer run again). */
+    var pops by androidx.compose.runtime.mutableIntStateOf(0)
         private set
     // Where fit puts it now; read in the same measure and placement pass that sets it
     private var left = 0f
@@ -793,7 +870,8 @@ private class HintGlide(private val scope: kotlinx.coroutines.CoroutineScope) {
                 width = nw
                 left = nl; top = nt; caretAt = na
                 dx.snapTo(0f); dy.snapTo(0f); dAt.snapTo(0f)
-                pop.animateTo(1f, tween(Motion.POP_IN, easing = EaseSpring))
+                pops++
+                pop.animateTo(1f, androidx.compose.animation.core.spring(Motion.BUBBLE_DAMPING, Motion.BUBBLE_STIFFNESS))
             }
             return
         }

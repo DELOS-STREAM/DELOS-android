@@ -91,8 +91,19 @@ class HintPlacementTest {
             val fit = place(HintPlace.AboveEnd, screen, plan.stageWidth, plan.stageHeight)
             val where = "$panel at $size (${plan.stageWidth} × ${plan.stageHeight}): ${fit.box}"
             assertTrue(where, inside(fit.box, screen.area))
-            assertFalse("$where over the cover", fit.box.overlaps(screen.anchor))
+            // Beside it, it lands onto the cover's edge (owner, 2026-12-19), never further
+            assertTrue("$where over the cover", !fit.box.overlaps(screen.anchor) || fit.box.left >= screen.anchor.right - HintSize.ONTO - .5f)
         }
+    }
+
+    @Test
+    fun onTheOdinHomesHintLandsOntoTheCoversEdge() {
+        // Owner, 2026-12-19: the bubble taps onto the focused cover, its pointer's tip HintSize.ONTO inside the cover, where the ripple starts
+        val plan = TestPanels.ODIN.plan()
+        val screen = home(plan.stageWidth, plan.stageHeight)
+        val fit = place(HintPlace.AboveEnd, screen, plan.stageWidth, plan.stageHeight)
+        assertEquals(HintCaret.Side.START, fit.caret)
+        assertEquals(screen.anchor.right - HintSize.ONTO, fit.box.left, .5f)
     }
 
     @Test
@@ -114,8 +125,35 @@ class HintPlacementTest {
         val preferred = HintLayout.place(HintPlace.Above, 1920f, area.top, area.bottom, 0f, 0f, 900f, 200f, anchor)
         val fit = HintLayout.fit(preferred, HintCaret.Side.DOWN, area, anchor, 1776f, ::measure)
         assertTrue(fit.box.toString(), inside(fit.box, area))
-        assertFalse(fit.box.overlaps(anchor))
+        assertEquals(anchor.right - HintSize.ONTO, fit.box.left, .5f)
         assertEquals(HintCaret.Side.START, fit.caret)
+    }
+
+    @Test
+    fun whereItHasToMoveItStaysInsideTheAreaAndPointsAtItsAnchor() {
+        // Anchors all over small and large areas: over it (a down caret within its span), beside it (onto its edge), else without a caret;
+        // never outside the area (unless even the narrowest hint cannot fit) and never over its anchor beyond HintSize.ONTO
+        for (area in listOf(HintBox(72f, 150f, 1848f, 940f), HintBox(72f, 120f, 888f, 600f), HintBox(40f, 60f, 620f, 380f))) {
+            for (fx in listOf(0f, .2f, .5f, .8f, 1f)) for (fy in listOf(0f, .3f, .7f, 1f)) for (aw in listOf(60f, 300f)) {
+                val left = area.left + (area.width - aw) * fx
+                val top = area.top + (area.height - 40f) * fy
+                val anchor = HintBox(left, top, left + aw, top + 40f)
+                val width = area.width
+                val (w, h) = measure(width)
+                val preferred = HintLayout.place(HintPlace.Above, area.right + HintSize.SIDE, area.top, area.bottom, 0f, 0f, w, h + HintSize.CARET / 2f, anchor)
+                val fit = HintLayout.fit(preferred, HintCaret.Side.DOWN, area, anchor, width, ::measure)
+                val where = "$area $anchor: ${fit.box} ${fit.caret}"
+                if (fit.box != preferred) assertTrue(where, inside(fit.box, area))
+                assertTrue(where, fit.box == preferred || !fit.box.overlaps(anchor) || fit.box.left >= anchor.right - HintSize.ONTO - .5f)
+                if (fit.caret == HintCaret.Side.DOWN && fit.box != preferred) assertTrue(where, fit.caretX in anchor.left..anchor.right)
+            }
+        }
+        // No anchor at all: where it stood, else anywhere in the area
+        val area = HintBox(72f, 150f, 1848f, 940f)
+        val off = HintBox(1500f, 900f, 2400f, 1100f)
+        val fit = HintLayout.fit(off, null, area, null, 900f, ::measure)
+        assertTrue(fit.box.toString(), inside(fit.box, area))
+        assertEquals(null, fit.caret)
     }
 
     @Test
