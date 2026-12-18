@@ -112,6 +112,15 @@ object Motion {
     const val POP_IN = 560
     const val POP_OUT = EXIT
 
+    /**
+     * A tip bubble ([bubble], Motion table "Bubble"; owner, 2026-12-18): it inflates out of its pointer's tip from [BUBBLE_FROM] over
+     * [POP_IN] on [EaseSpring] (its outline overshoots a little and settles), opaque after [BUBBLE_ALPHA_IN]; it deflates back towards the
+     * tip over [EXIT] on [In]. The Android TV look fades in and out in [BUBBLE_TV].
+     */
+    const val BUBBLE_FROM = .6f
+    const val BUBBLE_ALPHA_IN = POP_IN / 3
+    const val BUBBLE_TV = 160
+
     /** The glass of a card that grows fades in faster than the card grows. */
     const val CARD_FADE_IN = (POP_IN * .6f).toInt()
 

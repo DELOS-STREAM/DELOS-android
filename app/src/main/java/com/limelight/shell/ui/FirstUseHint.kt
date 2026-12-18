@@ -13,10 +13,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -467,7 +463,7 @@ fun FirstUseHintLayer(
     Box(Modifier.fillMaxSize().onGloballyPositioned { lifts?.layerPlaced(it) }) {
     AnimatedVisibility(
         visible,
-        // The dim only fades (owner, 2026-12-15: the whole scrim flew in from a corner); the card alone pops and rises
+        // The dim and the lifted copy only fade (owner, 2026-12-15: the whole scrim flew in from a corner); the card alone is a bubble
         enter = fadeIn(tween(Motion.FADE, easing = Motion.Ease)),
         exit = fadeOut(tween(Motion.EXIT, easing = Motion.In)),
     ) {
@@ -476,14 +472,20 @@ fun FirstUseHintLayer(
         val c = shown[0] as? HintContent ?: return@AnimatedVisibility
         val p = shown[1] as? HintPlace ?: return@AnimatedVisibility
         val area = stage.contentArea(header, footer)
-        val pop = Modifier.animateEnterExit(
-            enter = scaleIn(tween(Motion.PILL_POP, easing = EaseSpring), initialScale = .96f) +
-                slideInVertically(tween(Motion.PILL_POP, easing = EaseOut)) { (Motion.RISE * it / 200f).roundToInt() },
-            exit = scaleOut(tween(Motion.EXIT, easing = Motion.In), targetScale = .98f) + slideOutVertically(tween(Motion.EXIT, easing = Motion.In)) { 8 },
-        )
-        HintPlacement(p, area, stage, dim, lifts, { caret -> FirstUseHintCard(c, haze, onClose, pop, caret = caret, translucent = translucent, onGlass = onGlass) })
+        val k = stage.dpPerPx * androidx.compose.ui.platform.LocalDensity.current.density
+        // A bubble (M1, Motion "Bubble"; owner, 2026-12-18): the card inflates out of its pointer's tip, its centre without a pointer
+        HintPlacement(p, area, stage, dim, lifts, { caret ->
+            FirstUseHintCard(c, haze, onClose, bubble { hintTip(caret, k, size) }, caret = caret, translucent = translucent, onGlass = onGlass)
+        })
     }
     }
+}
+
+/** Where [caret]'s tip lies in a hint of [size] px ([k] px per stage px), as the hint's [androidx.compose.ui.graphics.TransformOrigin]. */
+internal fun hintTip(caret: HintCaret?, k: Float, size: androidx.compose.ui.geometry.Size): androidx.compose.ui.graphics.TransformOrigin = when {
+    caret == null || size.width <= 0f || size.height <= 0f -> androidx.compose.ui.graphics.TransformOrigin.Center
+    caret.side == HintCaret.Side.DOWN -> androidx.compose.ui.graphics.TransformOrigin((caret.at * k / size.width).coerceIn(0f, 1f), 1f)
+    else -> androidx.compose.ui.graphics.TransformOrigin(0f, (caret.at * k / size.height).coerceIn(0f, 1f))
 }
 
 /** A box in stage px. */
