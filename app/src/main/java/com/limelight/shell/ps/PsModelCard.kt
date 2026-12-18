@@ -41,6 +41,8 @@ import com.limelight.shell.ui.InitialFocus
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalReducedMotion
 import com.limelight.shell.ui.LocalStage
+import com.limelight.shell.ui.Compact
+import com.limelight.shell.ui.compact
 import com.limelight.shell.ui.Motion
 import com.limelight.shell.ui.Symbol
 import com.limelight.shell.ui.Symbols
@@ -86,6 +88,12 @@ internal fun PsModelLayer(open: Boolean, haze: HazeState, onPick: (PsModel) -> U
             InitialFocus(first)
             val k = stage.dpPerPx * density
             val shape = RoundedCornerShape(40.px)
+            // A compact stage keeps the dialog's margins: the card is at most the stage less Compact.MARGIN on each side, its two tiles
+            // share what is left, at most 458 each (docs/DESIGN_SYSTEM.md L2, as `DialogLayer`)
+            val cardWidth = if (stage.compact) minOf(1100f, stage.stageWidth - 2f * Compact.MARGIN) else 1100f
+            // The focused tile grows by FocusSpacing.TILE and draws its ring: 48 keeps both inside the card's clip
+            val padX = if (stage.compact) 48f else 64f
+            val tileWidth = minOf(458f, (cardWidth - 2f * padX - 28f) / 2f)
             Column(
                 Modifier
                     .focusProperties { onExit = { if (isOpen) cancelFocusChange() } }
@@ -101,8 +109,8 @@ internal fun PsModelLayer(open: Boolean, haze: HazeState, onPick: (PsModel) -> U
                     .clip(shape)
                     .backdropBlur(haze, 24f, colors.surface)
                     .border(1.px, colors.line, shape)
-                    .width(1100.px)
-                    .padding(horizontal = 64.px, vertical = 56.px),
+                    .width(cardWidth.px)
+                    .padding(horizontal = padX.px, vertical = (if (stage.compact) 36 else 56).px),
             ) {
                 // The prototype's card (owner, 2026-12-06): title and question at the left, the two tiles filling the width under them
                 BasicText(stringResource(R.string.ps_settings_title), Modifier.staggerEntrance(0, Motion.MENU_DELAY),
@@ -111,7 +119,7 @@ internal fun PsModelLayer(open: Boolean, haze: HazeState, onPick: (PsModel) -> U
                     style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 22.tpx))
                 FocusRow(FocusSpacing.TILE, 28f, Modifier.staggerEntrance(2, Motion.MENU_DELAY)) {
                     for (model in PsModel.entries) {
-                        ModelTile(model, if (model == PsModel.PS4) Modifier.focusRequester(first) else Modifier) { onPick(model) }
+                        ModelTile(model, tileWidth, if (model == PsModel.PS4) Modifier.focusRequester(first) else Modifier) { onPick(model) }
                     }
                 }
             }
@@ -121,7 +129,7 @@ internal fun PsModelLayer(open: Boolean, haze: HazeState, onPick: (PsModel) -> U
 
 /** A model's tile: its console glyph, its full name and what it streams. */
 @Composable
-private fun ModelTile(model: PsModel, modifier: Modifier, onClick: () -> Unit) {
+private fun ModelTile(model: PsModel, width: Float, modifier: Modifier, onClick: () -> Unit) {
     val colors = LocalDelosColors.current
     var lit by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(28.px)
@@ -129,7 +137,7 @@ private fun ModelTile(model: PsModel, modifier: Modifier, onClick: () -> Unit) {
         modifier
             .focusEffects(onClick = onClick, corner = 28f, focusScale = FocusSpacing.TILE.scale, ring = FocusRing(5f, 5f), glow = FocusGlow(),
                 onLookChange = { lit = it })
-            .width(458.px).height(260.px)
+            .width(width.px).height(260.px)
             .clip(shape)
             .glass(colors.surface)
             .border(1.px, colors.line, shape),

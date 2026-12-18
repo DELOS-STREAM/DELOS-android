@@ -146,6 +146,7 @@ import kotlin.math.roundToInt
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalFeedback
 import com.limelight.shell.ui.Compact
+import com.limelight.shell.ui.contentAreaPadding
 import com.limelight.shell.ui.LocalStage
 import com.limelight.shell.ui.compact
 import com.limelight.shell.ui.CoverTitle
@@ -1506,7 +1507,8 @@ private fun HomeMessage(icon: String, title: String, text: String?) {
     val colors = LocalDelosColors.current
     // A compact stage keeps the message off the edges and sets its icon and headline smaller
     val compact = LocalStage.current.compact
-    Box(Modifier.fillMaxSize().then(if (compact) Modifier.padding(horizontal = Compact.MARGIN.px) else Modifier), contentAlignment = Alignment.Center) {
+    // Centred in the content area, clear of the status bar and the hint bar (docs/DESIGN_SYSTEM.md L1–L2)
+    Box(Modifier.fillMaxSize().contentAreaPadding().then(if (compact) Modifier.padding(horizontal = Compact.MARGIN.px) else Modifier), contentAlignment = Alignment.Center) {
         Column(Modifier.staggerEntrance(0, Motion.MENU_DELAY), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(22.px)) {
             Symbol(icon, (if (compact) 84 else 110).tpx, colors.accent, filled = true)
             BasicText(title, style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (compact) 42 else 52).tpx, textAlign = if (compact) TextAlign.Center else TextAlign.Unspecified))
