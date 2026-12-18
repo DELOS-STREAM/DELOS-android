@@ -521,6 +521,9 @@ internal fun TabRow(
     }.height(height).tabScroll(scroll).then(if (breath != null) Modifier.breathingItem(TabFocus.LOOK, breath = breath) else Modifier), content = content)
 }
 
+/** How far a scrolling tab row fades at a cut edge (stage px): an anchored tab row's first slot starts there ([SettingsHeader]). */
+internal const val TAB_SCROLL_FADE = 40f
+
 /**
  * The scroll of a tab row that does not fit its room: the row keeps its tabs' sizes and gaps and scrolls, fading at the edge that has more
  * behind it ([TabPill] brings the selected tab into view). A row that fits is untouched: nothing to scroll, no fade. The scroll itself never
@@ -531,7 +534,7 @@ internal fun TabRow(
 internal fun Modifier.tabScroll(scroll: ScrollState): Modifier {
     val stage = LocalStage.current
     val overflow = scroll.maxValue != Int.MAX_VALUE && scroll.maxValue > 0
-    val fade = if (overflow) 40f else 0f
+    val fade = if (overflow) TAB_SCROLL_FADE else 0f
     return this.then(
         if (overflow) Modifier.fadeMask(stage, vertical = false, startClear = 0f, startSolid = if (scroll.value > 0) fade else 0f,
             endSolid = if (scroll.value < scroll.maxValue) fade else 0f, endClear = 0f) else Modifier
@@ -551,7 +554,7 @@ internal fun Modifier.tabScroll(scroll: ScrollState): Modifier {
 @Composable
 internal fun TabPill(
     icon: String?, label: String, selected: Boolean, modifier: Modifier, badge: Int = 0, collapse: Boolean = false, changeCue: Cue? = Cue.TAB,
-    focusRest: Float? = null, onClick: () -> Unit,
+    focusRest: Float? = null, bringIntoView: Boolean = true, onClick: () -> Unit,
 ) {
     val colors = LocalDelosColors.current
     val reduced = LocalReducedMotion.current
@@ -574,8 +577,9 @@ internal fun TabPill(
     val breath = remember { FocusBreath() }
     val rest = if (tv) TabFocus.TV_REST else focusRest ?: 0f
     val push = { breath.progress * Breathing.target(TabFocus.LOOK, size.width / k, rest) }
+    // (an anchored tab row, [SettingsHeader], glides the selected tab to its first slot itself)
     LaunchedEffect(selected, size) {
-        if (selected && size.width > 0) requester.bringIntoView(androidx.compose.ui.geometry.Rect(-spare, 0f, size.width + spare, size.height.toFloat()))
+        if (bringIntoView && selected && size.width > 0) requester.bringIntoView(androidx.compose.ui.geometry.Rect(-spare, 0f, size.width + spare, size.height.toFloat()))
     }
     Row(
         // A focused tab grows by its focus scale and draws its ring outside (about 10 px each side): on a TV, where tabs take the focus,

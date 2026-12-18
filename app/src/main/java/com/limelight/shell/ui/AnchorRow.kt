@@ -3,6 +3,7 @@ package com.limelight.shell.ui
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -205,6 +206,42 @@ fun rememberRowAnchor(state: LazyListState): RowAnchor {
     val stagePx = stageUnit()
     // Reduced motion is the caller's per step (RowAnchor.anchor), so the scroller itself always glides
     return remember(state, tv, scope, stagePx) { RowAnchor(state, if (tv) null else scope, stagePx) }
+}
+
+/**
+ * An anchored row ([AnchorRow]) that is a plain horizontally scrolled row of a few items ([state], a `horizontalScroll`): the settings
+ * family's tab row, whose selected tab glides to the row's first slot and stays there until the row reaches its end, from where only the
+ * selection moves on (owner, 2026-12-18). The same glide as [RowAnchor]: the filter's spring off a TV, [AnchorRow.Glide] on a TV.
+ * Create it with [rememberScrollAnchor].
+ */
+@Stable
+class ScrollAnchor internal constructor(val state: androidx.compose.foundation.ScrollState, scope: CoroutineScope?, stagePx: Float) {
+    private val scroller = scope?.let { FocusScroller(state, it, stagePx, reducedMotion = false) }
+
+    /**
+     * Brings an item whose start is [offset] pixels past the anchor now (its x in the row's content less the anchor's, less the scroll)
+     * to the anchor, no further than the row's ends; with [reducedMotion] at once. A drag or the wheel takes over and ends the glide.
+     */
+    suspend fun anchor(offset: Float, reducedMotion: Boolean) {
+        val remaining = if (reducedMotion) 0f else scroller?.remaining ?: 0f
+        val value = state.value.toFloat()
+        val delta = AnchorRow.aim(offset, remaining, back = value, forward = state.maxValue - value)
+        if (abs(delta) < 1f) return
+        when {
+            reducedMotion -> state.scrollBy(delta)
+            scroller == null -> state.animateScrollBy(delta, AnchorRow.Glide)
+            else -> scroller.request(delta)
+        }
+    }
+}
+
+/** A [ScrollAnchor] for the row scrolled by [state]: the filter's spring on a phone or handheld, [AnchorRow.Glide] on a TV. */
+@Composable
+fun rememberScrollAnchor(state: androidx.compose.foundation.ScrollState): ScrollAnchor {
+    val tv = rememberTv()
+    val scope = rememberCoroutineScope()
+    val stagePx = stageUnit()
+    return remember(state, tv, scope, stagePx) { ScrollAnchor(state, if (tv) null else scope, stagePx) }
 }
 
 /** Pixels [this] row can still scroll back to its start; null while its first item is not laid out (not known yet). */

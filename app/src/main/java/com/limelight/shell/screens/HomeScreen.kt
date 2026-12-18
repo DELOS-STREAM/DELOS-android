@@ -184,6 +184,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import kotlinx.coroutines.Job
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.layout
 import com.limelight.shell.ui.ControllerGlyphs
 import com.limelight.shell.ui.Glyph
@@ -539,7 +540,10 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
     var focusedRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     val firstUse = com.limelight.shell.rememberFirstUseHint(com.limelight.shell.ui.HintKind.HOME, ready = apps.isNotEmpty() && focusedRect != null,
         content = com.limelight.shell.homeHint(),
-        place = focusedRect?.takeIf { overview.app == null && shell.layer == null && shell.launch == null }?.let { com.limelight.shell.ui.HintPlace.AboveEnd(it) })
+        // It never covers the game's title (2026-12-18: over the focused cover on a small stage it hid it): laid out with the focused cover
+        place = focusedRect?.takeIf { overview.app == null && shell.layer == null && shell.launch == null }?.let {
+            com.limelight.shell.ui.HintPlace.AboveEnd(it, keep = listOfNotNull(titleProbe.coordinates?.takeIf { c -> c.isAttached }?.rootRect()))
+        })
     LaunchedEffect(overview.app, shell.layer) { if (overview.app != null || shell.layer is Layer.Context) firstUse.finish() }
 
     // The row reads the focused index through this state, per tile (derivedStateOf below): a move then recomposes the two covers whose
@@ -736,7 +740,10 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
                     ) {
                         // The cover's picture is the blur source of the glass on it: its badges and the "Game info" chip. None on a TV:
                         // the glass is its tint there (a blur per cover cost the TV's GPU every frame of a move, docs/gui/PERFORMANCE.md)
-                        CompositionLocalProvider(LocalCoverArt provides (if (tv) null else remember { HazeState() })) {
+                        // The focused cover's placeholder title rises clear of its "Game info" chip (CoverChipClear)
+                        // (the focused cover grows about its centre, the first, wide one about its right edge's middle: GameTile's origin)
+                        val chip = if (isFocused) remember(i == 0) { com.limelight.shell.ui.CoverChip(GAME_INFO_CHIP_BOTTOM, TILE_FOCUS_SCALE, if (i == 0) 1f else .5f) } else null
+                        CompositionLocalProvider(LocalCoverArt provides (if (tv) null else remember { HazeState() }), com.limelight.shell.ui.LocalCoverChip provides chip) {
                             tile(i, app, isFocused)
                             // "Game info" on the focused cover's lower edge: it never covers the hint bar's library note below the row
                             if (isFocused) GameInfoHint(
@@ -745,6 +752,7 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
                                 onOpen = { openOverview(app) },
                                 // Above the cover, which a focus look lifts to z 1 (focusEffects)
                                 modifier = Modifier.align(Alignment.BottomCenter).zIndex(2f),
+                                chip = chip,
                             )
                         }
                     }
@@ -1218,16 +1226,19 @@ internal fun CardArt(pc: Pc, app: App, modifier: Modifier) {
  * letting go opens the overview).
  */
 @Composable
-internal fun GameInfoHint(visible: Boolean, progress: () -> Float, onOpen: () -> Unit, modifier: Modifier) {
+internal fun GameInfoHint(visible: Boolean, progress: () -> Float, onOpen: () -> Unit, modifier: Modifier, chip: com.limelight.shell.ui.CoverChip? = null) {
     val kind = ControllerGlyphs.kind
     val k = LocalStage.current.dpPerPx * LocalDensity.current.density
     val shown by animateFloatAsState(if (visible) 1f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "gameInfoHint")
+    // The cover's placeholder title reads the chip's size and fade, and clears it (CoverChipClear)
+    chip?.shown = { shown }
     val slide by animateFloatAsState(if (visible) 1f else 0f, tween(500, easing = EaseOut), label = "gameInfoHintSlide")
     val pointer = kind == InputKind.TOUCH || kind == InputKind.POINTER
     var hovered by remember { mutableStateOf(false) }
     Row(
         modifier
-            .padding(bottom = 22.px)
+            .padding(bottom = GAME_INFO_CHIP_BOTTOM.px)
+            .then(if (chip != null) Modifier.onSizeChanged { chip.width = it.width; chip.height = it.height } else Modifier)
             .graphicsLayer {
                 alpha = shown
                 translationY = 8f * k * (1f - slide)
@@ -1311,6 +1322,9 @@ private fun SwipeUpCue(visible: Boolean, progress: () -> Float) {
 }
 
 private const val SWIPE_CUE_MS = 1800
+
+/** The "Game info" chip's distance from the focused cover's lower edge (stage px). */
+private const val GAME_INFO_CHIP_BOTTOM = 22f
 
 /** Both artwork logos and confirmed text fallbacks share the same selection entrance. */
 @Composable
