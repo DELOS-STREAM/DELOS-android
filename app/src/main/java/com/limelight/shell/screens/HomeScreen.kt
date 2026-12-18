@@ -815,7 +815,7 @@ private const val COMPACT_ROW_PAD = Compact.MARGIN
  * [HomeCompact.WIDE], so it keeps its ratio too), its gap and corner scale with it, and [start] is the first cover's left edge.
  * Everywhere but on a compact stage the scale is 1 and the start 150, which are the prototype's numbers.
  */
-private class CoverGeometry(val scale: Float, val start: Float) {
+internal class CoverGeometry(val scale: Float, val start: Float) {
     val tile = HomeCompact.TILE * scale
     val height = HomeCompact.COVER_HEIGHT * scale
     /** Between two covers: [HomeCompact.COVER]'s 46 scaled, at least the focus rule's for covers that size ([HomeCompact.coverGap]). */
@@ -827,16 +827,17 @@ private class CoverGeometry(val scale: Float, val start: Float) {
      * The right margin at the end of the row, mirroring the start: the focused wide first cover grows only to
      * the left (so it never covers its neighbour), which brings its left edge closer to the screen's edge,
      * while the other covers grow evenly. So the last cover, focused, is as far from the right edge as the
-     * first game, focused, is from the left one (about 97 px at the prototype's size).
+     * first game, focused, is from the left one (about 97 px at the prototype's size). Reads [HomeCompact.FOCUS_SCALE] itself: this
+     * file's [TILE_FOCUS_SCALE] is declared after [StandardCovers] and still 0 while that is built (it made the end 988 px wide).
      */
-    val endPadding = start - wide * (TILE_FOCUS_SCALE - 1f) + tile * (TILE_FOCUS_SCALE - 1f) / 2f
+    val endPadding = start - wide * (HomeCompact.FOCUS_SCALE - 1f) + tile * (HomeCompact.FOCUS_SCALE - 1f) / 2f
 
     /** Where item [index] starts in the row, from the start of its content (stage pixels). */
     fun itemStart(index: Int): Float = if (index == 0) 0f else wide + gap + (index - 1) * (tile + gap)
 }
 
 /** The prototype's covers: a compact stage has its own ([HomeCompact]). */
-private val StandardCovers = CoverGeometry(1f, 150f)
+internal val StandardCovers = CoverGeometry(1f, 150f)
 
 /** The room under the standard row's covers: the focused cover's glow (about 110 px under a 450 px cover) is never cut. */
 private const val STANDARD_ROW_BOTTOM = 110f
