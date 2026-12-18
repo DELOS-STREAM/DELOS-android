@@ -538,13 +538,19 @@ internal fun Modifier.tabScroll(scroll: ScrollState): Modifier {
 
 /**
  * A tab of a row switched with L1 / R1 (the settings categories, the artwork kinds). Tabs are touch only: they are never
- * focusable, so the D-pad and the stick pass over them (except on an Android TV, where they take the focus with a ring and a
- * focused tab shows its label), and the selected one is shown by the accent pill of the surrounding
+ * focusable, so the D-pad and the stick pass over them (except on an Android TV and with [focusRest], where they take the focus with a
+ * ring and a focused tab shows its label), and the selected one is shown by the accent pill of the surrounding
  * [com.limelight.shell.ui.SelectionPillHost] with dark ([DelosColors.onAccent]) icon and label, fading to the quiet
  * [DelosColors.text2] when another tab is selected. A tap squeezes the tab for a moment and plays the select cue.
+ *
+ * [focusRest]: the tab takes the focus on every device, as on a TV, its side room breathing from this gap to its neighbours at rest (stage
+ * px): the start screen's `PC | PlayStation` switch, the only control above its column, so Up from the circles lands on a visible ring.
  */
 @Composable
-internal fun TabPill(icon: String?, label: String, selected: Boolean, modifier: Modifier, badge: Int = 0, collapse: Boolean = false, changeCue: Cue? = Cue.TAB, onClick: () -> Unit) {
+internal fun TabPill(
+    icon: String?, label: String, selected: Boolean, modifier: Modifier, badge: Int = 0, collapse: Boolean = false, changeCue: Cue? = Cue.TAB,
+    focusRest: Float? = null, onClick: () -> Unit,
+) {
     val colors = LocalDelosColors.current
     val reduced = LocalReducedMotion.current
     val feedback = LocalFeedback.current
@@ -562,8 +568,10 @@ internal fun TabPill(icon: String?, label: String, selected: Boolean, modifier: 
     val k = LocalStage.current.dpPerPx * LocalDensity.current.density
     val spare = 56f * k
     // On a TV the tabs are a breathing row (docs/DESIGN_SYSTEM.md, "Breathing row"): a focused tab's own side room grows by its opening
+    val takesFocus = tv || focusRest != null
     val breath = remember { FocusBreath() }
-    val push = { breath.progress * Breathing.target(TabFocus.LOOK, size.width / k, TabFocus.TV_REST) }
+    val rest = if (tv) TabFocus.TV_REST else focusRest ?: 0f
+    val push = { breath.progress * Breathing.target(TabFocus.LOOK, size.width / k, rest) }
     LaunchedEffect(selected, size) {
         if (selected && size.width > 0) requester.bringIntoView(androidx.compose.ui.geometry.Rect(-spare, 0f, size.width + spare, size.height.toFloat()))
     }
@@ -571,15 +579,17 @@ internal fun TabPill(icon: String?, label: String, selected: Boolean, modifier: 
         // A focused tab grows by its focus scale and draws its ring outside (about 10 px each side): on a TV, where tabs take the focus,
         // they rest [TabFocus.TV_PAD] more apart on each side (the focus air between two tabs at rest) and the focused one's side room
         // opens by what its focus edge needs (owner, 2026-12-01 and 2026-12-15)
-        (if (tv) Modifier.breathingSpace(k, before = true, space = push).breathingSpace(k, space = push).padding(horizontal = TabFocus.TV_PAD.px) else Modifier)
+        (if (tv) Modifier.breathingSpace(k, before = true, space = push).breathingSpace(k, space = push).padding(horizontal = TabFocus.TV_PAD.px)
+            else if (takesFocus) Modifier.breathingSpace(k, before = true, space = push).breathingSpace(k, space = push) else Modifier)
             .then(modifier)
             .selectionPillTarget(selected)
             .bringIntoViewRequester(requester)
             .onSizeChanged { size = it }
-            .then(if (tv) Modifier.breathingItem(TabFocus.LOOK, breath = breath) else Modifier)
+            .then(if (takesFocus) Modifier.breathingItem(TabFocus.LOOK, breath = breath) else Modifier)
             .then(
-                // An Android TV's remote may have no L1 / R1 stand-in, so the tabs take the focus there; everywhere else they are touch only
-                if (tv) Modifier.focusEffects(
+                // An Android TV's remote may have no L1 / R1 stand-in, so the tabs take the focus there (and the start screen's switch
+                // everywhere, [focusRest]); everywhere else they are touch only
+                if (takesFocus) Modifier.focusEffects(
                     onClick = { currentClick() },
                     corner = 999f,
                     focusScale = TabFocus.LOOK.scale,

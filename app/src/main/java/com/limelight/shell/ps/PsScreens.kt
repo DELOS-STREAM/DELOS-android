@@ -3,6 +3,7 @@ package com.limelight.shell.ps
 import com.limelight.shell.ui.BreathingPair
 import com.limelight.shell.ui.breathingItem
 import com.limelight.shell.ui.breathingSpace
+import com.limelight.shell.ui.onStatusBarLine
 import com.limelight.shell.ui.FocusBreath
 import com.limelight.shell.platform.shellKeyEvent
 import androidx.compose.animation.AnimatedVisibility
@@ -162,9 +163,12 @@ fun PsModeSwitch(playStation: Boolean, onPick: (Boolean) -> Unit, y: Float, onBa
         right = if (edges != null) edges.rightStartPx / k - gap else stage.stageWidth,
         between = edges != null,
     ) {
+        // The tabs take the focus (Up from the start column; owner, 2026-12-18) and keep their clicks under a desktop window's drag area
         com.limelight.shell.screens.ShoulderLabel("L1")
-        com.limelight.shell.screens.TabPill(Symbols.DESKTOP_WINDOWS, pcLabel, !playStation, Modifier.padding(horizontal = 5.px), collapse = collapse, changeCue = null) { onPick(false) }
-        com.limelight.shell.screens.TabPill(Symbols.PLAYSTATION_MARK, psLabel, playStation, Modifier.padding(horizontal = 5.px), collapse = collapse, changeCue = null) { onPick(true) }
+        com.limelight.shell.screens.TabPill(Symbols.DESKTOP_WINDOWS, pcLabel, !playStation, Modifier.onStatusBarLine().padding(horizontal = PsSwitchWidth.TAB_SIDE.px),
+            collapse = collapse, changeCue = null, focusRest = 2f * PsSwitchWidth.TAB_SIDE) { onPick(false) }
+        com.limelight.shell.screens.TabPill(Symbols.PLAYSTATION_MARK, psLabel, playStation, Modifier.onStatusBarLine().padding(horizontal = PsSwitchWidth.TAB_SIDE.px),
+            collapse = collapse, changeCue = null, focusRest = 2f * PsSwitchWidth.TAB_SIDE) { onPick(true) }
         com.limelight.shell.screens.ShoulderLabel("R1")
     }
 }
@@ -175,9 +179,12 @@ fun PsModeSwitch(playStation: Boolean, onPick: (Boolean) -> Unit, y: Float, onBa
  * padding, a [com.limelight.shell.screens.SettingsLayout.TAB_ICON] glyph, 14 apart from the label), from the measured label widths.
  */
 internal object PsSwitchWidth {
+    /** The room outside each side of a tab. */
+    const val TAB_SIDE = 5f
+
     fun row(pc: Float, playStation: Float, shoulder: Float): Float {
         val badge = 2f * 14f + 2f + shoulder
-        fun tab(label: Float) = 2f * 5f + 2f * 25f + com.limelight.shell.screens.SettingsLayout.TAB_ICON + 14f + label
+        fun tab(label: Float) = 2f * TAB_SIDE + 2f * 25f + com.limelight.shell.screens.SettingsLayout.TAB_ICON + 14f + label
         return 2f * badge + 2f * com.limelight.shell.screens.SHOULDER_OUTSET + tab(pc) + tab(playStation)
     }
 }
