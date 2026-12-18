@@ -365,6 +365,8 @@ internal fun GameOverview(
     val shownSections = if (headerFit.compact) listOf(OverviewModel.Section.GLANCE) + pageSections else pageSections
     // A section comes to rest at the content area's top, never in the gap under the status bar
     val anchor = overviewSectionAnchor(stage.stageHeight, stage.safe.top, stage.safe.bottom)
+    // A section that fits the content area rests at its anchor and ends clear of the bottom fade; a taller one scrolls by its element
+    val room = stage.contentArea(ScreenHeader.STATUS_BAR, ScreenFooter.HINT_BAR).height
 
     // The sections below the header compose once the opening has landed (until then only the top of the first one would peek in at
     // the bottom edge), so the flight's frames carry only the header; an overview shown again at once has them from its first frame.
@@ -430,7 +432,7 @@ internal fun GameOverview(
         focus.focus(id, glide = !reduced, k = k)
         if (part != null && !hover && ControllerGlyphs.kind != InputKind.POINTER && ControllerGlyphs.kind != InputKind.TOUCH) {
             val banded = band != null && (part.section == OverviewModel.Section.ABOUT.name || part.section == OverviewModel.Section.MEDIA.name)
-            scope.launch { revealPart(focus, id, part, scroll, k, reduced, anchor, banded) }
+            scope.launch { revealPart(focus, id, part, scroll, k, reduced, anchor, room, banded) }
         }
         if (part?.section == OverviewModel.Section.STREAMING.name && streaming.value < 1f) {
             scope.launch { delay(200); streaming.animateTo(1f, tween(OverviewMotion.COUNT_UP, easing = LinearEasing)) }
@@ -572,10 +574,10 @@ internal fun GameOverview(
                         // The page fades in under the status bar (`.a-view` mask: clear to 70 px, solid from 140 px, clear again at the
                         // bottom). The mask needs an offscreen copy of the page: while the sections are not there yet (the opening),
                         // nothing of the page reaches the masked bands (the header starts 150 px down), so the flight draws without it
-                        // A whole-screen scroll: a plain fade, no edge dissolve (EdgeDissolve; owner, 2026-12-15). On a compact layout the
-                        // bottom fades out between the content area's bottom and the hint glyphs' top, so nothing runs behind the hint labels
+                        // A whole-screen scroll: a plain fade, no edge dissolve (EdgeDissolve; owner, 2026-12-15). The bottom fades out
+                        // between the content area's bottom and the hint glyphs' top, so nothing runs behind the hint labels (L1)
                         .graphicsLayer { compositingStrategy = if (sectionsReady && !tv) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
-                        .then(if (sectionsReady && !tv) Modifier.edgeFade(stage, vertical = true, pageFade(stage, headerFit.compact), dissolve = false) else Modifier)
+                        .then(if (sectionsReady && !tv) Modifier.edgeFade(stage, vertical = true, pageFade(stage), dissolve = false) else Modifier)
                         .nestedScroll(pullConnection)
                         .smoothWheelScrolling(scroll)
                         .verticalScroll(scroll),
@@ -707,6 +709,8 @@ private fun thumbRect(focus: OverviewFocus, index: Int, root: LayoutCoordinates?
 /** Scrolls the page (and a carousel) to a part that took the focus ([OverviewScroll]). */
 private suspend fun revealPart(
     focus: OverviewFocus, id: String, part: PartFocus, scroll: androidx.compose.foundation.ScrollState, k: Float, reduced: Boolean, anchor: Float,
+    /** The content area's height ([OverviewScroll.page]). */
+    room: Float,
     /** The part is in a tablet's band under the header: the page scrolls only as far as it must to show it, keeping the header. */
     banded: Boolean = false,
 ) {
@@ -721,7 +725,7 @@ private suspend fun revealPart(
         OverviewScroll.reveal(scroll.value / k, element.top / k, element.bottom / k, view, OverviewScroll.ELEMENT_MARGIN).coerceIn(0f, max(0f, scroll.maxValue / k))
     } else OverviewScroll.page(
         scroll.value / k, part.section == HEAD, element.top / k, element.bottom / k, sectionRect.top / k, sectionRect.bottom / k,
-        view, scroll.maxValue / k, anchor,
+        view, scroll.maxValue / k, anchor, room,
     )
     // A carousel scrolls like the dashboard's cover row: the focused item glides to the row's start
     part.track?.anchor(part.index, reduced)
@@ -1131,13 +1135,13 @@ private fun rememberOverviewHeaderFit(
 /**
  * The page's fade under the status bar and at the bottom: clear to the status bar's lowest visible pixel (zoomed, below a top cutout),
  * solid from the content area's top, so scrolled content never shows behind the bar at any interface size and the page at rest is whole;
- * at the bottom solid until 60 px from the edge, or on a [compact] layout until the content area's bottom, clear at the hint glyphs' top.
+ * at the bottom solid until the content area's bottom, clear at the hint glyphs' top, so nothing runs behind the hint labels on any layout
+ * (L1; owner, 2026-12-18: the Steam Deck's hint bar stood over the streaming card's text).
  */
-private fun pageFade(stage: com.limelight.shell.ui.StageMetrics, compact: Boolean): FadeSpec.Fixed {
+private fun pageFade(stage: com.limelight.shell.ui.StageMetrics): FadeSpec.Fixed {
     val area = stage.contentArea(ScreenHeader.STATUS_BAR, ScreenFooter.HINT_BAR)
     val clear = com.limelight.shell.ui.ScreenInsets.headerContent(ScreenHeader.STATUS_BAR, stage.safe.top)
     val solid = area.top
-    if (!compact) return FadeSpec.Fixed(clear, solid, 60f, 0f)
     val bottom = area.bottom
     return FadeSpec.Fixed(clear, solid, bottom, com.limelight.shell.ui.ScreenInsets.footerContent(ScreenFooter.HINT_BAR, stage.safe.bottom))
 }
