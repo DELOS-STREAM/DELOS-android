@@ -14,7 +14,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +60,7 @@ import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * The one-time hints at first use (owner, 2026-12-16; prototype `build/tutorial-remaster-proto`, "First-use hints"): each where its
@@ -126,8 +126,8 @@ data class HintContent(
 /**
  * Where a hint stands in the content area (stage px of the window): over an element with a caret, or at an edge. The element an anchored
  * place points at is the one marked with [Modifier.hintLift] for the hint's kind: it is lifted above the scrim, and the card reads its box.
- * A hint never covers its anchor or what [Above.keep] / [AboveEnd.keep] name (window px, most important first: the focused control, the
- * screen's title) and stays inside the content area ([HintLayout.fit]).
+ * A hint is anchored to what it points at and moves off nothing else; it only stays inside the content area and off its anchor
+ * ([HintLayout.fit]).
  */
 sealed interface HintPlace {
     /**
@@ -135,11 +135,11 @@ sealed interface HintPlace {
      * kind's alternate lift (`Modifier.hintLift(kind, alternate = true)`) where that one is in sight, else the hint stands at the area's
      * bottom.
      */
-    data class Above(val keep: List<Rect> = emptyList()) : HintPlace
+    data object Above : HintPlace
     /** On a square stream stage, use the larger side of the anchor across the dock’s upper edge. */
     data object DockSide : HintPlace
     /** Beside the anchor at the content area's end, else over it (Home: the covers right of the focused one). */
-    data class AboveEnd(val keep: List<Rect> = emptyList()) : HintPlace
+    data object AboveEnd : HintPlace
     /** At the content area's bottom, centred (a stream). */
     data object Bottom : HintPlace
     /** At the content area's top start corner (a PlayStation stream). */
@@ -167,8 +167,8 @@ object HintSize {
     /** The content area's sides, the status bar's and the hint bar's edge (72 px). */
     const val SIDE = 72f
 
-    /** The air a hint keeps from what it must not cover (its anchor aside: [ANCHOR_GAP]), past a focused control's ring. */
-    const val KEEP_AIR = 16f
+    /** The Close chip's glyph (its label is 17 px): 1.6 × the label at least, as the hint bar's. */
+    const val CLOSE_GLYPH = 28
 
     /** The narrowest a hint gets while it looks for room clear of what it must not cover ([HintLayout.fit]). */
     const val MIN_WIDTH = 480f
@@ -212,11 +212,20 @@ fun Modifier.liquidGlass(haze: HazeState?, shape: Shape, translucent: Boolean = 
         })
     } else Modifier.background(fill)
     val stage = LocalStage.current
+    val rim = hintRim(LocalDelosColors.current.accent2)
     return this
+        // As the prototype (.fh): border 1px white .16 and an accent2 rim .14, as ONE 1 px vector stroke centred on the clip's edge, drawn
+        // over the clipped glass (owner, 2026-12-18: the outline read jagged). Modifier.border rasterises a generic outline (the caret's)
+        // into a cached bitmap and clears its outer half with a mask scaled by a pixel, so its line was uneven along the curves and
+        // resampled while the bubble scaled; and the glass's clipped edge showed through it
+        .drawWithContent {
+            drawContent()
+            drawOutline(shape.createOutline(size, layoutDirection, this), rim, style = Stroke(stagePx(1f, stage)))
+        }
         .clip(shape)
         .then(blur)
-        // As the prototype (.fh): border 1px white .16, inset accent2 rim .14 and the inset top light (0 1px 0 white .22). The top light is
-        // the outline stroked with a gradient that fades within 3 px, smooth at any corner (a clipped stroke read pixelated, 2026-12-15)
+        // The inset top light (0 1px 0 white .22): the outline stroked with a gradient that fades within 3 px, smooth at any corner (a
+        // clipped stroke read pixelated, 2026-12-15)
         .drawWithContent {
             drawContent()
             val outline = shape.createOutline(size, layoutDirection, this)
@@ -224,8 +233,12 @@ fun Modifier.liquidGlass(haze: HazeState?, shape: Shape, translucent: Boolean = 
             drawOutline(outline, Brush.verticalGradient(0f to Color.White.copy(alpha = .22f), 1f to Color.Transparent, startY = 0f, endY = w * 3f),
                 style = Stroke(w * 2f))
         }
-        .border(1.px, Color.White.copy(alpha = .16f), shape)
-        .border(1.px, LocalDelosColors.current.accent2.copy(alpha = .14f), shape)
+}
+
+/** The glass's rim: white .16 under [accent2] .14 as one colour, so one stroke draws both (the prototype's border and inset rim). */
+internal fun hintRim(accent2: Color): Color {
+    val alpha = 1f - (1f - .16f) * (1f - .14f)
+    return androidx.compose.ui.graphics.lerp(Color.White, accent2.copy(alpha = 1f), .14f / alpha).copy(alpha = alpha)
 }
 
 /**
@@ -332,9 +345,11 @@ private fun HintCloseChip(onClose: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.px), verticalAlignment = Alignment.CenterVertically,
     ) {
         val glyph = Glyph.B.forKind(kind)
-        if (glyph != null && kind != InputKind.TOUCH && kind != InputKind.POINTER) GlyphButton(glyph, 24)
-        else Box(Modifier.size(24.px).clip(CircleShape).background(Color.White.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
-            Symbol(Symbols.CLOSE, 14.tpx, colors.text)
+        // A glyph that labels a control beside its own label is at least 1.6 × the label (docs/DESIGN_SYSTEM.md "Input glyphs in text"; owner,
+        // 2026-12-18: the B at 24 px was hard to read)
+        if (glyph != null && kind != InputKind.TOUCH && kind != InputKind.POINTER) GlyphButton(glyph, HintSize.CLOSE_GLYPH)
+        else Box(Modifier.size(HintSize.CLOSE_GLYPH.px).clip(CircleShape).background(Color.White.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+            Symbol(Symbols.CLOSE, 16.tpx, colors.text)
         }
         BasicText(stringResource(R.string.hint_close), style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 17.tpx))
     }
@@ -343,15 +358,21 @@ private fun HintCloseChip(onClose: () -> Unit) {
 /**
  * The outline of a hint with its caret as ONE contour (owner, 2026-12-16): the rounded box and a tail under it with concave fillets at
  * its base and a rounded tip, so the clip, the blur, the fill and the 1 px border all follow the same line and no seam crosses the tail's
- * base. Pure (tested by `FirstUseHintLayoutTest`): [commands] in px for a box [width] × [height] (the tail included, [tip] tall), corner
- * [corner], the tail's middle at [caretX], clamped away from the corners.
+ * base. Pure (tested by `TutorialRemasterFitTest`): [commands] in px for a box [width] × [height] (the tail included, [tip] tall), corner
+ * [corner], the tail's middle at [caretX], clamped away from the corners. The contour has no corner anywhere (owner, 2026-12-18: the
+ * outline read jagged): the corners are circular arcs as every other pill's ([Command.Cubic]), and each piece of the tail leaves in the
+ * direction the one before it arrives.
  */
 object HintCaretOutline {
     sealed interface Command {
         data class Move(val x: Float, val y: Float) : Command
         data class Line(val x: Float, val y: Float) : Command
         data class Quad(val cx: Float, val cy: Float, val x: Float, val y: Float) : Command
+        data class Cubic(val c1x: Float, val c1y: Float, val c2x: Float, val c2y: Float, val x: Float, val y: Float) : Command
     }
+
+    /** A cubic's handle for a quarter circle, as a fraction of its radius. */
+    private const val ARC = .5522848f
 
     fun commands(width: Float, height: Float, corner: Float, caretX: Float, tip: Float): List<Command> {
         val box = height - tip
@@ -359,12 +380,13 @@ object HintCaretOutline {
         val half = tip
         val fillet = tip * .5f
         val cx = caretX.coerceIn(r + half + fillet, maxOf(r + half + fillet, width - r - half - fillet))
+        val a = r * (1f - ARC)
         return listOf(
-            Command.Move(r, 0f), Command.Line(width - r, 0f), Command.Quad(width, 0f, width, r),
-            Command.Line(width, box - r), Command.Quad(width, box, width - r, box),
+            Command.Move(r, 0f), Command.Line(width - r, 0f), Command.Cubic(width - a, 0f, width, a, width, r),
+            Command.Line(width, box - r), Command.Cubic(width, box - a, width - a, box, width - r, box),
         ) + tail(cx, box, tip) + listOf(
-            Command.Line(r, box), Command.Quad(0f, box, 0f, box - r),
-            Command.Line(0f, r), Command.Quad(0f, 0f, r, 0f),
+            Command.Line(r, box), Command.Cubic(a, box, 0f, box - a, 0f, box - r),
+            Command.Line(0f, r), Command.Cubic(0f, a, a, 0f, r, 0f),
         )
     }
 
@@ -374,17 +396,31 @@ object HintCaretOutline {
     /**
      * The caret's tail, the ONE pointer shape of every hint in every direction (owner, 2026-12-18): from the edge at [box] (y) and
      * [cx] + [baseHalf] round to [cx] − [baseHalf], [tip] long: concave fillets at its base, shoulders, a rounded tip. A caret in another
-     * direction is this turned ([HintCaretShape]).
+     * direction is this turned ([HintCaretShape]). No piece meets the next at a corner (owner, 2026-12-18: the joint read jagged): a
+     * fillet leaves the edge along it and arrives along the side, the side runs into the round tip's tangent. [lean] (radians): the edge
+     * at the base is not straight but turns out of the box by this much at each end (a caret on a round end's arc), and the fillets
+     * follow it.
      */
-    fun tail(cx: Float, box: Float, tip: Float): List<Command> {
+    fun tail(cx: Float, box: Float, tip: Float, lean: Float = 0f): List<Command> {
         val half = tip
         val fillet = tip * .5f
         val round = tip * .25f
         val end = box + tip
+        val shoulder = .35f
+        // The side runs from the fillet's corner (cx + half, box) to the tip (cx, end) at 45°; the handles of the fillet's cubic are a
+        // third of the tip long along the edge and along the side (with no lean, exactly the quadratic fillet of the corner)
+        val edge = tip / 3f
+        val side = tip * shoulder * 2f / 3f
+        val cos = kotlin.math.cos(lean)
+        val sin = kotlin.math.sin(lean)
+        val sx = cx + half * (1f - shoulder)
+        val sy = box + tip * shoulder
         return listOf(
-            Command.Line(cx + half + fillet, box), Command.Quad(cx + half, box, cx + half * .6f, box + tip * .35f),
+            Command.Line(cx + half + fillet, box),
+            Command.Cubic(cx + half + fillet - edge * cos, box + edge * sin, sx + side, sy - side, sx, sy),
             Command.Line(cx + round, end - round), Command.Quad(cx, end, cx - round, end - round),
-            Command.Line(cx - half * .6f, box + tip * .35f), Command.Quad(cx - half, box, cx - half - fillet, box),
+            Command.Line(2 * cx - sx, sy),
+            Command.Cubic(2 * cx - sx - side, sy - side, cx - half - fillet + edge * cos, box + edge * sin, cx - half - fillet, box),
         )
     }
 }
@@ -412,10 +448,11 @@ private class HintCaretShape(private val corner: Float, private val caretX: Floa
             path.lineTo(tip + r, size.height)
             path.arcTo(circle, 90f, 90f - b, false)
             // DOWN's tail from one base round to the other, (u, v) along the edge and out of it, mapped to (xb - v, r + u)
-            for (c in HintCaretOutline.tail(0f, 0f, tip)) when (c) {
+            for (c in HintCaretOutline.tail(0f, 0f, tip, Math.toRadians(b.toDouble()).toFloat())) when (c) {
                 is HintCaretOutline.Command.Move -> Unit
                 is HintCaretOutline.Command.Line -> path.lineTo(xb - c.y, r + c.x)
                 is HintCaretOutline.Command.Quad -> path.quadraticTo(xb - c.cy, r + c.cx, xb - c.y, r + c.x)
+                is HintCaretOutline.Command.Cubic -> path.cubicTo(xb - c.c1y, r + c.c1x, xb - c.c2y, r + c.c2x, xb - c.y, r + c.x)
             }
             path.arcTo(circle, 180f + b, 90f - b, false)
             path.close()
@@ -430,6 +467,7 @@ private class HintCaretShape(private val corner: Float, private val caretX: Floa
             is HintCaretOutline.Command.Move -> path.moveTo(x(c.x, c.y), y(c.x, c.y))
             is HintCaretOutline.Command.Line -> path.lineTo(x(c.x, c.y), y(c.x, c.y))
             is HintCaretOutline.Command.Quad -> path.quadraticTo(x(c.cx, c.cy), y(c.cx, c.cy), x(c.x, c.y), y(c.x, c.y))
+            is HintCaretOutline.Command.Cubic -> path.cubicTo(x(c.c1x, c.c1y), y(c.c1x, c.c1y), x(c.c2x, c.c2y), y(c.c2x, c.c2y), x(c.x, c.y), y(c.x, c.y))
         }
         path.close()
         return androidx.compose.ui.graphics.Outline.Generic(path)
@@ -550,85 +588,71 @@ object HintLayout {
     data class Fit(val box: HintBox, val caret: HintCaret.Side?, val caretX: Float = 0f)
 
     /**
-     * Where a hint goes so that it covers nothing it must not (2026-12-18: on small screens Game info's hint covered Play and App settings,
-     * Home's the game's title, and on an iPad it ran off the bottom). [preferred] (its caret [preferredCaret]) stands as it is while it is
-     * inside [area] and clear of [anchor] and of every [keep] box by [HintSize.KEEP_AIR] (so the 16:9 look is unchanged). Else the hint
-     * looks for room, in this order, each at its own width and then narrower ([HintSize.FIT_WIDTHS], down to [HintSize.MIN_WIDTH];
-     * [measure] gives its width and height at most a width wide, caret not included):
-     * 1. right over the anchor, pointing down at it (a DOWN caret within the anchor's span and the pill's straight edge), slid sideways
-     *    off what it must not cover;
+     * Where a hint goes (owner, 2026-12-18: anchored to its target, never moved off anything else; docs/DESIGN_SYSTEM.md "First-use
+     * hint"). [preferred] (its caret [preferredCaret]) stands as it is while it is inside [area] and clear of [anchor]. Only where it would
+     * leave the content area (2026-12-18: on an iPad it ran off the bottom) or cover its own anchor does it look for room, in this order,
+     * each at its own width and then narrower ([HintSize.FIT_WIDTHS], down to [HintSize.MIN_WIDTH]; [measure] gives its width and height at
+     * most a width wide, caret not included):
+     * 1. right over the anchor, pointing down at it (a DOWN caret within the anchor's span and the pill's straight edge), slid along it;
      * 2. beside the anchor's end, pointing at it (a START caret);
-     * 3. anywhere in the area, without a caret (the anchor stays lit), nearest to [preferred].
-     * Where none of them has room, the last [keep] box (the least important) may be covered, then the one before it; never the anchor.
+     * 3. anywhere in the area, without a caret (the anchor stays lit), nearest to the anchor.
      * Where even that fails (a stage too small for the hint), [preferred].
      */
-    fun fit(preferred: HintBox, preferredCaret: HintCaret.Side?, area: HintBox, anchor: HintBox?, keep: List<HintBox>, width: Float, measure: (Float) -> Pair<Float, Float>): Fit {
-        val air = HintSize.KEEP_AIR
+    fun fit(preferred: HintBox, preferredCaret: HintCaret.Side?, area: HintBox, anchor: HintBox?, width: Float, measure: (Float) -> Pair<Float, Float>): Fit {
         fun inside(b: HintBox) = b.left >= area.left - EPS && b.right <= area.right + EPS && b.top >= area.top - EPS && b.bottom <= area.bottom + EPS
-        fun clear(b: HintBox, kept: List<HintBox>) = inside(b) && (anchor == null || !b.overlaps(anchor)) &&
-            kept.none { b.overlaps(HintBox(it.left - air, it.top - air, it.right + air, it.bottom + air)) }
-        if (clear(preferred, keep)) {
-            val caretX = if (anchor != null) (anchor.left + anchor.right) / 2f else 0f
-            return Fit(preferred, preferredCaret, caretX)
-        }
+        fun clear(b: HintBox) = inside(b) && (anchor == null || !b.overlaps(anchor))
+        val ax = if (anchor != null) (anchor.left + anchor.right) / 2f else 0f
+        if (clear(preferred)) return Fit(preferred, preferredCaret, ax)
         val tip = HintSize.CARET / 2f
         val widths = HintSize.FIT_WIDTHS.map { it * width }.filter { it >= minOf(width, HintSize.MIN_WIDTH) - EPS }
         val sizes = HashMap<Float, Pair<Float, Float>>()
         fun size(w: Float) = sizes.getOrPut(w) { measure(w) }
         val cx = (preferred.left + preferred.right) / 2f
         val cy = (preferred.top + preferred.bottom) / 2f
-        val nearX = anchor?.let { (it.left + it.right) / 2f } ?: cx
+        val nearX = anchor?.let { ax } ?: cx
         val nearY = anchor?.let { (it.top + it.bottom) / 2f } ?: cy
-        for (n in keep.size downTo 0) {
-            val kept = keep.subList(0, n)
-            fun xs(w: Float) = buildList {
-                add(area.left); add(area.right - w); add(cx - w / 2f)
-                if (anchor != null) add((anchor.left + anchor.right) / 2f - w / 2f)
-                for (k in kept) { add(k.right + air); add(k.left - air - w) }
-            }.map { it.coerceIn(area.left, maxOf(area.left, area.right - w)) }
-            if (anchor != null) {
-                val ax = (anchor.left + anchor.right) / 2f
-                // 1. Over the anchor, its caret down at it
-                for (max in widths) {
-                    val (w, bh) = size(max)
-                    val total = bh + tip
-                    val y = anchor.top - HintSize.ANCHOR_GAP - total
-                    if (y < area.top - EPS) continue
-                    // The caret leaves the pill on its straight lower edge (HintCaretOutline keeps it off the round ends)
-                    val m = bh / 2f + tip * 1.5f
-                    val best = xs(w).plus(listOf(anchor.left - w + m, anchor.right - m).map { it.coerceIn(area.left, maxOf(area.left, area.right - w)) })
-                        .filter { x -> maxOf(anchor.left, x + m) <= minOf(anchor.right, x + w - m) }
-                        .map { x -> HintBox(x, y, x + w, y + total) }
-                        .filter { clear(it, kept) }
-                        .minByOrNull { kotlin.math.abs((it.left + it.right) / 2f - ax) }
-                    if (best != null) return Fit(best, HintCaret.Side.DOWN, ax.coerceIn(maxOf(anchor.left, best.left + m), minOf(anchor.right, best.right - m)))
-                }
-                // 2. Beside the anchor's end, its caret at the anchor's middle
-                for (max in widths) {
-                    val (w, bh) = size(max)
-                    val x = anchor.right + HintSize.ANCHOR_GAP
-                    val y = ((anchor.top + anchor.bottom) / 2f - bh / 2f).coerceIn(area.top, maxOf(area.top, area.bottom - bh))
-                    val box = HintBox(x, y, x + w + tip, y + bh)
-                    if (clear(box, kept)) return Fit(box, HintCaret.Side.START)
-                }
-            }
-            // 3. Anywhere in the area, nearest to its anchor (next to what it talks about; 2026-12-18: nearest to where it would have stood
-            // sent a tablet's hint away from the About heading to the header), else to where it would have stood
+        fun xs(w: Float) = buildList {
+            add(area.left); add(area.right - w); add(cx - w / 2f)
+            if (anchor != null) add(ax - w / 2f)
+        }.map { it.coerceIn(area.left, maxOf(area.left, area.right - w)) }
+        if (anchor != null) {
+            // 1. Over the anchor, its caret down at it
             for (max in widths) {
                 val (w, bh) = size(max)
-                val ys = buildList {
-                    add(area.top); add(area.bottom - bh); add(cy - bh / 2f)
-                    for (k in kept) { add(k.bottom + air); add(k.top - air - bh) }
-                    if (anchor != null) { add(anchor.bottom + HintSize.ANCHOR_GAP); add(anchor.top - HintSize.ANCHOR_GAP - bh) }
-                }.map { it.coerceIn(area.top, maxOf(area.top, area.bottom - bh)) }
-                val best = xs(w).flatMap { x -> ys.map { y -> HintBox(x, y, x + w, y + bh) } }
-                    .filter { clear(it, kept) }
-                    .minByOrNull { kotlin.math.hypot((it.left + it.right) / 2f - nearX, (it.top + it.bottom) / 2f - nearY) }
-                if (best != null) return Fit(best, null)
+                val total = bh + tip
+                val y = anchor.top - HintSize.ANCHOR_GAP - total
+                if (y < area.top - EPS) continue
+                // The caret leaves the pill on its straight lower edge (HintCaretOutline keeps it off the round ends)
+                val m = bh / 2f + tip * 1.5f
+                val best = xs(w).plus(listOf(anchor.left - w + m, anchor.right - m).map { it.coerceIn(area.left, maxOf(area.left, area.right - w)) })
+                    .filter { x -> maxOf(anchor.left, x + m) <= minOf(anchor.right, x + w - m) }
+                    .map { x -> HintBox(x, y, x + w, y + total) }
+                    .filter(::clear)
+                    .minByOrNull { kotlin.math.abs((it.left + it.right) / 2f - ax) }
+                if (best != null) return Fit(best, HintCaret.Side.DOWN, ax.coerceIn(maxOf(anchor.left, best.left + m), minOf(anchor.right, best.right - m)))
+            }
+            // 2. Beside the anchor's end, its caret at the anchor's middle
+            for (max in widths) {
+                val (w, bh) = size(max)
+                val x = anchor.right + HintSize.ANCHOR_GAP
+                val y = ((anchor.top + anchor.bottom) / 2f - bh / 2f).coerceIn(area.top, maxOf(area.top, area.bottom - bh))
+                val box = HintBox(x, y, x + w + tip, y + bh)
+                if (clear(box)) return Fit(box, HintCaret.Side.START)
             }
         }
-        val caretX = if (anchor != null) (anchor.left + anchor.right) / 2f else 0f
-        return Fit(preferred, preferredCaret, caretX)
+        // 3. Anywhere in the area, nearest to its anchor (next to what it talks about), else to where it would have stood
+        for (max in widths) {
+            val (w, bh) = size(max)
+            val ys = buildList {
+                add(area.top); add(area.bottom - bh); add(cy - bh / 2f)
+                if (anchor != null) { add(anchor.bottom + HintSize.ANCHOR_GAP); add(anchor.top - HintSize.ANCHOR_GAP - bh) }
+            }.map { it.coerceIn(area.top, maxOf(area.top, area.bottom - bh)) }
+            val best = xs(w).flatMap { x -> ys.map { y -> HintBox(x, y, x + w, y + bh) } }
+                .filter(::clear)
+                .minByOrNull { kotlin.math.hypot((it.left + it.right) / 2f - nearX, (it.top + it.bottom) / 2f - nearY) }
+            if (best != null) return Fit(best, null)
+        }
+        return Fit(preferred, preferredCaret, ax)
     }
 
     private const val EPS = .5f
@@ -642,20 +666,14 @@ object HintLayout {
 private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetrics, dim: Float, lifts: HintLifts?, hint: @Composable (HintCaret?) -> Unit) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val k = stage.dpPerPx * density.density
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val reduced = LocalReducedMotion.current
+    val glide = remember { HintGlide(scope) }
     // The last box of the lifted element: an exit fade keeps the card where it was after the element let go of it
     val last = remember { arrayOfNulls<Rect>(1) }
-    // What the hint keeps clear of comes in window coordinates; the layer may sit offset in the window (a letterboxed stage) and scaled
-    // (the interface size is a transform), so it is mapped through the layer's own coordinates
-    var coords by remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
-    androidx.compose.ui.layout.SubcomposeLayout(Modifier.fillMaxSize().onGloballyPositioned { coords = it }) { constraints ->
+    androidx.compose.ui.layout.SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
         val stageWidth = constraints.maxWidth / k
         val stageHeight = constraints.maxHeight / k
-        val c = coords?.takeIf { it.isAttached }
-        fun box(r: Rect): HintBox {
-            val a = c?.windowToLocal(r.topLeft) ?: r.topLeft
-            val b = c?.windowToLocal(r.bottomRight) ?: r.bottomRight
-            return HintBox(a.x / k, a.y / k, b.x / k, b.y / k)
-        }
         val areaBox = HintBox(HintSize.SIDE + stage.safe.left, area.top, stageWidth - HintSize.SIDE - stage.safe.right, stageHeight - area.bottom)
         fun inSight(b: HintBox) = b.width > 0f && b.height > 0f && b.overlaps(areaBox)
         // The lifts' boxes are in this layer's own px (HintLifts.place), read here so a move lays the card out again without recomposing
@@ -666,11 +684,6 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
         val alternate = if (place is HintPlace.Above && main != null && !inSight(main)) lifts?.alternateBox?.let(::lifted)?.takeIf(::inSight) else null
         lifts?.alternateShown = alternate != null
         val anchorBox = alternate ?: main?.takeIf { place is HintPlace.DockSide || inSight(it) }
-        val keep = when (place) {
-            is HintPlace.Above -> place.keep
-            is HintPlace.AboveEnd -> place.keep
-            else -> emptyList()
-        }.map(::box).filter { it.width > 0f && it.height > 0f }
         val width = (if (place is HintPlace.AboveEnd) HintLayout.besideWidth(anchorBox, stageWidth, stage.safe.right) else null)
             ?: HintLayout.width(place, stageWidth, stage.safe.left, stage.safe.right)
         val besideProbe = place is HintPlace.AboveEnd && anchorBox != null && HintLayout.besideWidth(anchorBox, stageWidth, stage.safe.right) != null
@@ -687,24 +700,121 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
             beside -> HintCaret.Side.START
             else -> HintCaret.Side.DOWN
         }
-        // Clear of the anchor, of what the screen keeps (its focused control, its title) and inside the content area (HintLayout.fit): the
-        // narrower hints it may try are measured only when it needs to look for room
+        // Off its anchor and inside the content area (HintLayout.fit): the narrower hints it may try are measured only when it needs room
         var probes = 0
-        val fit = HintLayout.fit(preferred, preferredSide, areaBox, anchorBox, keep, width) { max ->
+        val fit = HintLayout.fit(preferred, preferredSide, areaBox, anchorBox, width) { max ->
             val m = subcompose("probe${probes++}") { hint(null) }.first().measure(Constraints(maxWidth = (max * k).toInt().coerceAtLeast(1)))
             m.width / k to m.height / k
         }
         val box = fit.box
-        val caret = when (fit.caret) {
-            null -> null
-            HintCaret.Side.START -> HintCaret(HintCaret.Side.START, (anchorBox!!.top + anchorBox.bottom) / 2f - box.top)
-            HintCaret.Side.DOWN -> HintCaret(HintCaret.Side.DOWN, fit.caretX - box.left)
+        val at = when (fit.caret) {
+            null -> 0f
+            HintCaret.Side.START -> (anchorBox!!.top + anchorBox.bottom) / 2f - box.top
+            HintCaret.Side.DOWN -> fit.caretX - box.left
         }
+        // The card follows its anchor (owner, 2026-12-18: the Home tip jumped when the focus went from the wide cover to the next): it
+        // moves with it, and glides from where it stood when the anchor is another element, its caret sliding along its edge; a caret on
+        // another side pops it out and in again at the new place
+        glide.aim(box.left, box.top, box.width, fit.caret, at, lifts?.element ?: 0, alternate != null, still = reduced)
+        val caret = glide.side?.let { HintCaret(it, glide.at()) }
         val scrim = subcompose("scrim") { HintLiftLayer(dim, lifts) }.first().measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight))
-        val drawn = subcompose("hint") { hint(caret) }.first().measure(Constraints(maxWidth = kotlin.math.ceil(box.width * k).toInt().coerceAtLeast(1)))
+        val drawn = subcompose("hint") { hint(caret) }.first().measure(Constraints(maxWidth = kotlin.math.ceil(glide.width * k).toInt().coerceAtLeast(1)))
         layout(constraints.maxWidth, constraints.maxHeight) {
             scrim.place(0, 0)
-            drawn.place((box.left * k).roundToInt(), (box.top * k).roundToInt())
+            drawn.placeWithLayer((glide.x() * k).roundToInt(), (glide.y() * k).roundToInt()) {
+                val pop = glide.pop.value
+                if (pop < 1f) {
+                    val s = Motion.BUBBLE_FROM + (1f - Motion.BUBBLE_FROM) * pop
+                    scaleX = s
+                    scaleY = s
+                    alpha = pop.coerceIn(0f, 1f)
+                    transformOrigin = hintTip(caret, k, size)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Where a hint's card stands (stage px): where [HintLayout.fit] puts it, plus an offset. While its anchor is the same element the card
+ * moves with it (a scrolling row carries it along, no lag); when the anchor becomes another element (the focus went to the next cover)
+ * it stays where it stood and that offset glides away on the geometry spring ([Motion.GEO_STIFFNESS], [Motion.GEO_DAMPING]), as the
+ * gliding focus ring does, its caret sliding along its edge. A caret on another side (or none) deflates the card into its old tip and
+ * bubbles it out of the new one ([pop]). Its width follows at once. [still] (reduced motion): it stands where it goes.
+ */
+private class HintGlide(private val scope: kotlinx.coroutines.CoroutineScope) {
+    private val dx = androidx.compose.animation.core.Animatable(0f)
+    private val dy = androidx.compose.animation.core.Animatable(0f)
+    private val dAt = androidx.compose.animation.core.Animatable(0f)
+    val pop = androidx.compose.animation.core.Animatable(1f)
+    var side by androidx.compose.runtime.mutableStateOf<HintCaret.Side?>(null)
+        private set
+    var width by androidx.compose.runtime.mutableFloatStateOf(0f)
+        private set
+    // Where fit puts it now; read in the same measure and placement pass that sets it
+    private var left = 0f
+    private var top = 0f
+    private var caretAt = 0f
+    // An offset taken this pass, until its animation has snapped to it (snapTo is a coroutine): no frame shows the card at the new place
+    private var held: FloatArray? = null
+    private var placed = false
+    private var anchor = 0
+    private var alternate = false
+    private var aimed = FloatArray(4)
+    private var aimedSide: HintCaret.Side? = null
+    private var flip: kotlinx.coroutines.Job? = null
+
+    fun x(): Float = left + (held?.get(0) ?: dx.value)
+    fun y(): Float = top + (held?.get(1) ?: dy.value)
+    fun at(): Float = caretAt + (held?.get(2) ?: dAt.value)
+
+    fun aim(l: Float, t: Float, w: Float, to: HintCaret.Side?, a: Float, element: Int, alt: Boolean, still: Boolean) {
+        aimed = floatArrayOf(l, t, w, a)
+        aimedSide = to
+        val other = element != anchor || alt != alternate
+        anchor = element
+        alternate = alt
+        if (!placed || still) {
+            placed = true
+            flip?.cancel()
+            side = to
+            width = w
+            left = l; top = t; caretAt = a
+            if (dx.value != 0f || dy.value != 0f || dAt.value != 0f || pop.value != 1f) settle(0f, 0f, 0f, snapPop = true)
+            return
+        }
+        // Deflating at the old place: it stays there, and comes out where it goes by then
+        if (flip?.isActive == true) return
+        if (to != side) {
+            flip = scope.launch {
+                pop.animateTo(0f, tween(Motion.EXIT, easing = Motion.In))
+                val (nl, nt, nw, na) = aimed
+                side = aimedSide
+                width = nw
+                left = nl; top = nt; caretAt = na
+                dx.snapTo(0f); dy.snapTo(0f); dAt.snapTo(0f)
+                pop.animateTo(1f, tween(Motion.POP_IN, easing = EaseSpring))
+            }
+            return
+        }
+        if (other) settle(x() - l, y() - t, if (side == null) 0f else at() - a, snapPop = false)
+        left = l; top = t; caretAt = a
+        width = w
+    }
+
+    /** Holds the card at offset ([ox], [oy], [oAt]) from where it goes and glides that away. */
+    private fun settle(ox: Float, oy: Float, oAt: Float, snapPop: Boolean) {
+        val start = floatArrayOf(ox, oy, oAt)
+        held = start
+        val geo = androidx.compose.animation.core.spring<Float>(Motion.GEO_DAMPING, Motion.GEO_STIFFNESS, visibilityThreshold = .25f)
+        scope.launch {
+            dx.snapTo(ox); dy.snapTo(oy); dAt.snapTo(oAt)
+            if (snapPop) pop.snapTo(1f)
+            if (held === start) held = null
+            if (ox == 0f && oy == 0f && oAt == 0f) return@launch
+            launch { dx.animateTo(0f, geo) }
+            launch { dy.animateTo(0f, geo) }
+            launch { dAt.animateTo(0f, geo) }
         }
     }
 }
