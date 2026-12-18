@@ -239,7 +239,7 @@ fun PsSettingsScreen(
         // "Settings", as on PC (#179): the status bar's badge says which ones
         SettingsHeader(SettingsLayout.top(stage), tabs, tabIndex.coerceIn(0, shownTabs.lastIndex), ::changeTab,
             title = { HeaderTitle(stringResource(R.string.settings_screen_title)) }, buttonBreath = searchBreath) {
-            SearchCircle(searchBreath) { shell.onSettingsSearch?.invoke() }
+            SearchCircle(searchBreath, navigation, focusedKey) { shell.onSettingsSearch?.invoke() }
         }
         if (compact) {
             // The list at full width and the description as a dock under it; where the dock leaves fewer than three whole rows the description

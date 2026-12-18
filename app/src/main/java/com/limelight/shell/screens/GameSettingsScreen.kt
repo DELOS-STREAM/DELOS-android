@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -257,14 +258,17 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
     val listBottom = if (compact && !hideDescription && !beside) bottom + dockHeight + HelpDockLayout.LIST_GAP else bottom
     // The header breathes (docs/DESIGN_SYSTEM.md, "Breathing row"): the tabs give way to a focused Reset all
     val resetBreath = remember { FocusBreath() }
-    // Nothing to reset: dimmed and skipped. Down returns to the row last focused, not the nearest one
+    // Nothing to reset: dimmed and skipped. Up from the list's first row reaches it (FocusedListNavigation.exitUp: it stands out of the
+    // list's beam); Down returns to the row last focused, not the nearest one
+    val resetRequester = remember { androidx.compose.ui.focus.FocusRequester() }
+    navigation.exitUp = resetRequester
     val resetModifier = Modifier.breathingItem(FocusSpacing.PILL, breath = resetBreath)
         .alpha(if (custom.isEmpty()) .4f else 1f)
         .onFocusChanged { onBanner = it.hasFocus }
+        .focusRequester(resetRequester)
         .focusProperties {
             canFocus = custom.isNotEmpty()
-            down = (focusedKey?.takeIf { key -> rows.any { it.key == key } } ?: rows.firstOrNull()?.key)
-                ?.let { navigation.requester(it) } ?: androidx.compose.ui.focus.FocusRequester.Default
+            down = navigation.downTarget(focusedKey)
         }
     val tabs = GameSettingsStore.TABS.mapIndexed { i, next -> HeaderTab(next.icon, next.label(res), tabCustom[i]) }
     Box(Modifier.fillMaxSize()) {

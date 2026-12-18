@@ -89,6 +89,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -381,7 +382,7 @@ fun SettingsScreen(
         FocusTransferTarget(focusTransfer)
         SettingsHeader(SettingsLayout.top(stage), tabs, SettingsTab.entries.indexOf(tab), { selectTab(SettingsTab.entries[it]) },
             title = { HeaderTitle(stringResource(R.string.settings_screen_title)) }, buttonBreath = searchBreath) {
-            SearchCircle(searchBreath) { shell.onSettingsSearch?.invoke() }
+            SearchCircle(searchBreath, navigation, focusedKey) { shell.onSettingsSearch?.invoke() }
         }
         if (compact) {
             // Compact: the list takes the full width and the description is a dock under it, so the focused row and its help are always on
@@ -462,12 +463,20 @@ private const val ATTACHED_STEM_X = 44f
 /** The settings list's gap between rows (SETTING_ROWS, 18): the connector starts in it, right under the parent row. */
 private const val ROW_GAP = 18f
 
-/** The search circle of a settings header ([SettingsHeader]): [SettingsLayout.searchSize] across, a breathing item of the header row. */
+/**
+ * The search circle of a settings header ([SettingsHeader]): [SettingsLayout.searchSize] across, a breathing item of the header row. The
+ * controller reaches it with Up from the [list]'s first row ([FocusedListNavigation.exitUp]: it stands out of the list's beam) and Down
+ * returns to the row focused last ([lastKey]), else the first.
+ */
 @Composable
-internal fun SearchCircle(breath: FocusBreath, click: () -> Unit) {
+internal fun <K : Any> SearchCircle(breath: FocusBreath, list: com.limelight.shell.ui.FocusedListNavigation<K>, lastKey: K?, click: () -> Unit) {
     val size = SettingsLayout.searchSize(LocalStage.current)
+    val requester = remember { FocusRequester() }
+    list.exitUp = requester
     CircleIconButton(Symbols.SEARCH, stringResource(R.string.settings_screen_search),
-        Modifier.size(size.px).breathingItem(FocusSpacing.PILL, breath = breath), click = click)
+        Modifier.size(size.px).breathingItem(FocusSpacing.PILL, breath = breath).focusRequester(requester).focusProperties {
+            down = list.downTarget(lastKey)
+        }, click = click)
 }
 
 /** The L1 / R1 hint beside a row of tabs; its border sits [SHOULDER_OUTSET] inside the room it takes. */
