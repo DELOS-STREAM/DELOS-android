@@ -520,7 +520,8 @@ internal fun GameOverview(
             // Over the cue it points at, its text says "below"; where that would cover the buttons or the title it looks for room clear of
             // them (HintLayout.fit; 2026-12-18, replacing 2026-12-15's "it may cover the buttons, it closes")
             // A tablet's cue lies under its band, below the screen: then it points at the band's About heading (HintPlace.Above.alternate)
-            com.limelight.shell.ui.HintPlace.Above(it, keep = listOfNotNull(hintKeep[KEEP_BUTTONS], hintKeep[KEEP_TITLE]), alternate = hintKeep[KEEP_ABOUT])
+            com.limelight.shell.ui.HintPlace.Above(it, keep = listOfNotNull(hintKeep[KEEP_BUTTONS], hintKeep[KEEP_TITLE], hintKeep[KEEP_STATS]),
+                alternate = hintKeep[KEEP_ABOUT])
         })
     LaunchedEffect(cueVisible) { if (!cueVisible) firstUse.finish() }
 
@@ -769,7 +770,7 @@ private fun Header(
     onPlay: () -> Unit, onSettings: () -> Unit, coverArt: @Composable (App, Modifier) -> Unit, pull: () -> Float,
     register: (String) -> Unit, onFocused: (String) -> Unit, onHover: () -> Unit, playEffectActive: Boolean, cueActive: Boolean,
     onCue: (androidx.compose.ui.geometry.Rect?) -> Unit = {},
-    /** Where the buttons ([KEEP_BUTTONS]) and the title ([KEEP_TITLE]) are (window px), which the first-use hint never covers. */
+    /** Where the buttons ([KEEP_BUTTONS]), the title ([KEEP_TITLE]) and the stat row ([KEEP_STATS]) are (window px), which the first-use hint never covers. */
     onKeep: (Int, androidx.compose.ui.geometry.Rect) -> Unit = { _, _ -> },
     /** A tablet's band under the header (About and the gallery, [OverviewBand]): the first page grows to hold it, the cue under it. */
     band: (@Composable () -> Unit)? = null,
@@ -933,7 +934,7 @@ private fun Header(
                     OverviewButton("settings", Symbols.SETTINGS, stringResource(R.string.home_menu_settings), primary = false, remember { FocusRequester() }, onSettings, register, onFocused, onHover,
                         round = fit.roundSettings)
                 }
-                if (!fit.compact) HeaderStats(playtime, resumes, hltbSeconds, Modifier.st(4))
+                if (!fit.compact) HeaderStats(playtime, resumes, hltbSeconds, Modifier.onGloballyPositioned { onKeep(KEEP_STATS, it.boundsInRoot()) }.st(4))
             }
         }
         band?.let { Box(Modifier.padding(start = fit.side.px, top = OverviewSize.BAND_GAP.px, end = fit.side.px)) { it() } }
@@ -1246,6 +1247,8 @@ private const val KEEP_BUTTONS = 0
 private const val KEEP_TITLE = 1
 /** Not kept clear but pointed at: a tablet band's About heading, the hint's anchor while the cue is out of sight. */
 private const val KEEP_ABOUT = 2
+/** The stat row under the buttons (streaming time, last streamed, HowLongToBeat; not on a compact header), kept clear after the title. */
+private const val KEEP_STATS = 3
 
 /** Bobs its content by a few pixels (2.2 s, `@keyframes bob`), down or up; still with reduced motion. */
 @Composable

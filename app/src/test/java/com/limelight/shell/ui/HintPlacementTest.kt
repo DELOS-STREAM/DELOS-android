@@ -93,6 +93,27 @@ class HintPlacementTest {
     }
 
     @Test
+    fun aTabletBandsHintCoversNeitherTheAboutHeadingNorTheStatRow() {
+        // Tablet layout B (16:10 2055 × 1285, the 11 in iPad): the cue is below the screen, the hint points at the band's About heading,
+        // which sits about 80 px under the stat row (2026-12-18: the hint beside the heading covered the stat row)
+        for (panel in listOf(TestPanel("16:10 tablet", 2560f, 1600f, 274f), TestPanel("4:3 tablet", 2732f, 2048f, 264f))) {
+            val plan = panel.plan()
+            val area = area(plan.stageWidth, plan.stageHeight)
+            val column = area.left + 400f
+            val buttons = HintBox(column, area.top + 330f, column + 520f, area.top + 410f)
+            val stats = HintBox(column, buttons.bottom + 36f, column + 560f, buttons.bottom + 96f)
+            val title = HintBox(column, area.top + 40f, column + 500f, area.top + 120f)
+            val about = HintBox(area.left + 60f, stats.bottom + 80f, area.left + 220f, stats.bottom + 124f)
+            val fit = place(HintPlace.Above(androidx.compose.ui.geometry.Rect.Zero), Screen(area, about, listOf(buttons, title, stats)), plan.stageWidth, plan.stageHeight)
+            val where = "$panel (${plan.stageWidth} × ${plan.stageHeight}): ${fit.box}"
+            assertTrue(where, inside(fit.box, area))
+            assertFalse("$where over the About heading", fit.box.overlaps(about))
+            assertFalse("$where over the stat row", fit.box.overlaps(stats))
+            assertFalse("$where over Play and App settings", fit.box.overlaps(buttons))
+        }
+    }
+
+    @Test
     fun aHintWithRoomStandsWhereItAlwaysStood() {
         val area = HintBox(72f, 150f, 1848f, 940f)
         val anchor = HintBox(760f, 880f, 1160f, 910f)

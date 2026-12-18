@@ -557,6 +557,8 @@ object HintLayout {
         fun size(w: Float) = sizes.getOrPut(w) { measure(w) }
         val cx = (preferred.left + preferred.right) / 2f
         val cy = (preferred.top + preferred.bottom) / 2f
+        val nearX = anchor?.let { (it.left + it.right) / 2f } ?: cx
+        val nearY = anchor?.let { (it.top + it.bottom) / 2f } ?: cy
         for (n in keep.size downTo 0) {
             val kept = keep.subList(0, n)
             fun xs(w: Float) = buildList {
@@ -590,7 +592,8 @@ object HintLayout {
                     if (clear(box, kept)) return Fit(box, HintCaret.Side.START)
                 }
             }
-            // 3. Anywhere in the area, nearest to where it would have stood
+            // 3. Anywhere in the area, nearest to its anchor (next to what it talks about; 2026-12-18: nearest to where it would have stood
+            // sent a tablet's hint away from the About heading to the header), else to where it would have stood
             for (max in widths) {
                 val (w, bh) = size(max)
                 val ys = buildList {
@@ -600,7 +603,7 @@ object HintLayout {
                 }.map { it.coerceIn(area.top, maxOf(area.top, area.bottom - bh)) }
                 val best = xs(w).flatMap { x -> ys.map { y -> HintBox(x, y, x + w, y + bh) } }
                     .filter { clear(it, kept) }
-                    .minByOrNull { kotlin.math.hypot((it.left + it.right) / 2f - cx, (it.top + it.bottom) / 2f - cy) }
+                    .minByOrNull { kotlin.math.hypot((it.left + it.right) / 2f - nearX, (it.top + it.bottom) / 2f - nearY) }
                 if (best != null) return Fit(best, null)
             }
         }
