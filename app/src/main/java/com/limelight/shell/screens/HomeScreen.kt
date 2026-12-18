@@ -35,6 +35,7 @@ import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import com.limelight.shell.ui.AnchorRow
 import com.limelight.shell.ui.rememberRowAnchor
+import com.limelight.shell.ui.hintLift
 import com.limelight.shell.ui.LocalAnchoredRow
 import com.limelight.shell.ui.anchorRowFade
 import com.limelight.shell.ui.directionalFadeThrough
@@ -535,15 +536,14 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
         }
     }
 
-    // Home's first-use hint (owner, 2026-12-16): in the hero's free area at the content area's top end, the focused cover lit with it;
+    // Home's first-use hint (owner, 2026-12-16): beside the focused cover, which is lifted above its scrim (Modifier.hintLift below);
     // Game info or the game's options end it
-    var focusedRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    val firstUse = com.limelight.shell.rememberFirstUseHint(com.limelight.shell.ui.HintKind.HOME, ready = apps.isNotEmpty() && focusedRect != null,
+    val firstUse = com.limelight.shell.rememberFirstUseHint(com.limelight.shell.ui.HintKind.HOME,
+        ready = com.limelight.shell.ui.LocalHintLifts.current?.has(com.limelight.shell.ui.HintKind.HOME) == true,
         content = com.limelight.shell.homeHint(),
-        // It never covers the game's title (2026-12-18: over the focused cover on a small stage it hid it): laid out with the focused cover
-        place = focusedRect?.takeIf { overview.app == null && shell.layer == null && shell.launch == null }?.let {
-            com.limelight.shell.ui.HintPlace.AboveEnd(it, keep = listOfNotNull(titleProbe.coordinates?.takeIf { c -> c.isAttached }?.rootRect()))
-        })
+        // It never covers the game's title (2026-12-18: over the focused cover on a small stage it hid it)
+        place = if (overview.app != null || shell.layer != null || shell.launch != null) null
+        else com.limelight.shell.ui.HintPlace.AboveEnd(keep = listOfNotNull(titleProbe.coordinates?.takeIf { c -> c.isAttached }?.rootRect())))
     LaunchedEffect(overview.app, shell.layer) { if (overview.app != null || shell.layer is Layer.Context) firstUse.finish() }
 
     // The row reads the focused index through this state, per tile (derivedStateOf below): a move then recomposes the two covers whose
@@ -679,11 +679,12 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
                     }
                     Box(
                         Modifier
-                            .onGloballyPositioned {
-                                tileCoordinates[app.id] = it
-                                // The cover as drawn (focus growth and the row's rest shift included), so a hint's spotlight and caret hit it exactly
-                                if (isFocused) focusedRect = OverviewMotion.card(it.rootRect(), rowAnchor.restShift(app.id, it), i == 0, TILE_FOCUS_SCALE)
-                            }
+                            // The focused cover is what Home's first-use hint lifts above its scrim (outermost: its own layers are in the copy);
+                            // the hint's caret aims at where the cover comes to rest, grown by its focus scale once
+                            .then(if (isFocused) Modifier.hintLift(com.limelight.shell.ui.HintKind.HOME) { laid, c ->
+                                homeHintAim(laid, rowAnchor.restShift(app.id, c), i == 0)
+                            } else Modifier)
+                            .onGloballyPositioned { tileCoordinates[app.id] = it }
                             .graphicsLayer {
                                 // The other covers lift away one after another as the overview opens; the focused one is the cover that flies
                                 if (overview.app != null && !isFocused) {
@@ -847,6 +848,15 @@ private const val WRAP_GLIDE_ITEMS = 12
 
 /** How much a cover grows when focused (focusEffects' default, [HomeCompact.COVER]'s look). */
 private val TILE_FOCUS_SCALE = HomeCompact.FOCUS_SCALE
+
+/**
+ * Where Home's first-use hint aims: the focused cover laid out at [laid] (its item's box, none of its own layers applied, as
+ * [com.limelight.shell.ui.hintLift] reports it) where it comes to rest ([shift]: what the row still glides) and grown by the focus scale
+ * once ([first]: the wide first cover grows about its right edge). Never a box that already holds the scale: grown twice, the aim lands
+ * left of the cover (DELOS for Apple's light band left of the cover, 2026-12-18).
+ */
+internal fun homeHintAim(laid: androidx.compose.ui.geometry.Rect, shift: Float, first: Boolean): androidx.compose.ui.geometry.Rect =
+    OverviewMotion.card(laid, shift, first, TILE_FOCUS_SCALE)
 
 /**
  * The ids of [apps] with custom per-game settings in the current profile ([GameSettingsStore.customAppIds]), recomputed when the

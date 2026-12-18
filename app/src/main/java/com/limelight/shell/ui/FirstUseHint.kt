@@ -3,9 +3,10 @@ package com.limelight.shell.ui
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.animation.AnimatedVisibility
@@ -16,8 +17,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -129,25 +128,30 @@ data class HintContent(
 )
 
 /**
- * Where a hint stands in the content area (stage px of the window): over an element with a caret, or at an edge. A hint never covers its
- * anchor or what [Above.keep] / [AboveEnd.keep] name (window px, most important first: the focused control, the screen's title) and stays
- * inside the content area ([HintLayout.fit]).
+ * Where a hint stands in the content area (stage px of the window): over an element with a caret, or at an edge. The element an anchored
+ * place points at is the one marked with [Modifier.hintLift] for the hint's kind: it is lifted above the scrim, and the card reads its box.
+ * A hint never covers its anchor or what [Above.keep] / [AboveEnd.keep] name (window px, most important first: the focused control, the
+ * screen's title) and stays inside the content area ([HintLayout.fit]).
  */
 sealed interface HintPlace {
     /**
-     * Centred over [anchor] (window px), its caret pointing at the anchor's middle. An anchor out of sight (below the screen) gives way to
-     * [alternate] (window px) where that one is in sight, else the hint stands at the area's bottom.
+     * Centred over the anchor, its caret pointing at the anchor's middle. An anchor out of sight (below the screen) gives way to the
+     * kind's alternate lift (`Modifier.hintLift(kind, alternate = true)`) where that one is in sight, else the hint stands at the area's
+     * bottom.
      */
-    data class Above(val anchor: Rect, val corner: Float = 26f, val keep: List<Rect> = emptyList(), val alternate: Rect? = null) : HintPlace
+    data class Above(val keep: List<Rect> = emptyList()) : HintPlace
     /** On a square stream stage, use the larger side of the anchor across the dock’s upper edge. */
-    data class DockSide(val anchor: Rect, val corner: Float = 26f) : HintPlace
-    /** The content area's top end corner, the [anchor] (window px) lit with it (Home: the hero's free area right of the title). */
-    data class AboveEnd(val anchor: Rect, val corner: Float = 26f, val keep: List<Rect> = emptyList()) : HintPlace
+    data object DockSide : HintPlace
+    /** Beside the anchor at the content area's end, else over it (Home: the covers right of the focused one). */
+    data class AboveEnd(val keep: List<Rect> = emptyList()) : HintPlace
     /** At the content area's bottom, centred (a stream). */
     data object Bottom : HintPlace
     /** At the content area's top start corner (a PlayStation stream). */
     data object TopStart : HintPlace
 }
+
+/** Whether [this] points at a lifted element ([Modifier.hintLift]). */
+val HintPlace.anchored: Boolean get() = this is HintPlace.Above || this is HintPlace.AboveEnd || this is HintPlace.DockSide
 
 /** The hint's sizes (stage px). */
 object HintSize {
@@ -161,9 +165,8 @@ object HintSize {
     /** Home's hint: its widest, and the least width beside the cover before it spans the area. */
     const val HOME_WIDTH = 680f
     const val HOME_MIN_WIDTH = 480f
-    /** The dim round a hint over the shell and over a running stream (owner, 2026-12-16). */
-    const val DIM = .45f
-    const val DIM_STREAM = .25f
+    /** The dim round a hint, over the shell and over a running stream alike (owner, 2026-12-18). */
+    const val DIM = .60f
 
     /** The content area's sides, the status bar's and the hint bar's edge (72 px). */
     const val SIDE = 72f
@@ -438,18 +441,32 @@ private class HintCaretShape(private val corner: Float, private val caretX: Floa
 }
 
 /**
- * The hint over a screen: [content] placed by [place] in the content area under [header] and over [footer] (the shell's: the status bar
- * and the hint bar; a stream's: its edges), its glass blurring [haze] (the whole screen's source) or the window behind ([translucent]).
- * Passive: it takes no focus, and a tap reaches only its Close chip.
+ * The hint of [kind] over a screen: [content] placed by [place] in the content area under [header] and over [footer] (the shell's: the
+ * status bar and the hint bar; a stream's: its edges), its glass blurring [haze] (the whole screen's source) or the window behind
+ * ([translucent]). An anchored [place] waits until the element marked with [Modifier.hintLift] for [kind] is laid out, and lifts it above
+ * the scrim ([LocalHintLifts]). Passive: it takes no focus, and a tap reaches only its Close chip.
  */
 @Composable
 fun FirstUseHintLayer(
-    content: HintContent?, place: HintPlace?, haze: HazeState?, header: ScreenHeader = ScreenHeader.STATUS_BAR, footer: ScreenFooter = ScreenFooter.HINT_BAR,
-    translucent: Boolean = false, dim: Float = HintSize.DIM, onGlass: ((Path?) -> Unit)? = null, onClose: () -> Unit,
+    kind: HintKind?, content: HintContent?, place: HintPlace?, haze: HazeState?, header: ScreenHeader = ScreenHeader.STATUS_BAR,
+    footer: ScreenFooter = ScreenFooter.HINT_BAR, translucent: Boolean = false, dim: Float = HintSize.DIM, onGlass: ((Path?) -> Unit)? = null,
+    onClose: () -> Unit,
 ) {
     val stage = LocalStage.current
+    val lifts = LocalHintLifts.current
+    val requested = content != null && place != null
+    val visible = remember { androidx.compose.animation.core.MutableTransitionState(false) }
+    // The lifted element records itself while its hint shows, its exit fade included (the copy fades with the scrim)
+    val lifted = remember { arrayOfNulls<HintKind>(1) }
+    if (requested && place!!.anchored) lifted[0] = kind else if (requested) lifted[0] = null
+    val liftKind = lifted[0].takeIf { requested || !visible.isIdle || visible.currentState }
+    SideEffect { lifts?.activate(liftKind) }
+    DisposableEffect(lifts) { onDispose { lifts?.activate(null) } }
+    val laidOut by remember(lifts) { derivedStateOf { lifts?.box != null } }
+    visible.targetState = requested && (!place!!.anchored || laidOut)
+    Box(Modifier.fillMaxSize().onGloballyPositioned { lifts?.layerPlaced(it) }) {
     AnimatedVisibility(
-        content != null && place != null,
+        visible,
         // The dim only fades (owner, 2026-12-15: the whole scrim flew in from a corner); the card alone pops and rises
         enter = fadeIn(tween(Motion.FADE, easing = Motion.Ease)),
         exit = fadeOut(tween(Motion.EXIT, easing = Motion.In)),
@@ -464,7 +481,8 @@ fun FirstUseHintLayer(
                 slideInVertically(tween(Motion.PILL_POP, easing = EaseOut)) { (Motion.RISE * it / 200f).roundToInt() },
             exit = scaleOut(tween(Motion.EXIT, easing = Motion.In), targetScale = .98f) + slideOutVertically(tween(Motion.EXIT, easing = Motion.In)) { 8 },
         )
-        HintPlacement(p, area, stage, dim, { caret -> FirstUseHintCard(c, haze, onClose, pop, caret = caret, translucent = translucent, onGlass = onGlass) })
+        HintPlacement(p, area, stage, dim, lifts, { caret -> FirstUseHintCard(c, haze, onClose, pop, caret = caret, translucent = translucent, onGlass = onGlass) })
+    }
     }
 }
 
@@ -615,16 +633,18 @@ object HintLayout {
 }
 
 /**
- * Lays the hint out by [place] in [area] with [HintLayout], over a scrim ([dim]: .45 over the shell, .25 over a running stream) with soft
- * spotlight cut-outs round the hint and its anchor, which stays readable and interactive (the scrim takes no input).
+ * Lays the hint out by [place] in [area] with [HintLayout], over the scrim ([dim], [HintSize.DIM]) with the lifted element above it
+ * ([HintLiftLayer]), which stays interactive where it is (the scrim and the copy take no input).
  */
 @Composable
-private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetrics, dim: Float, hint: @Composable (HintCaret?) -> Unit) {
+private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetrics, dim: Float, lifts: HintLifts?, hint: @Composable (HintCaret?) -> Unit) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     val k = stage.dpPerPx * density.density
-    // The anchors come in window coordinates; the layer may sit offset in the window (a letterboxed stage)
-    // (and scaled: the interface size is a transform), so they are mapped through the layer's own coordinates, transforms included
-    var coords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    // The last box of the lifted element: an exit fade keeps the card where it was after the element let go of it
+    val last = remember { arrayOfNulls<Rect>(1) }
+    // What the hint keeps clear of comes in window coordinates; the layer may sit offset in the window (a letterboxed stage) and scaled
+    // (the interface size is a transform), so it is mapped through the layer's own coordinates
+    var coords by remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     androidx.compose.ui.layout.SubcomposeLayout(Modifier.fillMaxSize().onGloballyPositioned { coords = it }) { constraints ->
         val stageWidth = constraints.maxWidth / k
         val stageHeight = constraints.maxHeight / k
@@ -636,15 +656,14 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
         }
         val areaBox = HintBox(HintSize.SIDE + stage.safe.left, area.top, stageWidth - HintSize.SIDE - stage.safe.right, stageHeight - area.bottom)
         fun inSight(b: HintBox) = b.width > 0f && b.height > 0f && b.overlaps(areaBox)
-        val anchorBox = when (place) {
-            is HintPlace.Above -> place.anchor
-            is HintPlace.AboveEnd -> place.anchor
-            is HintPlace.DockSide -> place.anchor
-            else -> null
-        }?.let(::box)
-            // An anchor out of sight (an empty box: cut away by a scroll, or below the content area) is no anchor: nothing to point at; an
-            // Above's alternate in sight takes its place
-            ?.let { a -> if (place is HintPlace.DockSide || inSight(a)) a else (place as? HintPlace.Above)?.alternate?.let(::box)?.takeIf(::inSight) }
+        // The lifts' boxes are in this layer's own px (HintLifts.place), read here so a move lays the card out again without recomposing
+        fun lifted(r: Rect) = HintBox(r.left / k, r.top / k, r.right / k, r.bottom / k)
+        val main = if (place.anchored) (lifts?.box?.also { last[0] = it } ?: last[0])?.let(::lifted) else null
+        // An anchor out of sight (an empty box: cut away by a scroll, or below the content area) is no anchor: nothing to point at; an
+        // Above's alternate lift in sight takes its place, and is the element lifted
+        val alternate = if (place is HintPlace.Above && main != null && !inSight(main)) lifts?.alternateBox?.let(::lifted)?.takeIf(::inSight) else null
+        lifts?.alternateShown = alternate != null
+        val anchorBox = alternate ?: main?.takeIf { place is HintPlace.DockSide || inSight(it) }
         val keep = when (place) {
             is HintPlace.Above -> place.keep
             is HintPlace.AboveEnd -> place.keep
@@ -679,8 +698,7 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
             HintCaret.Side.START -> HintCaret(HintCaret.Side.START, (anchorBox!!.top + anchorBox.bottom) / 2f - box.top)
             HintCaret.Side.DOWN -> HintCaret(HintCaret.Side.DOWN, fit.caretX - box.left)
         }
-        val scrim = subcompose("scrim") { HintScrim(dim, box, if (place is HintPlace.Above || place is HintPlace.AboveEnd || place is HintPlace.DockSide) anchorBox else null, k,
-            when (place) { is HintPlace.Above -> place.corner; is HintPlace.AboveEnd -> place.corner; is HintPlace.DockSide -> place.corner; else -> 0f }) }.first().measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight))
+        val scrim = subcompose("scrim") { HintLiftLayer(dim, lifts) }.first().measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight))
         val drawn = subcompose("hint") { hint(caret) }.first().measure(Constraints(maxWidth = kotlin.math.ceil(box.width * k).toInt().coerceAtLeast(1)))
         layout(constraints.maxWidth, constraints.maxHeight) {
             scrim.place(0, 0)
@@ -689,18 +707,3 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
     }
 }
 
-/**
- * The dim round a hint: [dim] black over the whole screen, the hint drawn on top of it (owner, 2026-12-15: no undimmed frame round the
- * hint, the same on every screen), and a soft 24 px cut-out round its [anchor] so the thing it points at stays readable.
- */
-@Composable
-private fun HintScrim(dim: Float, hint: HintBox, anchor: HintBox?, k: Float, corner: Float) {
-    if (dim <= 0f) return
-    Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }) {
-        drawRect(Color.Black.copy(alpha = dim))
-        val out = androidx.compose.ui.graphics.BlendMode.DstOut
-        // The anchor stays exactly as bright as it is, cut to its own shape: no halo round it (owner, 2026-12-15)
-        if (anchor != null) drawRoundRect(Color.Black, androidx.compose.ui.geometry.Offset(anchor.left * k, anchor.top * k),
-            androidx.compose.ui.geometry.Size(anchor.width * k, anchor.height * k), androidx.compose.ui.geometry.CornerRadius(corner * k), blendMode = out)
-    }
-}

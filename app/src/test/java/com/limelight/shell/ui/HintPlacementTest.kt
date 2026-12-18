@@ -70,7 +70,7 @@ class HintPlacementTest {
         for (panel in shapes) for (size in TestPanels.SIZES) {
             val plan = panel.plan(size)
             val screen = overview(plan.stageWidth, plan.stageHeight)
-            val fit = place(HintPlace.Above(androidx.compose.ui.geometry.Rect.Zero), screen, plan.stageWidth, plan.stageHeight)
+            val fit = place(HintPlace.Above(), screen, plan.stageWidth, plan.stageHeight)
             val where = "$panel at $size (${plan.stageWidth} × ${plan.stageHeight}): ${fit.box}"
             assertTrue(where, inside(fit.box, screen.area))
             assertFalse("$where over the cue", fit.box.overlaps(screen.anchor))
@@ -84,7 +84,7 @@ class HintPlacementTest {
         for (panel in shapes) for (size in TestPanels.SIZES) {
             val plan = panel.plan(size)
             val screen = home(plan.stageWidth, plan.stageHeight)
-            val fit = place(HintPlace.AboveEnd(androidx.compose.ui.geometry.Rect.Zero), screen, plan.stageWidth, plan.stageHeight)
+            val fit = place(HintPlace.AboveEnd(), screen, plan.stageWidth, plan.stageHeight)
             val where = "$panel at $size (${plan.stageWidth} × ${plan.stageHeight}): ${fit.box}"
             assertTrue(where, inside(fit.box, screen.area))
             assertFalse("$where over the cover", fit.box.overlaps(screen.anchor))
@@ -104,7 +104,7 @@ class HintPlacementTest {
             val stats = HintBox(column, buttons.bottom + 36f, column + 560f, buttons.bottom + 96f)
             val title = HintBox(column, area.top + 40f, column + 500f, area.top + 120f)
             val about = HintBox(area.left + 60f, stats.bottom + 80f, area.left + 220f, stats.bottom + 124f)
-            val fit = place(HintPlace.Above(androidx.compose.ui.geometry.Rect.Zero), Screen(area, about, listOf(buttons, title, stats)), plan.stageWidth, plan.stageHeight)
+            val fit = place(HintPlace.Above(), Screen(area, about, listOf(buttons, title, stats)), plan.stageWidth, plan.stageHeight)
             val where = "$panel (${plan.stageWidth} × ${plan.stageHeight}): ${fit.box}"
             assertTrue(where, inside(fit.box, area))
             assertFalse("$where over the About heading", fit.box.overlaps(about))
@@ -125,7 +125,7 @@ class HintPlacementTest {
 
     @Test
     fun anAnchorOutOfSightLeavesTheHintAtTheAreasBottom() {
-        val box = HintLayout.place(HintPlace.Above(androidx.compose.ui.geometry.Rect.Zero), 1920f, 150f, 940f, 0f, 0f, 900f, 200f, null)
+        val box = HintLayout.place(HintPlace.Above(), 1920f, 150f, 940f, 0f, 0f, 900f, 200f, null)
         assertEquals(HintBox(510f, 740f, 1410f, 940f), box)
     }
 

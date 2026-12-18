@@ -2,6 +2,7 @@ package com.limelight.shell.screens
 
 import androidx.compose.ui.layout.boundsInWindow
 import com.limelight.shell.ui.breathingItem
+import com.limelight.shell.ui.hintLift
 import com.limelight.shell.ui.Breathing
 import com.limelight.shell.ui.BreathAnchor
 import com.limelight.shell.platform.BackHandler
@@ -510,19 +511,19 @@ internal fun GameOverview(
     }
     val cueVisible by remember { derivedStateOf { scroll.value < 160f * k } }
     // Game info's first-use hint (owner, 2026-12-16): over the cue once the page has opened; scrolling down is what it teaches
-    var cueRect by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     // What the hint never covers, most important first: Play and App settings (the focused control), then the title. Not state: laid out
     // with the cue, they are read when the cue's place recomposes the hint (a state write per frame of the buttons' breathing would
     // recompose the page)
     val hintKeep = remember { HashMap<Int, androidx.compose.ui.geometry.Rect>() }
-    val firstUse = com.limelight.shell.rememberFirstUseHint(com.limelight.shell.ui.HintKind.GAME_INFO, ready = controller.settled && cueRect != null,
-        content = com.limelight.shell.gameInfoHint(), place = cueRect?.takeIf { cueVisible && viewer == null && shell.layer == null && !controller.leaving }?.let {
-            // Over the cue it points at, its text says "below"; where that would cover the buttons or the title it looks for room clear of
-            // them (HintLayout.fit; 2026-12-18, replacing 2026-12-15's "it may cover the buttons, it closes")
-            // A tablet's cue lies under its band, below the screen: then it points at the band's About heading (HintPlace.Above.alternate)
-            com.limelight.shell.ui.HintPlace.Above(it, keep = listOfNotNull(hintKeep[KEEP_BUTTONS], hintKeep[KEEP_TITLE], hintKeep[KEEP_STATS]),
-                alternate = hintKeep[KEEP_ABOUT])
-        })
+    // The cue is lifted above the hint's scrim (Modifier.hintLift in Header); the hint waits until it is on screen
+    val firstUse = com.limelight.shell.rememberFirstUseHint(com.limelight.shell.ui.HintKind.GAME_INFO,
+        ready = controller.settled && com.limelight.shell.ui.LocalHintLifts.current?.has(com.limelight.shell.ui.HintKind.GAME_INFO) == true,
+        content = com.limelight.shell.gameInfoHint(),
+        // Over the cue it points at, its text says "below"; where that would cover the buttons or the title it looks for room clear of
+        // them (HintLayout.fit; 2026-12-18, replacing 2026-12-15's "it may cover the buttons, it closes")
+        // A tablet's cue lies under its band, below the screen: then it points at the band's About heading, lifted as the alternate anchor
+        place = if (!cueVisible || viewer != null || shell.layer != null || controller.leaving) null
+        else com.limelight.shell.ui.HintPlace.Above(keep = listOfNotNull(hintKeep[KEEP_BUTTONS], hintKeep[KEEP_TITLE], hintKeep[KEEP_STATS])))
     LaunchedEffect(cueVisible) { if (!cueVisible) firstUse.finish() }
 
     Box(
@@ -605,7 +606,6 @@ internal fun GameOverview(
                             playEffectActive = !controller.leaving && playVisible && viewer == null && shell.layer == null &&
                                 shell.picker == null && shell.portal == null && shell.launch == null && shell.result == null,
                             cueActive = cueVisible && viewer == null && shell.layer == null,
-                            onCue = { cueRect = it },
                             onKeep = { part, rect -> hintKeep[part] = rect },
                             // The band composes with the sections, once the opening has landed, and fades in with them
                             band = if (band == null || !sectionsReady) null else { {
@@ -618,7 +618,7 @@ internal fun GameOverview(
                                     Box(Modifier.width(band.about.px)) {
                                         if (details != null && OverviewModel.Section.ABOUT in sections) {
                                             AboutSection(details, storyOpen, { storyOpen = it }, parts, onPartFocused, { hovered = true }, inBand = true,
-                                                onHeading = { hintKeep[KEEP_ABOUT] = it })
+                                                headingLift = true)
                                         }
                                     }
                                     Spacer(Modifier.width(OverviewSize.BAND_COLUMNS_GAP.px))
@@ -769,7 +769,6 @@ private fun Header(
     sections: List<OverviewModel.Section>, ratings: () -> Float, pageMotion: () -> Pair<Float, Float>, playRequester: FocusRequester,
     onPlay: () -> Unit, onSettings: () -> Unit, coverArt: @Composable (App, Modifier) -> Unit, pull: () -> Float,
     register: (String) -> Unit, onFocused: (String) -> Unit, onHover: () -> Unit, playEffectActive: Boolean, cueActive: Boolean,
-    onCue: (androidx.compose.ui.geometry.Rect?) -> Unit = {},
     /** Where the buttons ([KEEP_BUTTONS]), the title ([KEEP_TITLE]) and the stat row ([KEEP_STATS]) are (window px), which the first-use hint never covers. */
     onKeep: (Int, androidx.compose.ui.geometry.Rect) -> Unit = { _, _ -> },
     /** A tablet's band under the header (About and the gallery, [OverviewBand]): the first page grows to hold it, the cue under it. */
@@ -953,8 +952,8 @@ private fun Header(
                 )
             }
             Row(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 18.px).st(5, OverviewMotion.CUE_DELAY)
-                    .onGloballyPositioned { onCue(it.boundsInRoot()) },
+                // Game info's first-use hint lifts the cue above its scrim (before its stagger, so the copy has it too)
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 18.px).hintLift(com.limelight.shell.ui.HintKind.GAME_INFO).st(5, OverviewMotion.CUE_DELAY),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px),
             ) {
                 Bob(down = true, active = cueActive) { Symbol(Symbols.EXPAND_MORE, 24.tpx, colors.accent, filled = true) }
@@ -1245,8 +1244,6 @@ private fun Title(controller: OverviewController, pc: Pc, app: App, hue: Float, 
 /** The parts of the header the first-use hint never covers ([Header]'s `onKeep`). */
 private const val KEEP_BUTTONS = 0
 private const val KEEP_TITLE = 1
-/** Not kept clear but pointed at: a tablet band's About heading, the hint's anchor while the cue is out of sight. */
-private const val KEEP_ABOUT = 2
 /** The stat row under the buttons (streaming time, last streamed, HowLongToBeat; not on a compact header), kept clear after the title. */
 private const val KEEP_STATS = 3
 
@@ -1436,8 +1433,8 @@ private fun AboutSection(
     parts: HashMap<String, PartFocus>, onFocused: (String) -> Unit, onHover: () -> Unit,
     /** In a tablet's band beside the gallery ([OverviewBand.about] wide): no sides of its own, the facts under the summary. */
     inBand: Boolean = false,
-    /** Where its heading is (window px): in a tablet's band, the first-use hint's anchor while the cue is below the screen. */
-    onHeading: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null,
+    /** In a tablet's band: its heading is the first-use hint's alternate anchor, lifted while the cue is below the screen. */
+    headingLift: Boolean = false,
 ) {
     val colors = LocalDelosColors.current
     val res = textResources()
@@ -1447,7 +1444,7 @@ private fun AboutSection(
     val k = stageUnit()
     Column(Modifier.padding(horizontal = (if (inBand) 0f else side()).px).overviewSection(section.name)) {
         SectionHeading(Symbols.OVERVIEW_ABOUT, stringResource(R.string.overview_section_about),
-            modifier = if (onHeading == null) Modifier else Modifier.onGloballyPositioned { onHeading(it.boundsInRoot()) })
+            modifier = if (headingLift) Modifier.hintLift(com.limelight.shell.ui.HintKind.GAME_INFO, alternate = true) else Modifier)
         // On a compact layout the facts card goes under the summary where the summary would be narrower than 640 beside it
         val stage = LocalStage.current
         val stacked = inBand || LocalOverviewLayout.current.compact && overviewAboutStacked(stage.stageWidth - 2 * side())
