@@ -934,7 +934,7 @@ fun Shell(
                             } else {
                                 profileStore.create(name, avatar)
                                 shell.showToast(res.getString(R.string.shell_welcome, name), Symbols.WAVING_HAND, kind = ToastKind.SUCCESS)
-                                // The first launch goes on to pairing, unless PCs are paired already
+                                // The first launch goes on to the tutorial
                                 shell.navigate(
                                     when {
                                         screen.back !is Screen.Boot -> screen.back ?: Screen.Start
@@ -946,11 +946,10 @@ fun Shell(
                         is Screen.Tutorial -> com.limelight.shell.screens.TutorialScreen(screen, keys, paired = pcs.any { it.paired }) {
                             tutorialStore.markSeen()
                             // A returning player (1.7.0's tutorial shown once to existing players, owner 2026-12-16) goes back where the
-                            // start was going, and pairs only where nothing is paired yet; the profile and the paired devices stay as they are
-                            val paired = pcs.any { it.paired }
+                            // start was going. Nothing paired yet: the start screen, whose PC and PlayStation tabs each offer pairing
+                            // (owner, 2026-12-18: no PC-only pair screen right after the tutorial and the benchmark)
                             val next = when {
                                 screen.replay -> screen.back ?: Screen.Settings
-                                !paired -> Screen.PairPc(back = Screen.Start)
                                 screen.run == com.limelight.shell.screens.TutorialRun.RETURNING -> screen.back ?: Screen.Start
                                 else -> Screen.Start
                             }
