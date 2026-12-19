@@ -833,7 +833,15 @@ private fun Header(
                     // The flying ring redraws every frame: in a layer of its own, so the header around it is not recorded again
                     .graphicsLayer()
                     .drawWithCache {
-                        val ring = FlightRing(k)
+                        // The card's own ring (FocusRing, drawFocusRing) at its focus scale: its accent band outside a gap in the background
+                        // colour, so where the flight meets the card the ring stands exactly where the card's stands (it jumped out by
+                        // the gap and the card's glow popped in when the card took over)
+                        val look = com.limelight.shell.ui.FocusRing()
+                        val unit = k * HomeCompact.FOCUS_SCALE
+                        val gap = look.gap * unit
+                        val band = look.width * unit
+                        val ring = FlightRing(k, band)
+                        val gapStroke = androidx.compose.ui.graphics.drawscope.Stroke(gap)
                         onDrawWithContent {
                             drawContent()
                             // The card's focus ring flies with it and fades out on the way (a finger sees the card's ring too)
@@ -847,7 +855,12 @@ private fun Header(
                                 val right = left + p.frameWidth * p.scale
                                 val bottom = top + p.frameHeight * p.scale
                                 val corner = Motion.lerp(OverviewMotion.TO_CORNER, OverviewMotion.FROM_CORNER, amount) * k
-                                ring.draw(this, left, top, right, bottom, corner, colors.accent.copy(alpha = amount), colors.glow.copy(alpha = colors.glow.alpha * amount))
+                                val g = gap / 2f
+                                drawRoundRect(colors.bg.copy(alpha = amount * p.alpha), Offset(left - g, top - g), Size(right - left + gap, bottom - top + gap),
+                                    CornerRadius(corner + g), style = gapStroke)
+                                val o = gap + band / 2f
+                                ring.draw(this, left - o, top - o, right + o, bottom + o, corner + o, colors.accent.copy(alpha = amount * p.alpha),
+                                    colors.glow.copy(alpha = colors.glow.alpha * amount * p.alpha))
                             }
                         }
                     }
@@ -2038,7 +2051,8 @@ private class CoverPose {
             frameWidth = fw / s
             frameHeight = fh / s
             card = OverviewMotion.cardShown(p)
-            if (!controller.closing) alpha = OverviewMotion.flightAlpha(p, controller.fromAlpha)
+            // Closing, it fades out over the card in the hand back, the card shown again under it
+            alpha = if (controller.closing) OverviewMotion.handBack(controller.clock.value) else OverviewMotion.flightAlpha(p, controller.fromAlpha)
             shape = FrameShape(frameLeft, frameTop, frameWidth, frameHeight, f.corner * k * r / s)
             return this
         } else if (moving && from != null) {
@@ -2078,8 +2092,8 @@ private fun OverviewBackdrop(controller: OverviewController, hero: GameArt?, scr
     val depth = { BackdropDepth.at(scroll() / k, reduced) }
     val enter = {
         when {
-            controller.closing -> OverviewMotion.backdrop(controller.clock.value, opening = false)
-            controller.opening -> OverviewMotion.backdrop(controller.clock.value, opening = true)
+            controller.closing -> OverviewMotion.backdrop(controller.clock.value, opening = false, reduced = controller.reduced)
+            controller.opening -> OverviewMotion.backdrop(controller.clock.value, opening = true, reduced = controller.reduced)
             else -> 1f
         }
     }
