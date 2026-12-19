@@ -465,7 +465,7 @@ fun SettingRow(
             }
             val gap = RowValueFit.GAP.cpx
             // One line: the chips, the name and what stands under it take what the value (at its natural width, at the right) leaves; the
-            // block is centred on the row and every trailing element on the name's line (OneLineRow)
+            // block and every trailing element are centred on the row (oneLineRow)
             val chipsSlot: @Composable () -> Unit = { Column(greyed) { chips() } }
             val nameSlot: @Composable () -> Unit = { Column(greyed) { nameLine() } }
             val belowSlot: @Composable () -> Unit = { Column(greyed) { subtitleLine(); notes() } }
@@ -545,15 +545,13 @@ private fun MeasureScope.oneLineRow(
     val first = n[FirstBaseline]
     val last = n[LastBaseline]
     val extra = if (first == AlignmentLine.Unspecified || last == AlignmentLine.Unspecified) 0 else last - first
-    val base = if (extra > 0) maxOf(block - extra, lineMin, minHeight) + extra else maxOf(block, minHeight)
     // The block and the value centred on the row, which grows where the value is taller
-    val height = maxOf(base, v.height)
-    val top = (height - block) / 2
-    return layout(width, height) {
-        ch.place(0, top)
-        n.place(0, top + ch.height)
-        b.place(0, top + ch.height + n.height)
-        v.place(width - v.width, (height - v.height) / 2)
+    val at = RowValueFit.oneLine(block, v.height, extra, lineMin, minHeight)
+    return layout(width, at.height) {
+        ch.place(0, at.blockTop)
+        n.place(0, at.blockTop + ch.height)
+        b.place(0, at.blockTop + ch.height + n.height)
+        v.place(width - v.width, at.valueTop)
     }
 }
 

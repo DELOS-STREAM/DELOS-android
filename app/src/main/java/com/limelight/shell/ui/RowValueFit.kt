@@ -80,6 +80,21 @@ internal object RowValueFit {
      * value goes under the name. Any one unit for all four.
      */
     fun under(room: Float, name: Float, value: Float, gap: Float): Boolean = name + gap + value > room
+
+    /** Where a one-line row puts its parts ([oneLine]): its [height], the text block's top and the value's top, all from the row's top. */
+    data class OneLine(val height: Int, val blockTop: Int, val valueTop: Int)
+
+    /**
+     * A one-line [SettingRow]'s vertical placement (owner, 2026-12-19): the text block (the chips, the name, what stands under it; [block]
+     * high, its name's lines after the first adding [extra]) and the value ([value] high: its arrows, a slider, a switch, a reset pill) are
+     * both centred on the row, never the value on the name's line. The row is at least [minHeight] and as tall as the block or the value;
+     * a name on two lines adds only its second line to the least content height [lineMin]. Pixels.
+     */
+    fun oneLine(block: Int, value: Int, extra: Int, lineMin: Int, minHeight: Int): OneLine {
+        val base = if (extra > 0) maxOf(block - extra, lineMin, minHeight) + extra else maxOf(block, minHeight)
+        val height = maxOf(base, value)
+        return OneLine(height, (height - block) / 2, (height - value) / 2)
+    }
 }
 
 /**
