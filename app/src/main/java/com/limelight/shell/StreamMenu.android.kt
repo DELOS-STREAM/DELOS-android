@@ -242,7 +242,10 @@ class StreamMenu(private val game: DelosStreamActivity) {
                 }
                 CompositionLocalProvider(LocalDelosColors provides colors, LocalFeedback provides feedback, LocalFocusTracker provides remember { FocusTracker() }, LocalReducedMotion provides appearance.reducedMotion,
                     com.limelight.shell.ui.LocalEdgeBlur provides appearance.edgeBlur.sigma,
-                    com.limelight.shell.ui.LocalAmbientMotion provides (!appearance.reducedMotion && !com.limelight.shell.ui.isTvDevice(d.context))) {
+                    com.limelight.shell.ui.LocalAmbientMotion provides (!appearance.reducedMotion && !com.limelight.shell.ui.isTvDevice(d.context)),
+                    // The tiles' glass follows the device's tilt as the shell's does; the sensor stops with the menu's composition
+                    com.limelight.shell.ui.LocalGlassLight provides com.limelight.shell.ui.rememberGlassLight(
+                        moves = !appearance.reducedMotion && !com.limelight.shell.ui.isTvDevice(d.context), resumed = game)) {
                     Stage(appearance.stageSize) { StreamMenuRoot(host, externalActions, closeRequests) }
                 }
             }
