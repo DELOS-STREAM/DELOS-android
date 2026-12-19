@@ -105,6 +105,8 @@ class TranslucentSurfaceTest {
             Allowed("screens/InfoBar.kt", "width(2.px).height(28.px)", "divider"),
             Allowed("screens/HomeScreen.kt", ".background(textColor.copy(alpha = .55f))", "divider"),
             Allowed("screens/GameOverview.kt", "width(2.px).height(38.px)", "divider"),
+            Allowed("screens/GameOverview.kt", ".background(Color.White.copy(alpha = .04f)).border(1.px, Color.White.copy(alpha = .06f), shape)", "a facts tile's quiet plate inside the card's glass"),
+            Allowed("screens/GameOverview.kt", ".background(colors.accent2.copy(alpha = .12f))", "a facts tile's icon disc inside the card's glass"),
             Allowed("ui/Rows.kt", "width = trackWidth.px", "slider track"),
             Allowed("ui/ArtworkProgressBar.kt", "height(8.px).clip(CircleShape).background(colors.surface2)", "progress track"),
             Allowed("ui/ImpactChips.kt", "colors.text3.copy(alpha = .3f)", "bar segment"),

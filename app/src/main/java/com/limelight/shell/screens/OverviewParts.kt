@@ -45,6 +45,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import com.limelight.shell.data.DetailAgeRating
 import com.limelight.shell.ui.ControllerGlyphs
@@ -68,10 +69,11 @@ import kotlin.math.min
 
 /** The small caps label over a value (`.eyebrow`): 15 px bold, tracked .16 em, in the accent color or dimmed. */
 @Composable
-internal fun OverviewEyebrow(text: String, color: Color, modifier: Modifier = Modifier, size: Int = 15) {
+internal fun OverviewEyebrow(text: String, color: Color, modifier: Modifier = Modifier, size: Int = 15, wrap: Boolean = false) {
     BasicText(
-        text.uppercase(com.limelight.shell.platform.LocalConfiguration.current.locales[0]), modifier, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        style = TextStyle(color = color, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = size.tpx, letterSpacing = .16.em),
+        text.uppercase(com.limelight.shell.platform.LocalConfiguration.current.locales[0]), modifier,
+        maxLines = if (wrap) Int.MAX_VALUE else 1, overflow = if (wrap) TextOverflow.Clip else TextOverflow.Ellipsis,
+        style = TextStyle(color = color, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = size.tpx, letterSpacing = .16.em, lineHeight = if (wrap) 1.2.em else TextUnit.Unspecified),
     )
 }
 
