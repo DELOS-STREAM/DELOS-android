@@ -17,6 +17,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
@@ -131,7 +133,13 @@ internal class TabTurn<T>(first: T) {
     var shown: T by mutableStateOf(first)
         private set
 
-    internal var selected: T = first
+    internal var selected: T by mutableStateOf(first)
+
+    /**
+     * Whether the content drawn is the tab before, on its way out (the selected tab is another): it is drawn only, and neither the
+     * focus nor a tap or a click reaches it; the selected tab's content takes the focus once it is in.
+     */
+    val leaving: Boolean get() = shown != selected
     internal val offset = Animatable(0f)
     internal val fade = Animatable(1f)
 
@@ -196,10 +204,22 @@ internal fun <T> rememberTabTurn(tab: T, place: (T) -> Int, count: Int, wraps: B
  */
 @Composable
 internal fun Modifier.tabSwipe(turn: TabTurn<*>, canStep: (Int) -> Boolean = { true }, onStep: ((Int) -> Unit)? = null): Modifier {
-    val drawn = Modifier.graphicsLayer {
-        translationX = turn.offset.value
-        alpha = TabSwipe.alpha(turn.offset.value, size.width) * turn.fade.value
-    }
+    val drawn = Modifier
+        // The leaving content is drawn only: the D-pad, a keyboard's arrows and a tap never land on its rows
+        .focusProperties { onEnter = { if (turn.leaving) cancelFocusChange() } }
+        .focusGroup()
+        .pointerInput(turn) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (turn.leaving) event.changes.forEach { it.consume() }
+                }
+            }
+        }
+        .graphicsLayer {
+            translationX = turn.offset.value
+            alpha = TabSwipe.alpha(turn.offset.value, size.width) * turn.fade.value
+        }
     if (TvLook.on) return this.then(drawn)
     val shell = com.limelight.shell.LocalShell.current
     val scope = rememberCoroutineScope()

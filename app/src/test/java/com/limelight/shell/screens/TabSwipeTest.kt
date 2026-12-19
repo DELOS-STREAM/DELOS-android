@@ -134,6 +134,20 @@ class TabSwipeTest {
         assertEquals(1f, turn.fade.value, 1e-3f)
     }
 
+    @Test fun theLeavingContentIsOnlyDrawnUntilTheNewTabIsIn() = turning {
+        val turn = TabTurn(0)
+        assertFalse(turn.leaving)
+        // R1: tab 1 is selected while tab 0's content still leaves; the focus and taps wait (FocusTransferTarget(holds), tabSwipe)
+        turn.selected = 1
+        assertTrue(turn.leaving)
+        val job = launch { turn.turn(1, travel = 1, look = full, slidePx = 32f) }
+        repeat(4) { kotlinx.coroutines.yield() }
+        assertTrue(turn.leaving)
+        job.join()
+        // The new tab's content is in: its rows take the focus
+        assertFalse(turn.leaving)
+    }
+
     @Test fun aTabSelectedAgainWhileItLeavesComesBackInPlace() = turning {
         val turn = TabTurn(0)
         val job = launch { turn.turn(1, travel = 1, look = full, slidePx = 32f) }

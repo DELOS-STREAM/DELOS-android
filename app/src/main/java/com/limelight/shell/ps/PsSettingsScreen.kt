@@ -241,7 +241,7 @@ fun PsSettingsScreen(
     }
     val searchBreath = remember { com.limelight.shell.ui.FocusBreath() }
     Box(Modifier.fillMaxSize()) {
-        FocusTransferTarget(transfer)
+        FocusTransferTarget(transfer, holds = { turn.leaving })
         // "Settings", as on PC (#179): the status bar's badge says which ones
         SettingsHeader(SettingsLayout.top(stage), tabs, tabIndex.coerceIn(0, shownTabs.lastIndex), ::changeTab,
             title = { HeaderTitle(stringResource(R.string.settings_screen_title)) }, buttonBreath = searchBreath) {

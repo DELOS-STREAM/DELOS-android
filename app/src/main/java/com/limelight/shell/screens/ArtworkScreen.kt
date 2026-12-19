@@ -540,7 +540,7 @@ fun ArtworkScreen(screen: Screen.Artwork) {
     val resetTab = remember { { resetNow() } }
     PublishArtworkPages(pc, app, tab, described ?: Described.FirstChoice, chosen, filters, ready, sheetOpen, useImage, resetTab)
     Box(Modifier.fillMaxSize()) {
-        FocusTransferTarget(focusTransfer)
+        FocusTransferTarget(focusTransfer, holds = { turn.leaving })
         if (compact) {
             Row(
                 Modifier

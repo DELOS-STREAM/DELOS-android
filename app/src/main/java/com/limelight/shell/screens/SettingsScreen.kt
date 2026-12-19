@@ -405,7 +405,7 @@ fun SettingsScreen(
     val listTop = SettingsLayout.listTop(stage)
     val bottom = SettingsLayout.bottom(stage)
     Box(Modifier.fillMaxSize()) {
-        FocusTransferTarget(focusTransfer)
+        FocusTransferTarget(focusTransfer, holds = { turn.leaving })
         SettingsHeader(SettingsLayout.top(stage), tabs, SettingsTab.entries.indexOf(selected), { selectTab(SettingsTab.entries[it]) },
             title = { HeaderTitle(stringResource(R.string.settings_screen_title)) }, buttonBreath = searchBreath) {
             SearchCircle(searchBreath, navigation, focusedKey) { shell.onSettingsSearch?.invoke() }
