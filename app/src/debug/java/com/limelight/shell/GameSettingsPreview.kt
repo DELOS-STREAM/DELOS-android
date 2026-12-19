@@ -39,7 +39,11 @@ import com.limelight.shell.settings.SettingsTab
 import com.limelight.shell.settings.impact
 import com.limelight.shell.system.BatteryStatus
 import com.limelight.shell.system.WifiStatus
+import com.limelight.shell.ui.BarReach
 import com.limelight.shell.ui.GameArt
+import com.limelight.shell.ui.Glyph
+import com.limelight.shell.ui.Hint
+import com.limelight.shell.ui.HintBar
 import com.limelight.shell.ui.LocalStage
 import com.limelight.shell.ui.LocalRowValueUnder
 import com.limelight.shell.ui.SETTING_LIST_ROOM
@@ -100,13 +104,14 @@ internal object GameSettingsPreview {
             if (!auto) return@LaunchedEffect
             for (i in 1 until rows.size) { delay(1200); navigation.requester(rows[i].key).requestFocus() }
         }
-        val stage = LocalStage.current
+        // The screen's bar can show the back button, as the shell's (Screen.barReach)
+        val stage = LocalStage.current.copy(barReach = BarReach.BACK)
         val headTop = GameSettingsLayout.headTop(stage)
         // The screen's own arrangement (GameSettingsLayout.arrangement): the same list and help on every shape
         val a = GameSettingsLayout.arrangement(stage, hideDescription = false)
         val scroll = rememberScrollState()
         Box(Modifier.fillMaxSize().background(colors.bg)) {
-            CompositionLocalProvider(LocalFocusTracker provides remember { FocusTracker() }) {
+            CompositionLocalProvider(LocalFocusTracker provides remember { FocusTracker() }, LocalStage provides stage) {
                 GameBanner(GameArt("preview", 210f, 245f, Symbols.SPORTS_ESPORTS), null, 0)
                 SettingsHeader(headTop, listOf(HeaderTab(Symbols.CAST, "Stream", 2), HeaderTab(Symbols.MONITOR, "Display")), 0, {},
                     title = { GameTitle("Gaming PC", "Elden Ring", Modifier) }, height = GameSettingsLayout.HEAD_HEIGHT) {
@@ -137,8 +142,14 @@ internal object GameSettingsPreview {
                         dock = a.compact && !a.beside,
                     )
                 }
-                // The persistent status bar of the app: the header and the tabs must clear it
-                com.limelight.shell.ui.ZoomedBar { StatusBar(null, null, false, WifiStatus(3), BatteryStatus(.8f, false), "21:08") }
+                // The persistent status bar (its back button without a controller) and hint bar of the app, as the shell draws them here
+                com.limelight.shell.ui.ZoomedBar { StatusBar(null, null, false, WifiStatus(3), BatteryStatus(.8f, false), "21:08", onBack = {}) }
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                    com.limelight.shell.ui.ZoomedBar {
+                        HintBar(listOf(Hint(Glyph.L1, "Previous tab"), Hint(Glyph.R1, "Next tab"), Hint(Glyph.A, "Change"),
+                            Hint(Glyph.X, "Reset to profile", "Reset"), Hint(Glyph.B, "Back")), note = null)
+                    }
+                }
             }
         }
     }

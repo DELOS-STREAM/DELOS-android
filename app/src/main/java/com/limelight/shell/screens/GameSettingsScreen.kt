@@ -555,14 +555,8 @@ internal fun GameSettingsPanel(
         }
         return
     }
-    SettingsHelpPanel(modifier, focused?.icon ?: Symbols.TUNE, focused?.key to detail,
-        head = {
-            // The benchmark's result between the icon and the name (prototype variant A, owner 2026-12-13), clear of the icon
-            gpuFit?.let { GpuFitHelp(it, Modifier.padding(top = GPU_FIT_HELP_GAP.px)) }
-            BasicText(focused?.label ?: stringResource(R.string.settings_game_panel_title), style = TextStyle(color = colors.text, fontFamily = Unbounded,
-                fontWeight = FontWeight.SemiBold, fontSize = 30.tpx), modifier = Modifier.padding(top = 8.px))
-            source()
-        },
+    SettingsHelpPanel(modifier, focused?.icon ?: Symbols.TUNE, focused?.key to detail, focused?.label ?: stringResource(R.string.settings_game_panel_title), gpuFit,
+        source = { source() },
         body = {
             help()
             // A compact stage's narrow panel keeps the chips' legend right under the help
