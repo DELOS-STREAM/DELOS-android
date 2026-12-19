@@ -412,8 +412,8 @@ fun SettingsScreen(
         }
         if (compact) {
             // Compact: the list takes the full width and the description is a dock under it, so the focused row and its help are always on
-            // screen together; where the dock leaves fewer than three whole rows the description stands beside the list instead, a row stacked
-            // where its name and its value do not fit one line (SettingsFit, RowValueFit)
+            // screen together; where the dock leaves fewer than three whole rows the description stands beside the list instead, the value rows
+            // stacked while any of them does not fit its name and its value on one line (SettingsFit, RowValueFit, RowStack)
             val rowsTop = listTop + 14f + SettingsLayout.SECTION_HEADING
             // The content under the header turns with the tab and switches it with a horizontal swipe (L16, tabSwipe)
             if (!hideDescription && SettingsFit.variant(stage, rowsTop) == SettingsFit.Variant.BESIDE) {

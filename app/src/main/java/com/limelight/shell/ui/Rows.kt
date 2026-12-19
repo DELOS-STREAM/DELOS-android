@@ -43,6 +43,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -77,6 +79,9 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
@@ -168,12 +173,15 @@ internal fun rowTouch(value: RowValue, wasFocused: Boolean, enabled: Boolean, ca
 }
 
 /**
- * A narrow list: a [SettingRow] under this stacks (the name's line, the value in a full-width selector pill under it, the impact chips under
- * the pill) only when the name and the value do not fit on one line of the row ([RowValueFit]); otherwise the value stays beside the name,
- * as in a wide list. A switch and an action's chevron always stay at the right. The settings family provides it while its help panel stands
- * beside a compact list (`screens/SettingsFit.kt`, variant BESIDE).
+ * A narrow list: its value rows stack (the name's line, the value in a full-width selector pill under it, the impact chips under the pill)
+ * while any of them does not fit its name and its value on one line ([RowValueFit], [RowStack]); otherwise every value stays beside its
+ * name, as in a wide list. A switch and an action's chevron always stay at the right. The settings family provides it while its help panel
+ * stands beside a compact list (`screens/SettingsFit.kt`, variant BESIDE).
  */
 val LocalRowValueUnder = staticCompositionLocalOf { false }
+
+/** The stacking of the [SettingRowList] the row is in ([RowStack]); none outside a list (a row then decides alone). */
+val LocalRowStack = staticCompositionLocalOf<RowStack?> { null }
 
 /**
  * A settings row (`.row`): icon, label with an optional description, and the value. Used by the side
@@ -351,6 +359,10 @@ fun SettingRow(
         val narrow = LocalRowValueUnder.current && value !is RowValue.Toggle && value !is RowValue.Action
         val nameStyle = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 28.tpx)
         val measurer = if (narrow) rememberTextMeasurer() else null
+        // The list stacks as a whole (RowStack): this row reports whether it has to, and leaves the list with its report
+        val stack = if (narrow) LocalRowStack.current else null
+        val stackToken = remember { Any() }
+        if (stack != null) DisposableEffect(stack) { onDispose { stack.leave(stackToken) } }
         // The chips come and go with another setting (PyroWave's chroma, Sharpen only's supersampling): like an inset group's row (M1), their
         // line opens and closes on the geometry spring while they fade in after it starts and out before it ends, the row's least height
         // with them; they keep their last levels while they leave. Reduced motion: the line snaps, the chips fade
@@ -369,15 +381,15 @@ fun SettingRow(
                 (impact ?: lastImpact[0])?.let { ImpactChips(it, focused, Modifier.padding(bottom = 2.px)) }
             }
         }
-        val title: @Composable () -> Unit = {
-            MarqueeText(label, active = focused, style = nameStyle)
+        val nameLine: @Composable () -> Unit = { MarqueeText(label, active = focused, style = nameStyle) }
+        val subtitleLine: @Composable () -> Unit = {
             if (subtitle != null) BasicText(
                 subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 21.tpx, lineHeight = 1.35.em),
                 modifier = Modifier.padding(top = 2.px),
             )
         }
-        val name: @Composable () -> Unit = { chips(); title() }
+        val title: @Composable () -> Unit = { nameLine(); subtitleLine() }
         val notes: @Composable () -> Unit = {
             if (beta) BetaBadge(Modifier.padding(top = 6.px))
             if (override != null) {
@@ -404,14 +416,14 @@ fun SettingRow(
                 if (override != null && override.touch) RowResetButton(override, focused && enabled)
                 Box(greyed) {
                     RowValueView(value, focused, choice, calm, natural = narrow, onPart = onPart)
-                    // Controller: the pill takes no room at all. It is drawn over the free space left of the value (the value ends at the row's
-                    // right edge beside or under the name), only while the row is focused, so the title column never changes its width (and never
-                    // re-wraps) when focus arrives
+                    // Controller: the pill takes no room at all, not even its height (a taller box would lift the value off the name's centre
+                    // line): it is drawn over the free space left of the value, centred on the value's line, only while the row is focused, so
+                    // the title column never changes its width (and never re-wraps) when focus arrives
                     if (override != null && !override.touch) {
                         val resetGap = 14.px
                         Box(Modifier.align(Alignment.CenterStart).layout { measurable, constraints ->
-                            val pill = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
-                            layout(0, pill.height) { pill.place(-pill.width - resetGap.roundToPx(), 0) }
+                            val pill = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity, minHeight = 0, maxHeight = Constraints.Infinity))
+                            layout(0, 0) { pill.place(-pill.width - resetGap.roundToPx(), -pill.height / 2) }
                         }) { RowResetButton(override, focused && enabled) }
                     }
                 }
@@ -430,36 +442,35 @@ fun SettingRow(
         Row(
             Modifier.fillMaxWidth()
                 .defaultMinSize(minHeight = if (compact) targetPx(80) else targetPx(92) + (targetPx(IMPACT_ROW_MIN_HEIGHT) - targetPx(92)) * chipsRoom)
-                .padding(horizontal = RowValueFit.PADDING.cpx, vertical = 14.cpx),
+                .padding(horizontal = RowValueFit.PADDING.cpx, vertical = RowValueFit.VERTICAL_PADDING.cpx),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RowValueFit.GAP.cpx),
         ) {
-            Box(greyed.width((if (compact) RowValueFit.ICON_COMPACT else RowValueFit.ICON).cpx), contentAlignment = Alignment.CenterStart) {
+            // Stacked, the icon's ink keeps the row's inset from the left edge as the pill does from the right (its glyph's side bearing left out)
+            val iconShift = if (stack?.stacked == true) -RowValueFit.ICON_INK else 0f
+            Box(greyed.width((if (compact) RowValueFit.ICON_COMPACT else RowValueFit.ICON).cpx).offset(x = iconShift.px), contentAlignment = Alignment.CenterStart) {
                 RowIcon(icon, focused, calm)
             }
             val gap = RowValueFit.GAP.cpx
-            // Beside: the name and the notes take what the value (at its natural width, at the right) leaves, both centred on the row
-            if (measurer == null) Layout(listOf({ Column(greyed) { name() } }, valueGroup, { Column(greyed) { notes() } }), Modifier.weight(1f)) { (nameM, valueM, notesM), c ->
-                val width = c.maxWidth
-                val v = valueM.first().measure(Constraints(maxWidth = width))
-                val textWidth = (width - v.width - gap.roundToPx()).coerceAtLeast(0)
-                val text = Constraints(minWidth = textWidth, maxWidth = textWidth)
-                val n = nameM.first().measure(text)
-                val notes = notesM.first().measure(text)
-                val height = maxOf(n.height + notes.height, v.height, c.minHeight)
-                layout(width, height) {
-                    val top = (height - n.height - notes.height) / 2
-                    n.place(0, top)
-                    notes.place(0, top + n.height)
-                    v.place(width - v.width, (height - v.height) / 2)
-                }
+            // One line: the chips, the name and what stands under it take what the value (at its natural width, at the right) leaves; the
+            // block is centred on the row and every trailing element on the name's line (OneLineRow)
+            val chipsSlot: @Composable () -> Unit = { Column(greyed) { chips() } }
+            val nameSlot: @Composable () -> Unit = { Column(greyed) { nameLine() } }
+            val belowSlot: @Composable () -> Unit = { Column(greyed) { subtitleLine(); notes() } }
+            if (measurer == null) Layout(listOf(chipsSlot, nameSlot, valueGroup, belowSlot), Modifier.weight(1f)) { (chipsM, nameM, valueM, belowM), c ->
+                oneLineRow(c.maxWidth, gap.roundToPx(), c.minHeight, chipsM.first(), nameM.first(), valueM.first(), belowM.first())
             } else {
-                // A narrow list: beside as above while the name and the value fit one line of the row (RowValueFit.under, per row), else
-                // stacked (owner, 2026-12-19; prototype build/stacked-row-proto, variant A): the name's line, the value's selector pill
+                // A narrow list: beside as above while every value row of the list fits its name and its value on one line (RowValueFit.under,
+                // RowStack), else stacked (owner, 2026-12-19; prototype build/stacked-row-proto, variant A): the name's line, the value's selector pill
                 // STACK_GAP under it across the whole width, the chips' line STACK_GAP under the pill (the gap opens and closes with the
-                // chips), then the notes; everything on the name's left edge
+                // chips), then the notes; everything on the name's left edge. The row's inset is the same on all four sides (RowValueFit.PADDING):
+                // the topmost ink (the name's tallest letters, or a controller's reset pill on the name's line) that far under the top, the last
+                // line that far over the bottom, as the pill's end from the right
                 val stackGap = RowValueFit.STACK_GAP.px
-                Layout(listOf({ Column(greyed) { chips() } }, { Column(greyed) { title() } }, valueGroup, pillLine, { Column(greyed) { notes() } }, resetOverlay),
+                val stackBottom = RowValueFit.STACK_BOTTOM.cpx
+                val nameInk = RowValueFit.NAME_INK.px
+                val chipsInkPx = RowValueFit.CHIPS_INK.px
+                Layout(listOf(chipsSlot, { Column(greyed) { title() } }, valueGroup, pillLine, { Column(greyed) { notes() } }, resetOverlay, nameSlot, belowSlot),
                     Modifier.weight(1f)) { m, c ->
                     val (chipsM, titleM, valueM, pillM, notesM) = m
                     val width = c.maxWidth
@@ -467,42 +478,62 @@ fun SettingRow(
                     val valueNatural = valueM.first().maxIntrinsicWidth(Constraints.Infinity)
                     val nameNatural = measurer.measure(label, nameStyle, maxLines = 1, softWrap = false).size.width
                     val loose = Constraints(maxWidth = width)
-                    if (RowValueFit.under(width.toFloat(), nameNatural.toFloat(), valueNatural.toFloat(), gapPx.toFloat())) {
+                    val need = RowValueFit.under(width.toFloat(), nameNatural.toFloat(), valueNatural.toFloat(), gapPx.toFloat())
+                    stack?.report(stackToken, need)
+                    if (stack?.stacked ?: need) {
                         val n = titleM.first().measure(loose)
                         val p = pillM.first().measure(loose)
                         val ch = chipsM.first().measure(loose)
                         val notes = notesM.first().measure(loose)
                         val reset = m[5].firstOrNull()?.measure(Constraints())
                         val gapY = stackGap.roundToPx()
-                        val pillY = n.height + gapY
+                        val resetTop = reset?.let { (n.height - it.height) / 2 }
+                        val inkTop = minOf(nameInk.roundToPx(), resetTop ?: Int.MAX_VALUE)
+                        val top = stackBottom.roundToPx() - inkTop
+                        // The pill STACK_GAP under the name's line, or under the reset pill where that reaches lower
+                        val lineBottom = maxOf(n.height, if (reset != null && resetTop != null) resetTop + reset.height else 0)
+                        val pillY = top + lineBottom + gapY
                         val chipsY = pillY + p.height + (gapY * chipsRoom).roundToInt()
-                        layout(width, chipsY + ch.height + notes.height) {
-                            n.place(0, 0)
+                        // The chips as the last line: the room under their bars is part of the inset
+                        val chipsInk = if (notes.height == 0) (chipsInkPx.toPx() * chipsRoom).roundToInt() else 0
+                        layout(width, chipsY + ch.height + notes.height + stackBottom.roundToPx() - chipsInk) {
+                            n.place(0, top)
                             p.place(0, pillY)
                             ch.place(0, chipsY)
                             notes.place(0, chipsY + ch.height)
-                            reset?.place(width - reset.width, (n.height - reset.height) / 2)
+                            reset?.place(width - reset.width, top + (resetTop ?: 0))
                         }
-                    } else {
-                        val v = valueM.first().measure(loose)
-                        val textWidth = (width - v.width - gapPx).coerceAtLeast(0)
-                        val text = Constraints(minWidth = textWidth, maxWidth = textWidth)
-                        val ch = chipsM.first().measure(text)
-                        val n = titleM.first().measure(text)
-                        val notes = notesM.first().measure(text)
-                        val block = ch.height + n.height + notes.height
-                        val height = maxOf(block, v.height, c.minHeight)
-                        layout(width, height) {
-                            val top = (height - block) / 2
-                            ch.place(0, top)
-                            n.place(0, top + ch.height)
-                            notes.place(0, top + ch.height + n.height)
-                            v.place(width - v.width, (height - v.height) / 2)
-                        }
-                    }
+                    } else oneLineRow(width, gapPx, c.minHeight, chipsM.first(), m[6].first(), valueM.first(), m[7].first())
                 }
             }
         }
+    }
+}
+
+/**
+ * A [SettingRow] on one line: the chips over the name over what stands under it (a subtitle, badges, the note) take what the value (at its
+ * natural width, at the right edge) leaves, [gap] from it; the block is centred on the row and the value's centre is the name line's
+ * (owner, 2026-12-19: every trailing element of a one-line row, the value, its arrows, a switch, a slider, a reset pill, shares the name's
+ * centre line), the row growing where a tall value would otherwise reach past it.
+ */
+private fun MeasureScope.oneLineRow(width: Int, gap: Int, minHeight: Int, chips: Measurable, name: Measurable, value: Measurable, below: Measurable): MeasureResult {
+    val v = value.measure(Constraints(maxWidth = width))
+    val textWidth = (width - v.width - gap).coerceAtLeast(0)
+    val text = Constraints(minWidth = textWidth, maxWidth = textWidth)
+    val ch = chips.measure(text)
+    val n = name.measure(text)
+    val b = below.measure(text)
+    val block = ch.height + n.height + b.height
+    val centre = ch.height + n.height / 2
+    val base = maxOf(block, minHeight)
+    // The block centred on the row, moved down where the value would reach over the top
+    val top = maxOf((base - block) / 2, v.height / 2 - centre)
+    val height = maxOf(base, top + block, top + centre + (v.height + 1) / 2)
+    return layout(width, height) {
+        ch.place(0, top)
+        n.place(0, top + ch.height)
+        b.place(0, top + ch.height + n.height)
+        v.place(width - v.width, top + centre - v.height / 2)
     }
 }
 
@@ -610,7 +641,10 @@ val SETTING_ROWS = FocusGap(SETTING_ROW_LOOK, IMPACT_ROW_MIN_HEIGHT.toFloat(), 1
  */
 @Composable
 fun SettingRowList(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    RowGlideHost(ROW_RING, ROW_CORNER, ROW_FOCUS_SCALE, modifier, content = content)
+    val stack = remember { RowStack() }
+    CompositionLocalProvider(LocalRowStack provides stack) {
+        RowGlideHost(ROW_RING, ROW_CORNER, ROW_FOCUS_SCALE, modifier, content = content)
+    }
 }
 
 /**

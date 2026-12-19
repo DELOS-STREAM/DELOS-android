@@ -3,6 +3,8 @@ package com.limelight.shell
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,7 +41,10 @@ import com.limelight.shell.system.BatteryStatus
 import com.limelight.shell.system.WifiStatus
 import com.limelight.shell.ui.GameArt
 import com.limelight.shell.ui.LocalStage
-import com.limelight.shell.ui.fadeEdges
+import com.limelight.shell.ui.LocalRowValueUnder
+import com.limelight.shell.ui.SETTING_LIST_ROOM
+import com.limelight.shell.ui.SETTING_ROWS
+import com.limelight.shell.ui.settingListViewport
 import com.limelight.shell.ui.StatusBar
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.RowOverride
@@ -97,7 +102,9 @@ internal object GameSettingsPreview {
         }
         val stage = LocalStage.current
         val headTop = GameSettingsLayout.headTop(stage)
-        val bottom = SettingsLayout.bottom(stage)
+        // The screen's own arrangement (GameSettingsLayout.arrangement): the same list and help on every shape
+        val a = GameSettingsLayout.arrangement(stage, hideDescription = false)
+        val scroll = rememberScrollState()
         Box(Modifier.fillMaxSize().background(colors.bg)) {
             CompositionLocalProvider(LocalFocusTracker provides remember { FocusTracker() }) {
                 GameBanner(GameArt("preview", 210f, 245f, Symbols.SPORTS_ESPORTS), null, 0)
@@ -105,28 +112,33 @@ internal object GameSettingsPreview {
                     title = { GameTitle("Gaming PC", "Elden Ring", Modifier) }, height = GameSettingsLayout.HEAD_HEIGHT) {
                     CircleIconButton(Symbols.RESET, "Reset all", Modifier.size(SettingsLayout.searchSize(stage).px)) {}
                 }
-                SettingRowList(Modifier.padding(start = GameSettingsLayout.LIST_X.px, top = GameSettingsLayout.listTop(stage).px, bottom = bottom.px)
-                    .width((LocalStage.current.stageWidth - GameSettingsLayout.LIST_WIDTH_LESS).px).fillMaxHeight().fadeEdges(LocalStage.current, top = 14f, bottom = 70f)) {
-                    Column(Modifier.fillMaxSize().focusedListBoundary(navigation).padding(start = 18.px, end = 18.px, top = GameSettingsLayout.LIST_INNER_TOP.px),
-                        verticalArrangement = Arrangement.spacedBy(10.px)) {
-                        rows.forEachIndexed { i, row ->
-                            SettingRow(Symbols.SETTINGS, row.label, row.value, Modifier.focusedListRow(navigation, row.key),
-                                description = "From profile".takeIf { row.profile == null },
-                                override = row.profile?.let { RowOverride("Profile: $it", touch) {} },
-                                impact = impact(row.spec.key, previewValues),
-                                onFocused = { focused = i })
+                Box(Modifier.fillMaxSize().padding(top = a.listTop.px)) {
+                    CompositionLocalProvider(LocalRowValueUnder provides a.beside) {
+                        SettingRowList(Modifier.padding(start = a.listX.px, bottom = a.listBottom.px).width(a.listWidth.px).fillMaxHeight()
+                            .settingListViewport(stage, scroll, SettingsLayout.listFade(a.compact))) {
+                            Column(Modifier.fillMaxSize().focusedListBoundary(navigation).verticalScroll(scroll)
+                                .padding(start = (18f + SETTING_LIST_ROOM).px, end = (18f + SETTING_LIST_ROOM).px, top = a.listInnerTop.px, bottom = 140.px),
+                                verticalArrangement = Arrangement.spacedBy(SETTING_ROWS.gap.px)) {
+                                rows.forEachIndexed { i, row ->
+                                    SettingRow(Symbols.SETTINGS, row.label, row.value, Modifier.focusedListRow(navigation, row.key),
+                                        description = "From profile".takeIf { row.profile == null && !a.compact },
+                                        override = row.profile?.let { RowOverride("Profile: $it", touch) {} },
+                                        impact = impact(row.spec.key, previewValues),
+                                        onFocused = { focused = i })
+                                }
+                            }
                         }
                     }
+                    val row = rows[focused]
+                    GameSettingsPanel(
+                        a.panel(this, stage),
+                        game = "Elden Ring", focused = row.spec, isCustom = row.profile != null, touch = touch,
+                        currentLabel = "60 FPS", profileLabel = row.profile, detail = row.spec.description, tabCustom = listOf(2, 0, 0, 0),
+                        dock = a.compact && !a.beside,
+                    )
                 }
                 // The persistent status bar of the app: the header and the tabs must clear it
                 com.limelight.shell.ui.ZoomedBar { StatusBar(null, null, false, WifiStatus(3), BatteryStatus(.8f, false), "21:08") }
-                val row = rows[focused]
-                GameSettingsPanel(
-                    Modifier.align(Alignment.TopEnd).padding(top = GameSettingsLayout.panelTop(stage).px, end = SettingsLayout.TITLE_X.px, bottom = bottom.px)
-                        .width(520.px).fillMaxHeight(),
-                    game = "Elden Ring", focused = row.spec, isCustom = row.profile != null, touch = touch,
-                    currentLabel = "60 FPS", profileLabel = row.profile, detail = row.spec.description, tabCustom = listOf(2, 0, 0, 0), dock = false,
-                )
             }
         }
     }
