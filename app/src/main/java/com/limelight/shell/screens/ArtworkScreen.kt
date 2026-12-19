@@ -24,7 +24,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -157,7 +156,6 @@ import com.limelight.shell.ui.PillButton
 import com.limelight.shell.ui.PlaceholderArt
 import com.limelight.shell.ui.RowGlideHost
 import com.limelight.shell.ui.ScrollRow
-import com.limelight.shell.ui.SelectionPillHost
 import com.limelight.shell.ui.Spinner
 import com.limelight.shell.ui.Symbol
 import com.limelight.shell.ui.Symbols
@@ -489,16 +487,14 @@ fun ArtworkScreen(screen: Screen.Artwork) {
     val art = if (compact) ArtGridLayout.compact(contentWidth, gridHeight, tab.ratio, tab.compactMin, tab.compactMax)
     else ArtGridLayout.grid(contentWidth, tab.ratio, tab.columnsFor(stage.stageWidth - 200f))
     val ready = choices as? Choices.Ready
-    // The tabs keep their labels and scroll beside the game chip; only a room too narrow for three of them shows icons (SettingsHeaderLayout)
+    // The tabs keep their labels and scroll; on a compact stage only a room too narrow for three of them beside the game chip shows icons
+    // (SettingsHeader works that out)
     val headerTabs = ArtTab.entries.map { HeaderTab(it.icon, stringResource(it.label)) }
-    val tabWidths = rememberTabWidths(headerTabs)
-    val collapse = compact && SettingsHeaderLayout.collapses(contentWidth - 24f - ArtworkLayout.CHIP_MIN, tabWidths)
-    val tabs: @Composable () -> Unit = {
-        TabStrip(headerTabs, ArtTab.entries.indexOf(selected), collapse) { i ->
-            val next = ArtTab.entries[i]
-            if (next != selected) selectTab(next) else runCatching { first.requestFocus() }
-        }
+    val selectHeaderTab: (Int) -> Unit = { i ->
+        val next = ArtTab.entries[i]
+        if (next != selected) selectTab(next) else runCatching { first.requestFocus() }
     }
+    val tabs: @Composable () -> Unit = { TabStrip(headerTabs, ArtTab.entries.indexOf(selected), collapse = false, onSelect = selectHeaderTab) }
     val gameChip: @Composable (Modifier) -> Unit = { chipModifier ->
         GameChip(match, busy, app.name, ready?.let { it.total ?: it.images.size.takeIf { _ -> !filters.active } }, tab, chipModifier)
     }
@@ -542,23 +538,14 @@ fun ArtworkScreen(screen: Screen.Artwork) {
     Box(Modifier.fillMaxSize()) {
         FocusTransferTarget(focusTransfer, holds = { turn.leaving })
         if (compact) {
-            Row(
-                Modifier
-                    .offset {
-                        val up = ArtworkLayout.COMPACT_ROWS.opening(0f, toolbarBreath.progress)
-                        IntOffset((margin * stagePx).roundToInt(), ((top - up) * stagePx).roundToInt())
-                    }
-                    .width(contentWidth.px).height(ArtworkLayout.TABS_HEIGHT.px),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                gameChip(Modifier.weight(1f))
-                // 24 px from the chip to the L1 badge, whose own outset is part of it; R1's outset is moved out, so its edge is the content's
-                SelectionPillHost(
-                    Modifier.padding(start = (24f - 2f * SHOULDER_OUTSET).px).offset(x = SHOULDER_OUTSET.px).fillMaxHeight()
-                        .widthIn(max = (contentWidth - 24f - ArtworkLayout.CHIP_MIN).px).tabScroll(rememberScrollState()),
-                    content = tabs,
-                )
-            }
+            // The settings header's row (L1 and R1 outside the scroll, R1 always in sight): the game chip keeps CHIP_MIN and fills what the
+            // tabs leave, 24 px to the L1 badge, the tabs flush with the content's right edge and scrolling where they do not fit
+            SettingsHeader(
+                top, headerTabs, ArtTab.entries.indexOf(selected), onSelect = selectHeaderTab,
+                title = { gameChip(Modifier.fillMaxWidth()) }, height = ArtworkLayout.TABS_HEIGHT, titleKeeps = ArtworkLayout.CHIP_MIN,
+                gap = ArtworkLayout.CHIP_TAB_GAP, centred = false, titleFills = true,
+                modifier = Modifier.offset { IntOffset(0, -(ArtworkLayout.COMPACT_ROWS.opening(0f, toolbarBreath.progress) * stagePx).roundToInt()) },
+            )
             // The Search pill takes the longest label the row has room for beside the strip's line; with filters on, the chips scroll and it is the shortest
             val labels = listOf(stringResource(R.string.artwork_search_other), stringResource(R.string.shell_hint_search_name), stringResource(R.string.artwork_search_action))
             val measurer = rememberTextMeasurer()
