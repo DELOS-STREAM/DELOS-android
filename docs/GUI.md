@@ -78,10 +78,12 @@ hint bubbles) is Haze's regular glass (`GlassStyle.regular`), which blurs it; it
 theme. The surface's tint lies on every glass at one light share of its alpha, 50 % (`GLASS_TINT_SHARE`; deliberately coloured glass keeps its own colour): the glass gives
 the readability, never a covering tint (owner, 2026-12-19; raised for all, never per element, as on Apple). Matched to the
 iPad's Liquid Glass, which lifts what it shows and Haze's glass does not: in a dark theme the palette tint over Haze glass is
-its own hue at half its saturation and at least lightness 0.43 on small glass, 0.22 on large (`paletteOverTint`; the
-measurements are in DESIGN_SYSTEM.md, G1 Gaps). DELOS draws
-its own 1 px line round the glass, so Haze's outline is off. The shape is the surface's own corner shape (Haze's glass
-takes corner shapes only).
+its own hue and at least lightness 0.43 on small glass (half its saturation), 0.22 on large (its full colour;
+`paletteOverTint`; the measurements are in DESIGN_SYSTEM.md, G1). Large glass blurs lightly (2 dp), so the background's
+shapes stay recognisable behind it. DELOS draws its own 1 px line round the glass, so Haze's outline is off; inside it a thin
+rim light and a soft bezel glow, brightest at the top and bottom, turn with the device's tilt (`GlassLight`, one gravity
+listener while glass is shown; at rest on a TV, with reduced motion and on Linux). The shape is the surface's own corner shape
+(Haze's glass takes corner shapes only).
 
 | Where the surface lies | Its source |
 |---|---|
@@ -89,7 +91,7 @@ takes corner shapes only).
 | Inside the game overview | None: the tint alone (`glass` and `overviewGlass` find no source there). The page's backdrop is the hero blurred already, and one glass per pill, chip and card rendered the playing hero again for each of them every frame (#113; owner, 2026-11-21). The top bar over the page keeps its glass |
 | Over the whole screen (side menu, context menu, dialogs, filters, row popups, the button capture, the problem and update cards) | The shell's screen haze, which records the screen only while one of them is up (and 600 ms after) |
 | On a picture (a cover's badges and Game info chip, an artwork tile's caption and Animated badge, the launch scene's Cancel pill) | The picture itself: the picture is a `hazeSource` of its own |
-| A card with a caret (the context menu, row popups, the first-use hint) | `CaretCardGlass`: the card's body is regular glass, its caret the same source blurred at regular glass's large radius under the same tint (Apple's `CaretCardGlass`), since Haze's glass cannot take the caret's outline |
+| A card with a caret (the context menu, row popups, the first-use hint) | `CaretCardGlass`: the card's body is regular glass, its caret the same source blurred at large glass's 2 dp under the same tint (Apple's `CaretCardGlass`), since Haze's glass cannot take the caret's outline |
 | Over the stream's video (a `SurfaceView`): the statistics, the classic notification and performance overlays | Nothing can blur it in the window: a darker tint, black at 70 % (the compact statistics' own window blurs the stream behind it) |
 | The stream menu's window | The window blurs the stream behind it (`FLAG_BLUR_BEHIND`, Android 12 with cross-window blur), and the hint's glass blurs a live copy of the picture (`blurUnder`); its tiles and cards are drawn over that blur, not Haze glass |
 | Settings row focus plate | `RowGlideHost` draws large glass through `LocalBackdropHaze`; overlays without that source keep the tint alone. The glow and ring are separate draw layers |

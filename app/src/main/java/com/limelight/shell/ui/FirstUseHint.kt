@@ -293,15 +293,16 @@ fun Modifier.liquidGlass(haze: HazeState?, shape: Shape, translucent: Boolean = 
  * The pointer is the bubble, not a piece stuck onto it (owner, 2026-12-19): Haze's glass takes only corner shapes, so it fills the card's
  * whole box ([SquareShape]) and the card's clip ([liquidGlass]) cuts it to the one outline; blur, tone and tint thus run across the
  * pointer's base unchanged. Its own edge effects (edge shadow, specular, Fresnel lift, lens) would follow the box, not the outline, so the
- * hint's glass has none ([HintGlassEdgeless]): its edge is the rim and the top light [liquidGlass] strokes on the outline.
+ * hint's glass has none ([HintGlassEdgeless]): its edge is the rim and the top light [liquidGlass] strokes on the outline, and the bezel glow
+ * of all large glass ([bezelGlow]) along that same outline, the pointer included.
  */
 @Composable
-private fun BoxScope.HintGlassBody(haze: HazeState?, translucent: Boolean) {
+private fun BoxScope.HintGlassBody(haze: HazeState?, translucent: Boolean, shape: Shape) {
     if (haze == null || !hintGlassLive(haze, translucent)) return
     val dark = LocalDelosColors.current.dark
     val style = remember(dark) { glassStyle(GlassRole.PANEL, Color.Transparent, SquareShape, dark, palette = false).then(HintGlassEdgeless) }
     Box(Modifier.matchParentSize().hazeGlass(HazeInput.Sources(haze), style))
-    Box(Modifier.matchParentSize().background(hintGlassFill(live = true, haze = true)))
+    Box(Modifier.matchParentSize().background(hintGlassFill(live = true, haze = true)).bezelGlow(shape, large = true, LocalGlassLight.current))
 }
 
 /** The hint glass without the glass's own edge ([HintGlassBody]): no edge shadow, specular, Fresnel lift or edge lens. */
@@ -355,7 +356,7 @@ fun FirstUseHintCard(content: HintContent, haze: HazeState?, onClose: () -> Unit
             .liquidGlass(haze, shape, translucent, shimmer)
             .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
     ) {
-    HintGlassBody(haze, translucent)
+    HintGlassBody(haze, translucent, shape)
     Row(
         pad,
         horizontalArrangement = Arrangement.spacedBy(20.px),

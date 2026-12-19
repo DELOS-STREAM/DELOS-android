@@ -11,6 +11,8 @@ import com.limelight.shell.SideMenuSwipe
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.translate
@@ -73,6 +75,7 @@ import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.glass.GlassStyle
 import dev.chrisbanes.haze.glass.GlassDefaults
+import dev.chrisbanes.haze.glass.OpticalSizeValue
 import dev.chrisbanes.haze.glass.hazeGlass
 import androidx.compose.foundation.shape.RoundedCornerShape
 
@@ -206,20 +209,23 @@ internal fun GlassRole.overTint(tint: Color): Color = tint.copy(alpha = tint.alp
  * The iPad calibration (G1 Gaps; 2026-12-19, measured on the Start screen of both in the dark theme): Apple's Liquid Glass lifts what it
  * shows (the PC circle +8.6 L*, the PC settings pill +11, the PC card +10 over the background beside it), Haze's glass does not, so a
  * dark navy surface at [GLASS_TINT_SHARE] left the glass as dark as the background (−0.5 L* circle, +1.5 pill). Over Haze glass a palette
- * surface tint is therefore laid in its own hue at no less than its size class's lightness, quieter ([GLASS_LIFT_SATURATION]: the iPad's
- * lift is a nearly grey blue), still at the one share; a light theme's surfaces are lighter already and stay as they are.
+ * surface tint is therefore laid in its own hue at no less than its size class's lightness, still at the one share: small glass quieter
+ * ([GLASS_LIFT_SATURATION]: the iPad's lift there is a nearly grey blue), large glass in the tint's full colour (the iPad's help panel is
+ * b* −5.9 over a b* −7 background; at half the saturation the Odin's was −4.0, a grey that read warm, at full −6.6). A light theme's
+ * surfaces are lighter already and stay as they are.
  */
-internal fun GlassRole.paletteOverTint(tint: Color): Color = overTint(lifted(tint, if (large) GLASS_LIFT_LARGE else GLASS_LIFT_SMALL))
+internal fun GlassRole.paletteOverTint(tint: Color): Color =
+    overTint(if (large) lifted(tint, GLASS_LIFT_LARGE, saturation = 1f) else lifted(tint, GLASS_LIFT_SMALL))
 
 /** The lightness (HSL) a palette tint over Haze's clear glass (small) and regular glass (large) is raised to, see [paletteOverTint]. */
 internal const val GLASS_LIFT_SMALL = .43f
 internal const val GLASS_LIFT_LARGE = .22f
 
-/** How much of a palette tint's saturation the lifted tint keeps: the iPad's glass lifts toward a quieter colour. */
+/** How much of a palette tint's saturation small glass's lifted tint keeps: the iPad's small glass lifts toward a quieter colour. */
 internal const val GLASS_LIFT_SATURATION = .5f
 
-/** [tint] in its own hue and alpha at HSL [lightness] with [GLASS_LIFT_SATURATION] of its saturation, if it is darker; else [tint]. */
-internal fun lifted(tint: Color, lightness: Float): Color {
+/** [tint] in its own hue and alpha at HSL [lightness] with [saturation] of its saturation, if it is darker; else [tint]. */
+internal fun lifted(tint: Color, lightness: Float, saturation: Float = GLASS_LIFT_SATURATION): Color {
     val r = tint.red; val g = tint.green; val b = tint.blue
     val max = maxOf(r, g, b); val min = minOf(r, g, b)
     val l = (max + min) / 2f
@@ -232,7 +238,7 @@ internal fun lifted(tint: Color, lightness: Float): Color {
         max == g -> 60f * ((b - r) / d + 2f)
         else -> 60f * ((r - g) / d + 4f)
     }
-    return Color.hsl((h + 360f) % 360f, (s * GLASS_LIFT_SATURATION).coerceIn(0f, 1f), lightness, tint.alpha)
+    return Color.hsl((h + 360f) % 360f, (s * saturation).coerceIn(0f, 1f), lightness, tint.alpha)
 }
 
 /**
@@ -254,11 +260,70 @@ fun Modifier.glass(role: GlassRole, tint: Color, shape: RoundedCornerShape, sour
             val colors = LocalDelosColors.current
             val dark = colors.dark
             val palette = paletteTint(tint, colors)
-            val style = remember(role, tint, shape, dark, palette) { glassStyle(role, tint, shape, dark, palette) }
-            hazeGlass(HazeInput.Sources(source!!), style)
+            val light = LocalGlassLight.current
+            if (light.moves) androidx.compose.runtime.DisposableEffect(light) {
+                light.shown()
+                onDispose { light.hidden() }
+            }
+            val style = remember(role, tint, shape, dark, palette, light) { glassStyle(role, tint, shape, dark, palette, light) }
+            hazeGlass(HazeInput.Sources(source!!), style).bezelGlow(shape, role.large, light)
         }
     }
 }
+
+/**
+ * Liquid Glass's bezel on the iPad: a soft light band along the inside of the edge, brightest where the edge faces the light
+ * ([GlassLight]: the top and bottom at rest), never dark. Haze widens its rim light only through its edge softness, which also fades the
+ * glass's own fill at the edge into a dark band, so the band is drawn here: [BEZEL_STEPS] strokes of the outline clipped to the shape,
+ * each wider and fainter, under a gradient along the light's axis. The light is read while drawing: a tilt redraws, never recomposes.
+ * [shape] is the glass's outline (a card's with its caret too); [large]: the glass's size class (G1).
+ */
+internal fun Modifier.bezelGlow(shape: Shape, large: Boolean, light: GlassLight): Modifier = drawWithCache {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val path = androidx.compose.ui.graphics.Path().apply { addOutline(outline) }
+    val depth = (if (large) BEZEL_DEPTH_LARGE else BEZEL_DEPTH).toPx()
+    val alpha = if (large) BEZEL_LARGE else BEZEL_SMALL
+    val side = BEZEL_SIDES
+    val half = size.minDimension / 2f
+    var at: Offset? = null
+    var brush: androidx.compose.ui.graphics.Brush? = null
+    onDrawWithContent {
+        val p = light.position.value
+        if (p != at) {
+            at = p
+            val len = kotlin.math.sqrt(p.x * p.x + p.y * p.y)
+            val ax = if (len > 0f) p.x / len else 0f
+            val ay = if (len > 0f) p.y / len else -1f
+            // Along the light's axis across the surface: full at both ends, [side] across the middle
+            val reach = kotlin.math.abs(ax) * size.width / 2f + kotlin.math.abs(ay) * size.height / 2f
+            val edge = (half / (2f * reach)).coerceAtMost(.5f)
+            val c = center
+            brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                0f to Color.White, edge to Color.White.copy(alpha = side), (1f - edge) to Color.White.copy(alpha = side), 1f to Color.White,
+                start = Offset(c.x + ax * reach, c.y + ay * reach), end = Offset(c.x - ax * reach, c.y - ay * reach),
+            )
+        }
+        clipPath(path) {
+            for (i in 1..BEZEL_STEPS) {
+                drawPath(path, brush!!, alpha = alpha / BEZEL_STEPS,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f * depth * i / BEZEL_STEPS))
+            }
+        }
+        drawContent()
+    }
+}
+
+/** The strokes of a [bezelGlow]: enough for a smooth ramp at a few pixels a step. */
+private const val BEZEL_STEPS = 4
+
+/** How deep a bezel reaches into small and large glass (the iPad's: some 6 pt into the PC settings pill). */
+private val BEZEL_DEPTH = 6.dp
+private val BEZEL_DEPTH_LARGE = 8.dp
+
+/** A bezel's light at the edge, white's alpha, on small and large glass; its sides keep [BEZEL_SIDES] of it. */
+private const val BEZEL_SMALL = .07f
+private const val BEZEL_LARGE = .05f
+private const val BEZEL_SIDES = .25f
 
 /**
  * Large glass (G1) in a card's outline with a caret, as one contour ([outline] of this box's size, read while drawing; null: no caret). Haze's glass takes
@@ -296,8 +361,8 @@ fun BoxScope.CaretCardGlass(outline: ((androidx.compose.ui.geometry.Size) -> Sha
     Box(Modifier.matchParentSize().padding(body).glass(GlassRole.PANEL, tint, bodyShape, source))
 }
 
-/** Regular glass's blur on a large surface (Haze's `GlassOptics.regular` from a 220 dp shortest side), for a caret. */
-private val CARET_BLUR = 25.dp
+/** A caret's blur: large glass's ([PANEL_BLUR]). */
+private val CARET_BLUR get() = PANEL_BLUR
 
 /**
  * Regular glass's chroma in a dark theme: neutral (Haze's `regularDark` boosts it ×1.25, which let a bright Home colour the glass, unlike
@@ -327,8 +392,28 @@ internal class CaretPart(private val whole: Shape, private val body: androidx.co
 }
 
 /** The glass's specular highlight and Fresnel lift, toned down to the iPad's Liquid Glass (Haze's defaults are .48–.55 and .08–.15). */
-private const val GLASS_SPECULAR = .18f
+private const val GLASS_SPECULAR = .13f
+private const val GLASS_SPECULAR_LARGE = .09f
+private const val GLASS_SPECULAR_EXPONENT = 14f
 private const val GLASS_AMBIENT = .04f
+
+/**
+ * Haze's rim light (G1, the iPad calibration of 2026-12-19): a 1 dp band brightest at the top and bottom of the edge, [RIM_SIDES] of it at
+ * the sides, as Liquid Glass on a flat iPad (the PC circle's edge +83 levels at the top and bottom, +16 at the sides). The soft light
+ * inside it is the [bezelGlow]; never Haze's edge softness, which fades the glass's fill at the edge into a dark band.
+ */
+private const val RIM_SMALL = .28f
+private const val RIM_LARGE = .2f
+private const val RIM_SIDES = .2f
+
+/** The faint dark side of the edge (owner, 2026-12-19: about 5 %, the iPad shows almost none). */
+private const val EDGE_SHADOW = .05f
+
+/**
+ * Large glass's blur (owner, 2026-12-19: the help panel blurred so strongly nothing behind it could be recognised; the iPad's shows the
+ * background's lines as soft shapes). Haze's Regular grows it with the surface to 25 dp; 2 dp matches the iPad's help panel on the Odin.
+ */
+private val PANEL_BLUR = 2.dp
 
 /** Clear glass's edge lens, calmer than Haze's (.85, 56 dp): the background bends at the rim without bright loops. */
 private const val CLEAR_REFRACTION = .5f
@@ -338,7 +423,8 @@ private val CLEAR_DISPLACEMENT = 24.dp
 private val CARET_OVERLAP = 3.dp
 
 /** The Haze style of [role] (see [glass]). */
-internal fun glassStyle(role: GlassRole, tint: Color, shape: RoundedCornerShape, dark: Boolean, palette: Boolean = true): GlassStyle {
+internal fun glassStyle(role: GlassRole, tint: Color, shape: RoundedCornerShape, dark: Boolean, palette: Boolean = true,
+                        light: GlassLight = StaticGlassLight): GlassStyle {
     val over = if (palette) role.paletteOverTint(tint) else tint
     return (if (role.large) GlassStyle.regular else GlassStyle.clear).then {
         // Regular's shade follows the DELOS theme (Haze reads the system's): its dark response in a dark theme, its light one else
@@ -348,13 +434,16 @@ internal fun glassStyle(role: GlassRole, tint: Color, shape: RoundedCornerShape,
         }
         shape(shape)
         tint(over)
-        // As faint as Apple's Liquid Glass on the iPad (owner, 2026-12-19: "the big white border, no"): ONE edge, DELOS's own 1 px line
-        // (the `line` token), so no Haze outline and no bright rim band; a soft highlight and Fresnel lift only
+        // The iPad's edge (owner, 2026-12-19): DELOS's own 1 px line (the `line` token), no Haze outline, a thin rim light brightest at the
+        // top and bottom, the specular highlight where the edge faces the [light] (it follows the device's tilt), the bezel glow inside
         edgeOutline(Color.Transparent, 0.dp)
-        rimHighlight(0f, 0.dp, 0f)
-        specularIntensity(GLASS_SPECULAR)
+        rimHighlight(if (role.large) RIM_LARGE else RIM_SMALL, 1.dp, RIM_SIDES)
+        specularIntensity(if (role.large) GLASS_SPECULAR_LARGE else GLASS_SPECULAR)
+        specularExponent(GLASS_SPECULAR_EXPONENT)
+        lightPosition(light)
+        if (role.large) optics { copy(blurRadius = OpticalSizeValue.Fixed(PANEL_BLUR)) }
         ambientResponse(GLASS_AMBIENT)
-        edgeShadow(Color.Black.copy(alpha = .08f))
+        edgeShadow(Color.Black.copy(alpha = EDGE_SHADOW))
         chromaticAberrationStrength(0f)
         if (!role.large) {
             // Clear glass without its white lift and with a calm edge lens: the refraction stays, the bright loops round a small circle go

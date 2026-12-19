@@ -35,6 +35,7 @@ com/limelight/shell/screens/TrailerQualityTest.kt
 com/limelight/shell/settings/CameraCutoutTest.kt
 com/limelight/shell/settings/AspectRatiosTest.kt
 com/limelight/shell/ui/FocusedListPolicyTest.kt
+com/limelight/shell/ui/GlassLightTest.kt
 com/limelight/shell/ui/HyperspaceConfigTest.kt
 com/limelight/shell/ui/LaunchStageQueueTest.kt
 com/limelight/shell/ui/RowFirstTest.kt
