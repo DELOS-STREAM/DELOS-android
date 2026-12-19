@@ -317,7 +317,7 @@ private fun haloBrush(width: Float, w: Float): androidx.compose.ui.graphics.Brus
  * and how far in from each side it fades out (share of the width).
  */
 private const val HALO_WIDTH = 2.3f
-private const val HALO_ALPHA = .83f
+private const val HALO_ALPHA = .71f
 private const val HALO_SPREAD = .12f
 
 /**

@@ -182,11 +182,11 @@ class alone chooses its glass; no screen picks or overrides a glass of its own.
   round its shapes, only one device pixel (0.5 pt) just outside the edge at the left and right, the background there about 65 %
   darker (bg 30 → 10, 46 → 16), fading out by the diagonals, none at the top and bottom. Apple: the system draws it. Android and
   Linux: `ui/Layers.kt · glassHalo(shape, source)` before the surface's clip (it lies outside the shape; every glass call site
-  has it), `haloLine` on the hint's outline with its pointer and in `CaretCardGlass` (menus and row popovers): a 2.3 stage px stroke (1 dp on the Odin) outside the outline, black .83
+  has it), `haloLine` on the hint's outline with its pointer and in `CaretCardGlass` (menus and row popovers): a 2.3 stage px stroke (1 dp on the Odin) outside the outline, black .71
   under a horizontal gradient that fades within 12 % of the width from each side; built once per size, no blur (Odin Start at rest,
   with the moving edge: p90 7 ms, 0 janky frames). Only where the surface is live Haze glass: none on a TV plate or a plain tint. The
-  owner judged it on the Odin beside the iPad: first 0.5 dp at .65 (barely seen), then 1 dp at .9, final 8 % weaker (.83); the
-  "Pair a new PC" circle's sides read 9–11 over a background of 48 (iPad 16 over 46).
+  owner judged it on the Odin beside the iPad: first 0.5 dp at .65 (barely seen), then 1 dp at .9, then 8 % weaker (.83), final 15 % lighter
+  everywhere (.71, owner 2026-12-19); at .83 the "Pair a new PC" circle's sides read 9–11 over a background of 48 (iPad 16 over 46).
 - **Glass edge lines are drawn to the stage** (owner, 2026-12-19, the Steam Deck beside the Odin): the halo, the white edge, the bezel
   and Haze's rim are sized in stage px like the glass they outline, so every density draws the Odin's proportions
   (`ui/Layers.kt · glassLinePx(stagePx, dpPerPx)`, `LocalStage.dpPerPx`); a line is never under 1.5 px, so its anti-aliased curve
