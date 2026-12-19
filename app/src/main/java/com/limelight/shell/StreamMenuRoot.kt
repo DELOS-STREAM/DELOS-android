@@ -5,6 +5,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.draw.drawWithContent
+import dev.chrisbanes.haze.hazeSource
 import com.limelight.shell.platform.shellKeyEvent
 import com.limelight.shell.platform.BackHandler
 import androidx.annotation.StringRes
@@ -531,9 +532,12 @@ internal fun StreamMenuRoot(
 
     // The stream menu hint's glass outline (window px): the menu blurs itself under it ([blurUnder]), a real backdrop blur
     var hintGlass by remember { mutableStateOf<androidx.compose.ui.graphics.Path?>(null) }
+    // The menu's glass over the stream (G1, "Over the stream's video"): what its tiles, camera, popover and pickers sample, where live glass runs
+    val streamGlass = rememberStreamGlass()
     CompositionLocalProvider(
         LocalStreamHelp provides { helpKey = it }, LocalDockGeometry provides dock, LocalRowPicker provides openPicker, LocalImeAvoidance provides imeAvoidance,
-        com.limelight.shell.ui.LocalHintLifts provides hintLifts,
+        com.limelight.shell.ui.LocalHintLifts provides hintLifts, LocalStreamGlass provides streamGlass,
+        com.limelight.shell.ui.LocalGlassOverMedia provides true,
     ) {
         Box(Modifier.fillMaxSize().onPreviewKeyEvent {
             // B (or Back) closes the hint first and does nothing else
@@ -553,23 +557,30 @@ internal fun StreamMenuRoot(
         }) {
             // A tap anywhere else closes the popover, or the menu on the dock (never quits or disconnects)
             Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { outsideTap() } })
+            // How far the menu's window blurs the stream behind it now, window pixels (StreamMenuHost.setBackdrop)
+            val streamBlur = { if (host.backdropBlurs) gradient.value * sharp.value * 50f * stageK else 0f }
             // The capture effect bends the copied picture under the menu's gradient (ScreenshotEffect)
-            ScreenshotWarp(screenshotFx) { if (host.backdropBlurs) gradient.value * sharp.value * 50f * stageK else 0f }
+            ScreenshotWarp(screenshotFx, streamBlur)
             // Everything else sits on a 1920-wide box centered on the stage and as high as the real stage, bottom-aligned: the
             // dock and the popover keep their distance from the bottom edge, a taller stage gives the popover more room
             val stageHeight = LocalStage.current.stageHeight
-            // The hint's glass blurs the live stream (a copy of it, the picture is another window's) and, over it, the menu's
-            // backdrop and dock: everything under it, as liquid glass does
+            // The menu's glass and the hint's glass blur the live stream (a copy of it, the picture is another window's) and, over it,
+            // the menu's backdrop and dock: everything under them, as liquid glass does. The copy runs only while the menu shows glass
             val backdrop = host.liveBackdrop
-            val glassShown = hintGlass != null
-            androidx.compose.runtime.DisposableEffect(backdrop, glassShown) {
-                backdrop?.run(glassShown)
+            val copies = hintGlass != null || streamGlass != null
+            androidx.compose.runtime.DisposableEffect(backdrop, copies) {
+                backdrop?.run(copies)
                 onDispose { backdrop?.run(false) }
             }
             // The whole stage, not only the dock's box: the title and its hints reach past it on compact stages
             Box(Modifier.fillMaxSize().blurUnder({ hintGlass }, backdrop)) {
-                StreamMenuBackdrop(gradientAlpha = { gradient.value }, scrimAlpha = { scrim.value })
-                Box(Modifier.align(Alignment.BottomCenter).size(dock.width.px, stageHeight.px)) {
+                if (streamGlass != null) StreamPictureSource(streamGlass, backdrop, streamBlur)
+                StreamMenuBackdrop(gradientAlpha = { gradient.value }, scrimAlpha = { scrim.value },
+                    modifier = streamGlass?.let { Modifier.hazeSource(it, zIndex = StreamGlassZ.BACKDROP) } ?: Modifier)
+                // The dock and the popover are a glass source too: a row picker's glass over them sees them (their own glass sees only
+                // the sources below)
+                Box(Modifier.align(Alignment.BottomCenter).size(dock.width.px, stageHeight.px)
+                    .then(streamGlass?.let { Modifier.hazeSource(it, zIndex = StreamGlassZ.DOCK) } ?: Modifier)) {
                     StreamMenuDock(
                         title = host.gameName,
                         circles = circles,
@@ -666,7 +677,7 @@ internal fun StreamMenuRoot(
                 }
             }
             // The popup of a choice or slider row (touch, issue #92), over the dock and the card
-            RowPickerLayer(picker, haze = null) { picker = null }
+            RowPickerLayer(picker, haze = streamGlass) { picker = null }
             com.limelight.shell.ui.FirstUseHintLayer(com.limelight.shell.ui.HintKind.STREAM_MENU, menuHint.takeIf { !popPresent && picker == null },
                 // Over the Upscaler tile it points at, on every stage (placement by context)
                 if (UPSCALER_TILE in dock.items) com.limelight.shell.ui.HintPlace.Above else com.limelight.shell.ui.HintPlace.Bottom,

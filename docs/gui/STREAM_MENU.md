@@ -366,11 +366,18 @@ Off or the multiplier. Resume closes the menu. Console exits: [PS_REMOTE_PLAY.md
 | Bottom edge | 90 % |
 
 - An open popover adds a 22 % scrim.
-- Glass is drawn as the prototype's tints and white gradients over a dark undercoat: 28 % under the tiles
-  (`TILE_BACKING_ALPHA`), 30 % under the card (`CARD_BACKING_ALPHA`).
 - The stream is a separate window (a `SurfaceView`), so Compose cannot blur it. The menu's window blurs the stream
-  behind it instead (`FLAG_BLUR_BEHIND`, `StreamMenu`), on Android 12 and newer with cross-window blur enabled; the
-  undercoat keeps the glass readable over a bright picture, and is all there is where the system cannot blur.
+  behind it (`FLAG_BLUR_BEHIND`, `StreamMenu`), 50 stage px, on Android 12 and newer with cross-window blur enabled.
+- The tiles, the Screenshot pill, the popover card and the row pickers are Liquid Glass as on the iPad
+  ([DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) G1, "Glass over the stream's video"): small clear glass for the tiles and the pill,
+  large glass for the card, all in the scrim's tint, with the light edge, bezel and dark hairline; the tiles and the pill keep the
+  stream tile shadow (`0 18 40 −14` .28 at rest, `0 26 56 −14` .30 focused), the card has none. The glass samples a copy of the
+  picture (`StreamPictureCopy`: `PixelCopy` at 1/8 size, about 30 a second, on its own thread, only while the menu shows; nothing
+  once it closes) blurred as the window blurs the stream, recorded as a glass source but never drawn (`StreamGlass.kt`), then the
+  menu's gradient. The stream's own path (decoder, upscaler, presentation) is untouched.
+- Where live glass cannot run (a TV, Android before 12, Battery Saver) the tiles are the prototype's tints and white gradients
+  over a dark undercoat: 28 % under the tiles (`TILE_BACKING_ALPHA`), 30 % under the card (`CARD_BACKING_ALPHA`), with the
+  card's shadow.
 
 ### 2.7 Popover
 
@@ -378,9 +385,9 @@ The popover is a glass card **above its own tile**, centered on the tile.
 
 | Element | Value |
 |---|---|
-| Card glass | Tint rgba 34/44/84 at 50 %, white gradients |
+| Card glass | Large glass (`CaretCardGlass`), the scrim at the one share of surface3, an accent2 .14 sheen from the top, a 1 px white .11 rim; without live glass: tint rgba 34/44/84 at 50 %, white gradients |
 | Card corner | 44 |
-| Card shadow | 0 40 90 −20 |
+| Card shadow | None (G1); without live glass 0 40 90 −20 |
 | Distance from the stage's left and right edges | 120 |
 | Box end | 322 above the stage's bottom edge |
 | **Caret** | The shared caret (60 × 24, [MENUS_AND_SETTINGS.md 3.1.1](MENUS_AND_SETTINGS.md#311-the-caret)), ONE path with the card so the glass is continuous; at the tile's center, at least 72 from the card's corners |

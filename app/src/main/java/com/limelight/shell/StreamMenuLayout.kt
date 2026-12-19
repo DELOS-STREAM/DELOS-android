@@ -450,9 +450,9 @@ internal object StreamMenuLayout {
     const val SCRIM_POPOVER_ALPHA = .22f
 
     /**
-     * The stream is another window (a `SurfaceView`): the menu cannot blur it, as the prototype's frosted glass does.
-     * These dark undercoats stand in for the missing blur so the glass stays readable on a bright picture; the
-     * prototype's own tint and white gradients are drawn over them unchanged.
+     * Where the menu draws no live glass (a TV, no live blur; else its glass is G1's, [LocalStreamGlass]): these dark undercoats stand in
+     * for the glass so the tiles and the card stay readable on a bright picture; the prototype's own tint and white gradients are drawn
+     * over them unchanged.
      */
     const val TILE_BACKING_ALPHA = .28f
     const val CARD_BACKING_ALPHA = .30f
