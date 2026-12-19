@@ -47,7 +47,7 @@ class GlassLookTest {
         val tint = Color(10, 20, 40).copy(alpha = .8f)
         // One share for every role, never a covering tint (owner, 2026-12-19)
         GlassRole.entries.forEach { assertEquals(.8f * GLASS_TINT_SHARE, it.overTint(tint).alpha, .005f) }
-        assertEquals(.4f, GLASS_TINT_SHARE, 0f)
+        assertEquals(.5f, GLASS_TINT_SHARE, 0f)
         // Only the alpha changes: the glass keeps the surface's colour
         assertEquals(tint.copy(alpha = 1f), GlassRole.PANEL.overTint(tint).copy(alpha = 1f))
     }

@@ -164,11 +164,11 @@ enum class GlassRole(internal val large: Boolean, internal val pressable: Boolea
 }
 
 /**
- * The share of a palette surface tint's alpha laid over its glass, ONE for every role (owner, 2026-12-19: 0.4; the glass gives the
+ * The share of a palette surface tint's alpha laid over its glass, ONE for every role (owner, 2026-12-19: 0.5; the glass gives the
  * readability, never a covering tint, never per element). Apple's `GlassShare`. Deliberately coloured glass (accent and status pills,
  * the dark navy over cover art, genre chips) keeps its own colour ([paletteTint]).
  */
-internal const val GLASS_TINT_SHARE = .4f
+internal const val GLASS_TINT_SHARE = .5f
 
 /** Whether [tint] is one of the palette's surface tokens (any alpha), the tint [GLASS_TINT_SHARE] applies to. */
 internal fun paletteTint(tint: Color, colors: DelosColors): Boolean =
