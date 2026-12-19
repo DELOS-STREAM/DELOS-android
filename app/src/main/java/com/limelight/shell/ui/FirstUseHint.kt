@@ -138,7 +138,10 @@ sealed interface HintPlace {
     data object Above : HintPlace
     /** On a square stream stage, use the larger side of the anchor across the dock’s upper edge. */
     data object DockSide : HintPlace
-    /** Beside the anchor at the content area's end, else over it (Home: the covers right of the focused one). */
+    /**
+     * Beside the anchor at the content area's end (Home: the covers right of the focused one), else above it; either way landing onto
+     * it by [HintSize.ONTO_SHARE].
+     */
     data object AboveEnd : HintPlace
     /** At the content area's bottom, centred (a stream). */
     data object Bottom : HintPlace
@@ -168,8 +171,9 @@ object HintSize {
     const val SIDE = 72f
 
     /**
-     * How much of a card beside its anchor lies on it (owner, 2026-12-19: Home's bubble taps onto the focused cover, at least a third of
-     * it on the cover): its pointer's tip this share of the card's width inside the anchor's edge, where the ripple starts.
+     * How much of a card lies on the anchor it lands onto (owner, 2026-12-19: Home's bubble taps onto the focused cover, at least a
+     * third of it on the cover): its pointer's tip this share of the card's width inside the anchor's edge beside it, of its height
+     * above it (a stage too narrow for beside: 1240 × 1080), where the ripple starts. Every fallback of [HintLayout.fit] keeps it.
      */
     const val ONTO_SHARE = 1f / 3f
 
@@ -597,9 +601,9 @@ object HintLayout {
             // Landing onto the cover, a share of it on the cover ([HintSize.ONTO_SHARE]; owner, 2026-12-19)
             is HintPlace.AboveEnd -> if (anchor != null && right - anchor.right >= hintWidth * (1f - HintSize.ONTO_SHARE))
                 (anchor.right - hintWidth * HintSize.ONTO_SHARE) to ((anchor.top + anchor.bottom) / 2f - hintHeight / 2f).coerceIn(areaTop, maxOf(areaTop, areaBottom - hintHeight))
-            // No room beside it (a compact stage): over it, pointing down at it like [HintPlace.Above]
+            // No room beside it (a narrow stage): above it, pointing down into it, the same share of its height on the cover
             else if (anchor != null) ((anchor.left + anchor.right) / 2f - hintWidth / 2f).coerceIn(left, maxOf(left, right - hintWidth)) to
-                maxOf(areaTop, anchor.top - HintSize.ANCHOR_GAP - hintHeight)
+                (anchor.top - hintHeight * (1f - HintSize.ONTO_SHARE)).coerceIn(areaTop, maxOf(areaTop, areaBottom - hintHeight))
             else (right - hintWidth) to areaTop
             is HintPlace.DockSide -> {
                 val a = requireNotNull(anchor)
@@ -618,18 +622,19 @@ object HintLayout {
     /**
      * Where a hint goes (owner, 2026-12-18: anchored to its target, never moved off anything else; docs/DESIGN_SYSTEM.md "First-use
      * hint"). [preferred] (its caret [preferredCaret]) stands as it is while it is inside [area] and clear of [anchor]. Only where it would
-     * leave the content area (2026-12-18: on an iPad it ran off the bottom) or cover its own anchor does it look for room, in this order,
-     * each at its own width and then narrower ([HintSize.FIT_WIDTHS], down to [HintSize.MIN_WIDTH]; [measure] gives its width and height at
-     * most a width wide, caret not included):
-     * 1. right over the anchor, pointing down at it (a DOWN caret within the anchor's span and the pill's straight edge), slid along it;
-     * 2. beside the anchor's end, pointing at it (a START caret);
-     * 3. anywhere in the area, without a caret (the anchor stays lit), nearest to the anchor.
+     * leave the content area (2026-12-18: on an iPad it ran off the bottom) or cover more of its own anchor than it lands onto
+     * ([landsOn]) does it look for room, in this order, each at its own width and then narrower ([HintSize.FIT_WIDTHS], down to
+     * [HintSize.MIN_WIDTH]; [measure] gives its width and height at most a width wide, caret not included). Every place with an anchor
+     * lands onto it by [HintSize.ONTO_SHARE] (owner, 2026-12-19: at 1240 × 1080 Home's tip floated above the cover, off it); only the
+     * content area limits it:
+     * 1. above the anchor, pointing down into it (a DOWN caret within the anchor's span and the pill's straight edge), slid along it;
+     * 2. beside the anchor's end, pointing into it (a START caret);
+     * 3. anywhere in the area, without a caret (the anchor stays lit), nearest to the anchor: above or below it by the same share first.
      * Where even that fails (a stage too small for the hint), [preferred].
      */
     fun fit(preferred: HintBox, preferredCaret: HintCaret.Side?, area: HintBox, anchor: HintBox?, width: Float, measure: (Float) -> Pair<Float, Float>): Fit {
         fun inside(b: HintBox) = b.left >= area.left - EPS && b.right <= area.right + EPS && b.top >= area.top - EPS && b.bottom <= area.bottom + EPS
-        // Off its anchor, but a card beside it lands onto it by [HintSize.ONTO_SHARE] of its width (its caret's tip inside it)
-        fun clear(b: HintBox) = inside(b) && (anchor == null || !b.overlaps(anchor) || b.left >= anchor.right - b.width * HintSize.ONTO_SHARE - EPS)
+        fun clear(b: HintBox) = inside(b) && (anchor == null || landsOn(b, anchor))
         val ax = if (anchor != null) (anchor.left + anchor.right) / 2f else 0f
         if (clear(preferred)) return Fit(preferred, preferredCaret, ax)
         val tip = HintSize.CARET / 2f
@@ -649,7 +654,7 @@ object HintLayout {
             for (max in widths) {
                 val (w, bh) = size(max)
                 val total = bh + tip
-                val y = anchor.top - HintSize.ANCHOR_GAP - total
+                val y = anchor.top - total * (1f - HintSize.ONTO_SHARE)
                 if (y < area.top - EPS) continue
                 // The caret leaves the pill on its straight lower edge (HintCaretOutline keeps it off the round ends)
                 val m = bh / 2f + tip * 1.5f
@@ -674,7 +679,7 @@ object HintLayout {
             val (w, bh) = size(max)
             val ys = buildList {
                 add(area.top); add(area.bottom - bh); add(cy - bh / 2f)
-                if (anchor != null) { add(anchor.bottom + HintSize.ANCHOR_GAP); add(anchor.top - HintSize.ANCHOR_GAP - bh) }
+                if (anchor != null) { add(anchor.bottom - bh * HintSize.ONTO_SHARE); add(anchor.top - bh * (1f - HintSize.ONTO_SHARE)) }
             }.map { it.coerceIn(area.top, maxOf(area.top, area.bottom - bh)) }
             val best = xs(w).flatMap { x -> ys.map { y -> HintBox(x, y, x + w, y + bh) } }
                 .filter(::clear)
@@ -683,6 +688,15 @@ object HintLayout {
         }
         return Fit(preferred, preferredCaret, ax)
     }
+
+    /**
+     * Whether [box] is off [anchor] or lands onto it ([HintSize.ONTO_SHARE]): beside its end by at most that share of its width, or above
+     * or below it by at most that share of its height.
+     */
+    fun landsOn(box: HintBox, anchor: HintBox): Boolean = !box.overlaps(anchor) ||
+        box.left >= anchor.right - box.width * HintSize.ONTO_SHARE - EPS ||
+        box.bottom <= anchor.top + box.height * HintSize.ONTO_SHARE + EPS ||
+        box.top >= anchor.bottom - box.height * HintSize.ONTO_SHARE - EPS
 
     private const val EPS = .5f
 }
