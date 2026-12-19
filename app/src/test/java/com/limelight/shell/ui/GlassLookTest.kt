@@ -43,12 +43,11 @@ class GlassLookTest {
         assertEquals(.92f, denseTint(Color.Black).alpha, .005f)
     }
 
-    @Test fun largeGlassGetsOnlyALightTintSmallGlassApplesShare() {
+    @Test fun everyGlassGetsTheSameLightTint() {
         val tint = Color(10, 20, 40).copy(alpha = .8f)
-        assertEquals(.8f * .65f, GlassRole.CONTROL.overTint(tint).alpha, .005f)
-        assertEquals(.8f * .65f, GlassRole.BADGE.overTint(tint).alpha, .005f)
-        // The blur gives a large surface its readability, never a heavy tint (owner, 2026-12-19)
-        assertEquals(.8f * .1f, GlassRole.PANEL.overTint(tint).alpha, .005f)
+        // One share for every role, never a covering tint (owner, 2026-12-19)
+        GlassRole.entries.forEach { assertEquals(.8f * GLASS_TINT_SHARE, it.overTint(tint).alpha, .005f) }
+        assertEquals(.4f, GLASS_TINT_SHARE, 0f)
         // Only the alpha changes: the glass keeps the surface's colour
         assertEquals(tint.copy(alpha = 1f), GlassRole.PANEL.overTint(tint).copy(alpha = 1f))
     }

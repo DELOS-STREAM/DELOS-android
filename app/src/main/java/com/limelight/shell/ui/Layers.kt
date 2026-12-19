@@ -152,19 +152,27 @@ fun Modifier.backdropBlur(haze: HazeState, radius: Float, tint: Color): Modifier
  * `GlassRole` (`Glass.swift`). Small elements are Haze's clear glass, which refracts what lies behind and keeps it visible; large
  * surfaces that hold text to read are Haze's regular glass, which blurs it.
  */
-enum class GlassRole(internal val large: Boolean, internal val pressable: Boolean, internal val tintShare: Float) {
+enum class GlassRole(internal val large: Boolean, internal val pressable: Boolean) {
     /** Small and pressable (circles, round buttons, pills, tabs, key caps): clear glass that lights up under a finger. */
-    CONTROL(large = false, pressable = true, tintShare = .65f),
+    CONTROL(large = false, pressable = true),
 
     /** Small and read only (badges, info pills, chips over cover art, PIN digit boxes): clear glass. */
-    BADGE(large = false, pressable = false, tintShare = .65f),
+    BADGE(large = false, pressable = false),
 
-    /**
-     * Large (hint bubbles, help panels and docks, cards, dialogs, sheets, menus, the side menu, the top navigation): regular glass under
-     * a light tint (owner, 2026-12-19: the blur gives the readability, never a heavy tint; one large level, Apple's panel and bar).
-     */
-    PANEL(large = true, pressable = false, tintShare = .1f),
+    /** Large (hint bubbles, help panels and docks, cards, dialogs, sheets, menus, the side menu, the top navigation): regular glass. */
+    PANEL(large = true, pressable = false),
 }
+
+/**
+ * The share of a palette surface tint's alpha laid over its glass, ONE for every role (owner, 2026-12-19: 0.4; the glass gives the
+ * readability, never a covering tint, never per element). Apple's `GlassShare`. Deliberately coloured glass (accent and status pills,
+ * the dark navy over cover art, genre chips) keeps its own colour ([paletteTint]).
+ */
+internal const val GLASS_TINT_SHARE = .4f
+
+/** Whether [tint] is one of the palette's surface tokens (any alpha), the tint [GLASS_TINT_SHARE] applies to. */
+internal fun paletteTint(tint: Color, colors: DelosColors): Boolean =
+    listOf(colors.surface, colors.surface2, colors.surface3).any { it.red == tint.red && it.green == tint.green && it.blue == tint.blue }
 
 /** What a glass surface draws on this device and in this place (see [glass]). */
 internal enum class GlassLook {
@@ -192,7 +200,7 @@ internal fun glassLook(tv: Boolean, hasSource: Boolean, live: Boolean): GlassLoo
 internal fun denseTint(tint: Color): Color = tint.copy(alpha = (tint.alpha + .35f).coerceAtMost(.92f))
 
 /** The fill [role] lays over its glass: the surface's [tint] at the role's share of its alpha. */
-internal fun GlassRole.overTint(tint: Color): Color = tint.copy(alpha = tint.alpha * tintShare)
+internal fun GlassRole.overTint(tint: Color): Color = tint.copy(alpha = tint.alpha * GLASS_TINT_SHARE)
 
 /**
  * Glass of [role] in [shape] over [source] with the DELOS [tint] (G1). [source] is what it refracts or blurs: the animated background
@@ -210,8 +218,10 @@ fun Modifier.glass(role: GlassRole, tint: Color, shape: RoundedCornerShape, sour
         GlassLook.TINT -> background(tint)
         GlassLook.DENSE -> background(denseTint(tint))
         GlassLook.GLASS -> {
-            val dark = LocalDelosColors.current.dark
-            val style = remember(role, tint, shape, dark) { glassStyle(role, tint, shape, dark) }
+            val colors = LocalDelosColors.current
+            val dark = colors.dark
+            val palette = paletteTint(tint, colors)
+            val style = remember(role, tint, shape, dark, palette) { glassStyle(role, tint, shape, dark, palette) }
             hazeGlass(HazeInput.Sources(source!!), style)
         }
     }
@@ -236,7 +246,7 @@ fun BoxScope.CaretCardGlass(outline: ((androidx.compose.ui.geometry.Size) -> Sha
             GlassLook.PLATE -> tvPlate(tint)
             GlassLook.TINT -> tint
             GlassLook.DENSE -> denseTint(tint)
-            GlassLook.GLASS -> GlassRole.PANEL.overTint(tint)
+            GlassLook.GLASS -> if (paletteTint(tint, LocalDelosColors.current)) GlassRole.PANEL.overTint(tint) else tint
         }
         val r = CARET_BLUR
         val chroma = if (LocalDelosColors.current.dark) DARK_CHROMA else GlassDefaults.chromaMultiplier
@@ -256,8 +266,11 @@ fun BoxScope.CaretCardGlass(outline: ((androidx.compose.ui.geometry.Size) -> Sha
 /** Regular glass's blur on a large surface (Haze's `GlassOptics.regular` from a 220 dp shortest side), for a caret. */
 private val CARET_BLUR = 25.dp
 
-/** Regular glass's chroma in its dark response (Haze's `regularDark`), which [glassStyle] writes for a dark theme. */
-private const val DARK_CHROMA = 1.25f
+/**
+ * Regular glass's chroma in a dark theme: neutral (Haze's `regularDark` boosts it ×1.25, which let a bright Home colour the glass, unlike
+ * the iPad's), written by [glassStyle] and the caret.
+ */
+private const val DARK_CHROMA = 1f
 
 /** [whole] less the body ([body] inside it, in [bodyShape], [CARET_OVERLAP] smaller on every side): the caret of a [CaretCardGlass]. */
 internal class CaretPart(private val whole: Shape, private val body: androidx.compose.foundation.layout.PaddingValues,
@@ -280,28 +293,43 @@ internal class CaretPart(private val whole: Shape, private val body: androidx.co
     }
 }
 
+/** The glass's specular highlight and Fresnel lift, toned down to the iPad's Liquid Glass (Haze's defaults are .48–.55 and .08–.15). */
+private const val GLASS_SPECULAR = .18f
+private const val GLASS_AMBIENT = .04f
+
+/** Clear glass's edge lens, calmer than Haze's (.85, 56 dp): the background bends at the rim without bright loops. */
+private const val CLEAR_REFRACTION = .5f
+private val CLEAR_DISPLACEMENT = 24.dp
+
 /** How far a caret's blur reaches under its card's glass. */
 private val CARET_OVERLAP = 3.dp
 
 /** The Haze style of [role] (see [glass]). */
-internal fun glassStyle(role: GlassRole, tint: Color, shape: RoundedCornerShape, dark: Boolean): GlassStyle {
-    val over = role.overTint(tint)
+internal fun glassStyle(role: GlassRole, tint: Color, shape: RoundedCornerShape, dark: Boolean, palette: Boolean = true): GlassStyle {
+    val over = if (palette) role.overTint(tint) else tint
     return (if (role.large) GlassStyle.regular else GlassStyle.clear).then {
         // Regular's shade follows the DELOS theme (Haze reads the system's): its dark response in a dark theme, its light one else
         if (role.large) {
-            if (dark) {
-                specularIntensity(.38f); edgeShadow(Color.Black.copy(alpha = .32f)); ambientResponse(.08f); contrast(-.31f); whitePoint(-.23f)
-                chromaMultiplier(DARK_CHROMA); rimHighlight(.25f, 1.dp, 0f)
-            } else {
-                specularIntensity(GlassDefaults.specularIntensity); edgeShadow(GlassDefaults.edgeShadow); ambientResponse(GlassDefaults.ambientResponse)
-                contrast(GlassDefaults.contrast); whitePoint(GlassDefaults.whitePoint); chromaMultiplier(GlassDefaults.chromaMultiplier)
-                rimHighlight(.7f, 1.dp, 0f)
-            }
+            if (dark) { contrast(-.31f); whitePoint(-.23f); chromaMultiplier(DARK_CHROMA) }
+            else { contrast(GlassDefaults.contrast); whitePoint(GlassDefaults.whitePoint); chromaMultiplier(GlassDefaults.chromaMultiplier) }
         }
         shape(shape)
         tint(over)
-        // DELOS draws its own 1 px line round every glass surface (the `line` token): no second outline outside it
+        // As faint as Apple's Liquid Glass on the iPad (owner, 2026-12-19: "the big white border, no"): ONE edge, DELOS's own 1 px line
+        // (the `line` token), so no Haze outline and no bright rim band; a soft highlight and Fresnel lift only
         edgeOutline(Color.Transparent, 0.dp)
+        rimHighlight(0f, 0.dp, 0f)
+        specularIntensity(GLASS_SPECULAR)
+        ambientResponse(GLASS_AMBIENT)
+        edgeShadow(Color.Black.copy(alpha = .08f))
+        chromaticAberrationStrength(0f)
+        if (!role.large) {
+            // Clear glass without its white lift and with a calm edge lens: the refraction stays, the bright loops round a small circle go
+            whitePoint(0f)
+            contrast(0f)
+            chromaMultiplier(1f)
+            optics { copy(refractionStrength = CLEAR_REFRACTION, refractionDisplacement = CLEAR_DISPLACEMENT, refractionDetailIntensity = 0f) }
+        }
         if (role.pressable) pressed {
             lightingIntensity(1f)
             refractionMultiplier(1.08f)
