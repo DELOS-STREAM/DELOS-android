@@ -29,15 +29,17 @@ object GlyphText {
      */
     const val GLYPH_EM = 1.25f
 
-    /**
-     * The air round an inline glyph's circle in the text's em, the same across and down (owner, 2026-12-19: the bigger glyphs crowded
-     * the lines above and below): between the circle and the text beside it, and between the circle and the next line's circle, so a
-     * text with a glyph has lines at least [LINE_EM] apart.
-     */
+    /** The air between an inline glyph's circle and the text beside it, in the text's em (owner, 2026-12-19). */
     const val AIR_EM = .35f
 
-    /** The least line height of a text with a glyph, in its em: the circle and [AIR_EM]. */
-    const val LINE_EM = GLYPH_EM + AIR_EM
+    /**
+     * The air between an inline glyph's circle and the next line's circle, in the text's em (owner, 2026-12-19: the bigger glyphs
+     * crowded the lines above and below, and .35 em down still read tight): a text with a glyph has lines at least [LINE_EM] apart.
+     */
+    const val LINE_AIR_EM = .55f
+
+    /** The least line height of a text with a glyph, in its em: the circle and [LINE_AIR_EM] (1.8 em). */
+    const val LINE_EM = GLYPH_EM + LINE_AIR_EM
 
     /** A piece of the text: plain, bold, or a button's glyph. */
     sealed interface Part {
@@ -100,7 +102,7 @@ fun GlyphTextView(text: String, style: TextStyle, modifier: Modifier = Modifier)
         }
     }
     // Each glyph's circle is about the text's line ([GlyphText.GLYPH_EM]), centred on the text, with [GlyphText.AIR_EM] of air on each side
-    // and to the next line's circle
+    // and [GlyphText.LINE_AIR_EM] to the next line's circle
     val stage = LocalStage.current
     val density = androidx.compose.ui.platform.LocalDensity.current
     val k = stage.dpPerPx * density.density

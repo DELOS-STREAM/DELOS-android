@@ -188,6 +188,12 @@ object HintSize {
     /** The Close chip's glyph (its label is 17 px): 1.6 × the label at least, as the hint bar's. */
     const val CLOSE_GLYPH = 28
 
+    /**
+     * The air over the Close chip, apart from the text above it (owner, 2026-12-19: the B badge sat on the text; it stands at the text's
+     * end, the bubble's action): about .75 em of the hint's 25 px text, on top of the column's 4 px.
+     */
+    const val CLOSE_GAP = 18f
+
     /** The narrowest a hint gets while it looks for room clear of what it must not cover ([HintLayout.fit]). */
     const val MIN_WIDTH = 480f
 
@@ -323,7 +329,8 @@ fun FirstUseHintCard(content: HintContent, haze: HazeState?, onClose: () -> Unit
             content.note?.let {
                 BasicText(it, Modifier.padding(top = 4.px), style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 21.tpx, lineHeight = 1.35.em))
             }
-            Box(Modifier.padding(top = 10.px)) { HintCloseChip(onClose) }
+            // The bubble's action, not part of its text: at the end of the text's width, [HintSize.CLOSE_GAP] under it (owner, 2026-12-19)
+            Box(Modifier.align(Alignment.End).padding(top = HintSize.CLOSE_GAP.px)) { HintCloseChip(onClose) }
         }
         if (content.glyphs.isNotEmpty()) GlyphAlternatives(content.glyphs, 30)
     }
@@ -629,7 +636,8 @@ object HintLayout {
      * content area limits it:
      * 1. above the anchor, pointing down into it (a DOWN caret within the anchor's span and the pill's straight edge), slid along it;
      * 2. beside the anchor's end, pointing into it (a START caret);
-     * 3. anywhere in the area, without a caret (the anchor stays lit), nearest to the anchor: above or below it by the same share first.
+     * 3. above the anchor at the area's top, more than the share on it, its caret's tip still inside it (at least a third);
+     * 4. anywhere in the area, without a caret (the anchor stays lit), nearest to the anchor: above or below it by the same share first.
      * Where even that fails (a stage too small for the hint), [preferred].
      */
     fun fit(preferred: HintBox, preferredCaret: HintCaret.Side?, area: HintBox, anchor: HintBox?, width: Float, measure: (Float) -> Pair<Float, Float>): Fit {
@@ -649,21 +657,24 @@ object HintLayout {
             add(area.left); add(area.right - w); add(cx - w / 2f)
             if (anchor != null) add(ax - w / 2f)
         }.map { it.coerceIn(area.left, maxOf(area.left, area.right - w)) }
+        // Above the anchor at [y], its caret down into it (within the anchor's span and the pill's straight lower edge: HintCaretOutline
+        // keeps it off the round ends), slid along it, nearest to the anchor's middle
+        fun above(anchor: HintBox, w: Float, bh: Float, y: Float, ok: (HintBox) -> Boolean): Fit? {
+            val m = bh / 2f + tip * 1.5f
+            val best = xs(w).plus(listOf(anchor.left - w + m, anchor.right - m).map { it.coerceIn(area.left, maxOf(area.left, area.right - w)) })
+                .filter { x -> maxOf(anchor.left, x + m) <= minOf(anchor.right, x + w - m) }
+                .map { x -> HintBox(x, y, x + w, y + bh + tip) }
+                .filter(ok)
+                .minByOrNull { kotlin.math.abs((it.left + it.right) / 2f - ax) } ?: return null
+            return Fit(best, HintCaret.Side.DOWN, ax.coerceIn(maxOf(anchor.left, best.left + m), minOf(anchor.right, best.right - m)))
+        }
         if (anchor != null) {
-            // 1. Over the anchor, its caret down at it
+            // 1. Above the anchor, the share of its height on it
             for (max in widths) {
                 val (w, bh) = size(max)
-                val total = bh + tip
-                val y = anchor.top - total * (1f - HintSize.ONTO_SHARE)
+                val y = anchor.top - (bh + tip) * (1f - HintSize.ONTO_SHARE)
                 if (y < area.top - EPS) continue
-                // The caret leaves the pill on its straight lower edge (HintCaretOutline keeps it off the round ends)
-                val m = bh / 2f + tip * 1.5f
-                val best = xs(w).plus(listOf(anchor.left - w + m, anchor.right - m).map { it.coerceIn(area.left, maxOf(area.left, area.right - w)) })
-                    .filter { x -> maxOf(anchor.left, x + m) <= minOf(anchor.right, x + w - m) }
-                    .map { x -> HintBox(x, y, x + w, y + total) }
-                    .filter(::clear)
-                    .minByOrNull { kotlin.math.abs((it.left + it.right) / 2f - ax) }
-                if (best != null) return Fit(best, HintCaret.Side.DOWN, ax.coerceIn(maxOf(anchor.left, best.left + m), minOf(anchor.right, best.right - m)))
+                above(anchor, w, bh, y, ::clear)?.let { return it }
             }
             // 2. Beside the anchor's end, its caret at the anchor's middle
             for (max in widths) {
@@ -673,8 +684,16 @@ object HintLayout {
                 val box = HintBox(x, y, x + w + tip, y + bh)
                 if (clear(box)) return Fit(box, HintCaret.Side.START)
             }
+            // 3. Above the anchor pushed down by the area's top (owner, 2026-12-19: at least a third on it): more of it on the anchor, its
+            // caret's tip still inside it
+            for (max in widths) {
+                val (w, bh) = size(max)
+                val total = bh + tip
+                if (anchor.top - total * (1f - HintSize.ONTO_SHARE) >= area.top || area.top + total > anchor.bottom - EPS) continue
+                above(anchor, w, bh, area.top, ::inside)?.let { return it }
+            }
         }
-        // 3. Anywhere in the area, nearest to its anchor (next to what it talks about), else to where it would have stood
+        // 4. Anywhere in the area, nearest to its anchor (next to what it talks about), else to where it would have stood
         for (max in widths) {
             val (w, bh) = size(max)
             val ys = buildList {
