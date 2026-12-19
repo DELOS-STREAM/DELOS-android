@@ -154,41 +154,42 @@ class alone chooses its glass; no screen picks or overrides a glass of its own.
   navigation bar. Glass that blurs what is behind it, in the DELOS tint, as the system menus of macOS: its text reads over a bright
   game background as over a dark one. Readability of a large surface's text is the point of the rule.
 
-| Class | Apple (Liquid Glass, iOS / iPadOS / tvOS / macOS 26+) | Android and Linux (Haze) |
+| Class | Apple (Liquid Glass, iOS / iPadOS / tvOS / macOS 26+) | Android and Linux (Haze 2.2.0 glass; Linux through Compose Desktop / Skiko) |
 |---|---|---|
-| Small, pressable | `GlassRole.control` (`Glass.swift:10`): `Glass.clear`, `interactive()` on iPhone and iPad, the surface token at `GlassShare.surface(large: false)` 0.65 of its alpha as a fill over the glass (`Glass.swift:100`) | `GlassStyle.clear` |
-| Small, read only | `GlassRole.badge` (`Glass.swift:13`): as `control`, not interactive | `GlassStyle.clear` |
-| Large | `GlassRole.panel` (`Glass.swift:17`): `Glass.regular`, not interactive, the surface token at `GlassShare.surface(large: true)` 0.7; the top bar's `ChromeGlass` (`Glass.swift:156`) and the caret cards' `CaretCardGlass` (`Glass.swift:132`, the caret in `.regularMaterial` and the same tint) are this class | `GlassStyle.regular` |
-| Over the stream's video (`glassOverMedia`, `Glass.swift:23`) | Large: `Glass.regular` with the scrim token at 0.7 (the stream menu and the statistics must read). Small: `Glass.clear` tinted with the scrim token at 0.85, darker, the picture showing through | Same classes; blur source per platform (see the stream rows below) |
-| Already blurred backdrop (`glassFlat`, `Glass.swift:31`, the game overview's page) | The tint alone, no glass (performance) | — |
-| Fallback | Before 26: the surface token as a plain fill (`Glass.swift:64`). Reduce Transparency and Increase Contrast: handled by the system's Liquid Glass (frosted, opaque), nothing of ours | Per Android/Linux fallback below |
-| TV look | Apple TV draws what the iPad draws (CLAUDE.md "Apple TV is a full Apple device") | Android TV / Google TV: the TV look row below (dark plates, no live blur) |
+| Small, pressable | `GlassRole.control` (`Glass.swift:10`): `Glass.clear`, `interactive()` on iPhone and iPad, the surface token at `GlassShare.surface(large: false)` 0.65 of its alpha as a fill over the glass (`Glass.swift:100`) | `GlassRole.CONTROL` (`ui/Layers.kt · Modifier.glass(role, tint, shape, source)`): `GlassStyle.clear`, pressed: lighting 1, refraction ×1.08, white point +.04; tint 0.65 |
+| Small, read only | `GlassRole.badge` (`Glass.swift:13`): as `control`, not interactive | `GlassRole.BADGE`: `GlassStyle.clear`, tint 0.65 |
+| Large | `GlassRole.panel` (`Glass.swift:17`): `Glass.regular`, not interactive, the surface token at `GlassShare.surface(large: true)` 0.7; the top bar's `ChromeGlass` (`Glass.swift:156`) and the caret cards' `CaretCardGlass` (`Glass.swift:132`, the caret in `.regularMaterial` and the same tint) are this class | `GlassRole.PANEL`: `GlassStyle.regular`, its dark or light response from the DELOS theme, tint 0.7; caret cards `ui/Layers.kt · CaretCardGlass` (body PANEL glass, caret the same source in `hazeBlur` 25 dp with regular's chroma: Haze glass takes only corner shapes) |
+| Over the stream's video (`glassOverMedia`, `Glass.swift:23`) | Large: `Glass.regular` with the scrim token at 0.7 (the stream menu and the statistics must read). Small: `Glass.clear` tinted with the scrim token at 0.85, darker, the picture showing through | Not Haze: Compose cannot sample the stream's SurfaceView. The stream menu keeps its window blur (`FLAG_BLUR_BEHIND`) and `StreamMenuRoot.kt · blurUnder` over a `PixelCopy` of the video; statistics: Full an unblurred tint, the Compact notch its own blurred window (else `bg` .72) |
+| No backdrop source (the game overview's page, inside overlays, a chip inside large glass) | `glassFlat` (`Glass.swift:31`): the tint alone, no glass (performance) | The tint alone |
+| Fallback | Before 26: the surface token as a plain fill (`Glass.swift:64`). Reduce Transparency and Increase Contrast: handled by the system's Liquid Glass (frosted, opaque), nothing of ours | No live blur allowed (`liveBlurAllowed`: Android before 12, Battery Saver, Skiko's software renderer): the tint 35 points denser. No DELOS reduced-transparency setting |
+| TV look | Apple TV draws what the iPad draws (CLAUDE.md "Apple TV is a full Apple device") | Android TV / Google TV: `tvPlate`, no glass (TV look row below) |
 
 The tint lies over the glass as a plain translucent fill, never as the glass's own tint (`Glass.tint` turned the glass into a solid
-grey plate); regular glass adapts its shade to the color scheme (`preferredColorScheme` follows the theme), so a light palette gets
-light glass with dark text. A chip, pill or tag inside a large glass surface is a flat tint, never glass in glass.
+grey plate); regular glass follows the theme (Apple: `preferredColorScheme`; Android: the DELOS theme, not the system), so a light
+palette gets light glass with dark text. Neither platform draws the glass's own edge (Haze `edgeOutline` off): DELOS draws its 1 px
+line. A chip, pill or tag inside a large glass surface is a flat tint, never glass in glass.
 
 | Component | Class | Apple | Android / Linux |
 |---|---|---|---|
-| Circles of a row (`CircleItem`), small round buttons (`CircleIconButton`, the pager's arrows `PagerCorner`, the controls preview's back) | Small | `control` | `GlassStyle.clear` |
-| Back button (`StatusBar.swift · BackButton`) | Small | `control` | `GlassStyle.clear` |
-| Pill buttons, text pills, toolbar pills, hint-bar pills, cancel pill, profile chip, reset pill, the overview's buttons, the Game info pill, the screenshot pill | Small | `control` | `GlassStyle.clear` |
-| Tabs (`TabRow`), segmented switch, the settings search's key caps, PIN pad keys, value fields (`ValuePill`), artwork chips, stream dock tiles | Small | `control` | `GlassStyle.clear` |
-| Badges and info pills: status bar pills (`BadgePill`, `PcPill`, `PcDot`), `StatusPill`, `InfoChip`, `InfoPill`, `OverviewTag`, network warning pill, the top bar's button tip, page dots, tutorial chips and try pill | Small | `badge` | `GlassStyle.clear` |
-| Pills and bands over cover art (`RGBA.overArt`: corner pills, busy disc, badges, "In library", Animated, the artwork tile's caption, the video thumb's play disc) | Small | `badge` | `GlassStyle.clear` |
-| PIN digit boxes (pairing, PlayStation), the phone key's URL box | Small | `badge` | `GlassStyle.clear` |
-| First-use hint bubble (`LiquidGlass`) | Large | `panel` (its gradient over the glass) | `GlassStyle.regular` |
-| Settings help panel (`SettingsHelpPanel`), help docks (settings, game settings, debug info, the overview's `DockGlass`) | Large | `panel` | `GlassStyle.regular` |
-| Cards: result and details cards, problem offer, overview cards, tutorial stage, choice and info cards, PlayStation model tiles, artwork info strip, settings row plates | Large | `panel` | `GlassStyle.regular` |
-| Dialogs (`DialogLayer`), button capture, library and artwork filter sheets, progress card (`ShellProgressPill`), stream result, connection notice | Large | `panel` | `GlassStyle.regular` |
-| Context menu and popovers (`CaretCardGlass`), side menu, PIN pad body | Large | `panel` | `GlassStyle.regular` |
-| Top navigation bar, volume dial body (`ChromeGlass`) | Large | `panel` | `GlassStyle.regular` |
-| Stream menu pages and popover, statistics panel | Large, over the video | `panel` + `glassOverMedia` | `GlassStyle.regular` |
-| Toasts (`ToastHost`) | Large | Not glass: an opaque navy card, as on Android, so it reads over any frame of a stream | Same |
+| Circles of a row (`CircleItem`), small round buttons (`CircleIconButton`, the pager's arrows `PagerCorner`, the controls preview's back), the back button | Small | `control` (`Components.swift:157`, `SettingsSearch.swift:706`, `DeviceBenchmarkResult.swift:914`, `StatusBar.swift:487`) | CONTROL: `Controls.kt:388`, `SettingsScreen.kt:883`, `DeviceBenchmarkScreen.kt:1135`, `Bars.kt:145 · StatusBarBack` |
+| Pill buttons, text pills, toolbar pills, hint-bar pills, launch cancel pill, profile chip, reset pill, the overview's buttons, the Game info pill, the screenshot pill, filter and artwork chips | Small | `control` | CONTROL: `Controls.kt:245`, `Bars.kt:849`, `DeviceScreens.kt:558`, `GameOverview.kt:1332,1518,1890`, `HomeScreen.kt:1345 · coverGlass`, `LaunchOverlay.kt:216`, `FilterModal.kt:511`, `ArtworkScreen.kt:833,941` |
+| Tabs (`TabRow`), segmented switch, value fields (`ValuePill`), PIN pad keys, stream dock tiles | Small | `control` | CONTROL: `SegmentedSwitch.kt:53`, `Controls.kt:861,891`; dock tiles keep the stream menu's own blur |
+| The settings search's key caps | Small | `control` in one `GlassGroup` | Flat tint (measured: 30–45 blurs at once dropped frames, `gui/PERFORMANCE.md`) |
+| Badges and info pills: status bar pills (`BadgePill`, `PcPill`, `PcDot`), `StatusPill`, `InfoChip`, `InfoPill`, `OverviewTag`, network warning pill, the top bar's button tip, page dots, tutorial chips and try pill | Small | `badge` | BADGE: `Bars.kt:298,422,506,520,628`, `StatusDot.kt:132`, `HomeScreen.kt:1527`, `InfoRow.kt:45,72`, `OverviewParts.kt:102,270`, `DeviceBenchmarkScreen.kt:1214`, `TutorialParts.kt:312`, `TutorialScreen.kt:891` |
+| Pills and bands over cover art (`RGBA.overArt`: corner pills, busy disc, badges, "In library", Animated, the artwork tile's caption and count, the video thumb's play disc) | Small | `badge` | BADGE with the cover, tile or thumb as source: `HomeScreen.kt · coverGlass`, `GameOverview.kt:1963`, `ArtworkScreen.kt:910,1321,1349`, `OverviewParts.kt:126` |
+| PIN digit boxes (pairing, PlayStation), the PlayStation step dot, the phone key's URL box | Small | `badge` | BADGE: `PairScreens.kt:225`, `PsScreens.kt:329,699`, `PhoneKeyScreen.kt:210` |
+| First-use hint bubble (`LiquidGlass`) | Large | `panel` (its gradient over the glass) | PANEL: `FirstUseHint.kt · HintGlassBody` (`CaretCardGlass` and its gradient) |
+| Settings help panel (`SettingsHelpPanel`), help docks (settings, game settings, debug info, the overview's `DockGlass`) | Large | `panel` | PANEL: `SettingsScreen.kt · SettingsPanelFrame`, `SettingsScreen.kt:853`, `DebugInfoScreen.kt:694`, `OverviewDock.kt:478` |
+| Cards: result and details cards, Start PC card, problem and update offers, overview cards, tutorial stage, choice and info cards, PlayStation model tiles, artwork info strip, phone key steps, settings row plates | Large | `panel` (overview cards `glassFlat` on the page) | PANEL: `DeviceBenchmarkScreen.kt:886,969,1052`, `DeviceDetailsScreen.kt:143`, `DeviceScreens.kt:442`, `ProblemOfferCard.kt:115`, `UpdateOfferCard.kt:107`, `OverviewParts.kt · overviewGlass` (tint only on the page), `TutorialParts.kt:269,509`, `TutorialScreen.kt:876`, `PsModelCard.kt:108,164`, `ArtworkScreen.kt:983,1103,1313`, `PhoneKeyScreen.kt:170`, `RowGlide.kt:348`, `Rows.kt:337` |
+| Dialogs (`DialogLayer`), button capture, library and artwork filter sheets, progress card (`ShellProgressPill`) | Large | `panel` | PANEL: `DialogLayer.kt:118`, `ButtonCapture.kt:101`, `FilterModal.kt:294`, `ArtworkProgressBar.kt:70` |
+| Context menu and row popovers (`CaretCardGlass`), side menu, PIN pad body | Large | `panel` | PANEL: `ContextMenuLayer.kt`, `RowPicker.kt` (`CaretCardGlass`), `Layers.kt · SideMenuLayer`, `PsScreens.kt:734` |
+| Top navigation bar, volume dial body (`ChromeGlass`) | Large | `panel` | PANEL: `Bars.kt:542`; the dial keeps its compositor blur |
+| Stream menu pages and popover, statistics panel, stream result, connection notice | Large, over the video | `panel` + `glassOverMedia` | Their own blur (see "Over the stream's video"); the stream result is a blurred scrim |
+| Toasts (`ToastHost`) | Large | Not glass: an opaque navy card, so it reads over any frame of a stream | Same |
 
 | Surface / level | Android source and value | Apple counterpart | Gaps |
 |---|---|---|---|
-| Glass by size (G1) | Haze `GlassStyle.clear` (small) / `GlassStyle.regular` (large) | `Glass.swift:10–17 · GlassRole`, `:38 · GlassShape`, `:100 · GlassShare` | Android and Linux blur every glass surface (Haze has no refraction): small glass there is a light blur, not a lens. Blur radii are not translated between platforms |
+| Glass by size (G1) | `ui/Layers.kt · Modifier.glass(role: GlassRole, …)`: Haze `GlassStyle.clear` (CONTROL, BADGE) / `GlassStyle.regular` (PANEL) | `Glass.swift:10–17 · GlassRole`, `:38 · GlassShape`, `:100 · GlassShare` | Haze's glass blurs every surface and its refraction is its own shader, not the system's lens: small glass on Android and Linux is a softer blur than Apple's clear glass. Android keeps the settings search's keys flat (performance) and the stream's surfaces on their window blur (the video is out of Compose's reach). Blur radii are not translated between platforms |
 | Full overlay scrim | `ui/Layers.kt:146–160 · Scrim`: blur 6 and `scrim` | `Layers.swift:228 · LayerScrim`, `:249 · LayerBackdropBlur` | Apple separately blurs content by 6 stage px; composition parity not verified |
 | Light context scrim | `ui/Layers.kt:146–166 · Scrim`: 26% dim, no blur | `Layers.swift:228–245 · LayerScrim` | Related implementation; preserve the light mode rather than applying full modal blur |
 | Glass over media | `ui/ContextMenuLayer.kt:102 · menuGlass`, `StreamMenuDraw.kt` | `Glass.swift:23 · glassOverMedia`, `:70 · GlassShape.look` | Apple: large regular Liquid Glass + scrim at 0.7, small clear + scrim at 0.85 (G1); screen-specific Android blur sources differ |
