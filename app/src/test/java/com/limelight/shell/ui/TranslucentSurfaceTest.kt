@@ -80,7 +80,7 @@ class TranslucentSurfaceTest {
             Allowed("StatsOverlay.kt", ".background(colors.bg.copy(alpha = .62f))", "Full statistics deliberately leave the stream unblurred"),
             Allowed("StatsOverlay.kt", "it.background(colors.bg.copy(alpha = .72f)", "the Compact notch over the stream: its own window blurs, or nothing can"),
             // A TV draws no blur at all (docs/gui/PERFORMANCE.md): the row popup's card is the context menu's dense tint there
-            Allowed("ui/RowPicker.kt", "Modifier.background(MenuCardTint.copy(alpha = .94f))", "TV: no blur, a dense plate"),
+            Allowed("ui/RowPicker.kt", "Modifier.background(colors.menuCardTint.copy(alpha = .94f))", "TV: no blur, a dense plate"),
             Allowed("ui/EdgeDissolve.kt", ".background(Color(0xCC000000))", "Debug-only cost line; a blur would add the cost it measures"),
             // A TV draws no blur at all (docs/gui/PERFORMANCE.md): the overview's glass is a dense plate there
             Allowed("screens/OverviewParts.kt", "background(tint.copy(alpha = .88f), shape)", "TV: no blur, a dense plate"),

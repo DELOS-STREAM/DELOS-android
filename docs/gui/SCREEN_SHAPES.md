@@ -774,6 +774,7 @@ Other extras of the previews:
 | Extra | Preview | Specified in |
 |---|---|---|
 | `--ei preview_pcs <n>` | Circle rows | [Circle rows](#65-circle-rows) |
+| `--es preview_theme light` | Every shell preview in the light theme | — |
 | `--es preview_saved_from <W>x<H>` | `stream_osc` | [Saved layouts](#92-saved-layouts) |
 | `--es preview_state <fit|fill|stretch>`, `--es preview_video <W>x<H>` | `stream_video` | [Video rectangle](#95-video-rectangle) |
 | `--es preview_shape`, `--es preview_cutout` | Every preview | [Adb extras](#103-adb-extras) |

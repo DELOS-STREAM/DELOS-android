@@ -225,6 +225,7 @@ private fun PickerSheet(request: RowPopupRequest, layerAt: Offset, haze: HazeSta
 @Composable
 private fun BoxScope.PickerGlass(place: PickerPlacement, caret: Float, haze: HazeState?, sheen: Color) {
     val k = stageUnit()
+    val colors = LocalDelosColors.current
     val left = if (place.hasCaret && !place.caretRight) caret else 0f
     val shape = remember(place, caret, k) {
         object : Shape {
@@ -245,13 +246,13 @@ private fun BoxScope.PickerGlass(place: PickerPlacement, caret: Float, haze: Haz
     )
     // Large glass (G1) over the shell: the card regular glass, its caret the same blur (CaretCardGlass); the stream's popover glass without one
     if (haze != null && !TvLook.on) CaretCardGlass({ shape }, PaddingValues(start = left.px, end = (caret - left).px), RoundedCornerShape(P.CORNER.px),
-        MenuCardTint, haze)
+        colors.menuCardTint.copy(alpha = .80f), haze)
     Box(
         Modifier
             .matchParentSize()
             .graphicsLayer { this.shape = shape; clip = true }
             // A TV has no blur: the card's dense tint (as the context menu's)
-            .then(if (haze != null && TvLook.on) Modifier.background(MenuCardTint.copy(alpha = .94f)) else Modifier)
+            .then(if (haze != null && TvLook.on) Modifier.background(colors.menuCardTint.copy(alpha = .94f)) else Modifier)
             .drawBehind {
                 if (haze == null) paintPopoverGlass(1f, sheen, k)
                 else drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = .13f), .52f to Color.Transparent, 1f to Color.Transparent))
@@ -435,8 +436,8 @@ private fun ValueCard(popup: RowPopup.Value, active: Boolean, hook: CloseHook, o
         CardTitle(popup.title)
         // The number: a tap turns it into a field
         val shape = CircleShape
-        val line by animateColorAsState(if (invalid) MenuDanger else if (editing) colors.accent else colors.line, tween(Motion.FADE, easing = Motion.Ease), label = "valueLine")
-        val numberStyle = TextStyle(color = if (invalid) MenuDanger else colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 52.tpx, fontFeatureSettings = "tnum")
+        val line by animateColorAsState(if (invalid) colors.menuDanger else if (editing) colors.accent else colors.line, tween(Motion.FADE, easing = Motion.Ease), label = "valueLine")
+        val numberStyle = TextStyle(color = if (invalid) colors.menuDanger else colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 52.tpx, fontFeatureSettings = "tnum")
         val enterValue = stringResource(R.string.row_slider_enter_value)
         Box(
             Modifier

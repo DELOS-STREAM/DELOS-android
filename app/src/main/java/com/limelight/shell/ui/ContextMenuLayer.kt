@@ -84,18 +84,24 @@ import com.limelight.shell.ui.ContextMenuLayout as L
 /** The glass of the stream menu's popover and of the prototype's card: this tint (50 %) over the blurred screen. */
 private val CardTint = Color(34, 44, 84)
 
-/**
- * The tint of the context menu's and the row popups' glass card. The prototype sat over a dark backdrop where tint .50 gave a calm navy;
- * over the real, brighter and more colourful dashboard that came out pink-violet (measured: card header (105, 65, 126) against the
- * prototype's (61, 61, 89)), so the tint is denser (.80): the same navy on any background. A TV draws it at .94 without glass.
- */
-internal val MenuCardTint = CardTint.copy(alpha = .80f)
-
 /** The glyph color on a [fill]: near black on a light one, white on a dark one. */
 internal fun onColor(fill: Color): Color = if (fill.luminance() > .42f) Color(0xFF14110A) else Color.White
 
-/** Red of a destructive row and of its plate (the prototype's `--danger`). */
-internal val MenuDanger = Color(0xFFFF8F86)
+/**
+ * Red of a destructive row and of its plate (the prototype's `--danger`), per theme so the row's label holds WCAG AA (4.5:1) on
+ * its card (2026-12-19): on the dark glass a light coral, #FFB0A8 (the prototype's #FF8F86 measured 3.9–4.3:1 there); on the
+ * light card a deep red (7.3:1 on the Odin).
+ */
+internal val DelosColors.menuDanger: Color get() = if (dark) Color(0xFFFFB0A8) else hsl(3f, 80f, 30f)
+
+/**
+ * The colour of the context menu's and the row popups' glass card, drawn at .80 over the glass (.94 on a TV, without glass). Dark
+ * theme: the prototype's navy (it sat over a dark backdrop at .50; over the brighter dashboard that came out pink-violet, measured
+ * card header (105, 65, 126) against the prototype's (61, 61, 89), so .80: the same navy on any background). Light theme: its
+ * surface, as its rows are its dark text (the navy left them at 1.2–1.6:1 on the Odin, 2026-12-19); in the light theme the card
+ * thus takes the one glass share (G1). The card and its text come from the same theme.
+ */
+internal val DelosColors.menuCardTint: Color get() = if (dark) CardTint else surface3.copy(alpha = 1f)
 
 private val OnlineDot = Color(0xFF3DDC84)
 
@@ -301,7 +307,7 @@ private fun MenuCard(
     val glow = L.ROW_GLOW
     val bringIntoView = rememberMarginBringIntoView(scroll, before = (40f + glow) * k, after = (40f + glow) * k, stagePx = k)
     val plateDanger = remember { mutableStateOf(false) }
-    val plate = animateColorAsState(if (plateDanger.value) MenuDanger else colors.accent, tween(Motion.ROW_FOCUS, easing = Motion.Ease), label = "menuPlate")
+    val plate = animateColorAsState(if (plateDanger.value) colors.menuDanger else colors.accent, tween(Motion.ROW_FOCUS, easing = Motion.Ease), label = "menuPlate")
     val decoration = remember(k) { MenuPlate(k) }
     val parent = MenuPath.parent(menu.items, path)
     val shows = scroll.edgeShows()
@@ -314,13 +320,13 @@ private fun MenuCard(
         if (TvLook.on) Box(
             Modifier.matchParentSize().drawBehind {
                 val shape = state.outline(k, size)
-                drawOutline(shape.createOutline(size, layoutDirection, this), CardTint.copy(alpha = .94f))
+                drawOutline(shape.createOutline(size, layoutDirection, this), colors.menuCardTint.copy(alpha = .94f))
                 if (shape is PathShape) drawPath(shape.path, Color.White.copy(alpha = .11f), style = Stroke(1f * k))
             },
         )
         else Box(Modifier.matchParentSize()) {
             // Large glass (G1): the card regular glass, its caret the same blur (CaretCardGlass)
-            CaretCardGlass({ state.outline(k, it) }, PaddingValues(L.CARET_DEPTH.px), RoundedCornerShape(L.CORNER.px), MenuCardTint, haze)
+            CaretCardGlass({ state.outline(k, it) }, PaddingValues(L.CARET_DEPTH.px), RoundedCornerShape(L.CORNER.px), colors.menuCardTint.copy(alpha = .80f), haze)
             Box(
             Modifier
                 .matchParentSize()
@@ -474,8 +480,8 @@ private fun Header(menu: ContextMenu, parent: MenuItem?, submenu: Boolean, onBac
 private fun MenuRow(item: MenuItem, index: Int, modifier: Modifier, onFocused: () -> Unit, onClick: () -> Unit) {
     val colors = LocalDelosColors.current
     var focused by remember { mutableStateOf(false) }
-    val rest = if (item.danger) MenuDanger else colors.text2
-    val iconTint by animateColorAsState(if (item.danger) MenuDanger else if (focused) colors.accent else rest, tween(Motion.ROW_FOCUS, easing = Motion.Ease), label = "menuItemIcon")
+    val rest = if (item.danger) colors.menuDanger else colors.text2
+    val iconTint by animateColorAsState(if (item.danger) colors.menuDanger else if (focused) colors.accent else rest, tween(Motion.ROW_FOCUS, easing = Motion.Ease), label = "menuItemIcon")
     Row(
         modifier
             .staggerEntrance(minOf(index, Motion.STAGGER_CAP), Motion.MENU_DELAY)
@@ -496,7 +502,7 @@ private fun MenuRow(item: MenuItem, index: Int, modifier: Modifier, onFocused: (
         Symbol(item.icon, 30.tpx, iconTint, filled = focused)
         MarqueeText(
             item.label, active = focused,
-            style = TextStyle(color = if (item.danger) MenuDanger else colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 25.tpx),
+            style = TextStyle(color = if (item.danger) colors.menuDanger else colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 25.tpx),
             modifier = Modifier.weight(1f),
         )
         if (item.children != null) Symbol(Symbols.CHEVRON_RIGHT, 26.tpx, colors.text3)
