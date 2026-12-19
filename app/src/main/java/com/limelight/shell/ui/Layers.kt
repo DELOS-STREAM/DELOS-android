@@ -242,6 +242,42 @@ internal fun lifted(tint: Color, lightness: Float, saturation: Float = GLASS_LIF
 }
 
 /**
+ * The [haloLine] of glass in [shape] over [source] wherever [glass] draws Haze glass (not on a TV, not as a plain tint): put it before the
+ * surface's clip, with the glass's shape and source.
+ */
+@Composable
+fun Modifier.glassHalo(shape: Shape, source: HazeState? = LocalBackdropHaze.current): Modifier {
+    val context = com.limelight.shell.platform.LocalContext.current
+    val tv = androidx.compose.runtime.remember(context) { isTvDevice(context) }
+    return if (glassLook(tv, source != null, !tv && liveBlurAllowed(context)) == GlassLook.GLASS) haloLine(shape) else this
+}
+
+/**
+ * Liquid Glass's dark hairline just outside its edge (G1 "A dark hairline outside the edge"; the iPad's, 2026-12-19): a thin dark line
+ * at the left and right of every glass shape, fading out toward the top and bottom, which have none; its width and darkness are the
+ * owner's pick on the Odin beside the iPad. It lies outside the shape, so it is drawn before the surface's clip ([glassHalo]); the
+ * outline and the brush are built once per size, no blur.
+ */
+internal fun Modifier.haloLine(shape: Shape): Modifier = drawWithCache {
+    val path = androidx.compose.ui.graphics.Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+    val w = HALO_WIDTH.toPx()
+    val dark = Color.Black.copy(alpha = HALO_ALPHA)
+    // Full at the left and right ends, nothing across the middle: the top and bottom edges stay clear
+    val brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+        0f to dark, HALO_SPREAD to Color.Transparent, (1f - HALO_SPREAD) to Color.Transparent, 1f to dark, startX = -w, endX = size.width + w,
+    )
+    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f * w)
+    onDrawBehind {
+        clipPath(path, androidx.compose.ui.graphics.ClipOp.Difference) { drawPath(path, brush, style = stroke) }
+    }
+}
+
+/** The halo's width (the iPad's one pixel at 2x), its darkness at the sides, and how far in from each side it fades out (share of the width). */
+private val HALO_WIDTH = 1.dp
+private const val HALO_ALPHA = .83f
+private const val HALO_SPREAD = .12f
+
+/**
  * Glass of [role] in [shape] over [source] with the DELOS [tint] (G1). [source] is what it refracts or blurs: the animated background
  * ([LocalBackdropHaze]) on a page, the screen's haze under an overlay, a picture's own haze over that picture. Without a source (inside
  * an overlay, which turns the background source off; a chip inside large glass) it is [tint] alone: never glass in glass. A TV keeps its
@@ -285,6 +321,7 @@ internal fun Modifier.bezelGlow(shape: Shape, large: Boolean, light: GlassLight)
     val alpha = if (large) BEZEL_LARGE else BEZEL_SMALL
     val side = BEZEL_SIDES
     val half = size.minDimension / 2f
+    val edgeStroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f * EDGE_LIGHT_WIDTH.toPx())
     var at: Offset? = null
     var brush: androidx.compose.ui.graphics.Brush? = null
     onDrawWithContent {
@@ -294,16 +331,18 @@ internal fun Modifier.bezelGlow(shape: Shape, large: Boolean, light: GlassLight)
             val len = kotlin.math.sqrt(p.x * p.x + p.y * p.y)
             val ax = if (len > 0f) p.x / len else 0f
             val ay = if (len > 0f) p.y / len else -1f
-            // Along the light's axis across the surface: full at both ends, [side] across the middle
+            // Along the light's axis across the surface: full on the light's side, [BEZEL_FAR] on the far side, [side] across the middle
             val reach = kotlin.math.abs(ax) * size.width / 2f + kotlin.math.abs(ay) * size.height / 2f
             val edge = (half / (2f * reach)).coerceAtMost(.5f)
             val c = center
             brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                0f to Color.White, edge to Color.White.copy(alpha = side), (1f - edge) to Color.White.copy(alpha = side), 1f to Color.White,
+                0f to Color.White, edge to Color.White.copy(alpha = side), (1f - edge) to Color.White.copy(alpha = side), 1f to Color.White.copy(alpha = BEZEL_FAR),
                 start = Offset(c.x + ax * reach, c.y + ay * reach), end = Offset(c.x - ax * reach, c.y - ay * reach),
             )
         }
         clipPath(path) {
+            // The white edge itself, on the light's side and faint on the far side: it travels round the glass with the light
+            drawPath(path, brush!!, alpha = if (large) EDGE_LIGHT_LARGE else EDGE_LIGHT_SMALL, style = edgeStroke)
             for (i in 1..BEZEL_STEPS) {
                 drawPath(path, brush!!, alpha = alpha / BEZEL_STEPS,
                     style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f * depth * i / BEZEL_STEPS))
@@ -321,9 +360,17 @@ private val BEZEL_DEPTH = 6.dp
 private val BEZEL_DEPTH_LARGE = 8.dp
 
 /** A bezel's light at the edge, white's alpha, on small and large glass; its sides keep [BEZEL_SIDES] of it. */
-private const val BEZEL_SMALL = .07f
-private const val BEZEL_LARGE = .05f
+private const val BEZEL_SMALL = .076f
+private const val BEZEL_LARGE = .054f
 private const val BEZEL_SIDES = .25f
+
+/** The moving white edge drawn with the bezel (Haze's own rim stays only a faint static base, [RIM_SMALL]): width and white's alpha on the light's side. */
+private val EDGE_LIGHT_WIDTH = 1.dp
+private const val EDGE_LIGHT_SMALL = .26f
+private const val EDGE_LIGHT_LARGE = .18f
+
+/** The bezel's share on the side away from the light: the light's side is brighter, so a tilt visibly moves the glow round the glass. */
+private const val BEZEL_FAR = .4f
 
 /**
  * Large glass (G1) in a card's outline with its caret (a hint's pointer, a menu's caret), ONE glass in that one contour (owner, 2026-12-19:
@@ -331,12 +378,14 @@ private const val BEZEL_SIDES = .25f
  * Haze's glass takes only corner shapes, so the glass fills the whole box ([SquareShape]) and this box's clip cuts it to [outline]: blur,
  * tone and [tint] run across the caret's base unchanged. Haze's own edge (rim light, edge shadow, specular, Fresnel lift, lens) would follow
  * the box, not the contour, so this glass has none ([OutlineGlassEdgeless]); its edge is the [bezelGlow] along [outline], over [fill] (the
- * card's own gradient, if it has one), and the rim its owner strokes on the contour. Where live glass cannot run, the look of [glass] in the
- * contour. Fills its box: put it first in the card's [Box] with what draws over the glass after it.
+ * card's own gradient, if it has one), and the rim its owner strokes on the contour. Live glass has the dark [haloLine] outside the contour
+ * (not clipped: this box must not lie inside its card's clip); [halo] false where the card's frame draws it already, outside its clip (the
+ * hint's [liquidGlass]). Where live glass cannot run, the look of [glass] in the contour. Fills its box: put it first in the card's [Box]
+ * with what draws over the glass after it.
  */
 @Composable
 fun BoxScope.CaretCardGlass(outline: (androidx.compose.ui.geometry.Size) -> Shape, tint: Color, source: HazeState?,
-                            fill: androidx.compose.ui.graphics.Brush? = null) {
+                            fill: androidx.compose.ui.graphics.Brush? = null, halo: Boolean = true) {
     val context = com.limelight.shell.platform.LocalContext.current
     val tv = androidx.compose.runtime.remember(context) { isTvDevice(context) }
     val contour = remember(outline) { SizedShape(outline) }
@@ -353,6 +402,7 @@ fun BoxScope.CaretCardGlass(outline: (androidx.compose.ui.geometry.Size) -> Shap
                 onDispose { light.hidden() }
             }
             val style = remember(tint, dark, palette) { glassStyle(GlassRole.PANEL, tint, SquareShape, dark, palette).then(OutlineGlassEdgeless) }
+            if (halo) Box(Modifier.matchParentSize().haloLine(contour))
             Box(clipped.hazeGlass(HazeInput.Sources(source!!), style))
             Box(clipped.then(filled).bezelGlow(contour, large = true, light))
         }
@@ -387,18 +437,18 @@ private class SizedShape(private val of: (androidx.compose.ui.geometry.Size) -> 
 private const val DARK_CHROMA = 1f
 
 /** The glass's specular highlight and Fresnel lift, toned down to the iPad's Liquid Glass (Haze's defaults are .48–.55 and .08–.15). */
-private const val GLASS_SPECULAR = .13f
+private const val GLASS_SPECULAR = .18f
 private const val GLASS_SPECULAR_LARGE = .09f
 private const val GLASS_SPECULAR_EXPONENT = 14f
 private const val GLASS_AMBIENT = .04f
 
 /**
- * Haze's rim light (G1, the iPad calibration of 2026-12-19): a 1 dp band brightest at the top and bottom of the edge, [RIM_SIDES] of it at
- * the sides, as Liquid Glass on a flat iPad (the PC circle's edge +83 levels at the top and bottom, +16 at the sides). The soft light
- * inside it is the [bezelGlow]; never Haze's edge softness, which fades the glass's fill at the edge into a dark band.
+ * Haze's rim light (G1): only a faint static base of the edge, a 1 dp band along the light's line with [RIM_SIDES] of it at the sides.
+ * The bright edge that travels with the light, and the soft light inside it, are the [bezelGlow]'s; never Haze's edge softness, which
+ * fades the glass's fill at the edge into a dark band.
  */
-private const val RIM_SMALL = .28f
-private const val RIM_LARGE = .2f
+private const val RIM_SMALL = .06f
+private const val RIM_LARGE = .05f
 private const val RIM_SIDES = .2f
 
 /** The faint dark side of the edge (owner, 2026-12-19: about 5 %, the iPad shows almost none). */

@@ -251,6 +251,8 @@ fun Modifier.liquidGlass(haze: HazeState?, shape: Shape, translucent: Boolean = 
     val stage = LocalStage.current
     val rim = hintRim(LocalDelosColors.current.accent2)
     return this
+        // Liquid Glass's dark hairline outside the edge, the pointer's too (G1, [haloLine]), where the card is live glass
+        .then(if (live && haze != null) Modifier.haloLine(shape) else Modifier)
         // As the prototype (.fh): border 1px white .16 and an accent2 rim .14, as ONE 1 px vector stroke centred on the clip's edge, drawn
         // over the clipped glass (owner, 2026-12-18: the outline read jagged). Modifier.border rasterises a generic outline (the caret's)
         // into a cached bitmap and clears its outer half with a mask scaled by a pixel, so its line was uneven along the curves and
@@ -293,7 +295,8 @@ fun Modifier.liquidGlass(haze: HazeState?, shape: Shape, translucent: Boolean = 
 @Composable
 private fun BoxScope.HintGlassBody(haze: HazeState?, translucent: Boolean, shape: Shape) {
     if (haze == null || !hintGlassLive(haze, translucent)) return
-    CaretCardGlass({ shape }, Color.Transparent, haze, hintGlassFill(live = true, haze = true))
+    // Inside the card's clip: the halo is [liquidGlass]'s, outside it
+    CaretCardGlass({ shape }, Color.Transparent, haze, hintGlassFill(live = true, haze = true), halo = false)
 }
 
 /** The glass's rim: white .16 under [accent2] .14 as one colour, so one stroke draws both (the prototype's border and inset rim). */

@@ -162,20 +162,37 @@ class alone chooses its glass; no screen picks or overrides a glass of its own.
   panels without their blue). A contrast problem moves this one value for all. Deliberately coloured badges and pills (accent and
   status colours, the HDR pill, coloured genre chips, the dark navy over cover art) keep their own colours (the owner chose 0.5 on the devices).
 - **No drop shadow under large glass** (owner, 2026-12-19): the glass's edge and its 1 px rim set it apart, the same on every
-  large surface; a focus glow is not a drop shadow.
+  large surface; a focus glow is not a drop shadow. The one shadow-like part is Liquid Glass's own hairline below.
+- **A dark hairline outside the edge, as Apple's** (owner, 2026-12-19; measured on the iPad): Liquid Glass shows no soft shadow
+  round its shapes, only one device pixel (0.5 pt) just outside the edge at the left and right, the background there about 65 %
+  darker (bg 30 → 10, 46 → 16), fading out by the diagonals, none at the top and bottom. Apple: the system draws it. Android and
+  Linux: `ui/Layers.kt · glassHalo(shape, source)` before the surface's clip (it lies outside the shape; every glass call site
+  has it), `haloLine` on the hint's outline with its pointer and in `CaretCardGlass` (menus and row popovers): a 1 dp stroke outside the outline, black .83
+  under a horizontal gradient that fades within 12 % of the width from each side; built once per size, no blur (Odin Start at rest,
+  with the moving edge: p90 7 ms, 0 janky frames). Only where the surface is live Haze glass: none on a TV plate or a plain tint. The
+  owner judged it on the Odin beside the iPad: first 0.5 dp at .65 (barely seen), then 1 dp at .9, final 8 % weaker (.83); the
+  "Pair a new PC" circle's sides read 9–11 over a background of 48 (iPad 16 over 46).
 - **The edge is light, never dark** (owner, 2026-12-19, iPad lying flat as the reference): every glass edge is the 1 px `line`, a thin
-  rim light brightest at the top and bottom and faint at the sides, and a soft bezel glow along the inside of the edge (some 6 pt
-  deep on the PC settings pill), brightest where the edge faces the light; at most a 5 % dark side. Apple: the system's Liquid Glass
-  draws all of it. Android and Linux (`ui/Layers.kt · glassStyle`, `bezelGlow`): Haze's `rimHighlight` (small .28, large .2, 1 dp,
-  sides .2), its specular highlight (.13 / .09, exponent 14) and `edgeShadow` 5 %; the bezel glow is DELOS's own (four strokes of the
-  outline clipped to the shape, white at .07 small / .05 large, 6 / 8 dp deep, sides at .25 of it, under a gradient along the light's
-  axis), because Haze widens its light only through its edge softness, which also fades the glass's fill into a dark band at the edge.
-  Measured on the Odin against the iPad (PC circle edge over the inside, levels): top and bottom +75 / iPad +83, sides +16 / +16.
+  white edge brightest on the side facing the light and faint at the sides, and a soft bezel glow along the inside of the edge (some
+  6 pt deep on the PC settings pill), brightest where the edge faces the light; at most a 5 % dark side. Apple: the system's Liquid
+  Glass draws all of it. Android and Linux (`ui/Layers.kt · glassStyle`, `bezelGlow`): Haze's `rimHighlight` stays only a faint static
+  base (small .06, large .05, 1 dp, sides .2), its specular highlight .18 / .09 (exponent 14) and `edgeShadow` 5 %. The bright edge is
+  DELOS's own, drawn with the bezel so it moves with the light: a 1 dp stroke of the outline clipped to the shape, white .26 small /
+  .18 large on the light's side. The bezel glow: four strokes of the outline clipped to the shape, white .076 small / .054 large
+  (owner: 8 % more than first calibrated), 6 / 8 dp deep, the sides at .25 of it. Edge and bezel share one gradient along the light's
+  axis, full on the light's side and .4 on the far side, so both travel round the glass with the light. Haze's rim cannot do this: it
+  lights the edge along a fixed line and widens only through its edge softness, which also fades the glass's fill into a dark band.
+  Measured on the Odin build the owner approved ("Pair a new PC" circle at rest, edge over the inside, levels): top +56, bottom +40,
+  sides +26 / +35 (iPad +83 at the top and bottom, +16 at the sides).
 - **The light follows the device** (owner, 2026-12-19): iOS 26 turns Liquid Glass's highlights with the device's tilt. Android
   (`ui/GlassLight.kt · GlassLight`, `GlassTilt.android.kt · rememberGlassLight`): one light for every glass on screen, resting 0.2 above
-  each surface's middle; the gravity sensor turns it round the middle toward the side the sky is on, up to 50° at a full sideways
-  tilt, smoothed (0.2 a reading at 50 readings a second) and redrawn only when it moves more than 0.004, read while drawing (a tilt
-  recomposes nothing). The sensor listens only while the activity is resumed and some glass is shown. The light stays at rest on a
+  each surface's middle; the gravity sensor turns it round the middle toward the raised side of the screen, forward, back or
+  sideways, all the way at an 18° tilt, ±3 m/s² of gravity in the screen's plane (owner, 2026-12-19: a sideways-only turn of up to 50°
+  was not seen on the device); the white edge and the bezel are brighter on the light's side, so they visibly travel round the glass;
+  smoothed (0.2 a reading at 50 readings a second) and redrawn only when it moves more than 0.004, read while drawing (a tilt
+  recomposes nothing). One sensor listener for the whole app (`ShellHost` provides the one light), registered only while the
+  activity is resumed and some glass is shown, unregistered on pause and dispose (`dumpsys sensorservice` lists one active
+  `TiltGlassLight` connection; its "Previous Registrations" log keeps one line per app start, not open listeners). The light stays at rest on a
   TV, with reduced motion, outside the shell's screens and on DELOS for Linux (no sensor; `shell-desktop · GlassTilt.kt`). Apple: the
   system's behaviour, nothing of ours. Cost on the Odin (Start screen, 120 Hz, a simulated 30° sway, debug broadcast
   `io.github.meitoncz.delos.debug.GLASS_TILT`): p90 9–11 ms against 7–8 ms at rest, janky 0.08–0.42 %; the screen redraws every frame
@@ -227,7 +244,7 @@ line. A chip, pill or tag inside a large glass surface is a flat tint, never gla
 | Light context scrim | `ui/Layers.kt:146–166 · Scrim`: 26% dim, no blur | `Layers.swift:228–245 · LayerScrim` | Related implementation; preserve the light mode rather than applying full modal blur |
 | Glass over media | `ui/ContextMenuLayer.kt:102 · menuGlass`, `StreamMenuDraw.kt` | `Glass.swift:29 · glassOverMedia`, `:76 · GlassShape.look` | Apple: large regular Liquid Glass, small clear, both with the scrim at the one 0.5 share (G1); screen-specific Android blur sources differ |
 | Flat fallback / grouped glass | `ui/Layers.kt:127 · fallbackColorEffect`, `:138 · null backdrop source` | `Glass.swift:37 · glassFlat`, `:70 · fallback`, `:128 · GlassGroup` | Android fallback adjusts opacity; Apple pre-26 uses plain tint, `glassFlat` bypasses glass (the game overview's page, and inside every edge-fade dissolve, `EdgeFade.swift · EdgeFadeMask`, where glass would draw a dark plate). Grouping is platform-specific |
-| Caret cards | `ui/CardCaret.kt:14 · CardCaret`, `ui/ContextMenuLayer.kt:194 · menuCardPath` | `Glass.swift · CaretCardGlass`, `CardCaret.swift` | Body and caret are ONE glass on both platforms (Android: a box of glass cut to the outline, Haze's edge off; Apple: Liquid Glass in the outline, which ignores a clip) |
+| Caret cards | `ui/CardCaret.kt:14 · CardCaret`, `ui/ContextMenuLayer.kt:194 · menuCardPath` | `Glass.swift · CaretCardGlass`, `CardCaret.swift` | Body and caret are ONE glass on both platforms (Android: a box of glass cut to the outline, Haze's edge off, the dark `haloLine` outside the outline unless the card's frame draws it, `halo = false` in the hint; Apple: Liquid Glass in the outline, which ignores a clip) |
 | TV look — Android TV / Google TV (`TvLook.on`, `ui/InputKind.kt · isTvDevice`) | No live blur: glass is a dark plate in its shape (`ui/Layers.kt · tvPlate`); context menu and stream popover cards 94 % (`ContextMenuLayer.kt`, `StreamMenuPopover.kt · TV_CARD_ALPHA`), stream dock tiles 78 % (`StreamMenuLayout.kt · TILE_BACKING_ALPHA_TV`); no soft shadows, glows or sweep; stream menu text shadows sharp (`StreamMenuDraw.kt · menuTextShadow`); still backgrounds; plates drawn without clips. Measured reasons in [Performance](gui/PERFORMANCE.md#rules) | None: Apple TV draws what the iPad draws (owner, 2026-12-16) | The reduced look exists only for weak Android TV boxes; it is ported to Apple only where an Apple device has the same limit, measured |
 
 Primary buttons, rings, progress bars and cover art are not glass (`Glass.swift:43`; Android primary fill `ui/Controls.kt:216`). The surface alpha levels come from `Colors.kt:117,131`, not a new “glass strength” preference.
@@ -505,6 +522,8 @@ Mistakes found in review and what the design system now says about them. Newest 
 
 | Date | What went wrong | Why | Rule or token now |
 |---|---|---|---|
+| 2026-12-19 | Android: the glass light "followed the tilt", but on the Odin nothing visibly moved | Haze's rim lights the edge along a fixed line through the light, so turning the light barely moved it; the turn was sideways only and needed a full 90° tilt for its 50°, while a handheld is tilted forward and back by a few degrees | G1 "The edge is light, never dark", "The light follows the device": the bright edge is DELOS's own, stronger on the light's side; the light turns toward the raised side in every direction, all the way at 18°. A moving effect is checked on the device by tilting it, not only by its numbers |
+| 2026-12-19 | Android glass looked pasted onto the background beside the iPad's: Liquid Glass shapes carry a dark hairline outside their left and right edges, Android's had none | G1 said "no drop shadow", read as no dark at all, and Haze's own outline cannot show through the clip every call site puts before the glass | G1 "A dark hairline outside the edge, as Apple's": `glassHalo` before every glass surface's clip; a shadow is matched to what the iPad shows (measured outside the edge), never added or removed by rule alone |
 | 2026-12-19 | Android glass on the Odin beside the iPad: the edge almost invisible, the help panel blurred into a blank grey with a warm cast, and widening Haze's edge light drew a dark band inside every edge | The glass was toned down by eye without the iPad beside it; Haze's edge softness both widens its light and fades the glass's fill at the edge; the large tint's halved saturation turned grey | G1 "The edge is light, never dark", "The light follows the device", "Large glass blurs lightly": glass is matched with side-by-side crops of the same elements on both devices, measured (edge levels around the outline, L\*a\*b\* of the glass and the background beside it), and an edge effect that adds a dark band is replaced, not tuned |
 | 2026-12-19 | Android and Linux: the first-use hint's pointer read as a separate piece stuck onto the bubble since the Haze glass, and so did the carets of context menus and row popovers (on Apple too) (a lighter tail, and the bubble's own glass edge crossing its base) | Haze's glass takes only corner shapes, so the pill was regular glass and the pointer a plain blur beside it (`CaretCardGlass`): two materials, and the pill's edge shadow, highlight and lens ran across the pointer's base | Every card with a caret (the hint, context menus, row popovers): ONE glass under the whole outline (`CaretCardGlass`: the card's box in regular glass, cut to the outline by a clip, without Haze's edge effects, which would follow the box); the edge is the bezel glow and the rim stroked on the outline. Apple's hint was already one Liquid Glass in `HintOutline`; its menus and popovers followed the same day |
 | 2026-12-19 | Light theme, iPad and iPhone Home: the info chips (Running on…, SDR, HLTB) and the tag pills were dark grey capsules under dark text (measured 1.4:1) | The badge strip fades its ends with the edge dissolve, a layer effect; Liquid Glass inside a layer sees no backdrop and draws a dark grey plate whatever the theme, while the text followed the light theme | Apple `glassFlat` inside every edge-fade dissolve (`EdgeFade.swift · EdgeFadeMask`): glass there is its theme's tint token alone, so chip and text come from the same theme (now 7.1:1). Glass never sits inside a layer effect, a mask's offscreen layer included |

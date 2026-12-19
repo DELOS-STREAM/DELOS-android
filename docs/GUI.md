@@ -81,7 +81,7 @@ iPad's Liquid Glass, which lifts what it shows and Haze's glass does not: in a d
 its own hue and at least lightness 0.43 on small glass (half its saturation), 0.22 on large (its full colour;
 `paletteOverTint`; the measurements are in DESIGN_SYSTEM.md, G1). Large glass blurs lightly (2 dp), so the background's
 shapes stay recognisable behind it. DELOS draws its own 1 px line round the glass, so Haze's outline is off; inside it a thin
-rim light and a soft bezel glow, brightest at the top and bottom, turn with the device's tilt (`GlassLight`, one gravity
+rim light and a soft bezel glow, brightest at the top and bottom, travel round the glass as the device tilts (`GlassLight`, one gravity
 listener while glass is shown; at rest on a TV, with reduced motion and on Linux). The shape is the surface's own corner shape
 (Haze's glass takes corner shapes only).
 
