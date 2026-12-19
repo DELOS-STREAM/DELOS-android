@@ -154,7 +154,8 @@ class alone chooses its glass; no screen picks or overrides a glass of its own.
   navigation bar. Glass that blurs what is behind it, with only a light DELOS tint (0.1 of the token), as the system menus of macOS:
   the blur, not the tint, makes its text read over a bright game background as over a dark one (owner, 2026-12-19: a heavy tint
   turns the glass into a plate and defeats the point). Readability of a large surface's text is the point of the rule; one large
-  tint level only.
+  tint level only. **No drop shadow under large glass** (owner, 2026-12-19): the glass's edge and its 1 px rim set it apart, the
+  same on every large surface; a focus glow is not a drop shadow.
 
 | Class | Apple (Liquid Glass, iOS / iPadOS / tvOS / macOS 26+) | Android and Linux (Haze 2.2.0 glass; Linux through Compose Desktop / Skiko) |
 |---|---|---|
@@ -189,6 +190,7 @@ line. A chip, pill or tag inside a large glass surface is a flat tint, never gla
 | Top navigation bar, volume dial body (`ChromeGlass`) | Large, bar | `bar` | BAR: `Bars.kt:542`; the dial keeps its window's compositor blur (`VolumeDial.kt`) |
 | Stream menu pages and popover, statistics panel, stream result, connection notice | Large, over the video | `panel` + `glassOverMedia` | Their own blur (see "Over the stream's video"); the stream result is a blurred scrim |
 | Toasts (`ToastHost`) | Large | Not glass: an opaque navy card, so it reads over any frame of a stream | Same |
+| Drop shadows removed (G1) | Large | Overview and Home facts cards (`GameOverview.swift · OverviewCard`), context menu (`ContextMenuLayer.swift · CardGlass`), popovers (`RowPopover.swift · PopoverGlass`), dialogs (`DialogLayer.swift`), library filter sheet (`LibraryFilterSheet.swift`), console choice card (`PsModelLayer.swift`) | Same rule; sources from the Haze glass work |
 
 | Surface / level | Android source and value | Apple counterpart | Gaps |
 |---|---|---|---|
@@ -483,6 +485,7 @@ Mistakes found in review and what the design system now says about them. Newest 
 | 2026-12-19 | The video bitrate's knob stood at the track's start while it read 80 Mbit/s (Steam Deck, settings and per-game settings) | The 1–1000 Mbit/s range was mapped linearly, so 80 lay at 8 % | Slider: `SliderEdit.LOG_STEPS`, a wide range is a logarithmic track (80 Mbit/s at 63 %) |
 | 2026-12-19 | A charging battery at 61 % looked red over Carrion's red hero (Steam Deck) | The battery's empty part was transparent, so the hero's red filled it | Status chrome: the battery's empty part is an opaque neutral well (`batteryWell`) |
 | 2026-12-19 | Apple: with every large surface at the panel's 0.7 tint, the top navigation turned a heavy navy plate and lost its see-through look | One tint for all large glass treated a bar of icons like a surface of text | G1: large glass has two kinds, panel (text, 0.7) and bar (the app's own bars, 0.1, still refracting); both regular glass |
+| 2026-12-19 | iPad Home: the facts card (developer, publisher) had a strong drop shadow while the other glass panels had none | Shadows were ported per component from the prototype's `box-shadow`s, so some glass panels kept one and others did not | G1: no drop shadow under large glass; the glass edge and rim are the separation, on every large surface |
 | 2026-12-19 | Apple: large panels at a 0.7 tint (and the top navigation with them) looked like heavy navy plates; the blur behind them was barely seen | The tint was raised for contrast, but on regular glass the blur is what makes the text readable; a dense tint only hides it | G1: one large level, regular glass with a light 0.1 tint for panels and bars alike; contrast problems are reported per surface, never fixed by raising the tint |
 | 2026-12-19 | Apple: the tutorial info card's tags were glass inside its glass card | The tags were built as standalone badges | G1: a chip, pill or tag on a glass surface is a plain tint (`TutorialScene.swift · tag`) |
 | 2026-12-19 | Apple: the first-use hint and the settings help panel read poorly; their text sank into a bright game background | Large surfaces wore the same clear, refracting Liquid Glass as the small controls (`GlassRole.panel` was `Glass.clear` with a denser tint), and clear glass does not blur or adapt to what is behind it | G1 "Glass by size": the size class chooses the glass on every platform; a large surface is regular glass (Apple `Glass.regular`, Haze `GlassStyle.regular`) in the DELOS tint, only small elements stay clear |
