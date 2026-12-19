@@ -524,11 +524,12 @@ fun SettingRow(
 
 /**
  * A [SettingRow] on one line: the chips over the name over what stands under it (a subtitle, badges, the note) take what the value (at its
- * natural width, at the right edge) leaves, [gap] from it; the block is centred on the row and the value's centre is the name line's
- * (owner, 2026-12-19: every trailing element of a one-line row, the value, its arrows, a switch, a slider, a reset pill, shares the name's
- * centre line), the row growing where a tall value would otherwise reach past it. A name on two lines (a switch's, [RowValueFit.NAME_LINES])
- * adds just its second line to the row's least content height [lineMin]: the row keeps the insets it has with the name on one line, and the
- * value sits on the two lines' centre.
+ * natural width, at the right edge) leaves, [gap] from it; the block and the value are both centred on the row (owner, 2026-12-19, replacing
+ * the same day's "the name line's centre", which put the value high in a row with a note under its name: every trailing element of a
+ * one-line row, the value, its arrows, a switch, a slider, a reset pill, sits on the row's centre, the whole text block's centre, with
+ * equal room above and below inside the focus ring), the row growing where a tall value would otherwise reach past it. A name on two lines
+ * (a switch's, [RowValueFit.NAME_LINES]) adds just its second line to the row's least content height [lineMin]: the row keeps the insets
+ * it has with the name on one line.
  */
 private fun MeasureScope.oneLineRow(
     width: Int, gap: Int, minHeight: Int, lineMin: Int, chips: Measurable, name: Measurable, value: Measurable, below: Measurable,
@@ -540,20 +541,19 @@ private fun MeasureScope.oneLineRow(
     val n = name.measure(text)
     val b = below.measure(text)
     val block = ch.height + n.height + b.height
-    val centre = ch.height + n.height / 2
     // What the name's lines after its first add (0 on one line): the row grows by them over its one-line height
     val first = n[FirstBaseline]
     val last = n[LastBaseline]
     val extra = if (first == AlignmentLine.Unspecified || last == AlignmentLine.Unspecified) 0 else last - first
     val base = if (extra > 0) maxOf(block - extra, lineMin, minHeight) + extra else maxOf(block, minHeight)
-    // The block centred on the row, moved down where the value would reach over the top
-    val top = maxOf((base - block) / 2, v.height / 2 - centre)
-    val height = maxOf(base, top + block, top + centre + (v.height + 1) / 2)
+    // The block and the value centred on the row, which grows where the value is taller
+    val height = maxOf(base, v.height)
+    val top = (height - block) / 2
     return layout(width, height) {
         ch.place(0, top)
         n.place(0, top + ch.height)
         b.place(0, top + ch.height + n.height)
-        v.place(width - v.width, top + centre - v.height / 2)
+        v.place(width - v.width, (height - v.height) / 2)
     }
 }
 
@@ -764,19 +764,18 @@ private fun RowValueView(value: RowValue, focused: Boolean, choice: ChoiceMotion
                 var dragging by remember { mutableStateOf<Int?>(null) }
                 val number = dragging ?: value.value
                 val fraction by animateFloatAsState(
-                    ((number - value.min) / (value.max - value.min).coerceAtLeast(1).toFloat()).coerceIn(0f, 1f), tween(if (dragging == null && !reduced) Motion.SLIDER_FILL else 0, easing = EaseOut), label = "slider",
+                    SliderEdit.fraction(value, number), tween(if (dragging == null && !reduced) Motion.SLIDER_FILL else 0, easing = EaseOut), label = "slider",
                 )
                 val knobScale by animateKnobScale(focused)
                 val k = stageUnit()
                 val trackWidth = RowValueFit.SLIDER_TRACK * LocalStage.current.compactScale
-                val range = (value.max - value.min).coerceAtLeast(1).toFloat()
                 val track = if (pill) Modifier.weight(1f).padding(start = RowValueFit.PILL_TRACK_INSET.px).height(48.px) else Modifier.size(trackWidth.px, 48.px)
                 Box(track.drawWithContent {
                     drawContent()
                     // The milestones: a short bar across the track where one zone ends and the next begins
                     value.zones.forEach { zone ->
                         if (zone.until <= value.min || zone.until >= value.max) return@forEach
-                        val x = size.width * (zone.until - value.min) / range
+                        val x = size.width * SliderEdit.fraction(value, zone.until)
                         drawRoundRect(colors.text, Offset(x - 1.5f * k, size.height / 2f - 11f * k),
                             androidx.compose.ui.geometry.Size(3f * k, 22f * k), CornerRadius(1.5f * k))
                     }
@@ -789,9 +788,7 @@ private fun RowValueView(value: RowValue, focused: Boolean, choice: ChoiceMotion
                 }.pointerInput(value.min, value.max, value.step) {
                     awaitEachGesture {
                         fun setAt(x: Float) {
-                            val raw = value.min + (value.max - value.min) * (x / size.width).coerceIn(0f, 1f)
-                            val snapped = kotlin.math.round((raw - value.min) / value.step).toInt() * value.step + value.min
-                            dragging = snapped.coerceIn(value.min, value.max)
+                            dragging = SliderEdit.valueAt(value, x / size.width)
                         }
                         val down = awaitFirstDown()
                         down.consume()
@@ -813,8 +810,8 @@ private fun RowValueView(value: RowValue, focused: Boolean, choice: ChoiceMotion
                             var from = value.min
                             value.zones.forEach { zone ->
                                 val until = zone.until.coerceIn(value.min, value.max)
-                                val start = size.width * (from - value.min) / range
-                                val end = size.width * (until - value.min) / range
+                                val start = size.width * SliderEdit.fraction(value, from)
+                                val end = size.width * SliderEdit.fraction(value, until)
                                 if (end > start) {
                                     drawRect(zone.color.copy(alpha = .28f), Offset(start, 0f), androidx.compose.ui.geometry.Size(end - start, size.height))
                                     if (filled > start) drawRect(zone.color, Offset(start, 0f),

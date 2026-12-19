@@ -541,7 +541,7 @@ private fun PopupTrack(slider: RowValue.Slider, shown: Int, modifier: Modifier, 
     val reduced = LocalReducedMotion.current
     val k = stageUnit()
     val fraction by animateFloatAsState(
-        ((shown - slider.min) / (slider.max - slider.min).coerceAtLeast(1).toFloat()).coerceIn(0f, 1f),
+        SliderEdit.fraction(slider, shown),
         tween(if (reduced) 0 else Motion.SLIDER_FILL, easing = EaseOut), label = "popupSlider",
     )
     val reportDrag by androidx.compose.runtime.rememberUpdatedState(onDrag)
@@ -555,8 +555,7 @@ private fun PopupTrack(slider: RowValue.Slider, shown: Int, modifier: Modifier, 
                     fun at(x: Float): Int {
                         val inset = KNOB * k
                         val span = (size.width - 2 * inset).coerceAtLeast(1f)
-                        val raw = slider.min + (slider.max - slider.min) * ((x - inset) / span).coerceIn(0f, 1f)
-                        return SliderEdit.snap(slider, raw.roundToInt())
+                        return SliderEdit.valueAt(slider, (x - inset) / span)
                     }
                     val down = awaitFirstDown()
                     down.consume()

@@ -267,7 +267,7 @@ internal fun PsStartContent(title: String, sides: List<com.limelight.shell.scree
                     if (c.console.target.ps5) Symbols.CONSOLE_PS5 else Symbols.CONSOLE_PS4, c.name,
                     onClick = { startPsStream(context, c.id, c.name, feedback) },
                     modifier = if (c.id == focusKey) Modifier.focusRequester(first) else Modifier,
-                    onFocused = { lastFocus.value = c.id },
+                    onFocused = { lastFocus.value = c.id; shell.startFocus = c.id },
                     meta = side.items.getOrNull(i)?.meta,
                     big = true, selected = i == 0, width = plan.item, scale = plan.scale, beside = plan.fit.beside,
                     contextMenu = ContextMenu(c.name, below = true, items = listOf(
@@ -288,7 +288,7 @@ internal fun PsStartContent(title: String, sides: List<com.limelight.shell.scree
                 Symbols.ADD_DEVICE, add.label, { shell.navigate(Screen.PairPs(PsPairStep.Find, back = Screen.Start)) },
                 modifier = if (focusKey == StartFocus.ADD) Modifier.focusRequester(first) else Modifier,
                 meta = add.meta, big = true, width = plan.item, scale = plan.scale, beside = plan.fit.beside,
-                onFocused = { lastFocus.value = StartFocus.ADD },
+                onFocused = { lastFocus.value = StartFocus.ADD; shell.startFocus = StartFocus.ADD },
             )
         }
     }, pill = { plan ->
@@ -297,7 +297,7 @@ internal fun PsStartContent(title: String, sides: List<com.limelight.shell.scree
         com.limelight.shell.screens.StartPill(side.notice, plan) {
             PillButton(side.pill, Symbols.SETTINGS, { shell.openLayer(com.limelight.shell.Layer.PsModel, tracker) },
                 Modifier.popEntrance().then(if (focusKey == StartFocus.SETTINGS) Modifier.focusRequester(first) else Modifier)
-                    .onFocusChanged { if (it.isFocused) lastFocus.value = StartFocus.SETTINGS })
+                    .onFocusChanged { if (it.isFocused) { lastFocus.value = StartFocus.SETTINGS; shell.startFocus = StartFocus.SETTINGS } })
         }
     })
 }

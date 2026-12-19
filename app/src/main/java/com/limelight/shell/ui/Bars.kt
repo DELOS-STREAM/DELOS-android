@@ -74,6 +74,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -429,16 +430,15 @@ fun SignalPill(signal: NetworkSignal, modifier: Modifier = Modifier) {
 
 private const val WIFI_NAME = "Wi-Fi" // l10n-ignore: a network's name
 
-/** Battery at or below this level shows red while not charging (like iOS). */
-private const val LOW_BATTERY = .2f
-
 internal val LowRed = androidx.compose.ui.graphics.Color(0xFFFF453A)
 /** The app's fixed warning orange (warning toasts, a slider's risky range). */
 internal val WarnOrange = androidx.compose.ui.graphics.Color(0xFFFF9D48)
 
 /**
  * The battery in the style of iOS: a light outline with a small cap, filled green to the charge level
- * (red when low). While charging, a bolt sits inside and the green pulses.
+ * (red when low, [BatteryStatus.low]). While charging, a bolt sits inside and the green pulses. The rest of the inside is an opaque
+ * neutral well ([batteryWell]): left clear, a red hero showed through it and a charging 61 % read as a red battery (Steam Deck,
+ * 2026-12-19).
  */
 @Composable
 private fun BatteryIndicator(battery: BatteryStatus) {
@@ -452,7 +452,8 @@ private fun BatteryIndicator(battery: BatteryStatus) {
             0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing)), label = "chargingPhase",
         )
     } else null
-    val fill = if (!battery.charging && battery.level <= LOW_BATTERY) LowRed else OnlineGreen
+    val fill = if (battery.low) LowRed else OnlineGreen
+    val well = batteryWell(colors.text)
     Box(Modifier.size(48.px, 24.px), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val p = phase?.value ?: 0f
@@ -472,9 +473,10 @@ private fun BatteryIndicator(battery: BatteryStatus) {
             // The outline and the cap on the right
             drawRoundRect(colors.text.copy(alpha = .9f), Offset(stroke / 2f, stroke / 2f), Size(body.width - stroke, body.height - stroke), CornerRadius(7f * k), style = Stroke(stroke))
             drawRoundRect(colors.text.copy(alpha = .6f), Offset(body.width + 1.5f * k, size.height * .32f), Size(cap, size.height * .36f), CornerRadius(1.5f * k))
-            // The charge, inset from the outline
+            // The charge, inset from the outline, on its well
             val inset = stroke + 2f * k
             val inner = Size(body.width - inset * 2f, body.height - inset * 2f)
+            drawRoundRect(well, Offset(inset, inset), inner, CornerRadius(4f * k))
             drawRoundRect(
                 fill.copy(alpha = pulse), Offset(inset, inset), Size(inner.width * battery.level.coerceIn(.04f, 1f), inner.height), CornerRadius(4f * k),
             )
@@ -482,6 +484,12 @@ private fun BatteryIndicator(battery: BatteryStatus) {
         if (battery.charging) Symbol(Symbols.BOLT, 20.tpx, colors.text, Modifier.offset(x = (-2).px), filled = true)
     }
 }
+
+/**
+ * The battery's empty well: the bar's [text] colour taken most of the way to black (white on a light theme), opaque, so the art or theme
+ * colour behind the bar never shows through the battery as a colour.
+ */
+internal fun batteryWell(text: Color): Color = lerp(text, if (text.luminance() > .5f) Color.Black else Color.White, .8f).copy(alpha = 1f)
 
 /** The Delos ring with its small moon (`.logo-mark`): drawn for 40 stage px; at another [size] the stroke and the moon scale with it, so the mark keeps the look of the launcher icon. */
 @Composable

@@ -102,11 +102,22 @@ object FirstUseHints {
         ShellKeys.KEYCODE_BACK -> if (backIsAction && flags and KeyEvent.FLAG_FALLBACK == 0) HintKeyStep.ACT else HintKeyStep.CLOSE
         else -> HintKeyStep.PASS
     }
+
+    /**
+     * The controls drawn beside a hint's [text] or a row's: [glyphs], or none where the text names buttons itself (a `{B}` token). A key
+     * is named in one place only (Steam Deck, 2026-12-19: "Scroll or press ↓ / S" with "↓ / S / wheel" again at the bubble's end): the text
+     * keeps the keys, the side cluster stays only for a text without glyphs (a gesture, a key named by its label), for every input.
+     */
+    fun sideGlyphs(text: String, glyphs: List<List<Glyph>>): List<List<Glyph>> =
+        if (glyphs.isEmpty() || GlyphText.parse(text).any { it is GlyphText.Part.Button }) emptyList() else glyphs
 }
 
 /** A line of a hint card: the controls ([glyphs], alternatives of chords) or an [icon], what to do, and what it gives ([result]). */
 @Immutable
-data class HintRow(val text: String, val glyphs: List<List<Glyph>> = emptyList(), val icon: String? = null, val result: String? = null)
+data class HintRow(val text: String, val glyphs: List<List<Glyph>> = emptyList(), val icon: String? = null, val result: String? = null) {
+    /** The controls drawn beside the text ([FirstUseHints.sideGlyphs]). */
+    val sideGlyphs: List<List<Glyph>> get() = FirstUseHints.sideGlyphs(text, glyphs)
+}
 
 /**
  * What a hint says: [text], the controls that do it ([glyphs], drawn at its end), [rows] and a [note] for a card ([card]: rounded, top
@@ -121,7 +132,10 @@ data class HintContent(
     val icon: String = Symbols.SPARKLE,
     val card: Boolean = rows.isNotEmpty(),
     val backIsAction: Boolean = false,
-)
+) {
+    /** The controls drawn at the text's end ([FirstUseHints.sideGlyphs]). */
+    val sideGlyphs: List<List<Glyph>> get() = FirstUseHints.sideGlyphs(text, glyphs)
+}
 
 /**
  * Where a hint stands in the content area (stage px of the window): over an element with a caret, or at an edge. The element an anchored
@@ -332,7 +346,8 @@ fun FirstUseHintCard(content: HintContent, haze: HazeState?, onClose: () -> Unit
             // The bubble's action, not part of its text: at the end of the text's width, [HintSize.CLOSE_GAP] under it (owner, 2026-12-19)
             Box(Modifier.align(Alignment.End).padding(top = HintSize.CLOSE_GAP.px)) { HintCloseChip(onClose) }
         }
-        if (content.glyphs.isNotEmpty()) GlyphAlternatives(content.glyphs, 30)
+        val side = content.sideGlyphs
+        if (side.isNotEmpty()) GlyphAlternatives(side, 30)
     }
 }
 
@@ -357,7 +372,8 @@ private fun HintRowLine(row: HintRow) {
     val colors = LocalDelosColors.current
     val style = TextStyle(color = colors.text2, fontFamily = Figtree, fontWeight = FontWeight.Medium, fontSize = 21.tpx)
     Row(horizontalArrangement = Arrangement.spacedBy(14.px), verticalAlignment = Alignment.CenterVertically) {
-        if (row.glyphs.isNotEmpty()) GlyphAlternatives(row.glyphs, 28)
+        val side = row.sideGlyphs
+        if (side.isNotEmpty()) GlyphAlternatives(side, 28)
         row.icon?.let { Symbol(it, 30.tpx, colors.accent, filled = true) }
         GlyphTextView(row.text, style, Modifier.weight(1f, fill = false))
         row.result?.let {
