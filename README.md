@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/logo-dark.png">
-  <img src="docs/readme/logo-light.png" alt="Delos" width="420">
+  <img src="docs/readme/logo-light.png" alt="DELOS" width="420">
 </picture>
 
 **Game streaming for Android handhelds**, with a console-like interface you can drive entirely with a gamepad.
@@ -20,23 +20,23 @@
 [![Website](https://img.shields.io/badge/website-delos--stream.com-fbbd44?logo=googlechrome&logoColor=white&labelColor=151b2b)](https://delos-stream.com)
 [![Add to Obtainium](https://img.shields.io/badge/Obtainium-add-6438b5?labelColor=151b2b)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/DELOS-STREAM/DELOS-android)
 
-<img src="docs/readme/dashboard.webp" alt="The Delos library on a handheld" width="820">
+<img src="docs/readme/dashboard.webp" alt="The DELOS library on a handheld" width="820">
 
 </div>
 
 An Android game streaming client built for gaming handhelds. It streams from a PC, built and tested with [Vibepollo](https://github.com/Nonary/Vibepollo) ([Apollo](https://github.com/ClassicOldSong/Apollo) and [Sunshine](https://github.com/LizardByte/Sunshine) use the same protocol and are expected to work; they are not tested yet), and from a PlayStation 5 through Remote Play on the home network or, not yet tested on a console, over the internet.
 
-> Delos is developed by the small DELOS team and tested on a few devices ([docs/NOT_VERIFIED.md](docs/NOT_VERIFIED.md)). Reports from other devices are welcome.
+> DELOS is developed by the small DELOS team and tested on a few devices ([docs/NOT_VERIFIED.md](docs/NOT_VERIFIED.md)). Reports from other devices are welcome.
 
-## ✨ What is Delos?
+## ✨ What is DELOS for Android?
 
-Delos streams games from your PC or your PlayStation 5 to an Android handheld. It is built for the handheld first: a console-like interface native to Android that works with the D-pad, sticks and A/B/X/Y, instead of a phone app stretched onto a bigger screen. It started as a fork of [Artemis](https://github.com/ClassicOldSong/moonlight-android), which is a fork of [Moonlight](https://github.com/moonlight-stream/moonlight-android), and has since gone its own way.
+DELOS streams games from your PC or your PlayStation 5 to an Android handheld. It is built for the handheld first: a console-like interface native to Android that works with the D-pad, sticks and A/B/X/Y, instead of a phone app stretched onto a bigger screen. It started as a fork of [Artemis](https://github.com/ClassicOldSong/moonlight-android), which is a fork of [Moonlight](https://github.com/moonlight-stream/moonlight-android), and has since gone its own way.
 
 ## 🔌 Works with
 
 | | Area&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Details |
 |---|---|---|
-| 🖥️ | **Hosts** | [Vibepollo](https://github.com/Nonary/Vibepollo) (recommended, and the host Delos is tested with, on Windows). [Apollo](https://github.com/ClassicOldSong/Apollo), [Sunshine](https://github.com/LizardByte/Sunshine) and hosts on Linux use the same protocol and are expected to work, but are not tested yet: reports are welcome. |
+| 🖥️ | **Hosts** | [Vibepollo](https://github.com/Nonary/Vibepollo) (recommended, and the host DELOS is tested with, on Windows). [Apollo](https://github.com/ClassicOldSong/Apollo), [Sunshine](https://github.com/LizardByte/Sunshine) and hosts on Linux use the same protocol and are expected to work, but are not tested yet: reports are welcome. |
 | 🎮 | **PlayStation** | A PlayStation 5 through Remote Play on the home network, tested with one PS5. A PS4 and play over the internet are not tested. |
 | 📱 | **Devices** | Android 10 or newer, made for gaming handhelds; phones, tablets and Android TV / Google TV work too. Developed and tested on one 1080p handheld (AYN Odin 2 Portal Max, Android 13) and one Google TV (TCL, Android 14) with a Windows host. |
 | 🍎 | **Other systems** | [DELOS for Apple](https://github.com/DELOS-STREAM/DELOS-apple) (iPhone, iPad, Mac, Apple TV) and [DELOS for Linux](https://github.com/DELOS-STREAM/DELOS-linux) (Steam Deck and Linux desktops, preview) share the version number and most features. |
@@ -47,7 +47,7 @@ Delos streams games from your PC or your PlayStation 5 to an Android handheld. I
 |---|---|---|
 | 🎮 | **PlayStation Remote Play** | Your PS5 next to your PCs: pair once with the console's PIN, then play in the same stream screen with HEVC up to 1080p at 60 fps, DELOS Pearl, DELOS Tide and the stream menu. HDR is not verified; see [the verification limits](docs/PS_REMOTE_PLAY.md#not-verified). Settings of its own, rest mode wake-up, and a return straight into the stream within five minutes after a switch to another app. Play over the internet through PSN, with a lower bitrate on mobile data, is not verified on a console yet. |
 | 📚 | **Library** | A console-like shelf for games, Desktop and programs; every screen works with the controller, touch works too. |
-| 🖼️ | **Artwork and facts** | Covers, wide covers, backgrounds, logos and animated heroes from SteamGridDB with your own key; genres, themes, HowLongToBeat time and native-HDR badges; filter by genre, theme, HDR and length. Genres, themes and HDR facts come through a small Delos metadata service; a build without it does not show them. |
+| 🖼️ | **Artwork and facts** | Covers, wide covers, backgrounds, logos and animated heroes from SteamGridDB with your own key; genres, themes, HowLongToBeat time and native-HDR badges; filter by genre, theme, HDR and length. Genres, themes and HDR facts come through a small DELOS metadata service; a build without it does not show them. |
 | 🔍 | **DELOS Pearl (beta)** | Our own upscaler, guided by Nacre 1.2, a small neural network trained by the DELOS team: it keeps edges, text and fine detail sharp while calming compression blocks and noise. Sharpen only and supersampling are there too, with every codec including PyroWave. |
 | 🎞️ | **DELOS Tide (beta)** | Frame generation: 2×, 3× or 4× extra frames between the game's pictures, in PC and PlayStation streams. Best on Snapdragon (Adreno) graphics, whose driver supplies the motion; other graphics chips work the motion out themselves (not verified on such a device yet). Fast camera turns can warp. |
 | 🌅 | **Ambient mode** | The black bars around the picture show a soft background made from the game, blurred or glowing, and Remove letterboxing cuts off the bars a game draws inside its own picture, such as in cutscenes. Not verified in a stream on a device yet. |
@@ -68,26 +68,26 @@ Delos streams games from your PC or your PlayStation 5 to an Android handheld. I
 
 ## ❓ Quick answers
 
-- **Is it free?** Yes, open source under GPL-3.0, with no Delos account. PlayStation pairing requires a PlayStation Network account.
+- **Is it free?** Yes, open source under GPL-3.0, with no DELOS account. PlayStation pairing requires a PlayStation Network account.
 - **Does it replace Moonlight?** It is a separate app with its own application ID, so it installs next to Artemis and Moonlight.
-- **Where is the PC part?** Delos is only the client. Install Vibepollo, Apollo or Sunshine on the PC. A PlayStation 5 needs nothing installed: enable Remote Play on the console and sign in to PlayStation Network once while pairing.
+- **Where is the PC part?** DELOS is only the client. Install Vibepollo, Apollo or Sunshine on the PC. A PlayStation 5 needs nothing installed: enable Remote Play on the console and sign in to PlayStation Network once while pairing.
 
-## 📥 Get Delos
+## 📥 Get DELOS
 
-Download the APK for your device from the [releases page](https://github.com/DELOS-STREAM/DELOS-android/releases): `arm64-v8a` for almost every handheld and phone, `armeabi-v7a` only for old 32-bit devices. `SHA256SUMS.txt` on the same page lists the checksums. To get updates, add the repository to [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/DELOS-STREAM/DELOS-android). Delos can also check for a new release itself once a day (it contacts only api.github.com, can be switched off in Settings → About) and, when you agree, download, verify and install it; [docs/UPDATES.md](docs/UPDATES.md) records a real signed update and the remaining verification limits.
+Download the APK for your device from the [releases page](https://github.com/DELOS-STREAM/DELOS-android/releases): `arm64-v8a` for almost every handheld and phone, `armeabi-v7a` only for old 32-bit devices. `SHA256SUMS.txt` on the same page lists the checksums. To get updates, add the repository to [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/DELOS-STREAM/DELOS-android). DELOS can also check for a new release itself once a day (it contacts only api.github.com, can be switched off in Settings → About) and, when you agree, download, verify and install it; [docs/UPDATES.md](docs/UPDATES.md) records a real signed update and the remaining verification limits.
 
 ## 🤝 Community and contributing
 
-The goal is to maintain Delos for the long term, build a community around it and keep improving it from your feedback. Join the [Discord server](https://discord.gg/XabhKyw4w6) for help, ideas and release news. Found a problem or have an idea? Open an [issue](https://github.com/DELOS-STREAM/DELOS-android/issues/new/choose) or post in the Discord help forums. Code contributions are welcome too: see [CONTRIBUTING.md](CONTRIBUTING.md); building from source is described in [docs/BUILDING.md](docs/BUILDING.md) and the rest of the documentation starts at [docs/README.md](docs/README.md). Security problems are reported privately: [SECURITY.md](SECURITY.md). Delos keeps a small diagnostic log on your device (never uploaded); details in [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md).
+The goal is to maintain DELOS for the long term, build a community around it and keep improving it from your feedback. Join the [Discord server](https://discord.gg/XabhKyw4w6) for help, ideas and release news. Found a problem or have an idea? Open an [issue](https://github.com/DELOS-STREAM/DELOS-android/issues/new/choose) or post in the Discord help forums. Code contributions are welcome too: see [CONTRIBUTING.md](CONTRIBUTING.md); building from source is described in [docs/BUILDING.md](docs/BUILDING.md) and the rest of the documentation starts at [docs/README.md](docs/README.md). Security problems are reported privately: [SECURITY.md](SECURITY.md). DELOS keeps a small diagnostic log on your device (never uploaded); details in [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md).
 
 ## 📜 License and credits
 
-Delos is made by the DELOS team, led by [@Meitoncz](https://github.com/Meitoncz), with [@waspsoton](https://github.com/waspsoton) on Linux, and licensed under the [GNU General Public License v3.0](LICENSE), like Moonlight and Artemis. It stands on the work of many people, above all the Moonlight authors, ClassicOldSong (Artemis and Apollo) and Nonary (Vibepollo); the full list is in [docs/CREDITS.md](docs/CREDITS.md).
+DELOS is made by the DELOS team, led by [@Meitoncz](https://github.com/Meitoncz), with [@waspsoton](https://github.com/waspsoton) on Linux, and licensed under the [GNU General Public License v3.0](LICENSE), like Moonlight and Artemis. It stands on the work of many people, above all the Moonlight authors, ClassicOldSong (Artemis and Apollo) and Nonary (Vibepollo); the full list is in [docs/CREDITS.md](docs/CREDITS.md).
 
 ## ™️ PlayStation notice
 
-The PlayStation Remote Play support in Delos is an unofficial, community-made feature. Delos is not affiliated with, endorsed, sponsored or approved by Sony Interactive Entertainment Inc. or any of its affiliates.
+The PlayStation Remote Play support in DELOS is an unofficial, community-made feature. DELOS is not affiliated with, endorsed, sponsored or approved by Sony Interactive Entertainment Inc. or any of its affiliates.
 
-"PlayStation", "PS5", "PS4", "DualSense", "DUALSHOCK" and "Remote Play" are registered trademarks or trademarks of Sony Interactive Entertainment Inc. Delos uses these names only to say what it works with.
+"PlayStation", "PS5", "PS4", "DualSense", "DUALSHOCK" and "Remote Play" are registered trademarks or trademarks of Sony Interactive Entertainment Inc. DELOS uses these names only to say what it works with.
 
 The feature is an independent implementation written from a protocol description. It contains no Sony source code and no Sony SDK. Details are in [docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
