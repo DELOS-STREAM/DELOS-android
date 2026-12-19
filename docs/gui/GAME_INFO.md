@@ -647,12 +647,15 @@ Variant **A · Descent** of issue [#107](https://github.com/DELOS-STREAM/DELOS-a
    fades out between the content area's bottom and the hint glyphs' top (a plain fade, as a whole-screen scroll).
    On a tablet (a content area at least 1.25 × the Odin's; owner, 2026-12-18, #306, prototype `build/tablet-proto/gameinfo.html`,
    B "Header and gallery") the header keeps today's column with the cover grown by the room share (`RoomShare`, at most
-   1.25 ×), and About and the media come onto the first page side by side 56 px under it: About (55 %, the facts card under
-   the summary, the storyline opening in place) and the gallery: the first screenshot or video large, the next four as
-   thumbnails under it, each focusable and opening the viewer, which pages through all of them. Where the first page is short
-   the gallery gets smaller (down to 65 %), then shows the large picture alone (at least 240 px high); where not even that fits
-   the page keeps today's layout (`overviewHeaderFit`, `overviewBand`). The cue names the sections below the band; a focused
-   part of the band scrolls the page only as far as it must.
+   1.25 ×), and About and the launch trailer come onto the first page side by side 56 px under it: About (55 %, the facts
+   card under the summary, the storyline opening in place) and one 16:9 tile, the column's width, with no pictures under it
+   (owner, 2026-12-19): the game's launch trailer, else another trailer, else its first video, else its first screenshot
+   (`OverviewModel.launchTrailer`). It is focusable and opens the viewer, which pages through every picture and video, and
+   closes back onto it. Screenshots and videos stays on the page whole, in its usual place under the band, as on every other
+   shape; the band never takes an item out of it (`OverviewModel.pageSections`). Where the first page is short the trailer gets
+   smaller (at least 240 px high); where not even that fits the page keeps today's layout (`overviewHeaderFit`,
+   `overviewBand`). The cue names the sections below the band; a focused part of the band scrolls the page only as far as it
+   must.
 
 ### 9.3 Navigation
 
