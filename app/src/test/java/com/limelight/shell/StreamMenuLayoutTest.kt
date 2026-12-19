@@ -32,6 +32,7 @@ class StreamMenuLayoutTest {
         }
         assertEquals(BarItem.BITRATE, pageAfterBack(MenuPage.UPSCALER)?.focusCircle)
         assertEquals(BarItem.UPSCALER, pageAfterBack(MenuPage.FRAME_GEN)?.focusCircle)
+        assertEquals(BarItem.OVERLAY, pageAfterBack(MenuPage.OVERLAY)?.focusCircle)
         assertEquals(BarItem.BRIGHTNESS, pageAfterBack(MenuPage.BRIGHTNESS)?.focusCircle)
         assertEquals(BarItem.BRIGHTNESS, pageAfterBack(MenuPage.BITRATE)?.focusCircle)
         assertEquals(BarItem.MORE, pageAfterBack(MenuPage.MORE)?.focusCircle)
@@ -308,6 +309,7 @@ class StreamMenuLayoutTest {
             // The labels of key combinations and commands come from the user and the host
             MenuPage.KEYS to listOf("Send keys", "Keys: Ctrl + Alt + Delete", "Keys: " + "K".repeat(40)),
             MenuPage.COMMANDS to listOf("Commands", "Command: Restart the game", "Command: " + "C".repeat(80)),
+            MenuPage.OVERLAY to listOf(MenuKey.OVERLAY_ON, MenuKey.OVERLAY_MODE, MenuKey.OVERLAY_SIZE),
             MenuPage.BRIGHTNESS to listOf("Screen brightness"),
             MenuPage.BITRATE to listOf("Bitrate", "Apply bitrate"),
             MenuPage.UPSCALER to listOf("Upscaling", "Supersampling on", "Supersampling quality", "Mode", "Sharpness"),

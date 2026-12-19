@@ -396,10 +396,10 @@ internal fun StreamMenuRoot(
         if (ps) null else BarCircleSpec(BarItem.KEYBOARD, Symbols.KEYBOARD, label(BarItem.KEYBOARD), on = host.fullKeyboardOn, showState = false) {
             close { host.toggleFullKeyboard() }
         },
+        // The statistics' own page: on or off, Full or Compact, and their size (owner, 2026-12-19)
         BarCircleSpec(BarItem.OVERLAY, Symbols.OVERLAY, label(BarItem.OVERLAY), on = host.overlayOn,
-            state = res.getString(if (!host.overlayOn) R.string.common_off else if (host.overlayCompact) R.string.stream_menu_overlay_compact else R.string.common_on)) {
-            toggle { host.toggleOverlay() }
-        },
+            state = res.getString(if (!host.overlayOn) R.string.common_off else if (host.overlayCompact) R.string.stream_menu_overlay_compact else R.string.common_on),
+            opensPage = true) { openPage(MenuPage.OVERLAY) },
         // The Brightness slot: a console keeps its bitrate for the session, so it stays Brightness there; on a PC it holds the Bitrate
         // and brightness is a More row. The Bitrate slot holds the Upscaler, the Upscaler slot Frame generation (owner, 2026-11-22)
         if (ps) BarCircleSpec(BarItem.BRIGHTNESS, Symbols.BRIGHTNESS_MEDIUM, label(BarItem.BRIGHTNESS), opensPage = true) { openPage(MenuPage.BRIGHTNESS) }
@@ -713,6 +713,7 @@ internal fun pageFocusKeys(host: StreamMenuHost, page: MenuPage, supersamples: B
         MenuPage.MORE -> moreMenuSections(host).map { it.section.key }
         MenuPage.INPUT, MenuPage.CONTROLLER, MenuPage.DISPLAY, MenuPage.VISUALS, MenuPage.PC, MenuPage.CONSOLE ->
             moreMenuSections(host).firstOrNull { it.section.page == page }?.rows.orEmpty()
+        MenuPage.OVERLAY -> listOf(MenuKey.OVERLAY_ON, MenuKey.OVERLAY_MODE, MenuKey.OVERLAY_SIZE)
         MenuPage.BRIGHTNESS -> listOf(MenuKey.SCREEN_BRIGHTNESS)
         MenuPage.BITRATE -> listOfNotNull(MenuKey.BITRATE, RECOMMENDED_ROW.takeIf { host.linkGuidance != null }, MenuKey.APPLY)
         // DELOS Pearl's own rows follow Mode in their inset; a row still fading out of it is no longer in the order
@@ -888,6 +889,31 @@ private fun PageRows(
                             }
                         }
                     }
+        }
+        MenuPage.OVERLAY -> {
+            val on = host.overlayOn
+            // The mode the statistics come back on with: the cycle alone would always turn them on as Full
+            var offCompact by remember { mutableStateOf(on && host.overlayCompact) }
+            val compact = if (on) host.overlayCompact else offCompact
+            KeyedRow(Symbols.OVERLAY, R.string.stream_menu_row_enabled, MenuKey.OVERLAY_ON, RowValue.Toggle(on) {
+                offCompact = compact
+                host.setOverlay(it, compact)
+                changesTick()
+            }, Modifier.focusRequester(first))
+            val modes = listOf(R.string.stream_menu_overlay_full, R.string.stream_menu_overlay_compact).map { res.getString(it) }
+            fun pick(toCompact: Boolean) {
+                offCompact = toCompact
+                host.setOverlay(true, toCompact)
+                changesTick()
+            }
+            KeyedRow(Symbols.OVERLAY_COMPACT, R.string.stream_menu_row_mode, MenuKey.OVERLAY_MODE,
+                RowValue.Choice(modes[if (compact) 1 else 0], { _ -> pick(!compact) }, options = modes, selected = if (compact) 1 else 0,
+                    onPick = { i -> pick(i == 1) }), enabled = on)
+            KeyedRow(Symbols.FORMAT_SIZE, R.string.stream_menu_row_size, MenuKey.OVERLAY_SIZE,
+                RowValue.Slider(host.overlaySize, StatsSize.MIN, StatsSize.MAX, StatsSize.STEP, " %") {
+                    host.setOverlaySize(it)
+                    changesTick()
+                }, enabled = on)
         }
         MenuPage.BRIGHTNESS -> KeyedRow(
             Symbols.BRIGHTNESS_MEDIUM, R.string.stream_menu_row_screen_brightness, MenuKey.SCREEN_BRIGHTNESS,

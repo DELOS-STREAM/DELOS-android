@@ -428,6 +428,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
         MenuSavedSetting.GYRO_SMOOTHING -> gyroSmoothingSaveValues(game.prefConfig.gyroSmoothing)
         MenuSavedSetting.FRAME_GEN -> frameGenSaveValues(upscaler.frameGenMultiplier)
         MenuSavedSetting.AMBIENT -> game.ambient.values()
+        MenuSavedSetting.OVERLAY_SIZE -> mapOf(StatsSize.KEY to game.prefConfig.statsSize)
     }
 
     /** Called only by a user's change of a menu row (never while the menu opens). */
@@ -506,6 +507,13 @@ class StreamMenu(private val game: DelosStreamActivity) {
         override val overlayOn get() = prefs.enablePerfOverlay
         override val overlayCompact get() = prefs.enablePerfOverlayLite
         override fun toggleOverlay() { game.toggleHUD() }
+        // The statistics redraw at once; kept like the upscaler (MenuAutoSave), so a slider drag writes once
+        override val overlaySize get() = prefs.statsSize
+        override fun setOverlaySize(percent: Int) {
+            prefs.statsSize = StatsSize.clamp(percent)
+            game.statsPanel?.setSize(prefs.statsSize)
+            this@StreamMenu.menuSettingChanged(MenuSavedSetting.OVERLAY_SIZE)
+        }
         override fun toggleSystemKeyboard() { game.toggleKeyboard() }
         // A saved picture shows on the camera itself (a check and "Saved"); only a failure shows the usual toast
         override fun takeScreenshot(onPicture: (android.graphics.Bitmap, android.graphics.Rect) -> Unit, onSaved: (Boolean) -> Unit) {

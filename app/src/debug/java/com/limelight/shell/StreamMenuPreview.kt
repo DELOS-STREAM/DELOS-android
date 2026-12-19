@@ -52,6 +52,7 @@ internal object StreamMenuPreview {
             "more" -> MenuPage.MORE
             "keys" -> MenuPage.KEYS
             "commands" -> MenuPage.COMMANDS
+            "overlay" -> MenuPage.OVERLAY
             "brightness" -> MenuPage.BRIGHTNESS
             "bitrate" -> MenuPage.BITRATE
             "upscaler" -> MenuPage.UPSCALER
@@ -70,15 +71,26 @@ internal object StreamMenuPreview {
         val start = StreamMenuStart(page, focus, intent.getIntExtra("preview_row", 0), intent.getBooleanExtra("preview_animate", false))
         val upscalerMode = intent.getIntExtra("preview_upscaler_mode", 2)
         val console = intent.getBooleanExtra("preview_ps", false)
-        return { StreamMenuPreviewScreen(start, upscalerMode, console) }
+        // `--es preview_overlay <full|compact|off>` and `--ei preview_stats_size <80..120>`: the Overlay page's state
+        val overlay = intent.getStringExtra("preview_overlay") ?: "full"
+        val statsSize = intent.getIntExtra("preview_stats_size", StatsSize.DEFAULT)
+        return { StreamMenuPreviewScreen(start, upscalerMode, console, overlay, statsSize) }
     }
 }
 
 /** The menu over the scene; closing it (Resume, B) leaves the scene alone, a tap on it opens the menu again. */
 @Composable
-private fun StreamMenuPreviewScreen(start: StreamMenuStart, upscalerMode: Int, console: Boolean) {
+private fun StreamMenuPreviewScreen(start: StreamMenuStart, upscalerMode: Int, console: Boolean, overlay: String, statsSize: Int) {
     val scene = remember { SceneBackdrop() }
-    val host = remember { FakeStreamMenuHost(upscalerMode).also { it.console = console; it.liveBackdrop = scene } }
+    val host = remember {
+        FakeStreamMenuHost(upscalerMode).also {
+            it.console = console
+            it.liveBackdrop = scene
+            it.overlayOn = overlay != "off"
+            it.overlayCompact = overlay == "compact"
+            it.statsSize = StatsSize.clamp(statsSize)
+        }
+    }
     var open by remember { mutableStateOf(true) }
     var session by remember { mutableIntStateOf(0) }
     host.onDismiss = { open = false }
@@ -175,6 +187,9 @@ internal class FakeStreamMenuHost(initialUpscalerMode: Int = 2, private val long
         else if (!overlayCompact) overlayCompact = true
         else { overlayOn = false; overlayCompact = false }
     }
+    var statsSize = StatsSize.DEFAULT
+    override val overlaySize get() = statsSize
+    override fun setOverlaySize(percent: Int) { statsSize = StatsSize.clamp(percent) }
     override fun toggleSystemKeyboard() = Unit
 
     override var brightnessPercent = 70
