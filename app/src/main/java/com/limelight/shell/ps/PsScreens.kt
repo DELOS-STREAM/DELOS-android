@@ -1,6 +1,7 @@
 package com.limelight.shell.ps
 
 import com.limelight.shell.ui.BreathingPair
+import com.limelight.shell.ui.GlassRole
 import com.limelight.shell.ui.breathingItem
 import com.limelight.shell.ui.breathingSpace
 import com.limelight.shell.ui.onStatusBarLine
@@ -326,7 +327,7 @@ private fun Steps(current: Int, mini: Boolean = false) {
             val done = n < current
             Row(horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(42.px).clip(CircleShape).then(if (on) Modifier.glass(colors.accent) else Modifier).border(1.5.px, if (on) colors.accent else colors.line, CircleShape),
+                    Modifier.size(42.px).clip(CircleShape).then(if (on) Modifier.glass(GlassRole.BADGE, colors.accent, CircleShape) else Modifier).border(1.5.px, if (on) colors.accent else colors.line, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     BasicText(if (done) "✓" else n.toString(), style = TextStyle(color = if (on) colors.onAccent else if (done) colors.accent2 else colors.text3, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 21.tpx))
@@ -696,7 +697,7 @@ private fun PinBoxes(pin: String, busy: Boolean, grid: Boolean, modifier: Modifi
         val shape = RoundedCornerShape(18.px)
         val next = i == pin.length && !busy
         Box(
-            Modifier.size(PinStepSize.BOX_W.px, PinStepSize.BOX_H.px).clip(shape).glass(colors.surface2).border(if (next) 2.px else 1.px, if (next) colors.accent else colors.line, shape),
+            Modifier.size(PinStepSize.BOX_W.px, PinStepSize.BOX_H.px).clip(shape).glass(GlassRole.BADGE, colors.surface2, shape).border(if (next) 2.px else 1.px, if (next) colors.accent else colors.line, shape),
             contentAlignment = Alignment.Center,
         ) {
             BasicText(pin.getOrNull(i)?.toString() ?: "–", style = TextStyle(color = if (i < pin.length) colors.text else colors.text3, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 40.tpx, textAlign = TextAlign.Center))
@@ -731,7 +732,7 @@ private fun PinPad(
     val colors = LocalDelosColors.current
     val panel = RoundedCornerShape(36.px)
     Column(
-        modifier.clip(panel).glass(colors.surface).border(1.px, colors.line, panel).padding(PinKey.PAD.px),
+        modifier.clip(panel).glass(GlassRole.PANEL, colors.surface, panel).border(1.px, colors.line, panel).padding(PinKey.PAD.px),
         verticalArrangement = Arrangement.spacedBy(PinKey.KEYS.gap.px),
     ) {
         pinPadKeys(columns).forEach { row ->

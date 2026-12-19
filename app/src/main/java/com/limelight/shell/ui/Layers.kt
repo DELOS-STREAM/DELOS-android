@@ -63,11 +63,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.GlassDefaults
+import dev.chrisbanes.haze.glass.hazeGlass
+import androidx.compose.foundation.shape.RoundedCornerShape
 
 /**
  * The animated background as a blur source, for glass that stays on (the focused settings row, the top
@@ -135,21 +142,172 @@ fun Modifier.backdropBlur(haze: HazeState, radius: Float, tint: Color): Modifier
             blurRadius(r)
             noiseFactor(0f)
             colorEffects(listOf(HazeColorEffect.tint(tint)))
-            fallbackColorEffect(HazeColorEffect.tint(tint.copy(alpha = (tint.alpha + .35f).coerceAtMost(.92f))))
+            fallbackColorEffect(HazeColorEffect.tint(denseTint(tint)))
         },
     )
 }
 
 /**
- * Frosted glass over the animated background with [tint], like the top bar and the focused settings row;
- * just [tint] inside overlays, which turn the background source off ([LocalBackdropHaze] is null there). A TV has no source at
- * all: its glass is the dense plate of [backdropBlur]'s TV path.
+ * Glass by size (docs/DESIGN_SYSTEM.md G1; owner, 2026-12-19): the size class alone chooses the glass, 1:1 with DELOS for Apple's
+ * `GlassRole` (`Glass.swift`). Small elements are Haze's clear glass, which refracts what lies behind and keeps it visible; large
+ * surfaces that hold text to read are Haze's regular glass, which blurs it.
+ */
+enum class GlassRole(internal val large: Boolean, internal val pressable: Boolean, internal val tintShare: Float) {
+    /** Small and pressable (circles, round buttons, pills, tabs, key caps): clear glass that lights up under a finger. */
+    CONTROL(large = false, pressable = true, tintShare = .65f),
+
+    /** Small and read only (badges, info pills, chips over cover art, PIN digit boxes): clear glass. */
+    BADGE(large = false, pressable = false, tintShare = .65f),
+
+    /**
+     * Large (hint bubbles, help panels and docks, cards, dialogs, sheets, menus, the side menu, the top navigation): regular glass under
+     * a light tint (owner, 2026-12-19: the blur gives the readability, never a heavy tint; one large level, Apple's panel and bar).
+     */
+    PANEL(large = true, pressable = false, tintShare = .1f),
+}
+
+/** What a glass surface draws on this device and in this place (see [glass]). */
+internal enum class GlassLook {
+    /** A TV: the dense plate ([tvPlate]), no live effect at all. */
+    PLATE,
+
+    /** No source to sample (inside an overlay, on the game overview's page, inside large glass): the tint alone. */
+    TINT,
+
+    /** No live effect here (Android before 12, Battery Saver, a software renderer): the tint made denser ([denseTint]). */
+    DENSE,
+
+    /** Haze glass over the source. */
+    GLASS,
+}
+
+internal fun glassLook(tv: Boolean, hasSource: Boolean, live: Boolean): GlassLook = when {
+    tv -> GlassLook.PLATE
+    !hasSource -> GlassLook.TINT
+    !live -> GlassLook.DENSE
+    else -> GlassLook.GLASS
+}
+
+/** A tint standing in for a blur: 35 points denser, at most 92 % (a transparent tint becomes a dark veil, never opaque). */
+internal fun denseTint(tint: Color): Color = tint.copy(alpha = (tint.alpha + .35f).coerceAtMost(.92f))
+
+/** The fill [role] lays over its glass: the surface's [tint] at the role's share of its alpha. */
+internal fun GlassRole.overTint(tint: Color): Color = tint.copy(alpha = tint.alpha * tintShare)
+
+/**
+ * Glass of [role] in [shape] over [source] with the DELOS [tint] (G1). [source] is what it refracts or blurs: the animated background
+ * ([LocalBackdropHaze]) on a page, the screen's haze under an overlay, a picture's own haze over that picture. Without a source (inside
+ * an overlay, which turns the background source off; a chip inside large glass) it is [tint] alone: never glass in glass. A TV keeps its
+ * dense plate ([tvPlate]); where live blur cannot run (Android before 12, Battery Saver, Skiko's software renderer) the tint is 35 points
+ * denser, as before. The regular glass's shade follows the DELOS theme, not the system's.
  */
 @Composable
-fun Modifier.glass(tint: Color): Modifier {
+fun Modifier.glass(role: GlassRole, tint: Color, shape: RoundedCornerShape, source: HazeState? = LocalBackdropHaze.current): Modifier {
     val context = com.limelight.shell.platform.LocalContext.current
-    if (androidx.compose.runtime.remember(context) { isTvDevice(context) }) return background(tvPlate(tint))
-    return LocalBackdropHaze.current?.let { backdropBlur(it, 8f, tint) } ?: background(tint)
+    val tv = androidx.compose.runtime.remember(context) { isTvDevice(context) }
+    return when (glassLook(tv, source != null, !tv && liveBlurAllowed(context))) {
+        GlassLook.PLATE -> background(tvPlate(tint))
+        GlassLook.TINT -> background(tint)
+        GlassLook.DENSE -> background(denseTint(tint))
+        GlassLook.GLASS -> {
+            val dark = LocalDelosColors.current.dark
+            val style = remember(role, tint, shape, dark) { glassStyle(role, tint, shape, dark) }
+            hazeGlass(HazeInput.Sources(source!!), style)
+        }
+    }
+}
+
+/**
+ * Large glass (G1) in a card's outline with a caret, as one contour ([outline] of this box's size, read while drawing; null: no caret). Haze's glass takes
+ * only corner shapes, so the card's body, [body] inside this box (the caret's room) in [bodyShape], is [GlassRole.PANEL] glass, and the
+ * caret, the rest of [outline], is the same [source] blurred at regular glass's large radius under the same [tint]: DELOS for Apple's
+ * `CaretCardGlass` (the caret in the regular material). The caret's blur reaches a little under the body's edge, so no seam shows
+ * between them. Fills its box: put it first in the card's [Box] with what draws over the glass after it.
+ */
+@Composable
+fun BoxScope.CaretCardGlass(outline: ((androidx.compose.ui.geometry.Size) -> Shape)?, body: androidx.compose.foundation.layout.PaddingValues,
+                            bodyShape: RoundedCornerShape, tint: Color, source: HazeState?) {
+    if (outline != null) {
+        val context = com.limelight.shell.platform.LocalContext.current
+        val tv = androidx.compose.runtime.remember(context) { isTvDevice(context) }
+        val look = glassLook(tv, source != null, !tv && liveBlurAllowed(context))
+        val live = look == GlassLook.GLASS
+        val fill = when (look) {
+            GlassLook.PLATE -> tvPlate(tint)
+            GlassLook.TINT -> tint
+            GlassLook.DENSE -> denseTint(tint)
+            GlassLook.GLASS -> GlassRole.PANEL.overTint(tint)
+        }
+        val r = CARET_BLUR
+        val chroma = if (LocalDelosColors.current.dark) DARK_CHROMA else GlassDefaults.chromaMultiplier
+        val saturate = remember(chroma) { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(chroma) }) }
+        Box(
+            Modifier.matchParentSize().graphicsLayer { shape = CaretPart(outline(size), body, bodyShape); clip = true }
+                .then(if (live) Modifier.hazeBlur(HazeInput.Sources(source!!), style = HazeBlurStyle {
+                    blurRadius(r)
+                    noiseFactor(0f)
+                    colorEffects(listOf(HazeColorEffect.colorFilter(saturate), HazeColorEffect.tint(fill)))
+                }) else Modifier.background(fill)),
+        )
+    }
+    Box(Modifier.matchParentSize().padding(body).glass(GlassRole.PANEL, tint, bodyShape, source))
+}
+
+/** Regular glass's blur on a large surface (Haze's `GlassOptics.regular` from a 220 dp shortest side), for a caret. */
+private val CARET_BLUR = 25.dp
+
+/** Regular glass's chroma in its dark response (Haze's `regularDark`), which [glassStyle] writes for a dark theme. */
+private const val DARK_CHROMA = 1.25f
+
+/** [whole] less the body ([body] inside it, in [bodyShape], [CARET_OVERLAP] smaller on every side): the caret of a [CaretCardGlass]. */
+internal class CaretPart(private val whole: Shape, private val body: androidx.compose.foundation.layout.PaddingValues,
+                        private val bodyShape: RoundedCornerShape) : Shape {
+    override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+                               density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline = with(density) {
+        val all = androidx.compose.ui.graphics.Path().apply { addOutline(whole.createOutline(size, layoutDirection, density)) }
+        val o = CARET_OVERLAP.toPx()
+        val left = body.calculateLeftPadding(layoutDirection).toPx() + o
+        val top = body.calculateTopPadding().toPx() + o
+        val inner = androidx.compose.ui.geometry.Size(
+            (size.width - left - body.calculateRightPadding(layoutDirection).toPx() - o).coerceAtLeast(0f),
+            (size.height - top - body.calculateBottomPadding().toPx() - o).coerceAtLeast(0f),
+        )
+        val card = androidx.compose.ui.graphics.Path().apply {
+            addOutline(bodyShape.createOutline(inner, layoutDirection, density))
+            translate(Offset(left, top))
+        }
+        androidx.compose.ui.graphics.Outline.Generic(androidx.compose.ui.graphics.Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, all, card))
+    }
+}
+
+/** How far a caret's blur reaches under its card's glass. */
+private val CARET_OVERLAP = 3.dp
+
+/** The Haze style of [role] (see [glass]). */
+internal fun glassStyle(role: GlassRole, tint: Color, shape: RoundedCornerShape, dark: Boolean): GlassStyle {
+    val over = role.overTint(tint)
+    return (if (role.large) GlassStyle.regular else GlassStyle.clear).then {
+        // Regular's shade follows the DELOS theme (Haze reads the system's): its dark response in a dark theme, its light one else
+        if (role.large) {
+            if (dark) {
+                specularIntensity(.38f); edgeShadow(Color.Black.copy(alpha = .32f)); ambientResponse(.08f); contrast(-.31f); whitePoint(-.23f)
+                chromaMultiplier(DARK_CHROMA); rimHighlight(.25f, 1.dp, 0f)
+            } else {
+                specularIntensity(GlassDefaults.specularIntensity); edgeShadow(GlassDefaults.edgeShadow); ambientResponse(GlassDefaults.ambientResponse)
+                contrast(GlassDefaults.contrast); whitePoint(GlassDefaults.whitePoint); chromaMultiplier(GlassDefaults.chromaMultiplier)
+                rimHighlight(.7f, 1.dp, 0f)
+            }
+        }
+        shape(shape)
+        tint(over)
+        // DELOS draws its own 1 px line round every glass surface (the `line` token): no second outline outside it
+        edgeOutline(Color.Transparent, 0.dp)
+        if (role.pressable) pressed {
+            lightingIntensity(1f)
+            refractionMultiplier(1.08f)
+            whitePointDelta(.04f)
+        }
+    }
 }
 
 /**
@@ -189,6 +347,9 @@ fun Scrim(visible: Boolean, light: Boolean, haze: HazeState, progress: (() -> Fl
 }
 
 private val LightScrim = Color(4, 8, 16).copy(alpha = .26f)
+
+/** Square glass: a panel or a band reaching the edges (the side menu, a caption band at the bottom of a tile). */
+internal val SquareShape = RoundedCornerShape(0f)
 
 /**
  * Keeps the focus inside an open layer: D-pad moves cannot leave it while [active]. Once the layer
@@ -280,7 +441,7 @@ fun SideMenuLayer(
                 Modifier
                     .fillMaxSize()
                     .focusTrap(visible)
-                    .backdropBlur(haze, 28f, colors.surface3)
+                    .glass(GlassRole.PANEL, colors.surface3, SquareShape, haze)
                     .padding(start = overhang + (SIDE_MENU_PADDING + stage.safe.left).px, end = SIDE_MENU_PADDING.px, top = area.top.px,
                         bottom = (area.bottom - panelBottom).px),
                 verticalArrangement = Arrangement.spacedBy(10.px),

@@ -22,6 +22,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -236,16 +237,21 @@ private fun BoxScope.PickerGlass(place: PickerPlacement, caret: Float, haze: Haz
                 )
         }
     }
-    Box(
+    // Over the shell the card is large glass, which casts no shadow (G1); the stream's popover glass keeps its own
+    if (haze == null) Box(
         Modifier.matchParentSize().drawBehind {
             drawBoxShadow(Rect(left * k, 0f, size.width - (if (place.hasCaret && place.caretRight) caret * k else 0f), size.height), P.CORNER * k, 40f * k, 90f * k, -20f * k, Color.Black.copy(alpha = .62f))
         },
     )
+    // Large glass (G1) over the shell: the card regular glass, its caret the same blur (CaretCardGlass); the stream's popover glass without one
+    if (haze != null && !TvLook.on) CaretCardGlass({ shape }, PaddingValues(start = left.px, end = (caret - left).px), RoundedCornerShape(P.CORNER.px),
+        MenuCardTint, haze)
     Box(
         Modifier
             .matchParentSize()
             .graphicsLayer { this.shape = shape; clip = true }
-            .then(if (haze != null) Modifier.menuGlass(haze) else Modifier)
+            // A TV has no blur: the card's dense tint (as the context menu's)
+            .then(if (haze != null && TvLook.on) Modifier.background(MenuCardTint.copy(alpha = .94f)) else Modifier)
             .drawBehind {
                 if (haze == null) paintPopoverGlass(1f, sheen, k)
                 else drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = .13f), .52f to Color.Transparent, 1f to Color.Transparent))

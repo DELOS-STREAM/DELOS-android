@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
@@ -48,9 +49,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
@@ -77,13 +75,8 @@ import com.limelight.shell.ContextMenu
 import com.limelight.shell.HeaderTint
 import com.limelight.shell.MenuHeader
 import com.limelight.shell.MenuItem
-import com.limelight.shell.drawBoxShadow
 import com.limelight.shell.shadowRadius
-import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeColorEffect
-import dev.chrisbanes.haze.blur.hazeBlur
 import kotlin.math.min
 import kotlin.math.roundToInt
 import com.limelight.shell.ui.ContextMenuLayout as L
@@ -92,28 +85,11 @@ import com.limelight.shell.ui.ContextMenuLayout as L
 private val CardTint = Color(34, 44, 84)
 
 /**
- * The prototype's glass: blur 46 under a navy tint. The prototype sat over a dark backdrop where tint .50 and saturate 1.6 gave a calm navy;
+ * The tint of the context menu's and the row popups' glass card. The prototype sat over a dark backdrop where tint .50 gave a calm navy;
  * over the real, brighter and more colourful dashboard that came out pink-violet (measured: card header (105, 65, 126) against the
- * prototype's (61, 61, 89)), so the tint is denser (.80) and the backdrop is hardly saturated (1.15): the same navy on any background.
+ * prototype's (61, 61, 89)), so the tint is denser (.80): the same navy on any background. A TV draws it at .94 without glass.
  */
-@Composable
-internal fun Modifier.menuGlass(haze: HazeState): Modifier {
-    val tint = CardTint.copy(alpha = .80f)
-    // A TV has no blur source: the card is its dense tint, dark enough to read over any background (owner, 2026-11-30)
-    val context = com.limelight.shell.platform.LocalContext.current
-    if (androidx.compose.runtime.remember(context) { isTvDevice(context) }) return background(tint.copy(alpha = .94f))
-    val radius = 46f.px
-    val saturate = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.15f) })
-    return hazeBlur(
-        HazeInput.Sources(haze),
-        style = HazeBlurStyle {
-            blurRadius(radius)
-            noiseFactor(0f)
-            colorEffects(listOf(HazeColorEffect.colorFilter(saturate), HazeColorEffect.tint(tint)))
-            fallbackColorEffect(HazeColorEffect.tint(tint.copy(alpha = .92f)))
-        },
-    )
-}
+internal val MenuCardTint = CardTint.copy(alpha = .80f)
 
 /** The glyph color on a [fill]: near black on a light one, white on a dark one. */
 internal fun onColor(fill: Color): Color = if (fill.luminance() > .42f) Color(0xFF14110A) else Color.White
@@ -331,8 +307,6 @@ private fun MenuCard(
     val shows = scroll.edgeShows()
 
     Box {
-        // The shadow in a layer of its own, so the plate's frames do not redraw it
-        Box(Modifier.matchParentSize().graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha }.drawBehind { drawCardShadow(k) })
         // The glass (the prototype's `.cm-glass`): the screen under it blurred 46 and saturated 1.6, a tint (34, 44, 84 at 50 %),
         // a white sheen from the top (13 % fading out at 52 %), a 1 px rim (11 %) all around the card and its caret (the caret is just part of the glass, like the stream popover's) and a 1.5 px lit top edge (26 %)
         // A TV draws the card's fill and rim in its outline, without clipping the card to it (a path clip made the Mali GPU mask every
@@ -344,14 +318,16 @@ private fun MenuCard(
                 if (shape is PathShape) drawPath(shape.path, Color.White.copy(alpha = .11f), style = Stroke(1f * k))
             },
         )
-        else Box(
+        else Box(Modifier.matchParentSize()) {
+            // Large glass (G1): the card regular glass, its caret the same blur (CaretCardGlass)
+            CaretCardGlass({ state.outline(k, it) }, PaddingValues(L.CARET_DEPTH.px), RoundedCornerShape(L.CORNER.px), MenuCardTint, haze)
+            Box(
             Modifier
                 .matchParentSize()
                 .graphicsLayer {
                     shape = state.outline(k, size)
                     clip = true
                 }
-                .menuGlass(haze)
                 .drawBehind {
                     drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = .13f), .52f to Color.Transparent, 1f to Color.Transparent))
                     val lit = state.outline(k, size)
@@ -363,7 +339,8 @@ private fun MenuCard(
                         }
                     }
                 },
-        )
+            )
+        }
         Column(
             Modifier
                 .padding(L.CARET_DEPTH.px)
@@ -420,12 +397,6 @@ private fun MenuCard(
             }
         }
     }
-}
-
-/** The card's soft shadow (`0 40px 90px -20px`), a layer of its own so the plate's frames do not redraw it. */
-private fun DrawScope.drawCardShadow(k: Float) {
-    val room = L.CARET_DEPTH * k
-    drawBoxShadow(Rect(room, room, size.width - room, size.height - room), L.CORNER * k, 40f * k, 90f * k, -20f * k, Color.Black.copy(alpha = .66f))
 }
 
 /** Cover or back chip, status line, title and meta line of the card. */

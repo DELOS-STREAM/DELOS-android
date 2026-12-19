@@ -1,6 +1,7 @@
 package com.limelight.shell.screens
 
 import androidx.compose.ui.unit.IntOffset
+import com.limelight.shell.ui.GlassRole
 import com.limelight.shell.ui.BreathingPair
 import com.limelight.shell.ui.FocusColumn
 import com.limelight.shell.ui.BreathAnchor
@@ -158,7 +159,6 @@ import com.limelight.shell.ui.targetPx
 import com.limelight.shell.ui.InitialFocus
 import com.limelight.shell.ui.HeroBitmaps
 import com.limelight.shell.ui.PlaceholderArt
-import com.limelight.shell.ui.LocalBackdropHaze
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalReducedMotion
 import com.limelight.shell.ui.LocalSelectionPill
@@ -179,7 +179,6 @@ import com.limelight.shell.ui.popExit
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Color
-import com.limelight.shell.ui.backdropBlur
 import com.limelight.shell.ui.LocalFeedback
 import com.limelight.shell.ui.LocalStage
 import com.limelight.shell.ui.rememberMarginBringIntoView
@@ -864,7 +863,7 @@ internal fun <T> HelpDock(
         val dock = subcompose("dock") {
             val inHeader = legendInHeader(e, innerStage)
             Column(Modifier.clip(shape)
-                .then(LocalBackdropHaze.current?.let { Modifier.backdropBlur(it, 8f, colors.surface) } ?: Modifier.background(colors.surface))
+                .glass(GlassRole.PANEL, colors.surface, shape)
                 .border(1.px, colors.line, shape).padding(horizontal = HelpDockLayout.PAD_X.px, vertical = HelpDockLayout.PAD_Y.px),
                 verticalArrangement = Arrangement.spacedBy(HelpDockLayout.BODY_GAP.px)) {
                 Row(Modifier.height(HelpDockLayout.DISC.px), verticalAlignment = Alignment.CenterVertically) {
@@ -894,7 +893,7 @@ internal fun CircleIconButton(icon: String, label: String, modifier: Modifier, c
     var focused by remember { mutableStateOf(false) }
     // The pills' ring and glow (a 70 px circle around the centre): it ends inside the 48 px margin beside the circle
     Box(modifier.focusEffects(onClick = click, corner = 999f, focusScale = 1.08f, ring = FocusRing(4f, 4f), glow = FocusGlow(18f, 50f, -12f), clickCue = clickCue, onFocusChange = { focused = it })
-        .clip(CircleShape).glass(colors.surface).border(1.px, colors.line, CircleShape).semantics { contentDescription = label },
+        .clip(CircleShape).glass(GlassRole.CONTROL, colors.surface, CircleShape).border(1.px, colors.line, CircleShape).semantics { contentDescription = label },
         contentAlignment = Alignment.Center) {
         Symbol(icon, 30.tpx, colors.text, filled = focused)
     }
@@ -906,8 +905,7 @@ internal fun SettingsPanelFrame(modifier: Modifier, content: @Composable ColumnS
     val colors = LocalDelosColors.current
     val shape = RoundedCornerShape(34.px)
     Column(modifier.clip(shape)
-        // The same gentle frosted glass as the focused row
-        .then(LocalBackdropHaze.current?.let { Modifier.backdropBlur(it, 8f, colors.surface) } ?: Modifier.background(colors.surface))
+        .glass(GlassRole.PANEL, colors.surface, shape)
         .border(1.px, colors.line, shape).settingsPanelPadding(),
         verticalArrangement = Arrangement.spacedBy(SettingsPanelLayout.GAP.px), content = content)
 }

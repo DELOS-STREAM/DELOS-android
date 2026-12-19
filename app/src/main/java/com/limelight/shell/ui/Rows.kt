@@ -334,7 +334,7 @@ fun SettingRow(
         if (glide == null && focused) {
             Box(
                 Modifier.matchParentSize()
-                    .then(LocalBackdropHaze.current?.let { Modifier.backdropBlur(it, 8f, colors.surface2) } ?: Modifier.background(colors.surface2))
+                    .glass(GlassRole.PANEL, colors.surface2, shape)
             )
         }
         // A game setting that differs from the profile: a violet tint with a faint ring; a risky setting: the same in red-orange,

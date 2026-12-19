@@ -1,6 +1,7 @@
 package com.limelight.shell.screens
 
 import com.limelight.shell.platform.Context
+import com.limelight.shell.ui.GlassRole
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -691,7 +692,7 @@ private fun DetailsPanel(row: DebugRow?, modifier: Modifier) {
     LaunchedEffect(row?.key) { scroll.scrollTo(0) }
     Column(
         modifier.dpadScroll(scroll).focusEffects(onClick = {}, corner = 34f, focusScale = 1f, clickCue = null, press = false)
-            .clip(shape).glass(colors.surface).border(1.px, colors.line, shape).smoothWheelScrolling(scroll).verticalScroll(scroll).settingsPanelPadding(),
+            .clip(shape).glass(GlassRole.PANEL, colors.surface, shape).border(1.px, colors.line, shape).smoothWheelScrolling(scroll).verticalScroll(scroll).settingsPanelPadding(),
         verticalArrangement = Arrangement.spacedBy(18.px),
     ) {
         SettingsPanelDisc(row?.icon ?: Symbols.INFO)

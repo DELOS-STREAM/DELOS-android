@@ -1,6 +1,7 @@
 package com.limelight.shell.screens
 
 import androidx.compose.foundation.background
+import com.limelight.shell.ui.GlassRole
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -439,7 +440,7 @@ private fun StartPcCard(key: String, paired: List<Pc>, cover: Float, store: Prof
         animationSpec = androidx.compose.animation.core.tween(if (reduced) com.limelight.shell.ui.Motion.FADE else 280)) { shownKey ->
         val shown = paired.firstOrNull { it.uuid == shownKey }
         Row(
-            Modifier.height(StartFit.cardHeight(cover).px).clip(shape).glass(colors.surface).border(1.px, colors.line, shape)
+            Modifier.height(StartFit.cardHeight(cover).px).clip(shape).glass(GlassRole.PANEL, colors.surface, shape).border(1.px, colors.line, shape)
                 .padding(horizontal = 44.px, vertical = StartFit.CARD_PAD.px),
             horizontalArrangement = Arrangement.spacedBy(48.px),
         ) {
@@ -567,7 +568,7 @@ private fun ProfileChip(profiles: Profiles, store: ProfileStore, modifier: Modif
                 clickCue = null, onLookChange = { focused = it; if (it) shell.startFocus = StartFocus.PROFILE },
             )
             .clip(CircleShape)
-            .glass(colors.surface)
+            .glass(GlassRole.CONTROL, colors.surface, CircleShape)
             .border(1.px, colors.line, CircleShape)
             .height(68.px)
             .padding(start = 6.px, end = 26.px),

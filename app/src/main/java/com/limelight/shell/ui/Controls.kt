@@ -243,7 +243,7 @@ fun PillButton(
                 sweep = primary, clickCue = clickCue, onFocusChange = { focused = it },
             )
             .clip(CircleShape)
-            .then(if (primary) Modifier.background(colors.accent) else Modifier.glass(colors.surface).border(1.px, colors.line, CircleShape))
+            .then(if (primary) Modifier.background(colors.accent) else Modifier.glass(GlassRole.CONTROL, colors.surface, CircleShape).border(1.px, colors.line, CircleShape))
             .height((if (compact) PILL_HEIGHT_COMPACT else PILL_HEIGHT).px)
             .padding(horizontal = (if (compact) 28 else 40).px),
         verticalAlignment = Alignment.CenterVertically,
@@ -386,7 +386,7 @@ fun CircleItem(
                     Modifier
                         .fillMaxSize()
                         .clip(CircleShape)
-                        .then(if (avatar != null) Modifier.avatarBackground(avatar) else Modifier.glass(colors.surface2).border(1.px, colors.line, CircleShape)),
+                        .then(if (avatar != null) Modifier.avatarBackground(avatar) else Modifier.glass(GlassRole.CONTROL, colors.surface2, CircleShape).border(1.px, colors.line, CircleShape)),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (avatar != null) AvatarArt(avatar, iconSize)
@@ -877,7 +877,7 @@ fun TextFieldPill(
                     .width(width.px)
                     .height(FIELD_HEIGHT.px)
                     .clip(CircleShape)
-                    .glass(colors.surface2)
+                    .glass(GlassRole.CONTROL, colors.surface2, CircleShape)
                     .border(1.px, colors.line, CircleShape)
                     .padding(horizontal = 28.px),
                 verticalAlignment = Alignment.CenterVertically,
@@ -907,7 +907,7 @@ fun ValuePill(label: String, value: String, icon: String, placeholder: String, m
             .width(width.px)
             .height(FIELD_HEIGHT.px)
             .clip(CircleShape)
-            .glass(colors.surface2)
+            .glass(GlassRole.CONTROL, colors.surface2, CircleShape)
             .border(1.px, colors.line, CircleShape)
             .padding(horizontal = 28.px),
         verticalAlignment = Alignment.CenterVertically,
