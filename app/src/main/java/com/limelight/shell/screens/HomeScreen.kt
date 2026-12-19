@@ -1285,11 +1285,25 @@ internal fun rememberCardImage(pc: Pc, app: App): ImageBitmap? {
     return cover ?: box.takeIf { source == TileArtSource.BOX_ART }
 }
 
-/** A library card's art at any size: its image ([rememberCardImage]) or its placeholder art with the title. */
+/**
+ * A library card's art at any size: its image ([rememberCardImage]) or its placeholder art with the title. With [animated] (the screen's
+ * animated artwork: whether it may play and its ticker) a chosen animated cover plays over its still first frame as the Home row's tile
+ * does, decoded no bigger than the card.
+ */
 @Composable
-internal fun CardArt(pc: Pc, app: App, modifier: Modifier) {
+internal fun CardArt(pc: Pc, app: App, modifier: Modifier, animated: DashboardArt? = null) {
     val image = rememberCardImage(pc, app)
-    if (image != null) CoverImage(image, app.name, modifier) { null }
+    if (image != null && animated != null) {
+        androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+            CoverImage(image, app.name, Modifier.fillMaxSize()) { null }
+            val artwork = LocalArtwork.current
+            val animation by rememberAnimatedArtwork(artwork, pc, app, ArtKind.COVER)
+            if (animation != null) {
+                AnimatedArtLayer(animation, animated.motionOn, animated.ticker, constraints.maxWidth, constraints.maxHeight, Modifier.fillMaxSize(),
+                    stamp = artwork.version.intValue)
+            }
+        }
+    } else if (image != null) CoverImage(image, app.name, modifier) { null }
     else {
         val art = appArt(pc, app)
         PlaceholderArt(art.hue, art.hue2, art.icon, modifier, glyphSize = 220f, title = app.name, titleSize = 22f, titleInset = 16f, titleBottom = 16f, titleFit = true)
