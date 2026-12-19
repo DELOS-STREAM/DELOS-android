@@ -306,7 +306,11 @@ fun SettingsScreen(
     val k = stage.dpPerPx * LocalDensity.current.density
     // Keep the section heading (including its padding and the top fade) above its first row.
     // A smaller margin stops short of the list's start when moving up with the controller.
-    val tab = shell.settingsTab
+    // The header, L1 / R1 and taps follow the selected tab at once; the content, its focus and its help the one it shows, which turns
+    // to the selected one (TabTurn: the old content leaves, the new one comes in)
+    val selected = shell.settingsTab
+    val turn = rememberTabTurn(selected, { it.ordinal }, SettingsTab.entries.size)
+    val tab = turn.shown
     // Group sections so a category split across tabs still has one heading per tab.
     val rows = all.filter { it.tab == tab }.groupBy { it.section }.values.flatten()
     var focusedKey by remember(tab) { mutableStateOf<String?>(null) }
@@ -327,7 +331,8 @@ fun SettingsScreen(
     val room = SettingsLayout.listRoom(compact) * k
     val bringIntoView = rememberMarginBringIntoView(scroll, before = room, after = room, stagePx = k, toEnds = true)
     val window = LocalWindowInfo.current
-    val target = shell.settingsFocus?.takeIf { id -> rows.any { it.key == id } } ?: rows.firstOrNull()?.key
+    // No row to focus while the old content leaves: the focus waits in the transfer holder for the new one
+    val target = if (tab != selected) null else shell.settingsFocus?.takeIf { id -> rows.any { it.key == id } } ?: rows.firstOrNull()?.key
     LaunchedEffect(tab, target, navigation) {
         if (target != null) {
             snapshotFlow { window.isWindowFocused }.first { it }
@@ -338,11 +343,11 @@ fun SettingsScreen(
             navigation.requester(target).requestFocus()
         }
     }
-    DisposableEffect(shell, tab) {
+    DisposableEffect(shell, selected) {
         val handler: (Int) -> Unit = { dir ->
             focusTransfer.request()
             shell.settingsFocus = null
-            shell.settingsTab = tab.step(dir)
+            shell.settingsTab = selected.step(dir)
             feedback.play(Cue.TAB)
         }
         shell.onShoulder = handler
@@ -350,7 +355,7 @@ fun SettingsScreen(
     }
     val margin = SettingsLayout.margin(stage)
     val selectTab: (SettingsTab) -> Unit = { next ->
-        if (next != tab) {
+        if (next != selected) {
             focusTransfer.request()
             shell.settingsFocus = null
             shell.settingsTab = next
@@ -401,7 +406,7 @@ fun SettingsScreen(
     val bottom = SettingsLayout.bottom(stage)
     Box(Modifier.fillMaxSize()) {
         FocusTransferTarget(focusTransfer)
-        SettingsHeader(SettingsLayout.top(stage), tabs, SettingsTab.entries.indexOf(tab), { selectTab(SettingsTab.entries[it]) },
+        SettingsHeader(SettingsLayout.top(stage), tabs, SettingsTab.entries.indexOf(selected), { selectTab(SettingsTab.entries[it]) },
             title = { HeaderTitle(stringResource(R.string.settings_screen_title)) }, buttonBreath = searchBreath) {
             SearchCircle(searchBreath, navigation, focusedKey) { shell.onSettingsSearch?.invoke() }
         }
@@ -410,14 +415,14 @@ fun SettingsScreen(
             // screen together; where the dock leaves fewer than three whole rows the description stands beside the list instead, a row's value
             // under its name where the two do not fit one line (SettingsFit, RowValueFit)
             val rowsTop = listTop + 14f + SettingsLayout.SECTION_HEADING
-            // The content under the header switches the tab with a horizontal swipe (L16, tabSwipe)
+            // The content under the header turns with the tab and switches it with a horizontal swipe (L16, tabSwipe)
             if (!hideDescription && SettingsFit.variant(stage, rowsTop) == SettingsFit.Variant.BESIDE) {
-                Row(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px).tabSwipe(),
+                Row(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px).tabSwipe(turn),
                     horizontalArrangement = Arrangement.spacedBy(SettingsFit.PANEL_GAP.px)) {
                     CompositionLocalProvider(LocalRowValueUnder provides true) { list(Modifier.weight(1f)) }
                     DescriptionPanel(tab, focused, Modifier.width(SettingsFit.panelWidth(stage).px).fillMaxHeight(), appearance, backgroundPreview, AmbientSettings.read(values), dock = false)
                 }
-            } else Column(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px).tabSwipe(),
+            } else Column(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px).tabSwipe(turn),
                 verticalArrangement = Arrangement.spacedBy(HelpDockLayout.LIST_GAP.px)) {
                 list(Modifier.weight(1f).fillMaxWidth())
                 if (!hideDescription) {
@@ -427,7 +432,7 @@ fun SettingsScreen(
                 }
             }
         } else {
-            Row(Modifier.fillMaxSize().padding(start = SettingsLayout.TITLE_X.px, end = SettingsLayout.TITLE_X.px, top = listTop.px, bottom = bottom.px).tabSwipe(),
+            Row(Modifier.fillMaxSize().padding(start = SettingsLayout.TITLE_X.px, end = SettingsLayout.TITLE_X.px, top = listTop.px, bottom = bottom.px).tabSwipe(turn),
                 horizontalArrangement = Arrangement.spacedBy(56.px)) {
                 list(Modifier.weight(1f))
                 if (!hideDescription) DescriptionPanel(tab, focused, Modifier.width(SettingsFit.widePanel(stage).px), appearance, backgroundPreview, AmbientSettings.read(values), dock = false)
