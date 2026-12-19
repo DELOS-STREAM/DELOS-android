@@ -326,70 +326,65 @@ private const val BEZEL_LARGE = .05f
 private const val BEZEL_SIDES = .25f
 
 /**
- * Large glass (G1) in a card's outline with a caret, as one contour ([outline] of this box's size, read while drawing; null: no caret). Haze's glass takes
- * only corner shapes, so the card's body, [body] inside this box (the caret's room) in [bodyShape], is [GlassRole.PANEL] glass, and the
- * caret, the rest of [outline], is the same [source] blurred at regular glass's large radius under the same [tint]: DELOS for Apple's
- * `CaretCardGlass` (the caret in the regular material). The caret's blur reaches a little under the body's edge, so no seam shows
- * between them. Fills its box: put it first in the card's [Box] with what draws over the glass after it.
+ * Large glass (G1) in a card's outline with its caret (a hint's pointer, a menu's caret), ONE glass in that one contour (owner, 2026-12-19:
+ * a caret of another material read as a piece stuck onto the card). [outline] gives the contour for this box's size, read while drawing.
+ * Haze's glass takes only corner shapes, so the glass fills the whole box ([SquareShape]) and this box's clip cuts it to [outline]: blur,
+ * tone and [tint] run across the caret's base unchanged. Haze's own edge (rim light, edge shadow, specular, Fresnel lift, lens) would follow
+ * the box, not the contour, so this glass has none ([OutlineGlassEdgeless]); its edge is the [bezelGlow] along [outline], over [fill] (the
+ * card's own gradient, if it has one), and the rim its owner strokes on the contour. Where live glass cannot run, the look of [glass] in the
+ * contour. Fills its box: put it first in the card's [Box] with what draws over the glass after it.
  */
 @Composable
-fun BoxScope.CaretCardGlass(outline: ((androidx.compose.ui.geometry.Size) -> Shape)?, body: androidx.compose.foundation.layout.PaddingValues,
-                            bodyShape: RoundedCornerShape, tint: Color, source: HazeState?) {
-    if (outline != null) {
-        val context = com.limelight.shell.platform.LocalContext.current
-        val tv = androidx.compose.runtime.remember(context) { isTvDevice(context) }
-        val look = glassLook(tv, source != null, !tv && liveBlurAllowed(context))
-        val live = look == GlassLook.GLASS
-        val fill = when (look) {
+fun BoxScope.CaretCardGlass(outline: (androidx.compose.ui.geometry.Size) -> Shape, tint: Color, source: HazeState?,
+                            fill: androidx.compose.ui.graphics.Brush? = null) {
+    val context = com.limelight.shell.platform.LocalContext.current
+    val tv = androidx.compose.runtime.remember(context) { isTvDevice(context) }
+    val contour = remember(outline) { SizedShape(outline) }
+    val clipped = Modifier.matchParentSize().graphicsLayer { shape = contour; clip = true }
+    val filled = if (fill == null) Modifier else Modifier.background(fill)
+    when (val look = glassLook(tv, source != null, !tv && liveBlurAllowed(context))) {
+        GlassLook.GLASS -> {
+            val colors = LocalDelosColors.current
+            val dark = colors.dark
+            val palette = paletteTint(tint, colors)
+            val light = LocalGlassLight.current
+            if (light.moves) androidx.compose.runtime.DisposableEffect(light) {
+                light.shown()
+                onDispose { light.hidden() }
+            }
+            val style = remember(tint, dark, palette) { glassStyle(GlassRole.PANEL, tint, SquareShape, dark, palette).then(OutlineGlassEdgeless) }
+            Box(clipped.hazeGlass(HazeInput.Sources(source!!), style))
+            Box(clipped.then(filled).bezelGlow(contour, large = true, light))
+        }
+        else -> Box(clipped.background(when (look) {
             GlassLook.PLATE -> tvPlate(tint)
             GlassLook.TINT -> tint
-            GlassLook.DENSE -> denseTint(tint)
-            GlassLook.GLASS -> if (paletteTint(tint, LocalDelosColors.current)) GlassRole.PANEL.paletteOverTint(tint) else tint
-        }
-        val r = CARET_BLUR
-        val chroma = if (LocalDelosColors.current.dark) DARK_CHROMA else GlassDefaults.chromaMultiplier
-        val saturate = remember(chroma) { androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(chroma) }) }
-        Box(
-            Modifier.matchParentSize().graphicsLayer { shape = CaretPart(outline(size), body, bodyShape); clip = true }
-                .then(if (live) Modifier.hazeBlur(HazeInput.Sources(source!!), style = HazeBlurStyle {
-                    blurRadius(r)
-                    noiseFactor(0f)
-                    colorEffects(listOf(HazeColorEffect.colorFilter(saturate), HazeColorEffect.tint(fill)))
-                }) else Modifier.background(fill)),
-        )
+            else -> denseTint(tint)
+        }).then(filled))
     }
-    Box(Modifier.matchParentSize().padding(body).glass(GlassRole.PANEL, tint, bodyShape, source))
 }
 
-/** A caret's blur: large glass's ([PANEL_BLUR]). */
-private val CARET_BLUR get() = PANEL_BLUR
+/** [CaretCardGlass]'s glass without Haze's own edge, which would follow the glass's box: no rim light, edge shadow, specular, lift or lens. */
+private val OutlineGlassEdgeless: dev.chrisbanes.haze.glass.GlassStyleScope.() -> Unit = {
+    rimHighlight(0f, 0.dp, 0f)
+    edgeShadow(Color.Transparent)
+    specularIntensity(0f)
+    ambientResponse(0f)
+    optics { copy(refractionStrength = 0f, refractionDetailIntensity = 0f) }
+}
+
+/** A contour that depends on its size ([CaretCardGlass]'s outline) as a [Shape]. */
+private class SizedShape(private val of: (androidx.compose.ui.geometry.Size) -> Shape) : Shape {
+    override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+                               density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline =
+        of(size).createOutline(size, layoutDirection, density)
+}
 
 /**
  * Regular glass's chroma in a dark theme: neutral (Haze's `regularDark` boosts it ×1.25, which let a bright Home colour the glass, unlike
  * the iPad's), written by [glassStyle] and the caret.
  */
 private const val DARK_CHROMA = 1f
-
-/** [whole] less the body ([body] inside it, in [bodyShape], [CARET_OVERLAP] smaller on every side): the caret of a [CaretCardGlass]. */
-internal class CaretPart(private val whole: Shape, private val body: androidx.compose.foundation.layout.PaddingValues,
-                        private val bodyShape: RoundedCornerShape) : Shape {
-    override fun createOutline(size: androidx.compose.ui.geometry.Size, layoutDirection: androidx.compose.ui.unit.LayoutDirection,
-                               density: androidx.compose.ui.unit.Density): androidx.compose.ui.graphics.Outline = with(density) {
-        val all = androidx.compose.ui.graphics.Path().apply { addOutline(whole.createOutline(size, layoutDirection, density)) }
-        val o = CARET_OVERLAP.toPx()
-        val left = body.calculateLeftPadding(layoutDirection).toPx() + o
-        val top = body.calculateTopPadding().toPx() + o
-        val inner = androidx.compose.ui.geometry.Size(
-            (size.width - left - body.calculateRightPadding(layoutDirection).toPx() - o).coerceAtLeast(0f),
-            (size.height - top - body.calculateBottomPadding().toPx() - o).coerceAtLeast(0f),
-        )
-        val card = androidx.compose.ui.graphics.Path().apply {
-            addOutline(bodyShape.createOutline(inner, layoutDirection, density))
-            translate(Offset(left, top))
-        }
-        androidx.compose.ui.graphics.Outline.Generic(androidx.compose.ui.graphics.Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, all, card))
-    }
-}
 
 /** The glass's specular highlight and Fresnel lift, toned down to the iPad's Liquid Glass (Haze's defaults are .48–.55 and .08–.15). */
 private const val GLASS_SPECULAR = .13f
@@ -418,9 +413,6 @@ private val PANEL_BLUR = 2.dp
 /** Clear glass's edge lens, calmer than Haze's (.85, 56 dp): the background bends at the rim without bright loops. */
 private const val CLEAR_REFRACTION = .5f
 private val CLEAR_DISPLACEMENT = 24.dp
-
-/** How far a caret's blur reaches under its card's glass. */
-private val CARET_OVERLAP = 3.dp
 
 /** The Haze style of [role] (see [glass]). */
 internal fun glassStyle(role: GlassRole, tint: Color, shape: RoundedCornerShape, dark: Boolean, palette: Boolean = true,
