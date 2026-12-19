@@ -76,7 +76,10 @@ Apple): `glass(role, tint, shape, source)` in `ui/Layers.kt`. A small element (`
 large surface (`GlassRole.PANEL`: cards, panels, help docks, dialogs, sheets, menus, the side menu, the top navigation,
 hint bubbles) is Haze's regular glass (`GlassStyle.regular`), which blurs it; its light or dark response follows the DELOS
 theme. The surface's tint lies on every glass at one light share of its alpha, 40 % (`GLASS_TINT_SHARE`; deliberately coloured glass keeps its own colour): the glass gives
-the readability, never a covering tint (owner, 2026-12-19; raised for all, never per element, as on Apple). DELOS draws
+the readability, never a covering tint (owner, 2026-12-19; raised for all, never per element, as on Apple). Matched to the
+iPad's Liquid Glass, which lifts what it shows and Haze's glass does not: in a dark theme the palette tint over Haze glass is
+its own hue at half its saturation and at least lightness 0.43 on small glass, 0.22 on large (`paletteOverTint`; the
+measurements are in DESIGN_SYSTEM.md, G1 Gaps). DELOS draws
 its own 1 px line round the glass, so Haze's outline is off. The shape is the surface's own corner shape (Haze's glass
 takes corner shapes only).
 

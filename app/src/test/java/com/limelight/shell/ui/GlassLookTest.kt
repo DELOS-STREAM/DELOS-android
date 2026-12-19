@@ -52,6 +52,24 @@ class GlassLookTest {
         assertEquals(tint.copy(alpha = 1f), GlassRole.PANEL.overTint(tint).copy(alpha = 1f))
     }
 
+    @Test fun aDarkPaletteTintIsLiftedInItsOwnHueALightOneStaysAsItIs() {
+        // The iPad calibration: a dark navy surface over Haze glass is laid lighter and quieter, same hue and share
+        val dark = hsl(222f, 20f, 14f, .72f)
+        val over = GlassRole.CONTROL.paletteOverTint(dark)
+        assertEquals(.72f * GLASS_TINT_SHARE, over.alpha, .005f)
+        val up = lifted(dark, GLASS_LIFT_SMALL).copy(alpha = 1f)
+        val expected = hsl(222f, 20f * GLASS_LIFT_SATURATION, GLASS_LIFT_SMALL * 100f)
+        assertEquals(expected.red, up.red, .01f)
+        assertEquals(expected.blue, up.blue, .01f)
+        assertEquals(up, over.copy(alpha = 1f))
+        // A light theme's surface is lighter than any lift and keeps its colour
+        val light = hsl(222f, 60f, 99f, .74f)
+        assertEquals(light.copy(alpha = 1f), GlassRole.PANEL.paletteOverTint(light).copy(alpha = 1f))
+        // A grey keeps no hue
+        val grey = lifted(Color(30, 30, 30), .5f)
+        assertEquals(grey.red, grey.blue, .005f)
+    }
+
     @Test fun theCaretPartIsTheCaretAloneReachingUnderTheBodysEdge() {
         // A 400 x 300 card with a caret under it, in a 400 x 330 box (30 px of room for the caret), 1 px per dp
         val depth = 30f

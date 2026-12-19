@@ -203,6 +203,39 @@ internal fun denseTint(tint: Color): Color = tint.copy(alpha = (tint.alpha + .35
 internal fun GlassRole.overTint(tint: Color): Color = tint.copy(alpha = tint.alpha * GLASS_TINT_SHARE)
 
 /**
+ * The iPad calibration (G1 Gaps; 2026-12-19, measured on the Start screen of both in the dark theme): Apple's Liquid Glass lifts what it
+ * shows (the PC circle +8.6 L*, the PC settings pill +11, the PC card +10 over the background beside it), Haze's glass does not, so a
+ * dark navy surface at [GLASS_TINT_SHARE] left the glass as dark as the background (−0.5 L* circle, +1.5 pill). Over Haze glass a palette
+ * surface tint is therefore laid in its own hue at no less than its size class's lightness, quieter ([GLASS_LIFT_SATURATION]: the iPad's
+ * lift is a nearly grey blue), still at the one share; a light theme's surfaces are lighter already and stay as they are.
+ */
+internal fun GlassRole.paletteOverTint(tint: Color): Color = overTint(lifted(tint, if (large) GLASS_LIFT_LARGE else GLASS_LIFT_SMALL))
+
+/** The lightness (HSL) a palette tint over Haze's clear glass (small) and regular glass (large) is raised to, see [paletteOverTint]. */
+internal const val GLASS_LIFT_SMALL = .43f
+internal const val GLASS_LIFT_LARGE = .22f
+
+/** How much of a palette tint's saturation the lifted tint keeps: the iPad's glass lifts toward a quieter colour. */
+internal const val GLASS_LIFT_SATURATION = .5f
+
+/** [tint] in its own hue and alpha at HSL [lightness] with [GLASS_LIFT_SATURATION] of its saturation, if it is darker; else [tint]. */
+internal fun lifted(tint: Color, lightness: Float): Color {
+    val r = tint.red; val g = tint.green; val b = tint.blue
+    val max = maxOf(r, g, b); val min = minOf(r, g, b)
+    val l = (max + min) / 2f
+    if (l >= lightness) return tint
+    val d = max - min
+    val s = if (d == 0f) 0f else d / (1f - kotlin.math.abs(2f * l - 1f))
+    val h = when {
+        d == 0f -> 0f
+        max == r -> 60f * (((g - b) / d) % 6f)
+        max == g -> 60f * ((b - r) / d + 2f)
+        else -> 60f * ((r - g) / d + 4f)
+    }
+    return Color.hsl((h + 360f) % 360f, (s * GLASS_LIFT_SATURATION).coerceIn(0f, 1f), lightness, tint.alpha)
+}
+
+/**
  * Glass of [role] in [shape] over [source] with the DELOS [tint] (G1). [source] is what it refracts or blurs: the animated background
  * ([LocalBackdropHaze]) on a page, the screen's haze under an overlay, a picture's own haze over that picture. Without a source (inside
  * an overlay, which turns the background source off; a chip inside large glass) it is [tint] alone: never glass in glass. A TV keeps its
@@ -246,7 +279,7 @@ fun BoxScope.CaretCardGlass(outline: ((androidx.compose.ui.geometry.Size) -> Sha
             GlassLook.PLATE -> tvPlate(tint)
             GlassLook.TINT -> tint
             GlassLook.DENSE -> denseTint(tint)
-            GlassLook.GLASS -> if (paletteTint(tint, LocalDelosColors.current)) GlassRole.PANEL.overTint(tint) else tint
+            GlassLook.GLASS -> if (paletteTint(tint, LocalDelosColors.current)) GlassRole.PANEL.paletteOverTint(tint) else tint
         }
         val r = CARET_BLUR
         val chroma = if (LocalDelosColors.current.dark) DARK_CHROMA else GlassDefaults.chromaMultiplier
@@ -306,7 +339,7 @@ private val CARET_OVERLAP = 3.dp
 
 /** The Haze style of [role] (see [glass]). */
 internal fun glassStyle(role: GlassRole, tint: Color, shape: RoundedCornerShape, dark: Boolean, palette: Boolean = true): GlassStyle {
-    val over = if (palette) role.overTint(tint) else tint
+    val over = if (palette) role.paletteOverTint(tint) else tint
     return (if (role.large) GlassStyle.regular else GlassStyle.clear).then {
         // Regular's shade follows the DELOS theme (Haze reads the system's): its dark response in a dark theme, its light one else
         if (role.large) {
