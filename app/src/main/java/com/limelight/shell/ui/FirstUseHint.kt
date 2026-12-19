@@ -56,7 +56,10 @@ import com.limelight.shell.platform.KeyEvent
 import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.ShellKeys
 import com.limelight.shell.platform.stringResource
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.glass.GlassStyleScope
+import dev.chrisbanes.haze.glass.hazeGlass
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -284,22 +287,29 @@ fun Modifier.liquidGlass(haze: HazeState?, shape: Shape, translucent: Boolean = 
 }
 
 /**
- * The hint card's glass over a [haze] source (G1: a hint bubble is large glass), under the frame of [liquidGlass]: regular glass in the
- * pill, the caret ([caret], the card's [shape]) the same blur ([CaretCardGlass]), then the gradient fill. Nothing where [liquidGlass] has
- * no live glass over a source.
+ * The hint card's glass over a [haze] source (G1: a hint bubble is large glass), under the frame of [liquidGlass]: ONE regular glass under
+ * the whole outline, the pointer included, then the gradient fill. Nothing where [liquidGlass] has no live glass over a source.
+ *
+ * The pointer is the bubble, not a piece stuck onto it (owner, 2026-12-19): Haze's glass takes only corner shapes, so it fills the card's
+ * whole box ([SquareShape]) and the card's clip ([liquidGlass]) cuts it to the one outline; blur, tone and tint thus run across the
+ * pointer's base unchanged. Its own edge effects (edge shadow, specular, Fresnel lift, lens) would follow the box, not the outline, so the
+ * hint's glass has none ([HintGlassEdgeless]): its edge is the rim and the top light [liquidGlass] strokes on the outline.
  */
 @Composable
-private fun BoxScope.HintGlassBody(haze: HazeState?, translucent: Boolean, shape: Shape, caret: HintCaret?) {
+private fun BoxScope.HintGlassBody(haze: HazeState?, translucent: Boolean) {
     if (haze == null || !hintGlassLive(haze, translucent)) return
-    val tip = (HintSize.CARET / 2f).px
-    val body = when (caret?.side) {
-        HintCaret.Side.DOWN -> PaddingValues.Absolute(bottom = tip)
-        HintCaret.Side.START -> PaddingValues.Absolute(left = tip)
-        null -> PaddingValues.Absolute()
-    }
-    // The body is always the full pill (FirstUseHintCard)
-    CaretCardGlass(if (caret == null) null else { _ -> shape }, body, CircleShape, Color.Transparent, haze)
+    val dark = LocalDelosColors.current.dark
+    val style = remember(dark) { glassStyle(GlassRole.PANEL, Color.Transparent, SquareShape, dark, palette = false).then(HintGlassEdgeless) }
+    Box(Modifier.matchParentSize().hazeGlass(HazeInput.Sources(haze), style))
     Box(Modifier.matchParentSize().background(hintGlassFill(live = true, haze = true)))
+}
+
+/** The hint glass without the glass's own edge ([HintGlassBody]): no edge shadow, specular, Fresnel lift or edge lens. */
+private val HintGlassEdgeless: GlassStyleScope.() -> Unit = {
+    edgeShadow(Color.Transparent)
+    specularIntensity(0f)
+    ambientResponse(0f)
+    optics { copy(refractionStrength = 0f, refractionDetailIntensity = 0f) }
 }
 
 /** The glass's rim: white .16 under [accent2] .14 as one colour, so one stroke draws both (the prototype's border and inset rim). */
@@ -345,7 +355,7 @@ fun FirstUseHintCard(content: HintContent, haze: HazeState?, onClose: () -> Unit
             .liquidGlass(haze, shape, translucent, shimmer)
             .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
     ) {
-    HintGlassBody(haze, translucent, shape, caret)
+    HintGlassBody(haze, translucent)
     Row(
         pad,
         horizontalArrangement = Arrangement.spacedBy(20.px),
