@@ -40,6 +40,13 @@ only for its HDMI inputs.
 | 17 | The stream menu draws its gradient once into a quarter-size bitmap, its tiles have a 78 % undercoat and no shadow or glow pictures (empty on a TV, yet blended in every frame: dock moves took GPU 14 ms and 19 of 120 frames late, without them 6.7 ms and 9), a new caption slides in without a blur, its texts have a sharp shadow and no blurred one, and the popover card is filled in its shape (94 %, outline kept) with its rows unclipped and no inset glow: the clip to the caret path made the More page run 56 of 78 frames late, 11 of 120 without it. The PlayStation background is still (gradient, glows and its two lines, no dust) and replaces the PC one at once: its 700 ms fade inside the backdrop texture made a tab switch run 73 of 79 frames late, 4 of 45 without it; moving lines drawn in a layer of their own still cost 13 ms of GPU per step and were left out (owner, 2026-11-30). The menu stays its own window: with it open the TV composes the stream's two UI layers on the GPU (`CLIENT` in `dumpsys SurfaceFlinger`). | TV |
 | 18 | A MediaTek decoder is asked for the stream's own frame rate as its operating rate, not the maximum: at the maximum a TV's 4K decoder refused every low-latency format. The configuration tries end after the last option set. | everywhere (MediaTek) |
 
+Two rules apply everywhere: a blurred shadow is blurred once per shape, size and shadow and only tinted while drawing (`GlowMasks` in
+`ui/Focus.kt`; DELOS for Linux's shadow painter blurred the focused cover's glow again, in software, on every draw, a sixth of its UI
+thread while scrolling the library), and a bitmap that no longer changes is marked finished (`ImageBitmap.finished()`), so Linux draws
+it from one texture instead of copying and uploading it at every draw. A screen that builds its rows from every setting reads the focused
+row only in the parts that show it (`FocusedRow` in Settings): a focus move recomposed the whole Settings screen, every row of the tab and
+the list of every setting (7 ms a move on the Odin).
+
 ## Measuring
 
 - **Build**: `tools/perf/install-bench.sh <serial> [abi]` builds the `bench` build (release speed: R8, not debuggable;

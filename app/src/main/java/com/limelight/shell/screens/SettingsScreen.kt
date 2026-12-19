@@ -69,6 +69,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -108,7 +109,6 @@ import com.limelight.shell.companion.HelpSwatch
 import com.limelight.shell.companion.PublishCompanionHelp
 import com.limelight.shell.companion.companionShowsHelp
 import com.limelight.shell.companion.helpShort
-import com.limelight.shell.companion.hidesDescription
 import com.limelight.shell.LocalShell
 import com.limelight.shell.Screen
 import com.limelight.shell.data.Pc
@@ -316,12 +316,13 @@ fun SettingsScreen(
     val tab = turn.shown
     // Group sections so a category split across tabs still has one heading per tab.
     val rows = all.filter { it.tab == tab }.groupBy { it.section }.values.flatten()
-    var focusedKey by remember(tab) { mutableStateOf<String?>(null) }
-    val focused = rows.firstOrNull { it.key == focusedKey }
-    val focusedForSearch by rememberUpdatedState(focusedKey)
+    // The focused row is read only where it shows (its help, the search circle's way back): a focus move recomposes those, not the whole
+    // screen, which rebuilds every setting of every tab (docs/gui/PERFORMANCE.md)
+    val focusedKey = remember(tab) { mutableStateOf<String?>(null) }
+    val currentFocusedKey by rememberUpdatedState(focusedKey)
     DisposableEffect(shell) {
         val handler: () -> Unit = {
-            shell.settingsFocus = focusedForSearch
+            shell.settingsFocus = currentFocusedKey.value
             feedback.play(Cue.OPEN)
             shell.navigate(Screen.SettingsSearch)
         }
@@ -390,7 +391,7 @@ fun SettingsScreen(
                                         "seekbar_bitrate_kbps" -> bitrateHint
                                         LINK_TEST_ROW, LINK_USE_ROW -> row.description
                                         else -> null
-                                    }) { focusedKey = row.key }
+                                    }) { focusedKey.value = row.key }
                             }
                         }
                     }
@@ -399,10 +400,11 @@ fun SettingsScreen(
         }
     }
     // On a dual-screen device the second panel shows the focused row's description, large; the list then has the room of the panel (docs/DUAL_SCREEN.md)
-    val backgroundPreview = if (focused?.key in GAME_BACKGROUND_ROWS) rememberBackgroundPreview(appearance) else null
-    val help = settingsHelp(tab, focused, appearance, backgroundPreview)
-    PublishCompanionHelp(help)
-    val hideDescription = hidesDescription(companionShowsHelp(), help)
+    val previewShown by remember(focusedKey) { derivedStateOf { focusedKey.value in GAME_BACKGROUND_ROWS } }
+    val backgroundPreview = if (previewShown) rememberBackgroundPreview(appearance) else null
+    FocusedRow(rows, focusedKey) { focused -> PublishCompanionHelp(settingsHelp(tab, focused, appearance, backgroundPreview)) }
+    // The companion's help is never empty (settingsHelp), so only the window decides
+    val hideDescription = companionShowsHelp()
     // The header row (SettingsHeader): the title, the tabs and the search circle; the tabs give way while the circle has the focus
     val searchBreath = remember { FocusBreath() }
     val listTop = SettingsLayout.listTop(stage)
@@ -411,7 +413,7 @@ fun SettingsScreen(
         FocusTransferTarget(focusTransfer, holds = { turn.leaving })
         SettingsHeader(SettingsLayout.top(stage), tabs, SettingsTab.entries.indexOf(selected), { selectTab(SettingsTab.entries[it]) },
             title = { HeaderTitle(stringResource(R.string.settings_screen_title)) }, buttonBreath = searchBreath) {
-            SearchCircle(searchBreath, navigation, focusedKey) { shell.onSettingsSearch?.invoke() }
+            SearchCircle(searchBreath, navigation, { focusedKey.value }) { shell.onSettingsSearch?.invoke() }
         }
         if (compact) {
             // Compact: the list takes the full width and the description is a dock under it, so the focused row and its help are always on
@@ -423,7 +425,9 @@ fun SettingsScreen(
                 Row(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px).tabSwipe(turn),
                     horizontalArrangement = Arrangement.spacedBy(SettingsFit.PANEL_GAP.px)) {
                     CompositionLocalProvider(LocalRowValueUnder provides true) { list(Modifier.weight(1f)) }
-                    DescriptionPanel(tab, focused, Modifier.width(SettingsFit.panelWidth(stage).px).fillMaxHeight(), appearance, backgroundPreview, AmbientSettings.read(values), dock = false)
+                    FocusedRow(rows, focusedKey) { focused ->
+                        DescriptionPanel(tab, focused, Modifier.width(SettingsFit.panelWidth(stage).px).fillMaxHeight(), appearance, backgroundPreview, AmbientSettings.read(values), dock = false)
+                    }
                 }
             } else Column(Modifier.fillMaxSize().padding(start = margin.px, end = margin.px, top = listTop.px, bottom = bottom.px).tabSwipe(turn),
                 verticalArrangement = Arrangement.spacedBy(HelpDockLayout.LIST_GAP.px)) {
@@ -432,17 +436,27 @@ fun SettingsScreen(
                     // Three whole rows under the first section's heading stay in view above the dock where the stage has the room; the dock
                     // takes what the list's longest help needs, up to that height, and the list takes the rest
                     val dockHeight = HelpDockLayout.height(stage.stageHeight, rowsTop, bottom, SettingsLayout.tallRow(stage))
-                    DescriptionPanel(tab, focused, Modifier.fillMaxWidth().heightIn(max = dockHeight.px), appearance, backgroundPreview, AmbientSettings.read(values), dock = true, rows = rows)
+                    FocusedRow(rows, focusedKey) { focused ->
+                        DescriptionPanel(tab, focused, Modifier.fillMaxWidth().heightIn(max = dockHeight.px), appearance, backgroundPreview, AmbientSettings.read(values), dock = true, rows = rows)
+                    }
                 }
             }
         } else {
             Row(Modifier.fillMaxSize().padding(start = SettingsLayout.TITLE_X.px, end = SettingsLayout.TITLE_X.px, top = listTop.px, bottom = bottom.px).tabSwipe(turn),
                 horizontalArrangement = Arrangement.spacedBy(56.px)) {
                 list(Modifier.weight(1f))
-                if (!hideDescription) DescriptionPanel(tab, focused, Modifier.width(SettingsFit.widePanel(stage).px), appearance, backgroundPreview, AmbientSettings.read(values), dock = false)
+                if (!hideDescription) FocusedRow(rows, focusedKey) { focused ->
+                    DescriptionPanel(tab, focused, Modifier.width(SettingsFit.widePanel(stage).px), appearance, backgroundPreview, AmbientSettings.read(values), dock = false)
+                }
             }
         }
     }
+}
+
+/** [content] for the row of [rows] whose key [focusedKey] holds (null: none); reading it here, a focus move recomposes only this. */
+@Composable
+private fun FocusedRow(rows: List<SettingsItem>, focusedKey: State<String?>, content: @Composable (SettingsItem?) -> Unit) {
+    content(rows.firstOrNull { it.key == focusedKey.value })
 }
 
 @Composable
@@ -500,13 +514,13 @@ private const val ROW_GAP = 18f
  * returns to the row focused last ([lastKey]), else the first.
  */
 @Composable
-internal fun <K : Any> SearchCircle(breath: FocusBreath, list: com.limelight.shell.ui.FocusedListNavigation<K>, lastKey: K?, click: () -> Unit) {
+internal fun <K : Any> SearchCircle(breath: FocusBreath, list: com.limelight.shell.ui.FocusedListNavigation<K>, lastKey: () -> K?, click: () -> Unit) {
     val size = SettingsLayout.searchSize(LocalStage.current)
     val requester = remember { FocusRequester() }
     list.exitUp = requester
     CircleIconButton(Symbols.SEARCH, stringResource(R.string.settings_screen_search),
         Modifier.size(size.px).breathingItem(FocusSpacing.PILL, breath = breath).focusRequester(requester).focusProperties {
-            down = list.downTarget(lastKey)
+            down = list.downTarget(lastKey())
         }, click = click)
 }
 
