@@ -167,19 +167,25 @@ class alone chooses its glass; no screen picks or overrides a glass of its own.
   round its shapes, only one device pixel (0.5 pt) just outside the edge at the left and right, the background there about 65 %
   darker (bg 30 → 10, 46 → 16), fading out by the diagonals, none at the top and bottom. Apple: the system draws it. Android and
   Linux: `ui/Layers.kt · glassHalo(shape, source)` before the surface's clip (it lies outside the shape; every glass call site
-  has it), `haloLine` on the hint's outline with its pointer and in `CaretCardGlass` (menus and row popovers): a 1 dp stroke outside the outline, black .83
+  has it), `haloLine` on the hint's outline with its pointer and in `CaretCardGlass` (menus and row popovers): a 2.3 stage px stroke (1 dp on the Odin) outside the outline, black .83
   under a horizontal gradient that fades within 12 % of the width from each side; built once per size, no blur (Odin Start at rest,
   with the moving edge: p90 7 ms, 0 janky frames). Only where the surface is live Haze glass: none on a TV plate or a plain tint. The
   owner judged it on the Odin beside the iPad: first 0.5 dp at .65 (barely seen), then 1 dp at .9, final 8 % weaker (.83); the
   "Pair a new PC" circle's sides read 9–11 over a background of 48 (iPad 16 over 46).
+- **Glass edge lines are drawn to the stage** (owner, 2026-12-19, the Steam Deck beside the Odin): the halo, the white edge, the bezel
+  and Haze's rim are sized in stage px like the glass they outline, so every density draws the Odin's proportions
+  (`ui/Layers.kt · glassLinePx(stagePx, dpPerPx)`, `LocalStage.dpPerPx`); a line is never under 1.5 px, so its anti-aliased curve
+  never thins to a stair-stepped single pixel. Never size a glass edge in dp: at the Deck's density 1 a 1 dp line was one pixel,
+  1.5 stage px against the Odin's 2.3. The Deck's "Pair a new PC" circle (1280 × 800, 0.664 px a stage px) now draws a 1.5 px edge
+  and halo: edge top +74, bottom +49, sides +30 / +37 over the inside; halo 11 then 27–30 over 48–57.
 - **The edge is light, never dark** (owner, 2026-12-19, iPad lying flat as the reference): every glass edge is the 1 px `line`, a thin
   white edge brightest on the side facing the light and faint at the sides, and a soft bezel glow along the inside of the edge (some
   6 pt deep on the PC settings pill), brightest where the edge faces the light; at most a 5 % dark side. Apple: the system's Liquid
   Glass draws all of it. Android and Linux (`ui/Layers.kt · glassStyle`, `bezelGlow`): Haze's `rimHighlight` stays only a faint static
-  base (small .06, large .05, 1 dp, sides .2), its specular highlight .18 / .09 (exponent 14) and `edgeShadow` 5 %. The bright edge is
-  DELOS's own, drawn with the bezel so it moves with the light: a 1 dp stroke of the outline clipped to the shape, white .26 small /
+  base (small .06, large .05, 2.3 stage px, sides .2), its specular highlight .18 / .09 (exponent 14) and `edgeShadow` 5 %. The bright edge is
+  DELOS's own, drawn with the bezel so it moves with the light: a 2.3 stage px (1 dp on the Odin) stroke of the outline clipped to the shape, white .26 small /
   .18 large on the light's side. The bezel glow: four strokes of the outline clipped to the shape, white .076 small / .054 large
-  (owner: 8 % more than first calibrated), 6 / 8 dp deep, the sides at .25 of it. Edge and bezel share one gradient along the light's
+  (owner: 8 % more than first calibrated), 13.8 / 18.4 stage px deep (6 / 8 dp on the Odin), the sides at .25 of it. Edge and bezel share one gradient along the light's
   axis, full on the light's side and .4 on the far side, so both travel round the glass with the light. Haze's rim cannot do this: it
   lights the edge along a fixed line and widens only through its edge softness, which also fades the glass's fill into a dark band.
   Measured on the Odin build the owner approved ("Pair a new PC" circle at rest, edge over the inside, levels): top +56, bottom +40,
@@ -524,6 +530,7 @@ Mistakes found in review and what the design system now says about them. Newest 
 
 | Date | What went wrong | Why | Rule or token now |
 |---|---|---|---|
+| 2026-12-19 | DELOS for Linux on the Steam Deck: the glass edge looked jagged and weaker than on the Odin | The halo, white edge and bezel were sized in dp: at the Deck's density 1 a 1 dp line is one pixel, 1.5 stage px against the Odin's 2.3, so the curve stair-stepped and the edge lost a third of its width | G1 "Glass edge lines are drawn to the stage": glass edge geometry in stage px (`glassLinePx`), never under 1.5 px; an edge tuned on one device is checked on a density-1 screen too |
 | 2026-12-19 | Odin, a PlayStation stream: the "Your PlayStation's buttons" tip sat in the top start corner over the statistics and the game's own menu, pointed at nothing, and was a huge oval with its text wrapped narrow and its Close chip in the bottom end corner | Its place was a corner with no meaning; every hint was the full pill, so a four-row card got an arc half its height; the stream's hint window wrapped its content at the platform's 320 dp dialog width; the Close chip stood at the text's end | First-use hint: a tip about nothing on the screen is centred (`HintPlace.Center`, above the stream's hint when both show); one corner `HintSize.CORNER` (a one-line hint stays the full pill); the hint window takes the card's measured size and bubbles; the Close chip at the bubble's bottom centre in every hint ([Bubble](#bubble), Anatomy) |
 | 2026-12-19 | Android: the glass light "followed the tilt", but on the Odin nothing visibly moved | Haze's rim lights the edge along a fixed line through the light, so turning the light barely moved it; the turn was sideways only and needed a full 90° tilt for its 50°, while a handheld is tilted forward and back by a few degrees | G1 "The edge is light, never dark", "The light follows the device": the bright edge is DELOS's own, stronger on the light's side; the light turns toward the raised side in every direction, all the way at 18°. A moving effect is checked on the device by tilting it, not only by its numbers |
 | 2026-12-19 | Android glass looked pasted onto the background beside the iPad's: Liquid Glass shapes carry a dark hairline outside their left and right edges, Android's had none | G1 said "no drop shadow", read as no dark at all, and Haze's own outline cannot show through the clip every call site puts before the glass | G1 "A dark hairline outside the edge, as Apple's": `glassHalo` before every glass surface's clip; a shadow is matched to what the iPad shows (measured outside the edge), never added or removed by rule alone |

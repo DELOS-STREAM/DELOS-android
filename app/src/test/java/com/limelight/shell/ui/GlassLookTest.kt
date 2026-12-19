@@ -1,6 +1,7 @@
 package com.limelight.shell.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Density
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,6 +40,18 @@ class GlassLookTest {
         assertEquals(.5f, GLASS_TINT_SHARE, 0f)
         // Only the alpha changes: the glass keeps the surface's colour
         assertEquals(tint.copy(alpha = 1f), GlassRole.PANEL.overTint(tint).copy(alpha = 1f))
+    }
+
+    @Test fun aGlassEdgeLineKeepsItsShareOfTheGlassOnEveryDensity() {
+        // The Odin (369 dpi, one stage px a pixel): 2.3 stage px is its approved 1 dp
+        val odin = Density(369f / 160f)
+        assertEquals(odin.density, odin.glassLinePx(2.3f, 1f / odin.density), .01f)
+        // The Steam Deck (density 1, 1280 px wide): the same 2.3 stage px, a pixel and a half, not the one pixel 1 dp gave
+        val deck = Density(1f)
+        val deckDpPerPx = 1280f / 1920f
+        assertEquals(2.3f * deckDpPerPx, deck.glassLinePx(2.3f, deckDpPerPx), .001f)
+        // A small window: never thinner than a pixel and a half
+        assertEquals(1.5f, deck.glassLinePx(2.3f, .4f), 0f)
     }
 
     @Test fun aDarkPaletteTintIsLiftedInItsOwnHueALightOneStaysAsItIs() {
