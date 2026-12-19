@@ -78,6 +78,9 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
@@ -381,7 +384,13 @@ fun SettingRow(
                 (impact ?: lastImpact[0])?.let { ImpactChips(it, focused, Modifier.padding(bottom = 2.px)) }
             }
         }
-        val nameLine: @Composable () -> Unit = { MarqueeText(label, active = focused, style = nameStyle) }
+        // A switch's or a chevron's row never stacks: its long name wraps beside it on up to two lines (RowValueFit.NAME_LINES), the rest keep
+        // one line that scrolls while focused
+        val nameLine: @Composable () -> Unit = if (value is RowValue.Toggle || value is RowValue.Action) {
+            { BasicText(label, style = nameStyle, maxLines = RowValueFit.NAME_LINES, overflow = TextOverflow.Ellipsis) }
+        } else {
+            { MarqueeText(label, active = focused, style = nameStyle) }
+        }
         val subtitleLine: @Composable () -> Unit = {
             if (subtitle != null) BasicText(
                 subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -439,9 +448,12 @@ fun SettingRow(
         }
         // Stacked, controller: the reset takes no room; it is drawn at the end of the name's line while the row is focused
         val resetOverlay: @Composable () -> Unit = { if (override != null && !override.touch) RowResetButton(override, focused && enabled) }
+        val rowMin = if (compact) targetPx(80) else targetPx(92) + (targetPx(IMPACT_ROW_MIN_HEIGHT) - targetPx(92)) * chipsRoom
+        // What the row's least height leaves its content: a name on two lines adds its second line to it (oneLineRow)
+        val lineMin = rowMin - RowValueFit.VERTICAL_PADDING.cpx * 2
         Row(
             Modifier.fillMaxWidth()
-                .defaultMinSize(minHeight = if (compact) targetPx(80) else targetPx(92) + (targetPx(IMPACT_ROW_MIN_HEIGHT) - targetPx(92)) * chipsRoom)
+                .defaultMinSize(minHeight = rowMin)
                 .padding(horizontal = RowValueFit.PADDING.cpx, vertical = RowValueFit.VERTICAL_PADDING.cpx),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(RowValueFit.GAP.cpx),
@@ -458,7 +470,7 @@ fun SettingRow(
             val nameSlot: @Composable () -> Unit = { Column(greyed) { nameLine() } }
             val belowSlot: @Composable () -> Unit = { Column(greyed) { subtitleLine(); notes() } }
             if (measurer == null) Layout(listOf(chipsSlot, nameSlot, valueGroup, belowSlot), Modifier.weight(1f)) { (chipsM, nameM, valueM, belowM), c ->
-                oneLineRow(c.maxWidth, gap.roundToPx(), c.minHeight, chipsM.first(), nameM.first(), valueM.first(), belowM.first())
+                oneLineRow(c.maxWidth, gap.roundToPx(), c.minHeight, lineMin.roundToPx(), chipsM.first(), nameM.first(), valueM.first(), belowM.first())
             } else {
                 // A narrow list: beside as above while every value row of the list fits its name and its value on one line (RowValueFit.under,
                 // RowStack), else stacked (owner, 2026-12-19; prototype build/stacked-row-proto, variant A): the name's line, the value's selector pill
@@ -503,7 +515,7 @@ fun SettingRow(
                             notes.place(0, chipsY + ch.height)
                             reset?.place(width - reset.width, top + (resetTop ?: 0))
                         }
-                    } else oneLineRow(width, gapPx, c.minHeight, chipsM.first(), m[6].first(), valueM.first(), m[7].first())
+                    } else oneLineRow(width, gapPx, c.minHeight, lineMin.roundToPx(), chipsM.first(), m[6].first(), valueM.first(), m[7].first())
                 }
             }
         }
@@ -514,9 +526,13 @@ fun SettingRow(
  * A [SettingRow] on one line: the chips over the name over what stands under it (a subtitle, badges, the note) take what the value (at its
  * natural width, at the right edge) leaves, [gap] from it; the block is centred on the row and the value's centre is the name line's
  * (owner, 2026-12-19: every trailing element of a one-line row, the value, its arrows, a switch, a slider, a reset pill, shares the name's
- * centre line), the row growing where a tall value would otherwise reach past it.
+ * centre line), the row growing where a tall value would otherwise reach past it. A name on two lines (a switch's, [RowValueFit.NAME_LINES])
+ * adds just its second line to the row's least content height [lineMin]: the row keeps the insets it has with the name on one line, and the
+ * value sits on the two lines' centre.
  */
-private fun MeasureScope.oneLineRow(width: Int, gap: Int, minHeight: Int, chips: Measurable, name: Measurable, value: Measurable, below: Measurable): MeasureResult {
+private fun MeasureScope.oneLineRow(
+    width: Int, gap: Int, minHeight: Int, lineMin: Int, chips: Measurable, name: Measurable, value: Measurable, below: Measurable,
+): MeasureResult {
     val v = value.measure(Constraints(maxWidth = width))
     val textWidth = (width - v.width - gap).coerceAtLeast(0)
     val text = Constraints(minWidth = textWidth, maxWidth = textWidth)
@@ -525,7 +541,11 @@ private fun MeasureScope.oneLineRow(width: Int, gap: Int, minHeight: Int, chips:
     val b = below.measure(text)
     val block = ch.height + n.height + b.height
     val centre = ch.height + n.height / 2
-    val base = maxOf(block, minHeight)
+    // What the name's lines after its first add (0 on one line): the row grows by them over its one-line height
+    val first = n[FirstBaseline]
+    val last = n[LastBaseline]
+    val extra = if (first == AlignmentLine.Unspecified || last == AlignmentLine.Unspecified) 0 else last - first
+    val base = if (extra > 0) maxOf(block - extra, lineMin, minHeight) + extra else maxOf(block, minHeight)
     // The block centred on the row, moved down where the value would reach over the top
     val top = maxOf((base - block) / 2, v.height / 2 - centre)
     val height = maxOf(base, top + block, top + centre + (v.height + 1) / 2)

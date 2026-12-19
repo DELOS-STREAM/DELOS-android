@@ -60,6 +60,14 @@ internal object RowValueFit {
     const val NAME_INK = 6f
     const val ICON_INK = 3f
 
+    /**
+     * A switch or an action's chevron keeps its small fixed place at the right, so a name too long for the room beside it wraps between
+     * words onto at most this many lines (the two-line labels pattern; lead's decision 2026-12-19): text never shrinks, never scrolls or
+     * fades, the switch stays on the name block's centre line and the row grows by the added line only; an ellipsis ends what even two
+     * lines cannot hold. Choice and slider rows keep their one scrolling line and stack instead ([under]).
+     */
+    const val NAME_LINES = 2
+
     /** The empty room the impact chips' line keeps under its bars (its 2 px padding and the glyphs' line), part of the bottom inset when the chips are the last line. */
     const val CHIPS_INK = 3f
 

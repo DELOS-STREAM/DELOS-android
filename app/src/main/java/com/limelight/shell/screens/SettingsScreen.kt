@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import com.limelight.shell.ui.compactScale
@@ -164,6 +165,7 @@ import com.limelight.shell.ui.LocalSelectionPill
 import com.limelight.shell.ui.Motion
 import com.limelight.shell.ui.selectionPillTarget
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.VisibilityThreshold
@@ -427,9 +429,10 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(HelpDockLayout.LIST_GAP.px)) {
                 list(Modifier.weight(1f).fillMaxWidth())
                 if (!hideDescription) {
-                    // Three whole rows under the first section's heading stay in view above the dock where the stage has the room
+                    // Three whole rows under the first section's heading stay in view above the dock where the stage has the room; the dock
+                    // takes what the list's longest help needs, up to that height, and the list takes the rest
                     val dockHeight = HelpDockLayout.height(stage.stageHeight, rowsTop, bottom, SettingsLayout.tallRow(stage))
-                    DescriptionPanel(tab, focused, Modifier.fillMaxWidth().height(dockHeight.px), appearance, backgroundPreview, AmbientSettings.read(values), dock = true)
+                    DescriptionPanel(tab, focused, Modifier.fillMaxWidth().heightIn(max = dockHeight.px), appearance, backgroundPreview, AmbientSettings.read(values), dock = true, rows = rows)
                 }
             }
         } else {
@@ -681,21 +684,24 @@ private fun DescriptionPanel(
     tab: SettingsTab, focused: SettingsItem?, modifier: Modifier, appearance: Appearance, backgroundPreview: ImageBitmap?, ambient: AmbientSettings,
     /** The compact dock under the list; otherwise the panel beside it (16:9, or a compact stage's [SettingsFit.Variant.BESIDE]). */
     dock: Boolean,
+    /** The rows of the list: the dock takes the height of the longest help among them ([HelpDock]). */
+    rows: List<SettingsItem> = emptyList(),
 ) {
     val colors = LocalDelosColors.current
     val res = textResources()
     val compact = LocalStage.current.shape == StageShape.COMPACT
-    val body: @Composable ColumnScope.() -> Unit = {
+    // The help of [item] (null: the tab's); the dock measures it for every row of the list (HelpDock)
+    val body: @Composable ColumnScope.(SettingsItem?) -> Unit = { item ->
         // The compact dock has no room between its icon and name: the benchmark's result opens its body
-        if (dock) focused?.gpuFit?.let { GpuFitHelp(it) }
-        BasicText(focused?.detail?.takeIf { it.isNotBlank() } ?: tab.description(res),
+        if (dock) item?.gpuFit?.let { GpuFitHelp(it) }
+        BasicText(item?.detail?.takeIf { it.isNotBlank() } ?: tab.description(res),
             style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = (if (dock) 23 else 24).tpx, lineHeight = 1.45.em))
-        if (focused?.enabled == false) BasicText(stringResource(R.string.settings_screen_unavailable), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 18.tpx))
-        val rowValue = focused?.value
+        if (item?.enabled == false) BasicText(stringResource(R.string.settings_screen_unavailable), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 18.tpx))
+        val rowValue = item?.value
         if (rowValue is RowValue.Text) BasicText(rowValue.text,
             style = TextStyle(color = colors.accent, fontFamily = Figtree, fontSize = 24.tpx, lineHeight = 1.3.em))
         // The palette's three colors, only for the palette row
-        if (focused?.key == "ui_palette") {
+        if (item?.key == "ui_palette") {
             Row(horizontalArrangement = Arrangement.spacedBy(16.px)) {
                 listOf(colors.accent to R.string.settings_screen_palette_main, colors.accent2 to R.string.settings_screen_palette_secondary, colors.accent3 to R.string.settings_screen_palette_accent).forEach { (color, name) ->
                     // Compact: a third of a narrow panel at most (the panel beside the list), 120 px where there is the room
@@ -708,11 +714,11 @@ private fun DescriptionPanel(
             }
         }
         // The game on this screen's shape with the ambient look, for the Ambient mode rows
-        if (focused?.key in AmbientSettings.KEYS) AmbientPreview(ambient, appearance.reducedMotion)
+        if (item?.key in AmbientSettings.KEYS) AmbientPreview(ambient, appearance.reducedMotion)
         // A preview of the game background, only for the rows that change it
-        if (focused?.key in GAME_BACKGROUND_ROWS) {
+        if (item?.key in GAME_BACKGROUND_ROWS) {
             val hero = LocalShell.current.hero
-            val image = backgroundPreview
+            val image = backgroundPreview.takeIf { item == focused }
             // A tablet's panel (SettingsFit.tablet) shows it large, 16:9 at the panel's width
             val large = !dock && SettingsFit.tablet(LocalStage.current)
             Box(Modifier.fillMaxWidth().then(if (large) Modifier.aspectRatio(16f / 9f) else Modifier.height(150.cpx)).clip(RoundedCornerShape(20.px)).background(colors.bg2), contentAlignment = Alignment.Center) {
@@ -727,14 +733,15 @@ private fun DescriptionPanel(
         }
     }
     if (dock) {
-        HelpDock(modifier, focused?.icon ?: tab.icon, focused?.label ?: tab.label(res), focused?.key to focused?.detail, focused?.impact != null, body = body)
+        HelpDock(modifier, rows, focused, { item -> DockEntry(item?.icon ?: tab.icon, item?.label ?: tab.label(res), item?.key to item?.detail, item?.impact != null) },
+            body = body)
         return
     }
     // What the three chips of the focused row mean: at the panel's bottom, right under the help on a compact stage's narrow panel
     val legend: @Composable ColumnScope.() -> Unit = { ImpactLegend() }
     SettingsHelpPanel(modifier, focused?.icon ?: tab.icon, focused?.key to focused?.detail, focused?.label ?: tab.label(res), focused?.gpuFit,
         body = {
-            body()
+            body(focused)
             if (compact && focused?.impact != null) ImpactLegend(wrap = true)
         },
         foot = legend.takeIf { !compact && focused?.impact != null },
@@ -790,44 +797,78 @@ private fun settingsHelp(tab: SettingsTab, focused: SettingsItem?, appearance: A
  * line) and, while a row with impact chips is focused and there is room, their legend at the right. Everything else is ONE area under it
  * that scrolls as a whole (auto scrolling when it is long) and fades at an edge only while it continues behind it: [body] (the value's detail and
  * the help; per game the source box first), the legend when the header has no room for it, what its bars mean, then [footer].
+ * The dock has ONE height per list, never one per row (lead's decision 2026-12-19): the smallest that holds the longest help of [rows] (each
+ * row's scrolling area measured once at the dock's width, the tab's own help for nothing focused), or the height [modifier] allows
+ * ([HelpDockLayout.height], given as a maximum) where that is less. Its top edge never moves while the focus walks the rows; a shorter help
+ * leaves room under it, a longer one (only where the maximum cuts) scrolls. The list above takes what the dock does not need (L15).
  */
 @Composable
-internal fun HelpDock(
-    modifier: Modifier, icon: String, title: String, identity: Any?, legend: Boolean,
-    footer: (@Composable ColumnScope.() -> Unit)? = null, body: @Composable ColumnScope.() -> Unit,
+internal fun <T> HelpDock(
+    modifier: Modifier, rows: List<T>, shown: T?, entry: (T?) -> DockEntry,
+    footer: (@Composable ColumnScope.() -> Unit)? = null, body: @Composable ColumnScope.(T?) -> Unit,
 ) {
     val colors = LocalDelosColors.current
     val stage = LocalStage.current
     val shape = RoundedCornerShape(28.px)
     val titleStyle = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 22.tpx)
-    BoxWithConstraints(modifier.clip(shape)
-        .then(LocalBackdropHaze.current?.let { Modifier.backdropBlur(it, 8f, colors.surface) } ?: Modifier.background(colors.surface))
-        .border(1.px, colors.line, shape).padding(horizontal = HelpDockLayout.PAD_X.px, vertical = HelpDockLayout.PAD_Y.px)) {
-        val legendInHeader = legend && run {
-            val measurer = rememberTextMeasurer()
-            val k = stage.dpPerPx * LocalDensity.current.density
-            val titleWidth = remember(title, titleStyle, k) { measurer.measure(title, titleStyle, maxLines = 1).size.width / k }
-            HelpDockLayout.legendInHeader(maxWidth.value / stage.dpPerPx, titleWidth, impactLegendWidth())
+    val measurer = rememberTextMeasurer()
+    val k = stage.dpPerPx * LocalDensity.current.density
+    val legendWidth = impactLegendWidth()
+    // Whether a row's legend sits at the right of its name in a dock [inner] stage px wide inside its padding; else it opens the body's end
+    fun legendInHeader(e: DockEntry, inner: Float): Boolean =
+        e.legend && HelpDockLayout.legendInHeader(inner, measurer.measure(e.title, titleStyle, maxLines = 1).size.width / k, legendWidth)
+    // The scrolling area of a row: its body, the legend when the header has no room for it, what its bars mean, then the footer
+    val area: @Composable ColumnScope.(T?, Boolean) -> Unit = { row, inHeader ->
+        body(row)
+        if (entry(row).legend) {
+            if (!inHeader) ImpactLegend(sentence = false)
+            ImpactLegendSentence()
         }
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(HelpDockLayout.BODY_GAP.px)) {
-            Row(Modifier.height(HelpDockLayout.DISC.px), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(HelpDockLayout.DISC.px).clip(CircleShape).background(colors.accent), contentAlignment = Alignment.Center) {
-                    Symbol(icon, 28.tpx, colors.onAccent, filled = true)
-                }
-                BasicText(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = HelpDockLayout.TITLE_GAP.px), style = titleStyle)
-                if (legendInHeader) ImpactLegend(Modifier.padding(start = HelpDockLayout.LEGEND_GAP.px), sentence = false)
-            }
-            AutoScrollingHelp(identity, Modifier.weight(1f).fillMaxWidth(), spacing = 10f, edgeFade = HelpDockLayout.FADE) {
-                body()
-                if (legend) {
-                    if (!legendInHeader) ImpactLegend(sentence = false)
-                    ImpactLegendSentence()
-                }
-                footer?.invoke(this)
+        footer?.invoke(this)
+    }
+    val all = remember(rows) { rows + listOf<T?>(null) }
+    // The tallest area per inner width (window px), measured again only when what the rows say changes
+    val fitKey = all.map { entry(it).let { e -> Triple(e.identity, e.title, e.legend) } }
+    val tallest = remember(fitKey) { mutableMapOf<Int, Int>() }
+    val padX = HelpDockLayout.PAD_X.px
+    val head = (2f * HelpDockLayout.PAD_Y + HelpDockLayout.DISC + HelpDockLayout.BODY_GAP).px
+    val spacing = 10.px
+    val reduced = LocalReducedMotion.current
+    val glide: FiniteAnimationSpec<IntSize> = if (reduced) snap() else spring(Motion.GEO_DAMPING, Motion.GEO_STIFFNESS, IntSize.VisibilityThreshold)
+    SubcomposeLayout(modifier.animateContentSize(glide)) { c ->
+        val inner = c.maxWidth - 2 * padX.roundToPx()
+        val innerStage = inner / k
+        val longest = tallest.getOrPut(inner) {
+            all.withIndex().maxOf { (i, row) ->
+                subcompose("fit" to i) {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing)) { area(row, legendInHeader(entry(row), innerStage)) }
+                }.first().measure(Constraints(maxWidth = inner.coerceAtLeast(0))).height
             }
         }
+        val height = minOf(c.maxHeight, head.roundToPx() + longest).coerceAtLeast(c.minHeight)
+        val e = entry(shown)
+        val dock = subcompose("dock") {
+            val inHeader = legendInHeader(e, innerStage)
+            Column(Modifier.clip(shape)
+                .then(LocalBackdropHaze.current?.let { Modifier.backdropBlur(it, 8f, colors.surface) } ?: Modifier.background(colors.surface))
+                .border(1.px, colors.line, shape).padding(horizontal = HelpDockLayout.PAD_X.px, vertical = HelpDockLayout.PAD_Y.px),
+                verticalArrangement = Arrangement.spacedBy(HelpDockLayout.BODY_GAP.px)) {
+                Row(Modifier.height(HelpDockLayout.DISC.px), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(HelpDockLayout.DISC.px).clip(CircleShape).background(colors.accent), contentAlignment = Alignment.Center) {
+                        Symbol(e.icon, 28.tpx, colors.onAccent, filled = true)
+                    }
+                    BasicText(e.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = HelpDockLayout.TITLE_GAP.px), style = titleStyle)
+                    if (inHeader) ImpactLegend(Modifier.padding(start = HelpDockLayout.LEGEND_GAP.px), sentence = false)
+                }
+                AutoScrollingHelp(e.identity, Modifier.weight(1f).fillMaxWidth(), spacing = 10f, edgeFade = HelpDockLayout.FADE) { area(shown, inHeader) }
+            }
+        }.first().measure(Constraints.fixed(c.maxWidth, height))
+        layout(c.maxWidth, height) { dock.place(0, 0) }
     }
 }
+
+/** What a [HelpDock] shows of one row: its icon, its one-line name, what restarts its help's scroll, and whether its impact legend shows. */
+internal class DockEntry(val icon: String, val title: String, val identity: Any?, val legend: Boolean)
 
 /**
  * An action beside a compact stage's tab row (the settings' search, a game's Reset all): its icon alone in a glass circle, where the labelled
