@@ -899,11 +899,15 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
         val probe = subcompose("probe") { hint(null, null) }.first().measure(Constraints(maxWidth = (probeWidth * k).toInt().coerceAtLeast(1)))
         // Every hint with an anchor points at it (owner, 2026-12-15): down when it stands over the anchor, to the start when beside it
         val beside = besideProbe
-        val downRoom = if (anchorBox != null && !beside) HintSize.CARET / 2f else 0f
+        // An Above hint whose anchor is out of sight stands at the content area's bottom pointing down, at what lies below
+        // (owner, 2026-12-20: Game info on the shortest stages, which draw no cue)
+        val pointsBelow = anchorBox == null && place is HintPlace.Above
+        val downRoom = if (anchorBox != null && !beside || pointsBelow) HintSize.CARET / 2f else 0f
         val sideRoom = if (beside) HintSize.CARET / 2f else 0f
         val preferred = HintLayout.place(place, stageWidth, area.top, stageHeight - area.bottom, stage.safe.left, stage.safe.right,
             probe.width / k + sideRoom, probe.height / k + downRoom, anchorBox)
         val preferredSide = when {
+            pointsBelow -> HintCaret.Side.DOWN
             anchorBox == null -> null
             beside -> HintCaret.Side.START
             else -> HintCaret.Side.DOWN
@@ -920,7 +924,7 @@ private fun HintPlacement(place: HintPlace, area: ContentArea, stage: StageMetri
             null -> 0f
             // Out of the round start end's apex
             HintCaret.Side.START -> box.height / 2f
-            HintCaret.Side.DOWN -> fit.caretX - box.left
+            HintCaret.Side.DOWN -> if (pointsBelow) box.width / 2f else fit.caretX - box.left
         }
         // The card follows its anchor (owner, 2026-12-18: the Home tip jumped when the focus went from the wide cover to the next): it
         // moves with it, and glides from where it stood when the anchor is another element, its caret sliding along its edge; a caret on

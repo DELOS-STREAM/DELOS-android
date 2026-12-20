@@ -943,10 +943,8 @@ private fun Header(
                 }
                 if (!fit.compact) HeaderRatings(details, ratings, controller.reduced, Modifier.st(2))
                 // The gap grows with the wider button, so Play's sweep band never reaches App settings (FocusSpacing)
-                // The shortest stages (C2) have no cue: Game info's first-use hint points at the buttons, where D-pad down leads below
                 FocusRow(OverviewGaps.BUTTONS, OverviewGaps.BUTTONS_GAP,
-                    (if (fit.layout == OverviewHeaderLayout.C2) Modifier.hintLift(com.limelight.shell.ui.HintKind.GAME_INFO) else Modifier)
-                        .st(OverviewMotion.BUTTONS_PART), anchor = BreathAnchor.START) {
+                    Modifier.st(OverviewMotion.BUTTONS_PART), anchor = BreathAnchor.START) {
                     // Play's sweep turns once the opening has settled; its halo and band show with its focus at once
                     OverviewButton("play", Symbols.PLAY_ARROW, stringResource(R.string.overview_play), primary = true, playRequester, onPlay, register, onFocused, onHover,
                         playEffectActive, effectRunning = controller.settled)
@@ -960,6 +958,11 @@ private fun Header(
       }
         // The cue: the sections below, with a bobbing caret (none on the shortest stages, C2)
         val cue = OverviewModel.cue(sections)
+        // The shortest stages (C2) draw no cue; Game info's first-use hint still shows: an empty lift (nothing in sight to point at) puts it
+        // at the content area's bottom, pointing down, over the buttons (owner, 2026-12-20: as low as the content area allows)
+        if (cue.isNotEmpty() && fit.layout == OverviewHeaderLayout.C2) {
+            Box(Modifier.align(Alignment.BottomCenter).size(0.px).hintLift(com.limelight.shell.ui.HintKind.GAME_INFO))
+        }
         if (cue.isNotEmpty() && fit.layout != OverviewHeaderLayout.C2) {
             val names = cue.map {
                 stringResource(
