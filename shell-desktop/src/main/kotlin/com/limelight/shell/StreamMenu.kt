@@ -75,8 +75,14 @@ class StreamMenu(private val game: StreamSession) {
     var isOpen by mutableStateOf(false)
         private set
 
-    /** Returns whether the stream (or the open menu) must not see [event] (the shortcut's final button). */
-    fun onKey(event: KeyEvent): Boolean = shortcut.onKey(event.keyCode, event.action, event.repeatCount)
+    /** The stream's first-use hints (how to open this menu, a PlayStation's buttons); B and Esc close them before the game gets them. */
+    private val hints = StreamHints(game, scope).also { hints -> hints.watch { isOpen } }
+
+    /** Returns whether the stream (or the open menu) must not see [event] (an open hint's B or Esc, the shortcut's final button). */
+    fun onKey(event: KeyEvent): Boolean {
+        if (!isOpen && hints.onKey(event)) return true
+        return shortcut.onKey(event.keyCode, event.action, event.repeatCount)
+    }
 
     /**
      * Opens the menu, or closes the open one with its exit as its own Resume does: the shortcut's press, and a button that stands
@@ -166,6 +172,7 @@ class StreamMenu(private val game: StreamSession) {
         // (StreamStatsPanel)
         game.statsPanel?.menuOpening()
         feedback.play(Cue.OPEN)
+        hints.menuOpened()
     }
 
     fun hide() {

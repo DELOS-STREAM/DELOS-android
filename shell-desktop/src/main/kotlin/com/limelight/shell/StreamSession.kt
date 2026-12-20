@@ -173,6 +173,12 @@ abstract class StreamSession(app: Context, val intent: Intent) : Context(app.dat
         return { runOnUiThread { overlays.remove(overlay) } }
     }
 
+    /**
+     * The stream's first picture is on the screen and the loader gone (Android `DelosStreamActivity.firstPictureShown`): the stream's
+     * first-use hints wait for it ([StreamHints]). The loader is the overlay at [Z_LOADER] (`addStreamOverlay`).
+     */
+    fun firstPictureShown(): Boolean = connected && surfaceController.isLaunchFrameReady && overlays.none { it.z == Z_LOADER }
+
     /** The overlays, each over the whole stream; the host draws them above its video. */
     @Composable
     fun Overlays() {
