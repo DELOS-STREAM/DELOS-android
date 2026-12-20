@@ -1040,6 +1040,7 @@ fun Shell(
                     shell.layer == Layer.Side,
                     haze,
                     sideNeed,
+                    backdrop = backdropHaze.takeUnless { tv },
                     drag = if (sideDrag.engaged) ({ sideDrag.progress }) else null,
                     header = {
                         SideMenuHeader(

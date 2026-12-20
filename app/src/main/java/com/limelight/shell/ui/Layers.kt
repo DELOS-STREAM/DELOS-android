@@ -645,13 +645,15 @@ fun sideMenuTravelPx(need: Float): Float = with(LocalDensity.current) { sideMenu
  * a TV and in a large window the floating glass box materialises instead ([SideMenuStyle], [sideBoxEnter]).
  * [header] and [content] are supplied by the shell; the first focusable of [content] should use
  * [firstFocus]. While a touch drag moves the menu, [drag] is its opening progress (0 closed, 1 open, a little more when
- * pulled further): the panel follows it instead of its enter and exit transitions.
+ * pulled further): the panel follows it instead of its enter and exit transitions. [haze] is the whole screen (the edge panel's
+ * glass); [backdrop] the shell's background alone (`LocalBackdropHaze`), the box's glass source, null on a TV.
  */
 @Composable
 fun SideMenuLayer(
     visible: Boolean,
     haze: HazeState,
     need: Float,
+    backdrop: HazeState?,
     drag: (() -> Float)? = null,
     header: @Composable () -> Unit,
     content: @Composable ColumnScope.(firstFocus: FocusRequester) -> Unit,
@@ -684,7 +686,7 @@ fun SideMenuLayer(
         val first = remember { FocusRequester() }
         InitialFocus(first)
         if (style == SideMenuStyle.BOX) {
-            SideMenuBox(visible, haze, box, drag, blur = !reduced && !tv, first, header, content)
+            SideMenuBox(visible, backdrop, box, drag, blur = !reduced && !tv, first, header, content)
             return@AnimatedVisibility
         }
         // The edge panel covers the status bar (and, elsewhere, the hint bar): its content keeps the content area's gap from the edges it
@@ -725,7 +727,10 @@ fun SideMenuLayer(
 }
 
 /**
- * The side menu as a rounded glass box floating at [frame] (stage pixels; [SideMenuStyle.BOX]): inside the safe area already, so its
+ * The side menu as a rounded glass box floating at [frame] (stage pixels; [SideMenuStyle.BOX]), on exactly the settings help panel's glass
+ * (owner, 2026-12-20; `SettingsScreen.kt · SettingsPanelFrame`): PANEL glass tinted `surface` over the shell's background alone
+ * ([backdrop]), so the screen's own elements behind it (the start screen's circles) are covered by the blurred background, not seen
+ * through the glass as they are with the whole screen as its source. Inside the safe area already, so its
  * content keeps [SIDE_MENU_PADDING] on all four sides (`SideMenuStyle.swift · contentInsets`). A drag moves it by the right edge of its
  * frame from fully off the left edge (0) to a damped pull past open, as the edge panel. With [blur] it sharpens from [SideMenuStyle.BOX_BLUR]
  * as it materialises and blurs again as it dissolves (`TopNav.swift · SideBoxMaterialize`; never on a TV or with reduced motion).
@@ -733,7 +738,7 @@ fun SideMenuLayer(
 @Composable
 private fun androidx.compose.animation.AnimatedVisibilityScope.SideMenuBox(
     visible: Boolean,
-    haze: HazeState,
+    backdrop: HazeState?,
     frame: SideMenuFrame,
     drag: (() -> Float)?,
     blur: Boolean,
@@ -766,9 +771,9 @@ private fun androidx.compose.animation.AnimatedVisibilityScope.SideMenuBox(
                 renderEffect = if (radius > .5f) androidx.compose.ui.graphics.BlurEffect(radius, radius, androidx.compose.ui.graphics.TileMode.Decal) else null
             })
             .focusTrap(visible)
-            .glassHalo(shape, haze)
+            .glassHalo(shape, backdrop)
             .clip(shape)
-            .glass(GlassRole.PANEL, colors.surface3, shape, haze)
+            .glass(GlassRole.PANEL, colors.surface, shape, backdrop)
             .border(1.px, colors.line, shape),
     ) {
         Column(
