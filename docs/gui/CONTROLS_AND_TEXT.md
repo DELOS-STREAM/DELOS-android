@@ -34,7 +34,7 @@ During a stream ([STREAM_MENU.md](STREAM_MENU.md#22-ownership-and-entry-points))
 
 | Input | Action |
 |---|---|
-| **Guide/Home** (where delivered to DELOS) | **Guide** on the PC from the press (Steam overlay, Game Bar), a short press too; never the stream menu (owner, 2026-12-20, #320). On Android TV the system may keep Guide/Home for its launcher. |
+| **Guide/Home** (where delivered to DELOS) | **Guide** on the PC from the press (Steam overlay, Game Bar), a short press too; never the stream menu (owner, 2026-12-20, #320). Most Android TVs pass it to DELOS; a few keep it for their own home screen (where Android maps the button to `HOME`), and there a hold of Back sends Guide. The first stream menu and the first PlayStation stream hints say so on a TV (`hint_guide_note_tv`, `hint_ps_note_tv`; test `TvGuideHintTest`). |
 | **Tap of Back** (where delivered to DELOS) | Opens the **stream menu**; nothing is sent to the PC. |
 | **Hold of Back** (500 ms) | Sends **Guide** to the PC while held. "Back" is a key Android delivers as `KEYCODE_BACK` from a controller (a handheld's built-in Back; a pad that Android maps with its generic layout). An Xbox pad's View button is Select under Android's Xbox key layouts, so it is no Back here; a TV remote's Back is not a controller and only opens the stream menu. |
 | **Back for Game Bar and Task View** (Settings → Controls, off by default) | On PC streams, Back tap sends an 80 ms Guide pulse; Back hold sends Win+Tab after 300 ms, while still held. Guide/Home keeps its default mapping. PlayStation streams ignore this switch. |
