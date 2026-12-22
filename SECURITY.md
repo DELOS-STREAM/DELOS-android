@@ -121,6 +121,7 @@ it does not use the PC host's encryption setting. See [docs/PS_REMOTE_PLAY.md](d
 | Data | Access and lifetime |
 |---|---|
 | Report discussion and media | A forum moderator reviews the current thread for private data and approves publication with the GitHub reaction. Media is cached in a private temporary directory only during transfer, then removed locally. GitHub stores published text and attachments under the destination issue's access rules. The bot does not publish signed Discord file URLs. |
+| A reporter's diagnostic log | A log the post's author sends in a post linked to an open issue is published by the bot without a moderator: its text goes into a comment and the whole file to the repository's public `reports` branch, where it stays until it is deleted. Only a file that starts as a DELOS diagnostic report counts; DELOS removes addresses, names, ids and keys before it writes one. Any other file or reply waits for a moderator. |
 
 ### Network
 
