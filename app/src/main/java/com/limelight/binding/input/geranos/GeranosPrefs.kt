@@ -13,12 +13,14 @@ object GeranosPrefs {
     const val INVERT = "checkbox_geranos_invert"
     const val DEAD_ZONE = "seekbar_geranos_dead_zone"
     const val SIZE = "seekbar_geranos_size"
+    const val OPACITY = "seekbar_geranos_opacity"
+    const val OPACITY_DEFAULT = 75
     const val TOGGLES = "checkbox_geranos_toggle"
     const val HAPTICS = "checkbox_geranos_haptics"
     const val PINS = "list_geranos_pins"
 
     /** Every row of DELOS Geranos, for a platform that has not ported it. */
-    val KEYS = listOf(ENABLED, LAYOUT, PINS, MAIN, CAMERA, SENSITIVITY, INVERT, DEAD_ZONE, SIZE, TOGGLES, HAPTICS)
+    val KEYS = listOf(ENABLED, LAYOUT, PINS, MAIN, CAMERA, SENSITIVITY, INVERT, DEAD_ZONE, SIZE, OPACITY, TOGGLES, HAPTICS)
 
     @JvmStatic
     fun read(prefs: SharedPreferences): GeranosSettings = GeranosSettings(
@@ -47,7 +49,7 @@ object GeranosPrefs {
         val layout = values[LAYOUT] ?: "clean"
         return when (key) {
             in FREE_LAYOUT -> !on
-            LAYOUT, SIZE, HAPTICS -> on
+            LAYOUT, SIZE, OPACITY, HAPTICS -> on
             MAIN, CAMERA, SENSITIVITY, INVERT, TOGGLES -> on && layout != "gamepad"
             DEAD_ZONE -> on && layout != "gamepad" && values[CAMERA] != "mouse"
             PINS -> on && layout == "clean"
@@ -55,9 +57,9 @@ object GeranosPrefs {
         }
     }
 
-    /** The rows of the free on-screen layout; the opacity belongs to both. */
+    /** The rows of the free on-screen layout. */
     private val FREE_LAYOUT = setOf(
-        "checkbox_show_onscreen_controls", "checkbox_hide_osc_when_has_gamepad", "checkbox_only_show_L3R3", "checkbox_show_guide_button",
+        "checkbox_show_onscreen_controls", "seekbar_osc_opacity", "checkbox_vibrate_osc", "checkbox_hide_osc_when_has_gamepad", "checkbox_only_show_L3R3", "checkbox_show_guide_button",
         "checkbox_enable_analog_stick_new", "seekbar_osc_free_analog_stick_opacity", "option_reset_osc_preference",
     )
 }

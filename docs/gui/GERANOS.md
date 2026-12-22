@@ -54,10 +54,10 @@ The state goes out with the touch that changes it and once per display frame whi
 change it is repeated three times, 25 ms apart, so a lost packet leaves nothing held. The stream menu, a lost window, Picture-in-Picture and a hidden overlay let
 everything go. The stream menu's edge swipe is taken before the overlay sees it.
 
-### Settings (`GeranosPrefs`, Settings → Controls → On-screen controls)
+### Settings (`GeranosPrefs`, Settings → Controls → Touch controls, the first section)
 
 The switch **DELOS Geranos** hides every row of the free layout and shows its own: layout, always visible buttons (Clean), large button, camera, sensitivity,
-vertical inversion, the game's dead zone (right stick only), size, tap to hold and vibration on touch. The opacity belongs to both. All of them can differ per
+vertical inversion, the game's dead zone (right stick only), size, opacity (also in the stream menu), tap to hold and vibration on touch. All of them can differ per
 game. The controls are hidden while a gamepad is connected; the stream menu shows and hides them for the running stream.
 
 ## Verification

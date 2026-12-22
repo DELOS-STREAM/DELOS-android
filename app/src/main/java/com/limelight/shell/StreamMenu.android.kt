@@ -605,7 +605,8 @@ class StreamMenu(private val game: DelosStreamActivity) {
         override val oscOpacity get() = prefs.oscOpacity
         // Kept like the Settings row: the next layout of the controls (a rotation, the next stream) reads it from there
         override fun setOscOpacity(percent: Int) {
-            game.setVirtualControllerOpacity(OscOpacity.write(savedIn(OscOpacity.KEY), percent))
+            val key = if (prefs.geranos) com.limelight.binding.input.geranos.GeranosPrefs.OPACITY else OscOpacity.KEY
+            game.setVirtualControllerOpacity(OscOpacity.write(savedIn(key), percent, key))
         }
         override val fullKeyboardOn get() = game.isFullKeyboardShown
         override fun toggleFullKeyboard() { game.toggleFullKeyboard() }

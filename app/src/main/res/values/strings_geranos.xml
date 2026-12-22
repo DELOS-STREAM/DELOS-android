@@ -44,6 +44,8 @@
     <string name="help_seekbar_geranos_dead_zone">How far the game lets a stick move before it reacts. Raise it when small swipes do not turn the camera, lower it when the camera jumps at the start of a swipe.</string>
     <string name="title_seekbar_geranos_size">Button size</string>
     <string name="help_seekbar_geranos_size">The size of the controls. They keep the same real size on every screen; on a very small one they get smaller to fit.</string>
+    <string name="title_seekbar_geranos_opacity">Opacity</string>
+    <string name="help_seekbar_geranos_opacity">How visible the controls are. A pressed button always shows clearly. The stream menu has the same slider.</string>
     <string name="title_checkbox_geranos_toggle">Tap to hold LT, LB and L3</string>
     <string name="help_checkbox_geranos_toggle">A tap keeps the button down until you tap it again, so you can aim and still turn the camera. Holding it works as usual. In the Clean and All buttons layouts.</string>
     <string name="title_checkbox_geranos_haptics">Vibrate on touch</string>

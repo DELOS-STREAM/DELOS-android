@@ -938,6 +938,7 @@ public class PreferenceConfiguration {
         config.geranos = prefs.getBoolean(com.limelight.binding.input.geranos.GeranosPrefs.ENABLED, false);
         config.geranosSettings = com.limelight.binding.input.geranos.GeranosPrefs.read(prefs);
         config.geranosHaptics = prefs.getBoolean(com.limelight.binding.input.geranos.GeranosPrefs.HAPTICS, true);
+        if (config.geranos) config.oscOpacity = prefs.getInt(com.limelight.binding.input.geranos.GeranosPrefs.OPACITY, com.limelight.binding.input.geranos.GeranosPrefs.OPACITY_DEFAULT);
         config.onscreenController = config.geranos || prefs.getBoolean(ONSCREEN_CONTROLLER_PREF_STRING, DEFAULT_ONSCREEN_CONTROLLER);
         config.hideOSCWhenHasGamepad = prefs.getBoolean(CHECKBOX_HIDE_OSC_WHEN_HAS_GAMEPAD, DEFAULT_HIDE_OSC_WHEN_HAS_GAMEPAD);
         config.onlyL3R3 = prefs.getBoolean(ONLY_L3_R3_PREF_STRING, ONLY_L3_R3_DEFAULT);

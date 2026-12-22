@@ -44,6 +44,8 @@
     <string name="help_seekbar_geranos_dead_zone">Jak daleko se stick pohne, než na ni hra zareaguje. Zvyš ji, když malé tahy kamerou neotočí. Sniž ji, když kamera na začátku tahu poskočí.</string>
     <string name="title_seekbar_geranos_size">Velikost tlačítek</string>
     <string name="help_seekbar_geranos_size">Velikost ovládání. Na každé obrazovce je ve skutečnosti stejně velké, jen na hodně malé se zmenší, aby se vešlo.</string>
+    <string name="title_seekbar_geranos_opacity">Viditelnost</string>
+    <string name="help_seekbar_geranos_opacity">Jak moc jsou tlačítka vidět. Zmáčknuté tlačítko je vidět vždy. Stejný posuvník má i menu streamu.</string>
     <string name="title_checkbox_geranos_toggle">Klepnutím držet LT, LB a L3</string>
     <string name="help_checkbox_geranos_toggle">Po klepnutí zůstane tlačítko zmáčknuté, dokud na něj neklepneš znovu, takže můžeš mířit a přitom otáčet kamerou. Podržení funguje jako obvykle. Platí v rozloženích Čisté a Všechna tlačítka.</string>
     <string name="title_checkbox_geranos_haptics">Vibrace při dotyku</string>

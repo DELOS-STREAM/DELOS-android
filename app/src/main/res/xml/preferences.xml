@@ -808,6 +808,17 @@
             app:iconSpaceReserved="false"
             seekbar:min="80"
             seekbar:step="5" />
+        <com.limelight.preferences.SeekBarPreference
+            android:defaultValue="75"
+            android:dialogMessage="@string/help_seekbar_geranos_opacity"
+            android:key="seekbar_geranos_opacity"
+            android:max="100"
+            android:summary="@string/help_seekbar_geranos_opacity"
+            android:text="@string/suffix_osc_opacity"
+            android:title="@string/title_seekbar_geranos_opacity"
+            app:iconSpaceReserved="false"
+            seekbar:min="0"
+            seekbar:step="5" />
         <CheckBoxPreference
             android:defaultValue="true"
             android:key="checkbox_geranos_toggle"
