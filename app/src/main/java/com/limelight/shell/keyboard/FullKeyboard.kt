@@ -107,7 +107,7 @@ import kotlin.math.roundToInt
  * the ring inside the key), so it never reaches the neighbours [KeyboardMetrics.GAP] away ([KeyboardMetrics.KEYS]).
  */
 internal val KeyRing = FocusRing(width = 4f, gap = -5f)
-private const val KEY_CORNER = 11f
+internal const val KEY_CORNER = 11f
 
 /** The popup stands this far above the key and is 1.1 keys wide and 1.15 keys tall at least. */
 private const val POPUP_LIFT = 10f
@@ -367,6 +367,35 @@ private fun KeyCap(key: KeyDef, pos: KeyPos, state: FullKeyboardState, metrics: 
     val pressed by remember(key.code) { derivedStateOf { key.code in state.pressed } }
     // What the key shows follows Shift and Caps Lock; only the keys whose label changes recompose
     val label by remember(key) { derivedStateOf { keyLabel(key, state.shifted, state.capsOn) } }
+    val fontSize = metrics.fontSize
+    KeyFace(
+        key, focused, latched, pressed, palette,
+        Modifier
+            .onGloballyPositioned { state.keyCoordinates[key.code] = it }
+            // The gliding ring measures this box, before the press squeezes it
+            .glideTarget(focused),
+        Modifier.keyFinger(key.code, state::touchDown, state::touchUp),
+    ) { content ->
+        if (key.glyph == KeyGlyph.HIDE) IconLegend(Symbols.CLOSE, KeyboardFit.HIDE_LABEL, fontSize, content, if (pressed) content else palette.hideIcon, focused)
+        else KeyLegend(key, label, fontSize, content, palette, focused, pressed)
+    }
+}
+
+/**
+ * A key's box, the same for the stream's keyboard and the one for text fields: its fill, the press squeeze and a latched key's bar. [outer]
+ * is placed before the squeeze, [touch] on the key itself; [legend] draws what is on it in the content color of its state.
+ */
+@Composable
+internal fun KeyFace(
+    key: KeyDef,
+    focused: Boolean,
+    latched: Boolean,
+    pressed: Boolean,
+    palette: KeyboardPalette,
+    outer: Modifier,
+    touch: Modifier,
+    legend: @Composable (content: Color) -> Unit,
+) {
     val lit = latched && !focused
     // The look, by priority: pressed (cyan), sticky (gold), focused (white, inverted), the Hide key's tint, quiet and plain keys
     val fillTarget = when {
@@ -386,40 +415,20 @@ private fun KeyCap(key: KeyDef, pos: KeyPos, state: FullKeyboardState, metrics: 
     val fill by animateColorAsState(fillTarget, tween(Motion.FADE, easing = Motion.Ease), label = "keyFill")
     val content by animateColorAsState(contentTarget, tween(Motion.FADE, easing = Motion.Ease), label = "keyContent")
     val scale = animatePressScale(pressed, label = "keyScale")
-    val shape = RoundedCornerShape(KEY_CORNER.px)
-    val fontSize = metrics.fontSize
     Box(
         Modifier
             .fillMaxSize()
-            .onGloballyPositioned { state.keyCoordinates[key.code] = it }
-            // The gliding ring measures this box, before the press squeezes it
-            .glideTarget(focused)
+            .then(outer)
             .graphicsLayer {
                 scaleX = scale.value
                 scaleY = scale.value
             }
-            .clip(shape)
+            .clip(RoundedCornerShape(KEY_CORNER.px))
             .drawBehind { drawRect(fill) }
-            .keyTouch(state, key.code),
+            .then(touch),
         contentAlignment = Alignment.Center,
     ) {
-        when (key.glyph) {
-            KeyGlyph.TEXT -> FadingLegend(label.primary, if (key.small) fontSize * .8f else fontSize, content)
-            KeyGlyph.STACKED -> StackedLegend(label, fontSize, content, palette, focused, pressed)
-            KeyGlyph.ARROW -> ArrowGlyph(arrowOf(key.code)!!, fontSize * 1.1f, content)
-            KeyGlyph.SPACE -> Box(
-                Modifier
-                    .fillMaxWidth(.38f)
-                    .sizeIn(maxWidth = 120f.px)
-                    .height(3f.px)
-                    .clip(RoundedCornerShape(2f.px))
-                    .background(content.copy(alpha = content.alpha * .55f)),
-            )
-            KeyGlyph.HIDE -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((fontSize * .1f).px)) {
-                Symbol(Symbols.CLOSE, (fontSize * 1.05f).tpx, if (pressed) content else palette.hideIcon, filled = focused, fadeMillis = Motion.FADE)
-                BasicText(KeyboardFit.HIDE_LABEL, style = legendStyle(fontSize * .52f, content, FontWeight.Bold, .1.em))
-            }
-        }
+        legend(content)
         // A latched modifier carries a bar under its legend: the state never relies on color alone
         if (latched) {
             Box(
@@ -435,22 +444,49 @@ private fun KeyCap(key: KeyDef, pos: KeyPos, state: FullKeyboardState, metrics: 
     }
 }
 
+/** What a key without a symbol of its own shows: a character (with the other one small above it), an arrow or the space bar's line. */
+@Composable
+internal fun KeyLegend(key: KeyDef, label: KeyLabel, fontSize: Float, content: Color, palette: KeyboardPalette, focused: Boolean, pressed: Boolean) {
+    when {
+        key.glyph == KeyGlyph.ARROW -> ArrowGlyph(arrowOf(key.code)!!, fontSize * 1.1f, content)
+        key.glyph == KeyGlyph.SPACE -> Box(
+            Modifier
+                .fillMaxWidth(.38f)
+                .sizeIn(maxWidth = 120f.px)
+                .height(3f.px)
+                .clip(RoundedCornerShape(2f.px))
+                .background(content.copy(alpha = content.alpha * .55f)),
+        )
+        key.glyph == KeyGlyph.STACKED || label.secondary != null -> StackedLegend(label, fontSize, content, palette, focused, pressed)
+        else -> FadingLegend(label.primary, if (key.small) fontSize * .8f else fontSize, content)
+    }
+}
+
+/** A symbol over a small word: Hide, Paste, Done. */
+@Composable
+internal fun IconLegend(icon: String, label: String, fontSize: Float, content: Color, iconColor: Color, focused: Boolean) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((fontSize * .1f).px)) {
+        Symbol(icon, (fontSize * 1.05f).tpx, iconColor, filled = focused, fadeMillis = Motion.FADE)
+        BasicText(label.uppercase(), style = legendStyle(fontSize * .52f, content, FontWeight.Bold, .1.em), maxLines = 1, softWrap = false)
+    }
+}
+
 /** Touch, as the keys always took it: a key reads its own finger (so several keys can be held), down presses, up or cancel releases. */
-private fun Modifier.keyTouch(state: FullKeyboardState, code: Int): Modifier = pointerInput(code) {
+internal fun Modifier.keyFinger(code: Int, down: (Int) -> Boolean, up: (Int) -> Unit): Modifier = pointerInput(code) {
     awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false)
-        down.consume()
-        if (!state.touchDown(code)) return@awaitEachGesture
+        val finger = awaitFirstDown(requireUnconsumed = false)
+        finger.consume()
+        if (!down(code)) return@awaitEachGesture
         try {
             // The finger holds the key until it lifts, wherever it has wandered to (the touch listener of the old keys did so too)
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Main)
-                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                val change = event.changes.firstOrNull { it.id == finger.id } ?: break
                 change.consume()
                 if (!change.pressed) break
             }
         } finally {
-            state.touchUp(code)
+            up(code)
         }
     }
 }
@@ -521,14 +557,21 @@ private fun ArrowGlyph(arrow: Arrow, size: Float, color: Color) {
 /** The bubble above the pressed key: where the finger is, so it is not hidden under it. Not dimmed with the keys. */
 @Composable
 private fun KeyPopupLayer(state: FullKeyboardState, metrics: KeyboardMetrics, palette: KeyboardPalette, root: Array<LayoutCoordinates?>) {
-    val popup = state.popup ?: return
-    val layer = root[0]
-    val key = state.keyCoordinates[popup.code]
+    KeyBubble(state.popup, state.popupOn, metrics.keyHeight, palette, state.keyCoordinates) { root[0] }
+}
+
+/** The bubble with [popup]'s character over its key, whose place is in [keys], in the coordinates of [root]; it stays while [on]. */
+@Composable
+internal fun KeyBubble(
+    popup: KeyPopup?, on: Boolean, keyHeight: Float, palette: KeyboardPalette, keys: Map<Int, LayoutCoordinates>, root: () -> LayoutCoordinates?,
+) {
+    if (popup == null) return
+    val layer = root()
+    val key = keys[popup.code]
     if (layer == null || key == null || !layer.isAttached || !key.isAttached) return
     val bounds = layer.localBoundingBoxOf(key, clipBounds = false)
     val reduced = LocalReducedMotion.current
     val k = stageUnit()
-    val on = state.popupOn
     val fade by animateFloatAsState(if (on) 1f else 0f, tween(POPUP_FADE_MS, easing = Motion.Ease), label = "popupFade")
     val settle by animateFloatAsState(if (on) 1f else 0f, if (reduced) snap() else tween(Motion.PRESS, easing = EaseSpring), label = "popupSettle")
     if (fade <= 0f && !on) return
@@ -551,7 +594,7 @@ private fun KeyPopupLayer(state: FullKeyboardState, metrics: KeyboardMetrics, pa
                 color = Color.Black
                 alpha = .7f
             }
-            .sizeIn(minWidth = (metrics.keyHeight * POPUP_MIN_WIDTH).px, minHeight = (metrics.keyHeight * POPUP_HEIGHT).px)
+            .sizeIn(minWidth = (keyHeight * POPUP_MIN_WIDTH).px, minHeight = (keyHeight * POPUP_HEIGHT).px)
             .clip(RoundedCornerShape(14f.px))
             .background(palette.popup)
             .padding(horizontal = 24f.px),

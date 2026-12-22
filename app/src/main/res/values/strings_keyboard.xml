@@ -12,4 +12,10 @@
     <string name="keyboard_hint_cursor">Cursor</string>
     <!-- Small caps title at the right end of the hint strip -->
     <string name="keyboard_title">ON-SCREEN KEYBOARD</string>
+    <!-- The keyboard for the shell's own text fields -->
+    <string name="keyboard_hint_type">Type</string>
+    <string name="keyboard_hint_accents">Accents</string>
+    <string name="keyboard_hint_done">Done</string>
+    <string name="keyboard_key_done">Done</string>
+    <string name="keyboard_key_paste">Paste</string>
 </resources>
