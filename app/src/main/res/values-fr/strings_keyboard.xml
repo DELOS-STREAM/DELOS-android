@@ -5,5 +5,6 @@
     <string name="keyboard_hint_shift">Maj</string>
     <string name="keyboard_hint_delete">Suppr.</string>
     <string name="keyboard_hint_space">Espace</string>
+    <string name="keyboard_hint_cursor">Curseur</string>
     <string name="keyboard_title">CLAVIER À L’ÉCRAN</string>
 </resources>

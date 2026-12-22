@@ -5,5 +5,6 @@
     <string name="keyboard_hint_shift">Shift</string>
     <string name="keyboard_hint_delete">Видалити</string>
     <string name="keyboard_hint_space">Пробіл</string>
+    <string name="keyboard_hint_cursor">Курсор</string>
     <string name="keyboard_title">ЕКРАННА КЛАВІАТУРА</string>
 </resources>

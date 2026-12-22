@@ -206,7 +206,7 @@
     <string name="settings_gpu_fit_testing">백그라운드 벤치마크 실행 중…</string>
 
     <string name="stream_help_resume">이 메뉴를 닫고 스트림을 이어서 진행해요.</string>
-    <string name="stream_help_keyboard">DELOS 화면 키보드를 열거나 닫아요. 방향 패드로 이동, %1$s로 입력, %2$s로 닫기예요. 시스템 키보드(더보기)와는 달라요.</string>
+    <string name="stream_help_keyboard">DELOS 화면 키보드를 열거나 닫아요. 방향 패드로 이동, %1$s로 입력, %2$s 버튼으로 닫기예요. 시스템 키보드(더보기)와는 달라요.</string>
     <string name="stream_help_overlay">통계 켜기/끄기, 전체 또는 간단, 크기를 정해요. 하위 1%% FPS는 약 10초 동안 가장 느린 프레임을 기준으로 해요.</string>
     <string name="stream_help_overlay_on">스트리밍 통계를 바로 표시하거나 숨겨요. 다음 스트림에도 유지돼요.</string>
     <string name="stream_help_overlay_mode">전체: 모서리에 패널을 표시해요. 간단: 상단 가운데에 한 줄로 표시해요. 바로 적용되고 저장돼요.</string>

@@ -5,5 +5,6 @@
     <string name="keyboard_hint_shift">Shift</string>
     <string name="keyboard_hint_delete">删除</string>
     <string name="keyboard_hint_space">空格</string>
+    <string name="keyboard_hint_cursor">光标</string>
     <string name="keyboard_title">屏幕键盘</string>
 </resources>

@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -70,11 +69,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.limelight.shell.MenuDirection
+import com.limelight.shell.ui.ControllerGlyphs
 import com.limelight.shell.ui.EaseOut
 import com.limelight.shell.ui.EaseSpring
 import com.limelight.shell.ui.FocusRing
 import com.limelight.shell.ui.Figtree
 import com.limelight.shell.ui.GlideRingHost
+import com.limelight.shell.ui.Glyph
+import com.limelight.shell.ui.GlyphButton
+import com.limelight.shell.ui.InputKind
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalReducedMotion
 import com.limelight.shell.ui.LocalStage
@@ -140,13 +143,12 @@ fun FullKeyboard(state: FullKeyboardState) {
 private val StagePxDensity = Density(1f, 1f)
 
 /** The width in stage px of [text] in the legend face (the Hide key's when [hide]) at [size] stage px. */
-private fun measureLegend(measurer: TextMeasurer, text: String, size: Float, hide: Boolean): Float {
-    val style = TextStyle(
-        fontSize = size.sp,
-        fontFamily = Figtree,
-        fontWeight = if (hide) FontWeight.Bold else FontWeight.SemiBold,
-        letterSpacing = if (hide) .1.em else .01.em,
-    )
+private fun measureLegend(measurer: TextMeasurer, text: String, size: Float, hide: Boolean): Float =
+    measureText(measurer, text, size, if (hide) FontWeight.Bold else FontWeight.SemiBold, if (hide) .1.em else .01.em)
+
+/** The width in stage px of [text] on one line at [size] stage px. */
+private fun measureText(measurer: TextMeasurer, text: String, size: Float, weight: FontWeight, spacing: TextUnit): Float {
+    val style = TextStyle(fontSize = size.sp, fontFamily = Figtree, fontWeight = weight, letterSpacing = spacing)
     return measurer.measure(text, style, maxLines = 1, softWrap = false, density = StagePxDensity).size.width.toFloat()
 }
 
@@ -561,7 +563,28 @@ private fun KeyPopupLayer(state: FullKeyboardState, metrics: KeyboardMetrics, pa
 
 // ---- Hints ----
 
-/** `A Press`, `B Close`, `L3 Shift`, `X Delete`, `Y Space` and the strip's title: only while a controller drives the keyboard. */
+/** A hint of the strip: its button (and a second one for the opposite direction), its label and how long the label stays on a narrow strip ([HintStripFit]). */
+private class StripHint(val glyph: Glyph, val label: Int, val rank: Int, val pair: Glyph? = null)
+
+private val PadHints = listOf(
+    StripHint(Glyph.A, R.string.keyboard_hint_press, rank = 0),
+    StripHint(Glyph.B, R.string.keyboard_hint_delete, rank = 2),
+    StripHint(Glyph.X, R.string.keyboard_hint_space, rank = 3),
+    StripHint(Glyph.Y, R.string.keyboard_hint_shift, rank = 4),
+    StripHint(Glyph.L1, R.string.keyboard_hint_cursor, rank = 5, pair = Glyph.R1),
+    StripHint(Glyph.MENU_RIGHT, R.string.keyboard_hint_close, rank = 1),
+)
+
+/** A TV remote only presses keys and closes: its Back is no B, and it has none of the other buttons. */
+private val RemoteHints = listOf(
+    StripHint(Glyph.A, R.string.keyboard_hint_press, rank = 0),
+    StripHint(Glyph.B, R.string.keyboard_hint_close, rank = 1),
+)
+
+/**
+ * `A Press`, `B Delete`, `X Space`, `Y Shift`, `L1 R1 Cursor`, `Start Close` with the glyphs of the controller in use ([GlyphButton]) and
+ * the strip's title: only while a controller drives the keyboard. Always one line ([HintStripFit]).
+ */
 @Composable
 private fun HintStrip(state: FullKeyboardState, palette: KeyboardPalette, bodyWidth: Float, modifier: Modifier) {
     val on = state.open && state.input == InputMode.CONTROLLER
@@ -571,39 +594,60 @@ private fun HintStrip(state: FullKeyboardState, palette: KeyboardPalette, bodyWi
         if (on) tween(Motion.FADE, delayMillis = Motion.ROW_DELAY, easing = Motion.Ease) else tween(Motion.EXIT, easing = Motion.Ease),
         label = "hints",
     )
+    val hints = if (ControllerGlyphs.kind == InputKind.CONTROLLER && ControllerGlyphs.remote != null) RemoteHints else PadHints
+    val labels = hints.map { stringResource(it.label) }
+    val title = stringResource(R.string.keyboard_title)
+    val measurer = rememberTextMeasurer()
+    val fit = remember(hints, labels, title, bodyWidth, measurer) {
+        HintStripFit.fit(
+            bodyWidth,
+            hints.mapIndexed { i, hint ->
+                HintStripFit.Item(measureText(measurer, labels[i], HINT_LABEL, FontWeight.SemiBold, TextUnit.Unspecified), hint.pair != null, hint.rank)
+            },
+            measureText(measurer, title, HINT_TITLE, FontWeight.SemiBold, .14.em),
+        )
+    }
     Row(
         modifier
             .height(HINT_HEIGHT.px)
             .graphicsLayer { alpha = visible },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Hint("A", stringResource(R.string.keyboard_hint_press), palette)
-        Spacer(Modifier.width(30f.px))
-        Hint("B", stringResource(R.string.keyboard_hint_close), palette)
-        Spacer(Modifier.width(30f.px))
-        Hint("L3", stringResource(R.string.keyboard_hint_shift), palette)
-        Spacer(Modifier.width(30f.px))
-        Hint("X", stringResource(R.string.keyboard_hint_delete), palette)
-        Spacer(Modifier.width(30f.px))
-        Hint("Y", stringResource(R.string.keyboard_hint_space), palette)
+        // The first cap's visible edge stands on the keys' left edge
+        Row(
+            Modifier.offset(x = (-HintStripFit.CAP_AIR).px),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(HintStripFit.HINT_GAP.px),
+        ) {
+            hints.forEachIndexed { i, hint -> StripHintCell(hint, labels[i].takeIf { fit.labels[i] }, palette) }
+        }
         Spacer(Modifier.weight(1f))
-        // The five hints take about 720 px: on a narrower keyboard the title goes, so the strip stays one line
-        if (bodyWidth >= TITLE_MIN_WIDTH) {
-            BasicText(stringResource(R.string.keyboard_title), style = legendStyle(17f, palette.text3, FontWeight.SemiBold, .14.em), maxLines = 1, softWrap = false)
+        if (fit.title) {
+            BasicText(title, style = legendStyle(HINT_TITLE, palette.text3, FontWeight.SemiBold, .14.em), maxLines = 1, softWrap = false)
         }
     }
 }
 
 @Composable
-private fun Hint(glyph: String, label: String, palette: KeyboardPalette) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12f.px)) {
-        Box(Modifier.size(GLYPH_SIZE.px).clip(CircleShape).background(palette.text), contentAlignment = Alignment.Center) {
-            // The stick click is a two-letter glyph: smaller, so it stays inside the circle
-            BasicText(glyph, style = legendStyle(GLYPH_SIZE * (if (glyph.length > 1) .42f else .55f), palette.onText, FontWeight.ExtraBold, TextUnit.Unspecified))
+private fun StripHintCell(hint: StripHint, label: String?, palette: KeyboardPalette) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        StripCap(hint.glyph)
+        if (hint.pair != null) {
+            Spacer(Modifier.width(HintStripFit.PAIR_GAP.px))
+            StripCap(hint.pair)
         }
-        BasicText(label, style = legendStyle(22f, palette.text2, FontWeight.SemiBold, TextUnit.Unspecified), maxLines = 1, softWrap = false)
+        if (label != null) {
+            Spacer(Modifier.width(HintStripFit.LABEL_GAP.px))
+            BasicText(label, style = legendStyle(HINT_LABEL, palette.text2, FontWeight.SemiBold, TextUnit.Unspecified), maxLines = 1, softWrap = false)
+        }
     }
 }
 
-private const val GLYPH_SIZE = 36f
-private const val TITLE_MIN_WIDTH = 1100f
+/** A button's cap, as wide for a remote's key (a disc) as for a pad's button. */
+@Composable
+private fun StripCap(glyph: Glyph) {
+    Box(Modifier.width(HintStripFit.CAP.px), contentAlignment = Alignment.Center) { GlyphButton(glyph, HintStripFit.GLYPH) }
+}
+
+private const val HINT_LABEL = 22f
+private const val HINT_TITLE = 17f

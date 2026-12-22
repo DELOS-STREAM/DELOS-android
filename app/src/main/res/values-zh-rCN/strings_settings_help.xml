@@ -211,7 +211,7 @@
     <string name="help_note_gpu_testing">正在测试此设备的图形芯片在 %1$s 下能否跟上…</string>
     <string name="settings_gpu_fit_testing">正在进行后台基准测试…</string>
     <string name="stream_help_resume">关闭此菜单并继续串流。</string>
-    <string name="stream_help_keyboard">打开或关闭 DELOS 屏幕键盘：方向键移动，%1$s输入，%2$s关闭。不是系统键盘（更多）。</string>
+    <string name="stream_help_keyboard">打开或关闭 DELOS 屏幕键盘：方向键移动，%1$s输入，按“%2$s”关闭。不是系统键盘（更多）。</string>
     <string name="stream_help_overlay">统计的开关、完整或紧凑，以及大小。1%% Low FPS 涵盖约十秒内最慢的那些帧。</string>
     <string name="stream_help_overlay_on">立即显示或隐藏串流统计，并保留到之后的串流。</string>
     <string name="stream_help_overlay_mode">完整：面板显示在角落。紧凑：顶部中央一行。立即生效并保留。</string>
