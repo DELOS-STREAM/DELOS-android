@@ -17,6 +17,6 @@ object OscOpacity {
 
     fun read(prefs: SharedPreferences): Int = prefs.getInt(KEY, DEFAULT).coerceIn(MIN, MAX)
 
-    /** Saves [percent] (kept in range) under [key] (DELOS Geranos has its own) and returns the stored value. */
-    fun write(prefs: SharedPreferences, percent: Int, key: String = KEY): Int = percent.coerceIn(MIN, MAX).also { prefs.edit().putInt(key, it).apply() }
+    /** Saves [percent] (kept in range) and returns the stored value. */
+    fun write(prefs: SharedPreferences, percent: Int): Int = percent.coerceIn(MIN, MAX).also { prefs.edit().putInt(KEY, it).apply() }
 }

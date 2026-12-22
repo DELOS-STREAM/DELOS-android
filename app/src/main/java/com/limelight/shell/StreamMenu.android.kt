@@ -599,14 +599,19 @@ class StreamMenu(private val game: DelosStreamActivity) {
         override val onscreenControlsOn get() = game.isVirtualControllerShown
         override fun toggleOnscreenControls() {
             game.toggleVirtualController()
-            // DELOS Geranos is turned on in Settings; here it is only hidden for this stream
-            if (!prefs.geranos) keepPcSetting("checkbox_show_onscreen_controls", prefs.onscreenController)
+            keepPcSetting("checkbox_show_onscreen_controls", prefs.onscreenController)
         }
         override val oscOpacity get() = prefs.oscOpacity
         // Kept like the Settings row: the next layout of the controls (a rotation, the next stream) reads it from there
         override fun setOscOpacity(percent: Int) {
-            val key = if (prefs.geranos) com.limelight.binding.input.geranos.GeranosPrefs.OPACITY else OscOpacity.KEY
-            game.setVirtualControllerOpacity(OscOpacity.write(savedIn(key), percent, key))
+            game.setVirtualControllerOpacity(OscOpacity.write(savedIn(OscOpacity.KEY), percent))
+        }
+        override val touchControlsAvailable get() = touchscreen
+        override val touchControlValues: Map<String, Any> get() =
+            prefs.geranosValues + (com.limelight.binding.input.geranos.GeranosPrefs.ENABLED to (prefs.geranos && game.isVirtualControllerShown))
+        override fun setTouchControl(key: String, value: Any) {
+            game.setTouchControl(key, value)
+            if (playStation) savePlayStation(mapOf(key to value)) else keepSetting(mapOf(key to value))
         }
         override val fullKeyboardOn get() = game.isFullKeyboardShown
         override fun toggleFullKeyboard() { game.toggleFullKeyboard() }

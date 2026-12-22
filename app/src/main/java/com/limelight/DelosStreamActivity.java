@@ -954,6 +954,24 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         prefConfig.onscreenController = virtualController.toggle();
     }
 
+    /**
+     * The stream menu's page of DELOS Geranos: a row's new {@code value}, at once. Its switch puts it over the stream, also with a gamepad
+     * connected, or takes it away; a row of controls that are up lays them out again.
+     */
+    public void setTouchControl(String key, Object value) {
+        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>(prefConfig.geranosValues);
+        values.put(key, value);
+        prefConfig.setGeranos(values);
+        if (key.equals(com.limelight.binding.input.geranos.GeranosPrefs.ENABLED)) {
+            if (virtualController != null) virtualController.remove();
+            virtualController = null;
+            if (prefConfig.geranos) initVirtualController();
+            prefConfig.onscreenController = prefConfig.geranos;
+        } else if (virtualController instanceof GeranosControls) {
+            ((GeranosControls) virtualController).update(prefConfig.geranosSettings, prefConfig.geranosHaptics, prefConfig.oscOpacity);
+        }
+    }
+
     /** The stream menu's opacity slider: the running on-screen controls take {@code percent} at once, and so does every later layout of them. */
     public void setVirtualControllerOpacity(int percent) {
         prefConfig.oscOpacity = percent;

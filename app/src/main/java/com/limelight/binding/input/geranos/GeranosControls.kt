@@ -30,15 +30,25 @@ fun interface GeranosMouse { fun move(dx: Short, dy: Short) }
  */
 class GeranosControls(
     private val pad: ControllerHandler?, private val frame: FrameLayout, context: Context,
-    settings: GeranosSettings, private val haptics: Boolean, private val playStation: Boolean, opacity: Int, private val mouse: GeranosMouse?,
+    settings: GeranosSettings, private var haptics: Boolean, private val playStation: Boolean, opacity: Int, private val mouse: GeranosMouse?,
 ) : OnScreenControls {
     // PlayStation has no mouse and a touchpad to click
-    private val settings = if (playStation) settings.copy(camera = GeranosCamera.STICK, touchpad = true) else settings
+    private var settings = here(settings)
     private val view = GeranosView(context)
     private var wanted = false
     private var opacity = opacity / 100f
 
     init { OscStyle.refresh(context) }
+
+    private fun here(settings: GeranosSettings) = if (playStation) settings.copy(camera = GeranosCamera.STICK, touchpad = true) else settings
+
+    /** Other choices while the stream runs: the controls lay themselves out again at once. */
+    fun update(settings: GeranosSettings, haptics: Boolean, opacity: Int) {
+        this.settings = here(settings)
+        this.haptics = haptics
+        this.opacity = opacity / 100f
+        view.layOut()
+    }
 
     override fun isShown() = wanted
     override fun isEditing() = false
@@ -53,6 +63,11 @@ class GeranosControls(
         view.release()
         view.visibility = View.GONE
         if (!temporary) wanted = false
+    }
+
+    override fun remove() {
+        hide(false)
+        frame.removeView(view)
     }
 
     override fun toggle(): Boolean {

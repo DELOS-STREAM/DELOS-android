@@ -19,26 +19,47 @@ object GeranosPrefs {
     const val HAPTICS = "checkbox_geranos_haptics"
     const val PINS = "list_geranos_pins"
 
-    /** Every row of DELOS Geranos, for a platform that has not ported it. */
-    val KEYS = listOf(ENABLED, LAYOUT, PINS, MAIN, CAMERA, SENSITIVITY, INVERT, DEAD_ZONE, SIZE, OPACITY, TOGGLES, HAPTICS)
-
-    @JvmStatic
-    fun read(prefs: SharedPreferences): GeranosSettings = GeranosSettings(
-        kind = GeranosKind.entries.firstOrNull { it.name.lowercase() == prefs.getString(LAYOUT, null) } ?: GeranosKind.CLEAN,
-        camera = if (prefs.getString(CAMERA, null) == "mouse") GeranosCamera.MOUSE else GeranosCamera.STICK,
-        main = when (prefs.getString(MAIN, null)) { "x" -> GeranosButton.X; "rt" -> GeranosButton.RT; else -> GeranosButton.A },
-        pins = when (prefs.getString(PINS, null)) {
-            "shoulders" -> setOf(GeranosPin.LB, GeranosPin.RB)
-            "dpad" -> setOf(GeranosPin.DPAD)
-            "both" -> setOf(GeranosPin.LB, GeranosPin.RB, GeranosPin.DPAD)
-            else -> emptySet()
-        },
-        sensitivity = prefs.getInt(SENSITIVITY, 100).coerceIn(40, 250) / 100f,
-        invert = prefs.getBoolean(INVERT, false),
-        size = prefs.getInt(SIZE, 100).coerceIn(80, 130) / 100f,
-        floor = prefs.getInt(DEAD_ZONE, 25).coerceIn(0, 40) / 100f,
-        toggles = prefs.getBoolean(TOGGLES, true),
+    /** Every row of DELOS Geranos in its order, with what it is when nothing is stored (as `preferences.xml`). */
+    val DEFAULTS: Map<String, Any> = linkedMapOf(
+        ENABLED to false, LAYOUT to "clean", PINS to "none", MAIN to "a", CAMERA to "stick", SENSITIVITY to 100, INVERT to false, DEAD_ZONE to 25,
+        SIZE to 100, OPACITY to OPACITY_DEFAULT, TOGGLES to true, HAPTICS to true,
     )
+    val KEYS: Set<String> get() = DEFAULTS.keys
+
+    /** The stored value of every row. */
+    @JvmStatic
+    fun values(prefs: SharedPreferences): Map<String, Any> = DEFAULTS.mapValues { (key, default) ->
+        when (default) {
+            is Boolean -> prefs.getBoolean(key, default)
+            is Int -> prefs.getInt(key, default)
+            else -> prefs.getString(key, null) ?: default
+        }
+    }
+
+    /** The controls [values] describe; an unknown choice is the default, a number out of range its nearest limit. */
+    @JvmStatic
+    fun read(values: Map<String, Any>): GeranosSettings {
+        fun number(key: String, range: IntRange) = (values[key] as Int).coerceIn(range) / 100f
+        return GeranosSettings(
+            kind = GeranosKind.entries.firstOrNull { it.name.lowercase() == values[LAYOUT] } ?: GeranosKind.CLEAN,
+            camera = if (values[CAMERA] == "mouse") GeranosCamera.MOUSE else GeranosCamera.STICK,
+            main = when (values[MAIN]) { "x" -> GeranosButton.X; "rt" -> GeranosButton.RT; else -> GeranosButton.A },
+            pins = when (values[PINS]) {
+                "shoulders" -> setOf(GeranosPin.LB, GeranosPin.RB)
+                "dpad" -> setOf(GeranosPin.DPAD)
+                "both" -> setOf(GeranosPin.LB, GeranosPin.RB, GeranosPin.DPAD)
+                else -> emptySet()
+            },
+            sensitivity = number(SENSITIVITY, 40..250),
+            invert = values[INVERT] == true,
+            size = number(SIZE, 80..130),
+            floor = number(DEAD_ZONE, 0..40),
+            toggles = values[TOGGLES] == true,
+        )
+    }
+
+    /** The rows that show with [values], in their order: the switch alone while it is off. */
+    fun rows(values: Map<String, *>): List<String> = KEYS.filter { shows(it, values) }
 
     /**
      * Whether a settings row shows while DELOS Geranos is on or off (owner, 2026-12-22): on, everything of the free layout is hidden and its own

@@ -18,6 +18,9 @@ public interface OnScreenControls {
     /** Lays them out on the frame they are drawn in, and again whenever its size changes. */
     void refreshLayout();
 
+    /** Takes them off the stream for good. */
+    void remove();
+
     /** The user is moving or resizing them: touches must not reach the stream. */
     boolean isEditing();
 }

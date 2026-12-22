@@ -219,6 +219,14 @@ public class VirtualController implements OnScreenControls {
     }
 
     @Override
+    public void remove() {
+        hide();
+        followFrame = false;
+        handler.removeCallbacksAndMessages(null);
+        removeElements();
+    }
+
+    @Override
     public boolean isEditing() {
         return currentMode == ControllerMode.MoveButtons || currentMode == ControllerMode.ResizeButtons;
     }

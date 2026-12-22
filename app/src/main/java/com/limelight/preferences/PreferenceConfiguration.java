@@ -253,6 +253,17 @@ public class PreferenceConfiguration {
     public boolean geranos;
     public com.limelight.binding.input.geranos.GeranosSettings geranosSettings;
     public boolean geranosHaptics;
+    /** The stored rows of DELOS Geranos ({@link com.limelight.binding.input.geranos.GeranosPrefs#DEFAULTS}), as this stream has them now. */
+    public java.util.Map<String, Object> geranosValues;
+
+    /** Takes the rows of DELOS Geranos: at the start of a stream, and live from its menu. On, its own opacity is the controls'. */
+    public void setGeranos(java.util.Map<String, Object> values) {
+        geranosValues = values;
+        geranos = Boolean.TRUE.equals(values.get(com.limelight.binding.input.geranos.GeranosPrefs.ENABLED));
+        geranosSettings = com.limelight.binding.input.geranos.GeranosPrefs.read(values);
+        geranosHaptics = Boolean.TRUE.equals(values.get(com.limelight.binding.input.geranos.GeranosPrefs.HAPTICS));
+        if (geranos) oscOpacity = (Integer) values.get(com.limelight.binding.input.geranos.GeranosPrefs.OPACITY);
+    }
     public boolean hideOSCWhenHasGamepad;
     public boolean enableBatteryReport;
     public boolean forceQwerty;
@@ -901,7 +912,6 @@ public class PreferenceConfiguration {
 
         config.deadzonePercentage = prefs.getInt(DEADZONE_PREF_STRING, DEFAULT_DEADZONE);
 
-        config.oscOpacity = prefs.getInt(OSC_OPACITY_PREF_STRING, DEFAULT_OPACITY);
 
         // Checkbox preferences
         config.disableWarnings = prefs.getBoolean(DISABLE_TOASTS_PREF_STRING, DEFAULT_DISABLE_TOASTS);
@@ -935,11 +945,10 @@ public class PreferenceConfiguration {
                 config.touchscreenTrackpad = false;
                 break;
         }
-        config.geranos = prefs.getBoolean(com.limelight.binding.input.geranos.GeranosPrefs.ENABLED, false);
-        config.geranosSettings = com.limelight.binding.input.geranos.GeranosPrefs.read(prefs);
-        config.geranosHaptics = prefs.getBoolean(com.limelight.binding.input.geranos.GeranosPrefs.HAPTICS, true);
-        if (config.geranos) config.oscOpacity = prefs.getInt(com.limelight.binding.input.geranos.GeranosPrefs.OPACITY, com.limelight.binding.input.geranos.GeranosPrefs.OPACITY_DEFAULT);
-        config.onscreenController = config.geranos || prefs.getBoolean(ONSCREEN_CONTROLLER_PREF_STRING, DEFAULT_ONSCREEN_CONTROLLER);
+        config.onscreenController = prefs.getBoolean(ONSCREEN_CONTROLLER_PREF_STRING, DEFAULT_ONSCREEN_CONTROLLER);
+        config.oscOpacity = prefs.getInt(OSC_OPACITY_PREF_STRING, DEFAULT_OPACITY);
+        config.setGeranos(com.limelight.binding.input.geranos.GeranosPrefs.values(prefs));
+        if (config.geranos) config.onscreenController = true;
         config.hideOSCWhenHasGamepad = prefs.getBoolean(CHECKBOX_HIDE_OSC_WHEN_HAS_GAMEPAD, DEFAULT_HIDE_OSC_WHEN_HAS_GAMEPAD);
         config.onlyL3R3 = prefs.getBoolean(ONLY_L3_R3_PREF_STRING, ONLY_L3_R3_DEFAULT);
         config.showGuideButton = prefs.getBoolean(SHOW_GUIDE_BUTTON_PREF_STRING, SHOW_GUIDE_BUTTON_DEFAULT);

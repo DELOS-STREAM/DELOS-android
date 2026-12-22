@@ -142,22 +142,22 @@ private fun dockLabelStyle() = TextStyle(fontFamily = Figtree, fontWeight = Font
 
 /** How each of [labels] (the row's, in order) is set under its tile, measured with the label's font ([DockLabels.fit]). */
 @Composable
-internal fun rememberDockLabelFits(labels: List<String>): List<DockLabelFit> {
+internal fun rememberDockLabelFits(labels: List<String>, pitch: Float = DockLabels.PITCH): List<DockLabelFit> {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val style = dockLabelStyle()
     val k = stageScale()
-    return remember(labels, style, k) {
+    return remember(labels, style, k, pitch) {
         val width = { text: String -> measurer.measure(text, style, softWrap = false, maxLines = 1).size.width / k }
-        DockLabels.fit(labels.map(width), labels.map { DockLabels.twoLineWidth(it, width) })
+        DockLabels.fit(labels.map(width), labels.map { DockLabels.twoLineWidth(it, width) }, pitch)
     }
 }
 
 /** The lines the labels of a row of [items] take with either name of the DELOS Pearl tile (Upscaler or Supersampling). */
 @Composable
-internal fun rememberDockLabelLines(items: List<BarItem>, playStation: Boolean): Int {
+internal fun rememberDockLabelLines(items: List<BarItem>, playStation: Boolean, pitch: Float): Int {
     val res = com.limelight.shell.ui.textResources()
-    val upscaler = rememberDockLabelFits(items.map { res.getString(DockLabels.labelRes(it, playStation, supersampling = false)) })
-    val supersampling = rememberDockLabelFits(items.map { res.getString(DockLabels.labelRes(it, playStation, supersampling = true)) })
+    val upscaler = rememberDockLabelFits(items.map { res.getString(DockLabels.labelRes(it, playStation, supersampling = false)) }, pitch)
+    val supersampling = rememberDockLabelFits(items.map { res.getString(DockLabels.labelRes(it, playStation, supersampling = true)) }, pitch)
     return maxOf(DockLabels.lines(upscaler), DockLabels.lines(supersampling))
 }
 
@@ -274,7 +274,7 @@ internal fun StreamMenuDock(
             }
             // A tile whose spec is unchanged is skipped when the menu recomposes, so its click goes through the newest list
             val newest = androidx.compose.runtime.rememberUpdatedState(circles)
-            val labelFits = rememberDockLabelFits(circles.map { it.label })
+            val labelFits = rememberDockLabelFits(circles.map { it.label }, g.tile + g.gap)
             circles.forEachIndexed { at, spec ->
                 val wrapLeft = if (spec === firstReachable && lastReachable !== spec) requesters.getValue(lastReachable!!.item) else null
                 val wrapRight = if (spec === lastReachable && firstReachable !== spec) requesters.getValue(firstReachable!!.item) else null

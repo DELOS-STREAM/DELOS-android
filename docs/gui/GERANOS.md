@@ -54,6 +54,12 @@ The state goes out with the touch that changes it and once per display frame whi
 change it is repeated three times, 25 ms apart, so a lost packet leaves nothing held. The stream menu, a lost window, Picture-in-Picture and a hidden overlay let
 everything go. The stream menu's edge swipe is taken before the overlay sees it.
 
+### In the stream menu (`MenuPage.TOUCH`)
+
+The **Touch** tile (touchscreens only) opens the same rows as Settings (`GeranosPrefs.rows` and `SettingsCatalog`), applied to the running controls at once and
+kept for the game, or in the PlayStation settings on a console. The stream stays sharp behind the page, so the player sees the change. With Geranos on, More
+hides the free layout's rows.
+
 ### Settings (`GeranosPrefs`, Settings → Controls → Touch controls, the first section)
 
 The switch **DELOS Geranos** hides every row of the free layout and shows its own: layout, always visible buttons (Clean), large button, camera, sensitivity,

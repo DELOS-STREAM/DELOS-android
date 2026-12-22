@@ -16,10 +16,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33], application = Application::class)
 class GeranosPrefsTest {
     private val prefs = ApplicationProvider.getApplicationContext<Application>().getSharedPreferences("geranos", Context.MODE_PRIVATE)
+    private fun read() = GeranosPrefs.read(GeranosPrefs.values(prefs))
     private val free = listOf("checkbox_show_onscreen_controls", "seekbar_osc_opacity", "checkbox_vibrate_osc", "checkbox_hide_osc_when_has_gamepad", "checkbox_only_show_L3R3", "option_reset_osc_preference")
     private fun shown(keys: List<String>, vararg values: Pair<String, Any>) = keys.filter { GeranosPrefs.shows(it, mapOf(*values)) }
 
-    @Test fun nothingStoredIsTheDefault() = assertEquals(GeranosSettings(), GeranosPrefs.read(prefs))
+    @Test fun nothingStoredIsTheDefault() = assertEquals(GeranosSettings(), read())
 
     @Test fun everyChoiceIsReadAndKeptInItsRange() {
         prefs.edit().putString(GeranosPrefs.LAYOUT, "gamepad").putString(GeranosPrefs.MAIN, "rt").putString(GeranosPrefs.CAMERA, "mouse").putString(GeranosPrefs.PINS, "both")
@@ -27,11 +28,11 @@ class GeranosPrefsTest {
             .putBoolean(GeranosPrefs.TOGGLES, false).commit()
         assertEquals(
             GeranosSettings(GeranosKind.GAMEPAD, GeranosCamera.MOUSE, GeranosButton.RT, setOf(GeranosPin.LB, GeranosPin.RB, GeranosPin.DPAD), 2.5f, true, .8f, .4f, toggles = false),
-            GeranosPrefs.read(prefs),
+            read(),
         )
         prefs.edit().putString(GeranosPrefs.LAYOUT, "unknown").putString(GeranosPrefs.MAIN, "x").commit()
-        assertEquals(GeranosKind.CLEAN, GeranosPrefs.read(prefs).kind)
-        assertEquals(GeranosButton.X, GeranosPrefs.read(prefs).main)
+        assertEquals(GeranosKind.CLEAN, read().kind)
+        assertEquals(GeranosButton.X, read().main)
     }
 
     @Test fun onItHidesTheFreeLayoutAndOffOnlyItsSwitchShows() {
@@ -39,6 +40,11 @@ class GeranosPrefsTest {
         val both = listOf(GeranosPrefs.ENABLED, "list_resolution")
         assertEquals(free + both, shown(free + own + both))
         assertEquals(own + both, shown(free + own + both, GeranosPrefs.ENABLED to true))
+    }
+
+    @Test fun theStreamMenusRowsAreTheSettingsRows() {
+        assertEquals(listOf(GeranosPrefs.ENABLED), GeranosPrefs.rows(GeranosPrefs.DEFAULTS))
+        assertEquals(GeranosPrefs.KEYS.toList(), GeranosPrefs.rows(GeranosPrefs.DEFAULTS + (GeranosPrefs.ENABLED to true)))
     }
 
     @Test fun aRowShowsOnlyWhereItDoesSomething() {

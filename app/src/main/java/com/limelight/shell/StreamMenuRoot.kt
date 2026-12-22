@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.draw.drawWithContent
 import dev.chrisbanes.haze.hazeSource
+import com.limelight.binding.input.geranos.GeranosPrefs
 import com.limelight.shell.platform.ShellKeys
 import com.limelight.shell.platform.shellKeyEvent
 import com.limelight.shell.platform.BackHandler
@@ -131,10 +132,11 @@ internal fun StreamMenuRoot(
     val ps = host.playStation
     val upscaler = host.upscalerAvailable
     val frameGen = host.frameGenAvailable
-    val dockItems = remember(ps, upscaler, frameGen) { DockGeometry.items(ps, upscaler, frameGen) }
+    val touchControls = host.touchControlsAvailable
+    val dockItems = remember(ps, upscaler, frameGen, touchControls) { DockGeometry.items(ps, upscaler, frameGen, touchControls) }
     // The lines the tiles' labels take (two where neighbours would touch), with either name of the DELOS Pearl tile: switching to
     // Supersampling never moves the caption
-    val labelLines = rememberDockLabelLines(dockItems, ps)
+    val labelLines = rememberDockLabelLines(dockItems, ps, DockGeometry.pitch(stageMetrics, dockItems.size))
     val dock = remember(stageMetrics.stageWidth, stageMetrics.stageHeight, stageMetrics.shape, ps, dockItems, labelLines) {
         DockGeometry.forStage(stageMetrics, ps, dockItems, labelLines)
     }
@@ -387,6 +389,8 @@ internal fun StreamMenuRoot(
             state = if (host.frameGenMultiplier > 1) "${host.frameGenMultiplier}×" else res.getString(R.string.common_off), opensPage = true) { // l10n-ignore
             openPage(MenuPage.FRAME_GEN)
         },
+        BarCircleSpec(BarItem.TOUCH, Symbols.DELOS_GERANOS, label(BarItem.TOUCH), on = host.touchControlsOn,
+            state = res.getString(if (host.touchControlsOn) R.string.common_on else R.string.common_off), opensPage = true) { openPage(MenuPage.TOUCH) },
         BarCircleSpec(BarItem.MORE, Symbols.MORE_HORIZ, label(BarItem.MORE), opensPage = true) { openPage(MenuPage.MORE) },
         BarCircleSpec(BarItem.DISCONNECT, Symbols.LOGOUT, label(BarItem.DISCONNECT)) { close { host.leave(quit = false) } },
         BarCircleSpec(BarItem.QUIT, if (host.playStation) Symbols.DARK_MODE else Symbols.POWER_SETTINGS_NEW, label(BarItem.QUIT)) { close { host.leave(quit = true) } },
@@ -398,6 +402,8 @@ internal fun StreamMenuRoot(
     } else if (key == MoreRow.VIDEO_SCALE_MODE) {
         helpLineText(com.limelight.shell.settings.SettingsHelp.description(res, key, "") + "\n" +
             com.limelight.shell.settings.SettingsHelp.choice(res, key, host.videoScaleMode.name.lowercase(java.util.Locale.ROOT)))
+    } else if (key in GeranosPrefs.KEYS) {
+        helpLineText(touchControlHelp(res, key, host.touchControlValues[key]))
     } else if (host.playStation && key in PS_HELP) {
         helpLineText(res.getString(PS_HELP.getValue(key)))
     } else if (key == MenuKey.MORE && !host.touchscreen) {
@@ -702,12 +708,13 @@ internal fun StreamMenuRoot(
                                         navigation = navigation,
                                         subtitle = when {
                                             contentPage == MenuPage.FRAME_GEN -> res.getString(R.string.subtitle_frame_generation)
+                                            contentPage == MenuPage.TOUCH -> res.getString(R.string.subtitle_geranos)
                                             contentPage == MenuPage.UPSCALER -> res.getString(
                                                 if (supersamplingMode) R.string.stream_menu_tile_supersampling else R.string.subtitle_sgsr)
                                             else -> null
                                         },
-                                        beta = contentPage == MenuPage.FRAME_GEN || contentPage == MenuPage.UPSCALER,
-                                        titleIcon = when (contentPage) { MenuPage.FRAME_GEN -> Symbols.DELOS_TIDE; MenuPage.UPSCALER -> Symbols.DELOS_PEARL; else -> null },
+                                        beta = contentPage == MenuPage.FRAME_GEN || contentPage == MenuPage.UPSCALER || contentPage == MenuPage.TOUCH,
+                                        titleIcon = when (contentPage) { MenuPage.FRAME_GEN -> Symbols.DELOS_TIDE; MenuPage.UPSCALER -> Symbols.DELOS_PEARL; MenuPage.TOUCH -> Symbols.DELOS_GERANOS; else -> null },
                                         overflowFade = contentPage == MenuPage.UPSCALER,
                                         textSwap = if (contentPage == MenuPage.UPSCALER) host.upscalerMode else null,
                                     ) {
@@ -785,6 +792,7 @@ internal fun pageFocusKeys(host: StreamMenuHost, page: MenuPage, supersamples: B
             add(MenuKey.SHARPNESS)
         }
         MenuPage.FRAME_GEN -> listOf(MenuKey.FRAME_GEN_ON, MenuKey.MULTIPLIER)
+        MenuPage.TOUCH -> GeranosPrefs.rows(host.touchControlValues)
         MenuPage.MOUSE -> listOf(MenuKey.TOUCHSCREEN_MODE, MenuKey.LOCAL_MOUSE_CURSOR)
         MenuPage.RUMBLE -> RumblePresets.values().map { StreamMenuHelp.rumbleKey(it) }
     }
@@ -1071,6 +1079,31 @@ private fun PageRows(
                 pick(i + 2)
                 changesTick()
             }), enabled = available)
+        }
+        // DELOS Geranos: the rows of Settings → Controls → Touch controls, live
+        MenuPage.TOUCH -> {
+            val context = com.limelight.shell.platform.LocalContext.current
+            val specs = remember(res) { com.limelight.shell.settings.SettingsCatalog(context).all.filter { it.key in GeranosPrefs.KEYS }.associateBy { it.key } }
+            val values = host.touchControlValues
+            fun set(key: String, value: Any) { host.setTouchControl(key, value); changesTick() }
+            GeranosPrefs.rows(values).forEach { row ->
+                key(row) {
+                    val spec = specs.getValue(row)
+                    val current = values.getValue(row)
+                    val value = when (spec.kind) {
+                        com.limelight.shell.settings.SettingKind.TOGGLE -> RowValue.Toggle(current == true) { set(row, it) }
+                        com.limelight.shell.settings.SettingKind.SLIDER -> RowValue.Slider(current as Int, spec.min, spec.max, spec.step, spec.unit, spec.divisor) { set(row, it) }
+                        else -> {
+                            val selected = spec.choices.indexOfFirst { it.value == current }.coerceAtLeast(0)
+                            RowValue.Choice(spec.choices[selected].label, { dir -> set(row, spec.choices[Math.floorMod(selected + dir, spec.choices.size)].value) },
+                                options = spec.choices.map { it.label }, selected = selected, onPick = { i -> set(row, spec.choices[i].value) })
+                        }
+                    }
+                    val switch = row == GeranosPrefs.ENABLED
+                    MenuRow(spec.icon, if (switch) stringResource(R.string.stream_menu_row_enabled) else spec.label, value,
+                        if (switch) Modifier.focusRequester(first) else Modifier, help = row, key = row)
+                }
+            }
         }
         MenuPage.MOUSE -> {
             val modes = remember { host.mouseModes() }

@@ -578,6 +578,7 @@ The header pills. The per-app settings tab pills use the same glyphs.
 | Bar: Bitrate | `gauge` | `NETWORK_CHECK` |  |
 | Bar: Upscaler | `frame-corners` | `UPSCALER` |  |
 | Bar: Frame generation | `delos-frame-generation` | `FRAME_GENERATION` | PC and PlayStation |
+| Bar: Touch (touchscreens) | `bird` | `DELOS_GERANOS` | the glyph of the DELOS Geranos setting it opens |
 | Bar: More | `dots-three` | `MORE_HORIZ` |  |
 | Bar: Disconnect | `sign-out` | `LOGOUT` |  |
 | Bar: Quit game | `power` | `POWER_SETTINGS_NEW` |  |
