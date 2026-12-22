@@ -599,7 +599,8 @@ class StreamMenu(private val game: DelosStreamActivity) {
         override val onscreenControlsOn get() = game.isVirtualControllerShown
         override fun toggleOnscreenControls() {
             game.toggleVirtualController()
-            keepPcSetting("checkbox_show_onscreen_controls", prefs.onscreenController)
+            // DELOS Geranos is turned on in Settings; here it is only hidden for this stream
+            if (!prefs.geranos) keepPcSetting("checkbox_show_onscreen_controls", prefs.onscreenController)
         }
         override val oscOpacity get() = prefs.oscOpacity
         // Kept like the Settings row: the next layout of the controls (a rotation, the next stream) reads it from there

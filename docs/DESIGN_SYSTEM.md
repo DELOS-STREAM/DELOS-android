@@ -20,6 +20,7 @@ This catalog indexes code rather than replacing the screen specifications. Layou
 | [Artwork](gui/ARTWORK.md) | Artwork selection and loading |
 | [Full keyboard](gui/FULL_KEYBOARD.md) | On-screen keyboard |
 | [Keyboard for text fields](gui/TEXT_KEYBOARD.md) | Typing into the interface with a controller |
+| [DELOS Geranos](gui/GERANOS.md) | The touch controls over a stream |
 | [Shell architecture](gui/SHELL_ARCHITECTURE.md) | Layer ownership, routing and actions without confirmation |
 
 Source notation in every table is `file:line · symbol`. Android paths beginning `ui/`, `screens/` or `settings/` are relative to `app/src/main/java/com/limelight/shell/`; other Android filenames in the tables are relative to that same directory. Apple filenames are relative to `Packages/DelosKit/Sources/DelosUI/` in DELOS for Apple. A counterpart means related implementation, not verified pixel or behavior identity. “Not verified” is an explicit gap where source inspection does not establish equivalence.

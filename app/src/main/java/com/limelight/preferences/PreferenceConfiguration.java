@@ -249,6 +249,10 @@ public class PreferenceConfiguration {
     public boolean multiController, usbDriver, flipFaceButtons;
     public boolean backGameBar;
     public boolean onscreenController;
+    /** DELOS Geranos instead of the free on-screen layout; on, it counts as the on-screen controls being on. */
+    public boolean geranos;
+    public com.limelight.binding.input.geranos.GeranosSettings geranosSettings;
+    public boolean geranosHaptics;
     public boolean hideOSCWhenHasGamepad;
     public boolean enableBatteryReport;
     public boolean forceQwerty;
@@ -931,7 +935,10 @@ public class PreferenceConfiguration {
                 config.touchscreenTrackpad = false;
                 break;
         }
-        config.onscreenController = prefs.getBoolean(ONSCREEN_CONTROLLER_PREF_STRING, DEFAULT_ONSCREEN_CONTROLLER);
+        config.geranos = prefs.getBoolean(com.limelight.binding.input.geranos.GeranosPrefs.ENABLED, false);
+        config.geranosSettings = com.limelight.binding.input.geranos.GeranosPrefs.read(prefs);
+        config.geranosHaptics = prefs.getBoolean(com.limelight.binding.input.geranos.GeranosPrefs.HAPTICS, true);
+        config.onscreenController = config.geranos || prefs.getBoolean(ONSCREEN_CONTROLLER_PREF_STRING, DEFAULT_ONSCREEN_CONTROLLER);
         config.hideOSCWhenHasGamepad = prefs.getBoolean(CHECKBOX_HIDE_OSC_WHEN_HAS_GAMEPAD, DEFAULT_HIDE_OSC_WHEN_HAS_GAMEPAD);
         config.onlyL3R3 = prefs.getBoolean(ONLY_L3_R3_PREF_STRING, ONLY_L3_R3_DEFAULT);
         config.showGuideButton = prefs.getBoolean(SHOW_GUIDE_BUTTON_PREF_STRING, SHOW_GUIDE_BUTTON_DEFAULT);
