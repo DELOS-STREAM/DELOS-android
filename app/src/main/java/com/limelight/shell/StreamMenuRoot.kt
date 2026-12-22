@@ -369,31 +369,31 @@ internal fun StreamMenuRoot(
 
     fun label(item: BarItem) = res.getString(DockLabels.labelRes(item, ps, supersamplingMode))
     val circles = listOfNotNull(
-        BarCircleSpec(BarItem.RESUME, Symbols.RESUME, label(BarItem.RESUME)) { close() },
+        BarCircleSpec(BarItem.RESUME, BarItem.RESUME.icon(ps), label(BarItem.RESUME)) { close() },
         // The Delos keyboard takes the controller, so the menu closes first. A toggle without a state word: only the accent shows it.
         // A console takes no keyboard: its row has no such tile
-        if (ps) null else BarCircleSpec(BarItem.KEYBOARD, Symbols.KEYBOARD, label(BarItem.KEYBOARD), on = host.fullKeyboardOn, showState = false) {
+        if (ps) null else BarCircleSpec(BarItem.KEYBOARD, BarItem.KEYBOARD.icon(ps), label(BarItem.KEYBOARD), on = host.fullKeyboardOn, showState = false) {
             close { host.toggleFullKeyboard() }
         },
         // The statistics' own page: on or off, Full or Compact, and their size (owner, 2026-12-19)
-        BarCircleSpec(BarItem.OVERLAY, Symbols.OVERLAY, label(BarItem.OVERLAY), on = host.overlayOn,
+        BarCircleSpec(BarItem.OVERLAY, BarItem.OVERLAY.icon(ps), label(BarItem.OVERLAY), on = host.overlayOn,
             state = res.getString(if (!host.overlayOn) R.string.common_off else if (host.overlayCompact) R.string.stream_menu_overlay_compact else R.string.common_on),
             opensPage = true) { openPage(MenuPage.OVERLAY) },
         // The Brightness slot: a console keeps its bitrate for the session, so it stays Brightness there; on a PC it holds the Bitrate
         // and brightness is a More row. The Bitrate slot holds the Upscaler, the Upscaler slot Frame generation (owner, 2026-11-22)
-        if (ps) BarCircleSpec(BarItem.BRIGHTNESS, Symbols.BRIGHTNESS_MEDIUM, label(BarItem.BRIGHTNESS), opensPage = true) { openPage(MenuPage.BRIGHTNESS) }
-        else BarCircleSpec(BarItem.BRIGHTNESS, Symbols.NETWORK_CHECK, label(BarItem.BRIGHTNESS), opensPage = true) { openPage(MenuPage.BITRATE) },
-        BarCircleSpec(BarItem.BITRATE, Symbols.DELOS_PEARL, label(BarItem.BITRATE),
+        if (ps) BarCircleSpec(BarItem.BRIGHTNESS, BarItem.BRIGHTNESS.icon(ps), label(BarItem.BRIGHTNESS), opensPage = true) { openPage(MenuPage.BRIGHTNESS) }
+        else BarCircleSpec(BarItem.BRIGHTNESS, BarItem.BRIGHTNESS.icon(ps), label(BarItem.BRIGHTNESS), opensPage = true) { openPage(MenuPage.BITRATE) },
+        BarCircleSpec(BarItem.BITRATE, BarItem.BITRATE.icon(ps), label(BarItem.BITRATE),
             on = host.upscalerRequested, state = upscalerStatus.pillText(res), opensPage = true) { openPage(MenuPage.UPSCALER) },
-        BarCircleSpec(BarItem.UPSCALER, Symbols.DELOS_TIDE, label(BarItem.UPSCALER), on = host.frameGenMultiplier > 1,
+        BarCircleSpec(BarItem.UPSCALER, BarItem.UPSCALER.icon(ps), label(BarItem.UPSCALER), on = host.frameGenMultiplier > 1,
             state = if (host.frameGenMultiplier > 1) "${host.frameGenMultiplier}×" else res.getString(R.string.common_off), opensPage = true) { // l10n-ignore
             openPage(MenuPage.FRAME_GEN)
         },
-        BarCircleSpec(BarItem.TOUCH, Symbols.DELOS_GERANOS, label(BarItem.TOUCH), on = host.touchControlsOn,
+        BarCircleSpec(BarItem.TOUCH, BarItem.TOUCH.icon(ps), label(BarItem.TOUCH), on = host.touchControlsOn,
             state = res.getString(if (host.touchControlsOn) R.string.common_on else R.string.common_off), opensPage = true) { openPage(MenuPage.TOUCH) },
-        BarCircleSpec(BarItem.MORE, Symbols.MORE_HORIZ, label(BarItem.MORE), opensPage = true) { openPage(MenuPage.MORE) },
-        BarCircleSpec(BarItem.DISCONNECT, Symbols.LOGOUT, label(BarItem.DISCONNECT)) { close { host.leave(quit = false) } },
-        BarCircleSpec(BarItem.QUIT, if (host.playStation) Symbols.DARK_MODE else Symbols.POWER_SETTINGS_NEW, label(BarItem.QUIT)) { close { host.leave(quit = true) } },
+        BarCircleSpec(BarItem.MORE, BarItem.MORE.icon(ps), label(BarItem.MORE), opensPage = true) { openPage(MenuPage.MORE) },
+        BarCircleSpec(BarItem.DISCONNECT, BarItem.DISCONNECT.icon(ps), label(BarItem.DISCONNECT)) { close { host.leave(quit = false) } },
+        BarCircleSpec(BarItem.QUIT, BarItem.QUIT.icon(ps), label(BarItem.QUIT)) { close { host.leave(quit = true) } },
     ).filter { it.item in dock.items }
     // A rumble preset the device cannot run, or whose technique failed in the stream, says so in its help line; a console's own tiles
     // say what they do on the console

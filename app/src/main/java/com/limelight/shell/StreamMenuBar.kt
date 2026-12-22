@@ -93,6 +93,7 @@ import com.limelight.shell.ui.animateFocusScale
 import com.limelight.shell.ui.rememberPressPulse
 import com.limelight.shell.ui.LocalStage
 import com.limelight.shell.ui.Symbol
+import com.limelight.shell.ui.Symbols
 import com.limelight.shell.ui.Unbounded
 import com.limelight.shell.ui.focusEffects
 import com.limelight.shell.ui.GlassRole
@@ -131,6 +132,20 @@ internal class BarCircleSpec(
         on == other.on && state == other.state && showState == other.showState && opensPage == other.opensPage
 
     override fun hashCode(): Int = item.hashCode() * 31 + label.hashCode()
+}
+
+/** The tile's picture; the stream menu and the tutorial's dock both take it from here, so a new tile cannot miss one. */
+internal fun BarItem.icon(playStation: Boolean): String = when (this) {
+    BarItem.RESUME -> Symbols.RESUME
+    BarItem.KEYBOARD -> Symbols.KEYBOARD
+    BarItem.OVERLAY -> Symbols.OVERLAY
+    BarItem.BRIGHTNESS -> if (playStation) Symbols.BRIGHTNESS_MEDIUM else Symbols.NETWORK_CHECK
+    BarItem.BITRATE -> Symbols.DELOS_PEARL
+    BarItem.UPSCALER -> Symbols.DELOS_TIDE
+    BarItem.TOUCH -> Symbols.DELOS_GERANOS
+    BarItem.MORE -> Symbols.MORE_HORIZ
+    BarItem.DISCONNECT -> Symbols.LOGOUT
+    BarItem.QUIT -> if (playStation) Symbols.DARK_MODE else Symbols.POWER_SETTINGS_NEW
 }
 
 /** The shadow of a tile at rest and of the focused tile (its deeper shadow and its glow), each blurred once and shared by all tiles. */
