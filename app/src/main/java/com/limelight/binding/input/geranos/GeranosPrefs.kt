@@ -17,6 +17,9 @@ object GeranosPrefs {
     const val HAPTICS = "checkbox_geranos_haptics"
     const val PINS = "list_geranos_pins"
 
+    /** Every row of DELOS Geranos, for a platform that has not ported it. */
+    val KEYS = listOf(ENABLED, LAYOUT, PINS, MAIN, CAMERA, SENSITIVITY, INVERT, DEAD_ZONE, SIZE, TOGGLES, HAPTICS)
+
     @JvmStatic
     fun read(prefs: SharedPreferences): GeranosSettings = GeranosSettings(
         kind = GeranosKind.entries.firstOrNull { it.name.lowercase() == prefs.getString(LAYOUT, null) } ?: GeranosKind.CLEAN,
