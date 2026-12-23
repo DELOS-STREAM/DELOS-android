@@ -289,14 +289,19 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
         private const val PLACES = 5
 
         /**
-         * Pixels of the PC's screen for one unit of the finger at 100 %: [SLOW] for one that hardly moves, so it lands on a single pixel, up to [FAST] from
-         * [FAST_AT] units per ms on (tuned on the AYN Thor; owner, 2026-12-23: twice that was too fast).
+         * Pixels of the PC's screen for one unit of the finger at 100 %: [SLOW] for one that hardly moves (up to [SLOW_TO] units per ms), so it lands on a single
+         * pixel; it rises quickly, a finger at an everyday speed moves the pointer a little further than itself; [FAST] from [FAST_AT] on. Tuned with the owner
+         * on the AYN Thor (2026-12-23): 2.6 for a flick was too fast, half of everything too slow.
          */
         const val SLOW = .4f
-        const val FAST = 1.3f
-        const val FAST_AT = 2.5f
+        const val FAST = 1.56f
+        const val SLOW_TO = .08f
+        const val FAST_AT = 1.2f
 
-        fun gain(speed: Float): Float = SLOW + (FAST - SLOW) * min(speed / FAST_AT, 1f)
+        fun gain(speed: Float): Float {
+            val left = 1f - ((speed - SLOW_TO) / (FAST_AT - SLOW_TO)).coerceIn(0f, 1f)
+            return FAST - (FAST - SLOW) * left * left
+        }
 
         /** The share of a step that goes out at once: all of it from [STEADY_AT] units per ms on, [STEADY] of it at a crawl. */
         const val STEADY = .4f

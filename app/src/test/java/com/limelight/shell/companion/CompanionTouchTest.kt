@@ -398,7 +398,7 @@ class PointerPadTest {
         hands.down(2)
         hands.rest(PointerPad.TAP_MS)
         hands.drag(100, 3.4f, 0f, 16, 2)
-        assertEquals("one every ${TouchTicks.STEP} units", 10, haptics.strengths.size)
+        assertEquals("one every ${TouchTicks.STEP} units", (340 / TouchTicks.STEP).toInt(), haptics.strengths.size)
         hands.rest(200)
         hands.up(2)
 

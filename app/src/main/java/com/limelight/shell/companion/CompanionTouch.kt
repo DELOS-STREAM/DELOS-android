@@ -1,6 +1,7 @@
 package com.limelight.shell.companion
 
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 
 /** The buttons of a console's pad the touchpad page presses. */
@@ -153,13 +154,15 @@ internal class TouchTicks {
         way += distance
         if (way < STEP) return
         way %= STEP
-        if (time - last < haptics.tickGapMs) return
+        if (time - last < max(haptics.tickGapMs, LEAST_GAP_MS)) return
         last = time
         haptics.tick(WEAKEST + (1f - WEAKEST) * min(speed / FULL_AT, 1f))
     }
 
     companion object {
-        const val STEP = 34f
+        /** Far enough apart to be felt one by one, as the notches of a wheel; every 34 units felt like one long buzz (owner, 2026-12-23). */
+        const val STEP = 90f
+        const val LEAST_GAP_MS = 70
         const val WEAKEST = .4f
         const val FULL_AT = 2f
     }

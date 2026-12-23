@@ -66,9 +66,8 @@ private class MotorHaptics(private val motor: Vibrator) : TouchHaptics {
         else -> arrayOf(VibrationEffect.createOneShot(PULSE_MS, VibrationEffect.DEFAULT_AMPLITUDE))
     }
 
-    private val press: VibrationEffect =
-        if (plays(Build.VERSION_CODES.R, VibrationEffect.Composition.PRIMITIVE_CLICK)) VibrationEffect.startComposition().addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, PRESS_STRENGTH).compose()
-        else VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+    /** The system's own click of a button: longer and fuller than the ticks, so a tap is told apart from the way. */
+    private val press: VibrationEffect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
 
     // The motor needs to come to rest between two ticks, or they blur into a buzz
     override val tickGapMs: Int = max(LEAST_GAP_MS, REST_MS + if (primitive != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) motor.getPrimitiveDurations(primitive)[0] else PULSE_MS.toInt())
@@ -109,7 +108,6 @@ private class MotorHaptics(private val motor: Vibrator) : TouchHaptics {
         const val PULSE_MS = 8L
         const val REST_MS = 12
         const val LEAST_GAP_MS = 24
-        const val PRESS_STRENGTH = .7f
         const val KEY_STRENGTH = .45f
 
         val player by lazy { Handler(HandlerThread("companion-haptics", Process.THREAD_PRIORITY_DISPLAY).apply { start() }.looper) }
