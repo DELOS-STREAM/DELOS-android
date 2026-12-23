@@ -292,8 +292,8 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
          * Pixels of the PC's screen for one unit of the finger at 100 %, by its speed in units per ms, put together from what the owner liked best of four
          * curves (2026-12-23): [SLOW] for a gentle finger, from [MIDDLE_AT] on 1 and more the faster it goes ([TWICE_AT]), a swipe at most [FAST].
          */
-        const val SLOW = .4f
-        const val FAST = 1.82f
+        const val SLOW = .55f
+        const val FAST = 1.5f
         const val SLOW_TO = .08f
         const val MIDDLE_AT = .5f
         const val TWICE_AT = 1.56f

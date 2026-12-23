@@ -21,15 +21,15 @@ internal fun rememberTouchHaptics(): TouchHaptics {
 }
 
 /**
- * What the touchpad and the buttons are felt with, at full strength (owner, 2026-12-23): short pulses for the touchpad, the system's click for a button and a key.
+ * What the touchpad and the buttons are felt with (owner, 2026-12-23): short, softer pulses for the touchpad, the system's click for a button and a key.
  * On the AYN Thor that click lasts 43 ms, too long along the way of a finger, and the click primitive 7 ms, which is not felt. The effects are made once. Touch
  * usage: they follow the system's touch feedback intensity like the shell's own cues.
  */
 private class MotorHaptics(private val motor: Vibrator) : TouchHaptics {
     // The call into the system's vibrator waits for it: on the main thread it held up the finger's next movement. The runs are made once
     private val keyRun = VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK).let { Runnable { play(it) } }
-    private val clickRun = pulse(TAP_MS).let { Runnable { play(it) } }
-    private val tickRun = pulse(TICK_MS).let { Runnable { play(it) } }
+    private val clickRun = pulse(TAP_MS, TAP_STRENGTH).let { Runnable { play(it) } }
+    private val tickRun = pulse(TICK_MS, TICK_STRENGTH).let { Runnable { play(it) } }
 
     override fun tick() { player.post(tickRun) }
     override fun key() { player.post(keyRun) }
@@ -44,11 +44,15 @@ private class MotorHaptics(private val motor: Vibrator) : TouchHaptics {
         else @Suppress("DEPRECATION") motor.vibrate(effect, sonification)
     }
 
-    private fun pulse(ms: Long) = VibrationEffect.createOneShot(ms, if (motor.hasAmplitudeControl()) 255 else VibrationEffect.DEFAULT_AMPLITUDE)
+    private fun pulse(ms: Long, strength: Int) = VibrationEffect.createOneShot(ms, if (motor.hasAmplitudeControl()) strength else VibrationEffect.DEFAULT_AMPLITUDE)
 
     private companion object {
         const val TICK_MS = 15L
         const val TAP_MS = 22L
+
+        /** Of 255. */
+        const val TICK_STRENGTH = 150
+        const val TAP_STRENGTH = 200
         val player by lazy { Handler(HandlerThread("companion-haptics", Process.THREAD_PRIORITY_DISPLAY).apply { start() }.looper) }
     }
 }
