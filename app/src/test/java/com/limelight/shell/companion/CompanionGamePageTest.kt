@@ -21,11 +21,11 @@ class CompanionGamePageTest {
     private val metrics = SizedMetrics(GameFit.FACT)
 
     @Test fun theFactsLoseTheGenresThenTheStudioAndNeverTheYear() {
-        assertEquals(listOf("2025", "Nova", "Action", "HDR"), GameFit.facts("2025", "Nova", listOf("Action"), "HDR", 100f, width, metrics))
+        assertEquals(GameFacts(listOf("2025", "Nova"), listOf("Action"), "HDR"), GameFit.facts("2025", "Nova", listOf("Action"), "HDR", 100f, width, metrics))
         val studio = "The Extraordinarily Long Studio Name"
-        assertEquals(listOf("2025", studio, "HDR"), GameFit.facts("2025", studio, listOf("Role-playing", "Simulation"), "HDR", 100f, 1150f, metrics))
-        assertEquals(listOf("2025", "HDR"), GameFit.facts("2025", studio, listOf("Role-playing"), "HDR", 100f, 400f, metrics))
-        assertEquals(emptyList<String>(), GameFit.facts(null, null, emptyList(), null, 0f, width, metrics))
+        assertEquals(GameFacts(listOf("2025", studio), emptyList(), "HDR"), GameFit.facts("2025", studio, listOf("Role-playing", "Simulation"), "HDR", 100f, 1150f, metrics))
+        assertEquals(GameFacts(listOf("2025"), emptyList(), "HDR"), GameFit.facts("2025", studio, listOf("Role-playing"), "HDR", 100f, 400f, metrics))
+        assertEquals(GameFacts(emptyList(), emptyList(), null), GameFit.facts(null, null, emptyList(), null, 0f, width, metrics))
     }
 
     @Test fun aNameIsAsLargeAsTwoLinesAllowAndThePageHoldsItOnTheLowestPanel() {

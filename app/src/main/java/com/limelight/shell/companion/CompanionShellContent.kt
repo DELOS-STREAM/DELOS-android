@@ -17,11 +17,12 @@ import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -92,7 +93,7 @@ private fun GameText(game: CompanionGame, modifier: Modifier) {
     // Only what is known for sure is told; "not verified" is a matter of the main screen's details
     val hdr = when (game.hdr) { NativeHdr.HDR -> "HDR"; NativeHdr.SDR -> "SDR"; else -> null } // l10n-ignore
     val facts = remember(game, hdr, width, fit) {
-        GameFit.facts(game.year?.toString(), game.studio, game.genres, hdr, if (game.rating == null) 0f else SCORE_WIDTH, width, fit.at(GameFit.FACT))
+        GameFit.facts(game.year?.toString(), game.studio, game.genres, hdr, if (game.rating == null) 0f else SCORE_WIDTH + 2 * GameFit.BADGE_PAD, width, fit.at(GameFit.FACT))
     }
     val (size, lines) = remember(game.name, width, fit) { GameFit.title(game.name, width) { fit.at(it, display = true, weight = FontWeight.Bold) } }
     // Every row has its own height, filled or not: nothing moves from one game to the next, and the logo gets all the rest
@@ -103,7 +104,7 @@ private fun GameText(game: CompanionGame, modifier: Modifier) {
         GameTitle(game.name, game.logo, size, lines, Modifier.weight(1f))
         Box(Modifier.height(GameFit.FACT_HEIGHT.px), contentAlignment = Alignment.Center) {
             if (game.otherRunning != null) CompanionText(stringResource(R.string.companion_host_running, game.otherRunning), GameFit.FACT, color = colors.accent2)
-            else Facts(facts, game.rating)
+            else GameFactsLine(facts, game.rating)
         }
         Box(Modifier.fillMaxWidth().height(GameFit.TEXT_HEIGHT.px)) {
             CompanionText(
@@ -115,33 +116,47 @@ private fun GameText(game: CompanionGame, modifier: Modifier) {
     }
 }
 
-/** The [logo] on the bare black, else the [name] at [size]; as large as the room it gets, in its middle. */
+/** The [logo] on the bare black, else the [name] at [size]; in the middle of its room, with air around. */
 @Composable
 internal fun GameTitle(name: String, logo: ImageBitmap?, size: Int, lines: Int, modifier: Modifier) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        if (logo != null) Image(logo, name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        if (logo != null) Image(logo, name, Modifier.fillMaxWidth(GameFit.TITLE_WIDTH).fillMaxHeight(GameFit.LOGO_HEIGHT), contentScale = ContentScale.Fit)
         else CompanionText(name, size, weight = FontWeight.Bold, maxLines = lines, align = TextAlign.Center, lineHeight = GameFit.TITLE_LINE, display = true)
     }
 }
 
-/** What is told in one line with dots between, the critics' [score] last. */
+/** What is told in one line with dots between. */
 @Composable
-internal fun Facts(facts: List<String>, score: Int? = null) {
-    val colors = LocalDelosColors.current
+internal fun Facts(facts: List<String>) {
     Row(Modifier.height(GameFit.FACT_HEIGHT.px), horizontalArrangement = Arrangement.spacedBy(GameFit.FACT_GAP.px), verticalAlignment = Alignment.CenterVertically) {
         facts.forEachIndexed { i, fact ->
             if (i > 0) Dot()
-            CompanionText(fact, GameFit.FACT, color = colors.text2)
-        }
-        if (score != null) {
-            if (facts.isNotEmpty()) Dot()
-            Row(horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically) {
-                Symbol(Symbols.STAR, 36.tpx, colors.accent, filled = true)
-                CompanionText("$score", GameFit.FACT, color = colors.accent)
-            }
+            CompanionText(fact, GameFit.FACT, color = LocalDelosColors.current.text2)
         }
     }
 }
+
+/** A game's year and studio, then its genres, HDR in the two accents and the critics' [score] as badges. */
+@Composable
+private fun GameFactsLine(facts: GameFacts, score: Int?) {
+    val colors = LocalDelosColors.current
+    val accents = Brush.horizontalGradient(listOf(colors.accent2, colors.accent))
+    Row(horizontalArrangement = Arrangement.spacedBy(GameFit.BADGE_GAP.px), verticalAlignment = Alignment.CenterVertically) {
+        if (facts.told.isNotEmpty()) Box(Modifier.padding(end = GameFit.TOLD_GAP.px)) { Facts(facts.told) }
+        for (genre in facts.genres) Badge(Modifier.background(LocalCompanionFills.current.tile, CircleShape)) { CompanionText(genre, GameFit.FACT) }
+        if (facts.hdr != null) Badge(Modifier.border(3.px, accents, CircleShape)) { CompanionText(facts.hdr, GameFit.FACT, weight = FontWeight.Bold) }
+        if (score != null) Badge(Modifier.background(colors.accent.copy(alpha = .16f), CircleShape)) {
+            Symbol(Symbols.STAR, 36.tpx, colors.accent, filled = true)
+            CompanionText("$score", GameFit.FACT, color = colors.accent, weight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun Badge(modifier: Modifier, content: @Composable RowScope.() -> Unit) = Row(
+    modifier.height(GameFit.FACT_HEIGHT.px).padding(horizontal = GameFit.BADGE_PAD.px),
+    horizontalArrangement = Arrangement.spacedBy(12.px), verticalAlignment = Alignment.CenterVertically, content = content,
+)
 
 @Composable
 private fun Dot() = Box(Modifier.size(GameFit.FACT_DOT.px).background(LocalDelosColors.current.text3, CircleShape))

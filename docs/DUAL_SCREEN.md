@@ -380,8 +380,9 @@ console, sign-in, code, paired. The digits of the code stay on the main display.
 
 ### The game page
 
-`GamePage` (**Home** with games), centred: the logo on the bare black, as large as its room (the name when there is none,
-or when the logo is too dark to read on black), one line of facts (year, studio, genres, HDR, critics' score), two lines
+`GamePage` (**Home** with games), centred: the logo on the bare black, in the middle of its room and at most 80 % of the width
+(the name when there is none, or when the logo is too dark to read on black), one line of facts (year and studio as text;
+genres, HDR in the two accents and the critics' score as small badges), two lines
 of the description ending in an ellipsis, and the play time: a bar against the game's length where that is known, with
 when it was last played. Every row keeps its height, so nothing moves from game to game (owner, 2026-12-23). What is not
 known is left out. Only Start / Resume and App settings are boxes. While another app runs, the line of facts says which,

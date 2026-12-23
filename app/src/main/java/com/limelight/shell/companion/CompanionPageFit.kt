@@ -191,6 +191,9 @@ internal object HelpFit {
     private const val ELLIPSIS = "\u2026"
 }
 
+/** What the line under a game's title says: [told] as text, the [genres] and [hdr] as badges. */
+internal data class GameFacts(val told: List<String>, val genres: List<String>, val hdr: String?)
+
 internal object GameFit {
     /** The sizes of a game's name on its page and over the loader's steps, large to small. */
     val NAME_SIZES = listOf(96, 80, 64, 54)
@@ -210,12 +213,21 @@ internal object GameFit {
 
     const val TITLE = 118
     const val TITLE_LINE = 1.05f
+
+    /** The share of its room a logo may fill: air on every side, or a wide logo runs from edge to edge. */
+    const val TITLE_WIDTH = .8f
+    const val LOGO_HEIGHT = .88f
     const val GAP = 34f
     const val PAD_X = 30
     const val PAD_TOP = 26
     const val PAD_BOTTOM = 24
     const val FACT = 35
-    const val FACT_HEIGHT = 44f
+    const val FACT_HEIGHT = 60f
+    const val BADGE_PAD = 22f
+    const val BADGE_GAP = 14f
+
+    /** Between the text and the first badge, on top of [BADGE_GAP]: as far as from one told fact to the next. */
+    const val TOLD_GAP = 18f
     const val FACT_GAP = 20f
     const val FACT_DOT = 8f
     const val TEXT = 38
@@ -224,22 +236,27 @@ internal object GameFit {
     const val TEXT_HEIGHT = 108f
     const val PROGRESS_HEIGHT = 78f
 
-    /** The name in place of a logo: at [TITLE] when that is one line, else as [name] sizes it. */
+    /** The name in place of a logo: at [TITLE] when that is one line as wide as a logo, else as [name] sizes it in the whole [width]. */
     fun title(name: String, width: Float, metrics: (Int) -> TextMetrics): Pair<Int, Int> =
-        if (metrics(TITLE).lines(name, width) <= 1) TITLE to 1 else name(name, NAME_SIZES, width, metrics)
+        if (metrics(TITLE).lines(name, width * TITLE_WIDTH) <= 1) TITLE to 1 else name(name, NAME_SIZES, width, metrics)
 
     /**
-     * The one quiet line under the title: the year, the studio, the genres, HDR, the score ([score] is the last and as wide as [scoreWidth]). While it is too long the
-     * last genre goes, then the studio.
+     * The line under the title: the year and the studio as text, then the genres, HDR and the score ([scoreWidth] wide with its padding) as badges. While it is too
+     * long the last genre goes, then the studio.
      */
-    fun facts(year: String?, studio: String?, genres: List<String>, hdr: String?, scoreWidth: Float, width: Float, metrics: TextMetrics): List<String> {
-        var kept = genres
-        var maker = studio
+    fun facts(year: String?, studio: String?, genres: List<String>, hdr: String?, scoreWidth: Float, width: Float, metrics: TextMetrics): GameFacts {
+        var line = GameFacts(listOfNotNull(year, studio), genres, hdr)
         while (true) {
-            val line = listOfNotNull(year, maker) + kept + listOfNotNull(hdr)
-            val used = line.sumOf { (metrics.width(it) + 2 * FACT_GAP + FACT_DOT).toDouble() }.toFloat() + scoreWidth
-            if (used <= width || kept.isEmpty() && maker == null) return line
-            if (kept.isNotEmpty()) kept = kept.dropLast(1) else maker = null
+            val badges = line.genres + listOfNotNull(line.hdr)
+            val told = line.told.sumOf { metrics.width(it).toDouble() } + maxOf(0, line.told.size - 1) * (2 * FACT_GAP + FACT_DOT)
+            val marked = badges.sumOf { metrics.width(it).toDouble() + 2 * BADGE_PAD } + scoreWidth
+            val groups = badges.size + (if (line.told.isEmpty()) 0 else 1) + (if (scoreWidth > 0) 1 else 0)
+            if (told + marked + maxOf(0, groups - 1) * BADGE_GAP + TOLD_GAP <= width) return line
+            line = when {
+                line.genres.isNotEmpty() -> line.copy(genres = line.genres.dropLast(1))
+                studio != null && studio in line.told -> line.copy(told = listOfNotNull(year))
+                else -> return line
+            }
         }
     }
 }
