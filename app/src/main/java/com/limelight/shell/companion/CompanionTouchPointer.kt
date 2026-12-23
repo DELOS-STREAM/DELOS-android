@@ -204,7 +204,7 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
     override fun frame(time: Long): Boolean {
         if (!glide.active) return false
         glide.advance(time)
-        go(time, glide.dx, glide.dy, glide.speed, scrolls = most > 1)
+        go(time, glide.dx, glide.dy, glide.speed, scrolls = most > 1, rolls = true)
         return glide.active
     }
 
@@ -255,7 +255,7 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
     }
 
     /** The fingers, or the roll after them, went [dx], [dy] at [speed]. */
-    private fun go(time: Long, dx: Float, dy: Float, speed: Float, scrolls: Boolean) {
+    private fun go(time: Long, dx: Float, dy: Float, speed: Float, scrolls: Boolean, rolls: Boolean = false) {
         if (scrolls) {
             restScroll += dy * SCROLL * (if (settings.naturalScroll) 1 else -1)
             val amount = restScroll.toInt()
@@ -265,7 +265,7 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
             }
             ticks.travelled(haptics, time, abs(dy))
         } else {
-            val gain = gain(speed) * settings.speed / 100f
+            val gain = gain(speed, rolls) * settings.speed / 100f
             // A slow finger trembles and the panel measures it to the pixel: part of each small step waits for the next one, so the trembling cancels out
             waitX += dx * gain
             waitY += dy * gain
@@ -290,17 +290,20 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
 
         /**
          * Pixels of the PC's screen for one unit of the finger at 100 %, by its speed in units per ms, put together from what the owner liked best of four
-         * curves (2026-12-23): [SLOW] for a gentle finger, from [MIDDLE_AT] on 1 and more the faster it goes ([TWICE_AT]), a swipe at most [FAST].
+         * curves (2026-12-23): [SLOW] for a gentle finger, from [MIDDLE_AT] on 1 and more the faster it goes ([TWICE_AT]), a swipe at most [FAST]. While the finger
+         * is on the panel all but the gentle end is [HELD] of that; the roll after it is not.
          */
         const val SLOW = .6f
         const val FAST = 1.5f
         const val SLOW_TO = .08f
         const val MIDDLE_AT = .5f
         const val TWICE_AT = 1.56f
+        const val HELD = .8f
 
-        fun gain(speed: Float): Float {
+        fun gain(speed: Float, rolls: Boolean = false): Float {
             val x = ((speed - SLOW_TO) / (MIDDLE_AT - SLOW_TO)).coerceIn(0f, 1f)
-            return min(SLOW + (1f + speed / TWICE_AT - SLOW) * x * x * (3f - 2f * x), FAST)
+            val full = min(1f + speed / TWICE_AT, FAST) * (if (rolls) 1f else HELD)
+            return SLOW + (full - SLOW) * x * x * (3f - 2f * x)
         }
 
         /** The share of a step that goes out at once: all of it from [MIDDLE_AT] on, [STEADY] of it at a crawl. */

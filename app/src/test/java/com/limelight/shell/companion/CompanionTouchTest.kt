@@ -210,11 +210,13 @@ class PointerPadTest {
     }
 
     @Test fun theCurveOnlyRisesAndASwipeHasItsLimit() {
-        val gains = (0..400).map { PointerPad.gain(it / 100f) }
-        assertTrue(gains.zipWithNext().all { (a, b) -> b >= a && b - a < .05f })
-        assertEquals(PointerPad.SLOW, gains.first(), 0f)
-        assertEquals("the middle is a little over 1:1", 1.32f, PointerPad.gain(.5f), .01f)
-        assertEquals(PointerPad.FAST, gains.last(), 0f)
+        for ((rolls, share) in listOf(false to PointerPad.HELD, true to 1f)) {
+            val gains = (0..400).map { PointerPad.gain(it / 100f, rolls) }
+            assertTrue(gains.zipWithNext().all { (a, b) -> b >= a && b - a < .05f })
+            assertEquals("a gentle finger is the same", PointerPad.SLOW, gains.first(), 0f)
+            assertEquals(1.32f * share, PointerPad.gain(.5f, rolls), .01f)
+            assertEquals(PointerPad.FAST * share, gains.last(), .001f)
+        }
     }
 
     @Test fun aTremblingFingerHardlyMovesThePointer() {
