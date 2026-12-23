@@ -18,6 +18,7 @@ com/limelight/shell/SideMenuGesture.kt
 com/limelight/shell/SideMenuSwipe.kt
 com/limelight/shell/StreamMenuSwipe.kt
 com/limelight/shell/companion/CompanionArtworkPage.kt
+com/limelight/shell/companion/CompanionConsolePages.kt
 com/limelight/shell/companion/CompanionContentPages.kt
 com/limelight/shell/companion/CompanionControls.kt
 com/limelight/shell/companion/CompanionControlsPage.kt
@@ -37,6 +38,7 @@ com/limelight/shell/companion/CompanionLogic.kt
 com/limelight/shell/companion/CompanionLook.kt
 com/limelight/shell/companion/CompanionPage.kt
 com/limelight/shell/companion/CompanionPageFit.kt
+com/limelight/shell/companion/CompanionPageParts.kt
 com/limelight/shell/companion/CompanionPageTurn.kt
 com/limelight/shell/companion/CompanionPaging.kt
 com/limelight/shell/companion/CompanionPcData.kt

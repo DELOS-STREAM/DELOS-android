@@ -1,13 +1,14 @@
 package com.limelight.shell.companion
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import com.limelight.R
 import com.limelight.shell.LocalShell
 import com.limelight.shell.StreamResult
 import com.limelight.shell.StreamResultKind
+import com.limelight.shell.screens.appArt
 import com.limelight.shell.ui.offerTitle
 import com.limelight.shell.ui.problemSentence
 import com.limelight.shell.ui.problemSummary
@@ -53,11 +54,20 @@ internal fun PublishCompanionOverlays(
     val launchCancellable = FlowCancel.launch(launch != null, shell.diving)
     val problemTitle = problem?.let { offerTitle(it.kind) }
 
-    val page = remember(result, launch?.id, launch?.app?.name, launch?.pc?.uuid, launch?.pc?.name, launchCancellable, launchParameters, portal, problem, problemTitle, res) {
+    val art = remember(launch?.id, launch?.pc?.uuid, launch?.app?.name) {
+        launch?.let {
+            val hues = appArt(it.pc, it.app)
+            LoaderArt(it.pc.uuid, it.app.name, it.background ?: it.image, hues.hue, hues.hue2)
+        }
+    }
+    // The stream activity's own loader goes on with the same picture
+    if (art != null) SideEffect { LoaderArt.last = art }
+
+    val page = remember(result, launch?.id, launch?.app?.name, launch?.pc?.uuid, launch?.pc?.name, launchCancellable, launchParameters, art, portal, problem, problemTitle, res) {
         when {
             result != null -> flowResult(result, { retry() }, { back() })
             launch != null -> LoaderPage(
-                FlowLoader(launch.app.name, launch.pc.name, launch.pc.uuid, launchParameters.takeIf { it.isNotBlank() }, StartStage.LAUNCHING),
+                FlowLoader(launch.app.name, launch.pc.name, launch.pc.uuid, launchParameters.takeIf { it.isNotBlank() }, StartStage.LAUNCHING, art),
                 if (launchCancellable) ({ cancelLaunch() }) else null,
             )
             portal != null -> PortalPage(portal.icon, portal.label, portal.sub, if (portal.cancellable) ({ cancelPortal() }) else null)
@@ -70,6 +80,6 @@ internal fun PublishCompanionOverlays(
 
 /** A start that failed is a problem (its text is the failure's), every other result is a stream that ended. */
 private fun flowResult(result: StreamResult, onRetry: () -> Unit, onBack: () -> Unit): CompanionPage {
-    val data = FlowResult(result.kind, result.title, result.sentence, result.details, result.appName, result.pcName, result.pcUuid)
+    val data = FlowResult(result.kind, result.title, result.sentence, result.details, console = result.consoleId.isNotEmpty())
     return if (result.kind == StreamResultKind.FAILED_TO_START) ProblemPage(data, onRetry, onBack) else ResultPage(data, onRetry, onBack)
 }

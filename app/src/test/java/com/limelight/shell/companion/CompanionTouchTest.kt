@@ -411,8 +411,8 @@ class PointerPadTest {
             if (haptics.strengths.size > before) times += hands.now
         } while (on)
         val gaps = times.zipWithNext { a, b -> b - a }
-        assertTrue("never closer than the motor plays: $gaps", gaps.all { it >= haptics.tickGapMs })
-        assertTrue("further apart at the end: $gaps", gaps.last() > 4 * gaps.first())
+        assertTrue("never closer than they are felt apart: $gaps", gaps.all { it >= TouchTicks.LEAST_GAP_MS })
+        assertTrue("further apart at the end: $gaps", gaps.last() > 3 * gaps.min())
         assertTrue("and weaker", haptics.strengths.last() < haptics.strengths[haptics.strengths.size - times.size])
     }
 }

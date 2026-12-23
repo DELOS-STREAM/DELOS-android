@@ -322,12 +322,13 @@ interface sizes it is smaller, a *short* one.
 1. The shell's companion window shows ONE page. `CompanionState.Shell(pcName, published, context)` carries what
    the shell's screens have published.
 2. `chooseShellPage` takes the page of the highest `PagePriority`.
-3. With nothing published it takes the **welcome card** (no PC is paired) or the **fallback card**.
+3. With nothing published it takes the **welcome** (nothing is paired) or the **clock**.
 4. Pages are immutable data with the callbacks of their touch buttons (owner side, the same code paths as the
    controller).
 5. A page draws itself (`CompanionPage.Content`).
-6. A new key crossfades (`Motion.FADE`, snapped with reduced motion). The same key is an update (a value, a
-   clock) and does not crossfade.
+6. A new key turns the page (`CompanionPageTurn`, snapped with reduced motion). The same key is an update (a value,
+   a clock) and does not turn it.
+7. A page about a console sets `CompanionPage.playStation`: it wears the PlayStation look and says console.
 
 | `PagePriority` | Value | Pages |
 |---|---|---|
@@ -343,125 +344,87 @@ interface sizes it is smaller, a *short* one.
 | **Start**, **Devices** (focused PC circle) | `PcPage` | [PC and library pages](#pc-and-library-pages) |
 | **Pair a PC** | `PairHostPage`, `PairInfoPage` | [PC and library pages](#pc-and-library-pages) |
 | **Pairing** (`Screen.Pin`) | `PinPage`, `CodePage`, `PairResultPage` | [PC and library pages](#pc-and-library-pages) |
-| **Home** with games | `GamePage` | [The game card](#the-game-card) |
+| **Home** with games | `GamePage` | [The game page](#the-game-page) |
 | **Home** without games | `PcPage`, `LibraryNoticePage` | [PC and library pages](#pc-and-library-pages) |
 | **Artwork** | `ArtworkPage` | [Content pages](#content-pages) |
 | **Library filters**, **Artwork filters** (sheets) | `FilterPage` | [Content pages](#content-pages) |
 | **Profile**, **Create profile**, **Boot** | `ProfilePage`, `CreateProfilePage`, `BootPage` | [Content pages](#content-pages) |
 | **Launch** (portal, `shell.launch`), **stream start** | `LoaderPage`, `PortalPage` | [Launch and connect](#launch-and-connect) |
 | **Stream result**, **problem**, **report card** | `ResultPage`, `ProblemPage`, `ReportPage` | [Launch and connect](#launch-and-connect) |
-| **Settings**, **a game's settings**, **Debug info** (focused row) | `SettingsHelpPage` | [Settings help](#9-settings-help) |
-| **Any other screen** (Settings search, the on-screen controls preview, and every route added later) | `FallbackPage` | [The fallback](#the-fallback) |
-| **No PC paired yet** | `WelcomePage` | [The fallback](#the-fallback) |
+| **Settings**, **PlayStation settings**, their search (focused result), **a game's settings**, **Debug info** (focused row) | `SettingsHelpPage` | [Settings help](#9-settings-help) |
+| **Start**, PlayStation side; **pairing a console** | `ConsolePage`, `ConsoleStepPage` | [Console pages](#console-pages) |
+| **Any other screen** (the on-screen controls preview, and every route added later) | `FallbackPage` | [The clock](#the-clock) |
+| **Nothing paired yet** | `WelcomePage` | [The clock](#the-clock) |
 | **Stream** | `StreamFrame`: `TouchPage`, `ControlsPage`, `KeyboardPage` | [State in, commands out](#10-state-in-commands-out) |
 
 Every page shows data from the screen's own state.
 
-`contentKind(screen)`, `screenTitle` and `screenPurpose` are exhaustive `when`s over `Screen`: a route added to
-the shell does not compile until it is placed. `ContentKind.FALLBACK` is a valid place (`CompanionRoutesTest`),
+`contentKind(screen)` is an exhaustive `when` over `Screen`: a route added to the shell does not compile until it is
+placed. `ContentKind.FALLBACK` is a valid place (`CompanionRoutesTest`),
 so a new screen cannot silently leave the companion empty.
+
+### Fitting a page
+
+The canvas is 1240 units wide or more and 900 high or more (`CompanionCanvas`). `CompanionPageFit.kt` decides what is
+kept, `CompanionPageParts.kt` draws it:
+
+1. A page says one short title and one or two sentences. A text is cut at a sentence (`ProseFit`), then an authored
+   short form is used. The icon gets smaller, then goes, before a sentence does (`MessageFit`).
+2. A name that does not fit two lines becomes an authored short one ("PC · 7C2A"). A game's name is set smaller, up to
+   three lines, and only then ends in an ellipsis.
+3. Chips that do not fit are counted ("+3 genres", "+2").
+4. A fact the app does not know is not shown.
+5. Controller hints are not repeated: the main screen shows them.
 
 ### PC and library pages
 
-`PcPage` (**Start**, **Devices**, focused PC circle) shows:
-
-| Fact | Detail |
-|---|---|
-| Name | the PC's name (or its alias) |
-| Status | online / asleep and wakes up / offline |
-| Flags | connected and default |
-| Host software | derived: GeForce Experience, Vibepollo when it advertises PyroWave, else Sunshine-based |
-| Version and last seen | "unavailable": the app does not store them |
-| Host name | shown when the user renamed the PC |
-| Running game | the running game |
-| Number of apps | cached ones for an offline PC |
-| Saved MAC | yes/no |
-
-The card shows 6 tall / 4 short facts; each unknown one carries its own label.
-
-| `PcPage` button | Condition and action |
-|---|---|
-| Library | connect, primary |
-| Wake PC | offline/asleep with a saved MAC, `DeviceActions.wake` |
-| Search | no MAC: `rescan`, and the sentence that says why |
-| Rename | no condition |
-| Set/Clear default | no condition |
-| Unpair | Devices, online only |
-| Remove PC | below a rule; immediate, no confirmation |
-
-Library, Wake PC and Search are alternatives. The line "Main: A Connect · N more hints" is built from the main
-hint bar.
-
 | Screen | Page | Content and buttons |
 |---|---|---|
-| **Pair a PC** | `PairHostPage`, `PairInfoPage` | The focused host (discovered / paired; software only when known) with Pair with PIN (`actions.pair`) and Use code (`pairWithCode`). The address and search circles explain themselves (Search again runs `rescan`). |
-| **Pairing** (`Screen.Pin`) | `PinPage` | The PIN in very large digits (scaled to the box, never wrapped) with the instruction and the PC's name, readable across a desk; Cancel pairing. |
-| **Pairing** (`Screen.Pin`) | `CodePage` | The one-time-code flow shows the instruction and "the companion never repeats the passphrase" (the passphrase is never published). |
-| **Pairing** (`Screen.Pin`) | `PairResultPage` | After the PC accepted: Pairing complete with Open library / Back to hosts (visible for the 900 ms the screen stays). |
-| **Home** without games, offline library | `PcPage` | The PC card with Wake or Search and Rename. |
-| **Home** without games, loading | `LibraryNoticePage` | "Reading the library" with Back to PCs. |
-| **Home** without games, no PC | `LibraryNoticePage` | no PC |
-| **Home** without games, an empty library | `LibraryNoticePage` | "No applications" with Reconnect PC and PC details. A filtered-out library is the filter page's. |
+| **Start**, **Devices** | `PcPage`, online | Name, status and up to six facts: running app, host software, library size, the last link test over this network, default PC, wake, the host's own name when renamed. Library (`connect`), Rename, Set / Clear default. |
+| **Start**, **Devices**, **Home** offline | `PcPage`, asleep or offline | Asleep: Wake PC and Rename. No saved MAC: why it cannot be woken, Search (`rescan`) and Rename. |
+| **Pair a PC** | `PairHostPage`, `PairInfoPage` | The found host with Pair with a PIN and Use code; the address and search circles with a button that does what A does. |
+| **Pairing** | `PinPage`, `CodePage`, `PairResultPage` | Four large digits and where to type them; the one-time code flow (neither the code nor the passphrase is shown); the result with Open library and Back. |
+| **Home** without games | `LibraryNoticePage` | Empty, loading and no PC. |
 
-### The game card
+Unpair and Remove are only in the main screen's menus: they act at once, and a touch must not do it by accident.
 
-`GamePage` (**Home** with games) shows the focused game:
+### Console pages
 
-| Block | Content |
-|---|---|
-| Banner | hero, else cover, else placeholder hues |
-| Name | the game's name |
-| Genres | 4 tall / 2 short and a count |
-| Metadata | HLTB and native HDR |
-| Impact | the three impact chips |
-| Buttons | Start / Resume / Settings (or Resume that game, Quit and start, Settings) |
+`CompanionConsolePages.kt`. `ConsolePage` shows the focused console: model, resolution, frame rate, codec, and on a PS5
+HDR and internet play, from the settings its model uses; Play now, Settings, Rename. The app does not know whether a
+console is on until it asks, so there is no status dot. `ConsoleStepPage` is a step of adding one: search, found
+console, sign-in, code, paired. The digits of the code stay on the main display.
+
+### The game page
+
+`GamePage` (**Home** with games): the hero (else the cover, else two lights in the placeholder hues) fading into the
+black, the name, one row of chips (HDR, genres, completion time), up to three lines of the summary, Start / Resume and
+App settings. While another app runs: which one, Resume it, Quit and start.
 
 ### Content pages
 
 | Screen | Page | Content and buttons |
 |---|---|---|
-| **Artwork** | `ArtworkPage` | The focused image large at its own ratio (the thumbnail the tile already decoded, never cropped) with size · type, score, author, added, In use and Use this image (the tile's own `apply`). The first choice shows its source lines, built-in artwork the wide image. |
-| **Library filters**, **Artwork filters** (sheets) | `FilterPage` | The active filters as up to 3 chips and "+N", the count of matching items, "Change criteria on the main display." and Reset filters (primary, only while filters are active; the sheet's own reset, that tab only; the sheet stays open). |
-| **Profile** | `ProfilePage` | Avatar, name, custom settings and per-app overrides (counted once per profile, off the main thread), default PC. |
-| **Create profile** | `CreateProfilePage` | The live draft ("not saved"). |
-| **Boot** | `BootPage` | The explanation of the first-run step with its real hints (B only when Boot can go back). |
-
-`ProfilePage`, `CreateProfilePage` and `BootPage` are read-only; edits stay on the main display.
+| **Artwork** | `ArtworkPage` | The focused image at its own ratio, never cropped, with up to four facts beside it (under it when it is wide); Use this image, or In use. |
+| **Library filters**, **Artwork filters** | `FilterPage` | How many match as one large number, the filters as chips, Reset filters. |
+| **Profile** | `ProfilePage` | Avatar, name, the number of own settings and of apps with own settings, the default PC. |
+| **Create profile**, **Boot** | `CreateProfilePage`, `BootPage` | The live draft ("not saved"); what the second display is for. |
 
 ### Launch and connect
 
-`LoaderPage` and `PortalPage` (**Launch**: portal, `shell.launch`; **stream start**):
+1. `LoaderPage`: the picture, the name, the requested stream and four steps (done, current, waiting). No invented
+   percentage. Cancel only while cancellation really exists. A console's stream is named after the console.
+2. The loader has the same key in the shell and in the stream activity, so the hand-over is an update. The stream
+   activity knows no picture and goes on with the shell's last one (`LoaderArt`).
+3. `PortalPage`: the shell's own words without the controller hint, Cancel where the portal can be cancelled.
+4. `ResultPage`, `ProblemPage`, `ReportPage`: what happened, what to do, the short technical line with the error code as
+   a chip, and the very callbacks of the main screen's layer. A page never claims the app stopped.
+5. The loader and the portal never dim (`keepsAwake`).
 
-1. They show "Starting <game>", the PC and the requested picture.
-2. They show named steps with done / current / pending marks: Host found, Launch request accepted, Waiting for
-   video, Stream ready. There is no invented percentage.
-3. Short panels fold trailing steps into "+1 pending".
-4. Cancel is shown only while cancellation really exists.
-5. The loader never dims (`keepsAwake`).
-6. The loader has the same key in the shell and in the stream activity (`CompanionHost.forStream`:
-   `onLaunchAccepted` / `onConnectionStarted` / `onLoaderDone`), so the hand-over is an update, not a fade.
+### The clock
 
-`ResultPage`, `ProblemPage` and `ReportPage` (**Stream result**, **problem**, **report card**) show:
-
-1. the result's title and sentence cut at a sentence boundary (the page never claims the game stopped);
-2. the first line of the details (stage, error code);
-3. the recovery sentence;
-4. Reconnect / Try again and Back (the very callbacks of `StreamResultLayer`);
-5. Report / Dismiss of the report card.
-
-### The fallback
-
-`FallbackPage` (**Any other screen**: Settings search, the on-screen controls preview, and every route added
-later) shows:
-
-1. the screen's title and one-line purpose;
-2. the connected PC with its status and running game;
-3. the clock and the battery;
-4. what the controller does here: the entries of the **very list the main hint bar draws**
-   (`ShellState.companionContext`, published by `PublishCompanionContext` from `Shell`; 5 tall / 2 short, then
-   "More hints on the main display: N").
-
-`WelcomePage` (**No PC paired yet**) shows a short welcome and the one thing to do.
+`FallbackPage`: a large clock, the date, the connected device, what runs on it or its status, and the battery.
+`WelcomePage` (nothing paired): a welcome and, from Start, Home and Devices, Find a PC / Find console.
 
 ### Stream pages
 
@@ -474,32 +437,19 @@ the keyboard ([State in, commands out](#10-state-in-commands-out)).
 settings screens publish it with `PublishCompanionHelp(CompanionHelp)`. The identity is the row's key, so a
 changed value updates the same page and does not fade.
 
-### Card content
-
-One glass card, no scrolling. The blocks, top to bottom:
+### Page content
 
 | Block | Content |
 |---|---|
-| Heading | Disc with the row's icon, the row's name, the small line "Settings · Display" / "App settings" / "Debug info". A title too long for one line moves the section into the heading and the name under it. |
-| **Source block** of a per-app row | Violet "Custom for this app · Profile value: 720p …" or neutral "From profile …", 2 lines, **always kept**. |
-| Body | `CompanionFit.summary(full, short, helpLines, …)`, see below. |
-| Text value | In the accent color. |
-| Palette | The palette's three swatches. |
-| Game-background preview | A proportional box that takes the leftover height. |
-| Debug info's details | Monospace, bounded, "+N lines". |
-| Availability | "Unavailable with the current settings or on this device". |
-| Saving | "Saved automatically · applies next stream". |
-| Impact | The **three impact chips always at the bottom** (dashes for a row without a stream cost). |
+| Heading | The row's icon and its name on one or two lines. |
+| Source line of a per-app row | "Custom for this app" in the third accent or "Profile", and the sentence, 2 lines. |
+| Description | All of it at 40, 36 or 32 units; when even that is too long, whole sentences, then `CompanionHelp.short`, then "See the main screen for details." At most 3 lines beside the palette, the background preview or the debug details. |
+| Palette, background preview, debug details | What the row shows of itself. |
+| Note | Unavailable, or (on panels 1000 units high or more) saved automatically. |
+| Now set to | The current value as the row reads (`settingValue`). |
+| Cost | GPU, latency and network load in words; only for a row that has a cost. |
 
-The body is chosen in this order:
-
-1. complete leading sentences within 6 lines (3 on a short panel);
-2. else `CompanionHelp.short`, an authored short form the screens derive from the catalog summary, the first help
-   sentence or the row title;
-3. else "See the main screen for details."
-
-`CompanionHelp.notice` sets the body in the warm notice color (a setting whose Off state costs something: idle
-dimming Off). The full text stays on the main panel's own description.
+`CompanionHelp.notice` sets the description in the warm notice color (a setting whose Off state costs something).
 
 ### The main panel while a window shows the help
 
@@ -663,11 +613,11 @@ with made-up data (`CompanionPreview` and `CompanionFakes*` in `src/debug`).
 
 | Area | `preview_state` / `companion_fake` names |
 |---|---|
-| PCs | `start_online` `start_asleep` `start_offline` `start_offline_wake` `devices` `worst_pc` `pair_list` `pair_pin` `pair_code` `pair_result` `home_offline` `home_empty` `home_loading` |
-| Content | `artwork` `artwork_filter` `library_filter` `library_filter_none` `profile` `create_profile` `boot` |
-| Launch and results | `loader` `loader_short` `loader_started` `loader_launching` `portal` `portal_closing` `result` `result_disconnected` `problem` `worst_error` `report` |
-| Home, help, stream | `shell` `shell_running` `shell_other` `worst_genres` `help` `help_long` `help_short` `help_game` `help_unavailable` `help_debug` `help_palette` `help_background` `worst_help` `stream` `stream_ps` `typing` |
-| Neither | `fallback` (also `idle`) `welcome` |
+| PCs and consoles | `start_online` `start_plain` `start_asleep` `start_offline` `devices` `worst_pc` `pair_list` `pair_offline` `pair_address` `pair_search` `pair_pin` `pair_code` `pair_result` `home_offline` `home_empty` `home_loading` `home_no_pc` `ps_console` `ps4_console` |
+| Content | `artwork` `artwork_wide` `artwork_first` `artwork_filter` `library_filter` `library_filter_many` `library_filter_none` `profile` `create_profile` `boot` |
+| Launch and results | `loader` `loader_short` `loader_started` `loader_launching` `loader_ps` `portal` `portal_closing` `result` `result_ps` `result_disconnected` `problem` `worst_error` `report` |
+| Home, help, stream | `shell` `shell_running` `shell_other` `worst_genres` `shell_art` `shell_long` `help` `help_ps` `help_long` `help_short` `help_game` `help_unavailable` `help_debug` `help_palette` `help_background` `worst_help` `stream` `stream_ps` `typing` |
+| Neither | `fallback` (also `idle`) `fallback_ps` `welcome` `welcome_ps` |
 
 The **real** companion window on the emulator's second display, with the normal shell on the main one:
 
