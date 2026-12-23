@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="companion_shell_asleep_title">这台 PC 正在睡眠</string>
     <string name="companion_shell_asleep_text">DELOS 通过网络唤醒它，通常需要半分钟左右。</string>
     <string name="companion_shell_offline_title">这台 PC 已离线</string>
@@ -37,13 +37,13 @@
     <plurals name="companion_shell_match_images">
         <item quantity="other">张图片符合筛选条件，共 %1$d 张</item>
     </plurals>
-    <plurals name="companion_shell_some_images">
+    <plurals name="companion_shell_some_images" tools:ignore="ImpliedQuantity">
         <item quantity="other">张图片符合筛选条件</item>
     </plurals>
-    <plurals name="companion_shell_all_apps">
+    <plurals name="companion_shell_all_apps" tools:ignore="ImpliedQuantity">
         <item quantity="other">个应用在库中</item>
     </plurals>
-    <plurals name="companion_shell_all_images">
+    <plurals name="companion_shell_all_images" tools:ignore="ImpliedQuantity">
         <item quantity="other">张图片可选</item>
     </plurals>
 </resources>

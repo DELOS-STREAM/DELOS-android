@@ -1,8 +1,9 @@
 package com.limelight.shell.companion
 
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.Composable
 import kotlin.math.hypot
-import kotlin.math.max
-import kotlin.math.min
 
 /** The buttons of a console's pad the touchpad page presses. */
 internal enum class ConsoleButton { CREATE, PS, OPTIONS, TOUCHPAD }
@@ -32,34 +33,40 @@ internal interface StreamTouch {
     val motorBusy: Boolean get() = false
 }
 
-/** What the touchpad is felt with. */
+/** What the Companion Screen is felt with: every touch answers with a click of its own weight. */
 internal interface TouchHaptics {
-    /** The least time between two ticks the motor still plays apart, ms. */
-    val tickGapMs: Int
+    /** A short click along the way of the finger or the roll. */
+    fun tick()
 
-    /** One light tick, [strength] from 0 to 1. */
-    fun tick(strength: Float)
-
-    /** The click of a pressed touchpad: a tap that clicks, a button held by the finger, a console's pad. */
-    fun click()
-
-    /** A key of the keyboard goes down: soft and short, a finger types many of them. */
+    /** A button, a tab, a switch or a key goes down. */
     fun key()
+
+    /** The touchpad clicks: a tap, a button held by the finger, a console's pad. */
+    fun click()
 }
 
 internal object NoTouchHaptics : TouchHaptics {
-    override val tickGapMs = 0
-    override fun tick(strength: Float) = Unit
-    override fun click() = Unit
+    override fun tick() = Unit
     override fun key() = Unit
+    override fun click() = Unit
 }
 
 /** [motor] shared with the game: silent while the game's rumble plays on it ([StreamTouch.motorBusy]). */
 internal class SharedTouchHaptics(private val motor: TouchHaptics, private val touch: StreamTouch) : TouchHaptics {
-    override val tickGapMs get() = motor.tickGapMs
-    override fun tick(strength: Float) { if (!touch.motorBusy) motor.tick(strength) }
-    override fun click() { if (!touch.motorBusy) motor.click() }
+    override fun tick() { if (!touch.motorBusy) motor.tick() }
     override fun key() { if (!touch.motorBusy) motor.key() }
+    override fun click() { if (!touch.motorBusy) motor.click() }
+}
+
+/** What the companion's buttons, keys and touchpads are felt with; nothing while the player has the vibration off ([CompanionTouchSettings.haptics]). */
+internal val LocalTouchHaptics = staticCompositionLocalOf<TouchHaptics> { NoTouchHaptics }
+
+/** The haptics for what follows; in a stream ([touch]) the game's rumble goes first. */
+@Composable
+internal fun rememberCompanionHaptics(touch: StreamTouch?): TouchHaptics {
+    val motor = rememberTouchHaptics()
+    val (settings, _) = rememberCompanionTouchSettings()
+    return remember(motor, touch, settings.haptics) { if (!settings.haptics) NoTouchHaptics else if (touch == null) motor else SharedTouchHaptics(motor, touch) }
 }
 
 /**
@@ -141,30 +148,25 @@ internal class Fingers(val places: Int) {
     }
 }
 
-/**
- * The ticks felt along the way, one every [STEP] units: the ones of a slow roll come far apart, the ones of a fast one never closer than the motor can play
- * ([TouchHaptics.tickGapMs]), and the faster the way goes by the stronger they are.
- */
+/** The clicks felt along the way, one every [STEP] units and never closer than [GAP_MS], so each is felt on its own like the notch of a wheel. */
 internal class TouchTicks {
     private var way = 0f
     private var last = LONG_AGO
 
-    /** [distance] units went by at [speed] units per ms. */
-    fun travelled(haptics: TouchHaptics, time: Long, distance: Float, speed: Float) {
+    /** [distance] units went by. */
+    fun travelled(haptics: TouchHaptics, time: Long, distance: Float) {
         way += distance
         if (way < STEP) return
         way %= STEP
-        if (time - last < max(haptics.tickGapMs, LEAST_GAP_MS)) return
+        if (time - last < GAP_MS) return
         last = time
-        haptics.tick(WEAKEST + (1f - WEAKEST) * min(speed / FULL_AT, 1f))
+        haptics.tick()
     }
 
     companion object {
-        /** Far enough apart to be felt one by one, as the notches of a wheel; every 34 units felt like one long buzz (owner, 2026-12-23). */
-        const val STEP = 90f
-        const val LEAST_GAP_MS = 70
-        const val WEAKEST = .4f
-        const val FULL_AT = 2f
+        /** About 8 mm on the AYN Thor. Every 34 units felt like one long buzz, every 90 still too close (owner, 2026-12-23). */
+        const val STEP = 130f
+        const val GAP_MS = 110
     }
 }
 

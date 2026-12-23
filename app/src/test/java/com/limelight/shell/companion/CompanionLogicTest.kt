@@ -1,7 +1,6 @@
 package com.limelight.shell.companion
 
 import com.limelight.shell.StreamStats
-import com.limelight.shell.settings.ImpactLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -115,20 +114,6 @@ class CompanionLogicTest {
     }
 
     // ---- Impact ----
-
-    @Test fun impactIsTheHighestLevelOfEachAxis() {
-        val light = mapOf("list_resolution" to "1920x1080", "list_fps" to "60", "seekbar_bitrate_kbps" to 20000, "video_format" to "auto")
-        val heavy = light + mapOf("list_resolution" to "3840x2160", "list_fps" to "120", "seekbar_bitrate_kbps" to 150000)
-        val a = gameImpact(light)!!
-        val b = gameImpact(heavy)!!
-        assertTrue(b.gpu.ordinal >= a.gpu.ordinal && b.network.ordinal >= a.network.ordinal)
-        assertTrue(b.gpu != ImpactLevel.NONE || b.network != ImpactLevel.NONE)
-    }
-
-    @Test fun impactIsUnknownWithoutAnySetting() {
-        // Every key has a default inside the impact tables, so an empty map still gives a summary: never null for a real value map
-        assertTrue(gameImpact(emptyMap<String, Any>()) != null)
-    }
 
     // ---- Readout ----
 

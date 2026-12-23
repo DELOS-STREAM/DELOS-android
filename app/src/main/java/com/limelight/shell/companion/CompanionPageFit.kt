@@ -106,9 +106,6 @@ internal data class SourceView(val title: String, val before: String, val strong
 internal data class DetailsView(val text: String, val hidden: Int)
 
 internal object HelpFit {
-    /** The disc and the gap of the heading of the stream's old page (CompanionStreamContent.kt), its only user. */
-    const val HEADING_CHROME = 100f
-
     /** The sizes of a setting's description: it is the only place the text is shown, so a long one is set smaller before it is cut. */
     val BODY_SIZES = listOf(40, 36, 32)
 

@@ -263,7 +263,7 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
                 restScroll -= amount
                 touch.scroll(amount)
             }
-            ticks.travelled(haptics, time, abs(dy), speed)
+            ticks.travelled(haptics, time, abs(dy))
         } else {
             val gain = gain(speed) * settings.speed / 100f
             // A slow finger trembles and the panel measures it to the pixel: part of each small step waits for the next one, so the trembling cancels out
@@ -281,7 +281,7 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
                 restY -= y
                 touch.moveMouse(x, y)
             }
-            ticks.travelled(haptics, time, hypot(dx, dy), speed)
+            ticks.travelled(haptics, time, hypot(dx, dy))
         }
     }
 
@@ -289,18 +289,18 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
         private const val PLACES = 5
 
         /**
-         * Pixels of the PC's screen for one unit of the finger at 100 %: [SLOW] for one that hardly moves (up to [SLOW_TO] units per ms), so it lands on a single
-         * pixel; it rises quickly, a finger at an everyday speed moves the pointer a little further than itself; [FAST] from [FAST_AT] on. Tuned with the owner
-         * on the AYN Thor (2026-12-23): 2.6 for a flick was too fast, half of everything too slow.
+         * Pixels of the PC's screen for one unit of the finger at 100 %, by its speed in units per ms: the Steam Deck's trackpad (MOUSE_ACCELERATION in
+         * DELOS for Linux, sdl_controller.cpp) millimetre for millimetre, the Deck's pad 32.5 mm wide and the AYN Thor's panel 16.5 units to one. Nearly 1:1
+         * throughout; the fastest stays under the Deck's 2.8, which was too fast on the larger surface (owner, 2026-12-23).
          */
-        const val SLOW = .4f
+        const val SLOW = .8f
         const val FAST = 1.56f
         const val SLOW_TO = .08f
-        const val FAST_AT = 1.2f
+        const val FAST_AT = 1.34f
 
         fun gain(speed: Float): Float {
-            val left = 1f - ((speed - SLOW_TO) / (FAST_AT - SLOW_TO)).coerceIn(0f, 1f)
-            return FAST - (FAST - SLOW) * left * left
+            val x = ((speed - SLOW_TO) / (FAST_AT - SLOW_TO)).coerceIn(0f, 1f)
+            return SLOW + (FAST - SLOW) * x * x * (3f - 2f * x)
         }
 
         /** The share of a step that goes out at once: all of it from [STEADY_AT] units per ms on, [STEADY] of it at a crawl. */

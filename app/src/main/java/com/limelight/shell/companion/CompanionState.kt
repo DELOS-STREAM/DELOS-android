@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.limelight.shell.StreamMenuHost
 import com.limelight.shell.StreamStats
 import com.limelight.shell.data.NativeHdr
-import com.limelight.shell.settings.SettingImpact
 
 /**
  * What the owner of the companion window wants it to show (docs/DUAL_SCREEN.md). The owning activity builds one; the
@@ -77,8 +76,6 @@ data class CompanionGame(
     /** HowLongToBeat's completion time in seconds, null when unknown. */
     val completionSeconds: Long?,
     val hdr: NativeHdr?,
-    /** What the game's effective stream settings cost, null while unknown. */
-    val impact: SettingImpact?,
     val onAction: (ShellButton) -> Unit,
     /** The name of the PC the library belongs to, for the line under the game's name; null when unknown. */
     val pcName: String? = null,

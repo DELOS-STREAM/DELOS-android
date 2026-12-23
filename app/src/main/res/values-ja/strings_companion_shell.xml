@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="companion_shell_asleep_title">このPCはスリープ中です</string>
     <string name="companion_shell_asleep_text">DELOSがネットワーク経由で起動します。通常は30秒ほどかかります。</string>
     <string name="companion_shell_offline_title">このPCはオフラインです</string>
@@ -37,13 +37,13 @@
     <plurals name="companion_shell_match_images">
         <item quantity="other">枚の画像がフィルターに一致（全%1$d枚）</item>
     </plurals>
-    <plurals name="companion_shell_some_images">
+    <plurals name="companion_shell_some_images" tools:ignore="ImpliedQuantity">
         <item quantity="other">枚の画像がフィルターに一致</item>
     </plurals>
-    <plurals name="companion_shell_all_apps">
+    <plurals name="companion_shell_all_apps" tools:ignore="ImpliedQuantity">
         <item quantity="other">個のアプリがライブラリにあります</item>
     </plurals>
-    <plurals name="companion_shell_all_images">
+    <plurals name="companion_shell_all_images" tools:ignore="ImpliedQuantity">
         <item quantity="other">枚の画像から選べます</item>
     </plurals>
 </resources>

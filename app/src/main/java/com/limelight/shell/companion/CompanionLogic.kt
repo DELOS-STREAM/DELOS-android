@@ -1,14 +1,11 @@
 package com.limelight.shell.companion
 
 import com.limelight.shell.StreamStats
-import com.limelight.shell.settings.ImpactLevel
-import com.limelight.shell.settings.SettingImpact
-import com.limelight.shell.settings.impact
 import java.util.Locale
 
 /*
  * The pure parts of the companion screen (no Compose, no views), unit tested in CompanionLogicTest: the burn-in policy, the
- * statistics throttle and the impact summary of a game.
+ * statistics throttle and the readout.
  */
 
 /**
@@ -92,23 +89,6 @@ class StatsThrottle(private val minIntervalMs: Long = 500L) {
     fun reset() {
         last = Long.MIN_VALUE
     }
-}
-
-/** The settings whose cost the chips of a game add up (the keys of `impact`, the same chips the settings rows have). */
-private val IMPACT_KEYS = listOf(
-    "list_resolution", "list_fps", "seekbar_bitrate_kbps", "video_format", "checkbox_enable_hdr", "frame_pacing", "checkbox_sgsr",
-    "list_sgsr_quality", "seekbar_sgsr_sharpness", "list_sgsr_supersampling_level",
-)
-
-/**
- * What a game costs in one summary: on each axis the highest level any of its effective stream settings has (the settings rows' own
- * chips, [impact]). Never a measurement, like the chips. Null when no setting has a chip (the settings are not loaded yet).
- */
-fun gameImpact(values: Map<String, *>): SettingImpact? {
-    val all = IMPACT_KEYS.mapNotNull { impact(it, values) }
-    if (all.isEmpty()) return null
-    fun top(level: (SettingImpact) -> ImpactLevel) = all.maxOf { level(it) }
-    return SettingImpact(top { it.gpu }, top { it.latency }, top { it.network })
 }
 
 /** The numbers the stream state shows, formatted like the statistics panel does ([Locale.US]: readouts are not translated). */

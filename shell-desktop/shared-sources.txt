@@ -33,7 +33,6 @@ com/limelight/shell/companion/CompanionHelp.kt
 com/limelight/shell/companion/CompanionHelpContent.kt
 com/limelight/shell/companion/CompanionKeyboardPage.kt
 com/limelight/shell/companion/CompanionKeys.kt
-com/limelight/shell/companion/CompanionLayout.kt
 com/limelight/shell/companion/CompanionLogic.kt
 com/limelight/shell/companion/CompanionLook.kt
 com/limelight/shell/companion/CompanionPage.kt
@@ -55,7 +54,6 @@ com/limelight/shell/companion/CompanionTouchPointer.kt
 com/limelight/shell/companion/CompanionTouchSettings.kt
 com/limelight/shell/companion/CompanionTouchSurface.kt
 com/limelight/shell/companion/CompanionTrail.kt
-com/limelight/shell/companion/CompanionWidgets.kt
 com/limelight/shell/data/AnimatedWebp.kt
 com/limelight/shell/data/MetadataProxy.kt
 com/limelight/shell/data/PhoneKeyReceiver.kt

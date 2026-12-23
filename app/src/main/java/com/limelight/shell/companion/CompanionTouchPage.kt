@@ -1,5 +1,6 @@
 package com.limelight.shell.companion
 
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -79,18 +80,17 @@ internal fun TouchPage(state: CompanionState.Stream) {
         return
     }
     val (settings, _) = rememberCompanionTouchSettings()
-    val motor = rememberTouchHaptics()
-    val haptics = remember(motor, commands) { SharedTouchHaptics(motor, commands.touch) }
+    val haptics = LocalTouchHaptics.current
     val line: @Composable BoxScope.() -> Unit = { StreamLine(state.gameName.orEmpty(), state.stats) }
     if (commands.menu.playStation) {
         val pad = remember(commands) { ConsolePad(commands.touch) }
-        SideEffect { pad.haptics = if (settings.haptics) haptics else NoTouchHaptics }
+        SideEffect { pad.haptics = haptics }
         ConsoleTouch(pad, commands, line)
     } else {
         val pad = remember(commands) { PointerPad(commands.touch) }
         SideEffect {
             pad.settings = settings
-            pad.haptics = if (settings.haptics) haptics else NoTouchHaptics
+            pad.haptics = haptics
         }
         var used by remember(pad) { mutableStateOf(false) }
         TouchSurface(
@@ -240,6 +240,7 @@ private fun ConsoleButtons(commands: StreamCommands) {
 private fun HeldButton(keys: ConsoleKeys, button: ConsoleButton, label: String, modifier: Modifier, icon: @Composable () -> Unit) {
     var down by remember { mutableStateOf(false) }
     val open = LocalStreamPageOpen.current
+    val haptics by rememberUpdatedState(LocalTouchHaptics.current)
     val scale = animateFloatAsState(if (down) PRESS_SCALE else 1f, if (LocalReducedMotion.current) snap() else tween(120), label = "consoleButton")
     ButtonFace(
         label, LocalCompanionFills.current.box,
@@ -250,6 +251,7 @@ private fun HeldButton(keys: ConsoleKeys, button: ConsoleButton, label: String, 
                 finger.consume()
                 try {
                     keys.press(button)
+                    haptics.key()
                     down = true
                     while (true) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == finger.id } ?: break

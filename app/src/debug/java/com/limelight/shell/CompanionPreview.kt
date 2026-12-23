@@ -77,7 +77,6 @@ internal object CompanionPreview {
         key = "preview/1", name = "Asterfall", running = running, otherRunning = other, image = null, hue = 190f, hue2 = 255f,
         summary = "Trace a lost signal through a changing world.",
         genres = genres, completionSeconds = 19 * 3600L, hdr = NativeHdr.HDR,
-        impact = null,
         onAction = { android.util.Log.i("CompanionPreview", "button $it") },
         pcName = "GAMING-PC",
     )

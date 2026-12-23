@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="companion_shell_asleep_title">이 PC는 절전 중이에요</string>
     <string name="companion_shell_asleep_text">DELOS가 네트워크로 깨워요. 보통 30초쯤 걸려요.</string>
     <string name="companion_shell_offline_title">이 PC는 오프라인이에요</string>
@@ -37,13 +37,13 @@
     <plurals name="companion_shell_match_images">
         <item quantity="other">개의 이미지가 필터와 일치해요 (전체 %1$d개)</item>
     </plurals>
-    <plurals name="companion_shell_some_images">
+    <plurals name="companion_shell_some_images" tools:ignore="ImpliedQuantity">
         <item quantity="other">개의 이미지가 필터와 일치해요</item>
     </plurals>
-    <plurals name="companion_shell_all_apps">
+    <plurals name="companion_shell_all_apps" tools:ignore="ImpliedQuantity">
         <item quantity="other">개의 앱이 라이브러리에 있어요</item>
     </plurals>
-    <plurals name="companion_shell_all_images">
+    <plurals name="companion_shell_all_images" tools:ignore="ImpliedQuantity">
         <item quantity="other">개의 이미지 중에서 고를 수 있어요</item>
     </plurals>
 </resources>

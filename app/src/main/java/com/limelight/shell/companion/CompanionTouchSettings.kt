@@ -23,7 +23,7 @@ internal data class CompanionTouchSettings(
     /** The pointer's speed in percent, 30 to 250. */
     val speed: Int = 100,
     val glide: TouchGlide = TouchGlide.MEDIUM,
-    /** Small ticks as the finger moves and the pointer rolls, and a soft one with every key of the keyboard. */
+    /** Every touch is felt: clicks along the way of the finger and the roll, and one with every tap, button and key. */
     val haptics: Boolean = true,
     /** A tap clicks (one finger left, two fingers right). */
     val tapClicks: Boolean = true,

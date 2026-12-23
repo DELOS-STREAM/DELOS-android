@@ -1,5 +1,7 @@
 package com.limelight.shell.companion
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -167,10 +169,19 @@ internal fun CompanionColumnBox(modifier: Modifier = Modifier, content: @Composa
     CompanionBox(modifier) { Column(Modifier.fillMaxSize().padding(30.px), verticalArrangement = Arrangement.spacedBy(24.px), content = content) }
 }
 
+/** Answers every press of a control with a click under the finger, as it goes down. */
+@Composable
+internal fun rememberFeltPresses(): MutableInteractionSource {
+    val source = remember { MutableInteractionSource() }
+    val haptics by rememberUpdatedState(LocalTouchHaptics.current)
+    LaunchedEffect(source) { source.interactions.collect { if (it is PressInteraction.Press) haptics.key() } }
+    return source
+}
+
 /** A touch surface that squeezes to [scale] under the finger and answers a tap with [onClick]. */
 @Composable
 internal fun Modifier.companionPress(enabled: Boolean = true, scale: Float = Motion.PRESS_SCALE, onClick: () -> Unit): Modifier {
-    val source = remember { MutableInteractionSource() }
+    val source = rememberFeltPresses()
     val pressed by source.collectIsPressedAsState()
     val reduced = LocalReducedMotion.current
     val s = animateFloatAsState(if (pressed) scale else 1f, if (reduced) snap() else tween(140, easing = Motion.EaseOutCss), label = "companionPress")
@@ -276,7 +287,7 @@ internal fun CompanionSwitch(on: Boolean, onChange: (Boolean) -> Unit, enabled: 
     Box(
         Modifier.size(190.px, 100.px).graphicsLayer { alpha = if (enabled) 1f else .4f }.clip(CircleShape).background(fills.tile)
             .drawBehind { drawRect(Brush.horizontalGradient(listOf(colors.accent2, colors.accent)), alpha = p) }
-            .clickable(remember { MutableInteractionSource() }, null, enabled, role = Role.Switch) { onChange(!on) },
+            .clickable(rememberFeltPresses(), null, enabled, role = Role.Switch) { onChange(!on) },
         contentAlignment = Alignment.CenterStart,
     ) {
         val travel = 90.px
@@ -334,6 +345,13 @@ internal fun CompanionSlider(
             StepButton("+", enabled) { nudge(step) }
         }
     }
+}
+
+/** The value of a slider track a finger at [fraction] (0..1) of its width stands for, snapped to [step] and held in [min]..[max]. */
+internal fun snapSliderValue(fraction: Float, min: Int, max: Int, step: Int): Int {
+    val raw = min + fraction.coerceIn(0f, 1f) * (max - min)
+    val snapped = min + Math.round((raw - min) / step) * step
+    return snapped.coerceIn(min, max)
 }
 
 @Composable

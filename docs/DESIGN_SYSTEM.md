@@ -506,6 +506,15 @@ A pattern is a way of laying out or moving things that more than one screen need
 - **Apple:** `HintLift.swift · HintLift(kind, enabled, id, aim) { element } copy: { … }` (wrap the element outside its focus look), `HintLiftKey` (bounds anchor and copy, read by the root's `overlayPreferenceValue`), `HintLiftLayer`, `HintLiftFocus` (a copy of an element the focus moved to enters unfocused, so its spring runs with the original's). SwiftUI cannot draw a view's rendering twice: the copy is a second instance made from the element's own values (Home's cover passes its decoded art), never one with state that loads by itself.
 - **Example:** `Box(Modifier.hintLift(HintKind.HOME) { laid, c -> homeHintAim(laid, rowAnchor.restShift(app.id, c), i == 0) }.graphicsLayer { … })` (`screens/HomeScreen.kt`); `FirstUseHintLayer(HintKind.STREAM_MENU, tourContent, HintPlace.Above, …, onChip = …)` with `LocalHintLifts provides hintLifts` round the dock and `hintItem` lifting the tour's tile (`StreamMenuRoot.kt`).
 
+### Companion page turn
+
+- **For:** every change of a page on the Companion Screen (docs/DUAL_SCREEN.md, "Look"): a tab, a sheet, another page of the shell.
+- **Contract:** the old page goes to scale .94 and 34 px aside while it fades out (150 ms); the new one comes from scale .9 and 56 px on the side it lies
+  on, fading in (400 ms, 70 ms later). The drift is smaller than what the scale leaves free, so nothing is cut at the panel's edge: on a black OLED
+  panel the edge must not be seen (owner, 2026-12-23). Reduced motion snaps.
+- **Shared API:** `companion/CompanionPageTurn.kt · CompanionPages(target, direction)`, `CompanionPageTurn`.
+- **Apple:** no counterpart, Apple devices have no second panel.
+
 ### Field morph
 
 - **For:** one element that continues as another of the same kind somewhere else and whose content must not blink: a text field that becomes the keyboard's top bar and back (owner, 2026-12-22, `build/text-keyboard-proto` variant A). **Not for:** pictures (the cover flight, M1), elements that only appear (the Motion table's entrances), content of another kind (Directional fade-through).
@@ -566,6 +575,8 @@ Mistakes found in review and what the design system now says about them. Newest 
 
 | Date | What went wrong | Why | Rule or token now |
 |---|---|---|---|
+| 2026-12-23 | On the AYN Thor the companion's touchpad hardly vibrated, and later its ticks felt like one long buzz | The motor claims to support the tick primitives with a duration of 0 ms, so the system switches it off at once; ticks came every 34 px | A primitive counts only with a duration above 0 (`MotorHaptics.clickPrimitive`); clicks along the way are 130 px and at least 110 ms apart, a tap uses the system's heavy click. Haptics are judged on a device, never on an emulator |
+| 2026-12-23 | The Companion Screen's pages slid in from the panel's edge and showed where the display ends | A full-width slide on a pure black panel | [Companion page turn](#companion-page-turn): scale, fade and a drift inside the free margin |
 | 2026-12-23 | Apple TV: the settings tabs jumped and slid by themselves while the focus walked over them, the row moved away as a tab was chosen, and another tab flashed on the way back up | The focused tab's breathing room pushed the whole row; tvOS and the row's own glide both scrolled it; the chosen tab was anchored to the first slot; the system's focus lights the nearest item before the remembered one | Tabs on Apple TV stand still: the focused tab's room is always there (`TabRowLayout.tvTabGap`), only the row scrolls (`scrollDisabled`), and only for a tab not seen whole with 56 px to spare (`TabRowLayout.intoView`); a `FocusItem` looks focused only where the model has the focus. Focus motion is checked on a recording, frame by frame |
 | 2026-12-22 | With a tenth tile in the stream dock a label that could wrap was broken inside a word (Spanish "Gen. fotogramas"), and the first fix of it never ended for some label widths | The fit chose the label to narrow by one rule and its width by another | Dock labels: a label with a place to wrap is not broken while its neighbour can give the room, and each step settles a pair (`DockLabels.fit`; `DockLabelsTest` runs every mix of widths) |
 | 2026-12-22 | The first stream menu's hint taught Guide while Guide did nothing in the menu, and it explained only the Upscaler, so the other tiles stayed unexplained | One hint tried to teach a whole screen and a button of another place | First-use hint, tour: a screen with several things to learn gets a tour (one hint per element, in reading order, step kicker "TIP n / m", chips Next / Back / End tips at the bubble's bottom in place of Close, pausing where it was left, no showings limit). A hint teaches only what works where it shows: the Guide hint shows back in the game, after the tour (`docs/gui/STREAM_MENU.md` 2.11) |

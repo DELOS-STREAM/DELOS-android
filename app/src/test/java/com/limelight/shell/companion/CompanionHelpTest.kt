@@ -18,7 +18,7 @@ class CompanionHelpTest {
 
     private fun game() = CompanionGame(
         key = "pc/1", name = "Game", running = false, otherRunning = null, image = null, hue = 0f, hue2 = 0f, summary = null, genres = emptyList(),
-        completionSeconds = null, hdr = null, impact = null, onAction = {},
+        completionSeconds = null, hdr = null, onAction = {},
     )
 
     // ---- Which page wins ----

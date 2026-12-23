@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="companion_shell_asleep_title">PC spí</string>
     <string name="companion_shell_asleep_text">DELOS ho probudí po síti. Obvykle to trvá asi půl minuty.</string>
     <string name="companion_shell_offline_title">PC je offline</string>
@@ -43,19 +43,19 @@
         <item quantity="many">obrázku odpovídá filtrům, celkem je jich %1$d</item>
         <item quantity="other">obrázků odpovídá filtrům, celkem je jich %1$d</item>
     </plurals>
-    <plurals name="companion_shell_some_images">
+    <plurals name="companion_shell_some_images" tools:ignore="ImpliedQuantity">
         <item quantity="one">obrázek odpovídá filtrům</item>
         <item quantity="few">obrázky odpovídají filtrům</item>
         <item quantity="many">obrázku odpovídá filtrům</item>
         <item quantity="other">obrázků odpovídá filtrům</item>
     </plurals>
-    <plurals name="companion_shell_all_apps">
+    <plurals name="companion_shell_all_apps" tools:ignore="ImpliedQuantity">
         <item quantity="one">aplikace v knihovně</item>
         <item quantity="few">aplikace v knihovně</item>
         <item quantity="many">aplikace v knihovně</item>
         <item quantity="other">aplikací v knihovně</item>
     </plurals>
-    <plurals name="companion_shell_all_images">
+    <plurals name="companion_shell_all_images" tools:ignore="ImpliedQuantity">
         <item quantity="one">obrázek na výběr</item>
         <item quantity="few">obrázky na výběr</item>
         <item quantity="many">obrázku na výběr</item>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- The pages of the shell on the companion screen, the second panel of a dual-screen device (docs/DUAL_SCREEN.md) -->
     <!-- A sleeping PC is focused: the title of its page -->
     <string name="companion_shell_asleep_title">This PC is asleep</string>
@@ -60,17 +60,17 @@
         <item quantity="other">images match the filters, out of %1$d</item>
     </plurals>
     <!-- The same while the number of all images is not known -->
-    <plurals name="companion_shell_some_images">
+    <plurals name="companion_shell_some_images" tools:ignore="ImpliedQuantity">
         <item quantity="one">image matches the filters</item>
         <item quantity="other">images match the filters</item>
     </plurals>
     <!-- Under the number of all apps while no filter is set -->
-    <plurals name="companion_shell_all_apps">
+    <plurals name="companion_shell_all_apps" tools:ignore="ImpliedQuantity">
         <item quantity="one">app in the library</item>
         <item quantity="other">apps in the library</item>
     </plurals>
     <!-- Under the number of all images while no filter is set -->
-    <plurals name="companion_shell_all_images">
+    <plurals name="companion_shell_all_images" tools:ignore="ImpliedQuantity">
         <item quantity="one">image to choose from</item>
         <item quantity="other">images to choose from</item>
     </plurals>

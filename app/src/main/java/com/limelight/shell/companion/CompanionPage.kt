@@ -46,10 +46,6 @@ internal interface CompanionPage {
     fun Content()
 }
 
-/** An entry of the old hint list (`HintList` in CompanionLayout.kt, its only user): it goes with that file. */
-@Immutable
-internal data class CompanionHint(val key: String?, val symbol: String?, val label: String, val completeButton: Boolean = false)
-
 /** The PC or console the shell is connected to, for the clock page: its name ([shortName] when that is too long), its status as a word and what runs on it. */
 @Immutable
 internal data class CompanionHostLine(val name: String, val status: String, val runningGame: String?, val shortName: String = name)

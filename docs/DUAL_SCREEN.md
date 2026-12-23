@@ -249,7 +249,7 @@ the main screens*.
 
 1. The companion shows the focused item's details, an explanation, or a few touch buttons that run the
    controller's own paths.
-2. **There is always something**: a screen without content of its own gets the fallback status card, never an
+2. **There is always something**: a screen without content of its own gets the clock page, never an
    empty "choose a game" card.
 
 ### No scrolling, ever
@@ -270,50 +270,33 @@ Rule 0: the companion never needs scrolling.
 | 720 x 720 @ 255 |
 | 960 x 640 @ 330 |
 
-| Element | Minimum |
+| Element | Minimum, canvas px |
 |---|---|
-| Text | at least 28 stage px |
-| Touch targets | at least 64 stage px |
-| Margins | 48 px |
+| Text | 26 |
+| Touch targets | 100 |
+| Margin around the content | 22 |
 
-Two layers enforce the rule.
+What enforces it:
 
-**`CompanionFit`** (pure, `CompanionFitTest` with worst-case data on all five shapes) holds the budgets of a panel
-(`FitBudget`). A tall panel has 900 stage px of height and more.
+1. Pages are made of boxes that share the height by weight, so they fill every panel.
+2. **`CompanionFit`** (pure, `CompanionFitTest`): `summary` keeps the longest run of **complete leading sentences** that fits, else the authored
+   short form, else "See the main screen for details."; `chips` shows the first N and a count.
+3. **`CompanionPageFit`** (pure, the pages' own tests) holds each page's rules for the lowest canvas: sizes of titles, lines, columns.
+4. Text is measured with the real fonts, so a longer translation gets fewer sentences.
 
-| Budget | Tall panel | Short panel |
-|---|---|---|
-| Body lines | 5 | 3 |
-| Help lines | 6 | 3 |
-| Genres | 4 | 2 |
-| Hints | 5 | 2 |
-| Facts | 6 | 4 |
-| Error lines | 5 | 2 |
-| Source block | 2 lines | 2 lines |
-| Recovery sentence | 2 lines | 2 lines |
+### Look
 
-The short-panel budgets in the order of the table are 3 / 3 / 2 / 2 / 4 / 2.
+Approved by the owner on 2026-12-23. The code is `CompanionLook.kt`, `CompanionPageTurn.kt` and `CompanionStreamFrame.kt`.
 
-| Function | Result |
-|---|---|
-| `summary` | the longest run of **complete leading sentences** that fits the line budget, else the authored short form, else "See the main screen for details." |
-| `chips` | first N and a count, one row |
-| `top` | no description recorded |
-| `title`/`alias` | a name that does not fit one line becomes "PC · 7C2A" |
-
-Text is measured with the real fonts (`rememberFit`), so a longer translation gets fewer sentences.
-
-**`FitColumn`** (`CompanionLayout.kt`) is the net under the budgets:
-
-1. A page's blocks are measured.
-2. The optional ones (`Modifier.optional(priority)`) with the lowest priority are dropped while the sum is taller
-   than the card.
-3. A `Filler` or a `fills` block (hero, artwork) takes what is left.
-4. A page can never overflow, whatever the language, the interface size or the panel.
-
-The panel is the companion's own stage (`LocalStage`, planned from its display, its physical size and the interface
-size). 1240 x 1080 at 420 dpi is a 1099 x 957 stage by dp alone; sized physically (a 3.92 in panel) and at larger
-interface sizes it is smaller, a *short* one.
+1. **Canvas.** `CompanionStage` lays every page out on one canvas (`CompanionCanvas`): 1240 px wide like the Thor's lower panel, wider on a panel too
+   flat for 900 px of height. Inside it `px` and `tpx` are canvas px. The interface size does not apply: the content fills the panel anyway.
+2. **Black.** The panel is pure black in every theme (an OLED panel's own black), with solid boxes: no glass, lines, blur or animated background.
+3. **Colours.** `CompanionFills` from the palette; a console's stream and pages (`CompanionPage.playStation`) are blue.
+4. **Page turn.** The old page shrinks a little, drifts aside and fades into the dark; the new one fades in, grows and drifts in from the side its tab
+   lies on. The drift stays inside what the smaller scale leaves free: nothing is cut at the panel's edge, which must never be seen. Never a slide
+   from the edge.
+5. **Stream.** Tabs at the bottom: Touchpad, Controls, Keyboard; a console has no Keyboard.
+6. **Destructive actions** of the shell (remove, unpair) are not here: a touch would run them at once.
 
 ## 8. Companion pages
 
@@ -504,7 +487,8 @@ The commands are `StreamCommands(menu, touch, sendKey)`. `DelosStreamActivity` b
 4. The touchpad goes through `StreamCommands.touch`: a PC's mouse calls, or on a console `PsConnection.touchpadContact` and `holdButton`.
    Buttons held on the screen are kept apart from the pad's (`PsConnection.outgoing`): neither wipes nor releases the other's.
    Everything a page holds is let go when the finger lifts or is cancelled, another tab is chosen, the page leaves or the window stops.
-5. The touchpad ticks as the finger and the roll travel (setting) and clicks on a console's press. It stays silent while a game's rumble
+5. Everything is felt, at full strength (one setting for all): a short click every 130 px of the way and never closer than 110 ms, a click with every
+   button, tab, switch and key, the heaviest with a tap on the touchpad. It stays silent while a game's rumble
    plays, because the device's motor plays one vibration at a time.
 
 The stream's own pages follow Rule 0 ([No scrolling, ever](#no-scrolling-ever)):
@@ -514,7 +498,7 @@ The stream's own pages follow Rule 0 ([No scrolling, ever](#no-scrolling-ever)):
 | Tiles | rows of three |
 | Pages (`CompanionControlsSheets.kt`) | under 1060 units high a slider's name stands beside it and the choices lose their notes (`tallPanel`) |
 | Long lists (the special keys, the PC's commands, More) | **paged** with Previous / Next and "2 / 3" in the heading (`CompanionPaging`), never scrolled; fewer columns where a label would break inside a word |
-| Touchpad, a PC's | one finger moves the pointer with a mild acceleration, a tap clicks left, a tap of two fingers right, two fingers scroll, a tap followed by a touch holds the left button until that finger lifts; after a flick the pointer or the page rolls on and fades with the glide setting until the next touch |
+| Touchpad, a PC's | one finger moves the pointer with an acceleration (the Steam Deck's curve, millimetre for millimetre: 0.8 px of the PC's screen per canvas px for a slow finger, 1.56 for a fast one; a trembling finger is steadied), a tap clicks left, a tap of two fingers right, two fingers scroll, a tap followed by a touch holds the left button until that finger lifts; after a flick the pointer or the page rolls on and fades with the glide setting until the next touch |
 | Touchpad, a console's | the DualSense's own, 1:1: up to two fingers as places from 0 to 1, a tap presses the touchpad button there, holding still for 350 ms holds it; under it Create, the microphone (left out without one), PS and Options, down as long as a finger is on them |
 | Keyboard | five rows that share the height, keys at least 100 px high; Fn swaps the letters for F1 to F12, signs and navigation keys; no text field |
 
@@ -525,7 +509,9 @@ The stream's own pages follow Rule 0 ([No scrolling, ever](#no-scrolling-ever)):
 2. It is dropped there when no companion window exists and when it comes sooner than 2 Hz after the last one
    (`StatsThrottle`), then posted to the main thread.
 3. Nothing is computed again.
-4. Until the first statistics (or the loader's end) the stream state shows the loader page.
+4. The stream measures its statistics while the overlay is on **or** a companion window shows (`CompanionHost.watchWindow`,
+   `MediaCodecDecoderRenderer.setCompanionStats`).
+5. Until the first statistics (or the loader's end) the stream state shows the loader page.
 
 ## 11. Burn-in
 
@@ -574,7 +560,9 @@ excluded from backup, so a value never travels to another device.
 | `shell/companion/CompanionActivity.kt`, `CompanionHost.kt`, `CompanionSession.kt`, `DualScreenState.kt` | The companion window, its lifecycle and which panel is main |
 | `shell/companion/CompanionContent.kt`, `CompanionPage.kt`, `Companion*Page*.kt`, `Companion*Content.kt` | The pages and what each screen publishes to them |
 | `shell/companion/CompanionHelp.kt`, `CompanionHelpContent.kt` | The settings help on the second panel |
-| `shell/companion/CompanionLayout.kt`, `shell/companion/CompanionFit.kt` | `FitColumn` and fit budgets |
+| `shell/companion/CompanionLook.kt`, `CompanionPageTurn.kt`, `CompanionStreamFrame.kt` | The canvas, colours and parts, the page turn, the stream's tabs |
+| `shell/companion/CompanionTouch*.kt`, `CompanionTrail.kt` | The touchpads, their haptics and marks |
+| `shell/companion/CompanionFit.kt`, `CompanionPageFit.kt` | How texts and pages fit |
 | `display/DualScreen.kt`, `shell/ShellPlacement.kt` | Panel planning and shell placement |
 | `shell/companion/CompanionLogic.kt` | Companion burn-in and content logic |
 
@@ -592,7 +580,8 @@ excluded from backup, so a value never travels to another device.
 | `StreamDisplayPlannerTest` | the stream display plan |
 | `DualScreenPlannerTest` | the pair of panels and which one is main |
 | `Companion*Test` | the companion's logic, paging, fit and pages |
-| `CompanionFitTest` | the fit budgets with worst-case data on all five shapes |
+| `CompanionFitTest` | the sentence cut and the chip rows |
+| `CompanionTouchTest`, `CompanionKeysTest` | the gestures, the glide, the ticks; latching keys; that everything held is let go |
 | `CompanionRoutesTest` | every route of the shell is placed; `ContentKind.FALLBACK` is a valid place |
 | `CompanionLogicTest`, `CompanionDimSettingTest` | both dimming settings |
 

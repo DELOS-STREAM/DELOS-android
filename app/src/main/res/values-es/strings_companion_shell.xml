@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="companion_shell_asleep_title">Este PC está en reposo</string>
     <string name="companion_shell_asleep_text">DELOS lo activa por la red. Suele tardar medio minuto.</string>
     <string name="companion_shell_offline_title">Este PC está desconectado</string>
@@ -41,17 +41,17 @@
         <item quantity="many">imágenes coinciden con los filtros, de un total de %1$d</item>
         <item quantity="other">imágenes coinciden con los filtros, de un total de %1$d</item>
     </plurals>
-    <plurals name="companion_shell_some_images">
+    <plurals name="companion_shell_some_images" tools:ignore="ImpliedQuantity">
         <item quantity="one">imagen coincide con los filtros</item>
         <item quantity="many">imágenes coinciden con los filtros</item>
         <item quantity="other">imágenes coinciden con los filtros</item>
     </plurals>
-    <plurals name="companion_shell_all_apps">
+    <plurals name="companion_shell_all_apps" tools:ignore="ImpliedQuantity">
         <item quantity="one">app en la biblioteca</item>
         <item quantity="many">apps en la biblioteca</item>
         <item quantity="other">apps en la biblioteca</item>
     </plurals>
-    <plurals name="companion_shell_all_images">
+    <plurals name="companion_shell_all_images" tools:ignore="ImpliedQuantity">
         <item quantity="one">imagen para elegir</item>
         <item quantity="many">imágenes para elegir</item>
         <item quantity="other">imágenes para elegir</item>

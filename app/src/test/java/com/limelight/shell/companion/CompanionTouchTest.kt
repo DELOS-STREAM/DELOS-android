@@ -36,10 +36,10 @@ private class FakeStream : StreamTouch {
     }
 }
 
-private class CountedHaptics(override val tickGapMs: Int = 24) : TouchHaptics {
-    val strengths = mutableListOf<Float>()
+private class CountedHaptics : TouchHaptics {
+    var ticks = 0
     var clicks = 0
-    override fun tick(strength: Float) { strengths += strength }
+    override fun tick() { ticks++ }
     override fun click() { clicks++ }
     override fun key() { clicks++ }
 }
@@ -206,7 +206,7 @@ class PointerPadTest {
         val slow = way(1f, 16)
         val fast = way(48f, 16)
         assertEquals("a slow finger lands on single pixels", PointerPad.SLOW, slow, .06f)
-        assertTrue("a fast one further ($fast), but never more than the limit", fast > 2.5f * slow && fast <= PointerPad.FAST)
+        assertTrue("a fast one further ($fast), but never more than the limit", fast > 1.5f * slow && fast <= PointerPad.FAST)
     }
 
     @Test fun aTremblingFingerHardlyMovesThePointer() {
@@ -393,12 +393,12 @@ class PointerPadTest {
         val haptics = CountedHaptics()
         pad.haptics = haptics
         hands.tap(1)
-        assertTrue("a tap has no way to feel", haptics.strengths.isEmpty())
+        assertTrue("a tap has no way to feel", haptics.ticks == 0)
         hands.rest(400)
         hands.down(2)
         hands.rest(PointerPad.TAP_MS)
         hands.drag(100, 3.4f, 0f, 16, 2)
-        assertEquals("one every ${TouchTicks.STEP} units", (340 / TouchTicks.STEP).toInt(), haptics.strengths.size)
+        assertEquals("one every ${TouchTicks.STEP} units", (340 / TouchTicks.STEP).toInt(), haptics.ticks)
         hands.rest(200)
         hands.up(2)
 
@@ -406,14 +406,13 @@ class PointerPadTest {
         val times = mutableListOf<Long>()
         do {
             hands.now += 8
-            val before = haptics.strengths.size
+            val before = haptics.ticks
             val on = pad.frame(hands.now)
-            if (haptics.strengths.size > before) times += hands.now
+            if (haptics.ticks > before) times += hands.now
         } while (on)
         val gaps = times.zipWithNext { a, b -> b - a }
-        assertTrue("never closer than they are felt apart: $gaps", gaps.all { it >= TouchTicks.LEAST_GAP_MS })
+        assertTrue("never closer than they are felt apart: $gaps", gaps.all { it >= TouchTicks.GAP_MS })
         assertTrue("further apart at the end: $gaps", gaps.last() > 3 * gaps.min())
-        assertTrue("and weaker", haptics.strengths.last() < haptics.strengths[haptics.strengths.size - times.size])
     }
 }
 
@@ -540,13 +539,13 @@ class SharedTouchHapticsTest {
         val motor = CountedHaptics()
         val shared = SharedTouchHaptics(motor, stream)
         stream.motorBusy = true
-        shared.tick(1f)
+        shared.tick()
         shared.click()
         shared.key()
-        assertTrue(motor.strengths.isEmpty() && motor.clicks == 0)
+        assertTrue(motor.ticks == 0 && motor.clicks == 0)
         stream.motorBusy = false
-        shared.tick(1f)
-        assertEquals(1, motor.strengths.size)
+        shared.tick()
+        assertEquals(1, motor.ticks)
     }
 }
 

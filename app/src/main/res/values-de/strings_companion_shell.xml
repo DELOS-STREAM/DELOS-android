@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="companion_shell_asleep_title">Dieser PC schläft</string>
     <string name="companion_shell_asleep_text">DELOS weckt ihn über das Netzwerk. Das dauert meist etwa eine halbe Minute.</string>
     <string name="companion_shell_offline_title">Dieser PC ist offline</string>
@@ -39,15 +39,15 @@
         <item quantity="one">Bild passt zu den Filtern, von insgesamt %1$d</item>
         <item quantity="other">Bilder passen zu den Filtern, von insgesamt %1$d</item>
     </plurals>
-    <plurals name="companion_shell_some_images">
+    <plurals name="companion_shell_some_images" tools:ignore="ImpliedQuantity">
         <item quantity="one">Bild passt zu den Filtern</item>
         <item quantity="other">Bilder passen zu den Filtern</item>
     </plurals>
-    <plurals name="companion_shell_all_apps">
+    <plurals name="companion_shell_all_apps" tools:ignore="ImpliedQuantity">
         <item quantity="one">App in der Bibliothek</item>
         <item quantity="other">Apps in der Bibliothek</item>
     </plurals>
-    <plurals name="companion_shell_all_images">
+    <plurals name="companion_shell_all_images" tools:ignore="ImpliedQuantity">
         <item quantity="one">Bild zur Auswahl</item>
         <item quantity="other">Bilder zur Auswahl</item>
     </plurals>

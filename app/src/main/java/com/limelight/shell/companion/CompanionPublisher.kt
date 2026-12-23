@@ -72,7 +72,6 @@ internal fun PublishCompanionGame(pc: Pc, app: App, image: ImageBitmap?, running
             genres = genres,
             completionSeconds = metadata?.completion?.seconds?.takeIf { it > 0 },
             hdr = hdrBadgeKind(metadata),
-            impact = null,
             onAction = onAction,
             pcName = pc.name,
         )

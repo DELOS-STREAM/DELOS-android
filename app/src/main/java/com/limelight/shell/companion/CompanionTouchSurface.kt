@@ -263,7 +263,7 @@ internal object TouchDots {
     }
 }
 
-private const val GLOW_RADIUS = 150f
+private const val GLOW_RADIUS = 195f
 private const val PRESSED_LIGHT = .1f
 
 /** The trail is three ribbons over each other, a wide faint one to a narrow bright one. */

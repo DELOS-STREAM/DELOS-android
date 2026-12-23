@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="companion_shell_asleep_title">Цей ПК спить</string>
     <string name="companion_shell_asleep_text">DELOS розбудить його через мережу. Зазвичай це триває пів хвилини.</string>
     <string name="companion_shell_offline_title">Цей ПК не в мережі</string>
@@ -43,19 +43,19 @@
         <item quantity="many">зображень відповідають фільтрам, усього їх %1$d</item>
         <item quantity="other">зображення відповідає фільтрам, усього їх %1$d</item>
     </plurals>
-    <plurals name="companion_shell_some_images">
+    <plurals name="companion_shell_some_images" tools:ignore="ImpliedQuantity">
         <item quantity="one">зображення відповідає фільтрам</item>
         <item quantity="few">зображення відповідають фільтрам</item>
         <item quantity="many">зображень відповідають фільтрам</item>
         <item quantity="other">зображення відповідає фільтрам</item>
     </plurals>
-    <plurals name="companion_shell_all_apps">
+    <plurals name="companion_shell_all_apps" tools:ignore="ImpliedQuantity">
         <item quantity="one">застосунок в бібліотеці</item>
         <item quantity="few">застосунки в бібліотеці</item>
         <item quantity="many">застосунків у бібліотеці</item>
         <item quantity="other">застосунку в бібліотеці</item>
     </plurals>
-    <plurals name="companion_shell_all_images">
+    <plurals name="companion_shell_all_images" tools:ignore="ImpliedQuantity">
         <item quantity="one">зображення на вибір</item>
         <item quantity="few">зображення на вибір</item>
         <item quantity="many">зображень на вибір</item>

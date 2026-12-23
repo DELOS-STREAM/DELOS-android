@@ -5,7 +5,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -89,7 +88,7 @@ private fun StreamTabs(tabs: List<StreamTab>, selected: StreamTab, onSelect: (St
                     val on = tab == selected
                     val color = if (on) colors.onAccent else colors.text2
                     Row(
-                        Modifier.weight(1f).fillMaxHeight().clickable(remember { MutableInteractionSource() }, null, role = Role.Tab) { onSelect(tab) },
+                        Modifier.weight(1f).fillMaxHeight().clickable(rememberFeltPresses(), null, role = Role.Tab) { onSelect(tab) },
                         horizontalArrangement = Arrangement.spacedBy(18.px, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Symbol(tab.icon, 52.tpx, color, filled = on)

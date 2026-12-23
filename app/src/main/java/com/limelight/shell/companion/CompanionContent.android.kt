@@ -75,7 +75,8 @@ internal fun CompanionContent(state: CompanionState, startTyping: Boolean = fals
         }
     }
     val alpha by animateFloatAsState(if (dimmed) CompanionBurnIn.DIM_ALPHA else 1f, if (reducedMotion) snap() else tween(1200), label = "companionDim")
-    CompositionLocalProvider(LocalInWindow provides inWindow) {
+    val haptics = rememberCompanionHaptics((state as? CompanionState.Stream)?.commands?.touch)
+    CompositionLocalProvider(LocalInWindow provides inWindow, LocalTouchHaptics provides haptics) {
         Box(
             Modifier
                 .fillMaxSize()
