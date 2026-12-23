@@ -41,6 +41,9 @@ internal interface CompanionPage {
     /** Stays bright however long nobody touches it (a launch that is still going): the page that is waited at. */
     val keepsAwake: Boolean get() = false
 
+    /** A page about a console: it wears the PlayStation colours ([CompanionLook]). */
+    val playStation: Boolean get() = false
+
     @Composable
     fun Content()
 }

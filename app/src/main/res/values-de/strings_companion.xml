@@ -10,4 +10,7 @@
     <string name="companion_typing_menu">Stream-Menü</string>
     <string name="companion_typing_hint">Tippe auf die Tasten: Die Eingaben gehen an den PC.</string>
     <string name="companion_typing_clear">Löschen</string>
+    <string name="companion_tab_touchpad">Touchpad</string>
+    <string name="companion_tab_controls">Steuerung</string>
+    <string name="companion_tab_keyboard">Tastatur</string>
 </resources>

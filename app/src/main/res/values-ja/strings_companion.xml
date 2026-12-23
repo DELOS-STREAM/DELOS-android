@@ -10,4 +10,7 @@
     <string name="companion_typing_menu">ストリームメニュー</string>
     <string name="companion_typing_hint">キーをタップするとPCに送られます。</string>
     <string name="companion_typing_clear">クリア</string>
+    <string name="companion_tab_touchpad">タッチパッド</string>
+    <string name="companion_tab_controls">コントロール</string>
+    <string name="companion_tab_keyboard">キーボード</string>
 </resources>

@@ -10,4 +10,7 @@
     <string name="companion_typing_menu">스트림 메뉴</string>
     <string name="companion_typing_hint">키를 누르면 PC로 전송돼요.</string>
     <string name="companion_typing_clear">지우기</string>
+    <string name="companion_tab_touchpad">터치패드</string>
+    <string name="companion_tab_controls">제어</string>
+    <string name="companion_tab_keyboard">키보드</string>
 </resources>

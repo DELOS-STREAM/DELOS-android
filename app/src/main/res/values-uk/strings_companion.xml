@@ -10,4 +10,7 @@
     <string name="companion_typing_menu">Меню стріму</string>
     <string name="companion_typing_hint">Торкайся клавіш: вони йдуть на ПК.</string>
     <string name="companion_typing_clear">Очистити</string>
+    <string name="companion_tab_touchpad">Тачпад</string>
+    <string name="companion_tab_controls">Керування</string>
+    <string name="companion_tab_keyboard">Клавіатура</string>
 </resources>

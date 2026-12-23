@@ -10,4 +10,7 @@
     <string name="companion_typing_menu">Menú del stream</string>
     <string name="companion_typing_hint">Toca las teclas: van al PC.</string>
     <string name="companion_typing_clear">Borrar</string>
+    <string name="companion_tab_touchpad">Touchpad</string>
+    <string name="companion_tab_controls">Controles</string>
+    <string name="companion_tab_keyboard">Teclado</string>
 </resources>

@@ -10,4 +10,7 @@
     <string name="companion_typing_menu">Menu du stream</string>
     <string name="companion_typing_hint">Touche les touches : elles vont au PC.</string>
     <string name="companion_typing_clear">Effacer</string>
+    <string name="companion_tab_touchpad">Pavé tactile</string>
+    <string name="companion_tab_controls">Commandes</string>
+    <string name="companion_tab_keyboard">Clavier</string>
 </resources>

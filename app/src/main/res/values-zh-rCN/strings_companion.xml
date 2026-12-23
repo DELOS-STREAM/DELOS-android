@@ -10,4 +10,7 @@
     <string name="companion_typing_menu">串流菜单</string>
     <string name="companion_typing_hint">点按按键，输入会发送到电脑。</string>
     <string name="companion_typing_clear">清除</string>
+    <string name="companion_tab_touchpad">触摸板</string>
+    <string name="companion_tab_controls">控制</string>
+    <string name="companion_tab_keyboard">键盘</string>
 </resources>

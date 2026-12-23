@@ -10,4 +10,7 @@
     <string name="companion_typing_menu">Menu streamu</string>
     <string name="companion_typing_hint">Klepej na klávesy: jdou do PC.</string>
     <string name="companion_typing_clear">Smazat</string>
+    <string name="companion_tab_touchpad">Touchpad</string>
+    <string name="companion_tab_controls">Ovládání</string>
+    <string name="companion_tab_keyboard">Klávesnice</string>
 </resources>

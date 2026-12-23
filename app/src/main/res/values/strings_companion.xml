@@ -12,4 +12,7 @@
     <string name="companion_typing_menu">Stream menu</string>
     <string name="companion_typing_hint">Tap the keys: they go to the PC.</string>
     <string name="companion_typing_clear">Clear</string>
+    <string name="companion_tab_touchpad">Touchpad</string>
+    <string name="companion_tab_controls">Controls</string>
+    <string name="companion_tab_keyboard">Keyboard</string>
 </resources>
