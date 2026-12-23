@@ -21,7 +21,7 @@ internal fun rememberTouchHaptics(): TouchHaptics {
 }
 
 /**
- * What the touchpad and the buttons are felt with (owner, 2026-12-23): short, softer pulses for the touchpad, the system's click for a button and a key.
+ * What the touchpad and the buttons are felt with (owner, 2026-12-23): short, crisp ticks like a watch's crown for the touchpad, the system's click for a button and a key.
  * On the AYN Thor that click lasts 43 ms, too long along the way of a finger, and the click primitive 7 ms, which is not felt. The effects are made once. Touch
  * usage: they follow the system's touch feedback intensity like the shell's own cues.
  */
@@ -47,11 +47,11 @@ private class MotorHaptics(private val motor: Vibrator) : TouchHaptics {
     private fun pulse(ms: Long, strength: Int) = VibrationEffect.createOneShot(ms, if (motor.hasAmplitudeControl()) strength else VibrationEffect.DEFAULT_AMPLITUDE)
 
     private companion object {
-        const val TICK_MS = 15L
-        const val TAP_MS = 22L
+        const val TICK_MS = 10L
+        const val TAP_MS = 16L
 
         /** Of 255. */
-        const val TICK_STRENGTH = 150
+        const val TICK_STRENGTH = 180
         const val TAP_STRENGTH = 200
         val player by lazy { Handler(HandlerThread("companion-haptics", Process.THREAD_PRIORITY_DISPLAY).apply { start() }.looper) }
     }

@@ -164,9 +164,9 @@ internal class TouchTicks {
     }
 
     companion object {
-        /** About 4 mm on the AYN Thor. Every 34 units felt like one long buzz, every 95 still too far apart (owner, 2026-12-23). */
-        const val STEP = 65f
-        const val GAP_MS = 50
+        /** About 3 mm on the AYN Thor, like the crown of a watch (owner, 2026-12-23). Every 34 units felt like one long buzz, every 95 too far apart. */
+        const val STEP = 50f
+        const val GAP_MS = 40
     }
 }
 
