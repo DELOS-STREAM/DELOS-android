@@ -54,6 +54,7 @@ internal fun TouchSurface(
     pad: TouchPad, fill: Brush, glow: Color, modifier: Modifier = Modifier, onTouched: () -> Unit = {},
     under: @Composable BoxScope.() -> Unit = {}, over: @Composable BoxScope.() -> Unit = {},
 ) {
+    DirectTouch()
     val reduced = LocalReducedMotion.current
     val unit = LocalStage.current.dpPerPx * LocalDensity.current.density
     val marks = remember(pad, reduced) { TouchMarks(reduced) }
@@ -159,7 +160,7 @@ private suspend fun AwaitPointerEventScope.follow(pad: TouchPad, marks: TouchMar
 @Composable
 private fun Marks(pad: TouchPad, marks: TouchMarks, glow: Color, unit: Float, picture: () -> Int) {
     val light = remember(glow, unit) {
-        // The prototype's radial gradient reaches to the corners of its square of 480
+        // The prototype's radial gradient reaches to the corners of its square
         Brush.radialGradient(
             0f to glow.copy(alpha = .5f), .32f to glow.copy(alpha = .42f), .52f to glow.copy(alpha = .14f), .7f to glow.copy(alpha = 0f),
             center = Offset.Zero, radius = GLOW_RADIUS * 1.4142f * unit,
@@ -262,7 +263,7 @@ internal object TouchDots {
     }
 }
 
-private const val GLOW_RADIUS = 240f
+private const val GLOW_RADIUS = 150f
 private const val PRESSED_LIGHT = .1f
 
 /** The trail is three ribbons over each other, a wide faint one to a narrow bright one. */

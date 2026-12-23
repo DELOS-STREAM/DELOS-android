@@ -8,7 +8,7 @@
     <string name="companion_controls_glide_short">Kurz</string>
     <string name="companion_controls_glide_medium">Mittel</string>
     <string name="companion_controls_glide_long">Lang</string>
-    <string name="companion_controls_haptics">Vibration beim Bewegen</string>
+    <string name="companion_controls_haptics">Vibration</string>
     <string name="companion_controls_tap">Tippen klickt</string>
     <string name="companion_controls_natural">Natürliches Scrollen</string>
     <string name="companion_controls_main_touch">Touch auf dem Hauptbildschirm</string>

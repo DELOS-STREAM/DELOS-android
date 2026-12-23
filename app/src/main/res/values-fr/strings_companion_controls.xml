@@ -8,7 +8,7 @@
     <string name="companion_controls_glide_short">Courte</string>
     <string name="companion_controls_glide_medium">Moyenne</string>
     <string name="companion_controls_glide_long">Longue</string>
-    <string name="companion_controls_haptics">Vibrer en bougeant</string>
+    <string name="companion_controls_haptics">Vibration</string>
     <string name="companion_controls_tap">Toucher pour cliquer</string>
     <string name="companion_controls_natural">Défilement naturel</string>
     <string name="companion_controls_main_touch">Tactile sur l’écran principal</string>

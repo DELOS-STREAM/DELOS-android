@@ -96,6 +96,24 @@ internal class CompanionHost(
         stream?.commands = StreamCommands(menu.companionMenu(), streamTouch(conn, pads), ::sendKey)
     }
 
+    /** Learns whether a companion window shows this owner's content ([watchWindow]). */
+    fun interface WindowWatcher { fun shown(shown: Boolean) }
+
+    private var watcher: WindowWatcher? = null
+    private var windowShown = false
+
+    /** [watcher] hears at once and with every change whether the companion window shows: the stream measures its statistics for it only then. */
+    fun watchWindow(watcher: WindowWatcher) {
+        this.watcher = watcher
+        watcher.shown(windowShown)
+    }
+
+    internal fun windowShown(shown: Boolean) {
+        if (windowShown == shown) return
+        windowShown = shown
+        watcher?.shown(shown)
+    }
+
     /** From `onResume`: take over the companion and start its window if there is a companion display. Safe to call again. */
     fun start() {
         if (!started) {

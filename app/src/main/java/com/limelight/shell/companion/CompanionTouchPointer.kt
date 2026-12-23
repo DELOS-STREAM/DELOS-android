@@ -103,6 +103,8 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
     private var restX = 0f
     private var restY = 0f
     private var restScroll = 0f
+    private var waitX = 0f
+    private var waitY = 0f
 
     private enum class Click { NONE, LEFT, RIGHT }
 
@@ -117,6 +119,8 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
             far = 0f
             moving = false
             held = false
+            waitX = 0f
+            waitY = 0f
             armed = settings.tapClicks && time - lastTap < DOUBLE_TAP_MS
             if (armed) deadline = time + SECOND_FINGER_MS
         } else {
@@ -218,6 +222,7 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
 
     private fun click(button: Click, time: Long) {
         click = button
+        haptics.click()
         touch.mouseButton(right = button == Click.RIGHT, down = true)
         deadline = time + CLICK_MS
     }
@@ -239,6 +244,7 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
         disarm()
         holder = first
         held = true
+        haptics.click()
         touch.mouseButton(right = false, down = true)
     }
 
@@ -259,9 +265,15 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
             }
             ticks.travelled(haptics, time, abs(dy), speed)
         } else {
-            val gain = GAIN * settings.speed / 100f * (1f + min(speed / BOOST_AT, MAX_BOOST))
-            restX += dx * gain
-            restY += dy * gain
+            val gain = gain(speed) * settings.speed / 100f
+            // A slow finger trembles and the panel measures it to the pixel: part of each small step waits for the next one, so the trembling cancels out
+            waitX += dx * gain
+            waitY += dy * gain
+            val now = steady(speed)
+            restX += waitX * now
+            restY += waitY * now
+            waitX -= waitX * now
+            waitY -= waitY * now
             val x = restX.toInt()
             val y = restY.toInt()
             if (x != 0 || y != 0) {
@@ -276,12 +288,21 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
     companion object {
         private const val PLACES = 5
 
-        /** Pixels of the PC's screen for one unit of a slow finger at 100 %: the prototype's .55 on its picture, 1040 wide for 1920. */
-        const val GAIN = 1f
+        /**
+         * Pixels of the PC's screen for one unit of the finger at 100 %: [SLOW] for one that hardly moves, so it lands on a single pixel, up to [FAST] from
+         * [FAST_AT] units per ms on (tuned on the AYN Thor; owner, 2026-12-23: twice that was too fast).
+         */
+        const val SLOW = .4f
+        const val FAST = 1.3f
+        const val FAST_AT = 2.5f
 
-        /** The acceleration: a finger at this speed (units per ms) moves the pointer twice as far, at most 1 + [MAX_BOOST] times. */
-        const val BOOST_AT = 1.56f
-        const val MAX_BOOST = 1.6f
+        fun gain(speed: Float): Float = SLOW + (FAST - SLOW) * min(speed / FAST_AT, 1f)
+
+        /** The share of a step that goes out at once: all of it from [STEADY_AT] units per ms on, [STEADY] of it at a crawl. */
+        const val STEADY = .4f
+        const val STEADY_AT = .5f
+
+        fun steady(speed: Float): Float = STEADY + (1f - STEADY) * min(speed / STEADY_AT, 1f)
 
         /** Wheel units for one unit of the fingers: the page follows them closely where a notch (120) is about 100 pixels. */
         const val SCROLL = 1.6f

@@ -22,6 +22,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -80,6 +81,9 @@ internal fun KeyboardPage(state: CompanionState.Stream) {
     val keys = remember(commands) {
         CompanionKeyState(caps = commands != null && capsOf[commands] == true, onCaps = { if (commands != null) capsOf[commands] = it }) { code, down -> commands?.sendKey?.invoke(code, down) }
     }
+    val motor = rememberTouchHaptics()
+    val haptics = remember(motor, commands) { if (commands == null) NoTouchHaptics else SharedTouchHaptics(motor, commands.touch) }
+    val vibrates by rememberUpdatedState(rememberCompanionTouchSettings().first.haptics)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, keys) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) keys.releaseAll() }
@@ -99,7 +103,7 @@ internal fun KeyboardPage(state: CompanionState.Stream) {
     Box(
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(fills.plateTop, fills.plateBottom)), RoundedCornerShape(48.px))
             // One reader for the whole plate: a finger keeps its key when the rows change under it, and one between two keys still types
-            .pointerInput(keys, letters, k) {
+            .pointerInput(keys, haptics, letters, k) {
                 val pad = PLATE_PAD * k
                 val gap = KEY_GAP * k
                 try {
@@ -111,6 +115,7 @@ internal fun KeyboardPage(state: CompanionState.Stream) {
                                     val plate = if (keys.fn) functions else letters
                                     val key = plate.keyAt(change.position.x - pad, change.position.y - pad, size.width - 2 * pad, size.height - 2 * pad, gap)
                                     keys.press(id, key, change.uptimeMillis)
+                                    if (vibrates) haptics.key()
                                 } else if (!change.pressed && change.previousPressed) {
                                     // A gesture the system takes away arrives as an up that is already consumed
                                     keys.lift(id, change.uptimeMillis, cancelled = change.isConsumed)

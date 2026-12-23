@@ -41,6 +41,7 @@ private class CountedHaptics(override val tickGapMs: Int = 24) : TouchHaptics {
     var clicks = 0
     override fun tick(strength: Float) { strengths += strength }
     override fun click() { clicks++ }
+    override fun key() { clicks++ }
 }
 
 /** Plays fingers on [pad] the way the surface does: whole events in order, and the timer when one is due before the next event. */
@@ -106,7 +107,7 @@ class PointerPadTest {
         hands.drag(10, 6f, -3f, 16, 1)
         hands.rest(200)
         hands.up(1)
-        assertTrue("moved right and up: ${stream.x}, ${stream.y}", stream.x > 50 && stream.y < -25)
+        assertTrue("moved right and up: ${stream.x}, ${stream.y}", stream.x > 20 && stream.y < -10)
         assertTrue(stream.events.isEmpty())
     }
 
@@ -144,7 +145,7 @@ class PointerPadTest {
         hands.down(2)
         hands.drag(20, 8f, 0f, 16, 2)
         assertEquals("one click, then held", listOf("left down", "left up", "left down"), stream.events)
-        assertTrue("the pointer drags along", stream.x > 100)
+        assertTrue("the pointer drags along", stream.x > 50)
         hands.up(2)
         assertTrue(stream.held.isEmpty())
         assertFalse("what was dragged does not roll on", pad.frame(hands.now + 16))
@@ -186,11 +187,11 @@ class PointerPadTest {
         hands.rest(PointerPad.TAP_MS)
         // A tenth of a unit at a time: every single step is less than a pixel
         hands.drag(500, .1f, 0f, 16, 1)
-        assertEquals(50f, stream.x.toFloat(), 2f)
+        assertEquals(50f * PointerPad.SLOW, stream.x.toFloat(), 2f)
         // And what is left over a whole pixel, at every step
         val x = stream.x
         hands.drag(100, 1.6f, 0f, 16, 1)
-        assertEquals(170f, (stream.x - x).toFloat(), 4f)
+        assertEquals(160f * PointerPad.gain(.1f), (stream.x - x).toFloat(), 4f)
     }
 
     @Test fun fasterFingersMoveThePointerFurther() {
@@ -204,8 +205,17 @@ class PointerPadTest {
         }
         val slow = way(1f, 16)
         val fast = way(48f, 16)
-        assertEquals("a slow finger moves it 1:1", 1f, slow, .1f)
-        assertTrue("a fast one further ($fast), but never more than the limit", fast > 2f && fast <= 1f + PointerPad.MAX_BOOST)
+        assertEquals("a slow finger lands on single pixels", PointerPad.SLOW, slow, .06f)
+        assertTrue("a fast one further ($fast), but never more than the limit", fast > 2.5f * slow && fast <= PointerPad.FAST)
+    }
+
+    @Test fun aTremblingFingerHardlyMovesThePointer() {
+        val stream = FakeStream()
+        val hands = Hands(PointerPad(stream))
+        hands.down(1)
+        hands.rest(PointerPad.TAP_MS)
+        repeat(40) { hands.drag(1, if (it % 2 == 0) 1f else -1f, 0f, 8, 1) }
+        assertTrue("moved ${stream.x} px", kotlin.math.abs(stream.x) <= 1)
     }
 
     @Test fun thePointerSpeedSettingScalesTheWay() {
@@ -268,7 +278,7 @@ class PointerPadTest {
             val rolled = (stream.x - lifted).toFloat()
             // 2 units per ms for tau ms, moved with the gain of the speed as it fades
             val slowest = 2f * glide.tauMs
-            assertTrue("$glide rolled $rolled px", rolled > slowest && rolled < slowest * (1f + PointerPad.MAX_BOOST))
+            assertTrue("$glide rolled $rolled px", rolled > slowest * PointerPad.SLOW && rolled < slowest * PointerPad.FAST)
             assertTrue("further than the setting before", rolled > before * 1.8f)
             assertTrue("rests after $took ms", took in (glide.tauMs * 4L)..(glide.tauMs * 5L))
             before = rolled
@@ -532,6 +542,7 @@ class SharedTouchHapticsTest {
         stream.motorBusy = true
         shared.tick(1f)
         shared.click()
+        shared.key()
         assertTrue(motor.strengths.isEmpty() && motor.clicks == 0)
         stream.motorBusy = false
         shared.tick(1f)

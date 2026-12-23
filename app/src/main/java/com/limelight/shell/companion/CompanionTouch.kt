@@ -39,14 +39,18 @@ internal interface TouchHaptics {
     /** One light tick, [strength] from 0 to 1. */
     fun tick(strength: Float)
 
-    /** The click of a pressed touchpad. */
+    /** The click of a pressed touchpad: a tap that clicks, a button held by the finger, a console's pad. */
     fun click()
+
+    /** A key of the keyboard goes down: soft and short, a finger types many of them. */
+    fun key()
 }
 
 internal object NoTouchHaptics : TouchHaptics {
     override val tickGapMs = 0
     override fun tick(strength: Float) = Unit
     override fun click() = Unit
+    override fun key() = Unit
 }
 
 /** [motor] shared with the game: silent while the game's rumble plays on it ([StreamTouch.motorBusy]). */
@@ -54,6 +58,7 @@ internal class SharedTouchHaptics(private val motor: TouchHaptics, private val t
     override val tickGapMs get() = motor.tickGapMs
     override fun tick(strength: Float) { if (!touch.motorBusy) motor.tick(strength) }
     override fun click() { if (!touch.motorBusy) motor.click() }
+    override fun key() { if (!touch.motorBusy) motor.key() }
 }
 
 /**
