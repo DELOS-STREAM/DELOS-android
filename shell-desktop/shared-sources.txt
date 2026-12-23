@@ -314,6 +314,10 @@ com/limelight/shell/ps/PinStepFit.kt
 com/limelight/shell/StatsOverlay.kt
 com/limelight/shell/companion/CompanionArtworkPage.kt
 com/limelight/shell/companion/CompanionContentPages.kt
+com/limelight/shell/companion/CompanionControls.kt
+com/limelight/shell/companion/CompanionControlsPage.kt
+com/limelight/shell/companion/CompanionControlsParts.kt
+com/limelight/shell/companion/CompanionControlsSheets.kt
 com/limelight/shell/companion/CompanionFallbackPage.kt
 com/limelight/shell/companion/CompanionFlowData.kt
 com/limelight/shell/companion/CompanionFlowPages.kt
@@ -331,7 +335,6 @@ com/limelight/shell/companion/CompanionPcPublisher.kt
 com/limelight/shell/companion/CompanionPublisher.kt
 com/limelight/shell/companion/CompanionShellContent.kt
 com/limelight/shell/companion/CompanionState.kt
-com/limelight/shell/companion/CompanionStreamContent.kt
 com/limelight/shell/companion/CompanionTypingContent.kt
 com/limelight/shell/companion/CompanionWidgets.kt
 com/limelight/shell/data/ArtworkFilters.kt
