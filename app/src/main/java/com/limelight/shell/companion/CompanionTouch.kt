@@ -164,9 +164,11 @@ internal class TouchTicks {
     }
 
     companion object {
-        /** About 3 mm on the AYN Thor, like the crown of a watch (owner, 2026-12-23). Every 34 units felt like one long buzz, every 95 too far apart. */
-        const val STEP = 50f
-        const val GAP_MS = 40
+        /** Under 3 mm on the AYN Thor, like the crown of a watch (owner, 2026-12-23); every 65 units was still too far apart. */
+        const val STEP = 45f
+
+        /** Closer ticks run into one buzz: measured with the AYN Thor's accelerometer, its motor needs 25 ms to swing up and about 80 to come to rest. */
+        const val GAP_MS = 50
     }
 }
 

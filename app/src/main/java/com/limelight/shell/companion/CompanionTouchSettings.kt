@@ -12,7 +12,7 @@ import com.limelight.shell.platform.PreferenceManager
 import com.limelight.shell.platform.SharedPreferences
 
 /** How far the pointer rolls on after a flick, like a trackball: the time constant its speed fades with. */
-internal enum class TouchGlide(val tauMs: Int) { OFF(0), SHORT(170), MEDIUM(420), LONG(950) }
+internal enum class TouchGlide(val tauMs: Int) { OFF(0), SHORT(120), MEDIUM(280), LONG(650) }
 
 /**
  * How the Companion Screen's touchpad moves a PC's pointer: set on its Controls page (More, Mouse and touchpad), kept for the device. A console's touchpad is the
