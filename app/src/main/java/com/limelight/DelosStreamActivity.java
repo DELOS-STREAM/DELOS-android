@@ -844,8 +844,8 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
 
         gameMenuCallbacks = new GameMenu(this);
         streamMenu = new com.limelight.shell.StreamMenu(this);
-        // The companion screen's tiles run the stream menu's own handlers
-        if (companionHost != null) companionHost.bindStream(streamMenu);
+        // The companion screen's tiles run the stream menu's own handlers, its touchpad plays into the connection
+        if (companionHost != null) companionHost.bindStream(streamMenu, conn, controllerHandler);
 
         surfaceController.configureStreamSurface(findViewById(android.R.id.content));
 

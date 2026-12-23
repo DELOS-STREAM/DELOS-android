@@ -332,6 +332,12 @@ com/limelight/shell/companion/CompanionPublisher.kt
 com/limelight/shell/companion/CompanionShellContent.kt
 com/limelight/shell/companion/CompanionState.kt
 com/limelight/shell/companion/CompanionStreamContent.kt
+com/limelight/shell/companion/CompanionTouch.kt
+com/limelight/shell/companion/CompanionTouchConsole.kt
+com/limelight/shell/companion/CompanionTouchPage.kt
+com/limelight/shell/companion/CompanionTouchPointer.kt
+com/limelight/shell/companion/CompanionTouchSurface.kt
+com/limelight/shell/companion/CompanionTrail.kt
 com/limelight/shell/companion/CompanionKeyboardPage.kt
 com/limelight/shell/companion/CompanionKeys.kt
 com/limelight/shell/companion/CompanionWidgets.kt
