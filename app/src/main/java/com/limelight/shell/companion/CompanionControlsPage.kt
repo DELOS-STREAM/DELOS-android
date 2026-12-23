@@ -103,7 +103,7 @@ private fun ControlTileButton(tile: ControlTile, model: ControlsModel, toaster: 
             Tile(R.string.stream_menu_screenshot, Symbols.STREAM_SCREENSHOT) { menu.takeScreenshot({ _, _ -> }) { toaster.show(if (it) saved else failed) } }
         }
         ControlTile.MORE -> Tile(R.string.stream_menu_tile_more, Symbols.MORE_HORIZ) { onOpen(ControlSheet.MORE) }
-        ControlTile.CREATE -> Tile(R.string.ps_menu_create, Symbols.PAD_DUALSENSE_CREATE) { menu.pressCreateButton() }
+        ControlTile.CREATE -> Tile(R.string.companion_touch_create, Symbols.PAD_DUALSENSE_CREATE) { menu.pressCreateButton() }
         ControlTile.DISCONNECT -> Tile(R.string.stream_menu_tile_disconnect, Symbols.LOGOUT) { menu.leave(quit = false) }
         ControlTile.QUIT ->
             if (s.playStation) Tile(R.string.ps_menu_rest, Symbols.DARK_MODE) { menu.leave(quit = true) }
