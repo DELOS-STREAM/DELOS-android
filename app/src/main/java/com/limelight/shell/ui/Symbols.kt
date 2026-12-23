@@ -193,7 +193,7 @@ object Symbols {
     const val HEIGHT = "\uE536"
     const val ALIGNMENT = "\uE50A"
     const val STICKY_KEYS = "\uE3E2"
-    const val DELOS_GERANOS = "\uE72C"
+    const val DELOS_GERANOS = "\uF169"
     const val GERANOS_LAYOUT = "\uE1FC"
     const val GERANOS_MAIN = "\uE3EE"
     const val GERANOS_PINS = "\uE65C"
