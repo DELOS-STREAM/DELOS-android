@@ -89,6 +89,8 @@ internal fun KeyboardPage(state: CompanionState.Stream) {
             keys.releaseAll()
         }
     }
+    val open = LocalStreamPageOpen.current
+    LaunchedEffect(open) { if (!open) keys.releaseAll() }
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
     val letters = remember(language) { CompanionKeyPlate(CompanionKeys.letters(CompanionKeys.layout(language))) }
     val functions = remember { CompanionKeyPlate(CompanionKeys.functions) }

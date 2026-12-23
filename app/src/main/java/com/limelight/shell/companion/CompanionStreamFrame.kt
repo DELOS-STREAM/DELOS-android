@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,9 @@ internal enum class StreamTab(val icon: String, val label: Int) {
     }
 }
 
+/** False from the moment another tab was chosen, while this page still leaves: what a page holds down on the PC or console is let go then. */
+internal val LocalStreamPageOpen = androidx.compose.runtime.compositionLocalOf { true }
+
 /** The running stream: one page over the tabs, which switch it with [CompanionPageTurn] toward the side the tab lies on. */
 @Composable
 internal fun StreamFrame(state: CompanionState.Stream, startTab: StreamTab = StreamTab.TOUCHPAD, startSheet: String? = null) {
@@ -59,7 +63,7 @@ internal fun StreamFrame(state: CompanionState.Stream, startTab: StreamTab = Str
     var again by remember { mutableStateOf(0) }
     Column(Modifier.fillMaxSize().padding(CompanionCanvas.MARGIN.px), verticalArrangement = Arrangement.spacedBy(20.px)) {
         CompanionPages(tab, Modifier.weight(1f).fillMaxWidth(), direction = { from, to -> to.ordinal.compareTo(from.ordinal) }) { page ->
-            Box(Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalStreamPageOpen provides (page == tab)) {
                 when (page) {
                     StreamTab.TOUCHPAD -> TouchPage(state)
                     StreamTab.CONTROLS -> ControlsPage(state, startSheet, again)
