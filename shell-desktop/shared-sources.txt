@@ -313,6 +313,7 @@ com/limelight/shell/CompactStatsFit.kt
 com/limelight/shell/ps/PinStepFit.kt
 com/limelight/shell/StatsOverlay.kt
 com/limelight/shell/companion/CompanionArtworkPage.kt
+com/limelight/shell/companion/CompanionConsolePages.kt
 com/limelight/shell/companion/CompanionContentPages.kt
 com/limelight/shell/companion/CompanionFallbackPage.kt
 com/limelight/shell/companion/CompanionFlowData.kt
@@ -324,6 +325,7 @@ com/limelight/shell/companion/CompanionLayout.kt
 com/limelight/shell/companion/CompanionLogic.kt
 com/limelight/shell/companion/CompanionPage.kt
 com/limelight/shell/companion/CompanionPageFit.kt
+com/limelight/shell/companion/CompanionPageParts.kt
 com/limelight/shell/companion/CompanionPaging.kt
 com/limelight/shell/companion/CompanionPcData.kt
 com/limelight/shell/companion/CompanionPcPage.kt
