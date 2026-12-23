@@ -103,8 +103,6 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
     private var restX = 0f
     private var restY = 0f
     private var restScroll = 0f
-    private var waitX = 0f
-    private var waitY = 0f
 
     private enum class Click { NONE, LEFT, RIGHT }
 
@@ -119,8 +117,6 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
             far = 0f
             moving = false
             held = false
-            waitX = 0f
-            waitY = 0f
             armed = settings.tapClicks && time - lastTap < DOUBLE_TAP_MS
             if (armed) deadline = time + SECOND_FINGER_MS
         } else {
@@ -266,14 +262,8 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
             ticks.travelled(haptics, time, abs(dy))
         } else {
             val gain = gain(speed) * settings.speed / 100f
-            // A slow finger trembles and the panel measures it to the pixel: part of each small step waits for the next one, so the trembling cancels out
-            waitX += dx * gain
-            waitY += dy * gain
-            val now = steady(speed)
-            restX += waitX * now
-            restY += waitY * now
-            waitX -= waitX * now
-            waitY -= waitY * now
+            restX += dx * gain
+            restY += dy * gain
             val x = restX.toInt()
             val y = restY.toInt()
             if (x != 0 || y != 0) {
@@ -289,25 +279,16 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
         private const val PLACES = 5
 
         /**
-         * Pixels of the PC's screen for one unit of the finger at 100 %, by its speed in units per ms: the Steam Deck's trackpad (MOUSE_ACCELERATION in
-         * DELOS for Linux, sdl_controller.cpp) millimetre for millimetre, the Deck's pad 32.5 mm wide and the AYN Thor's panel 16.5 units to one. Nearly 1:1
-         * throughout; the fastest stays under the Deck's 2.8, which was too fast on the larger surface (owner, 2026-12-23).
+         * Pixels of the PC's screen for one unit of the finger at 100 %, by its speed in units per ms: [SLOW] and more the faster it goes, at most [FAST]. The
+         * owner's favourite of three curves (2026-12-23); a lower one and the Steam Deck's, both with a smoothed slow finger, felt worse.
          */
-        const val SLOW = .8f
-        const val FAST = 1.56f
-        const val SLOW_TO = .08f
-        const val FAST_AT = 1.34f
+        const val SLOW = 1f
+        const val FAST = 2.6f
 
-        fun gain(speed: Float): Float {
-            val x = ((speed - SLOW_TO) / (FAST_AT - SLOW_TO)).coerceIn(0f, 1f)
-            return SLOW + (FAST - SLOW) * x * x * (3f - 2f * x)
-        }
+        /** A finger at this speed moves the pointer twice as far as a slow one. */
+        const val TWICE_AT = 1.56f
 
-        /** The share of a step that goes out at once: all of it from [STEADY_AT] units per ms on, [STEADY] of it at a crawl. */
-        const val STEADY = .4f
-        const val STEADY_AT = .5f
-
-        fun steady(speed: Float): Float = STEADY + (1f - STEADY) * min(speed / STEADY_AT, 1f)
+        fun gain(speed: Float): Float = min(SLOW * (1f + speed / TWICE_AT), FAST)
 
         /** Wheel units for one unit of the fingers: the page follows them closely where a notch (120) is about 100 pixels. */
         const val SCROLL = 1.6f

@@ -54,7 +54,6 @@ internal fun TouchSurface(
     pad: TouchPad, fill: Brush, glow: Color, modifier: Modifier = Modifier, onTouched: () -> Unit = {},
     under: @Composable BoxScope.() -> Unit = {}, over: @Composable BoxScope.() -> Unit = {},
 ) {
-    DirectTouch()
     val reduced = LocalReducedMotion.current
     val unit = LocalStage.current.dpPerPx * LocalDensity.current.density
     val marks = remember(pad, reduced) { TouchMarks(reduced) }

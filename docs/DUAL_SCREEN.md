@@ -502,7 +502,7 @@ The stream's own pages follow Rule 0 ([No scrolling, ever](#no-scrolling-ever)):
 | Tiles | rows of three |
 | Pages (`CompanionControlsSheets.kt`) | under 1060 units high a slider's name stands beside it and the choices lose their notes (`tallPanel`) |
 | Long lists (the special keys, the PC's commands, More) | **paged** with Previous / Next and "2 / 3" in the heading (`CompanionPaging`), never scrolled; fewer columns where a label would break inside a word |
-| Touchpad, a PC's | one finger moves the pointer with an acceleration (the Steam Deck's curve, millimetre for millimetre: 0.8 px of the PC's screen per canvas px for a slow finger, 1.56 for a fast one; a trembling finger is steadied), a tap clicks left, a tap of two fingers right, two fingers scroll, a tap followed by a touch holds the left button until that finger lifts; after a flick the pointer or the page rolls on and fades with the glide setting until the next touch |
+| Touchpad, a PC's | one finger moves the pointer with an acceleration (1 px of the PC's screen per canvas px for a slow finger, up to 2.6 for a fast one), a tap clicks left, a tap of two fingers right, two fingers scroll, a tap followed by a touch holds the left button until that finger lifts; after a flick the pointer or the page rolls on and fades with the glide setting until the next touch |
 | Touchpad, a console's | the DualSense's own, 1:1: up to two fingers as places from 0 to 1, a tap presses the touchpad button there, holding still for 350 ms holds it; under it Create, the microphone (left out without one), PS and Options, down as long as a finger is on them |
 | Keyboard | five rows that share the height, keys at least 100 px high; Fn swaps the letters for F1 to F12, signs and navigation keys; no text field |
 
