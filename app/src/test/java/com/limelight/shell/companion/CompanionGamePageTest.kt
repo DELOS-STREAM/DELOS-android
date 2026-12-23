@@ -1,34 +1,31 @@
 package com.limelight.shell.companion
 
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.Config
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
+import org.junit.Assert.assertFalse
+import androidx.compose.ui.graphics.asImageBitmap
+import android.graphics.Color
+import android.graphics.Bitmap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What the page of Home's focused game shows: the chips and their count, the size of the name, the buttons. */
+/** What the page of Home's focused game shows: the facts, the room of the description, the size of the name, the buttons. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CompanionGamePageTest {
-    private val chipMetrics = SizedMetrics(32)
-    private val genres10 = listOf("Action", "Adventure", "Role-playing", "Strategy", "Simulation", "Puzzle", "Platformer", "Racing", "Sport", "Arcade")
-    private val width = PAGE_WIDTH - 48f
+    private val width = PAGE_WIDTH - 2f * GameFit.PAD_X
+    private val metrics = SizedMetrics(GameFit.FACT)
 
-    private fun chips(hdr: String?, genres: List<String>, time: String?) = GameFit.chips(hdr, genres, time, width, chipMetrics) { "+$it genres" }
-
-    @Test fun whatFitsIsShownWithoutACountHdrFirstAndTheTimeLast() {
-        assertEquals(listOf("HDR", "Action", "Roguelike", "19 Hours"), chips("HDR", listOf("Action", "Roguelike"), "19 Hours"))
-        assertEquals(listOf("Action"), chips(null, listOf("Action"), null))
-        assertEquals(emptyList<String>(), chips(null, emptyList(), null))
-    }
-
-    @Test fun tenGenresAreCountedInOneRowAndNeverPushTheTimeOut() {
-        for (time in listOf("19 Hours", "100\u00bd hodin hlavní příběh")) {
-            val row = chips("HDR", genres10, time)
-            assertEquals("HDR", row.first())
-            assertEquals(time, row.last())
-            val named = row.filter { it in genres10 }
-            assertEquals(genres10.take(named.size), named)
-            assertEquals("+${genres10.size - named.size} genres", row[row.size - 2])
-            val used = row.sumOf { (chipMetrics.width(it) + 2 * GameFit.CHIP_PADDING).toDouble() } + GameFit.CHIP_GAP * (row.size - 1)
-            assertTrue("$row: $used", used <= width)
-        }
+    @Test fun theFactsLoseTheGenresThenTheStudioAndNeverTheYear() {
+        assertEquals(listOf("2025", "Nova", "Action", "HDR"), GameFit.facts("2025", "Nova", listOf("Action"), "HDR", 100f, width, metrics))
+        val studio = "The Extraordinarily Long Studio Name"
+        assertEquals(listOf("2025", studio, "HDR"), GameFit.facts("2025", studio, listOf("Role-playing", "Simulation"), "HDR", 100f, 1150f, metrics))
+        assertEquals(listOf("2025", "HDR"), GameFit.facts("2025", studio, listOf("Role-playing"), "HDR", 100f, 400f, metrics))
+        assertEquals(emptyList<String>(), GameFit.facts(null, null, emptyList(), null, 0f, width, metrics))
     }
 
     @Test fun aNameIsAsLargeAsTwoLinesAllowAndThePageHoldsItOnTheLowestPanel() {
@@ -43,10 +40,26 @@ class CompanionGamePageTest {
         assertEquals(96 to 1, GameFit.name("Asterfall", GameFit.NAME_SIZES, width) { SizedMetrics(it, display = true) })
     }
 
-    @Test fun theGamePageFitsTheLowestPanel() {
-        // Two lines of the largest name, the chips, three lines of summary, the gaps, the space over the buttons and the buttons
-        val used = 2 * 96 * 1.05f + 28f + 68f + 28f + 3 * 36 * 1.4f + 10f + CompanionCanvas.GAP + 150f
-        assertTrue("$used of $LOW_PAGE", used <= LOW_PAGE)
+    @Test fun theDescriptionGetsTheRoomThatIsLeftAndThePageAlwaysFits() {
+        val buttons = 150f + CompanionCanvas.GAP
+        for (page in listOf(LOW_PAGE, THOR_PAGE)) for (title in listOf(124f, 200f, 2 * 96 * 1.05f)) for (notice in listOf(true, false)) {
+            val (progress, lines) = GameFit.room(page - buttons, title, facts = true, notice = notice, progress = true)
+            val line = GameFit.TEXT * GameFit.TEXT_LINE
+            var used = GameFit.PAD_TOP + GameFit.PAD_BOTTOM + title + GameFit.FACT_HEIGHT + GameFit.GAP
+            if (notice) used += line + GameFit.GAP
+            if (progress) used += GameFit.PROGRESS_HEIGHT + GameFit.GAP
+            if (lines > 0) used += lines * line + GameFit.GAP
+            assertTrue("$used of ${page - buttons}", used <= page - buttons)
+            if (page == THOR_PAGE) assertTrue("$progress $lines", progress && lines >= 3)
+        }
+    }
+
+    @Test fun aLogoDrawnInBlackIsNotShownOnBlack() {
+        fun logo(color: Int) = Bitmap.createBitmap(64, 32, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.asImageBitmap()
+        assertTrue(LogoLight.readable(logo(Color.WHITE)))
+        assertTrue(LogoLight.readable(logo(Color.RED)))
+        assertFalse(LogoLight.readable(logo(Color.rgb(20, 20, 20))))
+        assertFalse(LogoLight.readable(logo(Color.TRANSPARENT)))
     }
 
     @Test fun theButtonsFollowTheSessionStateAndTheFirstIsThePrimaryOne() {

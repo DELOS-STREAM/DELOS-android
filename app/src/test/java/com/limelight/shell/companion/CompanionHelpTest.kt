@@ -1,5 +1,6 @@
 package com.limelight.shell.companion
 
+import com.limelight.shell.data.Playtime
 import com.limelight.shell.ui.RowValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,7 +18,7 @@ class CompanionHelpTest {
     private fun help(identity: String = "row") = CompanionHelp(identity, "icon", "Title", "Body")
 
     private fun game() = CompanionGame(
-        key = "pc/1", name = "Game", running = false, otherRunning = null, image = null, hue = 0f, hue2 = 0f, summary = null, genres = emptyList(),
+        key = "pc/1", name = "Game", running = false, otherRunning = null, logo = null, year = null, studio = null, rating = null, playtime = Playtime.NONE, summary = null, genres = emptyList(),
         completionSeconds = null, hdr = null, onAction = {},
     )
 

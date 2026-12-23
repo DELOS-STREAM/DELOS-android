@@ -74,4 +74,7 @@
         <item quantity="one">image to choose from</item>
         <item quantity="other">images to choose from</item>
     </plurals>
+    <string name="companion_shell_game_played">Played</string>
+    <string name="companion_shell_game_last">Last played</string>
+    <string name="companion_shell_game_length">Full game</string>
 </resources>

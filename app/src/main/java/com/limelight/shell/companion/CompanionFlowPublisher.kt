@@ -1,5 +1,9 @@
 package com.limelight.shell.companion
 
+import com.limelight.shell.data.rememberArtwork
+import com.limelight.shell.data.LocalArtwork
+import com.limelight.shell.data.ArtKind
+import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -8,7 +12,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import com.limelight.shell.LocalShell
 import com.limelight.shell.StreamResult
 import com.limelight.shell.StreamResultKind
-import com.limelight.shell.screens.appArt
 import com.limelight.shell.ui.offerTitle
 import com.limelight.shell.ui.problemSentence
 import com.limelight.shell.ui.problemSummary
@@ -54,13 +57,9 @@ internal fun PublishCompanionOverlays(
     val launchCancellable = FlowCancel.launch(launch != null, shell.diving)
     val problemTitle = problem?.let { offerTitle(it.kind) }
 
-    val art = remember(launch?.id, launch?.pc?.uuid, launch?.app?.name) {
-        launch?.let {
-            val hues = appArt(it.pc, it.app)
-            LoaderArt(it.pc.uuid, it.app.name, it.background ?: it.image, hues.hue, hues.hue2)
-        }
-    }
-    // The stream activity's own loader goes on with the same picture
+    val logo = launch?.let { key(it.pc.uuid, it.app.id) { rememberLogoOnBlack(rememberArtwork(LocalArtwork.current, it.pc, it.app, ArtKind.LOGO).value) } }
+    val art = remember(launch?.id, launch?.pc?.uuid, launch?.app?.name, logo) { launch?.let { LoaderArt(it.pc.uuid, it.app.name, logo) } }
+    // The stream activity's own loader goes on with the same logo
     if (art != null) SideEffect { LoaderArt.last = art }
 
     val page = remember(result, launch?.id, launch?.app?.name, launch?.pc?.uuid, launch?.pc?.name, launchCancellable, launchParameters, art, portal, problem, problemTitle, res) {

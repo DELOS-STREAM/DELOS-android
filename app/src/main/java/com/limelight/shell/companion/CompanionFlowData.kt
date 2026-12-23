@@ -85,7 +85,7 @@ internal data class FlowLoader(
     /** The requested stream settings as the loader of the main display tells them ("1920 × 1080 · HEVC · 120 FPS"), null while unknown. */
     val requested: String?,
     val stage: StartStage,
-    /** The game's picture and its placeholder hues; the stream activity knows none and takes the ones the shell showed ([LoaderArt]). */
+    /** The game's logo; the stream activity knows none and takes the one the shell showed ([LoaderArt]). */
     val art: LoaderArt? = null,
 ) {
     /** A console's stream: it is started without a PC, under the name of the platform (`launchPsStream`). */
@@ -99,16 +99,16 @@ internal data class FlowLoader(
     }
 }
 
-/** The picture behind a loader. The shell keeps the last one here, so the loader the stream activity shows after it goes on with the same picture. */
+/** The logo over a loader's steps. The shell keeps the last one here, so the loader the stream activity shows after it goes on with the same. */
 @Immutable
-internal class LoaderArt(val pcId: String, val game: String, image: ImageBitmap?, val hue: Float, val hue2: Float) {
-    private val picture = WeakReference(image)
-    val image: ImageBitmap? get() = picture.get()
+internal class LoaderArt(val pcId: String, val game: String, logo: ImageBitmap?) {
+    private val picture = WeakReference(logo)
+    val logo: ImageBitmap? get() = picture.get()
 
     companion object {
         @Volatile var last: LoaderArt? = null
 
-        /** The picture of [loader]: its own, else the shell's last one when it is of the same game on the same PC. */
+        /** The logo of [loader]: its own, else the shell's last one when it is of the same game on the same PC. */
         fun of(loader: FlowLoader): LoaderArt? = loader.art ?: last?.takeIf { it.pcId == loader.pcId && it.game == loader.game }
     }
 }
@@ -160,5 +160,5 @@ internal object FlowText {
         return (named + forms + pc).firstOrNull { it.isNotBlank() && metrics.lines(it, width) <= 1 }
     }
 
-    private const val SEPARATOR = " \u00b7 "
+    const val SEPARATOR = " \u00b7 "
 }

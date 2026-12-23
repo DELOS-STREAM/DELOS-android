@@ -13,10 +13,6 @@
     <!-- Button that shows the next page of a long list on the companion -->
     <string name="companion_pager_next">Next</string>
     <!-- Shorter form of the keyboard's empty-echo hint, for a narrow panel -->
-    <plurals name="companion_genres_more">
-        <item quantity="one">+%1$d genre</item>
-        <item quantity="other">+%1$d genres</item>
-    </plurals>
     <plurals name="companion_details_more">
         <item quantity="one">+%1$d line</item>
         <item quantity="other">+%1$d lines</item>

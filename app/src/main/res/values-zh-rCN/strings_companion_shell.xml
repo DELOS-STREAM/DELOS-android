@@ -46,4 +46,7 @@
     <plurals name="companion_shell_all_images" tools:ignore="ImpliedQuantity">
         <item quantity="other">张图片可选</item>
     </plurals>
+    <string name="companion_shell_game_played">已玩</string>
+    <string name="companion_shell_game_last">上次游玩</string>
+    <string name="companion_shell_game_length">通关时长</string>
 </resources>

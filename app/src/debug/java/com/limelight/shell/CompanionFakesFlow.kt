@@ -85,7 +85,7 @@ internal object CompanionFakesFlow {
     private fun shell(page: CompanionPage, pc: String = "GAMING-PC") = CompanionState.Shell(pc, listOf(page))
 
     private fun loader(stage: StartStage) =
-        FlowLoader("Asterfall", "GAMING-PC", "0c3e2a71-77d1-4b8e-91a4-6f5d3b7e2a10", "1920 \u00d7 1080 \u00b7 HEVC \u00b7 120 FPS", stage, LoaderArt("", "Asterfall", null, 190f, 255f))
+        FlowLoader("Asterfall", "GAMING-PC", "0c3e2a71-77d1-4b8e-91a4-6f5d3b7e2a10", "1920 \u00d7 1080 \u00b7 HEVC \u00b7 120 FPS", stage, LoaderArt("", "Asterfall", null))
 
     private fun result(kind: StreamResultKind, title: String, sentence: String, details: String?) =
         FlowResult(kind, title, sentence, details)

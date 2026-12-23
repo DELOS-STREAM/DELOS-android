@@ -60,18 +60,6 @@ internal object CompanionFit {
         return last
     }
 
-    /**
-     * The labels of a row of chips: at most [maxItems] of [items], then "+N more" ([more], which gets the remaining count) when some are left,
-     * and fewer still while the row is wider than [width] (each chip adds [chipPadding] and the row [gap]).
-     */
-    fun chips(items: List<String>, maxItems: Int, width: Float, metrics: TextMetrics, more: (Int) -> String, chipPadding: Float = 26f, gap: Float = 8f): List<String> {
-        val selected = items.take(maxItems).toMutableList()
-        fun labels() = selected + (if (items.size > selected.size) listOf(more(items.size - selected.size)) else emptyList())
-        fun rowWidth(labels: List<String>) = labels.sumOf { (metrics.width(it) + chipPadding).toDouble() }.toFloat() + gap * (labels.size - 1).coerceAtLeast(0)
-        while (selected.isNotEmpty() && rowWidth(labels()) > width) selected.removeAt(selected.size - 1)
-        return labels()
-    }
-
     /** A short name for a PC whose own name does not fit: the last four characters of its id. */
     fun alias(prefix: String, uuid: String): String = "$prefix \u00b7 ${uuid.filter { it.isLetterOrDigit() }.takeLast(4).uppercase()}"
 

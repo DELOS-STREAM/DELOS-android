@@ -41,23 +41,6 @@ class CompanionFitTest {
         assertEquals("last", CompanionFit.summary("", "", 1, 300f, metrics, "last"))
     }
 
-    // ---- Lists: the top entries and a count ----
-
-    @Test fun genreChipsShowTheFirstEntriesAndTheRemainingCountInOneRow() {
-        for (width in listOf(420f, 700f, 1100f)) {
-            val shown = CompanionFit.chips(genres, 4, width, metrics, { "+$it genres" })
-            val named = shown.count { !it.startsWith("+") }
-            assertTrue("$width: $shown", named <= 4)
-            assertEquals("$width: the rest is counted", genres.size - named, shown.last().removePrefix("+").removeSuffix(" genres").toInt())
-            val row = shown.sumOf { (metrics.width(it) + 26f).toDouble() } + 8f * (shown.size - 1)
-            assertTrue("$width: row $row", row <= width)
-        }
-    }
-
-    @Test fun fewGenresAreAllShownWithoutACount() {
-        assertEquals(listOf("Action", "Roguelike"), CompanionFit.chips(listOf("Action", "Roguelike"), 4, 1100f, metrics, { "+$it genres" }))
-    }
-
     @Test fun aLongNameHasAnAliasOfItsId() {
         assertEquals("PC \u00b7 7C2A", CompanionFit.alias("PC", "3f9a-c4b1-7c2a"))
     }

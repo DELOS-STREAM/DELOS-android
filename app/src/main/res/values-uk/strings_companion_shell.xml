@@ -61,4 +61,7 @@
         <item quantity="many">зображень на вибір</item>
         <item quantity="other">зображення на вибір</item>
     </plurals>
+    <string name="companion_shell_game_played">Зіграно</string>
+    <string name="companion_shell_game_last">Востаннє</string>
+    <string name="companion_shell_game_length">Уся гра</string>
 </resources>

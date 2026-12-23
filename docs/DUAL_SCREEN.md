@@ -380,9 +380,11 @@ console, sign-in, code, paired. The digits of the code stay on the main display.
 
 ### The game page
 
-`GamePage` (**Home** with games): the hero (else the cover, else two lights in the placeholder hues) fading into the
-black, the name, one row of chips (HDR, genres, completion time), up to three lines of the summary, Start / Resume and
-App settings. While another app runs: which one, Resume it, Quit and start.
+`GamePage` (**Home** with games): the logo on the bare black (the name when there is none, or when the logo is too dark to
+read on black), one line of facts (year, studio, genres, HDR, critics' score), as much of the description as fits (up to
+five lines), and the play time: a bar against the game's length where that is known, with when it was last played. What
+is not known is left out. Only Start / Resume and App settings are boxes. While another app runs: which one, Resume it,
+Quit and start. No picture anywhere: where it ends, the panel's edge would show (owner, 2026-12-23).
 
 ### Content pages
 
@@ -395,10 +397,10 @@ App settings. While another app runs: which one, Resume it, Quit and start.
 
 ### Launch and connect
 
-1. `LoaderPage`: the picture, the name, the requested stream and four steps (done, current, waiting). No invented
+1. `LoaderPage`: the logo or the name, the requested stream and four steps (done, current, waiting). No invented
    percentage. Cancel only while cancellation really exists. A console's stream is named after the console.
 2. The loader has the same key in the shell and in the stream activity, so the hand-over is an update. The stream
-   activity knows no picture and goes on with the shell's last one (`LoaderArt`).
+   activity knows no logo and goes on with the shell's last one (`LoaderArt`).
 3. `PortalPage`: the shell's own words without the controller hint, Cancel where the portal can be cancelled.
 4. `ResultPage`, `ProblemPage`, `ReportPage`: what happened, what to do, the short technical line with the error code as
    a chip, and the very callbacks of the main screen's layer. A page never claims the app stopped.

@@ -5,11 +5,6 @@
     <string name="companion_game_quit_start">Encerrar e iniciar</string>
     <string name="companion_pager_previous">Anterior</string>
     <string name="companion_pager_next">Próxima</string>
-    <plurals name="companion_genres_more">
-        <item quantity="one">+%1$d gênero</item>
-        <item quantity="many">+%1$d de gêneros</item>
-        <item quantity="other">+%1$d gêneros</item>
-    </plurals>
     <plurals name="companion_details_more">
         <item quantity="one">+%1$d linha</item>
         <item quantity="many">+%1$d de linhas</item>

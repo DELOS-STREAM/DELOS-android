@@ -5,9 +5,6 @@
     <string name="companion_game_quit_start">終了して開始</string>
     <string name="companion_pager_previous">前へ</string>
     <string name="companion_pager_next">次へ</string>
-    <plurals name="companion_genres_more">
-        <item quantity="other">ほか%1$dジャンル</item>
-    </plurals>
     <plurals name="companion_details_more">
         <item quantity="other">ほか%1$d行</item>
     </plurals>

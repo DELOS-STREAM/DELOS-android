@@ -111,7 +111,7 @@ class CompanionFlowPagesTest {
     }
 
     @Test fun theStreamsLoaderGoesOnWithTheShellsPictureOfTheSameGame() {
-        val art = LoaderArt("uuid", "Asterfall", null, 190f, 255f)
+        val art = LoaderArt("uuid", "Asterfall", null)
         LoaderArt.last = art
         try {
             assertEquals(art, LoaderArt.of(FlowLoader("Asterfall", "Gaming PC", "uuid", null, StartStage.CONNECTING)))

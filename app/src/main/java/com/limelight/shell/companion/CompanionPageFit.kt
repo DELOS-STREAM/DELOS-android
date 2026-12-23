@@ -208,17 +208,46 @@ internal object GameFit {
         return sizes.last() to 3
     }
 
-    const val CHIP_PADDING = 28f
-    const val CHIP_GAP = 16f
-    private const val GENRES = 4
+    const val TITLE = 118
+    const val TITLE_LINE = 1.05f
+    const val GAP = 34f
+    const val PAD_X = 30
+    const val PAD_TOP = 26
+    const val PAD_BOTTOM = 24
+    const val FACT = 35
+    const val FACT_HEIGHT = 44f
+    const val FACT_GAP = 20f
+    const val FACT_DOT = 8f
+    const val TEXT = 41
+    const val TEXT_LINE = 1.45f
+    const val PROGRESS_HEIGHT = 78f
+    private const val TEXT_LINES = 5
+
+    /** The name in place of a logo: at [TITLE] when that is one line, else as [name] sizes it. */
+    fun title(name: String, width: Float, metrics: (Int) -> TextMetrics): Pair<Int, Int> =
+        if (metrics(TITLE).lines(name, width) <= 1) TITLE to 1 else name(name, NAME_SIZES, width, metrics)
 
     /**
-     * The one row of chips under the name: HDR, the genres, the completion time. The first and the last always show; of [genres] as many as the row holds, the
-     * rest counted ([more]).
+     * The one quiet line under the title: the year, the studio, the genres, HDR, the score ([score] is the last and as wide as [scoreWidth]). While it is too long the
+     * last genre goes, then the studio.
      */
-    fun chips(hdr: String?, genres: List<String>, time: String?, width: Float, metrics: TextMetrics, more: (Int) -> String): List<String> {
-        val fixed = listOfNotNull(hdr, time)
-        val left = width - fixed.sumOf { (metrics.width(it) + 2 * CHIP_PADDING + CHIP_GAP).toDouble() }.toFloat()
-        return listOfNotNull(hdr) + CompanionFit.chips(genres, GENRES, left, metrics, more, 2 * CHIP_PADDING, CHIP_GAP) + listOfNotNull(time)
+    fun facts(year: String?, studio: String?, genres: List<String>, hdr: String?, scoreWidth: Float, width: Float, metrics: TextMetrics): List<String> {
+        var kept = genres
+        var maker = studio
+        while (true) {
+            val line = listOfNotNull(year, maker) + kept + listOfNotNull(hdr)
+            val used = line.sumOf { (metrics.width(it) + 2 * FACT_GAP + FACT_DOT).toDouble() }.toFloat() + scoreWidth
+            if (used <= width || kept.isEmpty() && maker == null) return line
+            if (kept.isNotEmpty()) kept = kept.dropLast(1) else maker = null
+        }
+    }
+
+    /** What a page [height] high (without its buttons) holds under a title [title] high: whether the play time fits, and how many lines of the description. */
+    fun room(height: Float, title: Float, facts: Boolean, notice: Boolean, progress: Boolean): Pair<Boolean, Int> {
+        val line = TEXT * TEXT_LINE
+        val left = height - PAD_TOP - PAD_BOTTOM - title - (if (facts) FACT_HEIGHT + GAP else 0f) - (if (notice) line + GAP else 0f)
+        val withProgress = progress && left >= PROGRESS_HEIGHT + GAP
+        val text = left - (if (withProgress) PROGRESS_HEIGHT + GAP else 0f) - GAP
+        return withProgress to (text / line).toInt().coerceIn(0, TEXT_LINES)
     }
 }

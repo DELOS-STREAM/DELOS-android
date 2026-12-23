@@ -5,9 +5,6 @@
     <string name="companion_game_quit_start">退出并开始</string>
     <string name="companion_pager_previous">上一页</string>
     <string name="companion_pager_next">下一页</string>
-    <plurals name="companion_genres_more">
-        <item quantity="other">+%1$d 个类型</item>
-    </plurals>
     <plurals name="companion_details_more">
         <item quantity="other">+%1$d 行</item>
     </plurals>

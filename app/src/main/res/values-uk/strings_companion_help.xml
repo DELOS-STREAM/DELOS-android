@@ -5,12 +5,6 @@
     <string name="companion_game_quit_start">Вийти й запустити</string>
     <string name="companion_pager_previous">Назад</string>
     <string name="companion_pager_next">Далі</string>
-    <plurals name="companion_genres_more">
-        <item quantity="one">+%1$d жанр</item>
-        <item quantity="few">+%1$d жанри</item>
-        <item quantity="many">+%1$d жанрів</item>
-        <item quantity="other">+%1$d жанру</item>
-    </plurals>
     <plurals name="companion_details_more">
         <item quantity="one">+%1$d рядок</item>
         <item quantity="few">+%1$d рядки</item>

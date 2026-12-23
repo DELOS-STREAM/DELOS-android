@@ -56,4 +56,7 @@
         <item quantity="many">images au choix</item>
         <item quantity="other">images au choix</item>
     </plurals>
+    <string name="companion_shell_game_played">Temps de jeu</string>
+    <string name="companion_shell_game_last">Dernière fois</string>
+    <string name="companion_shell_game_length">Jeu complet</string>
 </resources>

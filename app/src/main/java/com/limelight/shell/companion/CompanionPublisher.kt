@@ -1,5 +1,12 @@
 package com.limelight.shell.companion
 
+import kotlin.math.roundToInt
+import com.limelight.shell.screens.rememberResumes
+import com.limelight.shell.screens.rememberPlaytime
+import com.limelight.shell.screens.OverviewModel
+import com.limelight.shell.data.rememberArtwork
+import com.limelight.shell.data.LocalArtwork
+import com.limelight.shell.data.ArtKind
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -16,12 +23,12 @@ import com.limelight.shell.data.App
 import com.limelight.shell.data.Library
 import com.limelight.shell.data.LocalGameMetadata
 import com.limelight.shell.data.Pc
+import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.ShellText
 import com.limelight.shell.ps.PsConsoleStore
 import com.limelight.shell.ps.PsMode
 import com.limelight.shell.ps.PsPairStep
-import com.limelight.shell.screens.appArt
 import com.limelight.shell.screens.hdrBadgeKind
 import com.limelight.shell.ui.genreName
 import com.limelight.shell.ui.textResources
@@ -36,7 +43,7 @@ import com.limelight.shell.ui.topThemes
  * `quitAndStart` and the game settings screen. Nothing here starts anything by itself.
  */
 @Composable
-internal fun PublishCompanionGame(pc: Pc, app: App, image: ImageBitmap?, running: App?) {
+internal fun PublishCompanionGame(pc: Pc, app: App, image: ImageBitmap?, running: App?, profiles: ProfileStore) {
     val shell = LocalShell.current
     val actions = LocalGameActions.current
     val metadata = LocalGameMetadata.current.entry(pc, app).data
@@ -52,26 +59,29 @@ internal fun PublishCompanionGame(pc: Pc, app: App, image: ImageBitmap?, running
             }
         }
     }
-    val art = appArt(pc, app)
+    val logo = rememberLogoOnBlack(rememberArtwork(LocalArtwork.current, pc, app, ArtKind.LOGO).value)
+    val playtime = rememberPlaytime(profiles, pc.uuid, app.id, rememberResumes())
     val res = textResources()
-    // Every genre and theme the game has, best first and in the user's language: the card shows what fits and counts the rest
+    // Every genre and theme the game has, best first and in the user's language: the page shows what fits
     val genres = remember(metadata, res) {
         (topGenres(metadata?.candidate?.genres.orEmpty().filter { it.name.isNotBlank() }, metadata?.steamTags.orEmpty(), MAX_GENRES).map { genreName(res, it) } +
             topThemes(metadata?.candidate?.themes.orEmpty().filter { it.name.isNotBlank() }, metadata?.steamTags.orEmpty(), MAX_THEMES).map { themeName(res, it) }).distinct()
     }
-    val game = remember(pc.uuid, pc.name, app.id, app.name, app.running, other?.name, image, art.hue, art.hue2, metadata, genres, onAction) {
+    val game = remember(pc.uuid, pc.name, app.id, app.name, app.running, other?.name, logo, metadata, genres, playtime, onAction) {
         CompanionGame(
             key = "${pc.uuid}/${app.id}",
             name = app.name,
             running = app.running,
             otherRunning = other?.name.takeIf { !app.running },
-            image = image,
-            hue = art.hue,
-            hue2 = art.hue2,
+            logo = logo,
+            year = metadata?.details?.firstReleaseDate?.let(OverviewModel::year) ?: metadata?.candidate?.year,
+            studio = metadata?.details?.let(OverviewModel::developers)?.firstOrNull(),
+            rating = metadata?.details?.criticRating?.roundToInt(),
             summary = metadata?.candidate?.summary,
             genres = genres,
             completionSeconds = metadata?.completion?.seconds?.takeIf { it > 0 },
             hdr = hdrBadgeKind(metadata),
+            playtime = playtime,
             onAction = onAction,
             pcName = pc.name,
         )
@@ -79,9 +89,9 @@ internal fun PublishCompanionGame(pc: Pc, app: App, image: ImageBitmap?, running
     PublishCompanionPage(remember(game) { GamePage(game) })
 }
 
-/** How many genres and themes the game page gets to choose from: more than any panel shows, so "+N genres" counts the real rest. */
-private const val MAX_GENRES = 6
-private const val MAX_THEMES = 4
+/** How many genres and themes the game page gets to choose from. */
+private const val MAX_GENRES = 2
+private const val MAX_THEMES = 1
 
 /**
  * Publishes what a screen (or a layer over it) wants the companion window to show ([ShellState.companionPages][com.limelight.shell.ShellState.companionPages]):

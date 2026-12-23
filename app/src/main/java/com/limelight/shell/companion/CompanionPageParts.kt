@@ -1,6 +1,5 @@
 package com.limelight.shell.companion
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,15 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
@@ -59,7 +51,7 @@ import com.limelight.shell.ui.tpx
 
 /*
  * What the pages of the shell share on top of CompanionLook.kt (docs/DUAL_SCREEN.md, "Companion pages"): texts that are cut at a sentence to the room they
- * get, the message box, the head of a device's page, chips and a game's picture that fades into the black.
+ * get, the message box, the head of a device's page and chips.
  */
 
 /** Measures text as [CompanionText] draws it, in the canvas's units. */
@@ -229,33 +221,3 @@ internal fun MessageChips(rows: List<List<String>>) {
 internal fun Chip(label: String, size: Int, padding: Float, height: Float, fill: Color) {
     Box(Modifier.height(height.px).clip(CircleShape).background(fill).padding(horizontal = padding.px), contentAlignment = Alignment.Center) { CompanionText(label, size) }
 }
-
-/**
- * A game's picture behind its page (`.pic`): the [image] over the upper part of the panel, or two soft lights in the game's placeholder hues while there is none,
- * fading into the black at the bottom and the sides. Static gradients: nothing is blurred and nothing moves.
- */
-@Composable
-internal fun GamePicture(image: ImageBitmap?, hue: Float, hue2: Float) {
-    if (image != null) Image(image, null, Modifier.fillMaxWidth().fillMaxHeight(PICTURE_BOTTOM), alignment = BiasAlignment(0f, -.4f), contentScale = ContentScale.Crop)
-    Box(
-        Modifier.fillMaxSize().drawWithCache {
-            val base = Brush.linearGradient(listOf(hsl(hue2, 45f, 24f), hsl(hue2 + 40f, 40f, 16f)), Offset.Zero, Offset(size.width * .4f, size.height))
-            val light = Brush.radialGradient(listOf(hsl(hue, 70f, 62f, .9f), hsl(hue, 70f, 62f, 0f)), Offset(size.width * .66f, size.height * .28f), size.width * .4f)
-            val deep = Brush.radialGradient(listOf(hsl(hue2, 60f, 48f), hsl(hue2, 60f, 48f, 0f)), Offset(size.width * .24f, size.height * .2f), size.width * .45f)
-            val down = Brush.verticalGradient(.26f to Color.Transparent, PICTURE_BOTTOM to Color.Black)
-            val sides = Brush.horizontalGradient(0f to Color.Black, .09f to Color.Transparent, .91f to Color.Transparent, 1f to Color.Black)
-            onDrawBehind {
-                if (image == null) {
-                    drawRect(base)
-                    drawRect(deep)
-                    drawRect(light)
-                }
-                drawRect(down)
-                drawRect(sides)
-            }
-        },
-    )
-}
-
-/** Where the picture is all black, as a share of the panel's height. */
-private const val PICTURE_BOTTOM = .76f

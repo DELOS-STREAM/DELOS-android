@@ -1,5 +1,6 @@
 package com.limelight.shell.companion
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -47,7 +48,7 @@ import com.limelight.shell.ui.tpx
  */
 
 /**
- * A game that is starting: its picture and name, the named steps with what the app really knows (never a percentage) and Cancel while the start can still be
+ * A game that is starting: its logo or name on the bare black, the named steps with what the app really knows (never a percentage) and Cancel while the start can still be
  * cancelled ([onCancel] null: no path, no button). It is waited at, so it never dims. The shell's launch scene and the stream activity's own loader share
  * the key: the hand-over from one to the other is an update, not a page turn.
  */
@@ -61,18 +62,18 @@ internal data class LoaderPage(val data: FlowLoader, val onCancel: (() -> Unit)?
     override fun Content() {
         val art = LoaderArt.of(data)
         val fit = rememberTextFit()
-        val width = pageWidth() - 2 * TITLE_PAD
-        val generic = stringResource(R.string.companion_flow_starting_generic)
-        val title = data.title ?: generic
-        val (size, lines) = remember(title, width, fit) { GameFit.name(title, GameFit.LOADER_SIZES, width) { fit.at(it, display = true) } }
-        val line = remember(data, width, fit) { FlowText.requestedLine(if (data.console) "" else data.pc, data.requested, width, fit.at(LINE_TEXT)) }
-        if (data.console) GamePicture(null, CONSOLE_HUE, CONSOLE_HUE2) else GamePicture(art?.image, art?.hue ?: CONSOLE_HUE, art?.hue2 ?: DEFAULT_HUE2)
+        val width = pageWidth() - 2 * GameFit.PAD_X
+        val title = data.title ?: stringResource(R.string.companion_flow_starting_generic)
+        val (size, lines) = remember(title, width, fit) { GameFit.name(title, GameFit.LOADER_SIZES, width) { fit.at(it, display = true, weight = FontWeight.Bold) } }
+        val facts = remember(data, width, fit) { FlowText.requestedLine(if (data.console) "" else data.pc, data.requested, width, fit.at(LINE_TEXT))?.split(FlowText.SEPARATOR).orEmpty() }
         CompanionFullPage {
-            Spacer(Modifier.weight(1f))
-            Column(Modifier.padding(horizontal = TITLE_PAD.px), verticalArrangement = Arrangement.spacedBy(12.px)) {
-                CompanionText(title, size, maxLines = lines, lineHeight = 1.05f, display = true)
+            Column(
+                Modifier.weight(1f).padding(start = GameFit.PAD_X.px, end = GameFit.PAD_X.px, top = GameFit.PAD_TOP.px, bottom = GameFit.PAD_BOTTOM.px),
+                verticalArrangement = Arrangement.spacedBy(GameFit.GAP.px, Alignment.CenterVertically),
+            ) {
+                GameTitle(title, art?.logo, size, lines, Modifier.weight(1f, fill = false))
                 // Beside a title of two lines the lowest panel has no room for it
-                if (lines == 1 && line != null) CompanionText(line, LINE_TEXT, color = LocalDelosColors.current.text2)
+                if (facts.isNotEmpty() && (lines == 1 || art?.logo != null)) Facts(facts)
             }
             Column(verticalArrangement = Arrangement.spacedBy(14.px)) { FlowSteps.steps(data.stage).forEach { (kind, mark) -> Step(stringResource(stepName(kind, data.console)), mark) } }
             CancelAction(onCancel)
@@ -80,11 +81,8 @@ internal data class LoaderPage(val data: FlowLoader, val onCancel: (() -> Unit)?
     }
 
     private companion object {
-        const val TITLE_PAD = 20
-        const val LINE_TEXT = 32
-        const val CONSOLE_HUE = 205f
-        const val CONSOLE_HUE2 = 222f
-        const val DEFAULT_HUE2 = 262f
+        // Wider than the facts are set, for the dots between them
+        const val LINE_TEXT = 42
     }
 }
 

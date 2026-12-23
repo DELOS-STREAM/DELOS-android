@@ -61,4 +61,7 @@
         <item quantity="many">obrázku na výběr</item>
         <item quantity="other">obrázků na výběr</item>
     </plurals>
+    <string name="companion_shell_game_played">Odehráno</string>
+    <string name="companion_shell_game_last">Naposledy</string>
+    <string name="companion_shell_game_length">Celá hra</string>
 </resources>

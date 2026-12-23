@@ -5,9 +5,6 @@
     <string name="companion_game_quit_start">종료 후 시작</string>
     <string name="companion_pager_previous">이전</string>
     <string name="companion_pager_next">다음</string>
-    <plurals name="companion_genres_more">
-        <item quantity="other">+%1$d개 장르</item>
-    </plurals>
     <plurals name="companion_details_more">
         <item quantity="other">+%1$d줄</item>
     </plurals>

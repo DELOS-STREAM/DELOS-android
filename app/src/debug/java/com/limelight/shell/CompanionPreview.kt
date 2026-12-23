@@ -1,5 +1,6 @@
 package com.limelight.shell
 
+import com.limelight.shell.data.Playtime
 import android.content.Intent
 import android.view.KeyEvent
 import androidx.compose.runtime.Composable
@@ -74,9 +75,9 @@ internal object CompanionPreview {
     private val WORST_GENRES = listOf("Action", "Adventure", "Role-playing", "Strategy", "Simulation", "Puzzle", "Platformer", "Racing", "Sport", "Arcade")
 
     private fun game(running: Boolean, other: String?, genres: List<String> = listOf("Action", "Roguelike")) = CompanionGame(
-        key = "preview/1", name = "Asterfall", running = running, otherRunning = other, image = null, hue = 190f, hue2 = 255f,
-        summary = "Trace a lost signal through a changing world.",
-        genres = genres, completionSeconds = 19 * 3600L, hdr = NativeHdr.HDR,
+        key = "preview/1", name = "Asterfall", running = running, otherRunning = other, logo = null, year = 2025, studio = "Studio Nova", rating = 87,
+        summary = "Trace a lost signal through a changing world where every return tells another story. Explore abandoned stations, build your own kit and decide whom to trust.",
+        genres = genres, completionSeconds = 19 * 3600L, hdr = NativeHdr.HDR, playtime = Playtime(14 * 3_600_000L, System.currentTimeMillis() - 86_400_000L),
         onAction = { android.util.Log.i("CompanionPreview", "button $it") },
         pcName = "GAMING-PC",
     )
@@ -168,7 +169,7 @@ internal object CompanionPreview {
         "welcome" -> CompanionState.Shell(null, emptyList(), context.copy(welcome = true, onFind = { android.util.Log.i("CompanionPreview", "find a PC") }))
         "welcome_ps" -> CompanionState.Shell(null, emptyList(), ShellContext(null, welcome = true, playStation = true, onFind = { android.util.Log.i("CompanionPreview", "find a console") }))
         "help_ps" -> shell(SettingsHelpPage(help("help").copy(identity = "preview/ps", playStation = true)))
-        "shell_art" -> shell(GamePage(game(false, null).copy(image = CompanionFakesContent.portal(1920, 620))))
+        "shell_art" -> shell(GamePage(game(false, null).copy(logo = CompanionFakesContent.portal(900, 300))))
         "shell_long" -> shell(GamePage(game(false, null, WORST_GENRES).copy(name = "The Remarkably Extended Chronicles of an Improbable Journey: Collector's Edition")))
         "stream", "stream_ps", "typing" -> CompanionState.Stream(
             "GAMING-PC", "Asterfall",

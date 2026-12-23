@@ -46,4 +46,7 @@
     <plurals name="companion_shell_all_images" tools:ignore="ImpliedQuantity">
         <item quantity="other">枚の画像から選べます</item>
     </plurals>
+    <string name="companion_shell_game_played">プレイ時間</string>
+    <string name="companion_shell_game_last">最後のプレイ</string>
+    <string name="companion_shell_game_length">クリアまで</string>
 </resources>
