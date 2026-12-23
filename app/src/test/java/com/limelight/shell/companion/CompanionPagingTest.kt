@@ -8,52 +8,35 @@ import org.junit.Test
 class CompanionPagingTest {
     // ---- Pages of a grid ----
 
-    @Test fun everythingThatFitsIsOnePageWithoutAPager() {
-        // 4 rows of 64 with 8 between need 280; 8 entries in 2 columns are 4 rows
-        val plan = GridPaging.plan(height = 280f, rowHeight = 64f, gap = 8f, columns = 2, count = 8)
-        assertEquals(GridPlan(rows = 4, perPage = 8, pages = 1, pager = false), plan)
+    @Test fun everythingThatFitsIsOnePageOfAsManyRowsAsItNeeds() {
+        // The Thor's More page: 15 items in 3 columns are 5 rows of 112 with 18 between, 632 of the 696 there are
+        assertEquals(GridPlan(rows = 5, perPage = 15, pages = 1), GridPaging.plan(height = 696f, rowHeight = 112f, gap = 18f, columns = 3, count = 15))
+        // Few entries take few rows (they grow), and a row fits to the pixel
+        assertEquals(GridPlan(2, 6, 1), GridPaging.plan(696f, 112f, 18f, 3, 5))
+        assertEquals(GridPlan(3, 9, 1), GridPaging.plan(372f, 112f, 18f, 3, 9))
+        assertEquals(GridPlan(2, 6, 2), GridPaging.plan(371f, 112f, 18f, 3, 9))
     }
 
-    @Test fun aLongListTakesTheLastRowForThePagerAndSplitsTheRestIntoPages() {
-        // 30 keys in 2 columns need 15 rows; 280 holds 4, so 3 rows stay for the entries and the fourth is the pager
-        val plan = GridPaging.plan(height = 280f, rowHeight = 64f, gap = 8f, columns = 2, count = 30)
-        assertEquals(GridPlan(rows = 3, perPage = 6, pages = 5, pager = true), plan)
-        // The pages together cover every entry exactly once
-        assertEquals(30, (0 until plan.pages).sumOf { page -> (30 - page * plan.perPage).coerceAtMost(plan.perPage) })
-    }
-
-    @Test fun aRoomTooSmallForAnythingStillGivesOneRowAPage() {
-        val plan = GridPaging.plan(height = 70f, rowHeight = 64f, gap = 8f, columns = 3, count = 10)
-        assertEquals(1, plan.rows)
-        assertEquals(3, plan.perPage)
-        assertEquals(4, plan.pages)
-        assertTrue(plan.pager)
-    }
-
-    @Test fun theLastRowIsShortWhenTheEntriesDoNotFillIt() {
-        val plan = GridPaging.plan(height = 400f, rowHeight = 64f, gap = 8f, columns = 2, count = 5)
-        assertEquals(GridPlan(rows = 3, perPage = 5, pages = 1, pager = false), plan)
-        assertEquals(GridPlan(1, 1, 1, false), GridPaging.plan(400f, 64f, 8f, 2, 0))
-    }
-
-    @Test fun everyPanelHoldsTwoRowsOfAPageAndThePager() {
-        // The sheets give a list's grid at least GRID_MIN; with the pager that is still two rows of entries... never fewer than a row
-        for ((name, p) in panels()) {
-            val card = CompanionFit.cardHeight(p) * DEFAULT_SCALE - 2 * CompanionFit.cardPadding(p)
-            val room = card - 64f - CompanionFit.gap(p)
-            val plan = GridPaging.plan(room, 64f, 8f, 2, 30)
-            assertTrue("$name: $plan", plan.rows >= 1 && plan.perPage >= 2)
+    @Test fun aLongListIsPagedWithEveryEntryOnce() {
+        // The lowest panel: 516 holds 4 rows
+        for (count in listOf(13, 15, 24, 30, 31)) {
+            val plan = GridPaging.plan(516f, 112f, 18f, 3, count)
+            assertEquals(4, plan.rows)
+            assertTrue(plan.pages > 1)
+            assertEquals((0 until count).toList(), (0 until plan.pages).flatMap { plan.range(it, count) })
+            assertTrue("no empty page of $count", (0 until plan.pages).none { plan.range(it, count).isEmpty() })
         }
     }
 
-    // ---- Columns ----
+    @Test fun aRoomTooLowForARowStillShowsOne() {
+        assertEquals(GridPlan(rows = 1, perPage = 3, pages = 4), GridPaging.plan(height = 70f, rowHeight = 112f, gap = 18f, columns = 3, count = 10))
+        assertEquals(GridPlan(1, 2, 1), GridPaging.plan(516f, 112f, 18f, 2, 0))
+    }
 
-    @Test fun theWidestLabelDecidesHowManyColumnsFit() {
-        // chrome 48: a label of 200 needs 248 per column
-        assertEquals(3, GridPaging.columns(listOf(200f, 120f), width = 800f, gap = 8f, chrome = 48f, max = 3))
-        assertEquals(2, GridPaging.columns(listOf(300f), width = 800f, gap = 8f, chrome = 48f, max = 3))
-        assertEquals(1, GridPaging.columns(listOf(760f), width = 800f, gap = 8f, chrome = 48f, max = 3))
-        assertEquals(2, GridPaging.columns(listOf(100f), width = 800f, gap = 8f, chrome = 48f, max = 2))
-        assertEquals(3, GridPaging.columns(emptyList(), width = 800f, gap = 8f, chrome = 48f, max = 3))
+    @Test fun aLabelThatNeedsMoreRoomTakesAColumnAway() {
+        assertEquals(3, GridPaging.columns(3) { true })
+        assertEquals(2, GridPaging.columns(3) { it <= 2 })
+        assertEquals("one column is the last there is", 1, GridPaging.columns(3) { false })
+        assertEquals(2, GridPaging.plan(516f, 112f, 18f, 2, 15).columns)
     }
 }

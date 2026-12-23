@@ -39,7 +39,8 @@ import kotlinx.coroutines.flow.StateFlow
  * `worst_genres` (ten genres), the settings help `help`, `help_long`, `help_short`, `help_game`, `help_unavailable` (with a value), `help_debug` (eight
  * lines of details), `help_palette`, `help_background` and `worst_help` (the six-sentence help), `idle` (no game focused), `stream` (statistics and
  * the tiles; its fake menu has 30 special keys and 12 commands, so the sheets page), `stream_ps` (a PlayStation stream's tiles), `typing` (the keyboard); add
- * `--es preview_sheet <brightness|bitrate|upscaler|frame_gen|more|keys|commands|mouse>` to open a page over the tiles. Combine with
+ * `--es preview_sheet <name>` (a `ControlSheet`: overlay, bitrate, upscaler, frame_gen, brightness, more, keys, commands, mouse, main_touch, onscreen,
+ * touch_controls, picture_fit, rumble, gyro_aim, gyro_smoothing, ambient) to open a page of the Controls. Combine with
  * `--es preview_shape <W>x<H>@<dpi>` for the panel's own shape (the companion plans its stage from its own display; docs/DUAL_SCREEN.md).
  * Nothing reaches a PC, a game or a stream: the keys go to a list in the log (`adb logcat -s CompanionPreview`).
  */
@@ -180,7 +181,7 @@ internal object CompanionPreview {
                 it.measurements = StreamMeasurements(120f, 2.1f, 1f, .5f, completeToPresentMs = 22.5f, presentedOnePercentLowFps = 118f, receiveMbps = 48f, jitterMs = 1f, refreshHz = 120f)
             },
             // Long lists on purpose (30 special keys, 12 commands): the sheets page them with Previous / Next instead of scrolling
-            StreamCommands(FakeStreamMenuHost(longLists = true).also { it.console = name == "stream_ps" }, LoggedTouch) { code, down ->
+            StreamCommands(FakeStreamMenuHost(initialUpscalerMode = 0, longLists = true).also { it.console = name == "stream_ps"; it.touch = true; it.everything = true }, LoggedTouch) { code, down ->
                 android.util.Log.i("CompanionPreview", (if (down) "down " else "up   ") + KeyEvent.keyCodeToString(code))
             },
         )

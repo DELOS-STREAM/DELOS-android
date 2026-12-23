@@ -353,7 +353,7 @@ interface sizes it is smaller, a *short* one.
 | **Settings**, **a game's settings**, **Debug info** (focused row) | `SettingsHelpPage` | [Settings help](#9-settings-help) |
 | **Any other screen** (Settings search, the on-screen controls preview, and every route added later) | `FallbackPage` | [The fallback](#the-fallback) |
 | **No PC paired yet** | `WelcomePage` | [The fallback](#the-fallback) |
-| **Stream** | `StreamContent`, `TypingContent` | [State in, commands out](#10-state-in-commands-out) |
+| **Stream** | `StreamFrame`: `TouchPage`, `ControlsPage`, `KeyboardPage` | [State in, commands out](#10-state-in-commands-out) |
 
 Every page shows data from the screen's own state.
 
@@ -465,7 +465,7 @@ later) shows:
 
 ### Stream pages
 
-`StreamContent` and `TypingContent` (**Stream**) show statistics, the main stream menu’s bar tiles and their pages, and
+`StreamFrame` and its pages (**Stream**) show statistics, the main stream menu’s bar tiles and their pages, and
 the keyboard ([State in, commands out](#10-state-in-commands-out)).
 
 ## 9. Settings help
@@ -542,10 +542,12 @@ The commands are `StreamCommands(menu, touch, sendKey)`. `DelosStreamActivity` b
 1. `menu` is the **same `StreamMenuHost`** the stream menu on the main panel is built on.
    `StreamMenu.companionMenu()` is `GameHost` without a menu window: dismiss and blur do nothing, brightness
    applies to the stream's window. Every tile calls the handler of its twin.
-   The companion tiles are the main menu’s bar: PC and PlayStation use their respective bar actions.
-   On PC this includes Frame generation while Brightness lives in More; PlayStation keeps its own bar.
-   The companion does not define an independent tile order.
-2. The menu's getters are not observable: the screen reads them again after every command and once a second.
+   The Controls tab (`ControlsPage`) has its own tiles in the order of `ControlTile`: on a PC Overlay, Bitrate, Upscaler,
+   Frame generation, Brightness, Screenshot, More, Disconnect, Quit; on a console no Bitrate, Create added and Rest mode for
+   Quit. What the stream cannot do is left out and the rows share the rest. Every row of the stream menu's More is a tile or
+   an item of More here (`MoreItem.of`, `tileOf`; `CompanionControlsTest` fails for a new row without a place).
+2. The menu's getters are not observable: `ControlsState` is read again after every command and once a second; an equal
+   reading recomposes nothing.
 3. Keys go through `KeyBoardLayoutController.sendKeyEvent` (made static), the one path every Full keyboard key
    takes: Down when the finger lands, Up when it lifts, Shift held around a shifted character (US layout,
    `KeyMap`).
@@ -559,9 +561,9 @@ The stream's own pages follow Rule 0 ([No scrolling, ever](#no-scrolling-ever)):
 
 | Element | Layout |
 |---|---|
-| Tiles | a 3 x 3 grid (flat tiles on a short panel) |
-| Sheets (Brightness, Bitrate, Upscaler, More, Send keys, Commands, Mouse) | the same card with the optional caption lines dropped first |
-| Long lists (the 30 special keys, the PC's commands, More) | **paged** with Previous / Next and "2 / 3" (`CompanionPaging`), never scrolled |
+| Tiles | rows of three |
+| Pages (`CompanionControlsSheets.kt`) | under 1060 units high a slider's name stands beside it and the choices lose their notes (`tallPanel`) |
+| Long lists (the special keys, the PC's commands, More) | **paged** with Previous / Next and "2 / 3" in the heading (`CompanionPaging`), never scrolled; fewer columns where a label would break inside a word |
 | Touchpad, a PC's | one finger moves the pointer with a mild acceleration, a tap clicks left, a tap of two fingers right, two fingers scroll, a tap followed by a touch holds the left button until that finger lifts; after a flick the pointer or the page rolls on and fades with the glide setting until the next touch |
 | Touchpad, a console's | the DualSense's own, 1:1: up to two fingers as places from 0 to 1, a tap presses the touchpad button there, holding still for 350 ms holds it; under it Create, the microphone (left out without one), PS and Options, down as long as a finger is on them |
 | Keyboard | five rows that share the height, keys at least 100 px high; Fn swaps the letters for F1 to F12, signs and navigation keys; no text field |
@@ -647,7 +649,7 @@ excluded from backup, so a value never travels to another device.
 ### Debug previews
 
 The extras go on `ShellActivity`. The command line is
-`--es preview_screen companion --es preview_state <name> [--es preview_sheet <brightness|bitrate|upscaler|more|keys|commands|mouse>]`,
+`--es preview_screen companion --es preview_state <name> [--es preview_sheet <name>]`,
 combined with `--es preview_shape <W>x<H>@<dpi>` for the panel's shape. It draws the companion's content alone
 with made-up data (`CompanionPreview` and `CompanionFakes*` in `src/debug`).
 
@@ -655,7 +657,7 @@ with made-up data (`CompanionPreview` and `CompanionFakes*` in `src/debug`).
 |---|---|---|
 | `preview_screen` | `companion` | draws the companion's content alone |
 | `preview_state` | a name from the table below | the state drawn |
-| `preview_sheet` | `brightness`, `bitrate`, `upscaler`, `more`, `keys`, `commands` or `mouse` (optional) | the sheet of the stream state |
+| `preview_sheet` | a `ControlSheet` in lower case: `overlay` `bitrate` `upscaler` `frame_gen` `brightness` `more` `keys` `commands` `mouse` `main_touch` `onscreen` `touch_controls` `picture_fit` `rumble` `gyro_aim` `gyro_smoothing` `ambient` (optional) | the page of the stream state's Controls tab |
 | `preview_shape` | `<W>x<H>@<dpi>` | the panel's shape |
 | `companion_fake` | a name from the table below | the real companion window gets that fake state |
 
