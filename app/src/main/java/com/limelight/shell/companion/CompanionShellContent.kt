@@ -16,11 +16,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
@@ -34,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import com.limelight.R
 import com.limelight.shell.data.NativeHdr
 import com.limelight.shell.platform.stringResource
@@ -44,7 +43,7 @@ import com.limelight.shell.ui.textResources
 
 /**
  * The game focused on the main panel (docs/DUAL_SCREEN.md, "The game page"): its logo on the bare black (its name
- * without one), one quiet line of facts, the description with the room it needs, how far the player is, and the buttons ([CompanionGame.buttons]), the only
+ * without one), one quiet line of facts, two lines of the description, how far the player is, and the buttons ([CompanionGame.buttons]), the only
  * boxes. No picture: its end would show the panel's edge. While another game runs a line
  * says so and the buttons are the two ways on; the game's settings wait until that is decided.
  */
@@ -96,31 +95,32 @@ private fun GameText(game: CompanionGame, modifier: Modifier) {
         GameFit.facts(game.year?.toString(), game.studio, game.genres, hdr, if (game.rating == null) 0f else SCORE_WIDTH, width, fit.at(GameFit.FACT))
     }
     val (size, lines) = remember(game.name, width, fit) { GameFit.title(game.name, width) { fit.at(it, display = true, weight = FontWeight.Bold) } }
-    val played = game.playtime.totalMillis > 0
-    BoxWithConstraints(modifier) {
-        val title = if (game.logo != null) LOGO_LEAST else size * lines * GameFit.TITLE_LINE
-        val (progress, textLines) = GameFit.room(maxHeight.units(), title, facts.isNotEmpty() || game.rating != null, game.otherRunning != null, played || game.completionSeconds != null)
-        // A description whose first sentence is too long is left out: there is nothing shorter to say about the game
-        val prose = remember(game.summary, textLines, width, fit) { CompanionFit.summary(game.summary.orEmpty(), "", textLines, width, fit.at(GameFit.TEXT), "") }
-        Column(
-            Modifier.fillMaxSize().padding(start = GameFit.PAD_X.px, end = GameFit.PAD_X.px, top = GameFit.PAD_TOP.px, bottom = GameFit.PAD_BOTTOM.px),
-            verticalArrangement = Arrangement.spacedBy(GameFit.GAP.px),
-        ) {
-            GameTitle(game.name, game.logo, size, lines, Modifier.weight(1f))
-            if (facts.isNotEmpty() || game.rating != null) Facts(facts, game.rating)
-            if (game.otherRunning != null) CompanionText(stringResource(R.string.companion_host_running, game.otherRunning), GameFit.TEXT, color = colors.accent2, lineHeight = GameFit.TEXT_LINE)
-            if (prose.isNotEmpty()) CompanionText(prose, GameFit.TEXT, weight = FontWeight.Normal, maxLines = textLines, lineHeight = GameFit.TEXT_LINE)
-            if (progress) Progress(game, width)
+    // Every row has its own height, filled or not: nothing moves from one game to the next, and the logo gets all the rest
+    Column(
+        modifier.padding(start = GameFit.PAD_X.px, end = GameFit.PAD_X.px, top = GameFit.PAD_TOP.px, bottom = GameFit.PAD_BOTTOM.px),
+        verticalArrangement = Arrangement.spacedBy(GameFit.GAP.px), horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        GameTitle(game.name, game.logo, size, lines, Modifier.weight(1f))
+        Box(Modifier.height(GameFit.FACT_HEIGHT.px), contentAlignment = Alignment.Center) {
+            if (game.otherRunning != null) CompanionText(stringResource(R.string.companion_host_running, game.otherRunning), GameFit.FACT, color = colors.accent2)
+            else Facts(facts, game.rating)
         }
+        Box(Modifier.fillMaxWidth().height(GameFit.TEXT_HEIGHT.px)) {
+            CompanionText(
+                game.summary.orEmpty(), GameFit.TEXT, Modifier.fillMaxWidth(), color = colors.text2, weight = FontWeight.Normal, maxLines = GameFit.TEXT_LINES,
+                align = TextAlign.Center, lineHeight = GameFit.TEXT_LINE,
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(GameFit.PROGRESS_HEIGHT.px)) { if (game.playtime.totalMillis > 0 || game.completionSeconds != null) Progress(game, width) }
     }
 }
 
-/** The [logo] on the bare black, else the [name] at [size]; at the start of the room it gets, in the middle of its height. */
+/** The [logo] on the bare black, else the [name] at [size]; as large as the room it gets, in its middle. */
 @Composable
 internal fun GameTitle(name: String, logo: ImageBitmap?, size: Int, lines: Int, modifier: Modifier) {
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-        if (logo != null) Image(logo, name, Modifier.fillMaxWidth(LOGO_WIDTH).heightIn(max = LOGO_MOST.px), alignment = Alignment.CenterStart, contentScale = ContentScale.Fit)
-        else CompanionText(name, size, weight = FontWeight.Bold, maxLines = lines, lineHeight = GameFit.TITLE_LINE, display = true)
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        if (logo != null) Image(logo, name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        else CompanionText(name, size, weight = FontWeight.Bold, maxLines = lines, align = TextAlign.Center, lineHeight = GameFit.TITLE_LINE, display = true)
     }
 }
 
@@ -169,7 +169,7 @@ private fun Progress(game: CompanionGame, width: Float) {
                 if (share > 0f) Box(Modifier.fillMaxWidth(share).widthIn(min = 18.px).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(colors.accent2, colors.accent))))
             }
         }
-        Row(Modifier.fillMaxWidth(), if (length == null) Arrangement.spacedBy(60.px) else Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth(), if (length == null) Arrangement.spacedBy(60.px, Alignment.CenterHorizontally) else Arrangement.SpaceBetween) {
             told.forEach { (label, value) ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.px)) {
                     CompanionText(label, PROGRESS_TEXT, color = colors.text3, weight = FontWeight.Medium)
@@ -214,6 +214,3 @@ internal object LogoLight {
 
 private const val SCORE_WIDTH = 100f
 private const val PROGRESS_TEXT = 33
-private const val LOGO_WIDTH = .8f
-private const val LOGO_MOST = 330
-private const val LOGO_LEAST = 200f

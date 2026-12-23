@@ -170,6 +170,7 @@ internal object CompanionPreview {
         "welcome_ps" -> CompanionState.Shell(null, emptyList(), ShellContext(null, welcome = true, playStation = true, onFind = { android.util.Log.i("CompanionPreview", "find a console") }))
         "help_ps" -> shell(SettingsHelpPage(help("help").copy(identity = "preview/ps", playStation = true)))
         "shell_art" -> shell(GamePage(game(false, null).copy(logo = CompanionFakesContent.portal(900, 300))))
+        "shell_square" -> shell(GamePage(game(false, null).copy(logo = CompanionFakesContent.portal(600, 600), completionSeconds = null)))
         "shell_long" -> shell(GamePage(game(false, null, WORST_GENRES).copy(name = "The Remarkably Extended Chronicles of an Improbable Journey: Collector's Edition")))
         "stream", "stream_ps", "typing" -> CompanionState.Stream(
             "GAMING-PC", "Asterfall",

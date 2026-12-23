@@ -218,10 +218,11 @@ internal object GameFit {
     const val FACT_HEIGHT = 44f
     const val FACT_GAP = 20f
     const val FACT_DOT = 8f
-    const val TEXT = 41
-    const val TEXT_LINE = 1.45f
+    const val TEXT = 38
+    const val TEXT_LINE = 1.4f
+    const val TEXT_LINES = 2
+    const val TEXT_HEIGHT = 108f
     const val PROGRESS_HEIGHT = 78f
-    private const val TEXT_LINES = 5
 
     /** The name in place of a logo: at [TITLE] when that is one line, else as [name] sizes it. */
     fun title(name: String, width: Float, metrics: (Int) -> TextMetrics): Pair<Int, Int> =
@@ -240,14 +241,5 @@ internal object GameFit {
             if (used <= width || kept.isEmpty() && maker == null) return line
             if (kept.isNotEmpty()) kept = kept.dropLast(1) else maker = null
         }
-    }
-
-    /** What a page [height] high (without its buttons) holds under a title [title] high: whether the play time fits, and how many lines of the description. */
-    fun room(height: Float, title: Float, facts: Boolean, notice: Boolean, progress: Boolean): Pair<Boolean, Int> {
-        val line = TEXT * TEXT_LINE
-        val left = height - PAD_TOP - PAD_BOTTOM - title - (if (facts) FACT_HEIGHT + GAP else 0f) - (if (notice) line + GAP else 0f)
-        val withProgress = progress && left >= PROGRESS_HEIGHT + GAP
-        val text = left - (if (withProgress) PROGRESS_HEIGHT + GAP else 0f) - GAP
-        return withProgress to (text / line).toInt().coerceIn(0, TEXT_LINES)
     }
 }

@@ -69,9 +69,9 @@ internal data class LoaderPage(val data: FlowLoader, val onCancel: (() -> Unit)?
         CompanionFullPage {
             Column(
                 Modifier.weight(1f).padding(start = GameFit.PAD_X.px, end = GameFit.PAD_X.px, top = GameFit.PAD_TOP.px, bottom = GameFit.PAD_BOTTOM.px),
-                verticalArrangement = Arrangement.spacedBy(GameFit.GAP.px, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(GameFit.GAP.px), horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                GameTitle(title, art?.logo, size, lines, Modifier.weight(1f, fill = false))
+                GameTitle(title, art?.logo, size, lines, Modifier.weight(1f))
                 // Beside a title of two lines the lowest panel has no room for it
                 if (facts.isNotEmpty() && (lines == 1 || art?.logo != null)) Facts(facts)
             }

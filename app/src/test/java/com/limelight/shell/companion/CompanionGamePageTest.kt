@@ -12,7 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What the page of Home's focused game shows: the facts, the room of the description, the size of the name, the buttons. */
+/** What the page of Home's focused game shows: the facts, the room of the logo, the size of the name, the buttons. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -40,18 +40,13 @@ class CompanionGamePageTest {
         assertEquals(96 to 1, GameFit.name("Asterfall", GameFit.NAME_SIZES, width) { SizedMetrics(it, display = true) })
     }
 
-    @Test fun theDescriptionGetsTheRoomThatIsLeftAndThePageAlwaysFits() {
-        val buttons = 150f + CompanionCanvas.GAP
-        for (page in listOf(LOW_PAGE, THOR_PAGE)) for (title in listOf(124f, 200f, 2 * 96 * 1.05f)) for (notice in listOf(true, false)) {
-            val (progress, lines) = GameFit.room(page - buttons, title, facts = true, notice = notice, progress = true)
-            val line = GameFit.TEXT * GameFit.TEXT_LINE
-            var used = GameFit.PAD_TOP + GameFit.PAD_BOTTOM + title + GameFit.FACT_HEIGHT + GameFit.GAP
-            if (notice) used += line + GameFit.GAP
-            if (progress) used += GameFit.PROGRESS_HEIGHT + GameFit.GAP
-            if (lines > 0) used += lines * line + GameFit.GAP
-            assertTrue("$used of ${page - buttons}", used <= page - buttons)
-            if (page == THOR_PAGE) assertTrue("$progress $lines", progress && lines >= 3)
+    @Test fun theLogoGetsAtLeastAThirdOfThePageAndTheLongestNameFitsThere() {
+        for (page in listOf(LOW_PAGE, THOR_PAGE)) {
+            val rows = GameFit.FACT_HEIGHT + GameFit.TEXT_HEIGHT + GameFit.PROGRESS_HEIGHT + 3 * GameFit.GAP + GameFit.PAD_TOP + GameFit.PAD_BOTTOM
+            val logo = page - 150f - CompanionCanvas.GAP - rows
+            assertTrue("$logo of $page", logo >= page / 3 && logo >= 2 * GameFit.NAME_SIZES.first() * GameFit.TITLE_LINE)
         }
+        assertTrue(GameFit.TEXT_HEIGHT >= GameFit.TEXT_LINES * GameFit.TEXT * GameFit.TEXT_LINE)
     }
 
     @Test fun aLogoDrawnInBlackIsNotShownOnBlack() {
