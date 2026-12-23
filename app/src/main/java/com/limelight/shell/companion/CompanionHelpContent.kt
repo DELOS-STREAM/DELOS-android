@@ -96,6 +96,10 @@ internal data class SettingsHelpPage(val help: CompanionHelp) : CompanionPage {
 /** The side padding of the help's boxes. */
 private const val PAD = 40
 
+/** The sizes of "Now set to" and of the value. */
+private const val VALUE_LABEL = 36
+private const val VALUE = 40
+
 /** A canvas this high has room for the note under the description. */
 private const val ROOMY = 1000f
 
@@ -108,19 +112,18 @@ private fun HelpHeading(icon: String, title: String) {
     }
 }
 
-/** What the row is set to (`.now`): the value large at the end; a long one is smaller on two lines, a longer name or path keeps its end. */
+/** What the row is set to (`.now`): the value at the end in the accent, no larger than the title above it (owner, 2026-12-23); a longer name or path keeps its end. */
 @Composable
 private fun ValueBox(value: String) {
     val colors = LocalDelosColors.current
     CompanionBox(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 132.px).padding(horizontal = PAD.px, vertical = 18.px), horizontalArrangement = Arrangement.spacedBy(32.px), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 112.px).padding(horizontal = PAD.px, vertical = 18.px), horizontalArrangement = Arrangement.spacedBy(32.px), verticalAlignment = Alignment.CenterVertically) {
             val fit = rememberTextFit()
             val label = stringResource(R.string.companion_shell_now_set)
-            val width = pageWidth() - 2 * PAD - 32 - fit.at(40, weight = FontWeight.SemiBold).width(label) - 4
-            val large = remember(value, width, fit) { fit.at(60, weight = FontWeight.SemiBold).lines(value, width) <= 1 }
-            val shown = if (large) value else remember(value, width, fit) { HelpFit.value(value, 2, width, fit.at(40, weight = FontWeight.SemiBold)) }
-            CompanionText(label, 40)
-            CompanionText(shown, if (large) 60 else 40, Modifier.weight(1f), color = colors.accent2, maxLines = if (large) 1 else 2, align = TextAlign.End)
+            val width = pageWidth() - 2 * PAD - 32 - fit.at(VALUE_LABEL, weight = FontWeight.SemiBold).width(label) - 4
+            val shown = remember(value, width, fit) { HelpFit.value(value, 2, width, fit.at(VALUE, weight = FontWeight.SemiBold)) }
+            CompanionText(label, VALUE_LABEL, color = colors.text2)
+            CompanionText(shown, VALUE, Modifier.weight(1f), color = colors.accent2, maxLines = 2, align = TextAlign.End)
         }
     }
 }

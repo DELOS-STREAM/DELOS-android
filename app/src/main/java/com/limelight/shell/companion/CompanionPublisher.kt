@@ -4,9 +4,6 @@ import kotlin.math.roundToInt
 import com.limelight.shell.screens.rememberResumes
 import com.limelight.shell.screens.rememberPlaytime
 import com.limelight.shell.screens.OverviewModel
-import com.limelight.shell.data.rememberArtwork
-import com.limelight.shell.data.LocalArtwork
-import com.limelight.shell.data.ArtKind
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
@@ -59,7 +56,7 @@ internal fun PublishCompanionGame(pc: Pc, app: App, image: ImageBitmap?, running
             }
         }
     }
-    val logo = rememberLogoOnBlack(rememberArtwork(LocalArtwork.current, pc, app, ArtKind.LOGO).value)
+    val logo = rememberCompanionLogo(pc, app)
     val playtime = rememberPlaytime(profiles, pc.uuid, app.id, rememberResumes())
     val res = textResources()
     // Every genre and theme the game has, best first and in the user's language: the page shows what fits
@@ -73,7 +70,8 @@ internal fun PublishCompanionGame(pc: Pc, app: App, image: ImageBitmap?, running
             name = app.name,
             running = app.running,
             otherRunning = other?.name.takeIf { !app.running },
-            logo = logo,
+            logo = logo.image,
+            logoKnown = logo.known,
             year = metadata?.details?.firstReleaseDate?.let(OverviewModel::year) ?: metadata?.candidate?.year,
             studio = metadata?.details?.let(OverviewModel::developers)?.firstOrNull(),
             rating = metadata?.details?.criticRating?.roundToInt(),

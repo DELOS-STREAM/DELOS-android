@@ -1,9 +1,5 @@
 package com.limelight.shell.companion
 
-import com.limelight.shell.data.rememberArtwork
-import com.limelight.shell.data.LocalArtwork
-import com.limelight.shell.data.ArtKind
-import androidx.compose.runtime.key
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -57,7 +53,7 @@ internal fun PublishCompanionOverlays(
     val launchCancellable = FlowCancel.launch(launch != null, shell.diving)
     val problemTitle = problem?.let { offerTitle(it.kind) }
 
-    val logo = launch?.let { key(it.pc.uuid, it.app.id) { rememberLogoOnBlack(rememberArtwork(LocalArtwork.current, it.pc, it.app, ArtKind.LOGO).value) } }
+    val logo = launch?.let { rememberCompanionLogo(it.pc, it.app).image }
     val art = remember(launch?.id, launch?.pc?.uuid, launch?.app?.name, logo) { launch?.let { LoaderArt(it.pc.uuid, it.app.name, logo) } }
     // The stream activity's own loader goes on with the same logo
     if (art != null) SideEffect { LoaderArt.last = art }

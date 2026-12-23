@@ -82,6 +82,8 @@ data class CompanionGame(
     val onAction: (ShellButton) -> Unit,
     /** The name of the PC the library belongs to, for the line under the game's name; null when unknown. */
     val pcName: String? = null,
+    /** Whether it is known yet if there is a [logo]; until then the page shows neither it nor the name. */
+    val logoKnown: Boolean = true,
 ) {
     val buttons: List<ShellButton> get() = shellButtons(running, otherRunning != null)
 }

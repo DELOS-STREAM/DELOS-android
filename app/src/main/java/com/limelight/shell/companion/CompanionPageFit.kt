@@ -217,6 +217,10 @@ internal object GameFit {
     /** The share of its room a logo may fill: air on every side, or a wide logo runs from edge to edge. */
     const val TITLE_WIDTH = .8f
     const val LOGO_HEIGHT = .88f
+
+    /** What a logo is decoded to at most, pixels: the room it gets on a panel of the canvas's size, with some to spare for a larger one. */
+    const val LOGO_BOX_WIDTH = 1240f
+    const val LOGO_BOX_HEIGHT = 620f
     const val GAP = 34f
     const val PAD_X = 30
     const val PAD_TOP = 26

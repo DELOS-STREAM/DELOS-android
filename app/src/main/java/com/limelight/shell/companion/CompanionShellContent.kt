@@ -7,6 +7,7 @@ import com.limelight.shell.ui.Symbol
 import com.limelight.shell.data.PlaytimeFormat
 import com.limelight.shell.data.LastStreamed
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.clip
@@ -14,7 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -35,7 +36,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.limelight.R
+import com.limelight.shell.data.App
+import com.limelight.shell.data.LocalArtwork
 import com.limelight.shell.data.NativeHdr
+import com.limelight.shell.data.Pc
 import com.limelight.shell.platform.stringResource
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.Symbols
@@ -101,7 +105,7 @@ private fun GameText(game: CompanionGame, modifier: Modifier) {
         modifier.padding(start = GameFit.PAD_X.px, end = GameFit.PAD_X.px, top = GameFit.PAD_TOP.px, bottom = GameFit.PAD_BOTTOM.px),
         verticalArrangement = Arrangement.spacedBy(GameFit.GAP.px), horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        GameTitle(game.name, game.logo, size, lines, Modifier.weight(1f))
+        GameTitle(game.name.takeIf { game.logoKnown }.orEmpty(), game.logo, size, lines, Modifier.weight(1f))
         Box(Modifier.height(GameFit.FACT_HEIGHT.px), contentAlignment = Alignment.Center) {
             if (game.otherRunning != null) CompanionText(stringResource(R.string.companion_host_running, game.otherRunning), GameFit.FACT, color = colors.accent2)
             else GameFactsLine(facts, game.rating)
@@ -120,7 +124,7 @@ private fun GameText(game: CompanionGame, modifier: Modifier) {
 @Composable
 internal fun GameTitle(name: String, logo: ImageBitmap?, size: Int, lines: Int, modifier: Modifier) {
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        if (logo != null) Image(logo, name, Modifier.fillMaxWidth(GameFit.TITLE_WIDTH).fillMaxHeight(GameFit.LOGO_HEIGHT), contentScale = ContentScale.Fit)
+        if (logo != null) Image(logo, name, Modifier.fillMaxWidth(GameFit.TITLE_WIDTH).fillMaxHeight(GameFit.LOGO_HEIGHT), contentScale = ContentScale.Fit, filterQuality = FilterQuality.Medium)
         else CompanionText(name, size, weight = FontWeight.Bold, maxLines = lines, align = TextAlign.Center, lineHeight = GameFit.TITLE_LINE, display = true)
     }
 }
@@ -181,7 +185,7 @@ private fun Progress(game: CompanionGame, width: Float) {
         game.completionSeconds?.let { seconds ->
             val share = (game.playtime.totalMillis / (seconds * 1000f)).coerceIn(0f, 1f)
             Box(Modifier.fillMaxWidth().height(18.px).clip(CircleShape).background(LocalCompanionFills.current.tile)) {
-                if (share > 0f) Box(Modifier.fillMaxWidth(share).widthIn(min = 18.px).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(colors.accent2, colors.accent))))
+                if (share > 0f) Box(Modifier.width(maxOf(18f, share * width).px).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(colors.accent2, colors.accent))))
             }
         }
         Row(Modifier.fillMaxWidth(), if (length == null) Arrangement.spacedBy(60.px, Alignment.CenterHorizontally) else Arrangement.SpaceBetween) {
@@ -195,13 +199,23 @@ private fun Progress(game: CompanionGame, width: Float) {
     }
 }
 
+/** The logo of a game for the companion: [image] null when there is none one can read on black; not [known] while that is being found out. */
+internal data class CompanionLogo(val image: ImageBitmap?, val known: Boolean)
+
 /**
- * [image] when it can be read on the companion's black, else null: a logo drawn in black for a light picture would be a hole in the page. Looked at once, away
- * from the main thread; until then there is no logo either, so nothing unreadable ever shows.
+ * [app]'s logo at the size the companion draws it, looked at once away from the main thread: a logo drawn in black for a light picture would be a hole in
+ * the page. Until then neither the logo nor the name shows, so the one never flashes before the other.
  */
 @Composable
-internal fun rememberLogoOnBlack(image: ImageBitmap?): ImageBitmap? = key(image) {
-    produceState<ImageBitmap?>(null) { if (image != null) value = image.takeIf { withContext(Dispatchers.Default) { LogoLight.readable(it) } } }.value
+internal fun rememberCompanionLogo(pc: Pc, app: App): CompanionLogo {
+    val store = LocalArtwork.current
+    val version = store.version.intValue
+    return key(pc.uuid, app.id, app.name) {
+        produceState(CompanionLogo(null, known = false), version) {
+            val image = store.largeLogo(pc, app, GameFit.LOGO_BOX_WIDTH, GameFit.LOGO_BOX_HEIGHT)
+            value = CompanionLogo(image?.takeIf { withContext(Dispatchers.Default) { LogoLight.readable(it) } }, known = true)
+        }.value
+    }
 }
 
 /** How light a logo is, from a few of its rows. */
