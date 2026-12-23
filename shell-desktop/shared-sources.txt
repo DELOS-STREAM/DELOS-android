@@ -332,7 +332,8 @@ com/limelight/shell/companion/CompanionPublisher.kt
 com/limelight/shell/companion/CompanionShellContent.kt
 com/limelight/shell/companion/CompanionState.kt
 com/limelight/shell/companion/CompanionStreamContent.kt
-com/limelight/shell/companion/CompanionTypingContent.kt
+com/limelight/shell/companion/CompanionKeyboardPage.kt
+com/limelight/shell/companion/CompanionKeys.kt
 com/limelight/shell/companion/CompanionWidgets.kt
 com/limelight/shell/data/ArtworkFilters.kt
 com/limelight/shell/data/BoxArt.kt

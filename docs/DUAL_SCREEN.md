@@ -557,7 +557,7 @@ The stream's own pages follow Rule 0 ([No scrolling, ever](#no-scrolling-ever)):
 | Tiles | a 3 x 3 grid (flat tiles on a short panel) |
 | Sheets (Brightness, Bitrate, Upscaler, More, Send keys, Commands, Mouse) | the same card with the optional caption lines dropped first |
 | Long lists (the 30 special keys, the PC's commands, More) | **paged** with Previous / Next and "2 / 3" (`CompanionPaging`), never scrolled |
-| Keyboard | keeps 64 px keys and a one-line echo |
+| Keyboard | five rows that share the height, keys at least 100 px high; Fn swaps the letters for F1 to F12, signs and navigation keys; no text field |
 
 ### Statistics
 

@@ -80,7 +80,7 @@ internal fun StreamContent(state: CompanionState.Stream, startTyping: Boolean, s
         }
     }
     if (typing) {
-        TypingContent(state, onMenu = { typing = false; menuShown = true })
+        KeyboardPage(state)
         return
     }
     @Suppress("UNUSED_EXPRESSION") revision
