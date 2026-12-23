@@ -181,6 +181,8 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
         if (fingers.remove(id) < 0) return
         if (id == holder) letGo()
         if (fingers.count > 0) return
+        // Nothing of the finger's own way is left for the roll
+        send(1f)
         disarm()
         val short = time - start < TAP_MS && far <= TAP_SLOP
         lastTap = LONG_AGO
@@ -254,6 +256,20 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
         touch.mouseButton(right = false, down = false)
     }
 
+    /** Moves the pointer by [share] of the way that waits, in whole pixels. */
+    private fun send(share: Float) {
+        restX += waitX * share
+        restY += waitY * share
+        waitX -= waitX * share
+        waitY -= waitY * share
+        val x = restX.toInt()
+        val y = restY.toInt()
+        if (x == 0 && y == 0) return
+        restX -= x
+        restY -= y
+        touch.moveMouse(x, y)
+    }
+
     /** The fingers, or the roll after them, went [dx], [dy] at [speed]. */
     private fun go(time: Long, dx: Float, dy: Float, speed: Float, scrolls: Boolean, rolls: Boolean = false) {
         if (scrolls) {
@@ -269,18 +285,8 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
             // A slow finger trembles and the panel measures it to the pixel: part of each small step waits for the next one, so the trembling cancels out
             waitX += dx * gain
             waitY += dy * gain
-            val now = steady(speed)
-            restX += waitX * now
-            restY += waitY * now
-            waitX -= waitX * now
-            waitY -= waitY * now
-            val x = restX.toInt()
-            val y = restY.toInt()
-            if (x != 0 || y != 0) {
-                restX -= x
-                restY -= y
-                touch.moveMouse(x, y)
-            }
+            // The roll is even by itself
+            send(if (rolls) 1f else steady(speed))
             ticks.travelled(haptics, time, hypot(dx, dy))
         }
     }
@@ -293,7 +299,7 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
          * curves (2026-12-23): [SLOW] for a gentle finger, from [MIDDLE_AT] on 1 and more the faster it goes ([TWICE_AT]), a swipe at most [FAST]. While the finger
          * is on the panel all but the gentle end is [HELD] of that; the roll after it is not.
          */
-        const val SLOW = .6f
+        const val SLOW = .66f
         const val FAST = 1.5f
         const val SLOW_TO = .08f
         const val MIDDLE_AT = .5f
@@ -306,10 +312,11 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
             return SLOW + (full - SLOW) * x * x * (3f - 2f * x)
         }
 
-        /** The share of a step that goes out at once: all of it from [MIDDLE_AT] on, [STEADY] of it at a crawl. */
+        /** The share of a step that goes out at once, the rest joins the next one: [STEADY] at a crawl, [SMOOTH] from [MIDDLE_AT] on (owner, 2026-12-23). */
         const val STEADY = .4f
+        const val SMOOTH = .85f
 
-        fun steady(speed: Float): Float = STEADY + (1f - STEADY) * min(speed / MIDDLE_AT, 1f)
+        fun steady(speed: Float): Float = STEADY + (SMOOTH - STEADY) * min(speed / MIDDLE_AT, 1f)
 
         /** Wheel units for one unit of the fingers: the page follows them closely where a notch (120) is about 100 pixels. */
         const val SCROLL = 1.6f

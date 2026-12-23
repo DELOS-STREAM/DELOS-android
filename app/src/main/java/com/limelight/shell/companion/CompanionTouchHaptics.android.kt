@@ -48,12 +48,12 @@ private class MotorHaptics(private val motor: Vibrator) : TouchHaptics {
 
     private companion object {
         /** Shorter is not crisper, only weaker: the motor swings on for longer than any of these. */
-        const val TICK_MS = 12L
-        const val TAP_MS = 16L
+        const val TICK_MS = 14L
+        const val TAP_MS = 18L
 
         /** Of 255. */
-        const val TICK_STRENGTH = 160
-        const val TAP_STRENGTH = 180
+        const val TICK_STRENGTH = 180
+        const val TAP_STRENGTH = 200
         val player by lazy { Handler(HandlerThread("companion-haptics", Process.THREAD_PRIORITY_DISPLAY).apply { start() }.looper) }
     }
 }
