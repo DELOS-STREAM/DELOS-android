@@ -209,6 +209,14 @@ class PointerPadTest {
         assertTrue("a fast one further ($fast), but never more than the limit", fast > 1.5f * slow && fast <= PointerPad.FAST)
     }
 
+    @Test fun theCurveOnlyRisesAndASwipeHasItsLimit() {
+        val gains = (0..400).map { PointerPad.gain(it / 100f) }
+        assertTrue(gains.zipWithNext().all { (a, b) -> b >= a && b - a < .05f })
+        assertEquals(PointerPad.SLOW, gains.first(), 0f)
+        assertEquals("the middle is a little over 1:1", 1.32f, PointerPad.gain(.5f), .01f)
+        assertEquals(PointerPad.FAST, gains.last(), 0f)
+    }
+
     @Test fun aTremblingFingerHardlyMovesThePointer() {
         val stream = FakeStream()
         val hands = Hands(PointerPad(stream))

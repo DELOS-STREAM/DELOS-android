@@ -103,6 +103,8 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
     private var restX = 0f
     private var restY = 0f
     private var restScroll = 0f
+    private var waitX = 0f
+    private var waitY = 0f
 
     private enum class Click { NONE, LEFT, RIGHT }
 
@@ -117,6 +119,8 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
             far = 0f
             moving = false
             held = false
+            waitX = 0f
+            waitY = 0f
             armed = settings.tapClicks && time - lastTap < DOUBLE_TAP_MS
             if (armed) deadline = time + SECOND_FINGER_MS
         } else {
@@ -262,8 +266,14 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
             ticks.travelled(haptics, time, abs(dy))
         } else {
             val gain = gain(speed) * settings.speed / 100f
-            restX += dx * gain
-            restY += dy * gain
+            // A slow finger trembles and the panel measures it to the pixel: part of each small step waits for the next one, so the trembling cancels out
+            waitX += dx * gain
+            waitY += dy * gain
+            val now = steady(speed)
+            restX += waitX * now
+            restY += waitY * now
+            waitX -= waitX * now
+            waitY -= waitY * now
             val x = restX.toInt()
             val y = restY.toInt()
             if (x != 0 || y != 0) {
@@ -279,16 +289,24 @@ internal class PointerPad(private val touch: StreamTouch) : TouchPad {
         private const val PLACES = 5
 
         /**
-         * Pixels of the PC's screen for one unit of the finger at 100 %, by its speed in units per ms: [SLOW] and more the faster it goes, at most [FAST]. The
-         * owner's favourite of three curves (2026-12-23); a lower one and the Steam Deck's, both with a smoothed slow finger, felt worse.
+         * Pixels of the PC's screen for one unit of the finger at 100 %, by its speed in units per ms, put together from what the owner liked best of four
+         * curves (2026-12-23): [SLOW] for a gentle finger, from [MIDDLE_AT] on 1 and more the faster it goes ([TWICE_AT]), a swipe at most [FAST].
          */
-        const val SLOW = 1f
-        const val FAST = 2.6f
-
-        /** A finger at this speed moves the pointer twice as far as a slow one. */
+        const val SLOW = .4f
+        const val FAST = 1.82f
+        const val SLOW_TO = .08f
+        const val MIDDLE_AT = .5f
         const val TWICE_AT = 1.56f
 
-        fun gain(speed: Float): Float = min(SLOW * (1f + speed / TWICE_AT), FAST)
+        fun gain(speed: Float): Float {
+            val x = ((speed - SLOW_TO) / (MIDDLE_AT - SLOW_TO)).coerceIn(0f, 1f)
+            return min(SLOW + (1f + speed / TWICE_AT - SLOW) * x * x * (3f - 2f * x), FAST)
+        }
+
+        /** The share of a step that goes out at once: all of it from [MIDDLE_AT] on, [STEADY] of it at a crawl. */
+        const val STEADY = .4f
+
+        fun steady(speed: Float): Float = STEADY + (1f - STEADY) * min(speed / MIDDLE_AT, 1f)
 
         /** Wheel units for one unit of the fingers: the page follows them closely where a notch (120) is about 100 pixels. */
         const val SCROLL = 1.6f
