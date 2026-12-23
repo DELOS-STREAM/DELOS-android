@@ -536,8 +536,8 @@ composition, so snapshot state held in it updates the window live.
 
 ### Stream
 
-The commands are `StreamCommands(menu, sendKey)`. `DelosStreamActivity` binds them
-(`companionHost.bindStream(streamMenu)`).
+The commands are `StreamCommands(menu, touch, sendKey)`. `DelosStreamActivity` binds them
+(`companionHost.bindStream(streamMenu, conn, controllerHandler)`).
 
 1. `menu` is the **same `StreamMenuHost`** the stream menu on the main panel is built on.
    `StreamMenu.companionMenu()` is `GameHost` without a menu window: dismiss and blur do nothing, brightness
@@ -551,6 +551,11 @@ The commands are `StreamCommands(menu, sendKey)`. `DelosStreamActivity` binds th
 3. Keys go through `KeyBoardLayoutController.sendKeyEvent` (made static), the one path every Full keyboard key
    takes: Down when the finger lands, Up when it lifts, Shift held around a shifted character (US layout,
    `KeyMap`).
+4. The touchpad goes through `StreamCommands.touch`: a PC's mouse calls, or on a console `PsConnection.touchpadContact` and `holdButton`.
+   Buttons held on the screen are kept apart from the pad's (`PsConnection.outgoing`): neither wipes nor releases the other's.
+   Everything a page holds is let go when the finger lifts or is cancelled, another tab is chosen, the page leaves or the window stops.
+5. The touchpad ticks as the finger and the roll travel (setting) and clicks on a console's press. It stays silent while a game's rumble
+   plays, because the device's motor plays one vibration at a time.
 
 The stream's own pages follow Rule 0 ([No scrolling, ever](#no-scrolling-ever)):
 
@@ -559,6 +564,8 @@ The stream's own pages follow Rule 0 ([No scrolling, ever](#no-scrolling-ever)):
 | Tiles | rows of three |
 | Pages (`CompanionControlsSheets.kt`) | under 1060 units high a slider's name stands beside it and the choices lose their notes (`tallPanel`) |
 | Long lists (the special keys, the PC's commands, More) | **paged** with Previous / Next and "2 / 3" in the heading (`CompanionPaging`), never scrolled; fewer columns where a label would break inside a word |
+| Touchpad, a PC's | one finger moves the pointer with a mild acceleration, a tap clicks left, a tap of two fingers right, two fingers scroll, a tap followed by a touch holds the left button until that finger lifts; after a flick the pointer or the page rolls on and fades with the glide setting until the next touch |
+| Touchpad, a console's | the DualSense's own, 1:1: up to two fingers as places from 0 to 1, a tap presses the touchpad button there, holding still for 350 ms holds it; under it Create, the microphone (left out without one), PS and Options, down as long as a finger is on them |
 | Keyboard | five rows that share the height, keys at least 100 px high; Fn swaps the letters for F1 to F12, signs and navigation keys; no text field |
 
 ### Statistics
@@ -659,7 +666,7 @@ with made-up data (`CompanionPreview` and `CompanionFakes*` in `src/debug`).
 | PCs | `start_online` `start_asleep` `start_offline` `start_offline_wake` `devices` `worst_pc` `pair_list` `pair_pin` `pair_code` `pair_result` `home_offline` `home_empty` `home_loading` |
 | Content | `artwork` `artwork_filter` `library_filter` `library_filter_none` `profile` `create_profile` `boot` |
 | Launch and results | `loader` `loader_short` `loader_started` `loader_launching` `portal` `portal_closing` `result` `result_disconnected` `problem` `worst_error` `report` |
-| Home, help, stream | `shell` `shell_running` `shell_other` `worst_genres` `help` `help_long` `help_short` `help_game` `help_unavailable` `help_debug` `help_palette` `help_background` `worst_help` `stream` `typing` |
+| Home, help, stream | `shell` `shell_running` `shell_other` `worst_genres` `help` `help_long` `help_short` `help_game` `help_unavailable` `help_debug` `help_palette` `help_background` `worst_help` `stream` `stream_ps` `typing` |
 | Neither | `fallback` (also `idle`) `welcome` |
 
 The **real** companion window on the emulator's second display, with the normal shell on the main one:

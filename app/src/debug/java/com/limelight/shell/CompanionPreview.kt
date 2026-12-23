@@ -22,7 +22,10 @@ import com.limelight.shell.companion.helpSource
 import androidx.compose.ui.graphics.Color
 import com.limelight.shell.ui.Symbols
 import com.limelight.shell.companion.CompanionState
+import com.limelight.shell.companion.ConsoleButton
+import com.limelight.shell.companion.ContactPhase
 import com.limelight.shell.companion.StreamCommands
+import com.limelight.shell.companion.StreamTouch
 import com.limelight.shell.data.NativeHdr
 import com.limelight.shell.settings.Appearance
 import com.limelight.shell.settings.ImpactLevel
@@ -153,6 +156,16 @@ internal object CompanionPreview {
     private fun shell(vararg pages: CompanionPage, welcome: Boolean = false): CompanionState =
         CompanionState.Shell(if (welcome) null else "GAMING-PC", pages.toList(), context.copy(welcome = welcome))
 
+    /** The touchpad's commands in the log, as a stream would get them. */
+    private object LoggedTouch : StreamTouch {
+        private fun log(line: String) { android.util.Log.i("CompanionPreview", line) }
+        override fun moveMouse(dx: Int, dy: Int) = log("mouse move $dx $dy")
+        override fun scroll(amount: Int) = log("mouse scroll $amount")
+        override fun mouseButton(right: Boolean, down: Boolean) = log("mouse ${if (right) "right" else "left"} ${if (down) "down" else "up"}")
+        override fun contact(phase: ContactPhase, finger: Int, x: Float, y: Float) = log("contact $phase $finger $x $y")
+        override fun consoleButton(button: ConsoleButton, down: Boolean) = log("console $button ${if (down) "down" else "up"}")
+    }
+
     private fun companionState(name: String): CompanionState = CompanionFakesPc.state(name) ?: CompanionFakesContent.state(name) ?: CompanionFakesFlow.state(name) ?: when (name) {
         "help", "help_long", "help_short", "help_game", "help_unavailable", "help_debug", "help_palette", "help_background", "worst_help" ->
             shell(GamePage(game(false, null)), SettingsHelpPage(help(name)))
@@ -164,9 +177,11 @@ internal object CompanionPreview {
         "welcome" -> shell(welcome = true)
         "stream", "stream_ps", "typing" -> CompanionState.Stream(
             "GAMING-PC", "Asterfall",
-            StreamStats(1920, 1080, 119.9f, 120f, 119.9f, "HEVC", true, "c2.qti.hevc.decoder", null, 0f, 5, 1, 2.1f, 0f, -1f, -1f, -1f, 4400f),
+            StreamStats(1920, 1080, 119.9f, 120f, 119.9f, "HEVC", true, "c2.qti.hevc.decoder", null, 0f, 5, 1, 2.1f, 0f, -1f, -1f, -1f, 4400f).also {
+                it.measurements = StreamMeasurements(120f, 2.1f, 1f, .5f, completeToPresentMs = 22.5f, presentedOnePercentLowFps = 118f, receiveMbps = 48f, jitterMs = 1f, refreshHz = 120f)
+            },
             // Long lists on purpose (30 special keys, 12 commands): the sheets page them with Previous / Next instead of scrolling
-            StreamCommands(FakeStreamMenuHost(initialUpscalerMode = 0, longLists = true).also { it.console = name == "stream_ps"; it.touch = true; it.everything = true }) { code, down ->
+            StreamCommands(FakeStreamMenuHost(initialUpscalerMode = 0, longLists = true).also { it.console = name == "stream_ps"; it.touch = true; it.everything = true }, LoggedTouch) { code, down ->
                 android.util.Log.i("CompanionPreview", (if (down) "down " else "up   ") + KeyEvent.keyCodeToString(code))
             },
         )

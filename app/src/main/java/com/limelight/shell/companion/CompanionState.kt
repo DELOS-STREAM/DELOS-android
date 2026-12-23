@@ -100,7 +100,7 @@ fun shellButtons(running: Boolean, otherRunning: Boolean): List<ShellButton> = w
 /**
  * What the stream's companion can do: the stream menu's own handlers ([menu], the same [StreamMenuHost] the menu on the main panel
  * is built on, so every tile does what its twin does there) and the one path keys take into the stream ([sendKey], the Full
- * keyboard's: `KeyBoardLayoutController.sendKeyEvent`). The menu's getters are not observable: the screen reads them again after
- * every command and once a second.
+ * keyboard's: `KeyBoardLayoutController.sendKeyEvent`). [touch] is what the touchpad page moves and presses in the stream. The menu's
+ * getters are not observable: the screen reads them again after every command and once a second.
  */
-internal class StreamCommands(val menu: StreamMenuHost, val sendKey: (code: Int, down: Boolean) -> Unit)
+internal class StreamCommands(val menu: StreamMenuHost, val touch: StreamTouch, val sendKey: (code: Int, down: Boolean) -> Unit)
