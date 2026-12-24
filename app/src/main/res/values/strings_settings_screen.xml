@@ -91,11 +91,12 @@
     <string name="settings_native_palette_description">Chooses the colors used by interface elements and animated backgrounds. Turn Material You colors off to select a palette; the streamed picture is unchanged.</string>
     <string name="settings_native_needs_material_you_off">Needs Material You colors off.</string>
     <string name="settings_native_match_colors_title">Match the app\'s colors</string>
-    <string name="settings_native_match_colors_description">Adapts the animated background to colors sampled from the selected app\'s artwork. Requires Material You colors off; the streamed game itself is unchanged.</string>
+    <string name="settings_native_match_colors_description">Adapts the DELOS background to colors sampled from the selected app\'s artwork. Requires Material You colors off; the streamed game itself is unchanged.</string>
     <string name="settings_native_clock_title">Clock</string>
     <string name="settings_native_clock_description">Chooses whether the status-bar clock follows the system or always uses 12-hour or 24-hour time. It does not change the device time.</string>
-    <string name="settings_native_background_title">Animated background</string>
+    <string name="settings_native_background_title">DELOS background</string>
     <string name="settings_native_background_description">Chooses the moving pattern behind the interface, or a still background without motion. Devices that cannot run animated shader patterns use a fallback.</string>
+    <string name="settings_native_background_description_still">Chooses the pattern behind the interface. On this device it is a still picture, so menus stay smooth.</string>
     <string name="settings_native_hero_background_title">App background</string>
     <string name="settings_native_hero_background_description">Shows artwork for the selected app behind the home-screen library. Turn it off if you prefer the interface background without app artwork.</string>
     <string name="settings_native_hero_blur_title">App background blur</string>

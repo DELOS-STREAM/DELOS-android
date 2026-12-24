@@ -78,11 +78,12 @@
     <string name="settings_native_palette_description">Wählt die Farben für Bedienelemente und animierte Hintergründe. Schalte Material You-Farben aus, um eine Palette auszuwählen; das gestreamte Bild bleibt unverändert.</string>
     <string name="settings_native_needs_material_you_off">Erfordert ausgeschaltete Material-You-Farben.</string>
     <string name="settings_native_match_colors_title">Farben der App übernehmen</string>
-    <string name="settings_native_match_colors_description">Passt den animierten Hintergrund an Farben aus dem Artwork der ausgewählten App an. Erfordert ausgeschaltete Material You-Farben; das gestreamte Spiel selbst bleibt unverändert.</string>
+    <string name="settings_native_match_colors_description">Passt den DELOS-Hintergrund an Farben aus dem Artwork der ausgewählten App an. Erfordert ausgeschaltete Material You-Farben; das gestreamte Spiel selbst bleibt unverändert.</string>
     <string name="settings_native_clock_title">Uhr</string>
     <string name="settings_native_clock_description">Legt fest, ob die Uhr in der Statusleiste dem System folgt oder immer das 12- oder 24-Stunden-Format nutzt. Die Gerätezeit wird nicht geändert.</string>
-    <string name="settings_native_background_title">Animierter Hintergrund</string>
+    <string name="settings_native_background_title">DELOS-Hintergrund</string>
     <string name="settings_native_background_description">Wählt das bewegte Muster hinter der Oberfläche oder einen ruhenden Hintergrund ohne Bewegung. Geräte ohne Unterstützung für animierte Shader-Muster nutzen eine Alternative.</string>
+    <string name="settings_native_background_description_still">Wählt das Muster hinter der Oberfläche. Auf diesem Gerät ist es ein ruhendes Bild, damit die Menüs flüssig bleiben.</string>
     <string name="settings_native_hero_background_title">App-Hintergrund</string>
     <string name="settings_native_hero_background_description">Zeigt das Artwork der ausgewählten App hinter der Bibliothek auf dem Startbildschirm. Schalte es aus, wenn du den Oberflächenhintergrund ohne App-Artwork bevorzugst.</string>
     <string name="settings_native_hero_blur_title">Unschärfe des App-Hintergrunds</string>

@@ -68,11 +68,12 @@
     <string name="settings_native_palette_description">Вибирає кольори елементів інтерфейсу й анімованого тла. Вимкни кольори Material You, щоб вибрати палітру; зображення стріму не змінюється.</string>
     <string name="settings_native_needs_material_you_off">Потрібно вимкнути кольори Material You.</string>
     <string name="settings_native_match_colors_title">Кольори як у застосунку</string>
-    <string name="settings_native_match_colors_description">Підлаштовує анімоване тло під кольори з графіки вибраного застосунку. Потрібно вимкнути кольори Material You; сама гра в стрімі не змінюється.</string>
+    <string name="settings_native_match_colors_description">Підлаштовує тло DELOS під кольори з графіки вибраного застосунку. Потрібно вимкнути кольори Material You; сама гра в стрімі не змінюється.</string>
     <string name="settings_native_clock_title">Годинник</string>
     <string name="settings_native_clock_description">Визначає, чи годинник у рядку стану відповідає налаштуванням системи, чи завжди показує 12- або 24-годинний формат. Час пристрою не змінюється.</string>
-    <string name="settings_native_background_title">Анімоване тло</string>
+    <string name="settings_native_background_title">Тло DELOS</string>
     <string name="settings_native_background_description">Вибирає рухомий візерунок за інтерфейсом або статичне тло без руху. На пристроях без підтримки анімованих шейдерних візерунків використовується запасний варіант.</string>
+    <string name="settings_native_background_description_still">Вибирає візерунок за інтерфейсом. На цьому пристрої це нерухоме зображення, щоб меню залишалися плавними.</string>
     <string name="settings_native_hero_background_title">Тло застосунку</string>
     <string name="settings_native_hero_background_description">Показує графіку вибраного застосунку за бібліотекою на головному екрані. Вимкни, якщо надаєш перевагу тлу інтерфейсу без графіки застосунків.</string>
     <string name="settings_native_hero_blur_title">Розмиття тла застосунку</string>

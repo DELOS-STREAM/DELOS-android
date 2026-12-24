@@ -62,11 +62,12 @@
     <string name="settings_native_palette_description">Choisit les couleurs des éléments de l\'interface et des arrière-plans animés. Désactive les couleurs Material You pour sélectionner une palette ; l\'image streamée ne change pas.</string>
     <string name="settings_native_needs_material_you_off">Nécessite de désactiver les couleurs Material You.</string>
     <string name="settings_native_match_colors_title">Reprendre les couleurs de l’appli</string>
-    <string name="settings_native_match_colors_description">Adapte l\'arrière-plan animé aux couleurs extraites des visuels de l\'appli sélectionnée. Nécessite de désactiver les couleurs Material You ; le jeu streamé lui-même ne change pas.</string>
+    <string name="settings_native_match_colors_description">Adapte l\'arrière-plan DELOS aux couleurs extraites des visuels de l\'appli sélectionnée. Nécessite de désactiver les couleurs Material You ; le jeu streamé lui-même ne change pas.</string>
     <string name="settings_native_clock_title">Horloge</string>
     <string name="settings_native_clock_description">Choisit si l\'horloge de la barre d\'état suit le système ou utilise toujours le format 12 heures ou 24 heures. Cela ne modifie pas l\'heure de l\'appareil.</string>
-    <string name="settings_native_background_title">Arrière-plan animé</string>
+    <string name="settings_native_background_title">Arrière-plan DELOS</string>
     <string name="settings_native_background_description">Choisit le motif animé derrière l\'interface, ou un arrière-plan fixe sans mouvement. Les appareils qui ne prennent pas en charge les motifs animés par shader utilisent une solution de repli.</string>
+    <string name="settings_native_background_description_still">Choisit le motif derrière l\'interface. Sur cet appareil, c\'est une image fixe, pour que les menus restent fluides.</string>
     <string name="settings_native_hero_background_title">Arrière-plan de l’appli</string>
     <string name="settings_native_hero_background_description">Affiche les visuels de l\'appli sélectionnée derrière la bibliothèque de l\'écran d\'accueil. Désactive-le si tu préfères l\'arrière-plan de l\'interface sans visuels d\'appli.</string>
     <string name="settings_native_hero_blur_title">Flou de l’arrière-plan de l’appli</string>

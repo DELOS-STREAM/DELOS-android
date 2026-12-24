@@ -67,11 +67,12 @@
     <string name="settings_native_palette_description">Elige los colores de los elementos de la interfaz y de los fondos animados. Desactiva los colores de Material You para seleccionar una paleta; la imagen transmitida no cambia.</string>
     <string name="settings_native_needs_material_you_off">Requiere desactivar los colores Material You.</string>
     <string name="settings_native_match_colors_title">Adaptar a los colores de la app</string>
-    <string name="settings_native_match_colors_description">Adapta el fondo animado a colores tomados de las ilustraciones de la app seleccionada. Requiere desactivar los colores de Material You; el juego transmitido no cambia.</string>
+    <string name="settings_native_match_colors_description">Adapta el fondo de DELOS a colores tomados de las ilustraciones de la app seleccionada. Requiere desactivar los colores de Material You; el juego transmitido no cambia.</string>
     <string name="settings_native_clock_title">Reloj</string>
     <string name="settings_native_clock_description">Elige si el reloj de la barra de estado sigue al sistema o usa siempre el formato de 12 o 24 horas. No cambia la hora del dispositivo.</string>
-    <string name="settings_native_background_title">Fondo animado</string>
+    <string name="settings_native_background_title">Fondo de DELOS</string>
     <string name="settings_native_background_description">Elige el patrón en movimiento detrás de la interfaz o un fondo fijo sin movimiento. Los dispositivos que no admiten patrones de shader animados usan una alternativa.</string>
+    <string name="settings_native_background_description_still">Elige el patrón detrás de la interfaz. En este dispositivo es una imagen fija, para que los menús sigan siendo fluidos.</string>
     <string name="settings_native_hero_background_title">Fondo de la app</string>
     <string name="settings_native_hero_background_description">Muestra ilustraciones de la app seleccionada detrás de la biblioteca en la pantalla de inicio. Desactívalo si prefieres el fondo de la interfaz sin ilustraciones de apps.</string>
     <string name="settings_native_hero_blur_title">Desenfoque del fondo de la app</string>

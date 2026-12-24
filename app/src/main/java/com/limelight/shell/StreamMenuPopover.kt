@@ -644,6 +644,7 @@ internal fun MenuRow(
     val navigation = LocalPopoverNavigation.current
     val show = LocalStreamHelp.current
     var focused by remember { mutableStateOf(false) }
+    com.limelight.shell.ui.SliderHold(focused && enabled && value is RowValue.Slider)
     val choice = rememberChoiceMotion()
     val adjust: ((Int) -> Unit)? = when (value) {
         is RowValue.Choice -> { dir ->
