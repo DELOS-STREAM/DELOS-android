@@ -75,6 +75,7 @@ gradients, clips, big pictures and work done on every focus move are for the rev
 | 21 | An animated value is read where it is drawn, never in the composition: an icon's colour and fill (`Symbol` with a `ColorProducer`), a marquee's edge fades (`MarqueeContent`). Read in the composition, each recomposed its row, tab or menu item in every frame of a focus change, and a scrolling text its content for as long as it scrolled. | everywhere |
 | 22 | Nothing is composed only to be measured and thrown away: the streaming time's shorter forms exist only once the longer one does not fit (`PlaytimeFit.pick`). | everywhere |
 | 23 | A list's edge fade draws its mask over the two faded ends alone (`maskParts`), not over the whole list. | everywhere |
+| 24 | A text or row that is too long scrolls once and rests at its start (`MarqueeContent`); it scrolls again for another game or when it is focused again. An endless scroll of Home's badges drew the whole screen 40 frames a second at rest, under an open menu too (Android 10 emulator, 2026-12-24). | TV |
 
 Two rules apply everywhere: a blurred shadow is blurred once per shape, size and shadow and only tinted while drawing (`GlowMasks` in
 `ui/Focus.kt`; DELOS for Linux's shadow painter blurred the focused cover's glow again, in software, on every draw, a sixth of its UI
