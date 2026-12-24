@@ -84,6 +84,7 @@ class ShellActivity : ComponentActivity() {
     private var companion: CompanionHost? = null
     private var placement: ShellPlacement? = null
     private var inputBoost: com.limelight.shell.ui.InputBoost? = null
+    private var shellFrames: com.limelight.shell.ui.ShellFrames? = null
 
     /** This instance started the shell again on the main panel and ends: nothing in `onCreate` after its first lines was set up. */
     private var movedToMain = false
@@ -242,6 +243,7 @@ class ShellActivity : ComponentActivity() {
         // After the first frame, when the render thread exists: higher clocks for the frames a key press causes (docs/gui/PERFORMANCE.md)
         window.decorView.post {
             inputBoost = com.limelight.shell.ui.InputBoost.attach(this)
+            if (tv && !isDestroyed) shellFrames = com.limelight.shell.ui.ShellFrames.attach(this)
             // Compose paints the whole window from here on: the window's own background would be one more full-screen pass under
             // every frame. It stays until the first frame, so the start never flashes (docs/gui/PERFORMANCE.md)
             window.setBackgroundDrawable(null)
@@ -374,6 +376,7 @@ class ShellActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        shellFrames?.close()
         companion?.stop()
         if (movedToMain) {
             super.onDestroy()
@@ -418,6 +421,7 @@ class ShellActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        shellFrames?.log()
         placement?.stop()
         companion?.stop()
         if (::feedback.isInitialized) {
