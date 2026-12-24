@@ -66,11 +66,12 @@
     <string name="settings_native_palette_description">选择界面元素和动态背景使用的颜色。关闭Material You颜色后才能选择配色；串流画面不受影响。</string>
     <string name="settings_native_needs_material_you_off">需要关闭 Material You 配色。</string>
     <string name="settings_native_match_colors_title">匹配应用配色</string>
-    <string name="settings_native_match_colors_description">根据所选应用图片中取样的颜色调整动态背景。需要关闭Material You颜色；串流游戏本身不受影响。</string>
+    <string name="settings_native_match_colors_description">根据所选应用图片中取样的颜色调整 DELOS 背景。需要关闭Material You颜色；串流游戏本身不受影响。</string>
     <string name="settings_native_clock_title">时钟</string>
     <string name="settings_native_clock_description">选择状态栏时钟跟随系统，还是始终使用12小时制或24小时制。不会更改设备时间。</string>
-    <string name="settings_native_background_title">动态背景</string>
+    <string name="settings_native_background_title">DELOS 背景</string>
     <string name="settings_native_background_description">选择界面后方的动态图案，或无动效的静态背景。不支持动态着色器图案的设备使用备用背景。</string>
+    <string name="settings_native_background_description_still">选择界面后方的图案。在此设备上它是静止图片，使菜单保持流畅。</string>
     <string name="settings_native_hero_background_title">应用背景</string>
     <string name="settings_native_hero_background_description">在主屏幕应用库后方显示所选应用的图片。如果想使用不含应用图片的界面背景，请关闭此项。</string>
     <string name="settings_native_hero_blur_title">应用背景模糊</string>

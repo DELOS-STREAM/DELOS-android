@@ -76,11 +76,12 @@
     <string name="settings_native_palette_description">Vybere barvy prvků rozhraní a animovaných pozadí. Pro výběr palety vypni barvy Material You; streamovaný obraz se nemění.</string>
     <string name="settings_native_needs_material_you_off">Vyžaduje vypnuté barvy Material You.</string>
     <string name="settings_native_match_colors_title">Přizpůsobit barvy aplikaci</string>
-    <string name="settings_native_match_colors_description">Přizpůsobí animované pozadí barvám z obrázků vybrané aplikace. Vyžaduje vypnuté barvy Material You; samotná streamovaná hra se nemění.</string>
+    <string name="settings_native_match_colors_description">Přizpůsobí pozadí DELOS barvám z obrázků vybrané aplikace. Vyžaduje vypnuté barvy Material You; samotná streamovaná hra se nemění.</string>
     <string name="settings_native_clock_title">Hodiny</string>
     <string name="settings_native_clock_description">Určuje, zda hodiny ve stavovém řádku řídí systém, nebo vždy používají 12hodinový či 24hodinový formát. Čas zařízení se nemění.</string>
-    <string name="settings_native_background_title">Animované pozadí</string>
+    <string name="settings_native_background_title">Pozadí DELOS</string>
     <string name="settings_native_background_description">Vybere pohyblivý vzor za rozhraním, nebo statické pozadí bez pohybu. Zařízení, která animované shaderové vzory nezvládnou, použijí náhradu.</string>
+    <string name="settings_native_background_description_still">Vybere vzor za rozhraním. Na tomto zařízení je to nehybný obrázek, aby nabídky zůstaly plynulé.</string>
     <string name="settings_native_hero_background_title">Pozadí aplikace</string>
     <string name="settings_native_hero_background_description">Zobrazí obrázek vybrané aplikace za knihovnou na domovské obrazovce. Vypni to, pokud chceš pozadí rozhraní bez obrázků aplikací.</string>
     <string name="settings_native_hero_blur_title">Rozostření pozadí aplikace</string>

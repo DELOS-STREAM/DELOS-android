@@ -56,8 +56,8 @@ gradients, clips, big pictures and work done on every focus move are for the rev
 | 2 | Decorative loops (the focused cover's pulse, bobbing chevrons, the stream menu's breathing ring, the PC dot) follow `LocalAmbientMotion`: off with the Animations setting and on a TV. A TV also has no focus sweep over the focused cover. The glow in the Ambient mode preview, the tutorial's stage and glyphs and the sad face of a failed stream stand still there too. Transitions are not affected; the Play pill's sweep stays, moved 30 times a second instead of in every frame of the display. | TV |
 | 3 | No blur at all: `backdropBlur` and `glass` draw `tvPlate` (the tint laid over the theme's background color, 60–92 %), the context menu and row popups a 94 % tint (`DelosColors.menuCardTint`). No `hazeSource` records anything (the artwork grid, the picture viewer and the tutorial did for a while), covers have no blur under their badges, a trailer's still stays sharp, and the stream menu is not drawn a second time under its hint. Scroll edges keep the plain fade without the edge dissolve (`ui/EdgeDissolve.kt`). | TV |
 | 4 | No full-screen offscreen layer redrawn during motion and no blurred shadow: the library row has no edge fade (`anchorRowFade`); `TvLook.on` turns off every `setShadowLayer` glow and box shadow (`drawBoxShadow`, focus glows, row plates); game info has no page mask, no `dropShadow`, no glow blur (`BlurredRoundRect`, `FlightRing`), no deep blur layer, neither drawn nor rendered, and no scroll depth in its backdrop. Texts on artwork have a sharp shadow close under them (`textShadow`), no blurred one. | TV |
-| 5 | Every full-screen pass counts. Full-screen gradients are drawn once and reused: the still base and game info's shades from a quarter-size bitmap (`smallBaked`), and under a game background the fade, the still Contour lines (palette colors) and the vignette from one offscreen layer (`TvHeroOverlay`); the background kind itself is left out there. The shell's backdrop records into an offscreen texture (`backdropMirrorSource`), redrawn only when it changes, and game info does not draw its copy a second time. | TV |
-| 6 | The look is fixed except the palette (Settings shows no Background, Blur or Opacity rows): the background is one still frame of Contour (`STILL_BACKGROUND_T`), no frame loop; the game background's blur is `TV_HERO_BLUR` (10 px) and its opacity the default. It does not tilt and switches without a cross-fade 140 ms after the focus, only once its blurred picture is ready; that blur runs during the 140 ms, and the neighbours' pictures are decoded and blurred ahead. | TV |
+| 5 | Every full-screen pass counts. Full-screen gradients are drawn once and reused: the still base and game info's shades from a quarter-size bitmap (`smallBaked`), and the fade and the vignette over a game background from small bitmaps too; the pattern is a kept texture (rule 6). The shell's backdrop records into an offscreen texture (`backdropMirrorSource`), redrawn only when it changes, and game info does not draw its copy a second time. | TV |
+| 6 | The look is the user's, as on an Apple TV (owner, 2026-12-24): theme, DELOS background, app background with its blur and opacity, animations. Settings leaves out only Material You and the edge blur. Whatever is chosen is one still picture, no frame loop. Its pattern is drawn once in code colours into a texture (`TvPatternBackground`; soft patterns at a quarter of the size, those with edges at half) and a colour matrix gives it the game's or the palette's colours: redrawn for each game, Bokeh took the TCL's GPU 672 ms and Nebula 408, now 27. Aurora, Tide and Silk are drawn on the canvas, smaller. The game background does not tilt and switches without a cross-fade 140 ms after the focus, only once its blurred picture is ready; that blur runs during the 140 ms, and the neighbours' pictures are decoded and blurred ahead. A modifier that bakes a bitmap (`smallBaked`) is kept with `remember`: made anew it bakes again, on the CPU, at every move. | TV |
 | 7 | Artwork is decoded, blurred and analysed on `ArtDecode.dispatcher` (half the cores, background priority); the focused game's background on `ArtDecode.hero` (one thread, normal priority), so it does not queue behind the covers. While the new picture decodes, the previous background stays. | everywhere |
 | 8 | A focus move recomposes only the two covers whose focus changed (each reads the focused index through `derivedStateOf`); the library's info block follows one frame later, in a composable of its own (`FocusedGameInfo`). The hint's lift (`HintLifts.has`) is read through `derivedStateOf`: read directly, every move recomposed the whole library again. | everywhere |
 | 9 | No battery indicator where the battery broadcast says there is no battery (`EXTRA_PRESENT` false). | everywhere |
@@ -76,6 +76,9 @@ gradients, clips, big pictures and work done on every focus move are for the rev
 | 22 | Nothing is composed only to be measured and thrown away: the streaming time's shorter forms exist only once the longer one does not fit (`PlaytimeFit.pick`). | everywhere |
 | 23 | A list's edge fade draws its mask over the two faded ends alone (`maskParts`), not over the whole list. | everywhere |
 | 24 | A text or row that is too long scrolls once and rests at its start (`MarqueeContent`); it scrolls again for another game or when it is focused again. An endless scroll of Home's badges drew the whole screen 40 frames a second at rest, under an open menu too (Android 10 emulator, 2026-12-24). | TV |
+| 25 | A held direction steps every 150 ms (`HoldPace.STEP_MS`; owner, 2026-12-24), not at the system's 50 ms: twenty covers a second are more than anybody reads and more than a TV lays out. Single presses are never dropped; a held Left or Right on a slider keeps the system's pace, as does the cursor of a text field. | everywhere |
+| 26 | While a direction is held (`HoldPace.holding`), nothing is looked up, decoded, blurred or laid out for the games passed: Home shows quiet bars (`heldBlocks`) in place of the logo, the info row, the description and the ratings, and the released game enters. What waits for a rested focus asks `holding`, never a time: a wait shorter than the pace runs out at every step. | everywhere |
+| 27 | A settings list lays out its rows over several frames (`stagedRows`): down to the focused one first, one more a frame until the screen is full, the rest after the screen has come in. A settings screen starts with the device facts it read last (`SettingsCapabilities.last`), not twice. | TV (facts: everywhere) |
 
 Two rules apply everywhere: a blurred shadow is blurred once per shape, size and shadow and only tinted while drawing (`GlowMasks` in
 `ui/Focus.kt`; DELOS for Linux's shadow painter blurred the focused cover's glow again, in software, on every draw, a sixth of its UI
@@ -141,6 +144,19 @@ its second copy of the backdrop from 20.5 ms to 16.3 ms; no animation inside the
 from 7 to 0–1 and opening settings from 18 to 4. A palette change costs one hitch of about 0.2 s (the whole interface recomposes and
 the contour shader renders once at 1920×1080). Tried and not kept: hardware-bitmap covers (more slow frames), menus without fades
 (more slow frames), a constant ADPF "keep warm" (no effect).
+
+1.7.3 on the same TV (bench build, compiled, 64 games; frames later than one refresh):
+
+| Scenario | Before | After |
+|---|---|---|
+| library, a direction held | 16–19 % | **2–3 %** |
+| library, moves 0.45 s apart (Contour) | 6 % | 4–5 % |
+| the same with Bokeh / Nebula / Silk | 11 / 10 / 14 % | 3 / 4 / 7 % |
+| opening Settings, longest frame | 260–430 ms | 165–210 ms |
+| the row's momentum against a 200 ms step | 6 % (step) | 6 % (momentum) |
+| the tablet's Home (interface size 80 %), moves / held | - | 10 % / 6 % |
+
+A key is held for real with `uinput` (a virtual remote): `input keyevent` never repeats.
 
 ## Unverified
 

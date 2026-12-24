@@ -66,11 +66,12 @@
     <string name="settings_native_palette_description">インターフェース要素とアニメーション背景に使う色を選びます。パレットを選ぶには Material You の色をオフにしてください。ストリーミング映像は変わりません。</string>
     <string name="settings_native_needs_material_you_off">Material Youカラーをオフにする必要があります。</string>
     <string name="settings_native_match_colors_title">アプリの色に合わせる</string>
-    <string name="settings_native_match_colors_description">選択中のアプリのアートワークから抽出した色にアニメーション背景を合わせます。Material You の色をオフにする必要があります。ストリーミング中のゲーム自体は変わりません。</string>
+    <string name="settings_native_match_colors_description">選択中のアプリのアートワークから抽出した色に DELOS の背景を合わせます。Material You の色をオフにする必要があります。ストリーミング中のゲーム自体は変わりません。</string>
     <string name="settings_native_clock_title">時計</string>
     <string name="settings_native_clock_description">ステータスバーの時計を システムの設定に合わせるか、常に12時間表示または24時間表示にするかを選びます。デバイスの時刻は変わりません。</string>
-    <string name="settings_native_background_title">アニメーション背景</string>
+    <string name="settings_native_background_title">DELOS の背景</string>
     <string name="settings_native_background_description">インターフェースの背後に表示する動くパターン、または動きのない静止背景を選びます。アニメーションするシェーダーパターンに対応していないデバイスでは代替表示が使われます。</string>
+    <string name="settings_native_background_description_still">インターフェースの背後に表示するパターンを選びます。このデバイスでは、メニューを滑らかに保つため静止画になります。</string>
     <string name="settings_native_hero_background_title">アプリ背景</string>
     <string name="settings_native_hero_background_description">ホーム画面のライブラリの背後に、選択中のアプリのアートワークを表示します。アプリのアートワークなしでインターフェースの背景を使いたい場合はオフにしてください。</string>
     <string name="settings_native_hero_blur_title">アプリ背景のぼかし</string>

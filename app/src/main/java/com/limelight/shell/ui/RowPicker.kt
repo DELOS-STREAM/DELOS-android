@@ -384,6 +384,7 @@ private fun ValueCard(popup: RowPopup.Value, active: Boolean, hook: CloseHook, o
         leaveEditing()
         return true
     }
+    SliderHold(active && !editing)
     // A tap beside the card applies a number that is typed and valid, and drops one that is not
     SideEffect { hook.before = { if (editing) SliderEdit.parse(slider, text.text.toString())?.let(::change) } }
     // B leaves the number field first, and closes the popup the second time

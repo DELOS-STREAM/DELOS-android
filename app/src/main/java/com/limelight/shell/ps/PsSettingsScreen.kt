@@ -126,7 +126,7 @@ fun PsSettingsScreen(
     DisposableEffect(stream) { onDispose { stream.close() } }
     val consoleValues by stream.values.collectAsStateWithLifecycle()
     val values = consoleValues + ("controller_rumble_intensity" to (controllerValues["controller_rumble_intensity"] ?: 100))
-    var caps by remember(activity) { mutableStateOf<SettingsCapabilities?>(null) }
+    var caps by remember(activity) { mutableStateOf(SettingsCapabilities.last) }
     LaunchedEffect(activity) {
         if (activity != null) caps = withContext(Dispatchers.Default) { SettingsCapabilities.read(activity) }
     }
@@ -238,7 +238,8 @@ fun PsSettingsScreen(
                         .padding(start = (18f + SETTING_LIST_ROOM).px, end = (18f + SETTING_LIST_ROOM).px, top = 14.px, bottom = 140.px),
                         verticalArrangement = Arrangement.spacedBy(SETTING_ROWS.gap.px)) {
                         var previousSection: Int? = null
-                        rows.forEach { row ->
+                        val laidOut = com.limelight.shell.ui.stagedRows(tab, rows.size, rows.indexOfFirst { it.key == landing })
+                        rows.take(laidOut).forEach { row ->
                             val section = tab.section(row.key)
                             if (section != previousSection) {
                                 key("section-$section") { SectionHeading(res.getString(section)) }

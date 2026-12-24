@@ -67,11 +67,12 @@
     <string name="settings_native_palette_description">Escolhe as cores usadas pelos elementos da interface e pelos fundos animados. Desative as cores Material You para selecionar uma paleta; a imagem transmitida não muda.</string>
     <string name="settings_native_needs_material_you_off">Requer as cores Material You desativadas.</string>
     <string name="settings_native_match_colors_title">Combinar com as cores do app</string>
-    <string name="settings_native_match_colors_description">Adapta o fundo animado às cores extraídas da arte do app selecionado. Requer as cores Material You desativadas; o jogo transmitido não muda.</string>
+    <string name="settings_native_match_colors_description">Adapta o fundo do DELOS às cores extraídas da arte do app selecionado. Requer as cores Material You desativadas; o jogo transmitido não muda.</string>
     <string name="settings_native_clock_title">Relógio</string>
     <string name="settings_native_clock_description">Escolhe se o relógio da barra de status segue o sistema ou sempre usa o formato de 12 ou 24 horas. Isso não altera a hora do dispositivo.</string>
-    <string name="settings_native_background_title">Fundo animado</string>
+    <string name="settings_native_background_title">Fundo do DELOS</string>
     <string name="settings_native_background_description">Escolhe o padrão em movimento atrás da interface ou um fundo estático sem movimento. Dispositivos sem suporte a padrões animados com shader usam uma alternativa.</string>
+    <string name="settings_native_background_description_still">Escolhe o padrão atrás da interface. Neste dispositivo ele é uma imagem parada, para que os menus continuem fluidos.</string>
     <string name="settings_native_hero_background_title">Fundo do app</string>
     <string name="settings_native_hero_background_description">Mostra a arte do app selecionado atrás da biblioteca na tela inicial. Desative se preferir o fundo da interface sem arte de app.</string>
     <string name="settings_native_hero_blur_title">Desfoque do fundo do app</string>

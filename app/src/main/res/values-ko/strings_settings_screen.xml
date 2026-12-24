@@ -66,11 +66,12 @@
     <string name="settings_native_palette_description">인터페이스 요소와 애니메이션 배경에 쓰이는 색상을 선택해요. 팔레트를 고르려면 Material You 색상을 꺼 주세요. 스트리밍 화면은 바뀌지 않아요.</string>
     <string name="settings_native_needs_material_you_off">Material You 색상을 꺼야 해요.</string>
     <string name="settings_native_match_colors_title">앱 색상에 맞추기</string>
-    <string name="settings_native_match_colors_description">선택한 앱의 아트워크에서 추출한 색상에 맞춰 애니메이션 배경을 조정해요. Material You 색상이 꺼져 있어야 해요. 스트리밍되는 게임 자체는 바뀌지 않아요.</string>
+    <string name="settings_native_match_colors_description">선택한 앱의 아트워크에서 추출한 색상에 맞춰 DELOS 배경을 조정해요. Material You 색상이 꺼져 있어야 해요. 스트리밍되는 게임 자체는 바뀌지 않아요.</string>
     <string name="settings_native_clock_title">시계</string>
     <string name="settings_native_clock_description">상태 표시줄 시계가 시스템 설정을 따를지, 항상 12시간제 또는 24시간제를 쓸지 선택해요. 기기 시간은 바뀌지 않아요.</string>
-    <string name="settings_native_background_title">움직이는 배경</string>
+    <string name="settings_native_background_title">DELOS 배경</string>
     <string name="settings_native_background_description">인터페이스 뒤에 표시할 움직이는 패턴이나 움직임 없는 정적 배경을 선택해요. 애니메이션 셰이더 패턴을 지원하지 않는 기기에서는 대체 배경을 사용해요.</string>
+    <string name="settings_native_background_description_still">인터페이스 뒤에 표시할 패턴을 선택해요. 이 기기에서는 메뉴가 부드럽게 움직이도록 정지 이미지로 표시돼요.</string>
     <string name="settings_native_hero_background_title">앱 배경</string>
     <string name="settings_native_hero_background_description">홈 화면 라이브러리 뒤에 선택한 앱의 아트워크를 표시해요. 앱 아트워크 없이 인터페이스 배경만 보고 싶다면 꺼 주세요.</string>
     <string name="settings_native_hero_blur_title">앱 배경 블러</string>

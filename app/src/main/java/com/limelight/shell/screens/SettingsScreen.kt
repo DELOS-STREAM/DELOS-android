@@ -248,7 +248,7 @@ fun SettingsScreen(
     val guidance = rememberLinkGuidance(pc, values)
     // The PC's own line when the link is known (tested or not), else PyroWave's guide alone
     val bitrateHint = guidance?.line(res) ?: pyroWaveRecommendedBitrateKbps(values)?.let { res.getString(R.string.link_recommended_plain, it / 1000) }
-    var capabilities by remember(activity) { mutableStateOf<SettingsCapabilities?>(null) }
+    var capabilities by remember(activity) { mutableStateOf(SettingsCapabilities.last) }
     LaunchedEffect(activity) {
         if (activity != null) capabilities = withContext(Dispatchers.Default) { SettingsCapabilities.read(activity) }.also { stream.capabilities = it }
     }
@@ -384,7 +384,8 @@ fun SettingsScreen(
                         .padding(start = (18f + SETTING_LIST_ROOM).px, end = (18f + SETTING_LIST_ROOM).px, top = 14.px, bottom = 140.px),
                         verticalArrangement = Arrangement.spacedBy(SETTING_ROWS.gap.px)) {
                         var previous = ""
-                        rows.forEach { row ->
+                        val laidOut = com.limelight.shell.ui.stagedRows(tab, rows.size, rows.indexOfFirst { it.key == target })
+                        rows.take(laidOut).forEach { row ->
                             if (row.section != previous) {
                                 key("section-${row.section}") { SectionHeading(row.section) }
                                 previous = row.section
@@ -782,7 +783,7 @@ private fun DescriptionPanel(
 @Composable
 private fun rememberBackgroundPreview(appearance: Appearance): ImageBitmap? {
     val hero = LocalShell.current.hero
-    val blur = com.limelight.shell.ui.heroBlur(appearance.heroBlur)
+    val blur = appearance.heroBlur
     val image by produceState<ImageBitmap?>(null, hero?.id, blur) {
         value = hero?.image?.let { source -> withContext(Dispatchers.Default) { HeroBitmaps.render(hero.id, source, blur) } }
     }
