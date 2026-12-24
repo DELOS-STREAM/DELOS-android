@@ -83,6 +83,7 @@ import com.limelight.shell.ui.StageMetrics
 import com.limelight.shell.ui.Symbol
 import com.limelight.shell.ui.Symbols
 import com.limelight.shell.ui.animatePressScale
+import com.limelight.shell.ui.TvLook
 import com.limelight.shell.ui.entranceLayer
 import com.limelight.shell.ui.glideTarget
 import com.limelight.shell.ui.px
@@ -253,13 +254,14 @@ private fun KeyboardBar(
                 Modifier
                     .matchParentSize()
                     .graphicsLayer { alpha = barFade.value }
-                    .dropShadow(RectangleShape) {
+                    // No blurred shadow over a TV's 4K stream (docs/gui/PERFORMANCE.md)
+                    .then(if (TvLook.on) Modifier else Modifier.dropShadow(RectangleShape) {
                         radius = 60f * k
                         spread = -8f * k
                         offset = Offset(0f, -24f * k)
                         color = Color.Black
                         alpha = .5f
-                    }
+                    })
                     .background(Brush.verticalGradient(listOf(palette.barTop, palette.barBottom))),
             )
             Box(
@@ -542,13 +544,13 @@ private fun KeyPopupLayer(state: FullKeyboardState, metrics: KeyboardMetrics, pa
                 scaleX = s
                 scaleY = s
             }
-            .dropShadow(RoundedCornerShape(14f.px)) {
+            .then(if (TvLook.on) Modifier else Modifier.dropShadow(RoundedCornerShape(14f.px)) {
                 radius = 34f * k
                 spread = -8f * k
                 offset = Offset(0f, 16f * k)
                 color = Color.Black
                 alpha = .7f
-            }
+            })
             .sizeIn(minWidth = (metrics.keyHeight * POPUP_MIN_WIDTH).px, minHeight = (metrics.keyHeight * POPUP_HEIGHT).px)
             .clip(RoundedCornerShape(14f.px))
             .background(palette.popup)

@@ -105,14 +105,15 @@ fun MarqueeContent(key: Any?, modifier: Modifier = Modifier, active: Boolean = t
         }
     }
     val ramp = FADE_START * k
-    val leftFade = if (!scrolling) 0f else if (bounce) (offset.value / ramp).coerceIn(0f, 1f) else (minOf(offset.value, lap - offset.value) / ramp).coerceIn(0f, 1f)
+    // Both read while drawing: the scroll redraws the fade in every frame, it never recomposes the content (docs/gui/PERFORMANCE.md)
+    val leftFade = { if (!scrolling) 0f else if (bounce) (offset.value / ramp).coerceIn(0f, 1f) else (minOf(offset.value, lap - offset.value) / ramp).coerceIn(0f, 1f) }
     // A bouncing content has nothing hidden at the right once it has reached its end
-    val rightFade = if (scrolling && bounce) ((travel - offset.value) / (FADE_END * k)).coerceIn(0f, 1f) else 1f
+    val rightFade = { if (scrolling && bounce) ((travel - offset.value) / (FADE_END * k)).coerceIn(0f, 1f) else 1f }
     Box(
         modifier
             .onSizeChanged { boxWidth = it.width }
             .clipToBounds()
-            .then(if (overflow) Modifier.fadeMask(stage, vertical = false, startClear = 0f, startSolid = FADE_START, endSolid = FADE_END, endClear = 0f, startShow = { leftFade }, endShow = { rightFade }) else Modifier),
+            .then(if (overflow) Modifier.fadeMask(stage, vertical = false, startClear = 0f, startSolid = FADE_START, endSolid = FADE_END, endClear = 0f, startShow = leftFade, endShow = rightFade) else Modifier),
     ) {
         Row(
             Modifier
