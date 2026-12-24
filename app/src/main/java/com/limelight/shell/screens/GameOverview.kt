@@ -157,6 +157,7 @@ import com.limelight.shell.ui.LocalFeedback
 import com.limelight.shell.ui.FadeSpec
 import com.limelight.shell.ui.LocalStage
 import com.limelight.shell.ui.edgeFade
+import com.limelight.shell.ui.pageEdgeFade
 import com.limelight.shell.ui.Motion
 import com.limelight.shell.ui.glass
 import com.limelight.shell.ui.glassHalo
@@ -585,7 +586,12 @@ internal fun GameOverview(
                         // A whole-screen scroll: a plain fade, no edge dissolve (EdgeDissolve; owner, 2026-12-15). The bottom fades out
                         // between the content area's bottom and the hint glyphs' top, so nothing runs behind the hint labels (L1)
                         .graphicsLayer { compositingStrategy = if (sectionsReady && !tv) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
-                        .then(if (sectionsReady && !tv) Modifier.edgeFade(stage, vertical = true, pageFade(stage), dissolve = false) else Modifier)
+                        // A TV has no room for that copy: it fades the two strips alone, the same look (pageEdgeFade)
+                        .then(when {
+                            !sectionsReady -> Modifier
+                            tv -> Modifier.pageEdgeFade(stage, pageFade(stage))
+                            else -> Modifier.edgeFade(stage, vertical = true, pageFade(stage), dissolve = false)
+                        })
                         .nestedScroll(pullConnection)
                         .smoothWheelScrolling(scroll)
                         .verticalScroll(scroll),
