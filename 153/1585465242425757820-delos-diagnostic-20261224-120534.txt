@@ -1,0 +1,994 @@
+DELOS diagnostic report
+Generated: 2026-12-24 12:05:34 (device time)
+Addresses, PC names, ids and keys were removed from this text on the device before it was written. DELOS sends it only when you choose to report a problem or to share it.
+
+== Device ==
+DELOS: 1.7.2 (release), version code 10702
+Device: NVIDIA SHIELD Android TV (mdarcy)
+Android: 11 (API 30), security patch 2026-01-05, build RQ1A.210105.003
+SoC: darcy (arm64-v8a)
+GPU: unknown (no stream started yet)
+Screen: 2560x1440 at 120.0 Hz, 320 dpi
+Network: Ethernet
+Locale: en-US, time zone UTC+11:00
+Stream settings:
+  Codec: auto
+  Resolution: 2560x1440
+  Frame rate: 120
+  Bitrate: 110000 kbps
+  PyroWave chroma: 420
+  HDR: on
+  Frame pacing: latency
+  Variable refresh rate: auto
+  Upscaler: off
+
+== Log (969 lines, oldest first) ==
+2026-12-24 11:59:38.005 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 11:59:38.087 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 11:59:39.595 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 11:59:39.682 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 11:59:54.378 I/App [main] Process started: Delos 1.7.2 (release), pid 8062
+2026-12-24 11:59:54.790 I/Display [main] Display present: id 0 "Built-in Screen" 3840x2160 320 dpi 59.9 Hz, state ON, flags SECURE|PROTECTED_BUFFERS: MAIN (it is the default display)
+2026-12-24 11:59:54.990 I/Lime [main] Profiles: Loading profile...
+2026-12-24 11:59:55.329 I/Glyphs [main] TV input devices: NVIDIA Virtual Mouse ext=false pad=false remote=false, Virtual ext=false pad=false remote=false, gpio-keys ext=false pad=false remote=true, Logitech K400 ext=true pad=true remote=false, Logitech K400 ext=true pad=true remote=false, tegra-hda HDMI/DP,pcm=3 ext=false pad=false remote=false, NVIDIA SHIELD Remote ext=true pad=false remote=true, virtual-search ext=false pad=true remote=false, virtual-remote ext=true pad=true remote=false, IPControl_UPnP_RemoteService ext=false pad=false remote=true, shield-ask-remote ext=false pad=true remote=false, Nintendo Switch Pro Controller ext=true pad=true remote=false
+2026-12-24 11:59:57.739 I/Lime [main] Reading UID from disk
+2026-12-24 11:59:57.740 I/Lime [main] UID is now: <id>
+2026-12-24 11:59:58.446 I/Lime [ConnectivityThread] Resetting PC state for new available network
+2026-12-24 11:59:58.448 I/Display [main] Display changed: id 0 "Built-in Screen" 2560x1440 320 dpi 120.0 Hz, state ON, flags SECURE|PROTECTED_BUFFERS: MAIN (it is the default display)
+2026-12-24 11:59:58.984 I/Lime [Thread-6] Timing out polled state for <pc-1>
+2026-12-24 11:59:59.227 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 11:59:59.869 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: null
+2026-12-24 12:00:01.377 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:01.466 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:02.976 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:03.072 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:03.934 I/Update [DefaultDispatcher-worker-1] latest release unchanged (v1.7.2)
+2026-12-24 12:00:04.253 I/Lime [JmDNS pool-6-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:00:04.255 I/Lime [JmDNS pool-6-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:00:04.256 I/Lime [JmDNS pool-6-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:00:04.256 I/Lime [JmDNS pool-6-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:00:04.256 I/Lime [JmDNS pool-6-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:00:04.256 I/Lime [JmDNS pool-6-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:00:04.256 I/Lime [JmDNS pool-6-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:00:04.257 I/Lime [JmDNS pool-6-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:00:04.257 I/Lime [JmDNS pool-6-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:00:04.258 I/Lime [JmDNS pool-6-thread-1] Starting parallel poll for null (<host>:47989, null, null, null)
+2026-12-24 12:00:04.272 I/Lime [JmDNS pool-6-thread-1] Parallel poll for null returned address: null
+2026-12-24 12:00:04.273 I/Lime [JmDNS pool-6-thread-1] Starting parallel poll for <pc-1> (<host>:47989, null, null, null)
+2026-12-24 12:00:04.354 I/Lime [JmDNS pool-6-thread-1] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:04.361 I/Lime [JmDNS pool-6-thread-1] New PC (<pc-1>) is UUID <id>
+2026-12-24 12:00:04.589 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:04.672 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:06.179 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:06.257 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:07.347 I/Shell [main] Pad key KEYCODE_DPAD_UP scan 0 from Nintendo Switch Pro Controller (057e:2009)
+2026-12-24 12:00:07.778 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:07.858 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:08.718 I/Lime [JmDNS pool-8-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:00:08.719 I/Lime [JmDNS pool-10-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:00:08.720 I/Lime [JmDNS pool-8-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:00:08.720 I/Lime [JmDNS pool-8-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:00:08.720 I/Lime [JmDNS pool-8-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:00:08.721 I/Lime [JmDNS pool-8-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:00:08.721 I/Lime [JmDNS pool-10-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:00:08.722 I/Lime [JmDNS pool-10-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:00:08.722 I/Lime [JmDNS pool-10-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:00:08.722 I/Lime [JmDNS pool-10-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:00:08.722 I/Lime [JmDNS pool-8-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:00:08.722 I/Lime [JmDNS pool-10-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:00:08.722 I/Lime [JmDNS pool-8-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:00:08.723 I/Lime [JmDNS pool-10-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:00:08.723 I/Lime [JmDNS pool-10-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:00:08.723 I/Lime [JmDNS pool-11-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:00:08.723 I/Lime [JmDNS pool-10-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:00:08.724 I/Lime [JmDNS pool-11-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:00:08.725 I/Lime [JmDNS pool-11-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:00:08.725 I/Lime [JmDNS pool-11-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:00:08.725 I/Lime [JmDNS pool-11-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:00:08.725 I/Lime [JmDNS pool-11-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:00:08.723 I/Lime [JmDNS pool-8-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:00:08.725 I/Lime [JmDNS pool-8-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:00:08.725 I/Lime [JmDNS pool-11-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:00:08.729 I/Lime [JmDNS pool-12-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:00:08.730 I/Lime [JmDNS pool-11-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:00:08.731 I/Lime [JmDNS pool-11-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:00:08.739 I/Lime [JmDNS pool-12-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:00:08.739 I/Lime [JmDNS pool-12-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:00:08.739 I/Lime [JmDNS pool-12-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:00:08.740 I/Lime [JmDNS pool-12-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:00:08.740 I/Lime [JmDNS pool-12-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:00:08.740 I/Lime [JmDNS pool-12-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:00:08.740 I/Lime [JmDNS pool-9-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:00:08.743 I/Lime [JmDNS pool-12-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:00:08.744 I/Lime [JmDNS pool-12-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:00:08.743 I/Lime [JmDNS pool-9-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:00:08.745 I/Lime [JmDNS pool-9-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:00:08.745 I/Lime [JmDNS pool-9-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:00:08.745 I/Lime [JmDNS pool-9-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:00:08.745 I/Lime [JmDNS pool-9-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:00:08.745 I/Lime [JmDNS pool-9-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:00:08.745 I/Lime [JmDNS pool-9-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:00:08.745 I/Lime [JmDNS pool-9-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:00:09.365 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:09.445 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:10.627 I/Shell [main] Pad key KEYCODE_BUTTON_A scan 304 from Nintendo Switch Pro Controller (057e:2009)
+2026-12-24 12:00:10.951 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:11.029 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:11.118 I/Lime [main] Auto surround: output channels 8, spatializes 7.1 false / 5.1 false -> AudioReading(channels=8, spatial=false)
+2026-12-24 12:00:11.499 I/Lime [DefaultDispatcher-worker-3] OpenGL ES version: 196610
+2026-12-24 12:00:11.499 I/Lime [DefaultDispatcher-worker-3] Added omx.nvidia/c2.nvidia to reference frame invalidation support list
+2026-12-24 12:00:11.499 I/Lime [DefaultDispatcher-worker-3] Added omx.qcom/c2.qti to reference frame invalidation support list
+2026-12-24 12:00:11.530 I/Lime [DefaultDispatcher-worker-3] Examining decoder capabilities of OMX.Nvidia.h264.decode (round 1)
+2026-12-24 12:00:11.531 I/Lime [DefaultDispatcher-worker-3] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:00:11.531 I/Lime [DefaultDispatcher-worker-3] Examining decoder capabilities of OMX.Nvidia.h265.decode (round 1)
+2026-12-24 12:00:11.532 I/Lime [DefaultDispatcher-worker-3] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:00:11.568 I/Lime [DefaultDispatcher-worker-3] PyroWave available: false
+2026-12-24 12:00:11.690 I/Lime [main] Auto surround: output channels 8, spatializes 7.1 false / 5.1 false -> AudioReading(channels=8, spatial=false)
+2026-12-24 12:00:12.536 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:12.615 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:14.121 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:14.201 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:15.708 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:15.791 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:17.299 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:17.382 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:18.668 I/Shell [main] Pad key KEYCODE_BUTTON_B scan 305 from Nintendo Switch Pro Controller (057e:2009)
+2026-12-24 12:00:18.693 I/Shell [main] Pad key KEYCODE_BACK scan 305 from Nintendo Switch Pro Controller (057e:2009)
+2026-12-24 12:00:18.889 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:18.973 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:20.480 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:20.567 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:21.216 I/Shell [main] Pad key KEYCODE_BUTTON_Y scan 307 from Nintendo Switch Pro Controller (057e:2009)
+2026-12-24 12:00:22.072 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:22.152 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:22.729 I/Shell [main] Pad key KEYCODE_BUTTON_X scan 308 from Nintendo Switch Pro Controller (057e:2009)
+2026-12-24 12:00:23.658 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:23.740 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:25.247 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:25.335 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:26.841 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:26.919 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:28.426 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:28.506 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:30.012 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:30.096 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:30.486 I/Shell [main] Pad key KEYCODE_BUTTON_THUMBR scan 318 from Nintendo Switch Pro Controller (057e:2009)
+2026-12-24 12:00:30.490 I/Shell [main] Pad key KEYCODE_DPAD_CENTER scan 318 from Nintendo Switch Pro Controller (057e:2009)
+2026-12-24 12:00:31.602 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:31.683 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:32.735 I/Shell [main] Pad key KEYCODE_BUTTON_START scan 315 from Nintendo Switch Pro Controller (057e:2009)
+2026-12-24 12:00:33.189 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:33.274 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:34.780 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:34.860 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:36.368 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:36.447 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:37.721 I/Shell [main] Pad key KEYCODE_DPAD_DOWN scan 0 from Nintendo Switch Pro Controller (057e:2009)
+2026-12-24 12:00:37.954 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:38.039 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:38.621 I/Shell [main] Pad key KEYCODE_DPAD_LEFT scan 0 from Nintendo Switch Pro Controller (057e:2009)
+2026-12-24 12:00:39.546 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:39.588 I/Shell [main] Pad key KEYCODE_DPAD_RIGHT scan 0 from Nintendo Switch Pro Controller (057e:2009)
+2026-12-24 12:00:39.648 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:40.955 I/Shell [main] Pad key KEYCODE_BUTTON_THUMBL scan 317 from Nintendo Switch Pro Controller (057e:2009)
+2026-12-24 12:00:41.161 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:00:41.242 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:00:42.137 I/Lime [main] Using Android O+ native mouse capture
+2026-12-24 12:00:42.148 I/Lime [main] Examining decoder capabilities of OMX.Nvidia.h264.decode (round 1)
+2026-12-24 12:00:42.149 I/Lime [main] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:00:42.149 I/Lime [main] Decoder OMX.Nvidia.h264.decode supports required profile
+2026-12-24 12:00:42.149 I/Lime [main] Selected AVC decoder: OMX.Nvidia.h264.decode
+2026-12-24 12:00:42.149 I/Lime [main] Examining decoder capabilities of OMX.Nvidia.h265.decode (round 1)
+2026-12-24 12:00:42.149 I/Lime [main] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:00:42.149 I/Lime [main] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:00:42.150 I/Lime [main] Allowing HEVC based on FEATURE_LowLatency support
+2026-12-24 12:00:42.150 I/Lime [main] Selected HEVC decoder: OMX.Nvidia.h265.decode
+2026-12-24 12:00:42.150 I/Lime [main] No AV1 decoder found
+2026-12-24 12:00:42.152 I/Lime [main] Decoder OMX.Nvidia.h264.decode will use direct submit
+2026-12-24 12:00:42.153 I/Lime [main] Decoder OMX.Nvidia.h264.decode will use reference frame invalidation for AVC
+2026-12-24 12:00:42.153 I/Lime [main] Decoder OMX.Nvidia.h264.decode wants 1 slices per frame
+2026-12-24 12:00:42.153 I/Lime [main] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:00:42.153 I/Lime [main] Enabling HEVC RFI based on low latency option support
+2026-12-24 12:00:42.153 I/Lime [main] Decoder OMX.Nvidia.h265.decode will use reference frame invalidation for HEVC
+2026-12-24 12:00:42.153 I/Lime [main] Decoder OMX.Nvidia.h265.decode wants 1 slices per frame
+2026-12-24 12:00:42.153 I/Lime [main] Requesting 1 slices per frame
+2026-12-24 12:00:42.154 I/Lime [main] Frame pacing: 0, LFR: false
+2026-12-24 12:00:42.154 I/Lime [main] HEVC decoder OMX.Nvidia.h265.decode supports HEVC Main10 HDR10
+2026-12-24 12:00:42.154 I/Lime [main] HEVC decoder OMX.Nvidia.h265.decode supports HEVC Main10 HDR10
+2026-12-24 12:00:42.161 I/Lime [main] Counting InputDevice: Nintendo Switch Pro Controller
+2026-12-24 12:00:42.164 I/Lime [main] UsbDevice info: UsbDevice[mName=/dev/bus/usb/001/005,mVendorId=6408,mProductId=550,mClass=0,mSubclass=0,mProtocol=0,mManufacturerName=null,mProductName=null,mVersion=1.11,mSerialNumberReader=android.hardware.usb.IUsbSerialReader$Stub$Proxy@e4ad8c5, mHasAudioPlayback=false, mHasAudioCapture=false, mHasMidi=false, mHasVideoCapture=false, mHasVideoPlayback=false, mConfigurations=[
+UsbConfiguration[mId=1,mName=null,mAttributes=128,mMaxPower=75,mInterfaces=[
+UsbInterface[mId=0,mAlternateSetting=0,mName=null,mClass=8,mSubclass=6,mProtocol=80,mEndpoints=[
+UsbEndpoint[mAddress=1,mAttributes=2,mMaxPacketSize=512,mInterval=0]
+UsbEndpoint[mAddress=129,mAttributes=2,mMaxPacketSize=512,mInterval=0]]]]
+2026-12-24 12:00:42.164 I/Lime [main] Kernel Version: 4.9.141-tegra-gb6e5605a
+2026-12-24 12:00:42.164 I/Lime [main] UsbDevice info: UsbDevice[mName=/dev/bus/usb/001/004,mVendorId=1133,mProductId=50475,mClass=0,mSubclass=0,mProtocol=0,mManufacturerName=Logitech,mProductName=USB Receiver,mVersion=12.01,mSerialNumberReader=android.hardware.usb.IUsbSerialReader$Stub$Proxy@148821a, mHasAudioPlayback=false, mHasAudioCapture=false, mHasMidi=false, mHasVideoCapture=false, mHasVideoPlayback=false, mConfigurations=[
+UsbConfiguration[mId=1,mName=RQR12.01_B0019,mAttributes=160,mMaxPower=49,mInterfaces=[
+UsbInterface[mId=0,mAlternateSetting=0,mName=null,mClass=3,mSubclass=1,mProtocol=1,mEndpoints=[
+UsbEndpoint[mAddress=129,mAttributes=3,mMaxPacketSize=8,mInterval=8]]
+UsbInterface[mId=1,mAlternateSetting=0,mName=null,mClass=3,mSubclass=1,mProtocol=2,mEndpoints=[
+UsbEndpoint[mAddress=130,mAttributes=3,mMaxPacketSize=8,mInterval=2]]
+UsbInterface[mId=2,mAlternateSetting=0,mName=null,mClass=3,mSubclass=0,mProtocol=0,mEndpoints=[
+UsbEndpoint[mAddress=131,mAttributes=3,mMaxPacketSize=32,mInterval=2]]]]
+2026-12-24 12:00:42.165 I/Lime [main] Kernel Version: 4.9.141-tegra-gb6e5605a
+2026-12-24 12:00:42.166 I/Lime [main] Enumerated 1 gamepads
+2026-12-24 12:00:42.169 I/Lime [main] Current display mode: 2560x1440x120.00001
+2026-12-24 12:00:42.169 I/Lime [main] Examining display mode: 4096x2160x29.97003
+2026-12-24 12:00:42.169 I/Lime [main] Examining display mode: 4096x2160x23.976025
+2026-12-24 12:00:42.169 I/Lime [main] Examining display mode: 3840x2160x29.97003
+2026-12-24 12:00:42.169 I/Lime [main] Examining display mode: 3840x2160x23.976025
+2026-12-24 12:00:42.169 I/Lime [main] Examining display mode: 1920x1080x29.97003
+2026-12-24 12:00:42.170 I/Lime [main] Examining display mode: 1920x1080x23.976025
+2026-12-24 12:00:42.170 I/Lime [main] Examining display mode: 1280x720x59.94006
+2026-12-24 12:00:42.170 I/Lime [main] Examining display mode: 2560x1080x59.94006
+2026-12-24 12:00:42.170 I/Lime [main] Examining display mode: 4096x2160x59.94006
+2026-12-24 12:00:42.170 I/Lime [main] Examining display mode: 1920x1080x59.94006
+2026-12-24 12:00:42.170 I/Lime [main] Examining display mode: 1920x1080x100.0
+2026-12-24 12:00:42.170 I/Lime [main] Examining display mode: 1920x1080x120.00001
+2026-12-24 12:00:42.171 I/Lime [main] Examining display mode: 4096x2160x30.000002
+2026-12-24 12:00:42.171 I/Lime [main] Examining display mode: 4096x2160x25.0
+2026-12-24 12:00:42.171 I/Lime [main] Examining display mode: 4096x2160x24.000002
+2026-12-24 12:00:42.171 I/Lime [main] Examining display mode: 3840x2160x30.000002
+2026-12-24 12:00:42.171 I/Lime [main] Examining display mode: 3840x2160x25.0
+2026-12-24 12:00:42.171 I/Lime [main] Examining display mode: 3840x2160x24.000002
+2026-12-24 12:00:42.171 I/Lime [main] Examining display mode: 1920x1080x30.000002
+2026-12-24 12:00:42.171 I/Lime [main] Examining display mode: 1920x1080x25.0
+2026-12-24 12:00:42.171 I/Lime [main] Examining display mode: 1920x1080x24.000002
+2026-12-24 12:00:42.172 I/Lime [main] Examining display mode: 720x576x50.0
+2026-12-24 12:00:42.172 I/Lime [main] Examining display mode: 720x480x60.000004
+2026-12-24 12:00:42.172 I/Lime [main] Examining display mode: 1280x720x50.0
+2026-12-24 12:00:42.172 I/Lime [main] Examining display mode: 1280x720x60.000004
+2026-12-24 12:00:42.172 I/Lime [main] Examining display mode: 1920x1080x50.0
+2026-12-24 12:00:42.172 I/Lime [main] Examining display mode: 2560x1080x60.000004
+2026-12-24 12:00:42.172 I/Lime [main] Examining display mode: 2560x1080x100.0
+2026-12-24 12:00:42.173 I/Lime [main] Examining display mode: 4096x2160x50.0
+2026-12-24 12:00:42.173 I/Lime [main] Examining display mode: 4096x2160x60.000004
+2026-12-24 12:00:42.173 I/Lime [main] Examining display mode: 3840x2160x50.0
+2026-12-24 12:00:42.173 I/Lime [main] Examining display mode: 1920x1080x60.000004
+2026-12-24 12:00:42.173 I/Lime [main] Examining display mode: 1280x1024x60.000004
+2026-12-24 12:00:42.173 I/Lime [main] Examining display mode: 1152x864x60.000004
+2026-12-24 12:00:42.173 I/Lime [main] Examining display mode: 1024x768x60.000004
+2026-12-24 12:00:42.173 I/Lime [main] Examining display mode: 800x600x60.000004
+2026-12-24 12:00:42.173 I/Lime [main] Examining display mode: 640x480x60.000004
+2026-12-24 12:00:42.174 I/Lime [main] Examining display mode: 2560x1440x120.00001
+2026-12-24 12:00:42.174 I/Lime [main] Examining display mode: 3840x2160x60.000004
+2026-12-24 12:00:42.174 I/Lime [main] Examining display mode: 3840x2160x59.94006
+2026-12-24 12:00:42.174 I/Lime [main] Best display mode: 2560x1440x120.00001
+2026-12-24 12:00:42.174 I/Lime [main] Current display mode is already the best display mode
+2026-12-24 12:00:42.174 I/Lime [main] surfaceChanged-->1.<hex>
+2026-12-24 12:00:42.175 I/Lime [main] scaleMode-->FIT
+2026-12-24 12:00:42.175 I/Lime [main] VRR: setting=auto, reported=false, active=false, surface frame rate=120.00001, planning rate=120.00001
+2026-12-24 12:00:42.175 I/Lime [main] Display refresh rate: 120.00001 (running 120.00001, ceiling Infinity)
+2026-12-24 12:00:42.182 I/Lime [main] Counting InputDevice: Nintendo Switch Pro Controller
+2026-12-24 12:00:42.184 I/Lime [main] UsbDevice info: UsbDevice[mName=/dev/bus/usb/001/005,mVendorId=6408,mProductId=550,mClass=0,mSubclass=0,mProtocol=0,mManufacturerName=null,mProductName=null,mVersion=1.11,mSerialNumberReader=android.hardware.usb.IUsbSerialReader$Stub$Proxy@d5ca5e6, mHasAudioPlayback=false, mHasAudioCapture=false, mHasMidi=false, mHasVideoCapture=false, mHasVideoPlayback=false, mConfigurations=[
+UsbConfiguration[mId=1,mName=null,mAttributes=128,mMaxPower=75,mInterfaces=[
+UsbInterface[mId=0,mAlternateSetting=0,mName=null,mClass=8,mSubclass=6,mProtocol=80,mEndpoints=[
+UsbEndpoint[mAddress=1,mAttributes=2,mMaxPacketSize=512,mInterval=0]
+UsbEndpoint[mAddress=129,mAttributes=2,mMaxPacketSize=512,mInterval=0]]]]
+2026-12-24 12:00:42.185 I/Lime [main] Kernel Version: 4.9.141-tegra-gb6e5605a
+2026-12-24 12:00:42.185 I/Lime [main] UsbDevice info: UsbDevice[mName=/dev/bus/usb/001/004,mVendorId=1133,mProductId=50475,mClass=0,mSubclass=0,mProtocol=0,mManufacturerName=Logitech,mProductName=USB Receiver,mVersion=12.01,mSerialNumberReader=android.hardware.usb.IUsbSerialReader$Stub$Proxy@e2e727, mHasAudioPlayback=false, mHasAudioCapture=false, mHasMidi=false, mHasVideoCapture=false, mHasVideoPlayback=false, mConfigurations=[
+UsbConfiguration[mId=1,mName=RQR12.01_B0019,mAttributes=160,mMaxPower=49,mInterfaces=[
+UsbInterface[mId=0,mAlternateSetting=0,mName=null,mClass=3,mSubclass=1,mProtocol=1,mEndpoints=[
+UsbEndpoint[mAddress=129,mAttributes=3,mMaxPacketSize=8,mInterval=8]]
+UsbInterface[mId=1,mAlternateSetting=0,mName=null,mClass=3,mSubclass=1,mProtocol=2,mEndpoints=[
+UsbEndpoint[mAddress=130,mAttributes=3,mMaxPacketSize=8,mInterval=2]]
+UsbInterface[mId=2,mAlternateSetting=0,mName=null,mClass=3,mSubclass=0,mProtocol=0,mEndpoints=[
+UsbEndpoint[mAddress=131,mAttributes=3,mMaxPacketSize=32,mInterval=2]]]]
+2026-12-24 12:00:42.185 I/Lime [main] Kernel Version: 4.9.141-tegra-gb6e5605a
+2026-12-24 12:00:42.186 I/Lime [main] Enumerated 1 gamepads
+2026-12-24 12:00:42.288 I/Lime [main] Surface is available, starting connection...
+2026-12-24 12:00:42.292 I/Lime [main] surfaceChanged-->2560 x 1440----2560 x 1440
+2026-12-24 12:00:42.304 I/Stream [Thread-59] Connection stage: 007 First Light
+2026-12-24 12:00:50.678 I/Lime [Thread-59] Launched new game session
+2026-12-24 12:00:50.679 I/moonlight-common-c [Thread-59] RTSP port: 48010
+2026-12-24 12:00:50.679 I/moonlight-common-c [Thread-59] Initializing platform...
+2026-12-24 12:00:50.680 I/Stream [Thread-59] Connection stage: platform initialization
+2026-12-24 12:00:50.680 I/moonlight-common-c [Thread-59] done
+2026-12-24 12:00:50.681 I/moonlight-common-c [Thread-59] Resolving host name...
+2026-12-24 12:00:50.681 I/Stream [Thread-59] Connection stage: name resolution
+2026-12-24 12:00:50.682 I/moonlight-common-c [Thread-59] done
+2026-12-24 12:00:50.682 I/moonlight-common-c [Thread-59] Initializing audio stream...
+2026-12-24 12:00:50.682 I/Stream [Thread-59] Connection stage: audio stream initialization
+2026-12-24 12:00:50.683 I/moonlight-common-c [Thread-59] done
+2026-12-24 12:00:50.683 I/moonlight-common-c [Thread-59] Starting RTSP handshake...
+2026-12-24 12:00:50.683 I/Stream [Thread-59] Connection stage: RTSP handshake
+2026-12-24 12:00:50.737 I/moonlight-common-c [Thread-59] Audio port: 48000
+2026-12-24 12:00:50.739 I/moonlight-common-c [Thread-59] Video port: 47998
+2026-12-24 12:00:50.741 I/moonlight-common-c [Thread-59] Control port: 47999
+2026-12-24 12:00:53.103 I/moonlight-common-c [Thread-59] done
+2026-12-24 12:00:53.103 I/moonlight-common-c [Thread-59] Initializing control stream...
+2026-12-24 12:00:53.103 I/Stream [Thread-59] Connection stage: control stream initialization
+2026-12-24 12:00:53.104 I/moonlight-common-c [Thread-59] done
+2026-12-24 12:00:53.104 I/moonlight-common-c [Thread-59] Initializing video stream...
+2026-12-24 12:00:53.104 I/Stream [Thread-59] Connection stage: video stream initialization
+2026-12-24 12:00:53.104 I/moonlight-common-c [Thread-59] done
+2026-12-24 12:00:53.104 I/moonlight-common-c [Thread-59] Initializing input stream...
+2026-12-24 12:00:53.104 I/Stream [Thread-59] Connection stage: input stream initialization
+2026-12-24 12:00:53.105 I/moonlight-common-c [Thread-59] done
+2026-12-24 12:00:53.105 I/moonlight-common-c [Thread-59] Starting control stream...
+2026-12-24 12:00:53.105 I/Stream [Thread-59] Connection stage: control stream establishment
+2026-12-24 12:00:53.108 I/moonlight-common-c [Thread-59] done
+2026-12-24 12:00:53.108 I/moonlight-common-c [Thread-59] Starting video stream...
+2026-12-24 12:00:53.108 I/Stream [Thread-59] Connection stage: video stream establishment
+2026-12-24 12:00:53.109 I/Stream [Thread-59] Negotiated video: HEVC 4:2:0 10-bit (HDR) 2560x1440 at 120 fps, bitrate 110000 kbps (format 0x200)
+2026-12-24 12:00:53.109 I/Lime [Thread-59] Adaptive playback supported (FEATURE_AdaptivePlayback)
+2026-12-24 12:00:53.109 I/Lime [Thread-59] Decoder supports fused IDR frames (FEATURE_AdaptivePlayback)
+2026-12-24 12:00:53.110 I/Lime [Thread-59] Decoder configuration try: 0
+2026-12-24 12:00:53.132 I/Lime [Thread-59] Configuring with format: {max-height=1440, vendor.nvidia.disable-output-reorder=1, vdec-lowlatency=1, mime=video/hevc, vendor.low-latency.enable=1, operating-rate=32767, max-width=2560, low-latency=1, width=2560, media.low-latency.enable=1, disable-output-reorder=1, color-range=2, frame-rate=120, height=1440}
+2026-12-24 12:00:53.134 I/Lime [Thread-59] Delos async decode: true
+2026-12-24 12:00:53.143 I/Lime [Thread-59] Delos video output: direct MediaCodec surface; no Delos sharpening shader
+2026-12-24 12:00:53.143 I/Lime [Thread-59] Applied Surface frame rate: 120 Hz
+2026-12-24 12:00:53.145 I/Lime [Thread-59] Decoder name: OMX.Nvidia.h265.decode
+2026-12-24 12:00:53.146 I/Lime [Thread-59] Input format: {mime=video/hevc, width=2560, adaptive-playback=1, height=1440}
+2026-12-24 12:00:53.158 I/Lime [Thread-59] Decoder input format: {mime=video/hevc, width=2560, adaptive-playback=1, height=1440}
+2026-12-24 12:00:53.158 I/Lime [Thread-59] Decoder output format: {crop-right=2559, color-format=262, slice-height=1440, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], stride=2560, color-standard=4, display-width=2560, color-transfer=3, crop-bottom=1439, display-height=1440, crop-left=0, width=2560, color-range=2, crop-top=0, height=1440}
+2026-12-24 12:00:53.158 I/Lime [Thread-59] Using codec OMX.Nvidia.h265.decode for hardware decoding video/hevc
+2026-12-24 12:00:53.190 I/Lime [Thread-59] Delos latency threads: cpu_capacity null, big-core mask none (placement skipped)
+2026-12-24 12:00:53.192 I/moonlight-common-c [Thread-59] done
+2026-12-24 12:00:53.192 I/moonlight-common-c [Thread-59] Starting audio stream...
+2026-12-24 12:00:53.192 I/Stream [Thread-59] Connection stage: audio stream establishment
+2026-12-24 12:00:53.192 I/Lime [Thread-59] Audio channel config: 0xFC
+2026-12-24 12:00:53.233 I/Lime [Thread-59] Stream audio: AudioTrack performance=0 requestedLowLatency=true bufferFrames=516
+2026-12-24 12:00:53.236 I/moonlight-common-c [Thread-59] done
+2026-12-24 12:00:53.236 I/moonlight-common-c [Thread-59] Starting input stream...
+2026-12-24 12:00:53.236 I/Stream [Thread-59] Connection stage: input stream establishment
+2026-12-24 12:00:53.236 I/moonlight-common-c [Thread-59] done
+2026-12-24 12:00:53.259 I/DelosThreads [Thread-59] raised to nice -8: ControlRecv VideoRecv InputSend
+2026-12-24 12:00:53.259 I/Stream [Thread-59] Stream started
+2026-12-24 12:00:53.260 I/Stream [Thread-59] Stream encryption: video off, audio on, control on
+2026-12-24 12:00:53.310 I/Lime [main] UsbDevice info: UsbDevice[mName=/dev/bus/usb/001/005,mVendorId=6408,mProductId=550,mClass=0,mSubclass=0,mProtocol=0,mManufacturerName=null,mProductName=null,mVersion=1.11,mSerialNumberReader=android.hardware.usb.IUsbSerialReader$Stub$Proxy@177d113, mHasAudioPlayback=false, mHasAudioCapture=false, mHasMidi=false, mHasVideoCapture=false, mHasVideoPlayback=false, mConfigurations=[
+UsbConfiguration[mId=1,mName=null,mAttributes=128,mMaxPower=75,mInterfaces=[
+UsbInterface[mId=0,mAlternateSetting=0,mName=null,mClass=8,mSubclass=6,mProtocol=80,mEndpoints=[
+UsbEndpoint[mAddress=1,mAttributes=2,mMaxPacketSize=512,mInterval=0]
+UsbEndpoint[mAddress=129,mAttributes=2,mMaxPacketSize=512,mInterval=0]]]]
+2026-12-24 12:00:53.310 I/Lime [main] Kernel Version: 4.9.141-tegra-gb6e5605a
+2026-12-24 12:00:53.311 I/Lime [main] UsbDevice info: UsbDevice[mName=/dev/bus/usb/001/004,mVendorId=1133,mProductId=50475,mClass=0,mSubclass=0,mProtocol=0,mManufacturerName=Logitech,mProductName=USB Receiver,mVersion=12.01,mSerialNumberReader=android.hardware.usb.IUsbSerialReader$Stub$Proxy@969ff50, mHasAudioPlayback=false, mHasAudioCapture=false, mHasMidi=false, mHasVideoCapture=false, mHasVideoPlayback=false, mConfigurations=[
+UsbConfiguration[mId=1,mName=RQR12.01_B0019,mAttributes=160,mMaxPower=49,mInterfaces=[
+UsbInterface[mId=0,mAlternateSetting=0,mName=null,mClass=3,mSubclass=1,mProtocol=1,mEndpoints=[
+UsbEndpoint[mAddress=129,mAttributes=3,mMaxPacketSize=8,mInterval=8]]
+UsbInterface[mId=1,mAlternateSetting=0,mName=null,mClass=3,mSubclass=1,mProtocol=2,mEndpoints=[
+UsbEndpoint[mAddress=130,mAttributes=3,mMaxPacketSize=8,mInterval=2]]
+UsbInterface[mId=2,mAlternateSetting=0,mName=null,mClass=3,mSubclass=0,mProtocol=0,mEndpoints=[
+UsbEndpoint[mAddress=131,mAttributes=3,mMaxPacketSize=32,mInterval=2]]]]
+2026-12-24 12:00:53.311 I/Lime [main] Kernel Version: 4.9.141-tegra-gb6e5605a
+2026-12-24 12:00:54.414 I/Lime [Thread-61] Display HDR mode: enabled
+2026-12-24 12:00:54.425 I/moonlight-common-c [Thread-62] Received first video packet after 1100 ms
+2026-12-24 12:00:54.428 I/DelosPyroDiag [Thread-62] UDP receive buffers (SO_RCVBUF as the kernel reports it, double the granted size): port 57270 512 KB, port 58719 208 KB, port 38669 2048 KB | largest 2048 KB = the video socket; common-c requests about 2900 KB (11500 KB for PyroWave), so about 5800 KB (23000 KB) here is a full grant and less is clamped
+2026-12-24 12:00:54.430 I/Lime [Thread-62] Codec recovery attempt: 1 (HDR metadata from the host changed)
+2026-12-24 12:00:54.430 W/Lime [Thread-62] Trying to restart decoder: HDR metadata from the host changed
+2026-12-24 12:00:54.436 I/Lime [Thread-62] Configuring with format: {max-height=1440, vendor.nvidia.disable-output-reorder=1, vdec-lowlatency=1, mime=video/hevc, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], vendor.low-latency.enable=1, operating-rate=32767, max-width=2560, low-latency=1, width=2560, media.low-latency.enable=1, disable-output-reorder=1, color-range=2, frame-rate=120, height=1440}
+2026-12-24 12:00:54.436 I/Lime [Thread-62] Delos async decode: true
+2026-12-24 12:00:54.446 I/Lime [Thread-62] Delos video output: direct MediaCodec surface; no Delos sharpening shader
+2026-12-24 12:00:54.446 I/Lime [Thread-62] Applied Surface frame rate: 120 Hz
+2026-12-24 12:00:54.447 I/Lime [Thread-62] Decoder name: OMX.Nvidia.h265.decode
+2026-12-24 12:00:54.447 I/Lime [Thread-62] Input format: {mime=video/hevc, width=2560, adaptive-playback=1, height=1440}
+2026-12-24 12:00:54.453 I/Lime [Thread-62] Decoder input format: {mime=video/hevc, width=2560, adaptive-playback=1, height=1440}
+2026-12-24 12:00:54.453 I/Lime [Thread-62] Decoder output format: {crop-right=2559, color-format=262, slice-height=1440, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], stride=2560, color-standard=4, display-width=2560, color-transfer=3, crop-bottom=1439, display-height=1440, crop-left=0, width=2560, color-range=2, crop-top=0, height=1440}
+2026-12-24 12:00:54.453 I/moonlight-common-c [Thread-62] Requesting IDR frame on behalf of DR
+2026-12-24 12:00:54.454 I/moonlight-common-c [Thread-63] IDR frame request sent
+2026-12-24 12:00:57.700 I/moonlight-common-c [Thread-64] Received first audio packet after 4200 ms
+2026-12-24 12:00:57.700 I/moonlight-common-c [Thread-64] Initial audio resync period: 500 milliseconds
+2026-12-24 12:00:57.983 I/Lime [main] Creating controller context for device: Nintendo Switch Pro Controller
+2026-12-24 12:00:57.983 I/Lime [main] Vendor ID: 1406
+2026-12-24 12:00:57.983 I/Lime [main] Product ID: 8201
+2026-12-24 12:00:57.984 I/Lime [main] Input Device 11: Nintendo Switch Pro Controller
+  Descriptor: <hex>
+  Generation: 46
+  Location: external
+  Keyboard Type: non-alphabetic
+  Has Vibrator: false
+  Has mic: false
+  Sources: 0x1000511 ( keyboard joystick gamepad )
+    AXIS_X: source=0x1000010 min=-1.0 max=1.0 flat=0.015259255 fuzz=0.0076296274 resolution=0.0
+    AXIS_Y: source=0x1000010 min=-1.0 max=1.0 flat=0.015259255 fuzz=0.0076296274 resolution=0.0
+    AXIS_Z: source=0x1000010 min=-1.0 max=1.0 flat=0.015259255 fuzz=0.0076296274 resolution=0.0
+    AXIS_RZ: source=0x1000010 min=-1.0 max=1.0 flat=0.015259255 fuzz=0.0076296274 resolution=0.0
+
+2026-12-24 12:00:57.985 I/Lime [main] RumblePlayback route: controller context 'Nintendo Switch Pro Controller' (input device 11, external=true, enableDeviceRumble=false) rumbles via no vibrator (its rumble is dropped unless a fallback applies)
+2026-12-24 12:00:57.986 I/Lime [main] Analog stick deadzone: 0.05 0.05
+2026-12-24 12:00:57.986 I/Lime [main] Trigger deadzone: 0.0
+2026-12-24 12:00:57.987 I/Lime [main] Nintendo Switch Pro Controller (11) needs a controller number assigned
+2026-12-24 12:00:57.988 I/Lime [main] Reserving the next available controller number
+2026-12-24 12:00:57.988 I/Lime [main] Assigned as controller 0
+2026-12-24 12:00:57.994 I/Lime [main] InputDeviceContext arrival pad 0 'Nintendo Switch Pro Controller' (device 11): detected type NINTENDO, reported to the host as NINTENDO, capabilities 0x0000 (none), supported buttons A+B+X+Y+UP+DOWN+LEFT+RIGHT+LB+RB+START+BACK+L3+R3+GUIDE, motion sensors from none, clickpad emulation false
+2026-12-24 12:00:57.995 I/Lime [main] ControllerSend #1 buttons=0x0001 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:00:58.250 I/Lime [main] ControllerSend #2 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:00:59.089 I/Lime [main] ControllerSend #3 buttons=0x0002 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:00:59.328 I/Lime [main] ControllerSend #4 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:00:59.450 I/Lime [Thread-62] Stream QP 5.0 s: 243 pictures, QP min 0 avg 4.1 max 13, Qstep avg 1.01, 2 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:00:59.974 I/Lime [main] ControllerSend #5 buttons=0x0004 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:01:00.185 I/Lime [main] ControllerSend #6 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:01:01.084 I/Lime [main] ControllerSend #7 buttons=0x0008 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:01:01.323 I/Lime [main] ControllerSend #8 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:01:02.463 I/Lime [main] ControllerSend #9 buttons=0x0100 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:01:02.749 I/Lime [main] ControllerSend #10 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:01:03.652 I/Lime [main] ControllerSend #11 buttons=0x0200 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:01:03.950 I/Lime [main] ControllerSend #12 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:01:04.488 I/Lime [Thread-62] Stream QP 5.0 s: 137 pictures, QP min 4 avg 4.0 max 4, Qstep avg 1.00, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:01:04.726 I/Lime [main] ControllerSend #13 buttons=0x0000 lt=255 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:01:04.998 I/Lime [main] ControllerSend #14 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:01:05.902 I/Lime [main] ControllerSend #15 buttons=0x0000 lt=0 rt=255 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:01:06.257 I/Lime [main] ControllerSend #16 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:01:09.014 I/Stream [main] Stream stopped
+2026-12-24 12:01:09.016 I/Lime [main] RumblePlayback teardown: ControllerHandler.stop() cancels the device vibrator single#ed32b81
+2026-12-24 12:01:09.024 I/moonlight-common-c [Thread-66] Stopping input stream...
+2026-12-24 12:01:09.025 I/moonlight-common-c [Thread-66] done
+2026-12-24 12:01:09.025 I/moonlight-common-c [Thread-66] Stopping audio stream...
+2026-12-24 12:01:09.029 I/moonlight-common-c [Thread-68] ENet wait interrupted
+2026-12-24 12:01:09.030 I/moonlight-common-c [Thread-68] Control stream connection failed: 4
+2026-12-24 12:01:09.049 I/moonlight-common-c [Thread-66] done
+2026-12-24 12:01:09.049 I/moonlight-common-c [Thread-66] Stopping video stream...
+2026-12-24 12:01:09.084 I/moonlight-common-c [Thread-66] done
+2026-12-24 12:01:09.084 I/moonlight-common-c [Thread-66] Stopping control stream...
+2026-12-24 12:01:09.155 I/moonlight-common-c [Thread-66] ENet peer acknowledged disconnection
+2026-12-24 12:01:09.156 I/moonlight-common-c [Thread-66] done
+2026-12-24 12:01:09.156 I/moonlight-common-c [Thread-66] Cleaning up input stream...
+2026-12-24 12:01:09.157 I/moonlight-common-c [Thread-66] done
+2026-12-24 12:01:09.157 I/moonlight-common-c [Thread-66] Cleaning up video stream...
+2026-12-24 12:01:09.157 I/moonlight-common-c [Thread-66] done
+2026-12-24 12:01:09.157 I/moonlight-common-c [Thread-66] Cleaning up control stream...
+2026-12-24 12:01:09.157 I/moonlight-common-c [Thread-66] done
+2026-12-24 12:01:09.157 I/moonlight-common-c [Thread-66] Cleaning up audio stream...
+2026-12-24 12:01:09.211 I/moonlight-common-c [Thread-66] done
+2026-12-24 12:01:09.211 I/moonlight-common-c [Thread-66] Cleaning up platform...
+2026-12-24 12:01:09.211 I/moonlight-common-c [Thread-66] done
+2026-12-24 12:01:10.936 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:01:11.199 I/Lime [JmDNS pool-20-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:01:11.214 I/Lime [JmDNS pool-19-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:01:11.215 I/Lime [JmDNS pool-21-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:01:11.225 I/Lime [JmDNS pool-19-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:01:11.225 I/Lime [JmDNS pool-19-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:01:11.226 I/Lime [JmDNS pool-19-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:01:11.226 I/Lime [JmDNS pool-19-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:01:11.226 I/Lime [JmDNS pool-19-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:01:11.226 I/Lime [JmDNS pool-19-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:01:11.226 I/Lime [JmDNS pool-19-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:01:11.226 I/Lime [JmDNS pool-19-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:01:11.230 I/Lime [JmDNS pool-20-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:01:11.230 I/Lime [JmDNS pool-20-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:01:11.230 I/Lime [JmDNS pool-20-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:01:11.230 I/Lime [JmDNS pool-20-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:01:11.230 I/Lime [JmDNS pool-20-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:01:11.232 I/Lime [JmDNS pool-17-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:01:11.232 I/Lime [JmDNS pool-21-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:01:11.233 I/Lime [JmDNS pool-21-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:01:11.233 I/Lime [JmDNS pool-21-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:01:11.233 I/Lime [JmDNS pool-21-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:01:11.233 I/Lime [JmDNS pool-21-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:01:11.233 I/Lime [JmDNS pool-21-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:01:11.234 I/Lime [JmDNS pool-21-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:01:11.234 I/Lime [JmDNS pool-20-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:01:11.234 I/Lime [JmDNS pool-21-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:01:11.234 I/Lime [JmDNS pool-18-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:01:11.234 I/Lime [JmDNS pool-20-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:01:11.235 I/Lime [JmDNS pool-20-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:01:11.238 I/Lime [JmDNS pool-16-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:01:11.238 I/Lime [JmDNS pool-17-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:01:11.238 I/Lime [JmDNS pool-18-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:01:11.238 I/Lime [JmDNS pool-17-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:01:11.238 I/Lime [JmDNS pool-18-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:01:11.238 I/Lime [JmDNS pool-18-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:01:11.238 I/Lime [JmDNS pool-17-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:01:11.238 I/Lime [JmDNS pool-18-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:01:11.238 I/Lime [JmDNS pool-17-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:01:11.238 I/Lime [JmDNS pool-18-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:01:11.239 I/Lime [JmDNS pool-17-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:01:11.239 I/Lime [JmDNS pool-18-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:01:11.239 I/Lime [JmDNS pool-18-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:01:11.239 I/Lime [JmDNS pool-17-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:01:11.239 I/Lime [JmDNS pool-18-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:01:11.239 I/Lime [JmDNS pool-17-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:01:11.239 I/Lime [JmDNS pool-17-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:01:11.242 I/Lime [JmDNS pool-16-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:01:11.243 I/Lime [JmDNS pool-16-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:01:11.243 I/Lime [JmDNS pool-16-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:01:11.243 I/Lime [JmDNS pool-16-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:01:11.243 I/Lime [JmDNS pool-16-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:01:11.243 I/Lime [JmDNS pool-16-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:01:11.244 I/Lime [JmDNS pool-16-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:01:11.244 I/Lime [JmDNS pool-16-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:01:11.268 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:01:12.792 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:01:12.888 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:01:14.395 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:01:14.481 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:01:14.944 I/Lime [main] Auto surround: output channels 8, spatializes 7.1 false / 5.1 false -> AudioReading(channels=8, spatial=false)
+2026-12-24 12:01:15.134 I/Lime [DefaultDispatcher-worker-2] Examining decoder capabilities of OMX.Nvidia.h264.decode (round 1)
+2026-12-24 12:01:15.134 I/Lime [DefaultDispatcher-worker-2] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:01:15.135 I/Lime [DefaultDispatcher-worker-2] Examining decoder capabilities of OMX.Nvidia.h265.decode (round 1)
+2026-12-24 12:01:15.135 I/Lime [DefaultDispatcher-worker-2] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:01:15.269 I/Lime [main] Auto surround: output channels 8, spatializes 7.1 false / 5.1 false -> AudioReading(channels=8, spatial=false)
+2026-12-24 12:01:15.988 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:01:16.080 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:01:16.984 I/Shell [main] Pad key KEYCODE_BUTTON_L1 scan 310 from Nintendo Switch Pro Controller (057e:2009)
+2026-12-24 12:01:17.586 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:01:17.673 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:01:19.182 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:01:19.272 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:01:20.780 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:01:20.870 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:01:22.379 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:01:22.476 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:01:23.983 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:01:24.082 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:01:25.590 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:01:25.694 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:01:27.200 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:01:27.289 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:01:28.795 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:01:28.880 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:01:30.387 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:01:30.479 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:01:31.985 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:01:32.082 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:01:33.609 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:01:34.829 I/Display [main] Display changed: id 0 "Built-in Screen" 3840x2160 320 dpi 59.9 Hz, state ON, flags SECURE|PROTECTED_BUFFERS: MAIN (it is the default display)
+2026-12-24 12:03:15.409 I/Lime [main] Timing out polled state for <pc-1>
+2026-12-24 12:03:15.425 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:03:15.558 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:03:15.689 I/Lime [JmDNS pool-29-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:03:15.690 I/Lime [JmDNS pool-30-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:03:15.692 I/Lime [JmDNS pool-30-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:03:15.692 I/Lime [JmDNS pool-30-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:03:15.694 I/Lime [JmDNS pool-30-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:03:15.696 I/Lime [JmDNS pool-30-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:03:15.713 I/Lime [JmDNS pool-30-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:03:15.713 I/Lime [JmDNS pool-30-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:03:15.713 I/Lime [JmDNS pool-30-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:03:15.713 I/Lime [JmDNS pool-30-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:03:15.718 I/Lime [JmDNS pool-29-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:03:15.718 I/Lime [JmDNS pool-29-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:03:15.719 I/Lime [JmDNS pool-29-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:03:15.719 I/Lime [JmDNS pool-29-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:03:15.719 I/Lime [JmDNS pool-25-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:03:15.719 I/Lime [JmDNS pool-29-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:03:15.719 I/Lime [JmDNS pool-29-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:03:15.722 I/Lime [JmDNS pool-28-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:03:15.723 I/Lime [JmDNS pool-28-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:03:15.723 I/Lime [JmDNS pool-28-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:03:15.723 I/Lime [JmDNS pool-28-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:03:15.723 I/Lime [JmDNS pool-28-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:03:15.724 I/Lime [JmDNS pool-28-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:03:15.724 I/Lime [JmDNS pool-28-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:03:15.724 I/Lime [JmDNS pool-28-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:03:15.724 I/Lime [JmDNS pool-28-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:03:15.728 I/Lime [JmDNS pool-29-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:03:15.728 I/Lime [JmDNS pool-29-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:03:15.728 I/Lime [JmDNS pool-25-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:03:15.728 I/Lime [JmDNS pool-25-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:03:15.728 I/Lime [JmDNS pool-25-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:03:15.737 I/Lime [JmDNS pool-25-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:03:15.739 I/Lime [JmDNS pool-25-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:03:15.747 I/Lime [JmDNS pool-25-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:03:15.747 I/Lime [JmDNS pool-25-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:03:15.753 I/Lime [JmDNS pool-25-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:03:15.774 I/Lime [JmDNS pool-26-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:03:15.776 I/Lime [JmDNS pool-27-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:03:15.778 I/Lime [JmDNS pool-26-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:03:15.778 I/Lime [JmDNS pool-26-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:03:15.778 I/Lime [JmDNS pool-26-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:03:15.778 I/Lime [JmDNS pool-26-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:03:15.778 I/Lime [JmDNS pool-26-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:03:15.779 I/Lime [JmDNS pool-26-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:03:15.779 I/Lime [JmDNS pool-26-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:03:15.779 I/Lime [JmDNS pool-26-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:03:15.787 I/Lime [JmDNS pool-27-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:03:15.787 I/Lime [JmDNS pool-27-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:03:15.787 I/Lime [JmDNS pool-27-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:03:15.787 I/Lime [JmDNS pool-27-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:03:15.787 I/Lime [JmDNS pool-27-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:03:15.788 I/Lime [JmDNS pool-27-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:03:15.788 I/Lime [JmDNS pool-27-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:03:15.788 I/Lime [JmDNS pool-27-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:03:15.931 I/Display [main] Display changed: id 0 "Built-in Screen" 2560x1440 320 dpi 120.0 Hz, state ON, flags SECURE|PROTECTED_BUFFERS: MAIN (it is the default display)
+2026-12-24 12:03:17.092 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:03:17.180 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:03:18.685 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:03:18.768 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:03:19.123 I/Lime [main] Auto surround: output channels 8, spatializes 7.1 false / 5.1 false -> AudioReading(channels=8, spatial=false)
+2026-12-24 12:03:19.221 I/Lime [DefaultDispatcher-worker-2] Examining decoder capabilities of OMX.Nvidia.h264.decode (round 1)
+2026-12-24 12:03:19.221 I/Lime [DefaultDispatcher-worker-2] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:03:19.222 I/Lime [DefaultDispatcher-worker-2] Examining decoder capabilities of OMX.Nvidia.h265.decode (round 1)
+2026-12-24 12:03:19.222 I/Lime [DefaultDispatcher-worker-2] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:03:19.254 I/Lime [main] Auto surround: output channels 8, spatializes 7.1 false / 5.1 false -> AudioReading(channels=8, spatial=false)
+2026-12-24 12:03:20.275 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:03:20.360 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:03:21.871 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:03:21.950 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:03:23.456 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:03:23.543 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:03:25.051 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:03:25.140 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:03:25.368 I/Lime [main] Using Android O+ native mouse capture
+2026-12-24 12:03:25.377 I/Lime [main] Examining decoder capabilities of OMX.Nvidia.h264.decode (round 1)
+2026-12-24 12:03:25.377 I/Lime [main] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:03:25.377 I/Lime [main] Decoder OMX.Nvidia.h264.decode supports required profile
+2026-12-24 12:03:25.377 I/Lime [main] Selected AVC decoder: OMX.Nvidia.h264.decode
+2026-12-24 12:03:25.377 I/Lime [main] Examining decoder capabilities of OMX.Nvidia.h265.decode (round 1)
+2026-12-24 12:03:25.378 I/Lime [main] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:03:25.378 I/Lime [main] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:03:25.378 I/Lime [main] Allowing HEVC based on FEATURE_LowLatency support
+2026-12-24 12:03:25.378 I/Lime [main] Selected HEVC decoder: OMX.Nvidia.h265.decode
+2026-12-24 12:03:25.378 I/Lime [main] No AV1 decoder found
+2026-12-24 12:03:25.381 I/Lime [main] Decoder OMX.Nvidia.h264.decode will use direct submit
+2026-12-24 12:03:25.381 I/Lime [main] Decoder OMX.Nvidia.h264.decode will use reference frame invalidation for AVC
+2026-12-24 12:03:25.381 I/Lime [main] Decoder OMX.Nvidia.h264.decode wants 1 slices per frame
+2026-12-24 12:03:25.381 I/Lime [main] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:03:25.381 I/Lime [main] Enabling HEVC RFI based on low latency option support
+2026-12-24 12:03:25.382 I/Lime [main] Decoder OMX.Nvidia.h265.decode will use reference frame invalidation for HEVC
+2026-12-24 12:03:25.382 I/Lime [main] Decoder OMX.Nvidia.h265.decode wants 1 slices per frame
+2026-12-24 12:03:25.382 I/Lime [main] Requesting 1 slices per frame
+2026-12-24 12:03:25.382 I/Lime [main] Frame pacing: 0, LFR: false
+2026-12-24 12:03:25.382 I/Lime [main] HEVC decoder OMX.Nvidia.h265.decode supports HEVC Main10 HDR10
+2026-12-24 12:03:25.382 I/Lime [main] HEVC decoder OMX.Nvidia.h265.decode supports HEVC Main10 HDR10
+2026-12-24 12:03:25.383 I/Lime [main] Counting InputDevice: Nintendo Switch Pro Controller
+2026-12-24 12:03:25.386 I/Lime [main] UsbDevice info: UsbDevice[mName=/dev/bus/usb/001/005,mVendorId=6408,mProductId=550,mClass=0,mSubclass=0,mProtocol=0,mManufacturerName=null,mProductName=null,mVersion=1.11,mSerialNumberReader=android.hardware.usb.IUsbSerialReader$Stub$Proxy@b7c762b, mHasAudioPlayback=false, mHasAudioCapture=false, mHasMidi=false, mHasVideoCapture=false, mHasVideoPlayback=false, mConfigurations=[
+UsbConfiguration[mId=1,mName=null,mAttributes=128,mMaxPower=75,mInterfaces=[
+UsbInterface[mId=0,mAlternateSetting=0,mName=null,mClass=8,mSubclass=6,mProtocol=80,mEndpoints=[
+UsbEndpoint[mAddress=1,mAttributes=2,mMaxPacketSize=512,mInterval=0]
+UsbEndpoint[mAddress=129,mAttributes=2,mMaxPacketSize=512,mInterval=0]]]]
+2026-12-24 12:03:25.386 I/Lime [main] Kernel Version: 4.9.141-tegra-gb6e5605a
+2026-12-24 12:03:25.386 I/Lime [main] UsbDevice info: UsbDevice[mName=/dev/bus/usb/001/004,mVendorId=1133,mProductId=50475,mClass=0,mSubclass=0,mProtocol=0,mManufacturerName=Logitech,mProductName=USB Receiver,mVersion=12.01,mSerialNumberReader=android.hardware.usb.IUsbSerialReader$Stub$Proxy@419a88, mHasAudioPlayback=false, mHasAudioCapture=false, mHasMidi=false, mHasVideoCapture=false, mHasVideoPlayback=false, mConfigurations=[
+UsbConfiguration[mId=1,mName=RQR12.01_B0019,mAttributes=160,mMaxPower=49,mInterfaces=[
+UsbInterface[mId=0,mAlternateSetting=0,mName=null,mClass=3,mSubclass=1,mProtocol=1,mEndpoints=[
+UsbEndpoint[mAddress=129,mAttributes=3,mMaxPacketSize=8,mInterval=8]]
+UsbInterface[mId=1,mAlternateSetting=0,mName=null,mClass=3,mSubclass=1,mProtocol=2,mEndpoints=[
+UsbEndpoint[mAddress=130,mAttributes=3,mMaxPacketSize=8,mInterval=2]]
+UsbInterface[mId=2,mAlternateSetting=0,mName=null,mClass=3,mSubclass=0,mProtocol=0,mEndpoints=[
+UsbEndpoint[mAddress=131,mAttributes=3,mMaxPacketSize=32,mInterval=2]]]]
+2026-12-24 12:03:25.387 I/Lime [main] Kernel Version: 4.9.141-tegra-gb6e5605a
+2026-12-24 12:03:25.388 I/Lime [main] Enumerated 1 gamepads
+2026-12-24 12:03:25.391 I/Lime [main] Current display mode: 2560x1440x120.00001
+2026-12-24 12:03:25.391 I/Lime [main] Examining display mode: 4096x2160x29.97003
+2026-12-24 12:03:25.391 I/Lime [main] Examining display mode: 4096x2160x23.976025
+2026-12-24 12:03:25.391 I/Lime [main] Examining display mode: 3840x2160x29.97003
+2026-12-24 12:03:25.391 I/Lime [main] Examining display mode: 3840x2160x23.976025
+2026-12-24 12:03:25.391 I/Lime [main] Examining display mode: 1920x1080x29.97003
+2026-12-24 12:03:25.392 I/Lime [main] Examining display mode: 1920x1080x23.976025
+2026-12-24 12:03:25.392 I/Lime [main] Examining display mode: 1280x720x59.94006
+2026-12-24 12:03:25.392 I/Lime [main] Examining display mode: 2560x1080x59.94006
+2026-12-24 12:03:25.392 I/Lime [main] Examining display mode: 4096x2160x59.94006
+2026-12-24 12:03:25.392 I/Lime [main] Examining display mode: 1920x1080x59.94006
+2026-12-24 12:03:25.392 I/Lime [main] Examining display mode: 1920x1080x100.0
+2026-12-24 12:03:25.393 I/Lime [main] Examining display mode: 1920x1080x120.00001
+2026-12-24 12:03:25.393 I/Lime [main] Examining display mode: 4096x2160x30.000002
+2026-12-24 12:03:25.393 I/Lime [main] Examining display mode: 4096x2160x25.0
+2026-12-24 12:03:25.393 I/Lime [main] Examining display mode: 4096x2160x24.000002
+2026-12-24 12:03:25.393 I/Lime [main] Examining display mode: 3840x2160x30.000002
+2026-12-24 12:03:25.393 I/Lime [main] Examining display mode: 3840x2160x25.0
+2026-12-24 12:03:25.393 I/Lime [main] Examining display mode: 3840x2160x24.000002
+2026-12-24 12:03:25.393 I/Lime [main] Examining display mode: 1920x1080x30.000002
+2026-12-24 12:03:25.394 I/Lime [main] Examining display mode: 1920x1080x25.0
+2026-12-24 12:03:25.394 I/Lime [main] Examining display mode: 1920x1080x24.000002
+2026-12-24 12:03:25.394 I/Lime [main] Examining display mode: 720x576x50.0
+2026-12-24 12:03:25.394 I/Lime [main] Examining display mode: 720x480x60.000004
+2026-12-24 12:03:25.394 I/Lime [main] Examining display mode: 1280x720x50.0
+2026-12-24 12:03:25.394 I/Lime [main] Examining display mode: 1280x720x60.000004
+2026-12-24 12:03:25.394 I/Lime [main] Examining display mode: 1920x1080x50.0
+2026-12-24 12:03:25.395 I/Lime [main] Examining display mode: 2560x1080x60.000004
+2026-12-24 12:03:25.395 I/Lime [main] Examining display mode: 2560x1080x100.0
+2026-12-24 12:03:25.395 I/Lime [main] Examining display mode: 4096x2160x50.0
+2026-12-24 12:03:25.395 I/Lime [main] Examining display mode: 4096x2160x60.000004
+2026-12-24 12:03:25.395 I/Lime [main] Examining display mode: 3840x2160x50.0
+2026-12-24 12:03:25.395 I/Lime [main] Examining display mode: 1920x1080x60.000004
+2026-12-24 12:03:25.395 I/Lime [main] Examining display mode: 1280x1024x60.000004
+2026-12-24 12:03:25.395 I/Lime [main] Examining display mode: 1152x864x60.000004
+2026-12-24 12:03:25.396 I/Lime [main] Examining display mode: 1024x768x60.000004
+2026-12-24 12:03:25.396 I/Lime [main] Examining display mode: 800x600x60.000004
+2026-12-24 12:03:25.396 I/Lime [main] Examining display mode: 640x480x60.000004
+2026-12-24 12:03:25.396 I/Lime [main] Examining display mode: 2560x1440x120.00001
+2026-12-24 12:03:25.396 I/Lime [main] Examining display mode: 3840x2160x60.000004
+2026-12-24 12:03:25.396 I/Lime [main] Examining display mode: 3840x2160x59.94006
+2026-12-24 12:03:25.396 I/Lime [main] Best display mode: 2560x1440x120.00001
+2026-12-24 12:03:25.397 I/Lime [main] Current display mode is already the best display mode
+2026-12-24 12:03:25.397 I/Lime [main] surfaceChanged-->1.<hex>
+2026-12-24 12:03:25.397 I/Lime [main] scaleMode-->FIT
+2026-12-24 12:03:25.397 I/Lime [main] VRR: setting=auto, reported=false, active=false, surface frame rate=120.00001, planning rate=120.00001
+2026-12-24 12:03:25.397 I/Lime [main] Display refresh rate: 120.00001 (running 120.00001, ceiling Infinity)
+2026-12-24 12:03:25.404 I/Lime [main] Counting InputDevice: Nintendo Switch Pro Controller
+2026-12-24 12:03:25.406 I/Lime [main] UsbDevice info: UsbDevice[mName=/dev/bus/usb/001/005,mVendorId=6408,mProductId=550,mClass=0,mSubclass=0,mProtocol=0,mManufacturerName=null,mProductName=null,mVersion=1.11,mSerialNumberReader=android.hardware.usb.IUsbSerialReader$Stub$Proxy@599d734, mHasAudioPlayback=false, mHasAudioCapture=false, mHasMidi=false, mHasVideoCapture=false, mHasVideoPlayback=false, mConfigurations=[
+UsbConfiguration[mId=1,mName=null,mAttributes=128,mMaxPower=75,mInterfaces=[
+UsbInterface[mId=0,mAlternateSetting=0,mName=null,mClass=8,mSubclass=6,mProtocol=80,mEndpoints=[
+UsbEndpoint[mAddress=1,mAttributes=2,mMaxPacketSize=512,mInterval=0]
+UsbEndpoint[mAddress=129,mAttributes=2,mMaxPacketSize=512,mInterval=0]]]]
+2026-12-24 12:03:25.406 I/Lime [main] Kernel Version: 4.9.141-tegra-gb6e5605a
+2026-12-24 12:03:25.407 I/Lime [main] UsbDevice info: UsbDevice[mName=/dev/bus/usb/001/004,mVendorId=1133,mProductId=50475,mClass=0,mSubclass=0,mProtocol=0,mManufacturerName=Logitech,mProductName=USB Receiver,mVersion=12.01,mSerialNumberReader=android.hardware.usb.IUsbSerialReader$Stub$Proxy@84aa95d, mHasAudioPlayback=false, mHasAudioCapture=false, mHasMidi=false, mHasVideoCapture=false, mHasVideoPlayback=false, mConfigurations=[
+UsbConfiguration[mId=1,mName=RQR12.01_B0019,mAttributes=160,mMaxPower=49,mInterfaces=[
+UsbInterface[mId=0,mAlternateSetting=0,mName=null,mClass=3,mSubclass=1,mProtocol=1,mEndpoints=[
+UsbEndpoint[mAddress=129,mAttributes=3,mMaxPacketSize=8,mInterval=8]]
+UsbInterface[mId=1,mAlternateSetting=0,mName=null,mClass=3,mSubclass=1,mProtocol=2,mEndpoints=[
+UsbEndpoint[mAddress=130,mAttributes=3,mMaxPacketSize=8,mInterval=2]]
+UsbInterface[mId=2,mAlternateSetting=0,mName=null,mClass=3,mSubclass=0,mProtocol=0,mEndpoints=[
+UsbEndpoint[mAddress=131,mAttributes=3,mMaxPacketSize=32,mInterval=2]]]]
+2026-12-24 12:03:25.407 I/Lime [main] Kernel Version: 4.9.141-tegra-gb6e5605a
+2026-12-24 12:03:25.408 I/Lime [main] Enumerated 1 gamepads
+2026-12-24 12:03:25.489 I/Lime [main] Surface is available, starting connection...
+2026-12-24 12:03:25.490 I/Lime [main] surfaceChanged-->2560 x 1440----2560 x 1440
+2026-12-24 12:03:25.495 I/Stream [Thread-125] Connection stage: 007 First Light
+2026-12-24 12:03:30.346 I/Lime [Thread-125] Resumed existing game session
+2026-12-24 12:03:30.354 I/moonlight-common-c [Thread-125] RTSP port: 48010
+2026-12-24 12:03:30.354 I/moonlight-common-c [Thread-125] Initializing platform...
+2026-12-24 12:03:30.354 I/Stream [Thread-125] Connection stage: platform initialization
+2026-12-24 12:03:30.354 I/moonlight-common-c [Thread-125] done
+2026-12-24 12:03:30.354 I/moonlight-common-c [Thread-125] Resolving host name...
+2026-12-24 12:03:30.354 I/Stream [Thread-125] Connection stage: name resolution
+2026-12-24 12:03:30.355 I/moonlight-common-c [Thread-125] done
+2026-12-24 12:03:30.355 I/moonlight-common-c [Thread-125] Initializing audio stream...
+2026-12-24 12:03:30.355 I/Stream [Thread-125] Connection stage: audio stream initialization
+2026-12-24 12:03:30.356 I/moonlight-common-c [Thread-125] done
+2026-12-24 12:03:30.356 I/moonlight-common-c [Thread-125] Starting RTSP handshake...
+2026-12-24 12:03:30.356 I/Stream [Thread-125] Connection stage: RTSP handshake
+2026-12-24 12:03:30.401 I/moonlight-common-c [Thread-125] Audio port: 48000
+2026-12-24 12:03:30.403 I/moonlight-common-c [Thread-125] Video port: 47998
+2026-12-24 12:03:30.405 I/moonlight-common-c [Thread-125] Control port: 47999
+2026-12-24 12:03:30.481 I/moonlight-common-c [Thread-125] done
+2026-12-24 12:03:30.482 I/moonlight-common-c [Thread-125] Initializing control stream...
+2026-12-24 12:03:30.482 I/Stream [Thread-125] Connection stage: control stream initialization
+2026-12-24 12:03:30.482 I/moonlight-common-c [Thread-125] done
+2026-12-24 12:03:30.483 I/moonlight-common-c [Thread-125] Initializing video stream...
+2026-12-24 12:03:30.483 I/Stream [Thread-125] Connection stage: video stream initialization
+2026-12-24 12:03:30.486 I/moonlight-common-c [Thread-125] done
+2026-12-24 12:03:30.486 I/moonlight-common-c [Thread-125] Initializing input stream...
+2026-12-24 12:03:30.486 I/Stream [Thread-125] Connection stage: input stream initialization
+2026-12-24 12:03:30.486 I/moonlight-common-c [Thread-125] done
+2026-12-24 12:03:30.487 I/moonlight-common-c [Thread-125] Starting control stream...
+2026-12-24 12:03:30.487 I/Stream [Thread-125] Connection stage: control stream establishment
+2026-12-24 12:03:30.489 I/moonlight-common-c [Thread-125] done
+2026-12-24 12:03:30.490 I/moonlight-common-c [Thread-125] Starting video stream...
+2026-12-24 12:03:30.490 I/Stream [Thread-125] Connection stage: video stream establishment
+2026-12-24 12:03:30.490 I/Stream [Thread-125] Negotiated video: HEVC 4:2:0 10-bit (HDR) 2560x1440 at 120 fps, bitrate 110000 kbps (format 0x200)
+2026-12-24 12:03:30.490 I/Lime [Thread-125] Adaptive playback supported (FEATURE_AdaptivePlayback)
+2026-12-24 12:03:30.490 I/Lime [Thread-125] Decoder supports fused IDR frames (FEATURE_AdaptivePlayback)
+2026-12-24 12:03:30.490 I/Lime [Thread-125] Decoder configuration try: 0
+2026-12-24 12:03:30.506 I/Lime [Thread-125] Configuring with format: {max-height=1440, vendor.nvidia.disable-output-reorder=1, vdec-lowlatency=1, mime=video/hevc, vendor.low-latency.enable=1, operating-rate=32767, max-width=2560, low-latency=1, width=2560, media.low-latency.enable=1, disable-output-reorder=1, color-range=2, frame-rate=120, height=1440}
+2026-12-24 12:03:30.507 I/Lime [Thread-125] Delos async decode: true
+2026-12-24 12:03:30.514 I/Lime [Thread-125] Delos video output: direct MediaCodec surface; no Delos sharpening shader
+2026-12-24 12:03:30.516 I/Lime [Thread-125] Applied Surface frame rate: 120 Hz
+2026-12-24 12:03:30.517 I/Lime [Thread-125] Decoder name: OMX.Nvidia.h265.decode
+2026-12-24 12:03:30.517 I/Lime [Thread-125] Input format: {mime=video/hevc, width=2560, adaptive-playback=1, height=1440}
+2026-12-24 12:03:30.524 I/Lime [Thread-125] Decoder input format: {mime=video/hevc, width=2560, adaptive-playback=1, height=1440}
+2026-12-24 12:03:30.524 I/Lime [Thread-125] Decoder output format: {crop-right=2559, color-format=262, slice-height=1440, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], stride=2560, color-standard=4, display-width=2560, color-transfer=3, crop-bottom=1439, display-height=1440, crop-left=0, width=2560, color-range=2, crop-top=0, height=1440}
+2026-12-24 12:03:30.524 I/Lime [Thread-125] Using codec OMX.Nvidia.h265.decode for hardware decoding video/hevc
+2026-12-24 12:03:30.525 I/moonlight-common-c [Thread-125] done
+2026-12-24 12:03:30.526 I/moonlight-common-c [Thread-125] Starting audio stream...
+2026-12-24 12:03:30.526 I/Stream [Thread-125] Connection stage: audio stream establishment
+2026-12-24 12:03:30.526 I/Lime [Thread-125] Audio channel config: 0xFC
+2026-12-24 12:03:30.567 I/Lime [Thread-125] Stream audio: AudioTrack performance=0 requestedLowLatency=true bufferFrames=516
+2026-12-24 12:03:30.570 I/moonlight-common-c [Thread-125] done
+2026-12-24 12:03:30.570 I/moonlight-common-c [Thread-125] Starting input stream...
+2026-12-24 12:03:30.571 I/Stream [Thread-125] Connection stage: input stream establishment
+2026-12-24 12:03:30.571 I/moonlight-common-c [Thread-125] done
+2026-12-24 12:03:30.594 I/DelosThreads [Thread-125] raised to nice -8: ControlRecv VideoRecv InputSend
+2026-12-24 12:03:30.594 I/Stream [Thread-125] Stream started
+2026-12-24 12:03:30.594 I/Stream [Thread-125] Stream encryption: video off, audio on, control on
+2026-12-24 12:03:30.632 I/Lime [main] UsbDevice info: UsbDevice[mName=/dev/bus/usb/001/005,mVendorId=6408,mProductId=550,mClass=0,mSubclass=0,mProtocol=0,mManufacturerName=null,mProductName=null,mVersion=1.11,mSerialNumberReader=android.hardware.usb.IUsbSerialReader$Stub$Proxy@e3f8bc8, mHasAudioPlayback=false, mHasAudioCapture=false, mHasMidi=false, mHasVideoCapture=false, mHasVideoPlayback=false, mConfigurations=[
+UsbConfiguration[mId=1,mName=null,mAttributes=128,mMaxPower=75,mInterfaces=[
+UsbInterface[mId=0,mAlternateSetting=0,mName=null,mClass=8,mSubclass=6,mProtocol=80,mEndpoints=[
+UsbEndpoint[mAddress=1,mAttributes=2,mMaxPacketSize=512,mInterval=0]
+UsbEndpoint[mAddress=129,mAttributes=2,mMaxPacketSize=512,mInterval=0]]]]
+2026-12-24 12:03:30.633 I/Lime [main] Kernel Version: 4.9.141-tegra-gb6e5605a
+2026-12-24 12:03:30.633 I/Lime [main] UsbDevice info: UsbDevice[mName=/dev/bus/usb/001/004,mVendorId=1133,mProductId=50475,mClass=0,mSubclass=0,mProtocol=0,mManufacturerName=Logitech,mProductName=USB Receiver,mVersion=12.01,mSerialNumberReader=android.hardware.usb.IUsbSerialReader$Stub$Proxy@255a461, mHasAudioPlayback=false, mHasAudioCapture=false, mHasMidi=false, mHasVideoCapture=false, mHasVideoPlayback=false, mConfigurations=[
+UsbConfiguration[mId=1,mName=RQR12.01_B0019,mAttributes=160,mMaxPower=49,mInterfaces=[
+UsbInterface[mId=0,mAlternateSetting=0,mName=null,mClass=3,mSubclass=1,mProtocol=1,mEndpoints=[
+UsbEndpoint[mAddress=129,mAttributes=3,mMaxPacketSize=8,mInterval=8]]
+UsbInterface[mId=1,mAlternateSetting=0,mName=null,mClass=3,mSubclass=1,mProtocol=2,mEndpoints=[
+UsbEndpoint[mAddress=130,mAttributes=3,mMaxPacketSize=8,mInterval=2]]
+UsbInterface[mId=2,mAlternateSetting=0,mName=null,mClass=3,mSubclass=0,mProtocol=0,mEndpoints=[
+UsbEndpoint[mAddress=131,mAttributes=3,mMaxPacketSize=32,mInterval=2]]]]
+2026-12-24 12:03:30.633 I/Lime [main] Kernel Version: 4.9.141-tegra-gb6e5605a
+2026-12-24 12:03:31.003 I/moonlight-common-c [Thread-127] Received first audio packet after 400 ms
+2026-12-24 12:03:31.003 I/moonlight-common-c [Thread-127] Initial audio resync period: 500 milliseconds
+2026-12-24 12:03:31.877 I/Lime [Thread-129] Display HDR mode: enabled
+2026-12-24 12:03:31.879 I/moonlight-common-c [Thread-130] Received first video packet after 1200 ms
+2026-12-24 12:03:31.882 I/DelosPyroDiag [Thread-130] UDP receive buffers (SO_RCVBUF as the kernel reports it, double the granted size): port 39048 208 KB, port 42431 512 KB, port 41090 2048 KB | largest 2048 KB = the video socket; common-c requests about 2900 KB (11500 KB for PyroWave), so about 5800 KB (23000 KB) here is a full grant and less is clamped
+2026-12-24 12:03:31.883 I/Lime [Thread-130] Codec recovery attempt: 1 (HDR metadata from the host changed)
+2026-12-24 12:03:31.883 W/Lime [Thread-130] Trying to restart decoder: HDR metadata from the host changed
+2026-12-24 12:03:31.888 I/Lime [Thread-130] Configuring with format: {max-height=1440, vendor.nvidia.disable-output-reorder=1, vdec-lowlatency=1, mime=video/hevc, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], vendor.low-latency.enable=1, operating-rate=32767, max-width=2560, low-latency=1, width=2560, media.low-latency.enable=1, disable-output-reorder=1, color-range=2, frame-rate=120, height=1440}
+2026-12-24 12:03:31.889 I/Lime [Thread-130] Delos async decode: true
+2026-12-24 12:03:31.899 I/Lime [Thread-130] Delos video output: direct MediaCodec surface; no Delos sharpening shader
+2026-12-24 12:03:31.899 I/Lime [Thread-130] Applied Surface frame rate: 120 Hz
+2026-12-24 12:03:31.900 I/Lime [Thread-130] Decoder name: OMX.Nvidia.h265.decode
+2026-12-24 12:03:31.900 I/Lime [Thread-130] Input format: {mime=video/hevc, width=2560, adaptive-playback=1, height=1440}
+2026-12-24 12:03:31.906 I/Lime [Thread-130] Decoder input format: {mime=video/hevc, width=2560, adaptive-playback=1, height=1440}
+2026-12-24 12:03:31.906 I/Lime [Thread-130] Decoder output format: {crop-right=2559, color-format=262, slice-height=1440, mime=video/raw, hdr-static-info=java.nio.HeapByteBuffer[pos=0 lim=25 cap=25], stride=2560, color-standard=4, display-width=2560, color-transfer=3, crop-bottom=1439, display-height=1440, crop-left=0, width=2560, color-range=2, crop-top=0, height=1440}
+2026-12-24 12:03:31.906 I/moonlight-common-c [Thread-130] Requesting IDR frame on behalf of DR
+2026-12-24 12:03:31.907 I/moonlight-common-c [Thread-131] IDR frame request sent
+2026-12-24 12:03:35.503 I/Lime [main] Creating controller context for device: Nintendo Switch Pro Controller
+2026-12-24 12:03:35.503 I/Lime [main] Vendor ID: 1406
+2026-12-24 12:03:35.503 I/Lime [main] Product ID: 8201
+2026-12-24 12:03:35.503 I/Lime [main] Input Device 11: Nintendo Switch Pro Controller
+  Descriptor: <hex>
+  Generation: 46
+  Location: external
+  Keyboard Type: non-alphabetic
+  Has Vibrator: false
+  Has mic: false
+  Sources: 0x1000511 ( keyboard joystick gamepad )
+    AXIS_X: source=0x1000010 min=-1.0 max=1.0 flat=0.015259255 fuzz=0.0076296274 resolution=0.0
+    AXIS_Y: source=0x1000010 min=-1.0 max=1.0 flat=0.015259255 fuzz=0.0076296274 resolution=0.0
+    AXIS_Z: source=0x1000010 min=-1.0 max=1.0 flat=0.015259255 fuzz=0.0076296274 resolution=0.0
+    AXIS_RZ: source=0x1000010 min=-1.0 max=1.0 flat=0.015259255 fuzz=0.0076296274 resolution=0.0
+
+2026-12-24 12:03:35.504 I/Lime [main] RumblePlayback route: controller context 'Nintendo Switch Pro Controller' (input device 11, external=true, enableDeviceRumble=false) rumbles via no vibrator (its rumble is dropped unless a fallback applies)
+2026-12-24 12:03:35.505 I/Lime [main] Analog stick deadzone: 0.05 0.05
+2026-12-24 12:03:35.505 I/Lime [main] Trigger deadzone: 0.0
+2026-12-24 12:03:35.507 I/Lime [main] Nintendo Switch Pro Controller (11) needs a controller number assigned
+2026-12-24 12:03:35.507 I/Lime [main] Reserving the next available controller number
+2026-12-24 12:03:35.507 I/Lime [main] Assigned as controller 0
+2026-12-24 12:03:35.518 I/Lime [main] InputDeviceContext arrival pad 0 'Nintendo Switch Pro Controller' (device 11): detected type NINTENDO, reported to the host as NINTENDO, capabilities 0x0000 (none), supported buttons A+B+X+Y+UP+DOWN+LEFT+RIGHT+LB+RB+START+BACK+L3+R3+GUIDE, motion sensors from none, clickpad emulation false
+2026-12-24 12:03:35.519 I/Lime [main] ControllerSend #1 buttons=0x1000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:03:35.700 I/Lime [main] ControllerSend #2 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:03:36.804 I/Lime [main] ControllerSend #3 buttons=0x1000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:03:36.885 I/Lime [Thread-130] Stream QP 5.0 s: 497 pictures, QP min 0 avg 4.3 max 23, Qstep avg 1.05, 2 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:03:36.971 I/Lime [main] ControllerSend #4 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:03:37.156 I/Lime [main] ControllerSend #5 buttons=0x1000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:03:37.348 I/Lime [main] ControllerSend #6 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:03:37.904 I/Lime [main] ControllerSend #7 buttons=0x1000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:03:38.128 I/Lime [main] ControllerSend #8 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:03:41.888 I/Lime [Thread-130] Stream QP 5.0 s: 599 pictures, QP min 3 avg 4.0 max 11, Qstep avg 1.01, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:03:46.894 I/Lime [Thread-130] Stream QP 5.0 s: 597 pictures, QP min 3 avg 4.1 max 10, Qstep avg 1.02, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:03:51.894 I/Lime [Thread-130] Stream QP 5.0 s: 497 pictures, QP min 3 avg 5.0 max 19, Qstep avg 1.17, 0 intra, 2 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:03:56.898 I/Lime [Thread-130] Stream QP 5.0 s: 600 pictures, QP min 4 avg 7.0 max 16, Qstep avg 1.47, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:03:57.974 I/Lime [main] ControllerSend #9 buttons=0x0020 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:03:58.255 I/Lime [main] ControllerSend #10 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:03:59.144 I/Lime [Thread-128] Too much pending audio data: 40 ms
+2026-12-24 12:04:00.105 I/Lime [main] ControllerSend #11 buttons=0x0010 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:04:00.333 I/Lime [main] ControllerSend #12 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:04:01.859 I/Lime [main] ControllerSend #13 buttons=0x2000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:04:01.900 I/Lime [Thread-130] Stream QP 5.0 s: 600 pictures, QP min 4 avg 6.7 max 15, Qstep avg 1.42, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:04:02.054 I/Lime [main] ControllerSend #14 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:04:03.177 I/Lime [main] ControllerSend #15 buttons=0x1000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:04:03.369 I/Lime [main] ControllerSend #16 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:04:05.519 I/Lime [main] ControllerSend #17 buttons=0x8000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:04:05.729 I/Lime [main] ControllerSend #18 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:04:06.632 I/Lime [main] ControllerSend #19 buttons=0x4000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:04:06.868 I/Lime [main] ControllerSend #20 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:04:06.903 I/Lime [Thread-130] Stream QP 5.0 s: 576 pictures, QP min 3 avg 4.5 max 19, Qstep avg 1.13, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:04:09.045 I/Lime [main] ControllerSend #21 buttons=0x0080 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:04:09.354 I/Lime [main] ControllerSend #22 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:04:10.678 I/Lime [main] ControllerSend #30 buttons=0x0040 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0 (+4 stick-only packets not logged)
+2026-12-24 12:04:10.995 I/Lime [main] ControllerSend #31 buttons=0x0000 lt=0 rt=0 lx=0 ly=0 rx=0 ry=0 pad 0
+2026-12-24 12:04:11.903 I/Lime [Thread-130] Stream QP 5.0 s: 600 pictures, QP min 3 avg 3.0 max 3, Qstep avg 0.89, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:04:16.903 I/Lime [Thread-130] Stream QP 5.0 s: 598 pictures, QP min 3 avg 3.0 max 3, Qstep avg 0.89, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:04:21.903 I/Lime [Thread-130] Stream QP 5.0 s: 600 pictures, QP min 3 avg 3.0 max 3, Qstep avg 0.89, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:04:26.903 I/Lime [Thread-130] Stream QP 5.0 s: 598 pictures, QP min 3 avg 3.0 max 3, Qstep avg 0.89, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:04:31.903 I/Lime [Thread-130] Stream QP 5.0 s: 599 pictures, QP min 3 avg 3.0 max 3, Qstep avg 0.89, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:04:36.911 I/Lime [Thread-130] Stream QP 5.0 s: 599 pictures, QP min 3 avg 3.0 max 3, Qstep avg 0.89, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:04:41.919 I/Lime [Thread-130] Stream QP 5.0 s: 601 pictures, QP min 3 avg 3.0 max 3, Qstep avg 0.89, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:04:46.919 I/Lime [Thread-130] Stream QP 5.0 s: 597 pictures, QP min 3 avg 3.0 max 3, Qstep avg 0.89, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:04:51.919 I/Lime [Thread-130] Stream QP 5.0 s: 600 pictures, QP min 3 avg 3.0 max 3, Qstep avg 0.89, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:04:56.925 I/Lime [Thread-130] Stream QP 5.0 s: 599 pictures, QP min 3 avg 3.0 max 3, Qstep avg 0.89, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:05:01.925 I/Lime [Thread-130] Stream QP 5.0 s: 600 pictures, QP min 3 avg 3.0 max 3, Qstep avg 0.89, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:05:06.933 I/Lime [Thread-130] Stream QP 5.0 s: 599 pictures, QP min 3 avg 3.0 max 3, Qstep avg 0.89, 0 intra, 0 near-empty, 0 unread, drawn 0 known 0 unknown
+2026-12-24 12:05:10.460 I/Stream [main] Stream stopped
+2026-12-24 12:05:10.464 I/Lime [main] RumblePlayback teardown: ControllerHandler.stop() cancels the device vibrator single#5e9b575
+2026-12-24 12:05:10.476 I/moonlight-common-c [Thread-132] Stopping input stream...
+2026-12-24 12:05:10.477 I/moonlight-common-c [Thread-132] done
+2026-12-24 12:05:10.478 I/moonlight-common-c [Thread-132] Stopping audio stream...
+2026-12-24 12:05:10.494 I/moonlight-common-c [Thread-132] done
+2026-12-24 12:05:10.495 I/moonlight-common-c [Thread-132] Stopping video stream...
+2026-12-24 12:05:10.506 I/moonlight-common-c [Thread-134] ENet wait interrupted
+2026-12-24 12:05:10.506 I/moonlight-common-c [Thread-134] Control stream connection failed: 4
+2026-12-24 12:05:10.598 I/moonlight-common-c [Thread-132] done
+2026-12-24 12:05:10.599 I/moonlight-common-c [Thread-132] Stopping control stream...
+2026-12-24 12:05:10.649 I/moonlight-common-c [Thread-132] ENet peer acknowledged disconnection
+2026-12-24 12:05:10.649 I/moonlight-common-c [Thread-132] done
+2026-12-24 12:05:10.649 I/moonlight-common-c [Thread-132] Cleaning up input stream...
+2026-12-24 12:05:10.649 I/moonlight-common-c [Thread-132] done
+2026-12-24 12:05:10.649 I/moonlight-common-c [Thread-132] Cleaning up video stream...
+2026-12-24 12:05:10.649 I/moonlight-common-c [Thread-132] done
+2026-12-24 12:05:10.650 I/moonlight-common-c [Thread-132] Cleaning up control stream...
+2026-12-24 12:05:10.650 I/moonlight-common-c [Thread-132] done
+2026-12-24 12:05:10.650 I/moonlight-common-c [Thread-132] Cleaning up audio stream...
+2026-12-24 12:05:10.721 I/moonlight-common-c [Thread-132] done
+2026-12-24 12:05:10.721 I/moonlight-common-c [Thread-132] Cleaning up platform...
+2026-12-24 12:05:10.721 I/moonlight-common-c [Thread-132] done
+2026-12-24 12:05:11.383 I/Lime [main] Timing out polled state for <pc-1>
+2026-12-24 12:05:11.393 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:05:11.578 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:05:11.768 I/Lime [JmDNS pool-37-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:05:11.775 I/Lime [JmDNS pool-35-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:05:11.776 I/Lime [JmDNS pool-34-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:05:11.777 I/Lime [JmDNS pool-34-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:05:11.779 I/Lime [JmDNS pool-37-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:05:11.782 I/Lime [JmDNS pool-37-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:05:11.777 I/Lime [JmDNS pool-34-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:05:11.784 I/Lime [JmDNS pool-36-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:05:11.784 I/Lime [JmDNS pool-35-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:05:11.785 I/Lime [JmDNS pool-38-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:05:11.786 I/Lime [JmDNS pool-39-thread-1] mDNS: Machine appeared: <pc-1>
+2026-12-24 12:05:11.786 I/Lime [JmDNS pool-34-thread-1] mDNS: <pc-1> has 2 IPv6 addresses
+2026-12-24 12:05:11.786 I/Lime [JmDNS pool-34-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:05:11.786 I/Lime [JmDNS pool-34-thread-1] Ignoring ULA: <ip-3>
+2026-12-24 12:05:11.785 I/Lime [JmDNS pool-37-thread-1] mDNS: <pc-1> has 4 IPv6 addresses
+2026-12-24 12:05:11.786 I/Lime [JmDNS pool-34-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-37-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-38-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-37-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-39-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-37-thread-1] Ignoring ULA: <ip-3>
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-39-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-37-thread-1] Ignoring ULA: <ip-4>
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-39-thread-1] mDNS: <pc-1> has 4 IPv6 addresses
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-37-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-39-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-37-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-39-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-37-thread-1] Ignoring ULA: <ip-3>
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-37-thread-1] Ignoring ULA: <ip-4>
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-37-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:05:11.788 I/Lime [JmDNS pool-36-thread-1] mDNS: Resolved (blocking)
+2026-12-24 12:05:11.788 I/Lime [JmDNS pool-36-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:05:11.788 I/Lime [JmDNS pool-36-thread-1] mDNS: <pc-1> has 3 IPv6 addresses
+2026-12-24 12:05:11.788 I/Lime [JmDNS pool-36-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:05:11.788 I/Lime [JmDNS pool-38-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:05:11.788 I/Lime [JmDNS pool-38-thread-1] mDNS: <pc-1> has 4 IPv6 addresses
+2026-12-24 12:05:11.788 I/Lime [JmDNS pool-34-thread-1] Ignoring ULA: <ip-3>
+2026-12-24 12:05:11.789 I/Lime [JmDNS pool-38-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:05:11.789 I/Lime [JmDNS pool-38-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:05:11.787 I/Lime [JmDNS pool-39-thread-1] Ignoring ULA: <ip-3>
+2026-12-24 12:05:11.789 I/Lime [JmDNS pool-38-thread-1] Ignoring ULA: <ip-3>
+2026-12-24 12:05:11.789 I/Lime [JmDNS pool-39-thread-1] Ignoring ULA: <ip-4>
+2026-12-24 12:05:11.789 I/Lime [JmDNS pool-38-thread-1] Ignoring ULA: <ip-4>
+2026-12-24 12:05:11.789 I/Lime [JmDNS pool-39-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:05:11.789 I/Lime [JmDNS pool-38-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:05:11.789 I/Lime [JmDNS pool-39-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:05:11.789 I/Lime [JmDNS pool-38-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:05:11.789 I/Lime [JmDNS pool-39-thread-1] Ignoring ULA: <ip-3>
+2026-12-24 12:05:11.789 I/Lime [JmDNS pool-38-thread-1] Ignoring ULA: <ip-3>
+2026-12-24 12:05:11.790 I/Lime [JmDNS pool-39-thread-1] Ignoring ULA: <ip-4>
+2026-12-24 12:05:11.790 I/Lime [JmDNS pool-38-thread-1] Ignoring ULA: <ip-4>
+2026-12-24 12:05:11.790 I/Lime [JmDNS pool-39-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:05:11.788 I/Lime [JmDNS pool-36-thread-1] Ignoring ULA: <ip-3>
+2026-12-24 12:05:11.791 I/Lime [JmDNS pool-36-thread-1] Ignoring ULA: <ip-4>
+2026-12-24 12:05:11.791 I/Lime [JmDNS pool-36-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:05:11.791 I/Lime [JmDNS pool-36-thread-1] Ignoring ULA: <ip-3>
+2026-12-24 12:05:11.791 I/Lime [JmDNS pool-36-thread-1] Ignoring ULA: <ip-4>
+2026-12-24 12:05:11.792 I/Lime [JmDNS pool-35-thread-1] mDNS: <pc-1> has 1 IPv4 addresses
+2026-12-24 12:05:11.792 I/Lime [JmDNS pool-35-thread-1] mDNS: <pc-1> has 4 IPv6 addresses
+2026-12-24 12:05:11.793 I/Lime [JmDNS pool-35-thread-1] Found link-local address: <ip-1>
+2026-12-24 12:05:11.793 I/Lime [JmDNS pool-35-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:05:11.793 I/Lime [JmDNS pool-35-thread-1] Ignoring ULA: <ip-3>
+2026-12-24 12:05:11.793 I/Lime [JmDNS pool-35-thread-1] Ignoring ULA: <ip-4>
+2026-12-24 12:05:11.793 I/Lime [JmDNS pool-35-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:05:11.794 I/Lime [JmDNS pool-35-thread-1] Ignoring ULA: <ip-2>
+2026-12-24 12:05:11.794 I/Lime [JmDNS pool-35-thread-1] Ignoring ULA: <ip-3>
+2026-12-24 12:05:11.794 I/Lime [JmDNS pool-35-thread-1] Ignoring ULA: <ip-4>
+2026-12-24 12:05:11.794 I/Lime [JmDNS pool-35-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:05:11.790 I/Lime [JmDNS pool-38-thread-1] Ignoring non-global address: <ip-1>
+2026-12-24 12:05:13.092 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:05:13.181 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:05:13.334 I/Glyphs [main] TV hints: OK, BACK, MENU, PLAY_PAUSE (pad chosen false, remote pressed true, default remote true)
+2026-12-24 12:05:14.690 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:05:14.774 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:05:15.701 I/Lime [main] Auto surround: output channels 8, spatializes 7.1 false / 5.1 false -> AudioReading(channels=8, spatial=false)
+2026-12-24 12:05:15.819 I/Lime [DefaultDispatcher-worker-4] Examining decoder capabilities of OMX.Nvidia.h264.decode (round 1)
+2026-12-24 12:05:15.819 I/Lime [DefaultDispatcher-worker-4] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:05:15.819 I/Lime [DefaultDispatcher-worker-4] Examining decoder capabilities of OMX.Nvidia.h265.decode (round 1)
+2026-12-24 12:05:15.820 I/Lime [DefaultDispatcher-worker-4] Low latency decoding mode supported (FEATURE_LowLatency)
+2026-12-24 12:05:15.918 I/Lime [main] Auto surround: output channels 8, spatializes 7.1 false / 5.1 false -> AudioReading(channels=8, spatial=false)
+2026-12-24 12:05:16.280 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:05:16.372 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:05:17.878 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:05:17.964 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:05:19.471 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:05:19.551 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:05:20.757 I/Glyphs [main] TV hints: pad (pad chosen true, remote pressed true, default remote true)
+2026-12-24 12:05:21.058 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:05:21.140 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:05:22.648 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:05:22.732 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:05:24.238 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:05:24.322 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:05:25.828 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:05:25.918 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:05:27.424 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:05:27.509 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:05:29.019 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:05:29.104 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:05:30.611 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:05:30.695 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:05:32.202 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:05:32.284 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
+2026-12-24 12:05:33.791 I/Lime [Polling thread for <pc-1>] Starting parallel poll for <pc-1> (<host>:47989, null, <host>:47989, null)
+2026-12-24 12:05:33.875 I/Lime [Polling thread for <pc-1>] Parallel poll for <pc-1> returned address: <host>:47989
