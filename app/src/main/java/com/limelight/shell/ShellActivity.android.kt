@@ -143,6 +143,8 @@ class ShellActivity : ComponentActivity() {
         if (savedInstanceState == null) com.limelight.binding.video.StreamAb.configure(intent)
         if (savedInstanceState == null) com.limelight.binding.video.TideMotionSwitch.configure(intent)
         ControllerGlyphs.start(this)
+        // Debug builds only: `--ez preview_tv true` shows the light look of a TV on any device or emulator (docs/gui/PERFORMANCE.md)
+        if (com.limelight.BuildConfig.DEBUG) com.limelight.shell.ui.TvLook.preview = intent.getBooleanExtra("preview_tv", false)
         com.limelight.shell.ui.TvLook.on = com.limelight.shell.ui.isTvDevice(this)
         placement = ShellPlacement(this)
         if (savedInstanceState == null && placement?.moveOnCreate() == true) {

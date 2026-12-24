@@ -26,7 +26,7 @@ layout, texts, input and behaviour; only the drawing differs.
 | | Light look | Switch |
 |---|---|---|
 | Android | every Android TV and Google TV device | `TvLook.on`, `isTvDevice` |
-| Apple | an Apple TV with an A12 or older (Apple TV 4K 2nd generation, Apple TV 4K, Apple TV HD) | `GlassDetail.plates` |
+| Apple | an Apple TV with an A12 or older (Apple TV 4K 2nd generation, Apple TV 4K, Apple TV HD) | `LightLook.on` |
 
 Every other device, newer Apple TVs included, draws the full look. Code asks these switches and never a model name of its own.
 
@@ -41,6 +41,9 @@ Every other device, newer Apple TVs included, draws the full look. Code asks the
 shadow, shader, offscreen layer, endless animation) and compares it with the ledger `tools/effects/effects.txt`, where each has its decision (`off`, `light`, `bounded`,
 `absent`) and the reason. An effect that is new or undecided fails it, and that blocks the merge. It cannot see everything: large
 gradients, clips, big pictures and work done on every focus move are for the review.
+
+**Looking at it.** A debug build shows the light look on any device or emulator: `--ez preview_tv true` on `ShellActivity`, together with the
+[screen previews](../BUILDING.md) (Apple: `-DelosLook light`). An emulator with Android 10 or 11 also shows what is missing below Android 12.
 
 **Measuring.** A change to what every screen draws (background, rows, covers, glass, menus) is measured on a real TV before a release
 ([Measuring](#measuring)), against 16.7 ms at the 95th percentile. A player's log shows the same for their box (`Interface frames`).
