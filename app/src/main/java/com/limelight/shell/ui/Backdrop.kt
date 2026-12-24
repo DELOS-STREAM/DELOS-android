@@ -150,6 +150,8 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
                 StillBackground(colors, heroActive = heroOn)
             } else if (tv && tvPattern(appearance.background)) {
                 TvPatternBackground(appearance.background, colors, gameHues, gamePending = matching && !known, heroActive = heroOn)
+            } else if (tv) {
+                TvCanvasBackground(appearance, colors, gameHues, gamePending = matching && !known, heroActive = heroOn)
             } else {
                 AnimatedBackground(
                     appearance, colors, gameHues = gameHues,
@@ -546,10 +548,10 @@ private fun StillBackground(colors: DelosColors, heroActive: Boolean) {
     }))
 }
 
-/** The backgrounds a TV draws once in code colours, and how many times smaller than the screen: soft clouds a quarter, what has edges half, fine lines not. */
+/** The backgrounds a TV draws once in code colours, and how many times smaller than the screen: soft clouds alone, half. What has edges is as sharp as the screen (owner, 2026-12-24). */
 private val TV_PATTERNS = mapOf(
-    BackgroundKind.CONTOUR to 1, BackgroundKind.NEBULA to 4, BackgroundKind.PLASMA to 4, BackgroundKind.LAVA to 4,
-    BackgroundKind.CAUSTICS to 2, BackgroundKind.BOKEH to 2, BackgroundKind.ORBIT to 2,
+    BackgroundKind.CONTOUR to 1, BackgroundKind.NEBULA to 2, BackgroundKind.PLASMA to 4, BackgroundKind.LAVA to 2,
+    BackgroundKind.CAUSTICS to 1, BackgroundKind.BOKEH to 1, BackgroundKind.ORBIT to 1,
 )
 
 /** The kinds whose shader does not compile on this TV: they are drawn as everywhere else, by the fallback. */
@@ -559,8 +561,8 @@ private val tvShaderFailed = mutableStateListOf<BackgroundKind>()
 private fun tvPattern(kind: BackgroundKind): Boolean =
     kind == BackgroundKind.CONTOUR || kind in TV_PATTERNS && shaderBackgroundsAvailable() && kind !in tvShaderFailed
 
-/** The canvas backgrounds a TV draws smaller too: their fills and gradients are soft; Contour's fine lines keep the full size. */
-private val TV_CANVAS = mapOf(BackgroundKind.AURORA to 4, BackgroundKind.TIDE to 2, BackgroundKind.SILK to 2)
+/** The canvas background a TV draws smaller too: only soft gradients. */
+private val TV_CANVAS = mapOf(BackgroundKind.AURORA to 4)
 
 /**
  * This element drawn at 1/[share] of its size into a texture of its own and scaled up ([look]: how that texture is composited). The
@@ -642,6 +644,24 @@ internal fun lightsMatrix(one: Color, two: Color, three: Color) = androidx.compo
     one.blue, two.blue, three.blue, 0f, 0f,
     0f, 0f, 0f, 1f, 0f,
 ))
+
+/**
+ * Aurora, Tide and Silk on a TV: a still picture whose colours do not come apart into three lights ([TvPatternBackground]), so it is drawn
+ * again for a game, at the screen's full size; only once the focus has rested on the game ([TV_RECOLOUR_MS]), when nothing moves that
+ * could stutter.
+ */
+@Composable
+private fun TvCanvasBackground(appearance: Appearance, colors: DelosColors, gameHues: GameColors?, gamePending: Boolean, heroActive: Boolean) {
+    var shown by remember { mutableStateOf(gameHues) }
+    LaunchedEffect(gameHues, gamePending) {
+        if (gamePending || shown == gameHues) return@LaunchedEffect
+        if (shown != null) delay(TV_RECOLOUR_MS)
+        shown = gameHues
+    }
+    AnimatedBackground(appearance, colors, shown, gamePending = false, heroActive)
+}
+
+private const val TV_RECOLOUR_MS = 420L
 
 @Composable
 private fun AnimatedBackground(appearance: Appearance, colors: DelosColors, gameHues: GameColors?, gamePending: Boolean, heroActive: Boolean) {
