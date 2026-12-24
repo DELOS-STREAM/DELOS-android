@@ -47,11 +47,21 @@ data class StageMetrics(
     val stageHeight: Float = StagePlanner.STAGE_HEIGHT,
     /** The layout family of this window shape. */
     val shape: StageShape = StageShape.STANDARD,
-    /** The display cutout in stage pixels on each edge; zero where the screen has none. */
+    /** The display cutout, at least a TV's [frame], in stage pixels on each edge; zero where the screen has none. */
     val safe: StageInsets = StageInsets.None,
     /** What the status bar of the screen in this stage can show, for its [contentArea] (the shell sets it per screen). */
     val barReach: BarReach = BarReach.PILLS,
-)
+    /**
+     * A TV's title-safe frame alone ([StagePlan.frame]), zero on every other device: the side margins of what does not keep clear of a
+     * handheld's cutout (Home, Game info, the settings family) grow by it, so nothing moves there.
+     */
+    val frame: StageInsets = StageInsets.None,
+    /** The smallest text and icon size, dp ([StagePlan.minTextDp]). */
+    val minTextDp: Float = 0f,
+) {
+    /** A text size as [tpx] draws it, stage pixels: what a layout counts for that text. */
+    fun textPx(size: Float): Float = maxOf(size, minTextDp / dpPerPx)
+}
 
 val LocalStage = staticCompositionLocalOf { StageMetrics(dpPerPx = 1f) }
 
@@ -74,9 +84,18 @@ val Number.px: Dp
 
 /**
  * Stage pixels → text size. The system font scale is cancelled out: text size follows the stage (its physical sizing and the interface
- * size), so the layout stays identical to the prototype.
+ * size), so the layout stays identical to the prototype. On a TV never under its smallest size ([StagePlanner.TV_MIN_TEXT]), icons
+ * included. Only for the size of a font: a line's height or a letter's spacing is a share of it (`em`), else that floor would raise it too.
  */
 val Number.tpx: TextUnit
+    @Composable @ReadOnlyComposable
+    get() = LocalStage.current.let { maxOf(toFloat() * it.dpPerPx, it.minTextDp) / LocalDensity.current.fontScale }.sp
+
+/**
+ * [tpx] without a TV's smallest size: for what has one fixed size whatever the screen, the glyphs inside a key's disc, the statistics (the
+ * player chooses their size, StatsSize) and the stream menu's title and icons.
+ */
+val Number.fixedTpx: TextUnit
     @Composable @ReadOnlyComposable
     get() = (toFloat() * LocalStage.current.dpPerPx / LocalDensity.current.fontScale).sp
 
@@ -301,7 +320,7 @@ fun Stage(size: Float, content: @Composable () -> Unit) {
                 toStage(cutoutInsets.getRight(density, direction)), toStage(cutoutInsets.getBottom(density)),
             )
         }
-        val metrics = StageMetrics(plan.dpPerPx, plan.stageWidth, plan.stageHeight, plan.shape, safe)
+        val metrics = plan.metrics(safe)
         CompositionLocalProvider(LocalStage provides metrics) {
             content()
         }

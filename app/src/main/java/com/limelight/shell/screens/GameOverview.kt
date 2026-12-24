@@ -235,7 +235,7 @@ internal val LocalOverviewLayout = compositionLocalOf { OverviewHeaderFit.Today 
 /** The page's sides (stage px). */
 @Composable
 @ReadOnlyComposable
-private fun side(): Float = LocalOverviewLayout.current.side
+private fun side(): Float = LocalOverviewLayout.current.side + LocalStage.current.frame.left
 
 /** The carousels' pictures (screenshots, similar covers) scale with the stage on a compact layout (L7). */
 @Composable
@@ -814,7 +814,7 @@ private fun Header(
       // room kept under it
       Column(Modifier.padding(top = stage.contentArea(ScreenHeader.STATUS_BAR, ScreenFooter.HINT_BAR).top.px,
           bottom = (if (band != null) CUE_ROOM else 0f).px)) {
-        Row(Modifier.padding(start = fit.side.px, end = fit.side.px)) {
+        Row(Modifier.padding(start = side().px, end = side().px)) {
             // The cover: a frame flying from the card's place and shape into the slot and back ([OverviewMotion.cover]). The picture
             // in it keeps its proportions (one scale, cropped to the frame), and the card as the row drew it ([card]: its own art,
             // a wide card's too, the current frame of its animation) crossfades into it on the way
@@ -953,7 +953,7 @@ private fun Header(
                 if (!fit.compact) HeaderStats(playtime, resumes, hltbSeconds, Modifier.st(4))
             }
         }
-        band?.let { Box(Modifier.padding(start = fit.side.px, top = OverviewSize.BAND_GAP.px, end = fit.side.px)) { it() } }
+        band?.let { Box(Modifier.padding(start = side().px, top = OverviewSize.BAND_GAP.px, end = side().px)) { it() } }
       }
         // The cue: the sections below, with a bobbing caret (none on the shortest stages, C2)
         val cue = OverviewModel.cue(sections)
@@ -1152,7 +1152,7 @@ private fun rememberOverviewHeaderFit(
             return rows * 40f + (rows - 1) * OverviewGaps.TAG_GAP + 24f
         }
         fun title(column: Float) = height(app.name, titleStyle, column)
-        overviewHeaderFit(stage.stageWidth, area.height, OverviewHeaderNeed(
+        overviewHeaderFit(stage.stageWidth - stage.frame.left - stage.frame.right, area.height, OverviewHeaderNeed(
             buttons = playWidth + gap + settingsWidth,
             ratings = ratings,
             titleWord = app.name.split(' ').maxOf { width(it, titleStyle) },
@@ -1554,7 +1554,7 @@ private fun AboutSection(
 }
 
 /** The facts card's measures (stage px, prototype `build/facts-proto` variant B `.fb`). */
-private object FactTile {
+internal object FactTile {
     const val CARD_PAD = 24f
     const val GAP = 14f
     const val PAD_V = 18f
@@ -1566,6 +1566,9 @@ private object FactTile {
     const val LABEL = 14
     const val VALUE = 21
     const val VALUE_TOP = 5f
+
+    /** Figtree's line, per pixel of its size, with its rounding to whole pixels. */
+    const val LINE = 1.25f
 }
 
 /**

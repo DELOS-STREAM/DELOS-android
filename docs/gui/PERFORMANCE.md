@@ -21,7 +21,8 @@ only for its HDMI inputs. A TV box may still send 120 Hz, when its owner chose i
 
 A TV box draws the interface with a small part of a phone's GPU, often on a 4K screen, and sometimes at 120 Hz, which halves the time
 for a frame. So the interface has two looks (owner, 2026-12-24): the **full look**, and the **light look** of weak TV devices. They share
-layout, texts, input and behaviour; only the drawing differs.
+texts, input and behaviour; only the drawing differs. A TV's layout is the tablet's on a stage of its own
+([Screen shapes](SCREEN_SHAPES.md#22-a-tvs-frame-and-smallest-text)).
 
 | | Light look | Switch |
 |---|---|---|
@@ -43,7 +44,8 @@ shadow, shader, offscreen layer, endless animation) and compares it with the led
 gradients, clips, big pictures and work done on every focus move are for the review.
 
 **Looking at it.** A debug build shows the light look on any device or emulator: `--ez preview_tv true` on `ShellActivity`, together with the
-[screen previews](../BUILDING.md) (Apple: `-DelosLook light`). An emulator with Android 10 or 11 also shows what is missing below Android 12.
+[screen previews](../BUILDING.md) (Apple: `-DelosLook light`). For a TV's sizes too, give the emulator a TV's window (960 × 540 dp:
+`adb -s <emulator> shell wm density 320` at 1920 × 1080). An emulator with Android 10 or 11 also shows what is missing below Android 12.
 
 **Measuring.** A change to what every screen draws (background, rows, covers, glass, menus) is measured on a real TV before a release
 ([Measuring](#measuring)), against 16.7 ms at the 95th percentile. A player's log shows the same for their box (`Interface frames`).
