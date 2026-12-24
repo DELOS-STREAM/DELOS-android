@@ -31,13 +31,19 @@ SOURCES = "app/src/main/java/com/limelight/shell"
 SUFFIX = ".kt"
 DECISIONS = ("off", "light", "bounded", "absent")
 
+# Each pattern is searched in a file's whole code, so it may span lines
 PRIMITIVES = {
-    "blur": r"\.blur\(|\bBlurEffect\(|\bBlurMaskFilter\(|createBlurEffect\(",
+    # Not a focus holder's own blur(key) or blur(id)
+    "blur": r"\.blur\((?!key\)|id\))|\bBlurEffect\(|\bBlurMaskFilter\(|createBlurEffect\(",
     "glass": r"\bhazeBlur\(|\bhazeGlass\(|\bhazeSource\(",
-    "shadow": r"\bsetShadowLayer\(|\bdropShadow\(|\binnerShadow\(|\.shadow\(",
+    "shadow": r"\bsetShadowLayer\(|\bdropShadow\(|\binnerShadow\(|\.shadow\(|\bDropShadowPainter\(",
+    # A text's Shadow(color, offset, blur); a box's Shadow(radius = ...) is drawn by one of the shadow calls above
+    "text shadow": r"(?<!\.)\bShadow\((?!\s*radius\b)",
     "shader": r"\bRuntimeShader\(|createRuntimeShaderEffect\(",
     "offscreen layer": r"CompositingStrategy\.Offscreen|\bsaveLayer\(",
-    "endless animation": r"\brememberInfiniteTransition\(|withInfiniteAnimationFrame|while \((?:true|isActive)\) with(?:Frame|\w*Animation)",
+    # An infinite transition, or a loop without an end that waits for frames or runs an animation within its first lines
+    "endless animation": r"\brememberInfiniteTransition\(|\bwhile \((?:true|isActive)\)(?:[^\n]*?| \{\n(?:[^\n]*\n){0,4}?[^\n]*)"
+                         r"(?:\bwithFrame|\bwithInfiniteAnimationFrame|\.animateTo\(|\.animateScrollTo\()",
 }
 
 
@@ -50,6 +56,15 @@ def code_lines(text):
             yield number, line
 
 
+def hits(text):
+    """Every primitive in the Kotlin [text] with its line number, in the order of [PRIMITIVES]."""
+    lines = dict(code_lines(text))
+    code = "\n".join(lines.get(number, "") for number in range(1, text.count("\n") + 2))
+    for primitive, pattern in PRIMITIVES.items():
+        for hit in re.finditer(pattern, code):
+            yield primitive, code.count("\n", 0, hit.start()) + 1
+
+
 def occurrences(root):
     base = os.path.join(root, SOURCES)
     for folder, _, names in sorted(os.walk(base)):
@@ -58,10 +73,8 @@ def occurrences(root):
                 continue
             path = os.path.join(folder, name)
             with open(path, encoding="utf-8") as file:
-                for number, line in code_lines(file.read()):
-                    for primitive, pattern in PRIMITIVES.items():
-                        for _ in re.finditer(pattern, line):
-                            yield os.path.relpath(path, base), primitive, number
+                for primitive, number in hits(file.read()):
+                    yield os.path.relpath(path, base), primitive, number
 
 
 def read_ledger(path):
