@@ -254,7 +254,7 @@ private fun BoxScope.PickerGlass(place: PickerPlacement, caret: Float, haze: Haz
             // A TV has no blur: the card's dense tint (as the context menu's)
             .then(if (haze != null && TvLook.on) Modifier.background(colors.menuCardTint.copy(alpha = .94f)) else Modifier)
             .drawBehind {
-                if (haze == null) paintPopoverGlass(1f, sheen, k)
+                if (haze == null) paintPopoverGlass(1f, colors, k)
                 else drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = .13f), .52f to Color.Transparent, 1f to Color.Transparent))
             },
     )

@@ -1251,15 +1251,14 @@ private fun GameInfo(
             directionalFadeThrough(if (homeKey(pc, initialState.app) == homeKey(pc, targetState.app)) 0 else travel, k) using detailsSize
         }
         val detailsKey: (TabletDetails) -> Any = { homeKey(pc, it.app) to (it.details != null) }
+        val settled = if (tv) rememberSettledDetails(shownDetails, detailsKey) else null
         Row(modifier.padding(end = HomeStandard.SIDE.px).height(tablet.band.px), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(tablet.column.px)) {
                 title()
                 Spacer(Modifier.height(titleGap.px))
                 info(false, Modifier.fillMaxWidth())
-                AnimatedContent(
-                    targetState = shownDetails, modifier = infoRise.staggerEntrance().heldBlocks(passing, HeldInfo.ABOUT, reducedMotion), transitionSpec = detailsChange,
-                    contentKey = detailsKey, label = "homeAbout",
-                ) { shown ->
+                @Composable
+                fun about(shown: TabletDetails) {
                     val summary = shown.details?.summary
                     if (summary != null) BasicText(
                         summary, Modifier.padding(top = HomeStandard.TABLET_GAP.px), maxLines = tablet.lines, overflow = TextOverflow.Ellipsis,
@@ -1267,16 +1266,27 @@ private fun GameInfo(
                             shadow = com.limelight.shell.ui.textShadow(.55f, 2f, 8f, k)),
                     )
                 }
+                // On a TV the description's place is always as high as its lines, so the title and the info row stand still
+                if (settled != null) Box(infoRise.height((HomeStandard.TABLET_GAP + tablet.lines * HomeStandard.ABOUT_LINE).px).fillMaxWidth().staggerEntrance()
+                    .heldBlocks(passing, HeldInfo.ABOUT, reducedMotion).graphicsLayer { alpha = settled.alpha(detailsKey(shownDetails)) }) { about(settled.about) }
+                else AnimatedContent(
+                    targetState = shownDetails, modifier = infoRise.staggerEntrance().heldBlocks(passing, HeldInfo.ABOUT, reducedMotion), transitionSpec = detailsChange,
+                    contentKey = detailsKey, label = "homeAbout",
+                ) { about(it) }
             }
             Spacer(Modifier.weight(1f))
-            AnimatedContent(
-                targetState = shownDetails, modifier = infoRise.width(tablet.details.px).staggerEntrance().heldBlocks(passing, HeldInfo.DETAILS, reducedMotion), transitionSpec = detailsChange,
-                contentKey = detailsKey, label = "homeDetails",
-            ) { shown ->
+            @Composable
+            fun right(shown: TabletDetails) {
                 // The ratings' and the facts' grey labels stay legible over the game background under them (Legibility)
                 val legible = legibleOverHero(colors, stage, tablet, heroOpacity)
-                shown.details?.let { CompositionLocalProvider(LocalDelosColors provides legible) { HomeTabletDetails(it, tablet.band, reducedMotion) } }
+                shown.details?.let { CompositionLocalProvider(LocalDelosColors provides legible) { HomeTabletDetails(it, tablet.band, reducedMotion || tv) } }
             }
+            if (settled != null) Box(infoRise.width(tablet.details.px).staggerEntrance().heldBlocks(passing, HeldInfo.DETAILS, reducedMotion)
+                .graphicsLayer { alpha = settled.alpha(detailsKey(shownDetails)) }) { right(settled.right) }
+            else AnimatedContent(
+                targetState = shownDetails, modifier = infoRise.width(tablet.details.px).staggerEntrance().heldBlocks(passing, HeldInfo.DETAILS, reducedMotion), transitionSpec = detailsChange,
+                contentKey = detailsKey, label = "homeDetails",
+            ) { right(it) }
         }
     } else if (beside) {
         // The badges take the room up to the covers' end margin (they scroll where they do not fit, BadgesFit)
@@ -1317,7 +1327,7 @@ private fun legibleOverHero(colors: com.limelight.shell.ui.DelosColors, stage: S
 
 /**
  * A tablet home's right column (variant A, [HomeTablet]): the critics' and players' rings and the age rating as Game info's header shows
- * them, their rings filling as the game comes in, and under them About's facts card while it fits the [band] (stage px).
+ * them, their rings filling as the game comes in, and under them About's facts card with the rows that fit the [band] (stage px).
  */
 @Composable
 private fun HomeTabletDetails(details: com.limelight.shell.data.GameDetails, band: Float, reduced: Boolean) {
@@ -1329,6 +1339,7 @@ private fun HomeTabletDetails(details: com.limelight.shell.data.GameDetails, ban
     val density = LocalDensity.current
     val gap = with(density) { HomeStandard.DETAILS_GAP.px.roundToPx() }
     val room = with(density) { band.px.roundToPx() }
+    val least = with(density) { HomeStandard.FACTS_MIN.px.roundToPx() }
     androidx.compose.ui.layout.Layout(
         content = {
             HeaderRatings(details, clock::value, reduced, Modifier)
@@ -1337,7 +1348,8 @@ private fun HomeTabletDetails(details: com.limelight.shell.data.GameDetails, ban
     ) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity)
         val ratings = measurables[0].measure(loose)
-        val facts = measurables.getOrNull(1)?.measure(loose.copy(minWidth = constraints.maxWidth))?.takeIf { ratings.height + gap + it.height <= room }
+        val left = room - ratings.height - gap
+        val facts = if (left < least) null else measurables.getOrNull(1)?.measure(loose.copy(minWidth = constraints.maxWidth, maxHeight = left))
         layout(constraints.maxWidth, if (facts == null) ratings.height else ratings.height + gap + facts.height) {
             ratings.place(0, 0)
             facts?.place(0, ratings.height + gap)
@@ -1350,6 +1362,41 @@ private data class ShownInfo(val app: App, val playtime: Playtime)
 
 /** What a tablet home's description and details column show: one game and its details once they are there (they fade in when they arrive). */
 private data class TabletDetails(val app: App, val details: com.limelight.shell.data.GameDetails?)
+
+/** What a TV's [about] and [right] columns show, in the same nodes for every game, and their fade ([rememberSettledDetails]). */
+private class SettledDetails(first: TabletDetails, private val keyOf: (TabletDetails) -> Any) {
+    var about by mutableStateOf(first)
+    var right by mutableStateOf(first)
+    val fade = Animatable(1f)
+
+    /** Nothing while they still hold another game than [key]'s. */
+    fun alpha(key: Any): Float = if (keyOf(about) == key && keyOf(right) == key) fade.value else 0f
+}
+
+/**
+ * A TV's description and right column wait until the row has glided to the game ([TV_DETAILS_MS]), then take it one after the other in a
+ * frame each and fade in: laid out while the row moved, beside the old game's on their way out, they made every tenth frame late
+ * (docs/gui/PERFORMANCE.md, rule 20).
+ */
+@Composable
+private fun rememberSettledDetails(shown: TabletDetails, keyOf: (TabletDetails) -> Any): SettledDetails {
+    val settled = remember { SettledDetails(shown, keyOf) }
+    LaunchedEffect(shown) {
+        val other = keyOf(settled.right) != keyOf(shown) || keyOf(settled.about) != keyOf(shown)
+        if (other) {
+            settled.fade.snapTo(0f)
+            delay(TV_DETAILS_MS)
+        }
+        settled.about = shown
+        androidx.compose.runtime.withFrameNanos { }
+        settled.right = shown
+        androidx.compose.runtime.withFrameNanos { }
+        settled.fade.animateTo(1f, tween(Motion.FADE))
+    }
+    return settled
+}
+
+private const val TV_DETAILS_MS = 260L
 
 /** The dashboard's title where it was last laid out, text or logo, and the text's font size (null for a logo), for the overview's title flight. */
 internal class TitleProbe {
