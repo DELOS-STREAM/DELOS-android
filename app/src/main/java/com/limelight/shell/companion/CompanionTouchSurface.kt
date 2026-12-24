@@ -249,7 +249,7 @@ internal object TouchDots {
     }
 
     /** How far from a finger the dots take its glow's colour: well beyond the glow itself (owner, 2026-12-24). */
-    const val LIT_RADIUS = 312f
+    const val LIT_RADIUS = 325f
 
     /**
      * The dots a finger at [cx], [cy] colours on a surface of [width] x [height], each with how much: all of it under the finger, evenly less
