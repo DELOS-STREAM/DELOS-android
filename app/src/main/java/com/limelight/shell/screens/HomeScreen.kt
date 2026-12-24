@@ -232,7 +232,7 @@ fun homeKey(pc: Pc, app: App) = "${pc.uuid}/${app.id}"
 
 /** Lazy containers must not scroll on their own when the focus moves: the home screen anchors the focused tile itself. */
 @OptIn(ExperimentalFoundationApi::class)
-private object NoAutoScroll : BringIntoViewSpec {
+internal object NoAutoScroll : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = 0f
 }
 
