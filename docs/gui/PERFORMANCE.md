@@ -15,7 +15,35 @@ everywhere.
 Most TVs and TV boxes have four Cortex-A53/A55 cores, a Mali GPU (G31 MP2 to G57) or a PowerVR GE9215, 2–4 GB of RAM and a
 32-bit userspace (`armeabi-v7a`). The test TV is a TCL Smart TV Pro (MediaTek MT9689, Mali-G52, 2.4 GB, Android 14); the floor
 of the class is Amlogic S905X4 / Mali-G31 MP2. A TV's own display runs at 60 Hz for apps: higher refresh rates and VRR exist
-only for its HDMI inputs.
+only for its HDMI inputs. A TV box may still send 120 Hz, when its owner chose it in the box's settings (an NVIDIA Shield, #153).
+
+## The light look
+
+A TV box draws the interface with a small part of a phone's GPU, often on a 4K screen, and sometimes at 120 Hz, which halves the time
+for a frame. So the interface has two looks (owner, 2026-12-24): the **full look**, and the **light look** of weak TV devices. They share
+layout, texts, input and behaviour; only the drawing differs.
+
+| | Light look | Switch |
+|---|---|---|
+| Android | every Android TV and Google TV device | `TvLook.on`, `isTvDevice` |
+| Apple | an Apple TV with an A12 or older (Apple TV 4K 2nd generation, Apple TV 4K, Apple TV HD) | `GlassDetail.plates` |
+
+Every other device, newer Apple TVs included, draws the full look. Code asks these switches and never a model name of its own.
+
+**A new or changed effect is not finished until its light look is decided.** What a light device gets, in this order:
+
+1. nothing, where the effect only decorates (glow, shimmer, breathing, parallax, tilt, animated background);
+2. the same information without the cost: a solid plate instead of glass or blur, a fade instead of a blur or a scale, one still picture
+   instead of a loop, a pre-drawn bitmap instead of a gradient drawn in every frame;
+3. the full effect only when it is small on the screen, drawn once and kept, or a short one-off. "It looks fine on the Odin" is no reason.
+
+**The check** `python3 tools/effects/check_effects.py` finds every call that costs time on each frame (blur, glass, shadow, shader, offscreen
+layer, endless animation) and compares it with the ledger `tools/effects/effects.txt`, where each has its decision (`off`, `light`, `bounded`,
+`absent`) and the reason. An effect that is new or undecided fails it, and that blocks the merge. It cannot see everything: large
+gradients, clips, big pictures and work done on every focus move are for the review.
+
+**Measuring.** A change to what every screen draws (background, rows, covers, glass, menus) is measured on a real TV before a release
+([Measuring](#measuring)), against 16.7 ms at the 95th percentile. A player's log shows the same for their box (`Interface frames`).
 
 ## Rules
 
@@ -60,6 +88,8 @@ the list of every setting (7 ms a move on the Odin).
   `GpuCompleted`).
 - **Profile**: simpleperf `app_profiler.py -p <package> -r "-e cpu-clock -f 2000 -g --duration 8"`, then
   `report_sample.py` and an inclusive count per method for the main thread and the background threads.
+- **A player's TV**: the diagnostic log has a line `Interface frames: …` each time the interface stops (`ShellFrames`, TVs only): the
+  display's rate, the median and 95 % frame time and the share of frames over one refresh. A box set to 120 Hz has 8.3 ms per frame.
 - **Compiled state**: a sideloaded APK runs `run-from-apk` or `verify` (interpreted and JIT) until background dexopt compiles it
   from the profile the app gathered while it ran (`speed-profile`, during the TV's idle maintenance, typically the first night).
   Measure that state: use the app once (library, game info, menus), then `adb shell cmd package compile -m speed-profile -f
