@@ -334,7 +334,7 @@ interface sizes it is smaller, a *short* one.
 | overlay | 300 | launch, portal, result, problem, report |
 | modal | 200 | the filter sheets |
 | screen | 100 | the focused item of the screen and the settings help |
-| game | 50 | Home's focused game, once the focus has rested on it (`restedGame`, 380 ms) |
+| game | 50 | Home's focused game |
 
 ### Pages by screen
 

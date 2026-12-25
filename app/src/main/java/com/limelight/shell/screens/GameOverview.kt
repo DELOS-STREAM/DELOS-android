@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.boundsInWindow
 import com.limelight.shell.ui.EffectPace
 import com.limelight.shell.ui.GlassRole
+import com.limelight.shell.ui.atEffectPace
 import com.limelight.shell.ui.breathingItem
 import com.limelight.shell.ui.hintLift
 import com.limelight.shell.ui.Breathing
@@ -1390,6 +1391,7 @@ internal fun BoxScope.PlayEffect(shown: Boolean, running: Boolean, reduced: Bool
             phase.snapTo(0f)
         }
     }
+    val turn = if (running && looping && !tv) phase.asState().atEffectPace() else phase.asState()
     // The halo: recorded once, faded by its layer's alpha. The alpha modulates the paint (ModulateAlpha): an offscreen layer would be cut
     // to the pill's rectangle, and the halo, which reaches out beyond it, showed square corners until it had faded in
     Box(Modifier.matchParentSize().graphicsLayer { alpha = fade; compositingStrategy = CompositingStrategy.ModulateAlpha }.drawWithCache {
@@ -1423,7 +1425,7 @@ internal fun BoxScope.PlayEffect(shown: Boolean, running: Boolean, reduced: Bool
         val r = size.height / 2f + inset
         onDrawBehind {
             // CSS conic 0° is up, Android's sweep starts at 3 o'clock
-            sweep.draw(this, phase.value * 360f - 90f, -inset, -inset, size.width + inset, size.height + inset, r)
+            sweep.draw(this, turn.value * 360f - 90f, -inset, -inset, size.width + inset, size.height + inset, r)
         }
     })
 }

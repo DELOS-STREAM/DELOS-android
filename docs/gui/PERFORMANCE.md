@@ -95,8 +95,16 @@ the list of every setting (7 ms a move on the Odin).
   bitmap in the heap is copied there for drawing and counts to the renderer's texture budget. Two game backgrounds fading into each other
   filled it, so the covers on the screen were copied again on every frame after each single step (#329). Code that reads pixels copies the
   bitmap back first (`HeroDraw`, `scaledPixels`).
-- **The second display waits for the first.** One render thread draws both displays. The companion turns to a game only after the focus rested
-  on it for `REST_MS` (`restedGame`), so its page turn no longer takes the frames of the library's moving row.
+- **Effects draw at about 60, movement at the display's rate** (owner, 2026-12-25, on every device). What the player moves (rows, focus,
+  menus, screens, drags) and every transition that belongs to it runs at the display's own rate. What loops for decoration (the game
+  background's tilt, the animated background, pulses, bobbing glyphs) goes through `EffectPace`: at most about 60 a second, always whole
+  steps of the display's frames (60 of 120 Hz, 72 of 144, 55 of 165, 45 of 90). At rest all effects share their frames, so every second
+  frame is free. For a second after an input each keeps its own steps: with everything in every second frame the Thor lost 4 frames a step
+  instead of 1. A new looping effect uses `atEffectPace()`.
+- **Nebula and Bokeh are drawn at half the size** (`SMALL_CANVAS`), on every device but a TV, which has its own drawing. GPU work at rest on
+  the Odin's PC choice, busy share times clock (MHz): Nebula 187 and Bokeh 212 at full size, 70 and 77 at half; the other eight 51 to 73.
+- **Judge smoothness on the `bench` build** (`tools/perf/install-bench.sh`), by the frames the display showed. The debug build is not compiled
+  ahead: on the Odin one step lost 4.6 frames there and 0.3 to 0.7 at release speed.
 
 | One D-pad step in the library, 120 Hz, debug build (2026-12-25) | before | after |
 |---|---|---|
