@@ -109,6 +109,7 @@ com/limelight/ps/PsFec.kt
 com/limelight/ps/PsFeedback.kt
 com/limelight/ps/PsGkCrypt.kt
 com/limelight/ps/PsHevcRefs.kt
+com/limelight/ps/PsHistoryRepeats.kt
 com/limelight/ps/PsLog.kt
 com/limelight/ps/PsMicrophone.kt
 com/limelight/ps/PsOAuth.kt
@@ -137,6 +138,7 @@ com/limelight/ps/PsTakionPackets.kt
 com/limelight/ps/PsVideo.kt
 com/limelight/binding/audio/DualSenseSamples.kt
 com/limelight/binding/audio/RumbleVoiceCoils.kt
+com/limelight/binding/audio/AudioCatchUp.kt
 com/limelight/shell/ButtonShortcut.kt
 com/limelight/shell/GlobalKeys.kt
 com/limelight/shell/LoaderCancel.kt
@@ -423,6 +425,7 @@ com/limelight/shell/screens/OverviewViewer.kt
 com/limelight/shell/screens/PairScreens.kt
 com/limelight/shell/screens/PhoneKeyScreen.kt
 com/limelight/shell/screens/ReportCodeScreen.kt
+com/limelight/shell/screens/RowWrap.kt
 com/limelight/shell/screens/PlaytimeBlock.kt
 com/limelight/shell/screens/ProfileScreen.kt
 com/limelight/shell/screens/SettingsActions.kt
@@ -479,6 +482,7 @@ com/limelight/shell/ui/CoverColors.kt
 com/limelight/shell/ui/DialogLayer.kt
 com/limelight/shell/ui/DpadScroll.kt
 com/limelight/shell/ui/EdgeDissolve.kt
+com/limelight/shell/ui/EffectPace.kt
 com/limelight/shell/ui/Focus.kt
 com/limelight/shell/ui/FocusTransfer.kt
 com/limelight/shell/ui/FocusedListNavigation.kt

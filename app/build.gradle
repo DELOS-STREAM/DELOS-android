@@ -36,6 +36,14 @@ android {
         versionName "${versionMajor}.${versionMinor}.${versionPatch}"
         versionCode = versionMajor * 10000 + versionMinor * 100 + versionPatch
 
+        // Choices for a native build (docs/BUILDING.md, "Native core in debug builds"); none is set for a normal one
+        externalNativeBuild {
+            ndkBuild {
+                if (project.hasProperty('delos.coreChecks')) arguments 'DELOS_CORE_CHECKS=1'
+                if (project.hasProperty('delos.enetDefaultThrottle')) arguments 'DELOS_ENET_DEFAULT_THROTTLE=1'
+            }
+        }
+
         // Full native debug symbols, so a native crash trace can be symbolicated
         ndk.debugSymbolLevel = 'FULL'
 
