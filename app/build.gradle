@@ -112,7 +112,8 @@ android {
         // TVs, where the interpreted debug build is several times slower (docs/gui/PERFORMANCE.md). Never published.
         bench {
             initWith release
-            applicationIdSuffix ".debug"
+            // -Pdelos.benchId=.lat: an app of its own beside the debug one, for a test that must not touch its pairings
+            applicationIdSuffix project.findProperty('delos.benchId') ?: ".debug"
             versionNameSuffix "-bench"
             resValue "string", "app_label", "Delos Bench"
             matchingFallbacks = ['release']
