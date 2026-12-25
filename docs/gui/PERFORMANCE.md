@@ -99,8 +99,13 @@ the list of every setting (7 ms a move on the Odin).
   thread waits for the render thread once per window and frame. A game that follows a game therefore changes on the companion at once and
   lights up in four steps (`CompanionLightUp`); it does not turn the page for half a second. A delay is no answer: it moves the same frames
   to the background's fade and the lower display feels slow (owner, 2026-12-25).
-- **The game background's tilt** is drawn at most 60 times a second, as the animated background: each step of it draws the whole window and
-  its glass again.
+- **Effects share one pace, movement has the display's** (owner, 2026-12-25, on every device). What the player moves (rows, focus, menus,
+  screens, drags) runs at the display's own rate. What only decorates (the game background's tilt and fade, the animated background, pulses,
+  the sweep over a cover, bobbing glyphs) draws in the frames `EffectPace` gives, at most about 60 a second and always whole steps of the
+  display's frames: 60 of 120 Hz, 72 of 144, 55 of 165, 45 of 90. They share the frames on purpose: effects that each skipped frames of
+  their own would take turns, and every frame would still draw the whole window and its glass. A new looping effect uses `atEffectPace()`.
+- **Judge smoothness on the `bench` build.** The debug build is not compiled ahead, so on the Odin one step missed 4.6 frames there and 0.3
+  at release speed (Thor 0.7), with the same fixes: two long frames at the key, composing and measuring the next game's texts.
 
 | One D-pad step in the library, 120 Hz, debug build (2026-12-25) | before | after |
 |---|---|---|

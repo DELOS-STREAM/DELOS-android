@@ -218,6 +218,7 @@ private fun HeroCrossfade(hero: GameArt?, fadeMillis: Int, content: @Composable 
         visible.forEach { art ->
             contents[art] = {
                 val alpha by transition.animateFloat(transitionSpec = { tween(fadeMillis) }, label = "heroArtAlpha") { if (it == art) 1f else 0f }
+                    .atEffectPace(active = transition.isRunning)
                 Box(
                     Modifier.graphicsLayer {
                         this.alpha = alpha
@@ -480,17 +481,13 @@ private fun Modifier.heroTilt(active: Boolean, reducedMotion: Boolean): Modifier
     LaunchedEffect(active, reducedMotion, lifecycle) {
         if (!active || reducedMotion) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            var drawn = 0L
             while (true) {
                 // The phase is a pure function of the frame clock: every Backdrop (the stream-exit cover,
                 // a new game's hero) shows the same pose, and nothing restarts at phase 0.
                 // At most ~60 times a second, as the animated background: each turn draws the whole window and its glass again, and the
                 // tilt is far too slow for more to be seen (issue #329)
                 withFrameNanos { now ->
-                    if (now - drawn >= MIN_REDRAW_NANOS) {
-                        drawn = now
-                        turn = HeroMotion.turnAt(now)
-                    }
+                    if (EffectPace.shared.draws(now)) turn = HeroMotion.turnAt(now)
                 }
             }
         }
@@ -507,9 +504,8 @@ private fun Modifier.heroTilt(active: Boolean, reducedMotion: Boolean): Modifier
 }
 
 /**
- * Time and smoothed values of the animated background, advanced every frame. [tick] triggers a redraw
- * at most ~60 times a second: the background moves slowly, so on 120 Hz screens drawing every other
- * frame halves its cost without a visible difference (scrolling and focus still run at full rate).
+ * Time and smoothed values of the animated background, advanced every frame. [tick] triggers a redraw at the effects' pace
+ * ([EffectPace]): the background moves slowly, so fewer frames halve its cost without a visible difference.
  */
 private class BackgroundClock {
     var t = 0f
@@ -523,8 +519,6 @@ private class BackgroundClock {
 
 /** The moment of the animated backgrounds a TV shows as its still frame. */
 private const val STILL_BACKGROUND_T = 14f
-
-private const val MIN_REDRAW_NANOS = 15_000_000L
 
 /** With a game background over it the animated background is a faint light under the hero: it repaints at 30 Hz at most (a 4th of the 120 Hz frames). */
 private const val MIN_REDRAW_NANOS_UNDER_HERO = 31_000_000L
@@ -705,7 +699,7 @@ private fun AnimatedBackground(appearance: Appearance, colors: DelosColors, game
     val speed by rememberUpdatedState(if (appearance.reducedMotion) .15f else 1f)
     val tintTarget by rememberUpdatedState(gameHues)
     val baseTarget by rememberUpdatedState(if (heroActive) .12f else 1f)
-    val redrawNanos by rememberUpdatedState(if (heroActive) MIN_REDRAW_NANOS_UNDER_HERO else MIN_REDRAW_NANOS)
+    val redrawNanos by rememberUpdatedState(if (heroActive) MIN_REDRAW_NANOS_UNDER_HERO else 0L)
     // A TV shows the chosen background as one still frame (owner, 2026-11-30): no frame loop, it is drawn again only when the game
     // background comes or goes or the game's colors change. Its offscreen layer keeps that frame as a texture (docs/gui/PERFORMANCE.md)
     val tv = rememberTv()
@@ -740,7 +734,7 @@ private fun AnimatedBackground(appearance: Appearance, colors: DelosColors, game
                     }
                 }
                 clock.baseAlpha = if (clock.baseAlpha.isNaN()) baseTarget else clock.baseAlpha + (baseTarget - clock.baseAlpha) * smoothing(.05f, dt)
-                if (now - lastDrawn >= redrawNanos) {
+                if (EffectPace.shared.draws(now) && now - lastDrawn >= redrawNanos) {
                     lastDrawn = now
                     clock.tick++
                 }
