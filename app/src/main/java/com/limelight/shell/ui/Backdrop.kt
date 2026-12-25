@@ -480,10 +480,18 @@ private fun Modifier.heroTilt(active: Boolean, reducedMotion: Boolean): Modifier
     LaunchedEffect(active, reducedMotion, lifecycle) {
         if (!active || reducedMotion) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var drawn = 0L
             while (true) {
                 // The phase is a pure function of the frame clock: every Backdrop (the stream-exit cover,
                 // a new game's hero) shows the same pose, and nothing restarts at phase 0.
-                withFrameNanos { now -> turn = HeroMotion.turnAt(now) }
+                // At most ~60 times a second, as the animated background: each turn draws the whole window and its glass again, and the
+                // tilt is far too slow for more to be seen (issue #329)
+                withFrameNanos { now ->
+                    if (now - drawn >= MIN_REDRAW_NANOS) {
+                        drawn = now
+                        turn = HeroMotion.turnAt(now)
+                    }
+                }
             }
         }
     }

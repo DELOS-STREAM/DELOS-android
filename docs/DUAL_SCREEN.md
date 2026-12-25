@@ -310,7 +310,8 @@ Approved by the owner on 2026-12-23. The code is `CompanionLook.kt`, `CompanionP
 4. Pages are immutable data with the callbacks of their touch buttons (owner side, the same code paths as the
    controller).
 5. A page draws itself (`CompanionPage.Content`).
-6. A new key turns the page (`CompanionPageTurn`, snapped with reduced motion). The same key is an update (a value,
+6. A new key turns the page (`CompanionPageTurn`, snapped with reduced motion); Home's games share one turn, the next one lights up in place
+   (`CompanionLightUp`). The same key is an update (a value,
    a clock) and does not turn it.
 7. A page about a console sets `CompanionPage.playStation`: it wears the PlayStation look and says console.
 
@@ -319,7 +320,7 @@ Approved by the owner on 2026-12-23. The code is `CompanionLook.kt`, `CompanionP
 | overlay | 300 | launch, portal, result, problem, report |
 | modal | 200 | the filter sheets |
 | screen | 100 | the focused item of the screen and the settings help |
-| game | 50 | Home's focused game, once the focus has rested on it (`restedGame`, 380 ms) |
+| game | 50 | Home's focused game |
 
 ### Pages by screen
 

@@ -553,6 +553,8 @@ its spec `docs/ARCHITECTURE.md`, "iPhone Duo". Android has no counterpart on pur
 - **Contract:** the old page goes to scale .94 and 34 px aside while it fades out (150 ms); the new one comes from scale .9 and 56 px on the side it lies
   on, fading in (400 ms, 70 ms later). The drift is smaller than what the scale leaves free, so nothing is cut at the panel's edge: on a black OLED
   panel the edge must not be seen (owner, 2026-12-23). Reduced motion snaps.
+- **A game after a game is no turn:** the next game takes the page's place at once and lights up in four steps (`CompanionLightUp`, 130 ms);
+  both displays are drawn by one thread, and a turn took the frames of the library's row (`docs/gui/PERFORMANCE.md`).
 - **Shared API:** `companion/CompanionPageTurn.kt · CompanionPages(target, direction)`, `CompanionPageTurn`.
 - **Apple:** no counterpart, Apple devices have no second panel.
 

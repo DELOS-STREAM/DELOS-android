@@ -95,16 +95,23 @@ the list of every setting (7 ms a move on the Odin).
   bitmap in the heap is copied there for drawing and counts to the renderer's texture budget. Two game backgrounds fading into each other
   filled it, so the covers on the screen were copied again on every frame after each single step (#329). Code that reads pixels copies the
   bitmap back first (`HeroDraw`, `scaledPixels`).
-- **The second display waits for the first.** One render thread draws both displays. The companion turns to a game only after the focus rested
-  on it for `REST_MS` (`restedGame`), so its page turn no longer takes the frames of the library's moving row.
+- **An animation on the second display costs the first one's frames.** One main thread and one render thread draw both windows, and the main
+  thread waits for the render thread once per window and frame. A game that follows a game therefore changes on the companion at once and
+  lights up in four steps (`CompanionLightUp`); it does not turn the page for half a second. A delay is no answer: it moves the same frames
+  to the background's fade and the lower display feels slow (owner, 2026-12-25).
+- **The game background's tilt** is drawn at most 60 times a second, as the animated background: each step of it draws the whole window and
+  its glass again.
 
 | One D-pad step in the library, 120 Hz, debug build (2026-12-25) | before | after |
 |---|---|---|
 | AYN Odin 2 Portal Max, frames missing in 8 steps (`gfxinfo framestats`) | 31 | 8, then 3 in a second run |
 | the same, frames that uploaded 3 or more textures again (6 s of `atrace`) | 84 | 0 |
-| AYN Thor, frames missing while the row moves, per step (`atrace`) | 19 to 21 | 4 to 6 |
+| AYN Thor, frames missing per step in the first 400 ms (SurfaceFlinger's present times, 8 steps) | 22 | 7.5 with the steps, 6.2 with the capped tilt too |
+| the same, from 400 to 1000 ms | 11 | 0 |
 
-On the Thor the companion's page turn now costs frames after the row has come to rest, while the background still fades (20 to 31 per step).
+What was tried on the Thor and changed nothing by itself: the tilt or the contour lines alone, the background's fade, a page turn without
+its drift, the lower window drawn before the upper one. Without glass the step misses 8.5 frames even with the page turn, so the glass that
+is blurred again in every frame is the next thing to look at.
 
 ## Measuring
 

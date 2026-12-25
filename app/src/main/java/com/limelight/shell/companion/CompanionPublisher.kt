@@ -6,13 +6,10 @@ import com.limelight.shell.screens.rememberPlaytime
 import com.limelight.shell.screens.OverviewModel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.limelight.R
@@ -35,7 +32,6 @@ import com.limelight.shell.ui.textResources
 import com.limelight.shell.ui.themeName
 import com.limelight.shell.ui.topGenres
 import com.limelight.shell.ui.topThemes
-import kotlinx.coroutines.delay
 
 /**
  * Publishes the game focused on the home screen to the companion screen ([ShellState.companionGame][com.limelight.shell.ShellState.companionGame]),
@@ -88,29 +84,8 @@ internal fun PublishCompanionGame(pc: Pc, app: App, image: ImageBitmap?, running
             pcName = pc.name,
         )
     }
-    val shown = restedGame(game)
-    PublishCompanionPage(remember(shown) { GamePage(shown) })
+    PublishCompanionPage(remember(game) { GamePage(game) })
 }
-
-/**
- * [game] once the focus has rested on it, until then the game before; what changes about the same game shows at once. Both displays of a device
- * are drawn by one render thread: turning the companion's page while the library's row was still moving took that row's frames (issue #329).
- */
-@Composable
-internal fun restedGame(game: CompanionGame): CompanionGame {
-    var rested by remember { mutableStateOf(game) }
-    if (rested.key == game.key && rested != game) rested = game
-    val latest by rememberUpdatedState(game)
-    LaunchedEffect(game.key) {
-        if (rested.key == game.key) return@LaunchedEffect
-        delay(REST_MS)
-        rested = latest
-    }
-    return rested
-}
-
-/** How long the focus rests on a game before the companion shows it: a step of the library's row has come to its place by then. */
-internal const val REST_MS = 380L
 
 /** How many genres and themes the game page gets to choose from. */
 private const val MAX_GENRES = 2
