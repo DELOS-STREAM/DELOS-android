@@ -102,6 +102,7 @@ com/limelight/ps/PsTakionPackets.kt
 com/limelight/ps/PsVideo.kt
 com/limelight/binding/audio/DualSenseSamples.kt
 com/limelight/binding/audio/RumbleVoiceCoils.kt
+com/limelight/binding/audio/AudioCatchUp.kt
 com/limelight/shell/ButtonShortcut.kt
 com/limelight/shell/GlobalKeys.kt
 com/limelight/shell/LoaderCancel.kt

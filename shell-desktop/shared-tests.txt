@@ -77,6 +77,7 @@ com/limelight/binding/input/razer/RazerHapticsStreamTest.kt
 com/limelight/binding/input/razer/SensaAnalyserTest.kt
 com/limelight/binding/audio/DualSenseSamplesTest.kt
 com/limelight/binding/audio/RumbleVoiceCoilsTest.kt
+com/limelight/binding/audio/AudioCatchUpTest.kt
 com/limelight/ps/NalSliceTypeTest.kt
 com/limelight/ps/PsCtrlLoopbackTest.kt
 com/limelight/ps/PsFeedbackAvTest.kt
