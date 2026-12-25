@@ -500,7 +500,7 @@ its spec `docs/ARCHITECTURE.md`, "iPhone Duo". Android has no counterpart on pur
 | D9. **Layout from the window, the active fold and the hinge's status**, never from the device's orientation or the hinge's angle | `DuoWindow.pose` |
 | D10. **One scale.** Interface scale does not count on iPhone Duo and its row is hidden: the parts are measured for both displays, another scale would move the picture on opening (D1) | `Duo.unit`, `AppearanceForm.offersInterfaceSize` |
 | D11. **Distances on every screen and pose of the inner display** (owner, 2026-12-25): 64 stage px under the header's visible end, 56 above the hint glyphs, at least 24 between two elements, a focused element's ring included. A focused ring ends at the content's side: 36 open wide, the header's own side upright and bent. Panels reach from the logo's top (48) to the content area's end. Pictures get smaller or lines fewer, never a gap or a text. The closed display keeps its own approved distances | `Duo.openTop`, `Duo.openBottom`, `Stage.duoSide`; `HomeDuoLayoutTests.theOpenLibraryKeepsItsDistances` |
-| D12. **A dialog, menu or sheet keeps the closed display's place** beside the rail while the device unfolds; the scrim covers the whole window | `Duo.layer` |
+| D12. **A dialog or sheet keeps the closed display's place** beside the rail while the device unfolds; the scrim covers the whole window | `Duo.layer` |
 | D13. **A video never takes part:** the stream has the new display's size at once. With reduced motion nothing travels: fade out, change, fade in | `DuoMotion.current` |
 
 ### Room share
