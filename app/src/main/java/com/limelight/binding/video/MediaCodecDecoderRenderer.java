@@ -1827,6 +1827,13 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         vrrActive = active;
     }
 
+    /** The rate the stream's plan asks of the display ({@link StreamDisplayPlanner#surfaceFrameRate}), before the decoder is set up. */
+    public void setPlannedSurfaceRate(float rate) {
+        plannedSurfaceRate = rate;
+    }
+
+    private volatile float plannedSurfaceRate;
+
     /** Delos diagnostics: what the stream was asked for, set by DelosStreamActivity before the connection starts. */
     public void setStreamDiagnostics(int bitrateKbps, boolean metered, boolean chroma444Requested) {
         diagBitrateKbps = bitrateKbps;
@@ -3928,11 +3935,15 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if (surface == null) return;
         try {
             // API 30+ supports Surface.setFrameRate; for older, attempt View-based call elsewhere.
-            if (android.os.Build.VERSION.SDK_INT >= 30) {
-                surface.setFrameRate((float) targetFps,
-                        android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
-                LimeLog.info("Applied Surface frame rate: " + targetFps + " Hz");
+            float rate = StreamDisplayPlanner.decoderSurfaceRate(plannedSurfaceRate, targetFps);
+            // The same request as StreamSurfaceController's, so the display does not change its mode a second time
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                surface.setFrameRate(rate, android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
+                        android.view.Surface.CHANGE_FRAME_RATE_ALWAYS);
+            } else if (android.os.Build.VERSION.SDK_INT >= 30) {
+                surface.setFrameRate(rate, android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE);
             }
+            LimeLog.info("Applied Surface frame rate: " + rate + " Hz for " + targetFps + " fps");
         } catch (Throwable t) {
             // best-effort
         }
