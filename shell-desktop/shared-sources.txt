@@ -73,6 +73,7 @@ com/limelight/ps/PsFec.kt
 com/limelight/ps/PsFeedback.kt
 com/limelight/ps/PsGkCrypt.kt
 com/limelight/ps/PsHevcRefs.kt
+com/limelight/ps/PsHistoryRepeats.kt
 com/limelight/ps/PsLog.kt
 com/limelight/ps/PsMicrophone.kt
 com/limelight/ps/PsOAuth.kt
