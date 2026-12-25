@@ -404,6 +404,7 @@ class ShellActivity : ComponentActivity() {
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        com.limelight.shell.ui.EffectPace.shared.input(event.eventTime)
         ControllerGlyphs.touch(event)
         shellState?.overviewViewerInput?.invoke()
         return super.dispatchTouchEvent(event)

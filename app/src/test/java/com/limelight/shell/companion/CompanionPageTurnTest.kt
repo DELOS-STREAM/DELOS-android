@@ -28,11 +28,18 @@ class CompanionPageTurnTest {
         assertEquals(others.size, others.map(CompanionPageTurn::keyOf).toSet().size)
     }
 
-    @Test fun thePageLightsUpInFewStepsAndIsWholeAtTheEnd() {
-        val steps = (1..CompanionLight.STEPS).map(CompanionLight::at)
-        assertEquals(steps.sorted(), steps)
-        assertTrue(steps.first() > CompanionLight.FROM)
-        assertEquals(1f, steps.last(), 0f)
-        assertTrue("quick, and at most 30 frames a second", CompanionLight.STEPS * CompanionLight.STEP_MS <= 150 && CompanionLight.STEP_MS >= 33)
+    /** On a black panel the edge must never be seen (owner, 2026-12-23): the texts stay inside the place they come to rest in. */
+    @Test fun theNextGameArrivesFromItsSideWithoutReachingTheEdge() {
+        for (side in -1..1) {
+            val looks = (0..100).map { CompanionArrival.at(it / 100f, side) }
+            for (look in looks) {
+                val half = look.scale / 2f
+                assertTrue("reaches out of its place", look.shift - half >= -.5f - 1e-4f && look.shift + half <= .5f + 1e-4f)
+            }
+            assertTrue(looks.first().shift * side >= 0f && (side == 0 || looks.first().shift != 0f))
+            assertTrue("dark at first", looks.first().alpha < .3f)
+            assertEquals(looks.map { it.alpha }.sorted(), looks.map { it.alpha })
+            assertEquals(1f, looks.last().alpha, 1e-3f); assertEquals(1f, looks.last().scale, 1e-3f); assertEquals(0f, looks.last().shift, 1e-3f)
+        }
     }
 }

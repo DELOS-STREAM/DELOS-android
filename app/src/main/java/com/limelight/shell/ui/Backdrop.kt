@@ -218,7 +218,6 @@ private fun HeroCrossfade(hero: GameArt?, fadeMillis: Int, content: @Composable 
         visible.forEach { art ->
             contents[art] = {
                 val alpha by transition.animateFloat(transitionSpec = { tween(fadeMillis) }, label = "heroArtAlpha") { if (it == art) 1f else 0f }
-                    .atEffectPace(active = transition.isRunning)
                 Box(
                     Modifier.graphicsLayer {
                         this.alpha = alpha
@@ -481,13 +480,17 @@ private fun Modifier.heroTilt(active: Boolean, reducedMotion: Boolean): Modifier
     LaunchedEffect(active, reducedMotion, lifecycle) {
         if (!active || reducedMotion) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var drawn = Long.MIN_VALUE
             while (true) {
                 // The phase is a pure function of the frame clock: every Backdrop (the stream-exit cover,
                 // a new game's hero) shows the same pose, and nothing restarts at phase 0.
                 // At most ~60 times a second, as the animated background: each turn draws the whole window and its glass again, and the
                 // tilt is far too slow for more to be seen (issue #329)
                 withFrameNanos { now ->
-                    if (EffectPace.shared.draws(now)) turn = HeroMotion.turnAt(now)
+                    if (EffectPace.shared.draws(now, drawn)) {
+                        drawn = now
+                        turn = HeroMotion.turnAt(now)
+                    }
                 }
             }
         }
@@ -734,7 +737,7 @@ private fun AnimatedBackground(appearance: Appearance, colors: DelosColors, game
                     }
                 }
                 clock.baseAlpha = if (clock.baseAlpha.isNaN()) baseTarget else clock.baseAlpha + (baseTarget - clock.baseAlpha) * smoothing(.05f, dt)
-                if (EffectPace.shared.draws(now) && now - lastDrawn >= redrawNanos) {
+                if (EffectPace.shared.draws(now, lastDrawn) && now - lastDrawn >= redrawNanos) {
                     lastDrawn = now
                     clock.tick++
                 }

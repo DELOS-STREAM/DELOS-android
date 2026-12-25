@@ -95,28 +95,24 @@ the list of every setting (7 ms a move on the Odin).
   bitmap in the heap is copied there for drawing and counts to the renderer's texture budget. Two game backgrounds fading into each other
   filled it, so the covers on the screen were copied again on every frame after each single step (#329). Code that reads pixels copies the
   bitmap back first (`HeroDraw`, `scaledPixels`).
-- **An animation on the second display costs the first one's frames.** One main thread and one render thread draw both windows, and the main
-  thread waits for the render thread once per window and frame. A game that follows a game therefore changes on the companion at once and
-  lights up in four steps (`CompanionLightUp`); it does not turn the page for half a second. A delay is no answer: it moves the same frames
-  to the background's fade and the lower display feels slow (owner, 2026-12-25).
-- **Effects share one pace, movement has the display's** (owner, 2026-12-25, on every device). What the player moves (rows, focus, menus,
-  screens, drags) runs at the display's own rate. What only decorates (the game background's tilt and fade, the animated background, pulses,
-  the sweep over a cover, bobbing glyphs) draws in the frames `EffectPace` gives, at most about 60 a second and always whole steps of the
-  display's frames: 60 of 120 Hz, 72 of 144, 55 of 165, 45 of 90. They share the frames on purpose: effects that each skipped frames of
-  their own would take turns, and every frame would still draw the whole window and its glass. A new looping effect uses `atEffectPace()`.
-- **Judge smoothness on the `bench` build.** The debug build is not compiled ahead, so on the Odin one step missed 4.6 frames there and 0.3
-  at release speed (Thor 0.7), with the same fixes: two long frames at the key, composing and measuring the next game's texts.
+- **An animation on the second display costs the first one's frames.** One main thread and one render thread draw both windows. A game that
+  follows a game therefore does not turn the companion's page: its texts arrive in the page that stands, at the effects' pace
+  (`CompanionArrive`). A delay is no answer: it moves the same frames to the background's fade, and the lower display feels slow.
+- **Effects draw at about 60, movement at the display's rate** (owner, 2026-12-25, on every device). What the player moves (rows, focus,
+  menus, screens, drags) and every transition that belongs to it runs at the display's own rate. What loops for decoration (the game
+  background's tilt, the animated background, pulses, bobbing glyphs) goes through `EffectPace`: at most about 60 a second, always whole
+  steps of the display's frames (60 of 120 Hz, 72 of 144, 55 of 165, 45 of 90). At rest all effects share their frames, so every second
+  frame is free. For a second after an input each keeps its own steps: with everything in every second frame the Thor lost 4 frames a step
+  instead of 1. A new looping effect uses `atEffectPace()`.
+- **Judge smoothness on the `bench` build** (`tools/perf/install-bench.sh`), by the frames the display showed. The debug build is not compiled
+  ahead: on the Odin one step lost 4.6 frames there and 0.3 to 0.7 at release speed.
 
-| One D-pad step in the library, 120 Hz, debug build (2026-12-25) | before | after |
+| One D-pad step in the library, 120 Hz, frames missing in the first 400 ms, per step (SurfaceFlinger's present times, 2026-12-25) | debug build | release speed |
 |---|---|---|
-| AYN Odin 2 Portal Max, frames missing in 8 steps (`gfxinfo framestats`) | 31 | 8, then 3 in a second run |
-| the same, frames that uploaded 3 or more textures again (6 s of `atrace`) | 84 | 0 |
-| AYN Thor, frames missing per step in the first 400 ms (SurfaceFlinger's present times, 8 steps) | 22 | 7.5 with the steps, 6.2 with the capped tilt too |
-| the same, from 400 to 1000 ms | 11 | 0 |
-
-What was tried on the Thor and changed nothing by itself: the tilt or the contour lines alone, the background's fade, a page turn without
-its drift, the lower window drawn before the upper one. Without glass the step misses 8.5 frames even with the page turn, so the glass that
-is blurred again in every frame is the next thing to look at.
+| AYN Odin 2 Portal Max, before / after | 4.6 / not measured | not measured / 0.7 |
+| AYN Thor, before | 22 | not measured |
+| AYN Thor, the companion's page turns | not measured | 3.2 to 3.5 |
+| AYN Thor, the next game's texts arrive (as it is now) | not measured | 0.5 to 0.8 |
 
 ## Measuring
 

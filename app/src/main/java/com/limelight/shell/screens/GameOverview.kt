@@ -1280,8 +1280,12 @@ internal fun Bob(down: Boolean, active: Boolean, content: @Composable () -> Unit
         phase.floatValue = 0f
         if (reduced || !active) return@LaunchedEffect
         while (true) {
+            var drawn = Long.MIN_VALUE
             AnimationState(0f).animateTo(1f, tween(2200, easing = LinearEasing)) {
-                if (EffectPace.shared.draws(lastFrameTimeNanos)) phase.floatValue = value
+                if (EffectPace.shared.draws(lastFrameTimeNanos, drawn)) {
+                    drawn = lastFrameTimeNanos
+                    phase.floatValue = value
+                }
             }
         }
     }

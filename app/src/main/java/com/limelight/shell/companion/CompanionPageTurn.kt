@@ -13,16 +13,16 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import com.limelight.shell.ui.EffectPace
 import com.limelight.shell.ui.LocalReducedMotion
-import kotlinx.coroutines.delay
 
 /**
  * How one page of the Companion Screen gives way to the next (owner, 2026-12-23): the old one shrinks a little, drifts aside and is gone into the
@@ -44,7 +44,7 @@ internal object CompanionPageTurn {
     const val DRIFT_OUT = 34f / 1240f
 
     private val Leave = CubicBezierEasing(.4f, 0f, 1f, 1f)
-    private val Arrive = CubicBezierEasing(.2f, .85f, .25f, 1f)
+    val Arrive = CubicBezierEasing(.2f, .85f, .25f, 1f)
 
     /** What turns: a page of another key; the games Home's focus passes are one page whose content changes. */
     fun keyOf(page: CompanionPage): String = if (page is GamePage) GAME else page.key
@@ -73,30 +73,46 @@ internal fun <T> CompanionPages(target: T, modifier: Modifier = Modifier, direct
 }
 
 /**
- * [content] lights up from [CompanionLight.FROM] when [key] changes: it is there with the first frame. In few steps on purpose: one render
- * thread draws both displays, and every frame of this window while the library's row moves takes one from the main display (issue #329:
- * the page's turn cost 22 of 48 frames of a step on an AYN Thor, this costs 7).
+ * How the next game's texts arrive on the companion (owner, 2026-12-25): they come from the side the game lies on ([order] grows to the
+ * right), a little smaller and out of the dark, and settle, as a page does ([CompanionPageTurn]); nothing leaves, the buttons stand still.
+ * Drawn at the effects' step, not in every frame: one thread draws both displays (issue #329).
  */
 @Composable
-internal fun CompanionLightUp(key: Any, content: @Composable () -> Unit) {
+internal fun CompanionArrive(key: Any, order: Int, modifier: Modifier, content: @Composable () -> Unit) {
     val reduced = LocalReducedMotion.current
-    val first = remember { key }
-    val light = remember(key) { mutableFloatStateOf(if (reduced || key == first) 1f else CompanionLight.FROM) }
+    val last = remember { arrayOf(key, order) }
+    val side = remember(key) { order.compareTo(last[1] as Int).also { last[1] = order } }
+    // The page's first game is there with the page
+    val at = remember(key) { mutableFloatStateOf(if (reduced || last[0] == key) 1f else 0f).also { last[0] = key } }
     LaunchedEffect(key) {
-        for (step in 1..CompanionLight.STEPS) {
-            if (light.floatValue >= 1f) break
-            delay(CompanionLight.STEP_MS)
-            light.floatValue = CompanionLight.at(step)
+        if (at.floatValue >= 1f) return@LaunchedEffect
+        val start = withFrameNanos { it }
+        var drawn = start
+        while (at.floatValue < 1f) withFrameNanos { now ->
+            if (now - drawn >= EffectPace.STEP_NANOS) {
+                drawn = now
+                at.floatValue = ((now - start) / 1e6f / CompanionArrival.MS).coerceAtMost(1f)
+            }
         }
     }
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = light.floatValue }) { content() }
+    Box(modifier.graphicsLayer {
+        val look = CompanionArrival.at(at.floatValue, side)
+        alpha = look.alpha
+        scaleX = look.scale
+        scaleY = look.scale
+        translationX = look.shift * size.width
+    }) { content() }
 }
 
-/** The steps in which the next game's page lights up ([CompanionLightUp]). */
-internal object CompanionLight {
-    const val FROM = .25f
-    const val STEPS = 4
-    const val STEP_MS = 33L
+/** The arrival's look at each moment ([CompanionArrive]); [Look.shift] is a share of the width, always inside what the smaller scale leaves free. */
+internal object CompanionArrival {
+    const val MS = 280f
+    private const val DARK = .2f
 
-    fun at(step: Int): Float = FROM + (1f - FROM) * step / STEPS
+    class Look(val alpha: Float, val scale: Float, val shift: Float)
+
+    fun at(t: Float, side: Int): Look {
+        val p = CompanionPageTurn.Arrive.transform(t)
+        return Look(DARK + (1f - DARK) * (p * 1.4f).coerceAtMost(1f), CompanionPageTurn.FROM + (1f - CompanionPageTurn.FROM) * p, CompanionPageTurn.DRIFT_IN * side * (1f - p))
+    }
 }

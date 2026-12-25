@@ -384,7 +384,7 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
     val running = library.apps.firstOrNull { it.running }
     // The companion screen of a dual-screen device shows the focused game and its buttons (a TV has none: its texts would be looked up for
     // nobody in the frame of every focus move)
-    if (!tv) PublishCompanionGame(pc, focused, image, running, profileStore)
+    if (!tv) PublishCompanionGame(pc, focused, focusedIndex, image, running, profileStore)
     val onHide: (App, Boolean) -> Unit = remember(pc.uuid) {
         { app, hide ->
             repo.setHidden(pc.uuid, app.id, hide)

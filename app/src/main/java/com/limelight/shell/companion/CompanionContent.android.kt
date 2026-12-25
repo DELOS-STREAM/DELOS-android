@@ -138,7 +138,7 @@ internal fun rememberDimPolicy(): CompanionDim.Policy {
 /**
  * Shows [page] and turns to the next one when the page's key changes (a different row, game, screen: [CompanionPageTurn]);
  * a page with the same key is the same page updated and does not turn. The page that leaves keeps the data it last had.
- * Home's games share one turn: the next game takes the page's place at once and lights up ([CompanionLightUp]).
+ * Home's games share one turn: the next game's texts arrive in the page that stands ([CompanionArrive]).
  */
 @Composable
 private fun PageHost(page: CompanionPage) {
@@ -154,8 +154,7 @@ private fun PageHost(page: CompanionPage) {
         }
     }
     CompanionPages(turn, Modifier.fillMaxSize()) { key ->
-        val shown = if (key == turn) page else seen[key] ?: page
-        if (shown is GamePage) CompanionLightUp(shown.key) { shown.Content() } else shown.Content()
+        (if (key == turn) page else seen[key] ?: page).Content()
     }
 }
 
