@@ -104,6 +104,8 @@ the list of every setting (7 ms a move on the Odin).
   steps of the display's frames (60 of 120 Hz, 72 of 144, 55 of 165, 45 of 90). At rest all effects share their frames, so every second
   frame is free. For a second after an input each keeps its own steps: with everything in every second frame the Thor lost 4 frames a step
   instead of 1. A new looping effect uses `atEffectPace()`.
+- **Nebula and Bokeh are drawn at half the size** (`SMALL_CANVAS`), on every device but a TV, which has its own drawing. GPU work at rest on
+  the Odin's PC choice, busy share times clock (MHz): Nebula 187 and Bokeh 212 at full size, 70 and 77 at half; the other eight 51 to 73.
 - **Judge smoothness on the `bench` build** (`tools/perf/install-bench.sh`), by the frames the display showed. The debug build is not compiled
   ahead: on the Odin one step lost 4.6 frames there and 0.3 to 0.7 at release speed.
 

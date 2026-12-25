@@ -574,6 +574,12 @@ private fun tvPattern(kind: BackgroundKind, colors: DelosColors): Boolean =
 private val TV_CANVAS = mapOf(BackgroundKind.AURORA to 4)
 
 /**
+ * The backgrounds drawn smaller on every other device: their shaders cost about three times the others' (docs/gui/PERFORMANCE.md), and at
+ * half the size nobody can tell them apart (at most 7 of 255 levels).
+ */
+private val SMALL_CANVAS = mapOf(BackgroundKind.NEBULA to 2, BackgroundKind.BOKEH to 2)
+
+/**
  * This element drawn at 1/[share] of its size into a texture of its own and scaled up ([look]: how that texture is composited). The
  * texture is kept until what is drawn changes.
  */
@@ -746,7 +752,7 @@ private fun AnimatedBackground(appearance: Appearance, colors: DelosColors, game
     }
     val paths = remember { BackgroundPaths() }
     val dark = colors.dark
-    val small = if (tv) TV_CANVAS[appearance.background] else null
+    val small = (if (tv) TV_CANVAS else SMALL_CANVAS)[appearance.background]
     Canvas(
         if (small != null) Modifier.fillMaxSize().smallLayer(small) { blendMode = if (dark) BlendMode.Screen else BlendMode.SrcOver }
         else Modifier.fillMaxSize().graphicsLayer {
