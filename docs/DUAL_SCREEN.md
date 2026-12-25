@@ -319,7 +319,7 @@ Approved by the owner on 2026-12-23. The code is `CompanionLook.kt`, `CompanionP
 | overlay | 300 | launch, portal, result, problem, report |
 | modal | 200 | the filter sheets |
 | screen | 100 | the focused item of the screen and the settings help |
-| game | 50 | Home's focused game |
+| game | 50 | Home's focused game, once the focus has rested on it (`restedGame`, 380 ms) |
 
 ### Pages by screen
 

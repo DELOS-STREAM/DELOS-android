@@ -89,6 +89,23 @@ it from one texture instead of copying and uploading it at every draw. A screen 
 row only in the parts that show it (`FocusedRow` in Settings): a focus move recomposed the whole Settings screen, every row of the tab and
 the list of every setting (7 ms a move on the Odin).
 
+## Pictures and two displays on phones and handhelds
+
+- **A picture that is only drawn is a hardware bitmap** (`decodeImageFile(upload = true)`, `forDrawing`): it lives in graphics memory once. A
+  bitmap in the heap is copied there for drawing and counts to the renderer's texture budget. Two game backgrounds fading into each other
+  filled it, so the covers on the screen were copied again on every frame after each single step (#329). Code that reads pixels copies the
+  bitmap back first (`HeroDraw`, `scaledPixels`).
+- **The second display waits for the first.** One render thread draws both displays. The companion turns to a game only after the focus rested
+  on it for `REST_MS` (`restedGame`), so its page turn no longer takes the frames of the library's moving row.
+
+| One D-pad step in the library, 120 Hz, debug build (2026-12-25) | before | after |
+|---|---|---|
+| AYN Odin 2 Portal Max, frames missing in 8 steps (`gfxinfo framestats`) | 31 | 8, then 3 in a second run |
+| the same, frames that uploaded 3 or more textures again (6 s of `atrace`) | 84 | 0 |
+| AYN Thor, frames missing while the row moves, per step (`atrace`) | 19 to 21 | 4 to 6 |
+
+On the Thor the companion's page turn now costs frames after the row has come to rest, while the background still fades (20 to 31 per step).
+
 ## Measuring
 
 - **Build**: `tools/perf/install-bench.sh <serial> [abi]` builds the `bench` build (release speed: R8, not debuggable;
