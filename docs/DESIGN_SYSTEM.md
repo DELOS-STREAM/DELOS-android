@@ -482,6 +482,24 @@ A pattern is a way of laying out or moving things that more than one screen need
 - **Apple:** `BenchmarkResultFit.swift`, `CreateProfileFit.swift`, `SettingsFit.swift`, `StartFit.swift`, `DeviceDetailsFit.swift`, `HintFit.swift`, `KeyboardFit.swift`, `PinStepFit.swift`, `TutorialEndFit.swift`, `TutorialInputFit.swift`, `RowValueFit.swift`; each from its Android fit object.
 - **Example:** `when (StartFit.fit(layout, parts, stage).layout) { … }`: the screen draws the variant the fit returns and nothing decides by shape alone.
 
+### iPhone Duo
+
+iPhone Duo alone has a layout of its own (owner, 2026-12-24); no Android foldable has one. Apple's guidelines apply ("Designing for iPhone Duo"). Source: DELOS-apple `Duo.swift · Duo`,
+its spec `docs/ARCHITECTURE.md`, "iPhone Duo". Android has no counterpart on purpose.
+
+| Rule | Value |
+|---|---|
+| D1. **Opening moves nothing.** The closed display's picture stands unchanged on the right half of the opened device: same places, sizes, line breaks and rail | `Duo.main`, 466 × 669 points from the trailing edge; one stage scale in every pose, 1.75 stage px a point |
+| D2. **The left half shows more of the same screen**, never a repetition of the right one, and it has a designed state when there is little to show | `Duo.side`; `DuoSide.swift` lists the panels |
+| D3. **The blur of opening is the system's.** No blur, no entrance and no glide of DELOS's own between the two displays | `DuoMotion.animation(from:to:reduced:)` is nil there |
+| D4. **The rail** at the trailing edge, closed and open wide: clock, network, battery, Back, the navigation, the screen's own buttons, the side menu. It never moves | `DuoRail`, 147 stage px; a screen adds buttons with `duoRailActions` |
+| D5. **Upright on the inner display the bars are on top**, as on every other device; the same in the tent (outer display on its side) | `Duo.rail == nil`: `TopBar`, `HintBar` |
+| D6. **Nothing stands in the active fold:** a dialog, menu, popover or tile stands whole on one half; keyboards split into two halves | `Duo.fold` |
+| D7. **Clamshell:** the screen or the picture above the fold; below it DELOS Geranos in its real size, driving the stream or DELOS itself. With a controller connected the lower half shows readings or the clock instead | `Duo.lower`, `MenuInput.virtualController` |
+| D8. **All the room, full DELOS, no small text:** the whole dashboard in every pose, no empty band; a block of lower priority leaves before anything shrinks (L12, L18) | the screens' `…Duo…` metrics |
+| D9. **Layout from the window and the active fold**, never from the device's orientation or the hinge angle. iOS itself waits until the hinge rests | `DuoWindow.pose` |
+| D10. **One scale.** Interface scale does not count on iPhone Duo and its row is hidden: the parts are measured for both displays, another scale would move the picture on opening (D1) | `Duo.unit`, `AppearanceForm.offersInterfaceSize` |
+
 ### Room share
 
 - **For:** a large part (covers, circles, a header's cover) that grows on a stage with more room than the Odin's, and the choice of a screen's tablet variant (L7, L15; owner, 2026-12-18, #306, prototype `build/tablet-proto`). **Not for:** text or gaps (L5), panels that take a share of the width (`SettingsFit.widePanel`), a compact stage.
@@ -596,6 +614,8 @@ Mistakes found in review and what the design system now says about them. Newest 
 
 | Date | What went wrong | Why | Rule or token now |
 |---|---|---|---|
+| 2026-12-24 | The first iPhone Duo layout kept the closed picture on the left half and stretched it, so on a real device everything would have jumped while opening | It was designed from still pictures; nobody had looked at how the device itself moves: the left half swings away and the right one stays in the hand | D1: the closed picture stays on the right half; look at footage of the real device before designing for its hardware |
+| 2026-12-25 | On iPhone Duo's clamshell the tip "Swipe up from the bottom edge to open the menu" stood over the menu, which always lies there | A hint was offered by the screen alone, not by what the pose already shows | A hint is offered only while what it teaches is still hidden; a new layout variant goes through every first-use hint |
 | 2026-12-24 | A player's stream menu in the light theme was dark text on a dark gradient, almost invisible; every overlay over the video followed the app's theme | Each host asked for the theme's colours itself; only the volume dial and the on-screen controls had been given the dark ones | C3: one function for everything over the video (`overVideoColors`); a new overlay is looked at in the light theme over a white and a black picture (`--es preview_theme light --es preview_picture white`) |
 | 2026-12-24 | "Try again" was near black on purple in the light theme, and eyebrows and values in the accent colour were 2:1 on it | The ink on an accent was one fixed dark shade and the accents one token for fills and for text; the tests looked at `text` and `text2` alone | C1 and C2: text tokens lifted and inks chosen by contrast, checked for every palette, theme and hue (`ReadableColorsTest`) |
 | 2026-12-24 | The same player found the text "teeny tiny": badges and eyebrows were 14 to 17 stage px, about 7 points on a phone | Only TVs had a smallest text | L18: no text under 11 points on any device, through the TV's mechanism |
