@@ -1,6 +1,10 @@
 package com.limelight.shell.screens
 
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animateTo
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.boundsInWindow
+import com.limelight.shell.ui.EffectPace
 import com.limelight.shell.ui.GlassRole
 import com.limelight.shell.ui.breathingItem
 import com.limelight.shell.ui.hintLift
@@ -1273,17 +1277,18 @@ private fun Title(controller: OverviewController, pc: Pc, app: App, hue: Float, 
 internal fun Bob(down: Boolean, active: Boolean, content: @Composable () -> Unit) {
     val reduced = !com.limelight.shell.ui.LocalAmbientMotion.current
     val k = stageUnit()
-    val phase = remember { Animatable(0f) }
+    val phase = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(reduced, active) {
-        phase.snapTo(0f)
+        phase.floatValue = 0f
         if (reduced || !active) return@LaunchedEffect
         while (true) {
-            phase.snapTo(0f)
-            phase.animateTo(1f, tween(2200, easing = LinearEasing))
+            AnimationState(0f).animateTo(1f, tween(2200, easing = LinearEasing)) {
+                if (EffectPace.shared.draws(lastFrameTimeNanos)) phase.floatValue = value
+            }
         }
     }
     Box(Modifier.graphicsLayer {
-        val t = phase.value
+        val t = phase.floatValue
         // CSS `ease` keyframes 0 → 50 % → 100 %: there and back, eased each way
         val half = if (t < .5f) Motion.Ease.transform(t / .5f) else 1f - Motion.Ease.transform((t - .5f) / .5f)
         translationY = (if (down) 5f else -6f) * half * k
