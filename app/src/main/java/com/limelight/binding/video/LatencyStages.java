@@ -33,6 +33,9 @@ public final class LatencyStages {
     static final String[] NAMES = {"decode", "pacing", "avail->draw", "draw", "avail->gpu", "avail->latch", "avail->present"};
     static final String TAG = "DelosLatency";
 
+    /** A release build measures too when the log asks for it: {@code adb shell setprop log.tag.DelosLatency DEBUG}. */
+    static boolean asked() { return android.util.Log.isLoggable(TAG, android.util.Log.DEBUG); }
+
     private static final int CAPACITY = 512;
     private final long[][] rings = new long[STAGES][CAPACITY];
     private final int[] counts = new int[STAGES];
