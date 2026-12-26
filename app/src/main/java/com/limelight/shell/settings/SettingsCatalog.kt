@@ -273,7 +273,7 @@ class SettingsCatalog(context: Context) {
             }
             val defaultText = attrs.value(ANDROID, "defaultValue")
             val default: Any? = when (kind) {
-                SettingKind.TOGGLE -> com.limelight.preferences.DeviceDefaults.toggle(key) ?: defaultText?.toBoolean() ?: false
+                SettingKind.TOGGLE -> defaultText?.toBoolean() ?: false
                 SettingKind.SLIDER -> defaultText?.toIntOrNull()
                 SettingKind.CHOICE, SettingKind.TEXT -> defaultText ?: ""
                 SettingKind.ACTION -> null
