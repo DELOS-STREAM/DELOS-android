@@ -2,7 +2,6 @@ package com.limelight.shell.settings
 
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.SharedPreferences
-import com.limelight.preferences.DeviceDefaults
 import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.profiles.ProfilesManager
 import com.limelight.profiles.SettingsProfile
@@ -57,22 +56,7 @@ class StreamProfileStore(private val context: Context, val catalog: SettingsCata
                 editor.apply()
             } finally { projecting = false }
         }
-        adoptDeviceDefault(settings)
         project()
-    }
-
-    /**
-     * A profile keeps every setting, also those never touched, so a default that is new on this device ([DeviceDefaults]) reaches the
-     * profiles that are there already once. Whoever turns it off afterwards keeps it off.
-     */
-    private fun adoptDeviceDefault(settings: SharedPreferences) {
-        if (settings.getBoolean(ULTRA_ADOPTED, false)) return
-        projecting = true
-        try {
-            val editor = settings.edit().putBoolean(ULTRA_ADOPTED, true)
-            if (DeviceDefaults.toggle(DeviceDefaults.ULTRA_LOW_LATENCY) == true) editor.putBoolean(DeviceDefaults.ULTRA_LOW_LATENCY, true)
-            editor.apply()
-        } finally { projecting = false }
     }
 
     fun rename(profile: Profile) {
@@ -129,10 +113,7 @@ class StreamProfileStore(private val context: Context, val catalog: SettingsCata
         prefs?.unregisterOnSharedPreferenceChangeListener(listener)
     }
 
-    companion object {
-        private const val INITIALIZED = "ui_stream_initialized"
-        private const val ULTRA_ADOPTED = "ui_ultra_low_latency_adopted"
-    }
+    companion object { private const val INITIALIZED = "ui_stream_initialized" }
 }
 
 internal fun com.limelight.shell.platform.SharedPreferencesEditor.putSetting(key: String, value: Any?): com.limelight.shell.platform.SharedPreferencesEditor = apply {

@@ -243,6 +243,12 @@ period after the previous one and slews the PTS-to-clock mapping slowly. A conso
 therefore stays available for PlayStation streams; it has not been measured in a console stream (no `DelosPacing`
 record of one).
 
+**Ultra-low-latency decoding** (`checkbox_ultra_low_latency`) adds the chip's own options to Android's `low-latency`. Snapdragon
+devices from Android 13 on always decode with them and have no row for it (`MediaCodecHelper.alwaysUltraLowLatency`); if the decoder
+refuses them, the next configuration without them is tried. Measured on an AYN Odin 2, HEVC 1080p at 120 fps, two runs each: decoding
+4.2 to 2.0 ms at the median, 6.4 to 4.2 at the 99th percentile, the time from there to the display unchanged. Other chips keep the row,
+off by default: their options are not measured.
+
 Decode time in the statistics is stamped when a frame leaves the codec, before any pacer wait, so it does not include
 time spent pacing. The client time of the total latency ends when the frame's release call returns, so a wait in the app
 before the release counts and a render timestamp's wait in the display does not ([STREAM_MENU.md](gui/STREAM_MENU.md)).

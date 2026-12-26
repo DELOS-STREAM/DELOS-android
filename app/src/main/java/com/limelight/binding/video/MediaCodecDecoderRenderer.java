@@ -1025,7 +1025,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         }
         if (outputFailed && output != null) { output.close(); output = null; }
         // Stage timestamps cost a few stores per frame: only while the overlay shows them or in debug builds
-        if ((BuildConfig.DEBUG || statsWanted() || LatencyStages.asked()) && latency == null) latency = new LatencyStages();
+        if ((BuildConfig.DEBUG || statsWanted() || latencyLogged()) && latency == null) latency = new LatencyStages();
         if ((BuildConfig.DEBUG || statsWanted()) && pacingStats == null && isPhaseOrFastVsync()) {
             pacingStats = new PacingStats();
         }
@@ -2696,6 +2696,11 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         rendererThread.start();
     }
 
+    /** A release build logs the stage times too when asked: {@code adb shell setprop log.tag.DelosLatency DEBUG}. */
+    private static boolean latencyLogged() {
+        return android.util.Log.isLoggable(LatencyStages.TAG, android.util.Log.DEBUG);
+    }
+
     /** The once-a-second DelosPacing line (input thread): the shared figures, plus Phase lock's decision counters. */
     private void logPacingWindow(PacingStats pacing) {
         final boolean phaseLocked = prefs.framePacing == PreferenceConfiguration.FRAME_PACING_PHASE_LOCK;
@@ -3290,7 +3295,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             // The stage timestamps of the window that just ended; the log line is for debug builds only
             LatencyStages stages = latency;
             LatencyStages.Summary latencySummary = stages != null ? stages.summarize() : null;
-            if (latencySummary != null && (BuildConfig.DEBUG || LatencyStages.asked())) android.util.Log.d(LatencyStages.TAG, latencySummary.describe());
+            if (latencySummary != null && (BuildConfig.DEBUG || latencyLogged())) android.util.Log.d(LatencyStages.TAG, latencySummary.describe());
             PacingStats pacing = pacingStats;
             if (pacing != null) logPacingWindow(pacing);
             AbFrames frameAb = abFrames;
