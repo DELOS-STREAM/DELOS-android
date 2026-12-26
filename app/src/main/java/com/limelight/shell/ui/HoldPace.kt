@@ -22,6 +22,7 @@ class HoldPace {
         val horizontal = keyCode == ShellKeys.KEYCODE_DPAD_LEFT || keyCode == ShellKeys.KEYCODE_DPAD_RIGHT
         val vertical = keyCode == ShellKeys.KEYCODE_DPAD_UP || keyCode == ShellKeys.KEYCODE_DPAD_DOWN
         if (!horizontal && !vertical) return false
+        EffectPace.shared.input(time)
         val repeats = action == KeyEvent.ACTION_DOWN && repeatCount > 0
         if (!repeats) ended = false
         holding = repeats && !ended
