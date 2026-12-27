@@ -81,6 +81,14 @@ The paired PC or registered console sends video and audio and receives the user'
   console is reached by a direct UDP path (hole punching, no relay); it is authenticated by the PSN session and by a
   registration whose keys derive from the console's PSN `customData1` and the account ID, and the stream keeps the
   same encryption as on the LAN.
+- XBOX console play is being developed: **only debug builds contain its sign-in screen and its transport library**
+  (`XboxFirstLightActivity`, `libxbox-transport.so`); no release does, and only the adb shell can start the screen. The player approves the
+  sign-in with a code on Microsoft's own page on any device, so DELOS never sees the password. DELOS keeps one credential, the Microsoft refresh
+  token (`XboxTokenStore`): sealed with AES-GCM under a non-exportable Android Keystore key of its own without user authentication, as the
+  PlayStation tokens are. Microsoft replaces it on use and the new one is stored at once; its reported lifetime is about 90 days. It is deleted by
+  **Sign out** on the debug screen, when Microsoft refuses it (`invalid_grant`), when its key cannot be used, and with the app. Signing out does
+  not revoke it at Microsoft. Access, user, XSTS, streaming and transfer tokens stay in memory only. Nothing of these, nor codes, names, console ids
+  or addresses, is logged (`XboxLog`). DELOS declares itself to the service as Microsoft's web client on Windows; this is not an official XBOX feature.
 - DELOS for Linux updates itself only after the user presses **Update** ([docs/UPDATES.md](docs/UPDATES.md#delos-for-linux)):
   the release file comes over HTTPS from the DELOS-STREAM/DELOS-linux release and is installed only when its SHA-256 matches
   the release's `SHA256SUMS`. The standard package runs the archive's own `install-user.sh` as the user; the Arch package
@@ -106,6 +114,8 @@ For PC streams, Delos shows whether video, audio and control are encrypted.
 | PlayStation Takion DATA and DATA_ACK chunks | Authenticated with GMAC after session keys exist, but not encrypted |
 | PlayStation Senkusha network test (UDP 9297) | No encryption |
 | PlayStation discovery and wake (UDP 9302/987) | No encryption |
+| XBOX sign-in and session calls (debug builds only) | Always: HTTPS |
+| XBOX console stream (debug builds only) | Always: DTLS, with SRTP for media; the console's certificate is checked against the fingerprint the streaming service gave over HTTPS |
 
 **Encryption of PC video and audio is the host's choice.** A host may leave them in clear on a local network. Delos
 cannot switch them on, does not refuse such a stream, and has no setting that forces encryption; it shows the
@@ -155,6 +165,12 @@ Outbound connections:
 | `mobile-pushcl.np.communication.playstation.net` (HTTPS), then the push server it names (`wss://<host>/np/pushNotification`) | Internet play (Android and DELOS for Linux), for the length of the connection setup and the stream | PSN access token; Sony pushes the session's notifications |
 | `stun.l.google.com`, `stun1.l.google.com` to `stun4.l.google.com` (UDP 19302), `stun.cloudflare.com` (UDP 3478) | Internet play (Android and DELOS for Linux), at every connection, all at once with one server per address: up to four for the control path, up to three for the stream path | STUN Binding requests; the servers see the public IP address and port |
 | The PS5 over the internet (UDP, the address and port PSN signalling gives) | Internet play (Android and DELOS for Linux) | Connectivity checks, then registration, session and control over RUDP, Senkusha and the Takion stream, as on the LAN |
+| `login.microsoftonline.com/consumers/oauth2/v2.0/devicecode` and `/token` (HTTPS), debug builds only | XBOX sign-in and token renewal | Client id and scopes, then the device code or the refresh token |
+| `login.live.com/oauth20_token.srf` (HTTPS), debug builds only | Each XBOX session, when the service asks for it | The refresh token, for a transfer token |
+| `user.auth.xboxlive.com` and `xsts.auth.xboxlive.com` (HTTPS), debug builds only | After an XBOX sign-in or renewal | Microsoft's access token, then the user token |
+| `xhome.gssv-play-prod.xboxlive.com` and the region hosts it names, only under `xboxlive.com` (HTTPS), debug builds only | XBOX streaming login, console list, session | Streaming token, console id, language, time zone, the declared device, the connection's offer and this device's local addresses |
+| `xccs.xboxlive.com/lists/devices` (HTTPS), debug builds only | When the streaming service lists no console | An Xbox Live token |
+| The XBOX console (UDP, the addresses the service gives), debug builds only | For the minute of a test | Connectivity checks, DTLS, reception reports, channel messages |
 | `images.igdb.com` (HTTPS) | Game images are displayed | Image-ID and size requests |
 | `store.steampowered.com` (HTTPS) | The user opens a Steam store link | App-ID URL |
 | Steam media URLs on `*.steamstatic.com` and `*.steampowered.com` (HTTPS) | Trailers and screenshots supplied by the metadata service | Media requests; the service filters these host suffixes |
@@ -201,6 +217,7 @@ Except for exported screenshots and the TV home screen row, this data is in priv
 | `ps_consoles`: PSN account ID (`account`), console names, addresses, MAC addresses, registration key (`regist`) and session credential (`morning`) | No: shared preferences are excluded from backup and device transfer |
 | `ps_psn` (from the first internet play sign-in until Sign out of PSN, a refused refresh, pairing a console with another PSN account, removing the last PlayStation or uninstalling (on DELOS for Linux through its uninstaller, which keeps the other settings); kept while internet play is off): whether internet play is on; the sealed record of the PSN access and refresh tokens, their expiry and this device's PSN device id (AES-GCM under an Android Keystore key; DELOS for Linux: under the key in `psn_tokens.key`, mode 0600); the PSN user id; each console's PSN device id; the id of a PSN session not yet left | No: shared preferences are excluded from backup and device transfer. DELOS for Linux keeps them in its own data directory and makes no backup |
 | PlayStation preferences (`ps_settings`) | No: shared preferences are excluded from backup and device transfer |
+| `xbox` (debug builds only): the sealed Microsoft refresh token, until Sign out, a refusal by Microsoft or uninstalling; a random installation id, and the address of a session not ended yet, which Sign out leaves | No: shared preferences are excluded from backup and device transfer |
 | Stream screenshots exported through MediaStore to shared `Pictures/DELOS` | Outside private app storage; accessible to other apps with Android media access and subject to the user's media-backup settings |
 | Android TV home screen row: the 16:9 game cards (`files/tvchannel`), and the PC names, game names and signed launch links of the recently played games in the system TV provider | Cards: yes, where the system backs up app files. The TV provider entries are outside private app storage: the launcher reads them, and the cards reach it through the exported, read-only poster provider, which opens only files inside `cache/boxart` and `files/tvchannel` |
 
