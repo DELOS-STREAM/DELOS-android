@@ -97,7 +97,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * - `artwork_progress --es preview_state artwork|metadata`: Home with the download progress bar.
  * - `loader`: the stream launch scene of Hades at a fixed progress and a fixed scene time (no launch); a real second display shows the loader page of a launch in progress.
  * - `result`: the stream result card of a stream that could not start, over the plain background; a real second display shows the problem page of it.
- *   `--es preview_state lost`: a stream whose connection was lost, with blocked ports; `--ez preview_details true` opens its details.
+ *   `--es preview_state lost`: a stream whose connection was lost, with blocked ports; `--ez preview_details true` opens its details;
+ *   `--ez preview_ps true`: over the PlayStation side.
  * - `side_menu`: the side menu open over Home. `home_context`: Home with the game menu of the focused game, opened by the
  *   Start key 3 s after the start. `problem`: Home with the problem report card. `stream_exit`: Home under the exit portal ("Closing Elden Ring").
  * - `boot`, `create_profile` (`--ez preview_editing true`: choosing another avatar for the current profile), `pair_pc`: the first-launch screens,
@@ -115,8 +116,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * - `update`, `launch`, `volume_hud`, `stream_toast`, `stream_exit_window`: single layers over a background, see [LayerPreviews].
  * Every shell preview takes `--ez preview_menu true`: Options (Start) 3 s after the start, the focused element's context menu (a PC's, a console's),
  * and `--es preview_geranos clean|action|gamepad`: DELOS Geranos on. `settings --es preview_row <key>` starts on that row.
- * Every preview of `ShellActivity` takes `--es preview_theme light` (the light theme instead of the dark one) and `--es preview_palette <name>`
- * (`iris`, `rose`, ...); what is drawn over the video also `--es preview_picture white|black`: a plain picture instead of the game scene.
+ * Every preview of `ShellActivity` takes `--es preview_theme light` (the light theme instead of the dark one), `--ez preview_reduced true`
+ * (reduced motion) and `--es preview_palette <name>` (`iris`, `rose`, ...); what is drawn over the video also `--es preview_picture white|black`: a plain picture instead of the game scene.
  * All of them but `loader`, `result`, the stream ones and [LayerPreviews] run the real `Shell` in a [PreviewWorld] (docs/GUI.md, "Screen previews");
  * `loader`, `result` and `stream_stats` draw `LaunchScene`, `StreamResultLayer` and `StreamStatsPanel` alone. Any other name is not handled here.
  * Every preview of `ShellActivity` takes `--ei preview_interface_size 80…120` and `--es preview_locale <tag>` ([Variant]).
@@ -253,6 +254,7 @@ internal object ScreenPreviews {
             "result" -> {
                 val lost = state == "lost"
                 val details = intent.getBooleanExtra("preview_details", false)
+                com.limelight.shell.side.ShellSide.set(if (intent.getBooleanExtra("preview_ps", false)) com.limelight.shell.side.PlatformSide.PLAYSTATION else com.limelight.shell.side.PlatformSide.PC)
                 ({ ResultPreview(lost, details) })
             }
             "stream_stats" -> StatsPreview.from(intent)
@@ -272,7 +274,8 @@ internal object ScreenPreviews {
     fun Variant(intent: Intent, content: @Composable () -> Unit) {
         val colors = remember(intent) {
             val palette = intent.getStringExtra("preview_palette")?.let { name -> com.limelight.shell.settings.Palette.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } }
-            PreviewFixtures.look = Appearance(dark = intent.getStringExtra("preview_theme") != "light", palette = palette ?: com.limelight.shell.settings.Palette.DELOS)
+            PreviewFixtures.look = Appearance(dark = intent.getStringExtra("preview_theme") != "light", palette = palette ?: com.limelight.shell.settings.Palette.DELOS,
+                reducedMotion = intent.getBooleanExtra("preview_reduced", false))
             PreviewFixtures.picture = when (intent.getStringExtra("preview_picture")) {
                 "white" -> androidx.compose.ui.graphics.Color.White
                 "black" -> androidx.compose.ui.graphics.Color.Black
@@ -502,7 +505,11 @@ internal object ScreenPreviews {
         val appearance by world.appearanceStore.appearance.collectAsStateWithLifecycle()
         // A console's side and its screens are in its own colours, as the activity's theme draws them
         val side = com.limelight.shell.side.ShellSide.preview
-        val colors = remember(appearance, side) { side.colors(appearance, null) }
+        var lastSide by remember { mutableStateOf(side) }
+        val sideSwitch = side != lastSide
+        androidx.compose.runtime.SideEffect { lastSide = side }
+        val colors = com.limelight.shell.ui.animateDelosColors(remember(appearance, side) { side.colors(appearance, null) },
+            animate = !sideSwitch && !com.limelight.shell.ui.TvLook.on)
         CompositionLocalProvider(
             LocalContext provides world.context, LocalDelosColors provides colors, LocalReducedMotion provides appearance.reducedMotion,
             com.limelight.shell.ui.LocalEdgeBlur provides appearance.edgeBlur.sigma,
@@ -525,7 +532,7 @@ internal object ScreenPreviews {
     internal fun PreviewTheme(content: @Composable (Appearance, DelosColors) -> Unit) {
         val size = LocalPreviewSize.current
         val appearance = remember(size) { PreviewFixtures.look.copy(interfaceSize = size) }
-        val colors = remember(appearance) { delosColors(appearance, null) }
+        val colors = remember(appearance) { com.limelight.shell.side.ShellSide.preview.colors(appearance, null) }
         CompositionLocalProvider(
             LocalDelosColors provides colors, LocalReducedMotion provides false, LocalFocusTracker provides remember { FocusTracker() },
         ) { content(appearance, colors) }
@@ -570,7 +577,7 @@ internal object ScreenPreviews {
             }
             val playStation = kind == com.limelight.shell.ui.HintKind.PLAYSTATION
             OverVideo { colors ->
-                CompositionLocalProvider(LocalDelosColors provides if (playStation) com.limelight.shell.ps.playStationColors() else colors) {
+                CompositionLocalProvider(LocalDelosColors provides if (playStation) com.limelight.shell.ps.playStationColors(dark = true) else colors) {
                     StreamHintLayer(activity, shown) { closed -> shown.removeAll { it.first == closed } }
                 }
             }
@@ -588,7 +595,7 @@ internal object ScreenPreviews {
             LaunchCard(1, name, StreamLoader.greeting(res, name), com.limelight.shell.ui.GameArt("ps", 220f, 250f, side.deviceIcon, null),
                 null, null, formatLaunchStreamParameters(1920, 1080, if (side == com.limelight.shell.side.PlatformSide.XBOX) "H.264" else "HEVC", 60, hdr = false), side = side)
         }
-        val colors = remember { side.colors(PreviewFixtures.look, null) }
+        val colors = remember { side.passageColors(PreviewFixtures.look, null) }
         CompositionLocalProvider(com.limelight.shell.ui.LocalDelosColors provides colors) {
             Box(Modifier.fillMaxSize().background(colors.bg)) {
                 LaunchScene(card, stage = res.getStringArray(com.limelight.R.array.stream_loader_lines_ps_wake)[0].format(name),

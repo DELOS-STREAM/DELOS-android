@@ -395,6 +395,7 @@ com/limelight/shell/ps/PsModelCard.kt
 com/limelight/shell/ps/PsScreens.kt
 com/limelight/shell/ps/PsSettingsScreen.kt
 com/limelight/shell/ps/PsShell.kt
+com/limelight/shell/ps/PsVeil.kt
 com/limelight/shell/side/PlatformSide.kt
 com/limelight/shell/side/ShellSide.kt
 com/limelight/shell/side/SideFades.kt

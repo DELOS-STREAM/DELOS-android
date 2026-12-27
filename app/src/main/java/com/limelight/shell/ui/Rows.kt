@@ -804,7 +804,7 @@ private fun RowValueView(value: RowValue, focused: Boolean, choice: ChoiceMotion
                     }
                 }, contentAlignment = Alignment.Center) {
                     if (value.zones.isEmpty()) {
-                        Box(Modifier.fillMaxWidth().size(height = 10.px, width = trackWidth.px).clip(CircleShape).background(colors.surface3)) {
+                        Box(Modifier.fillMaxWidth().size(height = 10.px, width = trackWidth.px).clip(CircleShape).background(colors.track)) {
                             Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).clip(CircleShape).background(Brush.horizontalGradient(listOf(colors.fill, colors.progress))))
                         }
                     } else {

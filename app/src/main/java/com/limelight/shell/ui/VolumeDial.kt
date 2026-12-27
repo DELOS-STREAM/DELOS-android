@@ -38,7 +38,7 @@ internal fun VolumeDial(level: Int, initialLevel: Float, route: VolumeRoute, sid
                         onGlass: (Int, Int) -> Unit) {
     // This overlay stays dark over either video or shell; use the approved prototype's foregrounds in light mode too;
     // [palette] is the dark theme's of the chosen palette
-    val own = if (side == PlatformSide.PC) null else side.colors(Appearance(), null)
+    val own = if (side == PlatformSide.PC) null else side.colors(Appearance(dark = true), null)
     val reduced = LocalReducedMotion.current
     @Composable
     fun fade(c: Color) = animateColorAsState(c, if (reduced) snap() else tween(600), label = "volume").value

@@ -312,7 +312,7 @@ private fun PcDot(name: String, online: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.px),
     ) {
-        Box(Modifier.size(10.px).clip(CircleShape).background(if (online) ONLINE else colors.text3))
+        Box(Modifier.size(10.px).clip(CircleShape).background(if (online) colors.status.online else colors.text3))
         Symbol(Symbols.DESKTOP_WINDOWS, 24.tpx, colors.text2)
     }
 }
@@ -328,15 +328,15 @@ private fun wifiIcon(wifi: WifiStatus) = when (wifi.level) {
 /**
  * The cellular signal left of Wi-Fi: four rounded bars (30 x 24 px: 4.5 px wide, 4 px apart, 7 / 12 / 18 / 24 px high, as high as
  * the Wi-Fi glyph) and the network's name 10 px after them. Fine, both are the status icons' own colour; a weak signal turns them
- * the warning colour and no service the error colour ([StatusColors]). Never focusable; a screen reader gets one sentence.
+ * the warning colour and no service the error colour ([StatusInks]). Never focusable; a screen reader gets one sentence.
  */
 @Composable
 private fun CellIndicator(cell: CellStatus) {
     val colors = LocalDelosColors.current
     val color = when (cell.severity) {
         SignalSeverity.OK -> colors.text
-        SignalSeverity.WARN -> StatusColors.warn
-        SignalSeverity.BAD -> StatusColors.bad
+        SignalSeverity.WARN -> colors.status.warn
+        SignalSeverity.BAD -> colors.status.bad
     }
     val network = cell.network.ifEmpty { stringResource(R.string.signal_mobile) }
     val spoken = stringResource(R.string.signal_cell_description, network, cell.bars)
@@ -390,7 +390,7 @@ fun SignalPill(signal: NetworkSignal, modifier: Modifier = Modifier) {
     // What the pill says stays while it leaves
     var shown by remember { mutableStateOf<Triple<String, String, Color>?>(null) }
     val visible = network != null && message != null
-    if (visible) shown = Triple(network!!, message!!, if (signal.problem == SignalProblem.NO_SERVICE) StatusColors.bad else StatusColors.warn)
+    if (visible) shown = Triple(network!!, message!!, if (signal.problem == SignalProblem.NO_SERVICE) colors.status.bad else colors.status.warn)
     val alpha = remember { Animatable(0f) }
     val shift = remember { Animatable(8f) }
     val scale = remember { Animatable(.98f) }
@@ -526,7 +526,7 @@ private fun PcPill(name: String, online: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.px),
     ) {
-        Box(Modifier.size(10.px).clip(CircleShape).background(if (online) ONLINE else colors.text3))
+        Box(Modifier.size(10.px).clip(CircleShape).background(if (online) colors.status.online else colors.text3))
         BasicText(name, style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 20.tpx))
     }
 }
@@ -538,8 +538,6 @@ private fun BadgePill(text: String) {
     BasicText(text, style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 20.tpx), maxLines = 1,
         modifier = Modifier.glassHalo(CircleShape).clip(CircleShape).glass(GlassRole.BADGE, colors.surface, CircleShape).border(1.px, colors.line, CircleShape).padding(horizontal = 18.px, vertical = 8.px))
 }
-
-private val ONLINE = androidx.compose.ui.graphics.Color(0xFF3DDC84)
 
 /**
  * The top navigation: round buttons [buttonSize] wide (a compact stage's are smaller, see [StatusBarLayout]) a fixed

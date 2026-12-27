@@ -20,7 +20,8 @@ companion/CompanionTouchSurface.kt | offscreen layer | 1 | absent: the same
 keyboard/FullKeyboard.kt | shadow | 2 | off: fullLook in the bar and in the key popup
 keyboard/TextKeyboardLayer.kt | shadow | 2 | off: fullLook in the bar and in the accents strip
 ps/PsBackground.kt | endless animation | 1 | off: `still` (TvLook.on)
-ps/PsBackground.kt | offscreen layer | 1 | light: one still picture without dust, drawn once
+ps/PsBackground.kt | offscreen layer | 2 | light: one still picture without dust, drawn once; the second only while the theme cross-fades, which a TV switches at once
+ps/PsVeilPainter.android.kt | shader | 1 | bounded: a TV draws the program once into the backdrop's cached texture (backdropMirrorSource), a still
 screens/AmbientPreview.kt | blur | 2 | bounded: the help panel's small preview of a stream picture, still, drawn again only when a setting changes
 screens/AmbientPreview.kt | endless animation | 1 | off: GlowFill gets its settled state on TvLook.on
 screens/ArtworkScreen.kt | glass | 1 | off: rememberTv in Tile (its caption and badge are plates)

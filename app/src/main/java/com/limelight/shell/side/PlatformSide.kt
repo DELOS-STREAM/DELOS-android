@@ -40,6 +40,8 @@ enum class PlatformSide(
     val loaderIcon: String = logo,
     /** The face-button shapes fly through the launch tunnel (PlayStation's own elements). */
     val tunnelShapes: Boolean = false,
+    /** The scenes between the shell and a stream (its loader, its exit) are dark in the light theme too (docs/DESIGN_SYSTEM.md, C3). */
+    private val darkPassage: Boolean = false,
     /** The device in its lists and on the Companion Screen. */
     val deviceIcon: String,
 ) {
@@ -47,12 +49,12 @@ enum class PlatformSide(
     PC(Symbols.DESKTOP_WINDOWS, R.string.ps_mode_pc, R.string.devices_start_notice, ::delosColors,
         loaderIcon = Symbols.SPORTS_ESPORTS, deviceIcon = Symbols.DESKTOP_WINDOWS),
 
-    /** The PlayStation consoles: DELOS in PlayStation blue, always dark. */
+    /** The PlayStation consoles: DELOS in PlayStation blue, in the player's dark or light theme. */
     PLAYSTATION(
         Symbols.PLAYSTATION_MARK, R.string.ps_mode_playstation, R.string.ps_notice,
-        palette = { _, _ -> playStationColors() }, stats = { _, _ -> playStationStatsColors() },
-        background = { appearance, modifier -> PlayStationBackground(appearance.reducedMotion, modifier) },
-        tunnelShapes = true, deviceIcon = Symbols.CONSOLE_PS5,
+        palette = { appearance, _ -> playStationColors(appearance.dark) }, stats = { _, _ -> playStationStatsColors() },
+        background = { appearance, modifier -> PlayStationBackground(appearance.dark, appearance.reducedMotion, modifier) },
+        tunnelShapes = true, darkPassage = true, deviceIcon = Symbols.CONSOLE_PS5,
     ),
 
     /** The XBOX consoles: DELOS in XBOX green, in the player's dark or light theme. */
@@ -67,6 +69,13 @@ enum class PlatformSide(
 
     /** What is drawn over a stream's video is dark in every theme ([com.limelight.shell.ui.overVideoColors]). */
     fun videoColors(appearance: Appearance, systemHue: SystemHues?): DelosColors = palette(appearance.copy(dark = true), systemHue).overVideo()
+
+    /**
+     * The colours of the scenes that lead into a stream and out of it (the loader, the exit): the theme's, except PlayStation's, whose tunnel
+     * of light opens into the video and stays dark in both themes (owner, 2026-12-27).
+     */
+    fun passageColors(appearance: Appearance, systemHue: SystemHues?): DelosColors =
+        colors(if (darkPassage) appearance.copy(dark = true) else appearance, systemHue)
 
     /** The statistics overlays' colours in a stream of this side. */
     fun statsColors(appearance: Appearance, systemHue: SystemHues?): DelosColors = stats?.invoke(appearance, systemHue) ?: videoColors(appearance, systemHue)

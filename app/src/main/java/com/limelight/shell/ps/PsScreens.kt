@@ -86,8 +86,9 @@ import com.limelight.shell.ui.Heading
 import com.limelight.shell.ui.InitialFocus
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalStage
+import com.limelight.shell.ui.backdropInk
+import com.limelight.shell.ui.onBackdrop
 import com.limelight.shell.ui.compactScale
-import com.limelight.shell.ui.OnlineGreen
 import com.limelight.shell.ui.PillButton
 import com.limelight.shell.ui.Symbols
 import com.limelight.shell.ui.popEntrance
@@ -263,7 +264,7 @@ internal fun startPsStream(context: com.limelight.shell.platform.Context, consol
  */
 @Composable
 private fun Steps(current: Int, mini: Boolean = false) {
-    val colors = LocalDelosColors.current
+    val colors = onBackdrop()
     Row(horizontalArrangement = Arrangement.spacedBy((if (mini) 14 else 28).px), verticalAlignment = Alignment.CenterVertically) {
         listOf(R.string.ps_step_find, R.string.ps_step_sign_in, R.string.ps_step_pin).forEachIndexed { i, label ->
             val n = i + 1
@@ -276,7 +277,7 @@ private fun Steps(current: Int, mini: Boolean = false) {
                 ) {
                     BasicText(if (done) "✓" else n.toString(), style = TextStyle(color = if (on) colors.onAccent else if (done) colors.accent2Text else colors.text3, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 21.tpx))
                 }
-                if (!mini || on) BasicText(stringResource(label), style = TextStyle(color = if (on) colors.text else if (done) colors.accent2Text else colors.text3, fontFamily = Figtree, fontSize = 23.tpx))
+                if (!mini || on) BasicText(stringResource(label), style = TextStyle(color = if (on) colors.text else if (done) colors.accent2Text else colors.text3, fontFamily = Figtree, fontSize = 23.tpx, shadow = colors.backdropInk()))
             }
         }
     }
@@ -343,7 +344,7 @@ private fun FindStep(screen: Screen.PairPs) {
                     onClick = { pick(h) },
                     modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,
                     meta = stringResource(if (h.awake) R.string.ps_find_on else R.string.ps_find_rest),
-                    metaDot = if (h.awake) OnlineGreen else null, big = big, pulse = h.awake, onFocused = { focused = h },
+                    metaDot = if (h.awake) LocalDelosColors.current.status.online else null, big = big, pulse = h.awake, onFocused = { focused = h },
                 )
             }
             CircleItem(
@@ -509,7 +510,8 @@ private fun SignInPrompt(
 private fun PinStep(screen: Screen.PairPs, step: PsPairStep.Pin) {
     val shell = LocalShell.current
     val context = LocalContext.current
-    val colors = LocalDelosColors.current
+    val colors = onBackdrop()
+    val ink = colors.backdropInk()
     val stage = LocalStage.current
     val res = textResources()
     // What is typed, whether it pairs and why it failed ([PinEntry])
@@ -544,10 +546,10 @@ private fun PinStep(screen: Screen.PairPs, step: PsPairStep.Pin) {
     val eyebrow = stringResource(R.string.ps_pin_eyebrow, name).uppercase()
     val line = error ?: stringResource(if (busy) R.string.ps_pin_pairing else R.string.ps_pin_hint)
     val stepLabels = listOf(R.string.ps_step_find, R.string.ps_step_sign_in, R.string.ps_step_pin).map { stringResource(it) }
-    val titleStyle = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (stage.compact) 40 else 48).tpx, letterSpacing = (-.01).em)
-    val noteStyle = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 26.tpx)
-    val lineStyle = TextStyle(color = if (error != null) colors.text else colors.text3, fontFamily = Figtree, fontSize = 22.tpx)
-    val eyebrowStyle = TextStyle(color = colors.accent2Text, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 20.tpx, letterSpacing = .08.em)
+    val titleStyle = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (stage.compact) 40 else 48).tpx, letterSpacing = (-.01).em, shadow = ink)
+    val noteStyle = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 26.tpx, shadow = ink)
+    val lineStyle = TextStyle(color = if (error != null) colors.text else colors.text3, fontFamily = Figtree, fontSize = 22.tpx, shadow = ink)
+    val eyebrowStyle = TextStyle(color = colors.accent2Text, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 20.tpx, letterSpacing = .08.em, shadow = ink)
     val stepStyle = TextStyle(fontFamily = Figtree, fontSize = 23.tpx)
     // The layout (PinStepFit) from the texts as Compose measures them at the content area's width
     val measurer = rememberTextMeasurer()

@@ -91,7 +91,6 @@ import com.limelight.shell.ui.StatusBarLayout
 import com.limelight.shell.ui.compact
 import com.limelight.shell.ui.placeBetween
 import com.limelight.shell.ui.LocalFeedback
-import com.limelight.shell.ui.OnlineGreen
 import com.limelight.shell.ui.Symbol
 import com.limelight.shell.ui.Symbols
 import com.limelight.shell.ui.popEntrance
@@ -104,6 +103,8 @@ import com.limelight.shell.ui.px
 import com.limelight.shell.ui.tpx
 import com.limelight.shell.ui.backdropInk
 import com.limelight.shell.ui.onBackdrop
+import com.limelight.shell.ui.pillLine
+import com.limelight.shell.ui.restShadow
 
 /**
  * The start screen on every launch (GUI.md): the paired PCs in circles, the default one marked, and
@@ -369,7 +370,7 @@ internal fun startNotice(side: PlatformSide): String = stringResource(side.notic
 @Composable
 internal fun pcStartSide(paired: List<Pc>, startup: Startup): StartSide = StartSide(
     sub = stringResource(if (paired.isEmpty()) R.string.devices_start_pair_note else R.string.devices_start_choose_note),
-    items = paired.map { pc -> StartItem(pc.name, pcStatus(pc, pc.uuid == startup.defaultPc), if (pc.online) OnlineGreen else null) } +
+    items = paired.map { pc -> StartItem(pc.name, pcStatus(pc, pc.uuid == startup.defaultPc), if (pc.online) LocalDelosColors.current.status.online else null) } +
         StartItem(stringResource(R.string.devices_pair_new), stringResource(R.string.devices_pair_new_meta)),
     pill = stringResource(R.string.devices_pc_settings),
     notice = startNotice(PlatformSide.PC),
@@ -621,10 +622,11 @@ private fun ProfileChip(profiles: Profiles, store: ProfileStore, modifier: Modif
                 corner = 999f, focusScale = 1.06f, ring = FocusRing(4f, 4f), glow = FocusGlow(14f, 40f, -12f),
                 clickCue = null, onLookChange = { focused = it; if (it) shell.startFocus = StartFocus.PROFILE },
             )
+            .restShadow(CircleShape, focused)
             .glassHalo(CircleShape)
             .clip(CircleShape)
             .glass(GlassRole.CONTROL, colors.surface, CircleShape)
-            .border(1.px, colors.line, CircleShape)
+            .border(1.px, colors.pillLine, CircleShape)
             .height(68.px)
             .padding(start = 6.px, end = 26.px),
         verticalAlignment = Alignment.CenterVertically,
@@ -675,7 +677,7 @@ fun DevicesScreen(pcs: List<Pc>, activeUuid: String?, defaultPc: String?) {
                         pc.canWake -> stringResource(R.string.devices_status_asleep)
                         else -> stringResource(R.string.devices_status_offline)
                     },
-                    metaDot = if (pc.online) OnlineGreen else null,
+                    metaDot = if (pc.online) LocalDelosColors.current.status.online else null,
                     big = true,
                     selected = active,
                     onFocused = { focusedUuid = pc.uuid },

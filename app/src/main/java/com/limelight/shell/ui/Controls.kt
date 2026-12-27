@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.util.lerp
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -274,9 +275,9 @@ fun PillButton(
                 onClick = onClick, corner = 999f, focusScale = FocusSpacing.PILL.scale, ring = FocusRing(FocusSpacing.PILL.band, FocusSpacing.PILL.outset), glow = FocusGlow(18f, 50f, -12f),
                 sweep = primary, clickCue = clickCue, onFocusChange = { focused = it },
             )
-            .then(if (primary) Modifier else Modifier.glassHalo(CircleShape))
+            .then(if (primary) Modifier else Modifier.restShadow(CircleShape, focused).glassHalo(CircleShape))
             .clip(CircleShape)
-            .then(if (primary) Modifier.background(colors.fill) else Modifier.glass(GlassRole.CONTROL, colors.surface, CircleShape).border(1.px, colors.line, CircleShape))
+            .then(if (primary) Modifier.background(colors.fill) else Modifier.glass(GlassRole.CONTROL, colors.surface, CircleShape).border(1.px, colors.pillLine, CircleShape))
             .height((if (compact) PILL_HEIGHT_COMPACT else PILL_HEIGHT).px)
             .padding(horizontal = (if (compact) 28 else 40).px),
         verticalAlignment = Alignment.CenterVertically,
@@ -380,7 +381,7 @@ fun CircleItem(
     val lit by animateFloatAsState(if (focused || selected) 1f else 0f, tween(Motion.FOCUS, easing = EaseOut), label = "circleLabel")
     // On a side that tells the lit label by its colour the labels of a row stand on one line, the selected one too, until one is focused
     val focusSlide by animateFloatAsState(if (focused) 1f else 0f, tween(Motion.FOCUS, easing = EaseOut), label = "circleSlide")
-    val settled = if (colors.backdropShadow.alpha > 0f) focusSlide else lit
+    val settled = lerp(lit, focusSlide, colors.backdropStrength)
     // The same scale as focusEffects, for the check badge that is drawn above the focus ring
     val badgeScale by animateFocusScale(focused, false, CircleRowLayout.FOCUS_SCALE, label = "circleBadge", focusMillis = if (rowPlate != null) Motion.ROW_FOCUS else Motion.FOCUS)
     // The badge pops in when the circle becomes the selected one
@@ -427,7 +428,7 @@ fun CircleItem(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .then(if (avatar != null) Modifier else Modifier.glassHalo(CircleShape))
+                        .then(if (avatar != null) Modifier else Modifier.restShadow(CircleShape, focused).glassHalo(CircleShape))
                         .clip(CircleShape)
                         .then(if (avatar != null) Modifier.avatarBackground(avatar) else Modifier.glass(GlassRole.CONTROL, colors.surface2, CircleShape).border(1.px, colors.line, CircleShape)),
                     contentAlignment = Alignment.Center,
@@ -518,8 +519,9 @@ internal fun CircleItemText(label: String, meta: String?, metaDot: Color?, big: 
     val colors = onBackdrop()
     val shadow = colors.backdropInk()
     // On a bright moving background a quiet label keeps its full strength and is told from the lit one by its colour
-    val strong = shadow != null
-    val ink = remember(strong, colors) { ColorProducer { if (strong) lerp(colors.text2, colors.text, lit()) else colors.text } }
+    val strength = colors.backdropStrength
+    val ink = remember(colors) { ColorProducer { if (strength > 0f) lerp(colors.text, lerp(colors.text2, colors.text, lit()), strength) else colors.text } }
+    fun shown() = lerp(.55f + .45f * lit(), 1f, strength)
     val stage = LocalStage.current
     val compact = stage.compact
     val align = if (beside) TextAlign.Start else TextAlign.Center
@@ -531,7 +533,7 @@ internal fun CircleItemText(label: String, meta: String?, metaDot: Color?, big: 
                 color = ink, style = style,
                 maxLines = CircleRowLayout.LABEL_LINES, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.graphicsLayer {
-                    alpha = if (strong) 1f else .55f + .45f * lit()
+                    alpha = shown()
                     translationY = -6f * (1f - (settled ?: lit)()) * stage.dpPerPx * density
                 },
             )
@@ -563,7 +565,7 @@ internal fun CircleItemText(label: String, meta: String?, metaDot: Color?, big: 
                     }
                 )
                 .graphicsLayer {
-                    alpha = if (strong) 1f else .55f + .45f * lit()
+                    alpha = shown()
                     translationY = -6f * (1f - (settled ?: lit)()) * stage.dpPerPx * density
                 },
         )

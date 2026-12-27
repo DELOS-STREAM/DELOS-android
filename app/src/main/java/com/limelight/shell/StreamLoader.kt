@@ -266,7 +266,7 @@ class StreamLoader private constructor(
             // So does an input-only stream: there is no picture to warp
             val calm = still || quiet || inputOnly
             val loader = StreamLoader(activity, pcName, info, calm, quiet, inputOnly)
-            val colors = intent.streamSide().colors(appearance, systemAccentHue(activity))
+            val colors = intent.streamSide().passageColors(appearance, systemAccentHue(activity))
             loader.detach = addStreamOverlay(activity) {
                 CompositionLocalProvider(LocalDelosColors provides colors) {
                     // A return that turns into a new connection (the kept session was lost) shows the moving tunnel like any start

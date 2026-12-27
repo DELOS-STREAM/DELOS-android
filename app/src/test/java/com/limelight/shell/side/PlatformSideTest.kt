@@ -1,6 +1,7 @@
 package com.limelight.shell.side
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import com.limelight.BuildConfig
 import com.limelight.shell.ps.playStationColors
 import com.limelight.shell.ps.playStationStatsColors
@@ -48,8 +49,8 @@ class PlatformSideTest {
             assertEquals(delosColors(look, null), PC.colors(look, null))
             assertEquals(delosColors(look.copy(dark = true), null).overVideo(), PC.videoColors(look, null))
             assertEquals(PC.videoColors(look, null), PC.statsColors(look, null))
-            assertEquals(playStationColors(), PLAYSTATION.colors(look, null))
-            assertEquals(playStationColors().overVideo(), PLAYSTATION.videoColors(look, null))
+            assertEquals(playStationColors(look.dark), PLAYSTATION.colors(look, null))
+            assertEquals(playStationColors(dark = true).overVideo(), PLAYSTATION.videoColors(look, null))
             assertEquals(playStationStatsColors(), PLAYSTATION.statsColors(look, null))
             for (c in listOf(PC.colors(look, null), PLAYSTATION.colors(look, null))) {
                 assertEquals(c.accent, c.fill)
@@ -57,6 +58,24 @@ class PlatformSideTest {
                 assertEquals(c.accent2, c.progress)
             }
         }
+    }
+
+    @Test fun playStationFollowsTheThemeButItsWayIntoAStreamIsDark() {
+        val light = Appearance(dark = false)
+        assertFalse(PLAYSTATION.colors(light, null).dark)
+        assertEquals(playStationColors(dark = true), PLAYSTATION.passageColors(light, null))
+        // The other sides' loader and exit wear the theme
+        for (side in listOf(PC, XBOX)) for (look in listOf(light, Appearance())) assertEquals(side.colors(look, null), side.passageColors(look, null))
+    }
+
+    /** The approved table (prototype ps-light-proto, NOTES.md): making the theme readable must not have moved a value of it. */
+    @Test fun theLightPlayStationPaletteIsTheApprovedOne() {
+        val c = playStationColors(dark = false)
+        assertEquals(
+            listOf("#EDF4FD", "#D8E6F8", "#FAFCFE", "#FDFEFF", "#FBFCFE", "#0C1A32", "#2F4565", "#4E637E", "#005FCC", "#006BAD", "#076A83", "#005AC2", "#00558A", "#FFFFFF", "#FFFFFF", "#10844A", "#8A5200", "#9C1811"),
+            listOf(c.bg, c.bg2, c.surface, c.surface2, c.surface3, c.text, c.text2, c.text3, c.accent, c.accent2, c.accent3, c.accentText, c.accent2Text, c.onAccent, c.onAccent2,
+                c.status.online, c.status.warn, c.status.bad).map { "#%06X".format(it.copy(alpha = 1f).toArgb() and 0xFFFFFF) },
+        )
     }
 
     @Test fun xboxFollowsTheThemeButIsDarkOverTheVideo() {

@@ -31,8 +31,8 @@ fun StreamExit.play(game: DelosStreamActivity, quit: Boolean, end: Runnable) {
     val pcName = game.intent.getStringExtra(DelosStreamActivity.EXTRA_PC_NAME) ?: ""
     val label = label(game.resources, quit, title)
     val appearance = AppearanceStore { ProfileStore.currentSettings(game) }.appearance.value
-    // A console stream leaves in its side's theme, which the shell returns to, as it arrived (StreamLoader)
-    val colors = game.intent.streamSide().colors(appearance, systemAccentHue(game))
+    // A console stream leaves in its side's theme as it arrived (StreamLoader)
+    val colors = game.intent.streamSide().passageColors(appearance, systemAccentHue(game))
     val portal = portal(quit, label, pcName)
     val shown = mutableStateOf<Portal?>(null)
     val feedback = Feedback(game).also { it.hapticsEnabled = appearance.haptics; it.watchKishi(true) }

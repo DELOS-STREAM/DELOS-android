@@ -1,6 +1,7 @@
 package com.limelight.shell.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -8,6 +9,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
 import com.limelight.shell.settings.Appearance
 import com.limelight.shell.settings.Palette
@@ -66,6 +68,32 @@ data class DelosColors(
     val backdropText: Color = Color.Unspecified,
     /** The fine shadow of the letters there; transparent: none. */
     val backdropShadow: Color = Color.Transparent,
+    /** The third text there; unspecified: [text3]. */
+    val backdropText3: Color = backdropText,
+    /** How far the texts there have the look of [backdropShadow]: 0 or 1, between them only while the theme changes. */
+    val backdropStrength: Float = if (backdropShadow.alpha > 0f) 1f else 0f,
+    /** The colours of states (online, fine, a warning, a problem) on this theme's own surfaces. */
+    val status: StatusInks = StatusInks(),
+    /** The edge of a control that is off, where its track is as light as the row under it; transparent: none. */
+    val offEdge: Color = Color.Transparent,
+    /** The rest of a slider's track. */
+    val track: Color = surface3,
+    /** The soft shadow under a small glass element at rest ([restShadow]), where the ground is as light as the glass; transparent: none. */
+    val restShadow: Color = Color.Transparent,
+)
+
+/**
+ * The state colours a theme draws on its own surfaces: a device that is [online], a check's result ([ok], [warn], [bad]) and the ranges of a
+ * slider past the safe one ([high], [over]). The defaults are every theme's but the PlayStation side's light one, whose ground is too pale for them.
+ */
+@Immutable
+data class StatusInks(
+    val online: Color = OnlineGreen,
+    val ok: Color = StatusColors.ok,
+    val warn: Color = StatusColors.warn,
+    val bad: Color = StatusColors.bad,
+    val high: Color = WarnOrange,
+    val over: Color = LowRed,
 )
 
 /**
@@ -95,6 +123,7 @@ internal fun DelosColors.readableOn(surfaces: List<Color>): DelosColors {
     return copy(
         text2 = text2.lifted(), text3 = text3.lifted(),
         accentText = accentText.lifted(), accent2Text = accent2Text.lifted(), accent3Text = accent3Text.lifted(),
+        backdropText3 = if (backdropText3.isSpecified) backdropText3.lifted() else backdropText3,
     )
 }
 
@@ -143,9 +172,9 @@ val DelosColors.insetFill: Color get() = (if (dark) Color.White else text).copy(
 val DelosColors.accent3OnDark: Color get() = hsl(accent3Hue, 85f, 68f)
 
 /**
- * The three state colours of status text and glyphs: fine, a warning, a problem. Fixed in every palette and theme (the approved
- * trio A of the prototypes' status-colors.css); they stay readable on dark glass over any picture. Everything that colours a
- * state uses these, so no second warning colour appears.
+ * The three state colours of status text and glyphs: fine, a warning, a problem (the approved trio A of the prototypes'
+ * status-colors.css); they stay readable on dark glass over any picture. The app's own screens take them from the theme
+ * ([DelosColors.status]), what lies over the video from here, so no second warning colour appears.
  */
 object StatusColors {
     val ok = Color(0xFF9FEBBD)
@@ -253,15 +282,27 @@ val LocalDelosColors = staticCompositionLocalOf<DelosColors> { error("DelosColor
 @Composable
 fun animateDelosColors(target: DelosColors, animate: Boolean = true): DelosColors {
     @Composable
-    fun anim(c: Color) = animateColorAsState(c, if (animate) tween(600) else snap(), label = "theme").value
+    fun anim(c: Color) = animateColorAsState(c, if (animate) tween(THEME_FADE) else snap(), label = "theme").value
+    val text3 = anim(target.text3)
+    // A side whose light theme alone has a third text of its own on the background gets there from the plain one and back
+    val backdropText3 = anim(if (target.backdropText3.isSpecified) target.backdropText3 else target.text3)
     return target.copy(
         bg = anim(target.bg), bg2 = anim(target.bg2), surface = anim(target.surface), surface2 = anim(target.surface2),
         surface3 = anim(target.surface3), line = anim(target.line), text = anim(target.text), text2 = anim(target.text2),
-        text3 = anim(target.text3), accent = anim(target.accent), accent2 = anim(target.accent2), accent3 = anim(target.accent3),
+        text3 = text3, accent = anim(target.accent), accent2 = anim(target.accent2), accent3 = anim(target.accent3),
         onAccent = anim(target.onAccent), glow = anim(target.glow), scrim = anim(target.scrim),
         accentText = anim(target.accentText), accent2Text = anim(target.accent2Text), accent3Text = anim(target.accent3Text),
         onAccent2 = anim(target.onAccent2), onAccent3 = anim(target.onAccent3),
         fill = anim(target.fill), onFill = anim(target.onFill), progress = anim(target.progress),
-        // [backdropText] and [backdropShadow] belong to a side and change with it at once
+        // [backdropText] belongs to a side and changes with it at once
+        backdropShadow = anim(target.backdropShadow), offEdge = anim(target.offEdge), track = anim(target.track), restShadow = anim(target.restShadow),
+        backdropText3 = if (target.backdropText3.isSpecified || backdropText3 != text3) backdropText3 else Color.Unspecified,
+        backdropStrength = animateFloatAsState(target.backdropStrength, if (animate) tween(THEME_FADE) else snap(), label = "backdropStrength").value,
+        status = StatusInks(
+            anim(target.status.online), anim(target.status.ok), anim(target.status.warn), anim(target.status.bad), anim(target.status.high), anim(target.status.over),
+        ),
     )
 }
+
+/** How long the colours (and a side's own background) take from one theme to the other, milliseconds. */
+internal const val THEME_FADE = 600

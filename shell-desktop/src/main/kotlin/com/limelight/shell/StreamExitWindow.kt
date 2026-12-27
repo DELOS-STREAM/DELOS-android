@@ -31,7 +31,7 @@ fun StreamExit.play(game: StreamSession, quit: Boolean, end: Runnable) {
     val label = label(game.resources, quit, title)
     val appearance = AppearanceStore { ProfileStore.currentSettings(game) }.appearance.value
     // A console stream leaves in its side's theme, which the shell returns to, as it arrived (StreamLoader)
-    val colors = game.intent.streamSide().colors(appearance, systemAccentHue(game))
+    val colors = game.intent.streamSide().passageColors(appearance, systemAccentHue(game))
     val portal = portal(quit, label, pcName)
     val shown = mutableStateOf<Portal?>(null)
     val feedback = Feedback().also { it.hapticsEnabled = appearance.haptics }

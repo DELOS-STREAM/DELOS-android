@@ -126,6 +126,7 @@ private fun psRows(
     ps5: Boolean,
 ): List<ConsoleRow> {
     val res = textResources()
+    val ranges = com.limelight.shell.ui.LocalDelosColors.current.status
     val auto = values[PsPrefs.AUTO_BITRATE] as? Boolean ?: true
     val unlocked = values[PsPrefs.UNLOCK_BITRATE] as? Boolean ?: false
     val maxBitrate = PsSettingsLogic.maxBitrate(unlocked)
@@ -160,9 +161,9 @@ private fun psRows(
                 SettingKind.SLIDER -> if (bitrate) RowValue.Slider(PsSettingsLogic.bitrate(current, unlocked),
                     PsPrefs.MIN_BITRATE_KBPS, maxBitrate,
                     spec.step, spec.unit, spec.divisor, zones = listOf(
-                        SliderZone(PsPrefs.idealBitrateKbps(height), OnlineGreen),
-                        SliderZone(PsPrefs.autoCeilingKbps(height), WarnOrange),
-                        SliderZone(PsPrefs.UNLOCKED_MAX_BITRATE_KBPS, LowRed),
+                        SliderZone(PsPrefs.idealBitrateKbps(height), ranges.online),
+                        SliderZone(PsPrefs.autoCeilingKbps(height), ranges.high),
+                        SliderZone(PsPrefs.UNLOCKED_MAX_BITRATE_KBPS, ranges.over),
                     )) { stream.write(spec, it) }
                     else RowValue.Slider((current as? Number)?.toInt() ?: spec.min, spec.min, spec.max, spec.step, spec.unit, spec.divisor) { writer.write(spec, it) }
                 else -> RowValue.Info(current?.toString().orEmpty())

@@ -187,7 +187,7 @@ internal object LayerPreviews {
     @Composable
     private fun StreamExitPreview(quit: Boolean, ps: Boolean) = ScreenPreviews.PreviewTheme { appearance, delos ->
         val res = textResources()
-        val colors = if (ps) com.limelight.shell.ps.playStationColors() else delos
+        val colors = if (ps) com.limelight.shell.side.PlatformSide.PLAYSTATION.passageColors(appearance, null) else delos
         val portal = remember(res) { StreamExit.portal(quit, StreamExit.label(res, quit, if (ps) null else "Elden Ring"), if (ps) "PS5-113" else "GAMING-PC") }
         androidx.compose.runtime.CompositionLocalProvider(com.limelight.shell.ui.LocalDelosColors provides colors) {
             Box(Modifier.fillMaxSize()) {

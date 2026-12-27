@@ -108,7 +108,7 @@ fun CheckOption(
             horizontalArrangement = Arrangement.spacedBy(18.px),
         ) {
             CheckBox(checked, focused)
-            BasicText(label, style = TextStyle(color = lerp(colors.text2, colors.text, strong), fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 25.tpx))
+            BasicText(label, style = TextStyle(color = lerp(colors.text2, colors.text, strong), fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 25.tpx, shadow = colors.backdropInk()))
             if (tag != null) {
                 BasicText(
                     tag, style = TextStyle(color = colors.text3, fontFamily = Figtree, fontWeight = FontWeight.Medium, fontSize = 18.tpx),
@@ -126,7 +126,8 @@ fun CheckOption(
  */
 @Composable
 private fun CheckNote(checked: Boolean, note: String) {
-    val colors = LocalDelosColors.current
+    val colors = onBackdrop()
+    val ink = colors.backdropInk()
     val reduced = LocalReducedMotion.current
     val unit = stageUnit()
     // The note of each state, remembered as it was last shown, so the outgoing one can fade with its own text
@@ -140,7 +141,7 @@ private fun CheckNote(checked: Boolean, note: String) {
             if (shown <= 0f) return@forEach
             BasicText(
                 text,
-                style = TextStyle(color = if (state == 1) colors.text2 else colors.text3, fontFamily = Figtree, fontSize = 22.tpx, lineHeight = 1.4.em, textAlign = TextAlign.Center),
+                style = TextStyle(color = if (state == 1) colors.text2 else colors.text3, fontFamily = Figtree, fontSize = 22.tpx, lineHeight = 1.4.em, textAlign = TextAlign.Center, shadow = ink),
                 modifier = Modifier.widthIn(max = 980.px).graphicsLayer {
                     alpha = shown
                     translationY = (if (state == 1) 1f else -1f) * (1f - shown) * Motion.RISE * unit
@@ -217,7 +218,7 @@ fun CheckBox(checked: Boolean, focused: Boolean, modifier: Modifier = Modifier) 
         // Off: no fill, only its 2 px ring (the accent while focused)
         if (lit < 1f) {
             drawRoundRect(
-                lerp(colors.text3.fade(.75f), colors.accent, ringed).fade(1f - lit), topLeft = Offset(ring / 2, ring / 2), size = Size(size.width - ring, size.height - ring),
+                lerp(lerp(colors.text3.fade(.75f), colors.offEdge.copy(alpha = 1f), colors.offEdge.alpha), colors.accent, ringed).fade(1f - lit), topLeft = Offset(ring / 2, ring / 2), size = Size(size.width - ring, size.height - ring),
                 cornerRadius = CornerRadius(corner.x - ring / 2), style = Stroke(ring),
             )
         }

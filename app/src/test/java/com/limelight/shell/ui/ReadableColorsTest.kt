@@ -29,8 +29,10 @@ class ReadableColorsTest {
                 delosColors(Appearance(dark = dark, materialYou = true), SystemHues(hue.toFloat(), ((hue + tertiary) % 360).toFloat())),
             )
         }
-        put("PlayStation", playStationColors())
-        for (dark in listOf(true, false)) put("XBOX dark=$dark", xboxColors(dark))
+        for (dark in listOf(true, false)) {
+            put("PlayStation dark=$dark", playStationColors(dark))
+            put("XBOX dark=$dark", xboxColors(dark))
+        }
     }
 
     private fun ratio(text: Color, under: Color) = Legibility.contrast(text.luminance(), under.luminance())
@@ -56,6 +58,15 @@ class ReadableColorsTest {
             assertReads("$name onAccent3", c.onAccent3, c.accent3)
             // The mark of a tick box and the knob of a switch lie on the gradient from the fill to the second accent: 3:1 for a shape
             for (fill in listOf(c.fill, c.accent2)) assertTrue("$name onAccent2: ${ratio(c.onAccent2, fill)}", ratio(c.onAccent2, fill) >= Legibility.MIN_MARK)
+        }
+    }
+
+    /** The light PlayStation side's states: text reads, the online dot and the edge of a control that is off hold what a mark needs. */
+    @Test fun theLightPlayStationSidesStatesRead() {
+        val c = playStationColors(dark = false)
+        for (under in listOf(c.bg, c.bg2, c.surface.compositeOver(c.bg), c.surface3.compositeOver(c.bg))) {
+            for (text in listOf(c.status.warn, c.status.bad, c.status.high, c.status.over, c.backdropText3)) assertReads("state", text, under)
+            for (mark in listOf(c.status.online, c.offEdge, c.accent)) assertTrue("mark ${ratio(mark, under)}", ratio(mark, under) >= Legibility.MIN_MARK)
         }
     }
 
