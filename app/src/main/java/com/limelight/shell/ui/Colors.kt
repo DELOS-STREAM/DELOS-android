@@ -80,6 +80,8 @@ data class DelosColors(
     val track: Color = surface3,
     /** The soft shadow under a small glass element at rest ([restShadow]), where the ground is as light as the glass; transparent: none. */
     val restShadow: Color = Color.Transparent,
+    /** The hairline just outside live glass, at its left and right ([glassHalo]). */
+    val halo: Color = if (dark) GLASS_HALO else GLASS_HALO_LIGHT,
 )
 
 /**
@@ -276,13 +278,18 @@ const val OVER_VIDEO_PLATE = .72f
 val LocalDelosColors = staticCompositionLocalOf<DelosColors> { error("DelosColors not provided") }
 
 /**
- * Cross-fades every token when the theme changes (the prototype's 0.6 s color transition); [animate] false switches at once.
+ * Cross-fades every token when the theme changes (the prototype's 0.6 s color transition); [animate] false switches at once, in the frame
+ * that draws [target] first.
  * The palette is a static composition local, so every frame of a cross-fade recomposes the whole interface.
  */
 @Composable
 fun animateDelosColors(target: DelosColors, animate: Boolean = true): DelosColors {
     @Composable
-    fun anim(c: Color) = animateColorAsState(c, if (animate) tween(THEME_FADE) else snap(), label = "theme").value
+    fun anim(c: Color): Color {
+        val shown = animateColorAsState(c, if (animate) tween(THEME_FADE) else snap(), label = "theme")
+        return if (animate) shown.value else c
+    }
+    val strength = animateFloatAsState(target.backdropStrength, if (animate) tween(THEME_FADE) else snap(), label = "backdropStrength")
     val text3 = anim(target.text3)
     // A side whose light theme alone has a third text of its own on the background gets there from the plain one and back
     val backdropText3 = anim(if (target.backdropText3.isSpecified) target.backdropText3 else target.text3)
@@ -293,11 +300,11 @@ fun animateDelosColors(target: DelosColors, animate: Boolean = true): DelosColor
         onAccent = anim(target.onAccent), glow = anim(target.glow), scrim = anim(target.scrim),
         accentText = anim(target.accentText), accent2Text = anim(target.accent2Text), accent3Text = anim(target.accent3Text),
         onAccent2 = anim(target.onAccent2), onAccent3 = anim(target.onAccent3),
-        fill = anim(target.fill), onFill = anim(target.onFill), progress = anim(target.progress),
+        fill = anim(target.fill), onFill = anim(target.onFill), progress = anim(target.progress), halo = anim(target.halo),
         // [backdropText] belongs to a side and changes with it at once
         backdropShadow = anim(target.backdropShadow), offEdge = anim(target.offEdge), track = anim(target.track), restShadow = anim(target.restShadow),
         backdropText3 = if (target.backdropText3.isSpecified || backdropText3 != text3) backdropText3 else Color.Unspecified,
-        backdropStrength = animateFloatAsState(target.backdropStrength, if (animate) tween(THEME_FADE) else snap(), label = "backdropStrength").value,
+        backdropStrength = if (animate) strength.value else target.backdropStrength,
         status = StatusInks(
             anim(target.status.online), anim(target.status.ok), anim(target.status.warn), anim(target.status.bad), anim(target.status.high), anim(target.status.over),
         ),

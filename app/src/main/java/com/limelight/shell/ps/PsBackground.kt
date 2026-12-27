@@ -120,7 +120,8 @@ fun PlayStationBackground(dark: Boolean, reducedMotion: Boolean, modifier: Modif
             if (BuildConfig.DEBUG) logCost(cost, motes, began, System.nanoTime())
         }
         scale(unit, unit, pivot = Offset.Zero) {
-            val share = darkness.value
+            // A TV switches with the colours, in the same frame
+            val share = if (still) (if (dark) 1f else 0f) else darkness.value
             if (share == 0f || share == 1f) return@scale picture(dark = share == 1f)
             // The new picture under the old one, which goes
             picture(dark)
