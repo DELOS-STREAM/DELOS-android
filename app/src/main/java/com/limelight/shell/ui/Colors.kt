@@ -52,6 +52,8 @@ data class DelosColors(
     val onAccent2: Color = onAccent,
     /** What sits on an [accent3] fill ([Legibility.inkOn]). */
     val onAccent3: Color = onAccent,
+    /** The hairline just outside live glass, at its left and right ([glassHalo]). */
+    val halo: Color = if (dark) GLASS_HALO else GLASS_HALO_LIGHT,
 )
 
 /**
@@ -247,6 +249,6 @@ fun animateDelosColors(target: DelosColors, animate: Boolean = true): DelosColor
         text3 = anim(target.text3), accent = anim(target.accent), accent2 = anim(target.accent2), accent3 = anim(target.accent3),
         onAccent = anim(target.onAccent), glow = anim(target.glow), scrim = anim(target.scrim),
         accentText = anim(target.accentText), accent2Text = anim(target.accent2Text), accent3Text = anim(target.accent3Text),
-        onAccent2 = anim(target.onAccent2), onAccent3 = anim(target.onAccent3),
+        onAccent2 = anim(target.onAccent2), onAccent3 = anim(target.onAccent3), halo = anim(target.halo),
     )
 }

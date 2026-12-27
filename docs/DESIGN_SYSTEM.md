@@ -221,6 +221,9 @@ class alone chooses its glass; no screen picks or overrides a glass of its own.
   with the moving edge: p90 7 ms, 0 janky frames). Only where the surface is live Haze glass: none on a TV plate or a plain tint. The
   owner judged it on the Odin beside the iPad: first 0.5 dp at .65 (barely seen), then 1 dp at .9, then 8 % weaker (.83), final 15 % lighter
   everywhere (.71, owner 2026-12-19); at .83 the "Pair a new PC" circle's sides read 9–11 over a background of 48 (iPad 16 over 46).
+  **In a light theme it is black .1** (owner, 2026-12-27: .71 read as black brackets round every circle, card and pill): Apple's light
+  glass darkens the background at its sides by 10 % (clear) and 15 % (regular), measured on iPadOS 27 over `#F3F6F1`; the `line` token
+  carries the outline there. It is the palette's `DelosColors.halo`, so it fades with a theme change, and glass over the stream's video keeps the dark value.
 - **Glass edge lines are drawn to the stage** (owner, 2026-12-19, the Steam Deck beside the Odin): the halo, the white edge, the bezel
   and Haze's rim are sized in stage px like the glass they outline, so every density draws the Odin's proportions
   (`ui/Layers.kt · glassLinePx(stagePx, dpPerPx)`, `LocalStage.dpPerPx`); a line is never under 1.5 px, so its anti-aliased curve
@@ -633,6 +636,7 @@ Mistakes found in review and what the design system now says about them. Newest 
 
 | Date | What went wrong | Why | Rule or token now |
 |---|---|---|---|
+| 2026-12-27 | In the light theme every glass circle, card and pill had black lines at its left and right; the owner saw it on the Odin | The glass's dark hairline was measured on the iPad in the dark theme only and drawn with the same black .71 on a white background | A value measured on Apple's glass is measured in both themes; every glass edge, shadow and glow is looked at in the light theme too, magnified |
 | 2026-12-27 | On Home the capitals of STREAMING TIME and LAST STREAMED lost their top while the focus moved to another game, then stood whole in one frame (AYN Thor) | Where the smallest text raises the capitals they stand over their line, and Compose draws a content that fades into a layer of exactly its size, which cuts what lies past it until the fade is over | What fades and draws past its edges (raised capitals, a text's shadow, a glow) fades through `FadeThrough`, whose layers have room around the content, or on `CompositingStrategy.ModulateAlpha`, which has no layer; a fade is looked at in single frames |
 | 2026-12-27 | On a tablet Full statistics in the bottom right corner lay over LB, although their computed place was free | The place was computed on the stage planned from the display metrics, which leave out the system bars; the controls lie on the whole frame | What keeps clear of DELOS Geranos is computed on the frame the controls lie on (`StreamStatsPanel.frame`), and looked at in the bottom corners too |
 | 2026-12-27 | In the book pose of iPhone Duo the welcome film stood on the right half alone and the left half was empty | D6 (nothing in the fold) was met by moving the whole screen onto one half, and no rule spoke about the other one | D14: both halves are used, by spreading the content or adding to it |
