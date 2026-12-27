@@ -30,12 +30,22 @@ internal class XboxTokens(private val http: XboxHttp, private val clock: XboxClo
         accept(token)
     }
 
+    /** Forgets the sign-in, here and on the device. The returned function takes it back, unless someone has signed in since. */
     @Synchronized
-    fun signOut() {
+    fun signOut(): () -> Unit {
+        val gone = refresh
         refresh = null
         access = null
         grant = null
         store.refreshToken = null
+        return { restore(gone) }
+    }
+
+    @Synchronized
+    private fun restore(token: String?) {
+        if (token == null || refresh != null) return
+        refresh = token
+        store.refreshToken = token
     }
 
     private fun accept(token: XboxAccessToken) {
