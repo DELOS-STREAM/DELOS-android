@@ -20,6 +20,9 @@ description "Touch controls".
 Sizes are physical, in millimetres along the thumb's arc from the lower right corner (`panelMmPerDp`, else 160 dpi). A screen without room for
 the chosen size gets smaller controls (`GeranosLayout.scale`), never overlapping ones. Display cutouts are left free.
 
+**The layout has priority** (owner, 2026-12-27; rule L19 of [../DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md)): it rests on research, so statistics, hints and buttons adapt to it and
+never the other way round.
+
 | Layout | On the screen | Camera |
 |---|---|---|
 | Clean (default) | Floating stick, A B X Y, RT, LT and the drawer's button; the drawer shows the rest at fixed places and closes 4 s after the last use | Free space on the right |
