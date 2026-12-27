@@ -9,6 +9,11 @@ d6c39b9135017ab76a42e364569f18622e6e3df691ac2d1d9d36ee4a02eb2e13  app/src/main/j
 3925fecb62e4a75095d658bcc1c4e309712a330699825b7790880cf21497719e  app/src/main/jni/moonlight-core/opus/armeabi-v7a/libopus.a
 ed39b86eee0868d911516c4034e8395af31aaa7bfb8ac7e4415846b59ee28d1f  app/src/main/jni/moonlight-core/opus/x86/libopus.a
 7d8214860fdab5a8bf0d15125a2ae7baf80169dc4e6ee1ffa2633bb2e7de7a8b  app/src/main/jni/moonlight-core/opus/x86_64/libopus.a
+fa72e2e771fed07001b63620856e191f2f5add1d2a039e72e5b8959f0d251eb2  app/src/main/jni/xbox-transport/prebuilt/arm64-v8a/libdatachannel.a
+ef66cf4580a24e700ddebbef2b22094b9fd23144017074e1a7c2d258e02ad158  app/src/main/jni/xbox-transport/prebuilt/arm64-v8a/libjuice.a
+1de943bea2275e9c2319abc4279c4ca5bee232ddbce9454af292de0fa39eb3f3  app/src/main/jni/xbox-transport/prebuilt/arm64-v8a/libsrtp2.a
+056c3e8f78887b26c7c1de791f17ce1ba987c207ee711607fbe8066e412ad815  app/src/main/jni/xbox-transport/prebuilt/arm64-v8a/libssl.a
+9318d9e47d359cb99ba1c1cbd0bc9c613c8ae8604590b32ccc3b29e630b7bbc3  app/src/main/jni/xbox-transport/prebuilt/arm64-v8a/libusrsctp.a
 723c2843a782299a5473cbbe9ad44b685fe0994d17a4b7dc75e4644ae695e962  app/src/main/res/font/figtree.ttf
 48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda  app/src/main/res/font/jetbrains_mono.ttf
 b2231f27d692ebe107e932d055570c47cc3db9486ce938d42463261379cd79a6  app/src/main/res/font/phosphor_fill.ttf
