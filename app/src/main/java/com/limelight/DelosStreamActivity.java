@@ -887,6 +887,8 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
                 ? new GeranosControls(controllerHandler, (FrameLayout)rootView, this,
                         prefConfig.geranosSettings, prefConfig.geranosHaptics, playStation, prefConfig.oscOpacity, conn::sendMouseMove)
                 : new VirtualController(controllerHandler, (FrameLayout)rootView, this, playStation);
+        // The statistics keep clear of the controls, which never move for them
+        if (statsPanel != null && virtualController instanceof GeranosControls) ((GeranosControls) virtualController).watch(statsPanel::setControls);
         virtualController.refreshLayout();
         virtualController.show();
     }
