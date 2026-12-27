@@ -61,7 +61,7 @@ internal object XboxWave {
     }
 
     // The base is the owner's dark green (2026-12-27), no longer the prototype's near black
-    private val dark = Greens(0xFF122010, 0xFF0A4F0A, 0xFF107C10, 0xFF4F9A12, 0xFF8CC00A)
+    private val dark = Greens(0xFF0F1B0E, 0xFF0A4F0A, 0xFF107C10, 0xFF4F9A12, 0xFF8CC00A)
     private val light = Greens(0xFFF3F6F1, 0xFF93C27A, 0xFFABD386, 0xFFC4E39A, 0xFFDBF08A)
 
     /** The colours of the [darkTheme] or the light theme: the uniforms by name. */
