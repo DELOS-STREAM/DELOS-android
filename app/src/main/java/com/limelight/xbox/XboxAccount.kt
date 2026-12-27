@@ -49,6 +49,8 @@ internal data class XboxAccountState(
     val failure: XboxFailure? = null,
     /** Consoles a start did not reach since the last answer. */
     val unreachable: Set<String> = emptySet(),
+    /** The account's name on XBOX, once it is known; personal: shown, never logged or kept. */
+    val gamertag: String? = null,
 )
 
 /**
@@ -106,7 +108,7 @@ internal class XboxAccount(
                 val token = blocking { signIn.await(code) }
                 val back = blocking { tokens.signedIn }
                 blocking { tokens.signIn(token) }
-                flow.update { it.copy(signedIn = true, loading = true, failure = null, listed = null) }
+                flow.update { it.copy(signedIn = true, loading = true, failure = null, listed = null, gamertag = null) }
                 val refused = load()
                 // An account without an XBOX profile is approved by Microsoft and refused by XBOX: that is no sign-in
                 if (refused != null && !back) {
@@ -143,6 +145,7 @@ internal class XboxAccount(
             val listed = blocking { api.consoles() }
             kept.update(listed)
             flow.update { it.copy(loading = false, listed = listed, unreachable = emptySet()) }
+            if (flow.value.gamertag == null) name()
         } catch (e: XboxException) {
             log.line("consoles: ${e.message}")
             flow.update { it.copy(loading = false, failure = e.failure, signedIn = e.failure != XboxFailure.SIGNED_OUT) }
@@ -152,6 +155,17 @@ internal class XboxAccount(
             throw e
         }
         return null
+    }
+
+    /** Asks for the account's name; without an answer the interface simply does without it. */
+    private suspend fun name() {
+        val name = try {
+            blocking { tokens.gamertag() }
+        } catch (e: XboxException) {
+            log.line("account name: ${e.message}")
+            return
+        }
+        flow.update { it.copy(gamertag = name) }
     }
 
     /** A start of console [id] failed with [failure]: when it was not reached, it shows as unreachable until the next answer. */

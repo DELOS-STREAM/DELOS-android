@@ -56,6 +56,9 @@ class XboxAccountTest {
         assertEquals(listOf(Secrets.CONSOLE_ID), status(account).listed?.map { it.id })
         assertEquals(Secrets.REFRESH, store.refreshToken)
         assertTrue("nothing is chosen for the player", kept.consoles.value.isEmpty())
+        assertEquals(Secrets.GAMERTAG, status(account).gamertag)
+        account.signOut()
+        assertNull("the name goes with the sign-in", status(account).gamertag)
     }
 
     @Test fun theTimeLeftCountsDownToZero() {

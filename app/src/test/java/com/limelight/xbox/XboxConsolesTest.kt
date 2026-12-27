@@ -102,6 +102,15 @@ class XboxConsolesTest {
         assertTrue(XboxStartContent.of(XboxAccountState(signedIn = false), kept, cloud = false).consoles.isEmpty())
     }
 
+    @Test fun aSignInThatMicrosoftEndedKeepsTheConsoles() {
+        val kept = listOf(XboxKept("a", "a", "XboxSeriesX"))
+        val ended = XboxAccountState(signedIn = false, failure = XboxFailure.SIGNED_OUT)
+        val content = XboxStartContent.of(ended, kept, cloud = false)
+        assertEquals(Phase.READY, content.phase)
+        assertEquals(listOf(XboxStatus.UNKNOWN), content.consoles.map { it.status })
+        assertEquals("nothing to keep", Phase.SETUP, XboxStartContent.of(ended, emptyList(), cloud = false).phase)
+    }
+
     @Test fun theCloudIsNeverOneOfTheConsoles() {
         val kept = listOf(XboxKept("a", "a", "XboxSeriesX"))
         for (cloud in listOf(false, true)) {

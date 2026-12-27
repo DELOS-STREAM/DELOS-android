@@ -9,7 +9,7 @@ internal class XboxRegion(val name: String, val base: String, val default: Boole
 internal class XboxGrant(val token: String, val expiresAt: Long, val regions: List<XboxRegion>)
 
 /** A token of Xbox Live for one relying party. */
-internal class XboxLiveToken(val token: String, val userHash: String)
+internal class XboxLiveToken(val token: String, val userHash: String, val gamertag: String?)
 
 /**
  * The signed-in account: owns the token chain (2.2, steps 3 to 6) and its renewal (2.3). Everything but the refresh token lives in memory
@@ -91,9 +91,9 @@ internal class XboxTokens(private val http: XboxHttp, private val clock: XboxClo
 
     private fun readLiveToken(o: JsonObject, step: String): XboxLiveToken {
         val claims = o.child("DisplayClaims")?.children("xui")?.firstOrNull()
-        // The names of the account come with the claims; they are not used, only kept out of the log
+        // The names of the account come with the claims: kept out of the log
         log.hide(o.text("Token"), claims?.text("uhs"), claims?.text("gtg"), claims?.text("xid"))
-        return XboxLiveToken(o.text("Token") ?: throw XboxException(XboxFailure.UNREADABLE, step), claims?.text("uhs").orEmpty())
+        return XboxLiveToken(o.text("Token") ?: throw XboxException(XboxFailure.UNREADABLE, step), claims?.text("uhs").orEmpty(), claims?.text("gtg"))
     }
 
     /** The grant for playing from a console, renewed when it has under a minute left or [anyway] (a region host refused it). */
@@ -113,6 +113,10 @@ internal class XboxTokens(private val http: XboxHttp, private val clock: XboxClo
     /** The `Authorization` value of Xbox's web API. */
     @Synchronized
     fun webAuthorization(): String = liveToken(XboxConstants.WEB_PARTY).let { "XBL3.0 x=${it.userHash};${it.token}" }
+
+    /** The account's name on XBOX, which the web party's token states; null when it does not. */
+    @Synchronized
+    fun gamertag(): String? = liveToken(XboxConstants.WEB_PARTY).gamertag
 
     /** A transfer token for one connection (2.2, step 6); a new refresh token in the answer replaces the kept one. */
     @Synchronized
