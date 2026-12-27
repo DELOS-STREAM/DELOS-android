@@ -23,7 +23,7 @@ internal val XBOX_SUPPORTED: Boolean get() = XBOX_SHIPS || BuildConfig.DEBUG && 
  */
 internal val XBOX_CLOUD_SUPPORTED: Boolean get() = BuildConfig.DEBUG && XboxDebug.cloud
 
-/** Debug builds: XBOX console play for this run of the app (Settings → About, or `--ez preview_xbox true`); off at every start. */
+/** Debug builds: XBOX console play for this run of the app (Settings → About); a normal start turns it on, a screen preview does not. */
 internal object XboxDebug {
     var on by mutableStateOf(false)
 

@@ -567,14 +567,14 @@ internal fun nativeSettings(
                 // Its side must not stay the active one without its tab
                 if (!on && com.limelight.shell.side.ShellSide.active.value == com.limelight.shell.side.PlatformSide.XBOX)
                     com.limelight.shell.side.ShellSide.set(com.limelight.shell.side.PlatformSide.PC)
-            }, "Debug builds only: the XBOX tab of the start screen. Off at every start.", // l10n-ignore: debug build only
+            }, "Debug builds only: the XBOX tab of the start screen. On at every start.", // l10n-ignore: debug build only
             tab = SettingsTab.ABOUT, section = updateSection)
         com.limelight.shell.xbox.XboxDebug.demo?.let { demo ->
             row("about_xbox_demo_debug", Symbols.DEBUG, "XBOX demo data", // l10n-ignore: debug build only
                 RowValue.Toggle(com.limelight.shell.xbox.XboxWorld.preview != null) { on ->
                     com.limelight.shell.xbox.XboxWorld.preview = if (on) demo() else null
                     if (on) com.limelight.shell.xbox.XboxDebug.on = true
-                }, "Debug builds only: turns the XBOX tab on with invented consoles and a player, without an account. Off at every start.", // l10n-ignore: debug build only
+                }, "Debug builds only: invented consoles and a player in the XBOX tab, without an account. Off: the real sign-in. On at every start.", // l10n-ignore: debug build only
                 tab = SettingsTab.ABOUT, section = updateSection)
         }
         // The cellular indicator and the network problem pill on a device without a modem (the AYN Odin): simulated, in memory only

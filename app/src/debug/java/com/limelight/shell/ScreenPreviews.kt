@@ -138,7 +138,13 @@ internal object ScreenPreviews {
         PreviewFixtures.geranos = intent.getStringExtra("preview_geranos")
         // The demo of Settings → About, on every start of a debug build
         com.limelight.shell.xbox.XboxDebug.demo = { XboxFakes("ready", walk = true) }
-        val name = intent.getStringExtra("preview_screen") ?: return null
+        val name = intent.getStringExtra("preview_screen")
+        if (name == null) {
+            // A normal start of a debug build has the XBOX tab, with the demo until console play works (owner, 2026-12-27)
+            com.limelight.shell.xbox.XboxDebug.on = true
+            com.limelight.shell.xbox.XboxWorld.preview = com.limelight.shell.xbox.XboxDebug.demo?.invoke()
+            return null
+        }
         previewInput(intent)
         val state = intent.getStringExtra("preview_state")
         FirstUseHintPreview.kind = intent.getStringExtra("preview_hint")?.let { k -> com.limelight.shell.ui.HintKind.entries.firstOrNull { it.key == k } }
