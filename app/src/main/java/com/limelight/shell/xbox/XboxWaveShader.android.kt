@@ -18,8 +18,8 @@ internal object XboxWaveShader {
     val available: Boolean get() = program != null
 
     /** Draws the wave [seconds] into its clock on a canvas in stage px, [width] × [height] of them. */
-    fun draw(scope: DrawScope, width: Float, height: Float, seconds: Float, dark: Boolean, calm: WaveCalm) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) program?.draw(scope, width, height, seconds, dark, calm)
+    fun draw(scope: DrawScope, width: Float, height: Float, seconds: Float, dark: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) program?.draw(scope, width, height, seconds, dark)
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -39,7 +39,7 @@ internal object XboxWaveShader {
 
         private fun set(uniforms: Map<String, FloatArray>) = uniforms.forEach { (name, value) -> shader.setFloatUniform(name, value) }
 
-        fun draw(scope: DrawScope, width: Float, height: Float, seconds: Float, dark: Boolean, calm: WaveCalm) {
+        fun draw(scope: DrawScope, width: Float, height: Float, seconds: Float, dark: Boolean) {
             val theme = XboxWave.colours(dark)
             if (colours !== theme) {
                 colours = theme
@@ -48,8 +48,6 @@ internal object XboxWaveShader {
             }
             shader.setFloatUniform("size", width, height)
             shader.setFloatUniform("time", seconds + XboxWave.START)
-            shader.setFloatUniform("zone", calm.boxes)
-            shader.setFloatUniform("zoneOn", calm.shares)
             scope.drawRect(brush, size = Size(width, height))
         }
     }

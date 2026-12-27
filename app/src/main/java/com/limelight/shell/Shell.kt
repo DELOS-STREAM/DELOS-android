@@ -858,7 +858,7 @@ fun Shell(
     CompositionLocalProvider(
         LocalShell provides shell, LocalFocusTracker provides tracker, LocalGameActions provides actions, LocalDeviceActions provides devices,
         com.limelight.shell.ui.LocalHintLifts provides hintLifts, com.limelight.shell.keyboard.LocalTextEntry provides shell.textEntry,
-        LocalBackdropHaze provides backdropHaze.takeUnless { tv || com.limelight.shell.side.ShellSide.preview.solidSurfaces }, LocalBackdropMirror provides backdropMirror, LocalLibrary provides library, LocalImeAvoidance provides imeAvoidance,
+        LocalBackdropHaze provides backdropHaze.takeUnless { tv }, LocalBackdropMirror provides backdropMirror, LocalLibrary provides library, LocalImeAvoidance provides imeAvoidance,
         com.limelight.shell.screens.LocalLinkTests provides linkTests, com.limelight.shell.ui.LocalStatusBarEdges provides statusEdges,
         // Touch: a focused choice or slider row's tap opens its popup at the row (issue #92)
         LocalRowPicker provides { popup -> shell.openPicker(popup, tracker) },

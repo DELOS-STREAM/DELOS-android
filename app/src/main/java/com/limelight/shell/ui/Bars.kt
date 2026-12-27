@@ -159,7 +159,7 @@ private fun StatusCluster(
 ) {
     val colors = LocalDelosColors.current
     val ink = colors.backdropInk()
-    Row(modifier.calmBackdrop(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap.px)) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap.px)) {
         // The cellular signal (a device with a modem), Wi-Fi, battery and clock in the same color
         if (cell != null) CellIndicator(cell)
         Symbol(wifiIcon(wifi), 30.tpx, colors.text)
@@ -219,7 +219,7 @@ private fun FittedStatusBar(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 WindowControlsAtStart()
                 StatusBarBack(onBack)
-                Row(Modifier.calmBackdrop(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.px)) {
+                Row(Modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.px)) {
                     LogoMark()
                     if (word) BasicText("DELOS", style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 26.tpx, letterSpacing = .14.em, shadow = ink))
                     if (pcName != null) if (compact) PcDot(pcName, pcOnline) else PcPill(pcName, pcOnline)
@@ -889,7 +889,7 @@ private fun HintCell(hint: Hint, detail: HintDetail, onTap: ((Hint) -> Unit)?) {
                     hint.pair?.let { GlyphButton(it) }
                 }
                 if (detail != HintDetail.BARE) BasicText(
-                    label, Modifier.calmBackdrop("hints"), style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 21.tpx, shadow = colors.backdropInk()), maxLines = 1,
+                    label, Modifier, style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 21.tpx, shadow = colors.backdropInk()), maxLines = 1,
                 )
             }
         }

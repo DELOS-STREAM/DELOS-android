@@ -1,6 +1,5 @@
 package com.limelight.shell.xbox
 
-import androidx.compose.ui.geometry.Rect
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -9,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The approved prototype's picture of the wave at some moments, as its page drew it (`xbox-wave-prototype.txt`). */
-internal class PrototypeWave(val clock: Float, val dark: Boolean, val calm: WaveCalm, private val colours: List<Int>) {
+internal class PrototypeWave(val clock: Float, val dark: Boolean, private val colours: List<Int>) {
     /** How far a picture is from the prototype's: the mean difference of a channel and the share of points that differ visibly, by its colour at a pixel. */
     fun difference(colour: (x: Int, y: Int) -> Int): Pair<Double, Double> {
         var sum = 0
@@ -31,9 +30,7 @@ internal class PrototypeWave(val clock: Float, val dark: Boolean, val calm: Wave
         fun all(): List<PrototypeWave> = checkNotNull(PrototypeWave::class.java.getResource("/xbox-wave-prototype.txt")).readText().lines()
             .filter { it.isNotEmpty() && !it.startsWith("#") }.map { line ->
                 val parts = line.split(' ')
-                val calm = WaveCalm()
-                if (parts[2] == "calm") calm.show(listOf(Rect(400f, 100f, 1500f, 200f), Rect(100f, 640f, 900f, 980f)), atOnce = true)
-                PrototypeWave(parts[0].toFloat(), parts[1] == "dark", calm, parts.drop(3).map { it.toInt(16) })
+                PrototypeWave(parts[0].toFloat(), parts[1] == "dark", parts.drop(2).map { it.toInt(16) })
             }
     }
 }
@@ -44,7 +41,7 @@ class XboxWavePictureTest {
         val moments = PrototypeWave.all()
         assertEquals(6, moments.size)
         for (moment in moments) {
-            val picture = runBlocking(Dispatchers.Default) { XboxWavePicture(1920f, 1080f, moment.clock, moment.dark, moment.calm).render(384, 216) }
+            val picture = runBlocking(Dispatchers.Default) { XboxWavePicture(1920f, 1080f, moment.clock, moment.dark).render(384, 216) }
             val (mean, visible) = moment.difference { x, y -> picture[y / 5 * 384 + x / 5] }
             assertTrue("$moment: mean $mean, visible $visible", mean < .6 && visible <= .01)
         }

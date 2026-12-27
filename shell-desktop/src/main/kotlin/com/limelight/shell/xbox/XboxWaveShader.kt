@@ -26,14 +26,12 @@ internal object XboxWaveShader {
     val available: Boolean get() = program != null
 
     /** Draws the wave [seconds] into its clock on a canvas in stage px, [width] × [height] of them. */
-    fun draw(scope: DrawScope, width: Float, height: Float, seconds: Float, dark: Boolean, calm: WaveCalm) {
+    fun draw(scope: DrawScope, width: Float, height: Float, seconds: Float, dark: Boolean) {
         val program = program ?: return
         program.set(XboxWave.colours(dark))
         program.uniform("light", if (dark) 0f else 1f)
         program.uniform("size", width, height)
         program.uniform("time", seconds + XboxWave.START)
-        program.uniform("zone", calm.boxes)
-        program.uniform("zoneOn", calm.shares)
         scope.drawRect(ShaderBrush(program.makeShader().asComposeShader()), size = Size(width, height))
     }
 

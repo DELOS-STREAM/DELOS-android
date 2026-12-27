@@ -111,5 +111,4 @@ com/limelight/shell/screens/RowWrapTest.kt
 com/limelight/shell/companion/CompanionPageTurnTest.kt
 com/limelight/shell/side/PlatformSideTest.kt
 com/limelight/shell/side/SideFadesTest.kt
-com/limelight/shell/xbox/WaveCalmTest.kt
 com/limelight/shell/xbox/XboxWavePictureTest.kt

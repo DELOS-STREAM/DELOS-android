@@ -1,6 +1,5 @@
 package com.limelight.shell.xbox
 
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import kotlin.math.PI
 import kotlin.math.abs
@@ -23,8 +22,8 @@ import kotlinx.coroutines.launch
  * An original drawing from formulas, not a copy of the console's.
  *
  * It is laid out in 1920 × 1080 units fitted to the stage; the widths of lines and glows stay stage px, so the program is drawn on a canvas
- * scaled to stage px. The time never starts over and its motions have no common period: there is no loop and no seam. In the zones around
- * texts that have no surface of their own the wave is calmer ([WaveCalm]).
+ * scaled to stage px. The time never starts over and its motions have no common period: there is no loop and no seam. It answers to
+ * nothing on the screen: no focus, text or press changes it (owner, 2026-12-27).
  */
 internal object XboxWave {
     /** How often the moving wave is drawn, at most: the PlayStation background's pace. */
@@ -33,11 +32,11 @@ internal object XboxWave {
     /** Seconds added to the clock: the first picture. */
     const val START = 40f
 
+    /** How many seconds of the clock pass in one second: on a device the prototype's own pace looked still (owner, 2026-12-27). */
+    const val PACE = 2.5
+
     /** The clock's second of the one picture a TV and reduced motion show. */
     const val STILL = 140f
-
-    /** The zones the program takes at most. */
-    const val ZONES = 14
 
     /** What does not change from frame to frame: the uniforms by name. */
     val SHAPE: Map<String, FloatArray> = mapOf(
@@ -53,10 +52,6 @@ internal object XboxWave {
         "uEnds" to floatArrayOf(-900f, 1600f, 220f, 460f),
         // the strength of the white line and its glow
         "uEdge" to floatArrayOf(1.15f),
-        // a calm zone: the falloff around it (px), the light the wave keeps in it, the share of that its white lines keep
-        "uFade" to floatArrayOf(92f),
-        "uKeep" to floatArrayOf(.42f),
-        "uLine" to floatArrayOf(.3f),
     )
 
     private class Greens(base: Long, deep: Long, mid: Long, leaf: Long, lime: Long) {
@@ -65,7 +60,8 @@ internal object XboxWave {
         private fun rgb(color: Long) = Color(color).let { floatArrayOf(it.red, it.green, it.blue) }
     }
 
-    private val dark = Greens(0xFF020902, 0xFF0A4F0A, 0xFF107C10, 0xFF4F9A12, 0xFF8CC00A)
+    // The base is the owner's dark green (2026-12-27), no longer the prototype's near black
+    private val dark = Greens(0xFF152613, 0xFF0A4F0A, 0xFF107C10, 0xFF4F9A12, 0xFF8CC00A)
     private val light = Greens(0xFFF3F6F1, 0xFF93C27A, 0xFFABD386, 0xFFC4E39A, 0xFFDBF08A)
 
     /** The colours of the [darkTheme] or the light theme: the uniforms by name. */
@@ -84,9 +80,7 @@ uniform float time;
 uniform float light;
 uniform float3 cBase; uniform float3 cDeep; uniform float3 cMid; uniform float3 cLeaf; uniform float3 cLime; uniform float3 cEdge;
 uniform float4 uPlace; uniform float4 uBend; uniform float4 uPhase; uniform float4 uRibbon; uniform float4 uEnds;
-uniform float uEdge; uniform float uFade; uniform float uKeep; uniform float uLine;
-uniform float4 zone[14];
-uniform float zoneOn[14];
+uniform float uEdge;
 
 float step01(float from, float to, float v) { v = clamp((v - from) / (to - from), 0.0, 1.0); return v * v * (3.0 - 2.0 * v); }
 float edgeAt(float m, float w) { return w * (m + 0.13 * sin(1.7 * m)); }
@@ -100,21 +94,6 @@ float3 tint(float k) {
 half4 main(float2 px) {
     float2 fit = float2(1920.0, 1080.0) / size;
     float2 p = px * fit;
-    float clear = 1.0;
-    for (int i = 0; i < 14; i++) {
-        if (zoneOn[i] > 0.0) {
-            float2 c = (zone[i].xy + zone[i].zw) * 0.5;
-            float2 h = (zone[i].zw - zone[i].xy) * 0.5;
-            float r = min(h.x, h.y);
-            float2 q = abs(px - c) - h + r;
-            float o = max(length(max(q, float2(0.0))) - r, 0.0) / uFade;
-            clear *= 1.0 - zoneOn[i] * exp(-o * o);
-        }
-    }
-    float calm = 1.0 - clear;
-    float lit = mix(1.0, uKeep, calm);
-    float lines = lit * mix(1.0, uLine, calm);
-
     // The point in the wave's own axes: along it (a) and across it towards the leading side (b)
     float an = radians(uPlace.z);
     float2 dir = float2(cos(an), sin(an));
@@ -179,15 +158,15 @@ half4 main(float2 px) {
     }
     float3 col = cBase;
     if (light < 0.5) {
-        col = col * (1.0 - cov * 0.85) + rib * uPhase.w * lit;
-        col += (cEdge * white * min(1.0, uEdge * 1.1) + mix(cLime, cEdge, 0.55) * halo * uEdge * 0.7) * lines;
+        col = col * (1.0 - cov * 0.85) + rib * uPhase.w;
+        col += cEdge * white * min(1.0, uEdge * 1.1) + mix(cLime, cEdge, 0.55) * halo * uEdge * 0.7;
     } else {
         float mean = dot(rib, float3(0.333));
         float amt = clamp(mean / 0.8, 0.0, 1.0);
         float3 ink = cov > 0.001 ? rib / max(mean, 0.001) * dot(mix(cMid, cLeaf, 0.5), float3(0.333)) : cBase;
-        col = mix(col, clamp(ink, 0.0, 1.0), clamp(amt * 1.6, 0.0, 1.0) * mix(1.0, 0.55, calm));
+        col = mix(col, clamp(ink, 0.0, 1.0), clamp(amt * 1.6, 0.0, 1.0));
         col = mix(col, cEdge, clamp(white * uEdge, 0.0, 1.0));
-        col -= float3(0.16, 0.07, 0.16) * halo * 0.5 * min(uEdge, 1.0) * (1.0 - white) * lines;
+        col -= float3(0.16, 0.07, 0.16) * halo * 0.5 * min(uEdge, 1.0) * (1.0 - white);
     }
     float dither = fract(sin(dot(px, float2(12.9898, 78.233))) * 43758.5453) - 0.5;
     return half4(half3(clamp(col + dither / 255.0, 0.0, 1.0)), 1.0);
@@ -195,68 +174,11 @@ half4 main(float2 px) {
 }
 
 /**
- * The zones in which the wave is calm, so that texts straight on it read: one box per group of texts, in stage px. On a change of the
- * layout the old zones fade out and the new ones in; the ribbons keep their shape and colour, so no plate shows behind a text.
- */
-internal class WaveCalm {
-    private class Zone(val box: Rect, var on: Float, var kept: Boolean)
-
-    private var zones = emptyList<Zone>()
-
-    /** For the program: the zones' edges (left, top, right, bottom) and how much each one counts. */
-    val boxes = FloatArray(4 * XboxWave.ZONES)
-    val shares = FloatArray(XboxWave.ZONES)
-
-    /** Whether zones still come or go. */
-    val settled: Boolean get() = zones.all { it.kept && it.on >= 1f }
-
-    /** The zones are [boxes] from now on; [atOnce]: a still picture, which cannot fade. */
-    fun show(boxes: List<Rect>, atOnce: Boolean) {
-        val next = zones.filterTo(ArrayList()) { it.on > 0f }
-        next.forEach { it.kept = false }
-        for (box in boxes) next.firstOrNull { it.box.near(box) }?.let { it.kept = true } ?: next.add(Zone(box, 0f, true))
-        if (atOnce) {
-            next.removeAll { !it.kept }
-            next.forEach { it.on = 1f }
-        }
-        zones = next.takeLast(XboxWave.ZONES)
-        write()
-    }
-
-    /** [seconds] later. */
-    fun advance(seconds: Float) {
-        if (settled) return
-        val step = seconds / SWAP_SECONDS
-        zones.forEach { it.on += ((if (it.kept) 1f else 0f) - it.on).coerceIn(-step, step) }
-        zones = zones.filter { it.kept || it.on > 0f }
-        write()
-    }
-
-    private fun write() {
-        shares.fill(0f)
-        zones.forEachIndexed { i, zone ->
-            boxes[4 * i] = zone.box.left
-            boxes[4 * i + 1] = zone.box.top
-            boxes[4 * i + 2] = zone.box.right
-            boxes[4 * i + 3] = zone.box.bottom
-            shares[i] = zone.on * zone.on * (3f - 2f * zone.on)
-        }
-    }
-
-    private fun Rect.near(other: Rect) = abs(left - other.left) < 2f && abs(top - other.top) < 2f && abs(right - other.right) < 2f && abs(bottom - other.bottom) < 2f
-
-    private companion object {
-        /** How long a zone takes to come or go. */
-        const val SWAP_SECONDS = .5f
-    }
-}
-
-/**
  * One picture of [XboxWave.PROGRAM] worked out on the CPU, for a device that cannot run it (before Android 13): the same formulas line for
  * line, so a change there is a change here ([render] is compared with the program in `XboxWaveSceneTest`).
  */
 internal class XboxWavePicture(
-    private val width: Float, private val height: Float, clock: Float, private val dark: Boolean, private val calm: WaveCalm,
+    private val width: Float, private val height: Float, clock: Float, private val dark: Boolean,
 ) {
     private val time = clock + XboxWave.START
     private val place = XboxWave.SHAPE.getValue("uPlace")
@@ -265,9 +187,6 @@ internal class XboxWavePicture(
     private val ribbon = XboxWave.SHAPE.getValue("uRibbon")
     private val ends = XboxWave.SHAPE.getValue("uEnds")
     private val edge = XboxWave.SHAPE.getValue("uEdge")[0]
-    private val fade = XboxWave.SHAPE.getValue("uFade")[0]
-    private val keep = XboxWave.SHAPE.getValue("uKeep")[0]
-    private val line = XboxWave.SHAPE.getValue("uLine")[0]
     private val colours = XboxWave.colours(dark)
     private val base = colours.getValue("cBase")
     private val mid = colours.getValue("cMid")
@@ -323,28 +242,7 @@ internal class XboxWavePicture(
         return pixels
     }
 
-    private fun calmAt(px: Float, py: Float): Float {
-        var clear = 1f
-        for (i in 0 until XboxWave.ZONES) {
-            val share = calm.shares[i]
-            if (share <= 0f) continue
-            val left = calm.boxes[4 * i]
-            val top = calm.boxes[4 * i + 1]
-            val halfW = (calm.boxes[4 * i + 2] - left) * .5f
-            val halfH = (calm.boxes[4 * i + 3] - top) * .5f
-            val r = min(halfW, halfH)
-            val qx = max(abs(px - left - halfW) - halfW + r, 0f)
-            val qy = max(abs(py - top - halfH) - halfH + r, 0f)
-            val o = max(sqrt(qx * qx + qy * qy) - r, 0f) / fade
-            clear *= 1f - share * exp(-o * o)
-        }
-        return 1f - clear
-    }
-
     private fun pixel(px: Float, py: Float): Int {
-        val calmed = calmAt(px, py)
-        val lit = mix(1f, keep, calmed)
-        val lines = lit * mix(1f, line, calmed)
         val x0 = px * fitX - place[0]
         val y0 = py * fitY - place[1]
         val a = x0 * dirX + y0 * dirY
@@ -395,15 +293,15 @@ internal class XboxWavePicture(
             val glow = halo * edge * .7f
             val ink = white * min(1f, edge * 1.1f)
             return argb(
-                base[0] * under + red * phase[3] * lit + (ink + mix(lime[0], 1f, .55f) * glow) * lines,
-                base[1] * under + green * phase[3] * lit + (ink + mix(lime[1], 1f, .55f) * glow) * lines,
-                base[2] * under + blue * phase[3] * lit + (ink + mix(lime[2], 1f, .55f) * glow) * lines, dither,
+                base[0] * under + red * phase[3] + (ink + mix(lime[0], 1f, .55f) * glow),
+                base[1] * under + green * phase[3] + (ink + mix(lime[1], 1f, .55f) * glow),
+                base[2] * under + blue * phase[3] + (ink + mix(lime[2], 1f, .55f) * glow), dither,
             )
         }
         val mean = (red + green + blue) * .333f
-        val share = ((mean / .8f).coerceIn(0f, 1f) * 1.6f).coerceIn(0f, 1f) * mix(1f, .55f, calmed)
+        val share = ((mean / .8f).coerceIn(0f, 1f) * 1.6f).coerceIn(0f, 1f)
         val body = (mix(mid[0], leaf[0], .5f) + mix(mid[1], leaf[1], .5f) + mix(mid[2], leaf[2], .5f)) * .333f
-        val shadow = halo * .5f * min(edge, 1f) * (1f - white) * lines
+        val shadow = halo * .5f * min(edge, 1f) * (1f - white)
         fun channel(c: Int, own: Float, drop: Float): Float {
             val ink = if (cov > .001f) (own / max(mean, .001f) * body).coerceIn(0f, 1f) else base[c]
             return mix(mix(base[c], ink, share), 1f, (white * edge).coerceIn(0f, 1f)) - drop * shadow

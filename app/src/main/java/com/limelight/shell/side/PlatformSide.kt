@@ -36,8 +36,6 @@ enum class PlatformSide(
     internal val background: (@Composable (Appearance, Modifier) -> Unit)? = null,
     /** The [background] is a whole picture of its own: the shell's vignette does not darken it. */
     internal val overVignette: Boolean = false,
-    /** Its cards, circles and pills are solid: over a bright picture that moves, glass would carry its lines through every text on them. */
-    internal val solidSurfaces: Boolean = false,
     /** What a TV's loader shows for a stream of this side: a console's logo, a gamepad for a game of a PC. */
     val loaderIcon: String = logo,
     /** The face-button shapes fly through the launch tunnel (PlayStation's own elements). */
@@ -62,7 +60,7 @@ enum class PlatformSide(
         Symbols.XBOX_MARK, R.string.xbox_name, if (XBOX_CLOUD_SUPPORTED) R.string.xbox_notice else R.string.xbox_notice_console,
         palette = { appearance, _ -> xboxColors(appearance.dark) },
         background = { appearance, modifier -> XboxBackground(appearance, modifier) }, overVignette = true,
-        solidSurfaces = true, deviceIcon = Symbols.CONSOLE_XBOX,
+        deviceIcon = Symbols.CONSOLE_XBOX,
     );
 
     fun colors(appearance: Appearance, systemHue: SystemHues?): DelosColors = palette(appearance, systemHue)

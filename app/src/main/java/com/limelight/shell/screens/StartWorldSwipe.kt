@@ -82,8 +82,10 @@ internal fun StartWorldPager(
     val reduced by rememberUpdatedState(LocalReducedMotion.current)
     var width by remember { mutableIntStateOf(1) }
     val settling = remember { arrayOfNulls<Job>(1) }
+    // The side a let-go swipe is gliding to, until it is committed
+    val pending = remember { arrayOfNulls<PlatformSide>(1) }
     LaunchedEffect(ShellSide.swiping) {
-        if (!ShellSide.swiping) settling[0]?.cancel()
+        if (!ShellSide.swiping) { settling[0]?.cancel(); pending[0] = null }
     }
     DisposableEffect(Unit) {
         onDispose {
@@ -99,7 +101,7 @@ internal fun StartWorldPager(
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
                 val sides = PlatformSide.shown
                 if (down.type != PointerType.Touch || sides.size < 2) return@awaitEachGesture
-                val current = sides.indexOf(ShellSide.active.value).coerceAtLeast(0)
+                var current = sides.indexOf(ShellSide.active.value).coerceAtLeast(0)
                 val tracker = VelocityTracker()
                 tracker.addPosition(down.uptimeMillis, down.position)
                 var start = ShellSide.swipePosition
@@ -118,6 +120,10 @@ internal fun StartWorldPager(
                     if (!claimed && maxOf(abs(travel), abs(vertical)) > viewConfiguration.touchSlop) {
                         if (abs(vertical) >= abs(travel)) break
                         settling[0]?.cancel()
+                        // A swipe that takes over a glide completes it first: each change of the side is one, with its sound
+                        pending[0]?.let { commit(it) }
+                        pending[0] = null
+                        current = sides.indexOf(ShellSide.active.value).coerceAtLeast(0)
                         start = if (ShellSide.swiping) ShellSide.swipePosition else current.toFloat()
                         ShellSide.beginSwipe(start)
                         claimed = true
@@ -129,8 +135,10 @@ internal fun StartWorldPager(
                     if (!change.pressed) break
                 }
                 if (claimed) {
+                    // Only this finger's own way counts: a swipe that took over a glide goes on from the side that glide was turning to
                     val target = if (cancelled) current else
-                        StartWorldSwipe.target(StartWorldSwipe.page(start, sides.lastIndex), ShellSide.swipePosition, tracker.calculateVelocity().x, width.toFloat(), sides.lastIndex)
+                        StartWorldSwipe.target(current, current + ShellSide.swipePosition - start, tracker.calculateVelocity().x, width.toFloat(), sides.lastIndex)
+                    pending[0] = sides[target]
                     settling[0] = scope.launch {
                         val from = ShellSide.swipePosition
                         val to = target.toFloat()
@@ -143,6 +151,7 @@ internal fun StartWorldPager(
                         animate(from, to, animationSpec = spec) { value, _ ->
                             ShellSide.followSwipe(value)
                         }
+                        pending[0] = null
                         commit(sides[target])
                         ShellSide.endSwipe()
                     }

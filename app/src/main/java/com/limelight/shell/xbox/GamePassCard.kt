@@ -3,6 +3,7 @@ package com.limelight.shell.xbox
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -55,6 +56,7 @@ import com.limelight.shell.screens.PlayEffect
 import com.limelight.shell.ui.Cue
 import com.limelight.shell.ui.Figtree
 import com.limelight.shell.ui.GameArt
+import com.limelight.shell.ui.GlassRole
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalReducedMotion
 import com.limelight.shell.ui.LocalStage
@@ -66,6 +68,8 @@ import com.limelight.shell.ui.TvLook
 import com.limelight.shell.ui.Unbounded
 import com.limelight.shell.ui.animateFocusScale
 import com.limelight.shell.ui.animateLabelSlide
+import com.limelight.shell.ui.glass
+import com.limelight.shell.ui.glassHalo
 import com.limelight.shell.ui.focusEffects
 import com.limelight.shell.ui.hsl
 import com.limelight.shell.ui.px
@@ -180,41 +184,33 @@ private fun BoxScope.CardRing(shown: Boolean, reduced: Boolean) {
 }
 
 /**
- * The card's own light: green from the top left, the first cover's second colour ([hue]) from the bottom right, a fine edge and, in the dark
- * theme, a brighter line on top. [plain]: without a subscription the green is weaker and no cover gives a colour.
+ * The shared large glass (on a TV its plate) with the card's own light in it: green from the top left, the first cover's second colour
+ * ([hue]) from the bottom right. [plain]: without a subscription the green is weaker and no cover gives a colour.
  */
 @Composable
 private fun BoxScope.CardSurface(hue: Float?, plain: Boolean, press: () -> Float) {
-    val dark = LocalDelosColors.current.dark
+    val colors = LocalDelosColors.current
+    val dark = colors.dark
     val k = stageUnit()
-    val corner = GamePassCardFit.RADIUS
+    val shape = RoundedCornerShape(GamePassCardFit.RADIUS.px)
     Box(Modifier.matchParentSize().drawWithCache {
         val shadow = BlurredRoundRect()
-        val body = Brush.verticalGradient(if (dark) listOf(Color(0xFF242C23), Color(0xFF151A14)) else listOf(Color.White, Color(0xFFEEF3EA)))
-        val green = if (dark) Color(0xFF1B6A1A).copy(alpha = if (plain) .4f else .5f) else Color(0xFFB9E0A2).copy(alpha = .63f)
-        val tint = hue?.let { if (dark) hsl(it, 60f, 40f, .34f) else hsl(it, 70f, 70f, .4f) }
-        val top = Brush.verticalGradient(0f to Color.White.copy(alpha = .18f), .12f to Color.White.copy(alpha = .09f), 1f to Color.White.copy(alpha = .09f))
-        val radius = CornerRadius(corner * k)
         onDrawBehind {
             // box-shadow 0 26 50 -30; none on a TV (BlurredRoundRect)
             shadow.draw(this, 30f * k, 56f * k, size.width - 30f * k, size.height - 4f * k, 4f * k,
                 if (dark) Color.Black.copy(alpha = .87f) else Color(0xFF0D140C).copy(alpha = .5f), 25f * k)
-            val shape = androidx.compose.ui.graphics.Path().apply {
-                addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, size.width, size.height, radius))
-            }
-            drawPath(shape, body)
-            drawContext.canvas.save()
-            drawContext.canvas.clipPath(shape)
+        }
+    })
+    Box(Modifier.matchParentSize().glassHalo(shape).clip(shape).glass(GlassRole.PANEL, colors.surface, shape).drawWithCache {
+        val green = if (dark) Color(0xFF1B6A1A).copy(alpha = if (plain) .4f else .5f) else Color(0xFFB9E0A2).copy(alpha = .63f)
+        val tint = hue?.let { if (dark) hsl(it, 60f, 40f, .34f) else hsl(it, 70f, 70f, .4f) }
+        onDrawBehind {
             ellipse(Offset.Zero, size.width * .9f, size.height * .9f, green, .75f)
             if (tint != null && !plain) ellipse(Offset(size.width, size.height), size.width * .8f, size.height * .8f, tint, .75f)
             val amount = press()
             if (amount > 0f) drawRect(Color.Black.copy(alpha = .2f * amount))
-            drawContext.canvas.restore()
-            val line = k.coerceAtLeast(1f)
-            if (dark) drawRoundRect(top, Offset(line / 2f, line / 2f), Size(size.width - line, size.height - line), radius, style = Stroke(line))
-            else drawRoundRect(Color(0xFF0D140C).copy(alpha = .12f), Offset(line / 2f, line / 2f), Size(size.width - line, size.height - line), radius, Stroke(line))
         }
-    })
+    }.border(1.px, colors.line, shape))
 }
 
 /** CSS `radial-gradient([rx] [ry] at [center], [color], transparent [end])`: a circle of light squeezed to an ellipse. */

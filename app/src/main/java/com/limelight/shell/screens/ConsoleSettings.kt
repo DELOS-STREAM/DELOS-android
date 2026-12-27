@@ -205,7 +205,7 @@ internal fun <T : ConsoleTab> ConsoleSettings(
         CompositionLocalProvider(LocalDelosColors provides onBackdrop(), LocalBringIntoViewSpec provides bringIntoView, LocalEntranceStagger provides rememberEntranceStagger(tab)) {
             key(tab) {
                 // One ring glides between the rows; the host carries the list's viewport, so the ring fades with the rows
-                SettingRowList(listModifier.calmBackdrop().settingListViewport(stage, scroll, SettingsLayout.listFade(compact))) {
+                SettingRowList(listModifier.settingListViewport(stage, scroll, SettingsLayout.listFade(compact))) {
                     Column(Modifier.fillMaxSize().focusedListBoundary(navigation).smoothWheelScrolling(scroll).verticalScroll(scroll)
                         .padding(start = (18f + SETTING_LIST_ROOM).px, end = (18f + SETTING_LIST_ROOM).px, top = 14.px, bottom = 140.px),
                         verticalArrangement = Arrangement.spacedBy(SETTING_ROWS.gap.px)) {

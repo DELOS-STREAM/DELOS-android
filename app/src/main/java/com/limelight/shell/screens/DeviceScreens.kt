@@ -103,7 +103,6 @@ import com.limelight.shell.ui.glassHalo
 import com.limelight.shell.ui.px
 import com.limelight.shell.ui.tpx
 import com.limelight.shell.ui.backdropInk
-import com.limelight.shell.ui.calmBackdrop
 import com.limelight.shell.ui.onBackdrop
 
 /**
@@ -314,7 +313,7 @@ internal fun StartPill(notice: String, plan: StartPlan, follows: Boolean = false
             verticalAlignment = if (fit.layout == StartFit.Layout.SCROLL) Alignment.Top else Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(StartFit.NOTICE_BESIDE_GAP.px)) {
             pill()
-            BasicText(notice, style = startNoticeStyle(TextAlign.Start), modifier = Modifier.staggerEntrance().calmBackdrop().width(plan.noticeWidth.px))
+            BasicText(notice, style = startNoticeStyle(TextAlign.Start), modifier = Modifier.staggerEntrance().width(plan.noticeWidth.px))
         }
         return
     }
@@ -324,7 +323,7 @@ internal fun StartPill(notice: String, plan: StartPlan, follows: Boolean = false
     val room = plan.notice.px
     androidx.compose.ui.layout.Layout(content = {
         pill()
-        BasicText(notice, style = startNoticeStyle(TextAlign.Center), modifier = Modifier.staggerEntrance().calmBackdrop().widthIn(max = StartBlock.NOTICE_WIDTH.px))
+        BasicText(notice, style = startNoticeStyle(TextAlign.Center), modifier = Modifier.staggerEntrance().widthIn(max = StartBlock.NOTICE_WIDTH.px))
     }) { (button, text), constraints ->
         val b = button.measure(constraints.copy(minWidth = 0, minHeight = 0))
         val n = text.measure(constraints.copy(minWidth = 0, minHeight = 0))

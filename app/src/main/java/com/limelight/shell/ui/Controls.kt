@@ -221,7 +221,7 @@ fun Heading(title: String, sub: String? = null, small: Boolean = false) {
     val colors = onBackdrop()
     val shadow = colors.backdropInk()
     val stage = LocalStage.current
-    Column(Modifier.staggerEntrance().calmBackdrop(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.staggerEntrance(), horizontalAlignment = Alignment.CenterHorizontally) {
         BasicText(
             title,
             style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = headingSize(small, stage.compact).tpx, letterSpacing = (-.01).em, textAlign = TextAlign.Center, shadow = shadow),
@@ -472,7 +472,7 @@ fun CircleItem(
         Row(Modifier.staggerEntrance(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(labelGap)) {
             circle()
             Box(Modifier.graphicsLayer { translationX = slide * stage.dpPerPx * density }) {
-                Box(Modifier.calmBackdrop("labels")) { CircleItemText(label, meta, metaDot, big, fixed, beside = true, status, settled = { settled }) { lit } }
+                CircleItemText(label, meta, metaDot, big, fixed, beside = true, status, settled = { settled }) { lit }
             }
         }
     } else {
@@ -482,7 +482,7 @@ fun CircleItem(
         ) {
             circle()
             Box(Modifier.graphicsLayer { translationY = slide * stage.dpPerPx * density }) {
-                Box(Modifier.calmBackdrop("labels")) { CircleItemText(label, meta, metaDot, big, fixed, beside = false, status, wrap = wrapLabel ?: (!compact || width != null && scale != null), settled = { settled }) { lit } }
+                CircleItemText(label, meta, metaDot, big, fixed, beside = false, status, wrap = wrapLabel ?: (!compact || width != null && scale != null), settled = { settled }) { lit }
             }
         }
     }

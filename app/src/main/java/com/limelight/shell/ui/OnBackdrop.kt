@@ -2,14 +2,10 @@ package com.limelight.shell.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.isSpecified
-import com.limelight.shell.side.PlatformSide
-import com.limelight.shell.side.ShellSide
-import com.limelight.shell.xbox.waveCalm
 
 /**
  * The colours of texts that stand on the side's background itself, without a card or a pill behind them (docs/DESIGN_SYSTEM.md, "Text on the
@@ -30,10 +26,3 @@ fun DelosColors.backdropInk(): Shadow? {
     // A TV gets the sharp edge alone (docs/gui/PERFORMANCE.md)
     return Shadow(backdropShadow, Offset(0f, k), if (TvLook.on) 2f * k else 5f * k)
 }
-
-/**
- * Marks a group of such texts: the side's background is calmer around it (the XBOX wave's text zones). Elements with the same [group] are
- * one zone, a row's labels for example. Nothing on another side.
- */
-@Composable
-fun Modifier.calmBackdrop(group: String? = null): Modifier = if (ShellSide.preview == PlatformSide.XBOX) waveCalm(group) else this

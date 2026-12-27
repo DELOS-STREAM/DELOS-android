@@ -2,7 +2,6 @@ package com.limelight.shell.screens
 
 import androidx.compose.ui.unit.IntOffset
 import com.limelight.shell.ui.backdropInk
-import com.limelight.shell.ui.calmBackdrop
 import com.limelight.shell.ui.GlassRole
 import com.limelight.shell.ui.BreathingPair
 import com.limelight.shell.ui.FocusColumn
@@ -658,7 +657,6 @@ internal fun TabPill(
         // that room is always there ([TabFocus.TV_PAD]); opening it at each step pushed every other tab aside (owner, 2026-12-24)
         (if (tv) Modifier.padding(horizontal = TabFocus.TV_PAD.px) else Modifier)
             .then(modifier)
-            .calmBackdrop("tabs")
             .selectionPillTarget(selected)
             .bringIntoViewRequester(requester)
             .onSizeChanged { size = it }
@@ -923,7 +921,7 @@ internal fun CircleIconButton(icon: String, label: String, modifier: Modifier, c
 internal fun SettingsPanelFrame(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     val colors = LocalDelosColors.current
     val shape = RoundedCornerShape(34.px)
-    Column(modifier.glassPanel(if (com.limelight.shell.side.ShellSide.preview.solidSurfaces) colors.surface2 else colors.surface, shape)
+    Column(modifier.glassPanel(colors.surface, shape)
         .border(1.px, colors.line, shape).settingsPanelPadding(),
         verticalArrangement = Arrangement.spacedBy(SettingsPanelLayout.GAP.px), content = content)
 }

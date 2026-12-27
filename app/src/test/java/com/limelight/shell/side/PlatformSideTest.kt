@@ -70,16 +70,19 @@ class PlatformSideTest {
     /** The approved table (prototype xbox-proto, NOTES.md): making the theme readable must not have moved a value of it. */
     @Test fun theXboxPaletteIsTheApprovedOne() {
         fun hex(value: Long) = Color(value)
+        // The surfaces' colours; they are as clear as the other sides', for the glass
+        fun solid(color: Color) = color.copy(alpha = 1f)
         val dark = xboxColors(dark = true)
         assertEquals(
             listOf(0xFF107C10, 0xFFFFFFFF, 0xFF9BF00B, 0xFF9BF00B, 0xFF5DC21E, 0xFF050805, 0xFF0B0F0B, 0xFF1D221C, 0xFF262B25, 0xFFF5F8F4, 0xFFC6CDC4, 0xFF9AA398).map(::hex),
-            listOf(dark.fill, dark.onFill, dark.accent, dark.progress, dark.accent2, dark.bg, dark.bg2, dark.surface, dark.surface2, dark.text, dark.text2, dark.text3),
+            listOf(dark.fill, dark.onFill, dark.accent, dark.progress, dark.accent2, dark.bg, dark.bg2, solid(dark.surface), solid(dark.surface2), dark.text, dark.text2, dark.text3),
         )
         val light = xboxColors(dark = false)
         assertEquals(
             listOf(0xFF107C10, 0xFFFFFFFF, 0xFF107C10, 0xFF107C10, 0xFF0E700E, 0xFFF3F6F1, 0xFFE7ECE4, 0xFFFAFCF9, 0xFFFDFEFC, 0xFF0D140C, 0xFF374135, 0xFF525C50).map(::hex),
-            listOf(light.fill, light.onFill, light.accent, light.progress, light.accent2, light.bg, light.bg2, light.surface, light.surface2, light.text, light.text2, light.text3),
+            listOf(light.fill, light.onFill, light.accent, light.progress, light.accent2, light.bg, light.bg2, solid(light.surface), solid(light.surface2), light.text, light.text2, light.text3),
         )
+        assertEquals(listOf(.72f, .84f, .74f, .9f), listOf(dark.surface, dark.surface2, light.surface, light.surface2).map { Math.round(it.alpha * 100f) / 100f })
         assertEquals(hsl(110f, 14f, 18f, .4f), light.scrim)
     }
 }

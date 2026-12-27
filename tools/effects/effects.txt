@@ -80,7 +80,6 @@ ui/ToastHost.kt | endless animation | 1 | bounded: only while a toast shows
 ui/TvLoader.kt | endless animation | 1 | light: the TV's own loader, one arc
 ui/TvLook.kt | text shadow | 2 | light: textShadow draws it sharp
 ui/WheelScroll.kt | endless animation | 1 | bounded: ends with the glide it draws
-xbox/GamePassCard.kt | endless animation | 1 | off: LocalAmbientMotion (false on a TV and with reduced motion); only while the card loads
 xbox/XboxBackground.kt | endless animation | 1 | off: `moves` is false on TvLook.on (and with reduced motion): one still picture
 xbox/XboxStart.kt | endless animation | 1 | off: the same gate; only while the consoles load
 xbox/XboxWaveShader.android.kt | shader | 1 | bounded: a TV draws the program once into the backdrop's cached texture (backdropMirrorSource), a still; before Android 13 the still is a bitmap worked out once

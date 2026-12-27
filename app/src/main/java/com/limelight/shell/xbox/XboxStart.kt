@@ -350,7 +350,7 @@ internal fun GhostCircle(side: Float, item: Float?, beside: Boolean) {
     val breath: State<Float>? = if (LocalAmbientMotion.current)
         rememberEffectLoop(.55f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(2_600, easing = Motion.EaseInOut), androidx.compose.animation.core.RepeatMode.Reverse)) else null
     val circle: @Composable () -> Unit = {
-        Box(Modifier.size(side.px).clip(CircleShape).background(colors.surface2).border(1.px, colors.line, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(side.px).glassHalo(CircleShape).clip(CircleShape).glass(GlassRole.CONTROL, colors.surface2, CircleShape).border(1.px, colors.line, CircleShape), contentAlignment = Alignment.Center) {
             val ink = colors.text.copy(alpha = .3f)
             Symbol(Symbols.CONSOLE_XBOX, (side * 96f / 220f).tpx, { ink.copy(alpha = ink.alpha * (breath?.value ?: 1f)) }, filled = false)
         }
