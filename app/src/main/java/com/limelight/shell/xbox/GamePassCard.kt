@@ -295,7 +295,7 @@ private fun Action(tile: GamePassTile, styles: TileStyles, focused: Boolean) {
     val k = LocalStage.current.dpPerPx * LocalDensity.current.density
     val slide by animateLabelSlide(focused, 6f, Motion.ROW_FOCUS)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(GamePassCardFit.READING_GAP.px)) {
-        BasicText(tile.go, style = styles.go, maxLines = 1)
+        BasicText(tile.go, Modifier.weight(1f, fill = false), style = styles.go, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Symbol(Symbols.CHEVRON_RIGHT, GLYPH.tpx, LocalDelosColors.current.accentText, modifier = Modifier.graphicsLayer { translationX = slide * k })
     }
 }

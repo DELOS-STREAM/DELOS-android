@@ -20,6 +20,9 @@ internal object GamePassCardFit {
     val WIDTHS = listOf(480f, 440f, 400f, 370f, 340f)
     const val WIDTH_LOW = 640f
 
+    /** The narrowest low tile leaves a name this much. */
+    const val NAME_LEAST = 220f
+
     /** Between the blocks of the upright tile; between the picture and the texts; between two lines. */
     const val GAP = 16f
     const val LINE = 4f
@@ -95,7 +98,7 @@ internal object GamePassCardFit {
         val two = texts.name.height + LINE + texts.go.height
         val room = inner - two
         val readings = reading > 0f && room >= LINE + reading
-        val plan = texts.plan != NONE && room >= LINE + texts.plan.height + if (readings) LINE + reading else 0f
+        val plan = texts.plan != NONE && texts.plan.width <= text && room >= LINE + texts.plan.height + if (readings) LINE + reading else 0f
         val wide = readings(texts, minOf(text, WIDTH_LOW))
         val fit = Fit(plan, covers, Text(inner * 2f / 3f, inner), readings && wide.first, readings && wide.second, readings && wide.third, bar = false)
         val line = listOf(texts.score to fit.score, texts.games to fit.games, texts.hours to fit.hours).filter { it.second && it.first != NONE }.map { it.first.width }
