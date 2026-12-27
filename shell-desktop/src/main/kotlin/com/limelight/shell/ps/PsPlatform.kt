@@ -31,9 +31,6 @@ import java.awt.datatransfer.DataFlavor
  */
 internal val PLAYSTATION_SUPPORTED: Boolean get() = PsDesktopStreams.launch != null
 
-/** Whether the app offers Xbox console play. Off while it is being built: nothing in the app mentions it. */
-internal const val XBOX_SUPPORTED = false
-
 /**
  * What the sign-in step tells before Sony's page opens: inside DELOS when the host has its own sign-in window ([PsDesktopSignIn],
  * as on Android), else in the browser with the redirect address taken from the clipboard.

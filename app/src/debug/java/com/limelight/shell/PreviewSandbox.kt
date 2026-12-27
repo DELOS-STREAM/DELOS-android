@@ -233,6 +233,6 @@ internal class PreviewWorld(base: Context, activity: Activity, route: ShellRoute
     fun close() {
         profiles.streamProfiles.close()
         if (psInstance.get(null) === psConsoles) psInstance.set(null, appPsConsoles)
-        com.limelight.shell.ps.PsMode.set(false)
+        com.limelight.shell.side.ShellSide.set(com.limelight.shell.side.PlatformSide.PC)
     }
 }

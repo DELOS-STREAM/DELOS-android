@@ -32,7 +32,7 @@ carry no controller index; multiple-controller support is outside this specifica
 6. Start screen: the `PC | PlayStation` tab row in the status bar's line (the Settings tab component, L1 / R1 at its sides and
    on the controller) switches the mode. The PlayStation mode uses the blue theme (`playStationColors`) and its own animated
    background (`PlayStationBackground`: light ribbons under drifting light dust and out-of-focus lights), cross-faded with the user's background
-   in 700 ms (instantly with reduced motion). The profile chip sits in the bottom-left corner in both modes; the Delos logo
+   in 700 ms (instantly with reduced motion; `ShellSide`, `SideFades`). The profile chip sits in the bottom-left corner in both modes; the Delos logo
    stays top-left.
 7. Pairing flow `Screen.PairPs`: Find (search, circles), Sign in (`PsSignInActivity`, Sony's page full screen, faded in and out with
    `Theme.Delos.PsSignIn`; for a PS5 while internet play is off, an **Also play over the internet** box under the buttons,

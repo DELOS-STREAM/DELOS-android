@@ -766,7 +766,7 @@ extra is:
 | `home` | `--es preview_state <loading\|no_pc\|offline>`: Home's messages |
 | `overview` | Home with the game overview (D-pad Down 3 s after the start). `--es preview_section <about\|media\|details\|streaming\|links\|similar>` focuses a section, `--ez preview_story true` opens the story |
 | `artwork`, `artwork_filter` | The Artwork screen; `artwork_filter` opens its filter sheet (Y) |
-| `devices`, `start`, `pair_pc` | `start --ez preview_ps true` is the PlayStation side with three consoles (`--es preview_state empty`: none) |
+| `devices`, `start`, `pair_pc` | `start --ez preview_ps true` is the PlayStation side with three consoles (`--es preview_state empty`: none); `--ez preview_xbox true` is the XBOX side: its tab, palette and background, no content yet |
 | `ps_model` | "Which console?" over the PlayStation side |
 | `pair` | `--es preview_state otp`: a one-time code |
 | `pair_ps` | `--es preview_state <searching\|none\|found\|sign_in\|internet\|pin\|pin_typed\|done>` |

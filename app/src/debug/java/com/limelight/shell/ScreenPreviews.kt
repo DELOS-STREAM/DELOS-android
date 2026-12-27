@@ -173,7 +173,11 @@ internal object ScreenPreviews {
             }
             "profile" -> shellPreview(ShellRoute { Screen.Profile })
             "game_options" -> shellPreview(ShellRoute { world -> Screen.GameSettings(world.library.pc, world.library.apps.first { it.name == ARTWORK_GAME }) })
-            "start" -> if (intent.getBooleanExtra("preview_ps", false)) shellPreview(ShellRoute(after = playStation(consoles = state != "empty")) { Screen.Start })
+            "start" -> if (intent.getBooleanExtra("preview_xbox", false)) shellPreview(ShellRoute(after = {
+                com.limelight.shell.xbox.XboxDebug.on = true
+                com.limelight.shell.side.ShellSide.set(com.limelight.shell.side.PlatformSide.XBOX)
+            }) { Screen.Start })
+                else if (intent.getBooleanExtra("preview_ps", false)) shellPreview(ShellRoute(after = playStation(consoles = state != "empty")) { Screen.Start })
                 else shellPreview(ShellRoute { Screen.Start })
             "ps_model" -> shellPreview(ShellRoute(layer = Layer.PsModel, after = playStation(consoles = true)) { Screen.Start })
             "pair" -> shellPreview(ShellRoute {
@@ -332,7 +336,7 @@ internal object ScreenPreviews {
     /** The PlayStation side of the start screen (PlayStation colours), with the fake consoles paired or none. */
     private fun playStation(consoles: Boolean): (PreviewWorld) -> Unit = { world ->
         if (consoles) world.pairConsoles()
-        com.limelight.shell.ps.PsMode.set(true)
+        com.limelight.shell.side.ShellSide.set(com.limelight.shell.side.PlatformSide.PLAYSTATION)
     }
 
     private fun pairPs(state: String?): @Composable () -> Unit {
@@ -459,9 +463,9 @@ internal object ScreenPreviews {
             }
         }
         val appearance by world.appearanceStore.appearance.collectAsStateWithLifecycle()
-        // The PlayStation side and its screens are in the PlayStation colours, as the activity's theme draws them
-        val playStation = com.limelight.shell.ps.PsMode.preview
-        val colors = remember(appearance, playStation) { if (playStation) com.limelight.shell.ps.playStationColors() else delosColors(appearance, null) }
+        // A console's side and its screens are in its own colours, as the activity's theme draws them
+        val side = com.limelight.shell.side.ShellSide.preview
+        val colors = remember(appearance, side) { side.colors(appearance, null) }
         CompositionLocalProvider(
             LocalContext provides world.context, LocalDelosColors provides colors, LocalReducedMotion provides appearance.reducedMotion,
             com.limelight.shell.ui.LocalEdgeBlur provides appearance.edgeBlur.sigma,

@@ -585,7 +585,7 @@ private fun NavButtonView(button: NavButton, requester: FocusRequester, wrapLeft
     // The icon's colour follows the pill under it (dark while the accent pill is there) instead of switching at once
     val iconColor = animateColorAsState(
         when {
-            focused -> colors.onAccent
+            focused -> colors.onFill
             button.current -> colors.accentText
             else -> colors.text
         },
@@ -613,7 +613,7 @@ private fun NavButtonView(button: NavButton, requester: FocusRequester, wrapLeft
                 .size(size.px)
                 .clip(CircleShape)
                 // The focused button's accent fill; while the transient pill is the focus, the pill is what shows, the fill fades in over it at the hand-over
-                .drawBehind { if (focused) drawRect(colors.accent, alpha = pill?.handover() ?: 1f) },
+                .drawBehind { if (focused) drawRect(colors.fill, alpha = pill?.handover() ?: 1f) },
             contentAlignment = Alignment.Center,
         ) {
             Symbol(button.icon, 34.tpx, { iconColor.value }, filled = focused)

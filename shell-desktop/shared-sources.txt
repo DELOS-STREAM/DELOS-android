@@ -395,6 +395,14 @@ com/limelight/shell/ps/PsModelCard.kt
 com/limelight/shell/ps/PsScreens.kt
 com/limelight/shell/ps/PsSettingsScreen.kt
 com/limelight/shell/ps/PsShell.kt
+com/limelight/shell/side/PlatformSide.kt
+com/limelight/shell/side/ShellSide.kt
+com/limelight/shell/side/SideFades.kt
+com/limelight/shell/side/SideSwitch.kt
+com/limelight/shell/xbox/XboxBackground.kt
+com/limelight/shell/xbox/XboxColors.kt
+com/limelight/shell/xbox/XboxSupport.kt
+com/limelight/shell/xbox/XboxWave.kt
 com/limelight/shell/screens/ArtworkScreen.kt
 com/limelight/shell/screens/DashboardArt.kt
 com/limelight/shell/screens/DebugInfoScreen.kt

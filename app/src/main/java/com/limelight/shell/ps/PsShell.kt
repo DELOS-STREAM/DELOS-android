@@ -1,11 +1,6 @@
 package com.limelight.shell.ps
 
 import com.limelight.shell.platform.Context
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import com.limelight.ps.PsRegisteredConsole
 import com.limelight.ps.PsTarget
@@ -18,30 +13,6 @@ import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Base64
-
-/**
- * Which world the start screen shows: the PCs (the palette the user picked) or the PlayStation consoles (DELOS in PlayStation
- * blue). The switch at the top of the start screen and L1/R1 change it; the PlayStation pairing screens keep it on.
- */
-object PsMode {
-    private val state = MutableStateFlow(false)
-    val active: StateFlow<Boolean> get() = state
-    private var committed by mutableStateOf(false)
-    // A preview crosses halfway without committing the world or its feedback.
-    internal var swiping by mutableStateOf(false)
-        private set
-    internal var swipePosition by mutableFloatStateOf(0f)
-        private set
-    internal var swipeTransition by mutableStateOf(false)
-        private set
-    internal val preview by derivedStateOf {
-        if (swiping) com.limelight.shell.screens.StartWorldSwipe.playStation(swipePosition) else committed
-    }
-    internal fun beginSwipe(position: Float) { swipePosition = position; swiping = true }
-    internal fun followSwipe(position: Float) { swipePosition = position }
-    internal fun endSwipe() { if (swiping) { swipeTransition = true; swiping = false } }
-    fun set(on: Boolean) { swipeTransition = swiping; committed = on; state.value = on }
-}
 
 /**
  * The blue DELOS theme of the PlayStation mode (prototype F): deep navy backgrounds, PlayStation blue as the main color,

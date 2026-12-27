@@ -43,7 +43,7 @@ import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.Stage
 import com.limelight.shell.ui.consumeAllTouches
 import com.limelight.shell.ui.Symbols
-import com.limelight.shell.ui.delosColors
+import com.limelight.shell.side.streamSide
 import com.limelight.shell.ui.formatLaunchStreamParameters
 import com.limelight.shell.ui.rememberLaunchClock
 import com.limelight.shell.ui.systemAccentHue
@@ -266,7 +266,7 @@ class StreamLoader private constructor(
             // So does an input-only stream: there is no picture to warp
             val calm = still || quiet || inputOnly
             val loader = StreamLoader(activity, pcName, info, calm, quiet, inputOnly)
-            val colors = if (playStation) com.limelight.shell.ps.playStationColors() else delosColors(appearance, systemAccentHue(activity))
+            val colors = intent.streamSide().colors(appearance, systemAccentHue(activity))
             loader.detach = addStreamOverlay(activity) {
                 CompositionLocalProvider(LocalDelosColors provides colors) {
                     // A return that turns into a new connection (the kept session was lost) shows the moving tunnel like any start

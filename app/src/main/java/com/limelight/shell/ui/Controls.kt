@@ -245,7 +245,7 @@ fun PillButton(
 ) {
     val colors = LocalDelosColors.current
     var focused by remember { mutableStateOf(false) }
-    val content = if (primary) colors.onAccent else colors.text
+    val content = if (primary) colors.onFill else colors.text
     val gap = (if (compact) 12 else 14).px
     Row(
         modifier
@@ -255,7 +255,7 @@ fun PillButton(
             )
             .then(if (primary) Modifier else Modifier.glassHalo(CircleShape))
             .clip(CircleShape)
-            .then(if (primary) Modifier.background(colors.accent) else Modifier.glass(GlassRole.CONTROL, colors.surface, CircleShape).border(1.px, colors.line, CircleShape))
+            .then(if (primary) Modifier.background(colors.fill) else Modifier.glass(GlassRole.CONTROL, colors.surface, CircleShape).border(1.px, colors.line, CircleShape))
             .height((if (compact) PILL_HEIGHT_COMPACT else PILL_HEIGHT).px)
             .padding(horizontal = (if (compact) 28 else 40).px),
         verticalAlignment = Alignment.CenterVertically,

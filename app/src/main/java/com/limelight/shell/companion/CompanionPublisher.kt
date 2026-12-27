@@ -24,7 +24,8 @@ import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.ShellText
 import com.limelight.shell.ps.PsConsoleStore
-import com.limelight.shell.ps.PsMode
+import com.limelight.shell.side.PlatformSide
+import com.limelight.shell.side.ShellSide
 import com.limelight.shell.ps.PsPairStep
 import com.limelight.shell.screens.hdrBadgeKind
 import com.limelight.shell.ui.genreName
@@ -132,7 +133,7 @@ internal fun PublishCompanionContext(library: Library, pcs: List<Pc>) {
     val shell = LocalShell.current
     val res = textResources()
     val screen = shell.screen
-    val playStation = isPlayStation(screen, PsMode.active.collectAsStateWithLifecycle().value)
+    val playStation = isPlayStation(screen, ShellSide.active.collectAsStateWithLifecycle().value == PlatformSide.PLAYSTATION)
     val app = LocalContext.current
     val consoles by remember(app) { PsConsoleStore.get(app) }.consoles.collectAsStateWithLifecycle()
     val pc = when (library) {

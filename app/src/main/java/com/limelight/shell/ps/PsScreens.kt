@@ -4,7 +4,6 @@ import com.limelight.shell.ui.BreathingPair
 import com.limelight.shell.ui.GlassRole
 import com.limelight.shell.ui.breathingItem
 import com.limelight.shell.ui.breathingSpace
-import com.limelight.shell.ui.onStatusBarLine
 import com.limelight.shell.ui.FocusBreath
 import com.limelight.shell.platform.shellKeyEvent
 import androidx.compose.animation.AnimatedVisibility
@@ -46,6 +45,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import com.limelight.shell.screens.StartFocus
+import com.limelight.shell.screens.startNotice
+import com.limelight.shell.side.PlatformSide
+import com.limelight.shell.side.ShellSide
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -132,73 +134,6 @@ sealed interface PsPairStep {
 }
 
 /**
- * `PC | PlayStation` at the top of the start screen (prototype F, from variant B): the Settings tab row itself, with its L1 / R1 badges
- * at the sides and its gliding selection plate, centred on the stage at [y]. L1 / R1 switch too (the shell's shoulder hook).
- * [onBar]: [y] is on the status bar's line, so the row stays between the bar's clusters ([com.limelight.shell.ui.LocalStatusBarEdges]) with
- * the navigation's air ([com.limelight.shell.ui.StatusBarLayout.MIN_GAP], zoomed with the bar): centred while that leaves it, else in the
- * middle of the room (a desktop window's buttons beside the clock make the right cluster wider). Where the whole row is wider than that
- * room (the smallest stages' header), the tab that is not selected shows its icon alone ([com.limelight.shell.screens.TabPill]'s
- * `collapse`), never a scrolling switch.
- */
-@Composable
-fun PsModeSwitch(playStation: Boolean, onPick: (Boolean) -> Unit, y: Float, onBar: Boolean = false) {
-    val stage = com.limelight.shell.ui.LocalStage.current
-    val edges = com.limelight.shell.ui.LocalStatusBarEdges.current?.takeIf { onBar && it.leftEndPx >= 0 && it.rightStartPx >= 0 }
-    val k = stage.dpPerPx * LocalDensity.current.density
-    val gap = com.limelight.shell.ui.StatusBarLayout.MIN_GAP * com.limelight.shell.ui.BarZoom.factor
-    val pcLabel = stringResource(R.string.ps_mode_pc)
-    val psLabel = stringResource(R.string.ps_mode_playstation)
-    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val pcStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.limelight.shell.ui.Figtree,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = com.limelight.shell.screens.SettingsLayout.TAB_LABEL.tpx)
-    val shoulderStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.limelight.shell.ui.Figtree,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = com.limelight.shell.screens.SettingsLayout.TAB_SHOULDER.tpx)
-    val collapse = edges != null && run {
-        fun width(text: String, style: androidx.compose.ui.text.TextStyle) = measurer.measure(text, style).size.width / k
-        PsSwitchWidth.row(
-            width(pcLabel, pcStyle), width(psLabel, pcStyle),
-            // The wider of the two badges as they are named now (the badges follow the controller: LB / RB, L1 / R1, [ / ])
-            listOf(com.limelight.shell.ui.GlyphRole.LEFT_SHOULDER, com.limelight.shell.ui.GlyphRole.RIGHT_SHOULDER).maxOf { role ->
-                width(com.limelight.shell.screens.shoulderBadgeText(role) ?: "", shoulderStyle)
-            },
-        ) > edges.rightStartPx / k - edges.leftEndPx / k - 2f * gap
-    }
-    // One call for both cases: the row keeps its state when the bar's edges come in (the bar is laid out after the screen)
-    com.limelight.shell.screens.TabRow(
-        y, com.limelight.shell.screens.SettingsLayout.TABS_HEIGHT.px,
-        left = if (edges != null) edges.leftEndPx / k + gap else 0f,
-        right = if (edges != null) edges.rightStartPx / k - gap else stage.stageWidth,
-        between = edges != null,
-    ) {
-        // Like every tab row, the tabs are switched with L1 / R1, a tap or a click, and are never a D-pad or keyboard focus stop (except on
-        // a TV, [com.limelight.shell.screens.TabPill]): Up from the start circles keeps the focus on the circles. They keep their clicks
-        // under a desktop window's drag area
-        com.limelight.shell.screens.ShoulderLabel(com.limelight.shell.ui.GlyphRole.LEFT_SHOULDER)
-        com.limelight.shell.screens.TabPill(Symbols.DESKTOP_WINDOWS, pcLabel, !playStation,
-            Modifier.onStatusBarLine().padding(horizontal = PsSwitchWidth.TAB_SIDE.px), collapse = collapse, changeCue = null) { onPick(false) }
-        com.limelight.shell.screens.TabPill(Symbols.PLAYSTATION_MARK, psLabel, playStation,
-            Modifier.onStatusBarLine().padding(horizontal = PsSwitchWidth.TAB_SIDE.px), collapse = collapse, changeCue = null) { onPick(true) }
-        com.limelight.shell.screens.ShoulderLabel(com.limelight.shell.ui.GlyphRole.RIGHT_SHOULDER)
-    }
-}
-
-/**
- * The visible width of the start screen's `PC | PlayStation` switch with both labels shown (stage px): the L1 and R1 badges (their 14 px
- * padding, 1 px border and their [com.limelight.shell.screens.SHOULDER_OUTSET] toward the tabs) and two tabs (5 px outside, 25 px
- * padding, a [com.limelight.shell.screens.SettingsLayout.TAB_ICON] glyph, 14 apart from the label), from the measured label widths.
- */
-internal object PsSwitchWidth {
-    /** The room outside each side of a tab. */
-    const val TAB_SIDE = 5f
-
-    fun row(pc: Float, playStation: Float, shoulder: Float): Float {
-        val badge = 2f * 14f + 2f + shoulder
-        fun tab(label: Float) = 2f * TAB_SIDE + 2f * 25f + com.limelight.shell.screens.SettingsLayout.TAB_ICON + 14f + label
-        return 2f * badge + 2f * com.limelight.shell.screens.SHOULDER_OUTSET + tab(pc) + tab(playStation)
-    }
-}
-
-/**
  * The PlayStation side's texts for the start screen's fit ([com.limelight.shell.screens.StartColumn]): the paired consoles and "Add
  * console", the heading's note and internet play's state line (while a PS5 is paired, owner 2026-12-12), the settings pill and the notice.
  */
@@ -214,17 +149,17 @@ internal fun psStartSide(): com.limelight.shell.screens.StartSide {
         items = consoles.map { c -> com.limelight.shell.screens.StartItem(c.name, stringResource(R.string.ps_console_meta, if (c.console.target.ps5) "PS5" else "PS4")) } + // l10n-ignore
             com.limelight.shell.screens.StartItem(stringResource(R.string.ps_pair_new), stringResource(R.string.ps_pair_new_meta)),
         pill = stringResource(R.string.ps_settings_title),
-        notice = stringResource(R.string.ps_notice),
+        notice = startNotice(PlatformSide.PLAYSTATION),
         status = internetPlay?.let { play -> { PsInternetLine(play) } },
     )
 }
 
 /**
  * The PlayStation world of the start screen: the paired consoles in circles and "Add console", under [title]. [sides] are both sides'
- * texts (the last is this side's, [psStartSide]): the column takes the layout both fit in.
+ * texts, [side] this one's ([psStartSide]): the column takes the layout both fit in.
  */
 @Composable
-internal fun PsStartContent(title: String, sides: List<com.limelight.shell.screens.StartSide>, requestFocus: Boolean = true) {
+internal fun PsStartContent(title: String, side: com.limelight.shell.screens.StartSide, sides: List<com.limelight.shell.screens.StartSide>, requestFocus: Boolean = true) {
     val context = LocalContext.current
     val shell = LocalShell.current
     val res = textResources()
@@ -264,11 +199,10 @@ internal fun PsStartContent(title: String, sides: List<com.limelight.shell.scree
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { lastFocus.value?.let { StartFocus.console = it } } }
     // The console the focus is on, for the companion screen; both sides exist while the start screen is swiped, the active one publishes
     var focused by remember { mutableStateOf<String?>(null) }
-    val active by PsMode.active.collectAsStateWithLifecycle()
+    val active = ShellSide.active.collectAsStateWithLifecycle().value == PlatformSide.PLAYSTATION
     com.limelight.shell.companion.PublishCompanionConsole(consoles.firstOrNull { it.id == focused && active }, adding = active && focused == StartFocus.ADD, PsRoutes.internet,
         onPlay = { startPsStream(context, it.id, it.name, feedback) }, onRename = ::rename)
     // Internet play's state at a glance under the heading (owner, 2026-12-12), while a PS5 is paired
-    val side = sides.last()
     com.limelight.shell.screens.StartColumn(title, sides, heading = { plan ->
         com.limelight.shell.screens.StartHeading(title, side.sub, status = side.status, statusRoom = plan.fit.statusRoom)
     }, circles = { plan ->
@@ -351,7 +285,7 @@ private fun Steps(current: Int, mini: Boolean = false) {
 /** Pairing a PlayStation: find the console, sign in to PSN once, enter the PIN from the TV. */
 @Composable
 fun PsPairScreen(screen: Screen.PairPs) {
-    LaunchedEffect(Unit) { PsMode.set(true) }
+    LaunchedEffect(Unit) { ShellSide.set(PlatformSide.PLAYSTATION) }
     when (val step = screen.step) {
         PsPairStep.Find -> FindStep(screen)
         is PsPairStep.SignIn -> SignInStep(screen, step)

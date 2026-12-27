@@ -268,14 +268,15 @@ The start screen is shown on every launch.
    `Alignment.BottomStart` in `screens/DeviceScreens.kt`), with profile switching and creation.
 3. The settings hold a **"Default device to connect to automatically"** picker and a switch to **skip the start
    screen**. With the switch on, Delos connects straight to the default device.
-4. The top-center **PC | PlayStation** tab row switches modes by touch or L1/R1 (`shell.onShoulder`). On the status
+4. The top-center **PC | PlayStation** tab row (`SideSwitch`, one tab per `PlatformSide.shown`; a third side, XBOX, is being
+   built behind `XBOX_SUPPORTED`) switches modes by touch or L1/R1 (`shell.onShoulder`), one side at a time. On the status
    bar's line it keeps the navigation's air to the bar's clusters, a desktop window's buttons included
    ([SCREEN_SHAPES.md](SCREEN_SHAPES.md) 6.2).
    Pairing, console screens and mode-specific behavior: [PS_REMOTE_PLAY.md](../PS_REMOTE_PLAY.md).
 5. A horizontal touch drag slides the PC page (left) and PlayStation page (right) with the finger. Vertical gestures,
    taps and long presses retain their actions; only horizontal travel past touch slop claims the swipe. Beyond either
-   end, travel is reduced to a quarter. Pairing screens do not have this gesture.
-6. PlayStation background opacity follows page position during dragging and settling. The palette and selected tab
+   end, travel is reduced to a quarter. One swipe turns one page at most. Pairing screens do not have this gesture.
+6. A side's background opacity follows page position during dragging and settling. The palette and selected tab
    switch immediately at halfway, without interpolating colors. Release selects the nearest page (halfway selects
    PlayStation), or the direction of a fling: a finger still fast enough to cover half a page in the half second the
    motion would coast (a speed above one page width per second).

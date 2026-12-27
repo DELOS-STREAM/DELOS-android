@@ -64,6 +64,9 @@ import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.data.Profiles
 import com.limelight.shell.settings.Startup
 import com.limelight.shell.settings.storedLabel
+import com.limelight.shell.side.PlatformSide
+import com.limelight.shell.side.ShellSide
+import com.limelight.shell.side.SideSwitch
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import com.limelight.shell.ui.AvatarBadge
@@ -114,44 +117,46 @@ fun StartScreen(profiles: Profiles, store: ProfileStore, pcs: List<Pc>, startup:
     val focusKey = StartFocus.pc?.takeIf { key -> key == StartFocus.ADD || key == StartFocus.SETTINGS || paired.any { it.uuid == key } }
         ?: paired.firstOrNull()?.uuid ?: StartFocus.ADD
     val first = remember { FocusRequester() }
-    val playStation by com.limelight.shell.ps.PsMode.active.collectAsStateWithLifecycle()
-    // Coming back from the PlayStation tab the PC circles are new: the focus goes to the remembered element again, not the profile chip
-    if (!com.limelight.shell.ps.PsMode.swiping && !playStation) {
+    val active by ShellSide.active.collectAsStateWithLifecycle()
+    // Coming back from another tab the PC circles are new: the focus goes to the remembered element again, not the profile chip
+    if (!ShellSide.swiping && active == PlatformSide.PC) {
         InitialFocus(first, focusKey)
         com.limelight.shell.ui.RestoresScreenFocus(first)
     }
     // The PC the focus is on, for the companion screen's card of it (null on the "Pair a new PC" circle: the welcome or fallback card shows)
     var focusedUuid by remember { mutableStateOf<String?>(null) }
-    PublishCompanionPc(paired.firstOrNull { it.uuid == focusedUuid && !playStation }, PcContext.START, startup.defaultPc)
+    PublishCompanionPc(paired.firstOrNull { it.uuid == focusedUuid && active == PlatformSide.PC }, PcContext.START, startup.defaultPc)
     // A tablet's card follows the circle the focus is on (a PC's uuid or StartFocus.ADD); the pill keeps the last one
     var cardKey by remember { mutableStateOf(focusKey.takeIf { it != StartFocus.SETTINGS } ?: paired.firstOrNull()?.uuid ?: StartFocus.ADD) }
-    // PC | PlayStation: L1 / R1 (through the shell's shoulder hook, prototype F) or a tap on a tab; a change sounds like a Settings tab
+    // The sides: L1 / R1 (through the shell's shoulder hook, prototype F) or a tap on a tab; a change sounds like a Settings tab
     val feedback = LocalFeedback.current
-    val switchMode: (Boolean) -> Unit = { on ->
-        if (on != com.limelight.shell.ps.PsMode.active.value) {
+    val switchSide: (PlatformSide) -> Unit = { side ->
+        if (side != ShellSide.active.value) {
             feedback.play(Cue.TAB)
-            com.limelight.shell.ps.PsMode.set(on)
+            ShellSide.set(side)
         }
     }
-    val directSwitch: (Boolean) -> Unit = { on ->
-        com.limelight.shell.ps.PsMode.endSwipe()
-        switchMode(on)
+    val directSwitch: (PlatformSide) -> Unit = { side ->
+        ShellSide.endSwipe()
+        switchSide(side)
         // Even selecting the current tab cancels an unfinished swipe.
-        com.limelight.shell.ps.PsMode.set(on)
+        ShellSide.set(side)
     }
-    // Without PlayStation support on this platform (DELOS for Linux) there is no PlayStation side to switch to
-    if (com.limelight.shell.ps.PLAYSTATION_SUPPORTED) androidx.compose.runtime.DisposableEffect(shell) {
-        val handler: (Int) -> Unit = { dir -> directSwitch(dir > 0) }
+    // A platform with the PC side alone (DELOS for Linux without a console host) has nothing to switch to
+    val shownSides = PlatformSide.shown
+    if (shownSides.size > 1) androidx.compose.runtime.DisposableEffect(shell, shownSides) {
+        val handler: (Int) -> Unit = { dir -> directSwitch(shownSides[(shownSides.indexOf(ShellSide.active.value) + dir).coerceIn(0, shownSides.lastIndex)]) }
         shell.onShoulder = handler
         onDispose { if (shell.onShoulder === handler) shell.onShoulder = null }
     }
     val stage = LocalStage.current
-    // Both sides' texts, measured together so both take the same layout and stand level (#179)
+    // The sides' texts, measured together so all take the same layout and stand level (#179)
     val name = profiles.current?.name
     val title = if (name != null) stringResource(R.string.devices_start_greeting, name) else stringResource(R.string.devices_start_welcome)
     val pcSide = pcStartSide(paired, startup)
-    val sides = listOfNotNull(pcSide, if (com.limelight.shell.ps.PLAYSTATION_SUPPORTED) com.limelight.shell.ps.psStartSide() else null)
-    StartWorldPager(switchMode, overlay = {
+    val psSide = if (PlatformSide.PLAYSTATION in shownSides) com.limelight.shell.ps.psStartSide() else null
+    val sides = listOfNotNull(pcSide, psSide)
+    StartWorldPager(switchSide, overlay = {
         Box(Modifier.fillMaxSize()) {
             val compact = stage.compact
             // The profile stays on the hint bar's line; the mode switch always stays on the status bar's line, the header (owner,
@@ -160,15 +165,16 @@ fun StartScreen(profiles: Profiles, store: ProfileStore, pcs: List<Pc>, startup:
                 ProfileChip(profiles, store, Modifier.align(Alignment.BottomStart)
                     .padding(start = (Compact.SIDE + stage.safe.left).px, bottom = ((if (compact) 12f else 22f) + stage.safe.bottom).px), shrink = compact)
             }
-            if (com.limelight.shell.ps.PLAYSTATION_SUPPORTED) com.limelight.shell.ps.PsModeSwitch(com.limelight.shell.ps.PsMode.preview, directSwitch,
+            if (shownSides.size > 1) SideSwitch(shownSides, ShellSide.preview, directSwitch,
                 y = stage.safe.top + (Compact.STATUS_BAR * BarZoom.factor - SettingsLayout.TABS_HEIGHT) / 2f,
                 onBar = true)
             StartVersion(Modifier.align(Alignment.BottomEnd))
         }
-    }) { ps ->
-        if (ps) {
-            com.limelight.shell.ps.PsStartContent(title, sides, requestFocus = !com.limelight.shell.ps.PsMode.swiping)
-        } else {
+    }) { shown ->
+        // The XBOX side has its tab, palette and background, but no content yet (XBOX_SUPPORTED)
+        if (shown == PlatformSide.PLAYSTATION) {
+            if (psSide != null) com.limelight.shell.ps.PsStartContent(title, psSide, sides, requestFocus = !ShellSide.swiping)
+        } else if (shown == PlatformSide.PC) {
             // Kept when the PC side goes (another screen, the PlayStation tab), not while it loads: the first focus may land on
             // "Pair a new PC" before the PCs are there
             val lastFocus = remember { mutableStateOf<String?>(null) }
@@ -343,6 +349,10 @@ internal class StartPlan(val fit: StartFit.Fit, val notice: Float, val noticeBes
     val item: Float? get() = if (tablet) StartFit.tabletItem(fit.side) else null
 }
 
+/** The [side]'s notice under the settings pill; empty while it has none. */
+@Composable
+internal fun startNotice(side: PlatformSide): String = side.notice?.let { stringResource(it) }.orEmpty()
+
 /** The PC side's texts: the paired PCs (online first) and "Pair a new PC". */
 @Composable
 internal fun pcStartSide(paired: List<Pc>, startup: Startup): StartSide = StartSide(
@@ -350,7 +360,7 @@ internal fun pcStartSide(paired: List<Pc>, startup: Startup): StartSide = StartS
     items = paired.map { pc -> StartItem(pc.name, pcStatus(pc, pc.uuid == startup.defaultPc), if (pc.online) OnlineGreen else null) } +
         StartItem(stringResource(R.string.devices_pair_new), stringResource(R.string.devices_pair_new_meta)),
     pill = stringResource(R.string.devices_pc_settings),
-    notice = stringResource(R.string.devices_start_notice),
+    notice = startNotice(PlatformSide.PC),
 )
 
 /** [StartColumn]'s subcomposition slots. */
@@ -443,7 +453,7 @@ private fun StartPcCard(key: String, paired: List<Pc>, cover: Float, store: Prof
     // The covers play their animated artwork as on Home: only while the start screen is shown and nothing covers it, never with reduced
     // motion or the system's animations off (rememberArtworkMotion), never on a TV (ArtworkStore.animatedFile), not while the PlayStation
     // world is shown; one ticker for the card
-    val artMotion = rememberArtworkMotion { it == com.limelight.shell.Screen.Start && !com.limelight.shell.ps.PsMode.preview }
+    val artMotion = rememberArtworkMotion { it == com.limelight.shell.Screen.Start && ShellSide.preview == PlatformSide.PC }
     val ticker = com.limelight.shell.ui.rememberAnimationTicker(artMotion.value)
     val art = remember(ticker, artMotion) { DashboardArt(ticker, artMotion, androidx.compose.runtime.mutableStateOf(emptySet())) }
     androidx.compose.animation.Crossfade(key, label = "startPcCard",

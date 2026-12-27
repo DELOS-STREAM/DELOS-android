@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.limelight.shell.settings.Appearance
 import com.limelight.shell.settings.Palette
+import com.limelight.shell.side.PlatformSide
 
 /**
  * Color tokens of the new UI. Same formulas as applyTheme() in the prototype: everything is derived
@@ -48,10 +49,19 @@ data class DelosColors(
     val accentText: Color = accent,
     val accent2Text: Color = accent2,
     val accent3Text: Color = accent3,
-    /** A mark (a tick, a switch's knob) on an [accent2] fill or on the gradient from [accent] to it ([Legibility.markOn]). */
+    /** A mark (a tick, a switch's knob) on an [accent2] fill or on the gradient from [fill] to it ([Legibility.markOn]). */
     val onAccent2: Color = onAccent,
     /** What sits on an [accent3] fill ([Legibility.inkOn]). */
     val onAccent3: Color = onAccent,
+    /**
+     * The solid fill of what is selected, on or the main action (the selected tab, a primary button, a switch): [accent], except where the
+     * theme rings and fills in two colours (XBOX).
+     */
+    val fill: Color = accent,
+    /** What sits on a [fill] ([Legibility.inkOn]). */
+    val onFill: Color = onAccent,
+    /** The far end of a slider's fill, which begins in [fill]. */
+    val progress: Color = accent2,
 )
 
 /**
@@ -61,8 +71,8 @@ data class DelosColors(
  */
 fun DelosColors.legible(): DelosColors =
     copy(
-        onAccent = Legibility.inkOn(accent, onAccent, accentHue), onAccent2 = Legibility.markOn(listOf(accent, accent2), onAccent2, accentHue),
-        onAccent3 = Legibility.inkOn(accent3, onAccent3, accentHue),
+        onAccent = Legibility.inkOn(accent, onAccent, accentHue), onAccent2 = Legibility.markOn(listOf(fill, accent2), onAccent2, accentHue),
+        onAccent3 = Legibility.inkOn(accent3, onAccent3, accentHue), onFill = Legibility.inkOn(fill, onFill, accentHue),
     ).readableOn(listOf(bg, bg2, surface.compositeOver(bg), surface2.compositeOver(bg), surface3.compositeOver(bg)))
 
 /** These colours for text that stands on nothing but the [scrim] over the app's background (the stream result), readable there too ([legible]). */
@@ -213,10 +223,10 @@ fun delosColors(appearance: Appearance, systemHue: SystemHues?): DelosColors {
  * The colours of everything drawn over the stream's video (the stream menu, the statistics, toasts, hints, the volume dial, the on-screen
  * keyboard and controls): always the dark variant of the player's palette, whatever the theme. The video is a picture, not a surface of
  * the app, so what lies on it cannot follow the app's light theme: dark text on it was lost over any picture (a player, 2026-12-24).
- * A [playStation] stream wears the PlayStation theme, which is always dark. The one place that decides it: every host of such a layer takes its colours here.
+ * A console's stream wears its [side]'s theme. The one place that decides it: every host of such a layer takes its colours here.
  */
-fun overVideoColors(appearance: Appearance, systemHue: SystemHues?, playStation: Boolean = false): DelosColors =
-    (if (playStation) com.limelight.shell.ps.playStationColors() else delosColors(appearance.copy(dark = true), systemHue)).overVideo()
+fun overVideoColors(appearance: Appearance, systemHue: SystemHues?, side: PlatformSide = PlatformSide.PC): DelosColors =
+    side.videoColors(appearance, systemHue)
 
 /** These dark colours with text that also reads on [OVER_VIDEO_PLATE] of the background over a white picture ([legible]). */
 fun DelosColors.overVideo(): DelosColors = readableOn(listOf(bg.copy(alpha = OVER_VIDEO_PLATE).compositeOver(Color.White)))
@@ -244,5 +254,6 @@ fun animateDelosColors(target: DelosColors, animate: Boolean = true): DelosColor
         onAccent = anim(target.onAccent), glow = anim(target.glow), scrim = anim(target.scrim),
         accentText = anim(target.accentText), accent2Text = anim(target.accent2Text), accent3Text = anim(target.accent3Text),
         onAccent2 = anim(target.onAccent2), onAccent3 = anim(target.onAccent3),
+        fill = anim(target.fill), onFill = anim(target.onFill), progress = anim(target.progress),
     )
 }

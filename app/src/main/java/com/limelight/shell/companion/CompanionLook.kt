@@ -152,6 +152,7 @@ internal object CompanionPalette {
             black.copy(
                 accent = accent, accent2 = accent2, accentText = accent, accent2Text = accent2, onAccent = Legibility.inkOn(accent, Color.White, PS_HUE),
                 onAccent2 = Legibility.markOn(listOf(accent, accent2), Color.White, PS_HUE),
+                fill = accent, onFill = Legibility.inkOn(accent, Color.White, PS_HUE), progress = accent2,
             )
         }
         return own.readableOn(listOf(fills.box, fills.tile)).let { it.copy(accentText = Legibility.lifted(it.accentText, fills.on.luminance(), lighter = true)) }

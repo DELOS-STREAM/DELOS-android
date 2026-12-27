@@ -155,7 +155,7 @@ internal object LayerPreviews {
                     .background(Brush.linearGradient(listOf(glass.first, glass.second))),
             ) {
                 ScreenPreviews.OverVideo { colors ->
-                    VolumeDial(level, (level - 1).coerceAtLeast(0).toFloat(), route, ps, colors) { top, bottom -> glass = Color(top) to Color(bottom) }
+                    VolumeDial(level, (level - 1).coerceAtLeast(0).toFloat(), route, if (ps) com.limelight.shell.side.PlatformSide.PLAYSTATION else com.limelight.shell.side.PlatformSide.PC, colors) { top, bottom -> glass = Color(top) to Color(bottom) }
                 }
             }
         }

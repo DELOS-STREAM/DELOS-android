@@ -27,22 +27,26 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
-import com.limelight.shell.ps.PsMode
+import com.limelight.shell.side.PlatformSide
+import com.limelight.shell.side.ShellSide
 import com.limelight.shell.ui.EaseOut
 import com.limelight.shell.ui.LocalReducedMotion
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 
-/** Positions are page widths; finger velocity is positive to the right. */
+/** Positions are page widths from the first page; finger velocity is positive to the right. [last] is the last page's number. */
 internal object StartWorldSwipe {
-    fun rubberBand(position: Float): Float = when {
+    fun rubberBand(position: Float, last: Int): Float = when {
         position < 0f -> position * .25f
-        position > 1f -> 1f + (position - 1f) * .25f
+        position > last -> last + (position - last) * .25f
         else -> position
     }
 
-    fun playStation(position: Float): Boolean = position >= .5f
+    /** The page that shows most at [position]: the next one from halfway on. */
+    fun page(position: Float, last: Int): Int = floor(position + .5f).toInt().coerceIn(0, last)
 
     /** A drag of this share of a page turns it, without a flick (owner, 2026-12-16: half a page was far too much): the tab swipe's. */
     const val COMMIT = TabSwipe.COMMIT
@@ -51,48 +55,54 @@ internal object StartWorldSwipe {
     const val FLING = TabSwipe.FLING
 
     /**
-     * The page (true: the second) a let-go swipe that began on [from] settles on: a flick ([velocity] faster than [FLING] pages
-     * a second, in the units of [pageWidth]) goes its way; otherwise a drag of [COMMIT] of a page turns it, a shorter one goes
-     * back. The same rule as DELOS for Apple's `WorldSwipe.target`.
+     * The page a let-go swipe that began on page [from] settles on: a flick ([velocity] faster than [FLING] pages a second, in the units of
+     * [pageWidth]) goes its way; otherwise a drag of [COMMIT] of a page turns it, a shorter one goes back. A swipe turns one page at
+     * most. The same rule as DELOS for Apple's `WorldSwipe.target`.
      */
-    fun target(from: Boolean, position: Float, velocity: Float, pageWidth: Float): Boolean {
-        if (abs(velocity) > pageWidth * FLING) return velocity < 0f
-        val moved = position - (if (from) 1f else 0f)
-        return if (abs(moved) >= COMMIT - 1e-5f) moved > 0f else from
+    fun target(from: Int, position: Float, velocity: Float, pageWidth: Float, last: Int): Int {
+        val moved = position - from
+        val page = when {
+            abs(velocity) > pageWidth * FLING -> position.coerceIn(0f, last.toFloat()).let { if (velocity < 0f) floor(it).toInt() + 1 else ceil(it).toInt() - 1 }
+            abs(moved) >= COMMIT - 1e-5f -> if (moved > 0f) from + 1 else from - 1
+            else -> from
+        }
+        return page.coerceIn(from - 1, from + 1).coerceIn(0, last)
     }
 }
 
 /** Only translations and the backdrop read position each frame; the shell observes the halfway crossing only. */
 @Composable
 internal fun StartWorldPager(
-    onCommit: (Boolean) -> Unit,
+    onCommit: (PlatformSide) -> Unit,
     overlay: @Composable () -> Unit,
-    content: @Composable (Boolean) -> Unit,
+    content: @Composable (PlatformSide) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val commit by rememberUpdatedState(onCommit)
     val reduced by rememberUpdatedState(LocalReducedMotion.current)
     var width by remember { mutableIntStateOf(1) }
     val settling = remember { arrayOfNulls<Job>(1) }
-    LaunchedEffect(PsMode.swiping) {
-        if (!PsMode.swiping) settling[0]?.cancel()
+    LaunchedEffect(ShellSide.swiping) {
+        if (!ShellSide.swiping) settling[0]?.cancel()
     }
     DisposableEffect(Unit) {
         onDispose {
             settling[0]?.cancel()
-            PsMode.endSwipe()
+            ShellSide.endSwipe()
         }
     }
     Box(Modifier.fillMaxSize().clipToBounds().onSizeChanged { width = it.width.coerceAtLeast(1) }
         .pointerInput(Unit) {
             // Read after the pages (Final pass): a row that scrolls sideways (more PCs than fit) consumes the drag first and
-            // keeps it; only a drag no child took slides between PC and PlayStation.
+            // keeps it; only a drag no child took slides between the sides.
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
-                if (down.type != PointerType.Touch || !com.limelight.shell.ps.PLAYSTATION_SUPPORTED) return@awaitEachGesture
+                val sides = PlatformSide.shown
+                if (down.type != PointerType.Touch || sides.size < 2) return@awaitEachGesture
+                val current = sides.indexOf(ShellSide.active.value).coerceAtLeast(0)
                 val tracker = VelocityTracker()
                 tracker.addPosition(down.uptimeMillis, down.position)
-                var start = PsMode.swipePosition
+                var start = ShellSide.swipePosition
                 var travel = 0f
                 var vertical = 0f
                 var claimed = false
@@ -108,47 +118,46 @@ internal fun StartWorldPager(
                     if (!claimed && maxOf(abs(travel), abs(vertical)) > viewConfiguration.touchSlop) {
                         if (abs(vertical) >= abs(travel)) break
                         settling[0]?.cancel()
-                        start = if (PsMode.swiping) PsMode.swipePosition else if (PsMode.active.value) 1f else 0f
-                        PsMode.beginSwipe(start)
+                        start = if (ShellSide.swiping) ShellSide.swipePosition else current.toFloat()
+                        ShellSide.beginSwipe(start)
                         claimed = true
                     }
                     if (claimed) {
                         change.consume()
-                        PsMode.followSwipe(StartWorldSwipe.rubberBand(start - travel / width))
+                        ShellSide.followSwipe(StartWorldSwipe.rubberBand(start - travel / width, sides.lastIndex))
                     }
                     if (!change.pressed) break
                 }
                 if (claimed) {
-                    val target = if (cancelled) PsMode.active.value else
-                        StartWorldSwipe.target(start >= .5f, PsMode.swipePosition, tracker.calculateVelocity().x, width.toFloat())
+                    val target = if (cancelled) current else
+                        StartWorldSwipe.target(StartWorldSwipe.page(start, sides.lastIndex), ShellSide.swipePosition, tracker.calculateVelocity().x, width.toFloat(), sides.lastIndex)
                     settling[0] = scope.launch {
-                        val from = PsMode.swipePosition
-                        val to = if (target) 1f else 0f
+                        val from = ShellSide.swipePosition
+                        val to = target.toFloat()
                         // The gallery completes a page on this 260 ms EaseOut curve; reduced motion never overshoots.
                         val spec: AnimationSpec<Float> = when {
                             reduced -> tween(100, easing = EaseOut)
-                            target == PsMode.active.value -> ViewerSpring
+                            target == current -> ViewerSpring
                             else -> tween(260, easing = EaseOut)
                         }
                         animate(from, to, animationSpec = spec) { value, _ ->
-                            PsMode.followSwipe(value)
+                            ShellSide.followSwipe(value)
                         }
-                        commit(target)
-                        PsMode.endSwipe()
+                        commit(sides[target])
+                        ShellSide.endSwipe()
                     }
                 }
             }
         }) {
-        val moving = PsMode.swiping
-        val active by PsMode.active.collectAsState()
-        for (page in 0..1) {
-            val ps = page == 1
-            key(page) {
-                val visible by remember { derivedStateOf { if (ps) PsMode.swipePosition > 0f else PsMode.swipePosition < 1f } }
-                if (if (moving) visible else ps == active) {
+        val moving = ShellSide.swiping
+        val active by ShellSide.active.collectAsState()
+        PlatformSide.shown.forEachIndexed { page, side ->
+            key(side) {
+                val visible by remember(page) { derivedStateOf { abs(ShellSide.swipePosition - page) < 1f } }
+                if (if (moving) visible else side == active) {
                     Box(Modifier.fillMaxSize().graphicsLayer {
-                        translationX = if (PsMode.swiping) (page - PsMode.swipePosition) * size.width else 0f
-                    }) { content(ps) }
+                        translationX = if (ShellSide.swiping) (page - ShellSide.swipePosition) * size.width else 0f
+                    }) { content(side) }
                 }
             }
         }

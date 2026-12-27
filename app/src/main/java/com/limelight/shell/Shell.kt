@@ -341,7 +341,7 @@ fun Shell(
         val r = streamResult ?: return@LaunchedEffect
         // Cleared only once it has been taken over below (the change restarts this effect)
         val playStation = r.consoleId.isNotEmpty()
-        if (playStation) com.limelight.shell.ps.PsMode.set(true) else if (r.pcUuid.isNotEmpty()) repo.selectPc(r.pcUuid)
+        if (playStation) com.limelight.shell.side.ShellSide.set(com.limelight.shell.side.PlatformSide.PLAYSTATION) else if (r.pcUuid.isNotEmpty()) repo.selectPc(r.pcUuid)
         if (profiles.all.isNotEmpty() && shell.screen !is Screen.Boot && shell.screen !is Screen.CreateProfile) shell.navigate(if (playStation) Screen.Start else Screen.Home)
         if (r.kind == StreamResultKind.HOST_CLOSED) {
             results.value = null

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- XBOX console play. The brand's name is the same in every language and always written in capitals. -->
+<resources>
+    <string name="xbox_name" translatable="false">XBOX</string>
+</resources>
