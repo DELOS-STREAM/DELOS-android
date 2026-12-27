@@ -288,21 +288,22 @@ The start screen is shown on every launch.
 
 Behind `XBOX_SUPPORTED` (no release has it; every normal start of a debug build shows it with invented consoles and a player; Settings → About
 turns off "XBOX demo data", for the real account, and "XBOX", for the whole tab). Prototype `build/xbox-proto`, approved 2026-12-27.
-Layouts and components: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Start screen layouts, XBOX side" and "Game Pass card".
+The start side itself follows the owner's later layout: level with PC and PlayStation, the consoles and the Game Pass tile on one line.
+Layouts and components: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Start screen layouts, XBOX side" and "Game Pass tile".
 
 | State | What it shows |
 |---|---|
-| No account | "Play from my console" and, with the cloud, "Game Pass from the cloud"; both go through the notice (password only at Microsoft, own risk) and the code page |
-| Loading | Bones of circles and card; the focus waits on the settings pill |
-| Consoles | The consoles put here (the first is the default), "Add console", the Game Pass card, the settings pill |
-| Without the cloud (`XBOX_CLOUD_SUPPORTED`) | The same column as the other sides, without the card |
+| No account | Two circles: "Add console" and, with the cloud, "Game Pass"; both go through the notice (password only at Microsoft, own risk) and the code page |
+| Loading | The places of two circles; the focus waits on the settings pill |
+| Consoles | The consoles put here (the first is the default), "Add console", and the Game Pass tile on the same line at the right |
+| Without the cloud (`XBOX_CLOUD_SUPPORTED`) or a subscription | The same without the tile |
 | Microsoft ended the sign-in | The consoles stay, each saying "Sign in again" |
 
 1. A console's line says what the service warned about (over Wi-Fi, not at home), else its state: on, asleep, off, unreachable.
 2. Pressing a console calls `XboxHandOver.play`, the one place where the connection will begin. A console that cannot start opens its
-   problem page. The card calls `XboxHandOver.openLibrary`, which does nothing yet (owner).
+   problem page. The tile calls `XboxHandOver.openLibrary`, which does nothing yet (owner).
 3. Options of a console: a new list; take it off the start screen (with Undo).
-4. Down goes console → card → pill; Up comes back to the same console.
+4. Right from the last circle goes to the tile, Left from it to the circle left last. Down goes to the pill from both; Up returns to where it came from.
 5. The side menu over this side has the player, the hours left and three rows: refresh, XBOX settings, sign out (with Undo).
 
 ## 5. Home
@@ -703,7 +704,7 @@ automatically"** picker and the switch to skip the start screen.
 | Path or class | Role |
 |---|---|
 | `shell/xbox/XboxWorld.kt` | What the XBOX side reads: the account, the consoles, the player (`XboxSource`) |
-| `shell/xbox/XboxStart.kt`, `XboxStartFit.kt`, `GamePassCard.kt`, `GamePassCardFit.kt` | The XBOX side, its card and their layouts |
+| `shell/xbox/XboxStart.kt`, `XboxLineFit.kt`, `GamePassCard.kt`, `GamePassCardFit.kt` | The XBOX side, its Game Pass tile and their layouts |
 | `shell/xbox/XboxPages.kt`, `XboxHandOver.kt` | Sign-in, consoles, problems; where play and the library begin |
 | `LogoMark` | The Delos ring and orbiting moon that the launcher icon repeats |
 | `tools/icon/generate_launcher.py` | Rebuilds the launcher vectors, the legacy PNGs and the previews |

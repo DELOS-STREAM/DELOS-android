@@ -365,11 +365,11 @@ private fun XboxLine(
 /** Stage px as [px] gives them, outside of composition. */
 private fun Float.dpOn(stage: StageMetrics) = Dp(this * stage.dpPerPx)
 
-/** The low tiles to try, the richest first; the last one's texts may end in an ellipsis. */
+/** The low tiles to try, the richest first; the last one is as narrow as its call to action allows, a longer name ends in an ellipsis. */
 private fun lowTiles(tile: GamePassTile, height: Float): List<Pair<GamePassCardFit.Fit, Float>> {
     val f = GamePassCardFit
     return (minOf(tile.covers.size, 3) downTo 0).map { f.low(tile.texts, height, it) }.filter { it.second <= f.WIDTH_LOW }
-        .plus(f.low(tile.texts, height, 0, text = 220f)).distinctBy { it.second }
+        .plus(f.low(tile.texts, height, 0, text = maxOf(f.NAME_LEAST, tile.texts.go.width))).distinctBy { it.second }
 }
 
 /** A console's options: a new list, and off the start screen (taken back from the toast). */

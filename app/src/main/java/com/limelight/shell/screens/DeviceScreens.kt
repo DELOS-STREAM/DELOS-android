@@ -551,7 +551,7 @@ internal object StartFocus {
     const val SETTINGS = "settings"
     /** The profile chip in the bottom-left corner (only for [aHint]; the focus never returns there). */
     const val PROFILE = "profile"
-    /** On the XBOX side the Game Pass card and, without an account, the two ways to begin. */
+    /** On the XBOX side the Game Pass tile and, without an account, the two ways to begin. */
     const val CARD = "game_pass"
     const val ENTRY = "entry"
     const val ENTRY_CLOUD = "entry_cloud"

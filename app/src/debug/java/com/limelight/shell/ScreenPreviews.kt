@@ -119,7 +119,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * Every shell preview takes `--ez preview_menu true`: Options (Start) 3 s after the start, the focused element's context menu (a PC's, a console's),
  * and `--es preview_geranos clean|action|gamepad`: DELOS Geranos on. `settings --es preview_row <key>` starts on that row.
  * Every preview of `ShellActivity` takes `--es preview_theme light` (the light theme instead of the dark one), `--ez preview_reduced true`
- * (reduced motion) and `--es preview_palette <name>` (`iris`, `rose`, ...); what is drawn over the video also `--es preview_picture white|black`: a plain picture instead of the game scene.
+ * (reduced motion: the picture stands still) and `--es preview_palette <name>`
+ * (`iris`, `rose`, ...); what is drawn over the video also `--es preview_picture white|black`: a plain picture instead of the game scene.
  * All of them but `loader`, `result`, the stream ones and [LayerPreviews] run the real `Shell` in a [PreviewWorld] (docs/GUI.md, "Screen previews");
  * `loader`, `result` and `stream_stats` draw `LaunchScene`, `StreamResultLayer` and `StreamStatsPanel` alone. Any other name is not handled here.
  * Every preview of `ShellActivity` takes `--ei preview_interface_size 80…120` and `--es preview_locale <tag>` ([Variant]).
@@ -149,6 +150,11 @@ internal object ScreenPreviews {
             return null
         }
         previewInput(intent)
+        // The XBOX tab beside another side: what the header does, and that the side itself stays as it is
+        if (intent.getBooleanExtra("preview_xbox_tab", false)) {
+            com.limelight.shell.xbox.XboxDebug.on = true
+            com.limelight.shell.xbox.XboxWorld.preview = XboxFakes("ready")
+        }
         val state = intent.getStringExtra("preview_state")
         FirstUseHintPreview.kind = intent.getStringExtra("preview_hint")?.let { k -> com.limelight.shell.ui.HintKind.entries.firstOrNull { it.key == k } }
         val menu = if (intent.getBooleanExtra("preview_menu", false)) listOf(KeyEvent.KEYCODE_BUTTON_START) else emptyList()
