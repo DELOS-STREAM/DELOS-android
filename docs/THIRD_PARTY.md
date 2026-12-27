@@ -20,15 +20,15 @@ retention evidence. This does not replace the last full dependency and binary re
 
 ## 1. Prebuilt native libraries: OpenSSL and opus
 
-Eight static libraries under `app/src/main/jni/moonlight-core/`, 48.5 MB together, plus their headers
+Eight static libraries under `app/src/main/jni/moonlight-core/`, 48.4 MB together, plus their headers
 (`openssl/include/openssl/`, `opus/include/`). They are the only prebuilt machine code in the repository.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `openssl/arm64-v8a/libcrypto.a` | 11,368,142 | `d593ba8f576db9ff20d058bee7f0f154b4e000b447548533bc8f16eb95290b54` |
-| `openssl/armeabi-v7a/libcrypto.a` | 7,475,116 | `76abf9210207bb74d19c758e898090f5b4c45fdf1c9a9e8613431c7d9455d904` |
-| `openssl/x86/libcrypto.a` | 7,860,308 | `88699686084a5cf6068be378b86b7e90f9ea646f6aca09b17303d8cdbe933aff` |
-| `openssl/x86_64/libcrypto.a` | 11,403,206 | `8502529fe9992e4f67962a5c5d98139ec37cd9ccacac341622500bf399ad52ca` |
+| `openssl/arm64-v8a/libcrypto.a` | 11,380,832 | `916885511cb044e065611ca82b0bd2dc6c0f45c0031c64736c9f3b7f11b417f1` |
+| `openssl/armeabi-v7a/libcrypto.a` | 7,453,618 | `d7f0bdceed773d3ac416a00b10bfa601f1608d3b5e10b3ae40c4028fa3a52c56` |
+| `openssl/x86/libcrypto.a` | 7,869,462 | `10fb53b24d278ba39d985bccb6692e3e27408185cffd3c241a405d2b78444b03` |
+| `openssl/x86_64/libcrypto.a` | 11,366,552 | `469c5fd92c2324852a78fb5d14be0579b776763b4236f01be4cef26eed83cdec` |
 | `opus/arm64-v8a/libopus.a` | 2,933,886 | `d6c39b9135017ab76a42e364569f18622e6e3df691ac2d1d9d36ee4a02eb2e13` |
 | `opus/armeabi-v7a/libopus.a` | 2,130,614 | `3925fecb62e4a75095d658bcc1c4e309712a330699825b7790880cf21497719e` |
 | `opus/x86/libopus.a` | 2,170,094 | `ed39b86eee0868d911516c4034e8395af31aaa7bfb8ac7e4415846b59ee28d1f` |
@@ -36,75 +36,57 @@ Eight static libraries under `app/src/main/jni/moonlight-core/`, 48.5 MB togethe
 
 | | OpenSSL (libcrypto only) | opus |
 |---|---|---|
-| Version | 4.0.2, tag `openssl-4.0.2` = `f089acdf4bc7ba94a79f4bf6eb7362c3e7d14aa9` | 1.6.1, tag `v1.6.1` = `22244de5a79bd1d6d623c32e72bf1954b56235be` |
+| Version | 4.0.4 (2026-12-01), tag `openssl-4.0.4` = `17b1bb350226597ba99c8670164dc63576f0d715` | 1.6.1, tag `v1.6.1` = `22244de5a79bd1d6d623c32e72bf1954b56235be` |
 | License | Apache-2.0 (`OpenSSL-Apache-2.0.txt`) | BSD-3-Clause (`opus-BSD-3-Clause.txt`) |
 | Used for | AES-128-GCM, AES-128-CBC and `RAND_bytes` in `moonlight-common-c/src/PlatformCrypto.c` | Multistream decoder in `moonlight-core/callbacks.c`; PlayStation audio decoder and microphone encoder in `moonlight-core/ps_opus.c` |
 
-### Where they come from
+### OpenSSL: built in this repository
 
-- Delos inherited them from Moonlight Android: upstream commit `31b700304a9eb2827516f52c33d9da0845fc1ece`
+- **Recipe:** `sh tools/openssl/build-openssl.sh`. It builds every ABI with NDK `29.0.14206865` (clang 21) from OpenSSL's release archive and
+  copies `libcrypto.a` (not `libssl.a`) and the header tree. The options are those of the previous, upstream-built libraries:
+  `no-shared no-tests no-apps no-legacy no-dso -D__ANDROID_API__=21`, target `android-arm64`, `android-arm`, `android-x86`, `android-x86_64`;
+  the libraries carry `-O3`. Until 4.0.2 the compiler was clang 18.
+- **Source:** `openssl-4.0.4.tar.gz` of the [4.0.4 release](https://github.com/openssl/openssl/releases/tag/openssl-4.0.4), 55,309,766 bytes,
+  SHA-256 `88224ea8adb1e1802465e2c9095decc7ab8b44b55b9bcf734745bfc2acfa4cd2`; the script refuses any other.
+- **Verified on 2026-12-27:** the SHA-256 equals the published one, and the archive's PGP signature is good, made by a subkey of
+  `B146647E45A7B33947AB226B2A2C87D161692D40`, a key that <https://openssl-library.org/source/> names.
+- **Reproducible:** two builds on the same Mac were byte-identical for all four ABIs (`SOURCE_DATE_EPOCH` fixes OpenSSL's build date).
+  A build on another system was not compared.
+
+### opus: built by upstream
+
+- Delos inherited it from Moonlight Android: upstream commit `31b700304a9eb2827516f52c33d9da0845fc1ece`
   ("Update to libopus 1.6.1 and openssl 4.0.2", Cameron Gutman, 2026-09-02). Its message names the source.
 - Source repository: [cgutman/moonlight-mobile-deps](https://github.com/cgutman/moonlight-mobile-deps) at
-  commit `419349aa689e8749a9fb91a22dc45531ddd3df45`, which pins `openssl` and `opus` as submodules at the
-  two tags above.
+  commit `419349aa689e8749a9fb91a22dc45531ddd3df45`, which pins `opus` as a submodule at the tag above.
 - Built by GitHub Actions: [run 33597171234](https://github.com/cgutman/moonlight-mobile-deps/actions/runs/33597171234)
-  (push, success, 2026-09-02T06:02:57Z), job "Build Android Dependencies" on `ubuntu-24.04`. It uploaded
+  (push, success, 2026-09-02T06:02:57Z), job "Build Android Dependencies" on `ubuntu-24.04`, NDK `29.0.14206865`. It uploaded
   artifact `9833932661`, `moonlight-android-deps.zip`, 15,962,604 bytes,
   SHA-256 `354ad373cd160cb18a863e04222a16d13cfa49647c6c1fe3f3d5665ba03efbd8`.
-
-### The recipe that produced them
-
-The scripts of `cgutman/moonlight-mobile-deps@419349aa` (`build-android.sh` calls the first two):
-
-- `openssl-android.sh`: for each of `android-arm`, `android-arm64`, `android-x86`, `android-x86_64`:
-  `./Configure <target> no-shared no-tests no-apps no-legacy no-dso -D__ANDROID_API__=21`, `make clean`,
-  `make build_libs`. The libraries carry `-O3` and "built on: Wed Sep 2 06:07:12 2026 UTC" (arm64).
-- `opus-android.sh`: `./autogen.sh`, then
+- Recipe, `opus-android.sh` of that commit: `./autogen.sh`, then
   `./configure --disable-shared --enable-static --with-pic --disable-extra-programs --disable-doc` with the
   NDK clang for API 21, `make`, `make install`, per ABI.
-- `archive-android.sh`: copies `libcrypto.a` (not `libssl.a`), `libopus.a` and the two header trees into
-  the zip.
-- The workflow installs NDK `29.0.14206865`. The compiler strings in the binaries are clang 21.0.0 for
-  opus (NDK r29) and clang 18.0.4 for OpenSSL: `openssl-android.sh` prefers a preset `ANDROID_NDK_ROOT`,
-  which on the runner image points to an older NDK.
-
-### What is proven
-
-- **The eight libraries are byte-identical to upstream's CI artifact.** The artifact was downloaded on
-  2026-11-15, its SHA-256 equals the digest GitHub reports, and each `.a` file in it equals the tracked
-  file (`cmp`). The opus headers and all 146 tracked OpenSSL headers are identical too.
-- **They are byte-identical to Moonlight Android.** The git blob ids equal those of
-  `moonlight-stream/moonlight-android` `master` (`b48494cb`).
-- The run's `head_sha` is the commit named above, and that commit pins the two source tags.
-- `libcrypto.a` reports `OpenSSL 4.0.2 25 Aug 2026`; its build time matches the run.
-
-### What is not proven
-
-- **Nobody rebuilt the libraries from source here.** The proof stops at "identical to what upstream's
-  public CI produced from a recipe that pins these tags". OpenSSL embeds a build timestamp, so a rebuild
-  would not be bit-identical without `SOURCE_DATE_EPOCH`. The artifact carries no build attestation; trust
-  rests on GitHub Actions and on the upstream maintainer's account.
-- **`libopus.a` reports its version as `libopus unknown`** (the submodule checkout has no tag for the
-  build to read). That it is 1.6.1 follows from the recipe, not from the binary.
-- **The upstream artifact expires on 2026-12-01.** After that date the comparison cannot use GitHub's copy.
-  The owner retains copies outside the repository; the 16 MB zip is deliberately not committed.
-  See [Evidence (2026-11-28)](#evidence-2026-11-28).
-- Delos has no build recipe of its own for these libraries yet. A security update depends on upstream
-  publishing new binaries, or on writing that recipe.
+- **Proven:** the four `libopus.a` and the opus headers are byte-identical to upstream's CI artifact (downloaded on 2026-11-15, its SHA-256
+  equals the digest GitHub reports) and to `moonlight-stream/moonlight-android` `master` (`b48494cb`). The run's `head_sha` is the commit named above.
+- **Not proven:** nobody rebuilt opus from source here. The artifact carries no build attestation; trust rests on GitHub Actions and on the
+  upstream maintainer's account. `libopus.a` reports its version as `libopus unknown`: that it is 1.6.1 follows from the recipe.
+- **The upstream artifact expired on 2026-12-01.** The owner retains copies outside the repository; the 16 MB zip is deliberately not
+  committed. See [Evidence (2026-11-28)](#evidence-2026-11-28).
 
 ### Notes
 
 - The `x86` and `x86_64` libraries are tracked but not built: `app/build.gradle` builds `armeabi-v7a` and
-  `arm64-v8a` only. They are kept because they are identical to upstream.
+  `arm64-v8a` only.
 - `openssl/include/openssl/configuration.h` is one generated header (the x86_64 variant) used for all
   ABIs, as upstream ships it. Delos calls only the EVP and RAND functions listed above, which do not
   depend on the affected `BN_ULONG` width.
-- OpenSSL's arm64 CPU feature setup runs as a constructor of `libmoonlight-core.so` and trusts the kernel's
-  `HWCAP2_SVE2` alone: it then executes the SVE instruction `cntb`. A kernel that reports SVE2 without SVE
+- OpenSSL's arm64 CPU feature setup runs as a constructor of `libmoonlight-core.so`. Up to 4.0.2 it trusted the kernel's
+  `HWCAP2_SVE2` alone: it then executed the SVE instruction `cntb`. A kernel that reports SVE2 without SVE
   (the Android emulator on Apple-silicon Macs) gets SIGILL while the library loads.
   `moonlight-core/openssl_armcap.c` runs first and, only for that inconsistent report, hands OpenSSL its
   `OPENSSL_armcap` override with the same capability mask minus SVE and SVE2
-  ([#290](https://github.com/DELOS-STREAM/DELOS-android/issues/290)).
+  ([#290](https://github.com/DELOS-STREAM/DELOS-android/issues/290)). OpenSSL 4.0.4 checks both bits itself; the guard stays until
+  the app has started on that emulator without it.
 
 ## 2. Native source code
 
@@ -349,19 +331,13 @@ The files are packaged into the APK. The app does not show them on a screen yet.
 
 Stated plainly, so nobody has to find them:
 
-1. **OpenSSL is behind its security releases.** 4.0.3 (2026-09-29) fixes 14 CVEs, the highest rated High
-   (CVE-2026-84782, DTLS). They are in DTLS/TLS/QUIC (`libssl`, which Delos does not ship), X.509
-   verification, EC/SM2 signing and the CMP client. Delos calls only `EVP_aes_128_gcm`, `EVP_aes_128_cbc`,
-   the `EVP_Encrypt*`/`EVP_Decrypt*`/`EVP_CIPHER_CTX_*` functions and `RAND_bytes`, so **none of the 14
-   looks reachable**. That assessment comes from a search of the source for OpenSSL calls, not from a
-   linker map of the shipped library. OpenSSL 4.1.0 also exists. Upstream `moonlight-mobile-deps` has not
-   published newer binaries (checked 2026-11-15).
-   Checked again for 1.7.0 (2026-12-16, `git ls-remote --tags`): OpenSSL is now behind 4.0.3, 4.0.4, 4.1.0
-   and 4.1.1; their notes were not re-read for this release, so the reachability assessment above covers only
-   4.0.3. opus 1.6.1 is still the newest release. 1.7.0 ships 4.0.2 because no rebuilt and device-tested
-   libcrypto exists yet.
-2. **The prebuilt libraries are not rebuilt from source by this project.** The upstream artifact expires on
-   2026-12-01; the owner retains external copies checked again on 2026-11-28 (see the evidence below).
+1. **OpenSSL 4.0.4 is the newest 4.0 release** (checked 2026-12-27); 4.1.1 is the newest of all. The 30 advisories fixed in 4.0.3 and 4.0.4
+   (highest: CVE-2026-84782, High, DTLS) are in TLS, DTLS, QUIC, ECH and DANE (`libssl`, which DELOS does not ship), X.509, CRL, PEM, CMS and CMP,
+   EC and SM2 arithmetic, and the AES-SIV and AES-GCM-SIV ciphers. DELOS calls only `EVP_aes_128_gcm`, `EVP_aes_128_cbc`, the
+   `EVP_Encrypt*`/`EVP_Decrypt*`/`EVP_CIPHER_CTX_*` functions and `RAND_bytes`, so **none of them affects code DELOS uses**. That comes from a
+   search of the source for OpenSSL calls, not from a linker map of the shipped library.
+2. **opus is not rebuilt from source by this project.** The upstream artifact expired on 2026-12-01; the owner retains external copies checked
+   again on 2026-11-28 (see the evidence below).
 3. **The delos-common-c update was tested on one device and one host only.** On 2026-11-15 delos-common-c
    (pin `8c208139`) was updated with the changes of `moonlight-stream/moonlight-common-c` `master` (`94c65fd3`,
    65 commits: fixes to the RTSP parser, STUN validation, replay detection, video frame reassembly bounds and a
@@ -410,5 +386,5 @@ trademarks or trademarks of Sony Interactive Entertainment Inc. Delos uses these
 Upstream artifact `9833932661` (`moonlight-android-deps.zip`) is downloaded again on 2026-11-28, before its
 2026-12-01 expiry. Its SHA-256 matches
 `354ad373cd160cb18a863e04222a16d13cfa49647c6c1fe3f3d5665ba03efbd8`.
-Comparison with `cmp` finds all eight `.a` files byte-identical to the tracked libraries. The owner keeps copies
+Comparison with `cmp` finds all eight `.a` files byte-identical to the libraries tracked then (OpenSSL 4.0.2 and opus 1.6.1). The owner keeps copies
 outside the repository. This preserves the upstream artifact comparison, not a source rebuild or build attestation.
