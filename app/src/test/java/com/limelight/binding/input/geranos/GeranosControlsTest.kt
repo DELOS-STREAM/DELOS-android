@@ -84,6 +84,21 @@ class GeranosControlsTest {
     private val released = Sent(0, 0, 0, 0, 0)
 
     @Test
+    fun itsRoomIsEveryControlAndStickWhileItShows() {
+        for ((kind, sticks) in listOf(GeranosKind.CLEAN to 1, GeranosKind.GAMEPAD to 2)) {
+            val settings = GeranosSettings(kind = kind)
+            val controls = controls(settings)
+            val bounds = mutableListOf<android.graphics.RectF>().also(controls::addBounds)
+            assertEquals(GeranosLayout(960 / pxPerMm, 540 / pxPerMm, settings).controls.size + sticks, bounds.size)
+            val (x, y) = place(settings, GeranosButton.A)
+            assertTrue("$kind", bounds.any { it.contains(x, y) })
+            controls.hide(true)
+            assertEquals(emptyList<android.graphics.RectF>(), mutableListOf<android.graphics.RectF>().also(controls::addBounds))
+            controls.remove()
+        }
+    }
+
+    @Test
     fun aHeldButtonGoesDownAfterTheGuardAndUpWithTheFinger() {
         val settings = GeranosSettings()
         controls(settings)

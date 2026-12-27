@@ -82,6 +82,8 @@ class GeranosControls(
 
     override fun refreshLayout() = view.layOut()
 
+    override fun addBounds(out: MutableList<android.graphics.RectF>) = view.addBounds(out)
+
     @SuppressLint("ViewConstructor")
     private inner class GeranosView(context: Context) : View(context), Choreographer.FrameCallback {
         private val density = resources.displayMetrics.density
@@ -128,6 +130,18 @@ class GeranosControls(
         }
 
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = layOut()
+
+        /** The controls' room, the drawer's included: it opens without anything else moving. */
+        fun addBounds(out: MutableList<android.graphics.RectF>) {
+            val touch = touch?.takeIf { visibility == VISIBLE } ?: return
+            fun add(x: Float, y: Float, radius: Float) {
+                out += android.graphics.RectF(insetLeft + (x - radius) * pxPerMm, (y - radius) * pxPerMm, insetLeft + (x + radius) * pxPerMm, (y + radius) * pxPerMm)
+            }
+            val layout = touch.layout
+            for (control in layout.controls) add(control.x, control.y, control.radius)
+            add(layout.stickX, layout.stickY, STICK_RADIUS * layout.scale)
+            if (touch.right != null) add(layout.rightX, layout.rightY, STICK_RADIUS * layout.scale)
+        }
 
         /** Lets every finger and button go. */
         fun release() {
@@ -281,7 +295,7 @@ class GeranosControls(
             val k = if (reach > 1f) 1f / reach else 1f
             val cx = stick.baseX * pxPerMm
             val cy = stick.baseY * pxPerMm
-            OscStyle.drawStick(canvas, cx, cy, 10f * scale * pxPerMm, 0f, cx + stick.x * k * GeranosStick.TRAVEL * pxPerMm, cy + stick.y * k * GeranosStick.TRAVEL * pxPerMm,
+            OscStyle.drawStick(canvas, cx, cy, STICK_RADIUS * scale * pxPerMm, 0f, cx + stick.x * k * GeranosStick.TRAVEL * pxPerMm, cy + stick.y * k * GeranosStick.TRAVEL * pxPerMm,
                 5f * scale * pxPerMm, stick.held, false, opacity, density)
         }
 
@@ -319,6 +333,9 @@ class GeranosControls(
 
         /** The mouse's way for one mm of swipe. */
         private const val COUNTS_PER_MM = 12f
+
+        /** A stick's plate, in mm. */
+        private const val STICK_RADIUS = 10f
 
         /** The PC's flag of [button]; the triggers are analog and the drawer's button is ours. */
         internal fun flag(button: GeranosButton, playStation: Boolean): Int = when (button) {
