@@ -66,6 +66,8 @@ data class DelosColors(
     val backdropText: Color = Color.Unspecified,
     /** The fine shadow of the letters there; transparent: none. */
     val backdropShadow: Color = Color.Transparent,
+    /** The hairline just outside live glass, at its left and right ([glassHalo]). */
+    val halo: Color = if (dark) GLASS_HALO else GLASS_HALO_LIGHT,
 )
 
 /**
@@ -247,13 +249,17 @@ const val OVER_VIDEO_PLATE = .72f
 val LocalDelosColors = staticCompositionLocalOf<DelosColors> { error("DelosColors not provided") }
 
 /**
- * Cross-fades every token when the theme changes (the prototype's 0.6 s color transition); [animate] false switches at once.
+ * Cross-fades every token when the theme changes (the prototype's 0.6 s color transition); [animate] false switches at once, in the frame
+ * that draws [target] first.
  * The palette is a static composition local, so every frame of a cross-fade recomposes the whole interface.
  */
 @Composable
 fun animateDelosColors(target: DelosColors, animate: Boolean = true): DelosColors {
     @Composable
-    fun anim(c: Color) = animateColorAsState(c, if (animate) tween(600) else snap(), label = "theme").value
+    fun anim(c: Color): Color {
+        val shown = animateColorAsState(c, if (animate) tween(600) else snap(), label = "theme")
+        return if (animate) shown.value else c
+    }
     return target.copy(
         bg = anim(target.bg), bg2 = anim(target.bg2), surface = anim(target.surface), surface2 = anim(target.surface2),
         surface3 = anim(target.surface3), line = anim(target.line), text = anim(target.text), text2 = anim(target.text2),
@@ -261,7 +267,7 @@ fun animateDelosColors(target: DelosColors, animate: Boolean = true): DelosColor
         onAccent = anim(target.onAccent), glow = anim(target.glow), scrim = anim(target.scrim),
         accentText = anim(target.accentText), accent2Text = anim(target.accent2Text), accent3Text = anim(target.accent3Text),
         onAccent2 = anim(target.onAccent2), onAccent3 = anim(target.onAccent3),
-        fill = anim(target.fill), onFill = anim(target.onFill), progress = anim(target.progress),
+        fill = anim(target.fill), onFill = anim(target.onFill), progress = anim(target.progress), halo = anim(target.halo),
         // [backdropText] and [backdropShadow] belong to a side and change with it at once
     )
 }
