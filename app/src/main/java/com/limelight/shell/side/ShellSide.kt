@@ -22,7 +22,7 @@ object ShellSide {
     internal var swiping by mutableStateOf(false)
         private set
 
-    /** Where the pages stand, in pages of [PlatformSide.shown]. */
+    /** Where the pages stand, in pages of [PlatformSide.shown], which go round: past the last one it counts on. */
     internal var swipePosition by mutableFloatStateOf(0f)
         private set
 
@@ -32,7 +32,7 @@ object ShellSide {
 
     /** The side whose palette shows. */
     internal val preview by derivedStateOf {
-        if (swiping) PlatformSide.shown.let { it[StartWorldSwipe.page(swipePosition, it.lastIndex)] } else committed
+        if (swiping) PlatformSide.shown.let { it[StartWorldSwipe.page(swipePosition, it.size)] } else committed
     }
 
     internal fun beginSwipe(position: Float) { swipePosition = position; swiping = true }

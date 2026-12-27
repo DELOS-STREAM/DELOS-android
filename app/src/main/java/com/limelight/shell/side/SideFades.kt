@@ -36,8 +36,21 @@ internal class SideFades(active: PlatformSide) {
     private suspend fun Animatable<Float, *>.fade(target: Float, millis: Int) { if (millis == 0) snapTo(target) else animateTo(target, tween(millis)) }
 
     companion object {
-        /** The opacity of the background of page [page] while a finger holds the pages at [position]. */
-        fun swiped(page: Int, position: Float): Float = if (page == 0) 1f else (position - (page - 1)).coerceIn(0f, 1f)
+        /**
+         * The opacity of the background of page [page] of [count] while a finger holds the pages, which go round, at [position]: of the two
+         * neighbours it stands between the upper one fades over the lower one, and the first page lies under all.
+         */
+        fun swiped(page: Int, position: Float, count: Int): Float {
+            if (page == 0) return 1f
+            val before = Math.floorMod(kotlin.math.floor(position).toInt(), count)
+            val after = (before + 1) % count
+            val share = position - kotlin.math.floor(position)
+            return when (page) {
+                maxOf(before, after) -> if (page == after) share else 1f - share
+                minOf(before, after) -> 1f
+                else -> 0f
+            }
+        }
     }
 }
 

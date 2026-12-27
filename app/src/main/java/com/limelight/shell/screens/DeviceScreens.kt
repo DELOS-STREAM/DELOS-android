@@ -148,7 +148,8 @@ fun StartScreen(profiles: Profiles, store: ProfileStore, pcs: List<Pc>, startup:
     // A platform with the PC side alone (DELOS for Linux without a console host) has nothing to switch to
     val shownSides = PlatformSide.shown
     if (shownSides.size > 1) androidx.compose.runtime.DisposableEffect(shell, shownSides) {
-        val handler: (Int) -> Unit = { dir -> directSwitch(shownSides[(shownSides.indexOf(ShellSide.active.value) + dir).coerceIn(0, shownSides.lastIndex)]) }
+        // The sides go round: past the last one comes the first (owner, 2026-12-27)
+        val handler: (Int) -> Unit = { dir -> directSwitch(shownSides[Math.floorMod(shownSides.indexOf(ShellSide.active.value) + dir, shownSides.size)]) }
         shell.onShoulder = handler
         onDispose { if (shell.onShoulder === handler) shell.onShoulder = null }
     }

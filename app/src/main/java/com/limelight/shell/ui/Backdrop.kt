@@ -159,7 +159,7 @@ fun Backdrop(appearance: Appearance, colors: DelosColors, hero: GameArt?, modifi
                     val shows by remember(side, swiping, settled) { derivedStateOf { swiping || if (settled) side == it else fades.alpha(it) > 0f } }
                     if (shows) background(appearance, Modifier.graphicsLayer {
                         alpha = when {
-                            ShellSide.swiping -> SideFades.swiped(page, ShellSide.swipePosition)
+                            ShellSide.swiping -> SideFades.swiped(page, ShellSide.swipePosition, shownSides.size)
                             settled -> if (side == it) 1f else 0f
                             else -> fades.alpha(it)
                         }

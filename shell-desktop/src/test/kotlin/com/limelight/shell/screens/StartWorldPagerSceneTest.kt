@@ -75,6 +75,17 @@ class StartWorldPagerSceneTest {
     }
 
     @Test
+    fun `swipes in one direction go round, also in quick succession`() {
+        swipe(300f, 800f)
+        frames(40)
+        swipe(300f, 800f)
+        frames(3)
+        swipe(300f, 800f)
+        frames(40)
+        assertEquals(listOf(PLAYSTATION, PC, PLAYSTATION), turns)
+    }
+
+    @Test
     fun `a swipe during the last one's glide loses neither`() {
         swipe(800f, 300f)
         frames(3)

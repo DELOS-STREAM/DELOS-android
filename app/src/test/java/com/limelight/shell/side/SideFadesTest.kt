@@ -84,7 +84,11 @@ class SideFadesTest {
     }
 
     @Test fun aSwipeMovesEachBackgroundWithItsPage() {
-        for ((position, alphas) in listOf(0f to listOf(1f, 0f, 0f), .25f to listOf(1f, .25f, 0f), 1f to listOf(1f, 1f, 0f), 1.5f to listOf(1f, 1f, .5f), 2.1f to listOf(1f, 1f, 1f)))
-            assertEquals("$position", alphas, (0..2).map { SideFades.swiped(it, position) })
+        for ((position, alphas) in listOf(0f to listOf(1f, 0f, 0f), .25f to listOf(1f, .25f, 0f), 1f to listOf(1f, 1f, 0f), 1.5f to listOf(1f, 1f, .5f), 2f to listOf(1f, 0f, 1f),
+            // Round from the last side to the first and back: straight to it, the middle one never shows
+            2.25f to listOf(1f, 0f, .75f), 3f to listOf(1f, 0f, 0f), -.25f to listOf(1f, 0f, .25f), -1f to listOf(1f, 0f, 1f)))
+            assertEquals("$position", alphas, (0..2).map { SideFades.swiped(it, position, 3) })
+        assertEquals(.75f, SideFades.swiped(1, 1.25f, 2), 0f)
+        assertEquals(.25f, SideFades.swiped(1, -.25f, 2), 0f)
     }
 }

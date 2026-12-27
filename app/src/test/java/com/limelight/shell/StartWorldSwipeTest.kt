@@ -47,6 +47,18 @@ class StartWorldSwipeTest {
         assertEquals(1, target(2, .3f, 500f, last = 2))
     }
 
+    @Test fun theSidesGoRound() {
+        assertEquals(3, StartWorldSwipe.turn(2, 2.3f, 0f, 1000f))
+        assertEquals(-1, StartWorldSwipe.turn(0, -.02f, 301f, 1000f))
+        assertEquals(listOf(2, 0, 0, 1), listOf(-.6f, -.4f, 2.6f, 4f).map { StartWorldSwipe.page(it, 3) })
+        // The first page comes in from the right past the last one, the last from the left before the first; with two sides too
+        assertEquals(.7f, StartWorldSwipe.offset(0, 2.3f, 3), .0001f)
+        assertEquals(-.7f, StartWorldSwipe.offset(2, -.3f, 3), .0001f)
+        assertEquals(.7f, StartWorldSwipe.offset(0, 1.3f, 2), .0001f)
+        assertEquals(-.7f, StartWorldSwipe.offset(1, -.3f, 2), .0001f)
+        assertEquals(.7f, StartWorldSwipe.offset(1, .3f, 2), .0001f)
+    }
+
     @Test fun travelIsOneToOneWithinPagesAndQuarterSpeedBeyondBothEnds() {
         for (position in listOf(0f, .2f, .5f, .9f, 1f)) assertEquals(position, StartWorldSwipe.rubberBand(position, 1), 0f)
         assertEquals(-.1f, StartWorldSwipe.rubberBand(-.4f, 1), .00001f)
@@ -63,9 +75,9 @@ class StartWorldSwipeTest {
             assertEquals("$position", side, ShellSide.preview)
             assertEquals(PC, ShellSide.active.value)
         }
-        // Without XBOX the PlayStation page is the last one
+        // Without XBOX the PC comes after PlayStation again
         ShellSide.followSwipe(1.6f)
-        assertEquals(PLAYSTATION, ShellSide.preview)
+        assertEquals(PC, ShellSide.preview)
         XboxDebug.on = true
         assertEquals(XBOX, ShellSide.preview)
     }
