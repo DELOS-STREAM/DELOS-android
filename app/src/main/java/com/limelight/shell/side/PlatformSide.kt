@@ -16,6 +16,7 @@ import com.limelight.shell.ui.Symbols
 import com.limelight.shell.ui.SystemHues
 import com.limelight.shell.ui.delosColors
 import com.limelight.shell.ui.overVideo
+import com.limelight.shell.xbox.XBOX_CLOUD_SUPPORTED
 import com.limelight.shell.xbox.XBOX_SUPPORTED
 import com.limelight.shell.xbox.XboxBackground
 import com.limelight.shell.xbox.xboxColors
@@ -28,30 +29,40 @@ import com.limelight.shell.xbox.xboxColors
 enum class PlatformSide(
     val logo: String,
     @StringRes val label: Int,
-    /** Null: the side's texts are not in the app yet. */
-    @StringRes val notice: Int?,
+    @StringRes val notice: Int,
     private val palette: (Appearance, SystemHues?) -> DelosColors,
     private val stats: ((Appearance, SystemHues?) -> DelosColors)? = null,
     /** The side's own background in place of the player's; null: the player's. It fades in over the sides left of it, so it is opaque. */
     internal val background: (@Composable (Appearance, Modifier) -> Unit)? = null,
     /** The [background] is a whole picture of its own: the shell's vignette does not darken it. */
     internal val overVignette: Boolean = false,
+    /** Its cards, circles and pills are solid: over a bright picture that moves, glass would carry its lines through every text on them. */
+    internal val solidSurfaces: Boolean = false,
+    /** What a TV's loader shows for a stream of this side: a console's logo, a gamepad for a game of a PC. */
+    val loaderIcon: String = logo,
+    /** The face-button shapes fly through the launch tunnel (PlayStation's own elements). */
+    val tunnelShapes: Boolean = false,
+    /** The device in its lists and on the Companion Screen. */
+    val deviceIcon: String,
 ) {
     /** The PCs, in the palette the player picked. */
-    PC(Symbols.DESKTOP_WINDOWS, R.string.ps_mode_pc, R.string.devices_start_notice, ::delosColors),
+    PC(Symbols.DESKTOP_WINDOWS, R.string.ps_mode_pc, R.string.devices_start_notice, ::delosColors,
+        loaderIcon = Symbols.SPORTS_ESPORTS, deviceIcon = Symbols.DESKTOP_WINDOWS),
 
     /** The PlayStation consoles: DELOS in PlayStation blue, always dark. */
     PLAYSTATION(
         Symbols.PLAYSTATION_MARK, R.string.ps_mode_playstation, R.string.ps_notice,
         palette = { _, _ -> playStationColors() }, stats = { _, _ -> playStationStatsColors() },
         background = { appearance, modifier -> PlayStationBackground(appearance.reducedMotion, modifier) },
+        tunnelShapes = true, deviceIcon = Symbols.CONSOLE_PS5,
     ),
 
     /** The XBOX consoles: DELOS in XBOX green, in the player's dark or light theme. */
     XBOX(
-        Symbols.XBOX_MARK, R.string.xbox_name, notice = null,
+        Symbols.XBOX_MARK, R.string.xbox_name, if (XBOX_CLOUD_SUPPORTED) R.string.xbox_notice else R.string.xbox_notice_console,
         palette = { appearance, _ -> xboxColors(appearance.dark) },
         background = { appearance, modifier -> XboxBackground(appearance, modifier) }, overVignette = true,
+        solidSurfaces = true, deviceIcon = Symbols.CONSOLE_XBOX,
     );
 
     fun colors(appearance: Appearance, systemHue: SystemHues?): DelosColors = palette(appearance, systemHue)

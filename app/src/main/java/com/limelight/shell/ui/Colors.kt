@@ -62,6 +62,10 @@ data class DelosColors(
     val onFill: Color = onAccent,
     /** The far end of a slider's fill, which begins in [fill]. */
     val progress: Color = accent2,
+    /** A second text that stands on the background itself, where a moving picture needs more than [text2] ([OnBackdrop]); unspecified: [text2], [text3]. */
+    val backdropText: Color = Color.Unspecified,
+    /** The fine shadow of the letters there; transparent: none. */
+    val backdropShadow: Color = Color.Transparent,
 )
 
 /**
@@ -147,6 +151,9 @@ object StatusColors {
     val ok = Color(0xFF9FEBBD)
     val warn = Color(0xFFFFD08A)
     val bad = Color(0xFFFFCDD4)
+
+    /** [warn] as a text on a theme's own background: a dark amber in a light theme. */
+    fun warnText(dark: Boolean): Color = if (dark) warn else Color(0xFF8A5200)
 
     /**
      * A setting that is risky to turn on ("Ignore benchmark limits"): the strong red-orange of its row's tint and ring (owner,
@@ -255,5 +262,6 @@ fun animateDelosColors(target: DelosColors, animate: Boolean = true): DelosColor
         accentText = anim(target.accentText), accent2Text = anim(target.accent2Text), accent3Text = anim(target.accent3Text),
         onAccent2 = anim(target.onAccent2), onAccent3 = anim(target.onAccent3),
         fill = anim(target.fill), onFill = anim(target.onFill), progress = anim(target.progress),
+        // [backdropText] and [backdropShadow] belong to a side and change with it at once
     )
 }

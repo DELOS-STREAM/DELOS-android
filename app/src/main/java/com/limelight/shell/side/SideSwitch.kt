@@ -1,5 +1,12 @@
 package com.limelight.shell.side
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import com.limelight.shell.ui.HeaderStep
+import com.limelight.shell.ui.LocalDelosColors
+import com.limelight.shell.ui.onBackdrop
+import com.limelight.shell.ui.HeaderTabs
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -29,8 +36,8 @@ import com.limelight.shell.ui.tpx
  * at the sides and its gliding selection plate, centred on the stage at [y]. L1 / R1 switch too (the shell's shoulder hook).
  * [onBar]: [y] is on the status bar's line, so the row stays between the bar's clusters ([LocalStatusBarEdges]) with the navigation's
  * air ([StatusBarLayout.MIN_GAP], zoomed with the bar): centred while that leaves it, else in the middle of the room (a desktop window's
- * buttons beside the clock make the right cluster wider). Where the whole row is wider than that room (the smallest stages' header), the
- * tabs that are not selected show their icons alone ([TabPill]'s `collapse`), never a scrolling switch.
+ * buttons beside the clock make the right cluster wider). Where the row is wider than that room the header gives way step by step
+ * ([HeaderStep]), the labels of the tabs that are not selected first ([TabPill]'s `collapse`); the selected tab is always whole.
  */
 @Composable
 internal fun SideSwitch(sides: List<PlatformSide>, current: PlatformSide, onPick: (PlatformSide) -> Unit, y: Float, onBar: Boolean = false) {
@@ -42,16 +49,20 @@ internal fun SideSwitch(sides: List<PlatformSide>, current: PlatformSide, onPick
     val measurer = rememberTextMeasurer()
     val tabStyle = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = SettingsLayout.TAB_LABEL.tpx)
     val shoulderStyle = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = SettingsLayout.TAB_SHOULDER.tpx)
-    val collapse = edges != null && run {
+    val bar = LocalStatusBarEdges.current
+    if (onBar && bar != null) {
         fun width(text: String, style: TextStyle) = measurer.measure(text, style).size.width / k
-        SideSwitchWidth.row(
-            labels.map { width(it, tabStyle) },
-            // The wider of the two badges as they are named now (the badges follow the controller: LB / RB, L1 / R1, [ / ])
-            listOf(GlyphRole.LEFT_SHOULDER, GlyphRole.RIGHT_SHOULDER).maxOf { role -> width(shoulderBadgeText(role) ?: "", shoulderStyle) },
-        ) > edges.rightStartPx / k - edges.leftEndPx / k - 2f * gap
+        val names = labels.map { width(it, tabStyle) }
+        // The wider of the two badges as they are named now (the badges follow the controller: LB / RB, L1 / R1, [ / ])
+        val shoulder = listOf(GlyphRole.LEFT_SHOULDER, GlyphRole.RIGHT_SHOULDER).maxOf { role -> width(shoulderBadgeText(role) ?: "", shoulderStyle) }
+        val need = HeaderTabs(SideSwitchWidth.row(names, shoulder) * k, SideSwitchWidth.icons(names, shoulder) * k, SideSwitchWidth.icons(names, null) * k, gap * k)
+        SideEffect { bar.tabs = need }
+        DisposableEffect(bar) { onDispose { bar.tabs = null } }
     }
+    val step = if (edges != null) edges.step else HeaderStep.FULL
+    val collapse = step >= HeaderStep.ICONS
     // One call for both cases: the row keeps its state when the bar's edges come in (the bar is laid out after the screen)
-    TabRow(
+    CompositionLocalProvider(LocalDelosColors provides onBackdrop()) { TabRow(
         y, SettingsLayout.TABS_HEIGHT.px,
         left = if (edges != null) edges.leftEndPx / k + gap else 0f,
         right = if (edges != null) edges.rightStartPx / k - gap else stage.stageWidth,
@@ -59,13 +70,13 @@ internal fun SideSwitch(sides: List<PlatformSide>, current: PlatformSide, onPick
     ) {
         // Like every tab row, the tabs are switched with L1 / R1, a tap or a click, and are never a D-pad or keyboard focus stop (except on
         // a TV, [TabPill]): Up from the start circles keeps the focus on the circles. They keep their clicks under a desktop window's drag area
-        ShoulderLabel(GlyphRole.LEFT_SHOULDER)
+        if (step < HeaderStep.NO_SHOULDERS) ShoulderLabel(GlyphRole.LEFT_SHOULDER)
         sides.forEachIndexed { i, side ->
             TabPill(side.logo, labels[i], side == current, Modifier.onStatusBarLine().padding(horizontal = SideSwitchWidth.TAB_SIDE.px),
                 collapse = collapse, changeCue = null) { onPick(side) }
         }
-        ShoulderLabel(GlyphRole.RIGHT_SHOULDER)
-    }
+        if (step < HeaderStep.NO_SHOULDERS) ShoulderLabel(GlyphRole.RIGHT_SHOULDER)
+    } }
 }
 
 /**
@@ -77,8 +88,12 @@ internal object SideSwitchWidth {
     /** The room outside each side of a tab. */
     const val TAB_SIDE = 5f
 
-    fun row(labels: List<Float>, shoulder: Float): Float {
-        val badge = 2f * 14f + 2f + shoulder
-        return 2f * badge + 2f * SHOULDER_OUTSET + labels.sumOf { (2f * TAB_SIDE + 2f * 25f + SettingsLayout.TAB_ICON + 14f + it).toDouble() }.toFloat()
-    }
+    private fun badges(shoulder: Float) = 2f * (2f * 14f + 2f + shoulder) + 2f * SHOULDER_OUTSET
+    private fun tab(label: Float) = 2f * TAB_SIDE + 2f * 25f + SettingsLayout.TAB_ICON + 14f + label
+
+    fun row(labels: List<Float>, shoulder: Float): Float = badges(shoulder) + labels.sumOf { tab(it).toDouble() }.toFloat()
+
+    /** The same with the longest label alone, the others' tabs only their icons (18 at their sides); without a [shoulder] no badges. */
+    fun icons(labels: List<Float>, shoulder: Float?): Float =
+        (shoulder?.let(::badges) ?: 0f) + tab(labels.max()) + (labels.size - 1) * (2f * TAB_SIDE + 2f * 18f + SettingsLayout.TAB_ICON)
 }

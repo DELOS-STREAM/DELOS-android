@@ -158,7 +158,8 @@ private fun StatusCluster(
     cell: CellStatus? = null,
 ) {
     val colors = LocalDelosColors.current
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap.px)) {
+    val ink = colors.backdropInk()
+    Row(modifier.calmBackdrop(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap.px)) {
         // The cellular signal (a device with a modem), Wi-Fi, battery and clock in the same color
         if (cell != null) CellIndicator(cell)
         Symbol(wifiIcon(wifi), 30.tpx, colors.text)
@@ -168,11 +169,11 @@ private fun StatusCluster(
                 // Equal-width digits: from 10 to 99 % the bar does not shift when the level changes
                 if (percent) BasicText(
                     "${(battery.level * 100).roundToInt()}%",
-                    style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 22.tpx, fontFeatureSettings = "tnum"),
+                    style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 22.tpx, fontFeatureSettings = "tnum", shadow = ink),
                 )
             }
         }
-        BasicText(clock, style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 24.tpx, fontFeatureSettings = "tnum"))
+        BasicText(clock, style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 24.tpx, fontFeatureSettings = "tnum", shadow = ink))
         // The desktop window's buttons follow the clock when the system puts them on the right (LocalWindowControls; none on Android)
         LocalWindowControls.current?.takeUnless { it.atStart }?.Buttons()
     }
@@ -197,6 +198,7 @@ private fun FittedStatusBar(
     val safe = stage.safe
     val wordmark = !compact || stage.stageWidth >= Compact.NARROW_STAGE
     val edges = LocalStatusBarEdges.current
+    val ink = colors.backdropInk()
     val c = StatusBarLayout
     // On the side of the desktop window's buttons the bar reaches closer to the edge (WindowControls.EDGE)
     val controls = LocalWindowControls.current
@@ -212,18 +214,19 @@ private fun FittedStatusBar(
         val open = Constraints(maxHeight = constraints.maxHeight)
         val width = constraints.maxWidth
         // The back button and the brand: the whole left cluster, measured as it is (the navigation's place follows it as the button comes and goes)
-        val left = subcompose("left") {
+        val lefts = arrayOfNulls<Placeable>(2)
+        fun left(word: Boolean): Placeable? = lefts[if (word) 1 else 0] ?: subcompose(if (word) "left" else "leftMark") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 WindowControlsAtStart()
                 StatusBarBack(onBack)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.px)) {
+                Row(Modifier.calmBackdrop(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.px)) {
                     LogoMark()
-                    if (wordmark) BasicText("DELOS", style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 26.tpx, letterSpacing = .14.em))
+                    if (word) BasicText("DELOS", style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 26.tpx, letterSpacing = .14.em, shadow = ink))
                     if (pcName != null) if (compact) PcDot(pcName, pcOnline) else PcPill(pcName, pcOnline)
                     if (badge != null) BadgePill(badge)
                 }
             }
-        }.firstOrNull()?.measure(open)
+        }.firstOrNull()?.measure(open).also { lefts[if (word) 1 else 0] = it }
         // Only the steps that are tried are composed: the full cluster first
         val rights = arrayOfNulls<Placeable>(StatusBarStep.entries.size)
         fun right(step: StatusBarStep): Placeable = rights[step.ordinal] ?: subcompose(step) {
@@ -233,12 +236,22 @@ private fun FittedStatusBar(
                 cell = cell,
             )
         }.first().measure(open).also { rights[step.ordinal] = it }
+        // A screen's own tabs on this line: what gives way for them, step by step ([HeaderStep])
+        val whole = left(wordmark)
+        val between = width - sideLeft.toPx() - sideRight.toPx()
+        val step = edges?.tabs?.takeIf { buttons == 0 }?.let { tabs ->
+            headerStep(tabs) { s ->
+                val start = if (s < HeaderStep.NO_WORDMARK) whole else left(false)
+                between - (start?.width ?: 0) - right(if (s < HeaderStep.NO_PERCENT) StatusBarStep.FULL else StatusBarStep.NO_PERCENT).width
+            }
+        } ?: HeaderStep.FULL
+        val left = if (step < HeaderStep.NO_WORDMARK) whole else left(false)
         val fit = fitStatusBar(width.toFloat(), sideLeft.toPx(), sideRight.toPx(), minGap.toPx()) { step ->
             StatusBarWidths(
                 (left?.width ?: 0).toFloat(), if (buttons == 0) 0f else navWidth.toPx(), right(step).width.toFloat(),
             )
         }
-        val status = right(fit.step)
+        val status = right(if (step < HeaderStep.NO_PERCENT) fit.step else StatusBarStep.NO_PERCENT)
         val bar = if (nav != null) subcompose("nav") {
             TopNav(nav, Modifier, buttonSize = navButton)
         }.first().measure(open) else null
@@ -250,6 +263,7 @@ private fun FittedStatusBar(
             status.placeRelative(statusX, y(status))
             edges?.leftEndPx = sideLeft.roundToPx() + (left?.width ?: 0)
             edges?.rightStartPx = statusX
+            edges?.step = step
         }
     }
     }
@@ -875,7 +889,7 @@ private fun HintCell(hint: Hint, detail: HintDetail, onTap: ((Hint) -> Unit)?) {
                     hint.pair?.let { GlyphButton(it) }
                 }
                 if (detail != HintDetail.BARE) BasicText(
-                    label, style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 21.tpx), maxLines = 1,
+                    label, Modifier.calmBackdrop("hints"), style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 21.tpx, shadow = colors.backdropInk()), maxLines = 1,
                 )
             }
         }

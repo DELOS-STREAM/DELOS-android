@@ -569,6 +569,14 @@ internal fun nativeSettings(
                     com.limelight.shell.side.ShellSide.set(com.limelight.shell.side.PlatformSide.PC)
             }, "Debug builds only: the XBOX tab of the start screen. Off at every start.", // l10n-ignore: debug build only
             tab = SettingsTab.ABOUT, section = updateSection)
+        com.limelight.shell.xbox.XboxDebug.demo?.let { demo ->
+            row("about_xbox_demo_debug", Symbols.DEBUG, "XBOX demo data", // l10n-ignore: debug build only
+                RowValue.Toggle(com.limelight.shell.xbox.XboxWorld.preview != null) { on ->
+                    com.limelight.shell.xbox.XboxWorld.preview = if (on) demo() else null
+                    if (on) com.limelight.shell.xbox.XboxDebug.on = true
+                }, "Debug builds only: turns the XBOX tab on with invented consoles and a player, without an account. Off at every start.", // l10n-ignore: debug build only
+                tab = SettingsTab.ABOUT, section = updateSection)
+        }
         // The cellular indicator and the network problem pill on a device without a modem (the AYN Odin): simulated, in memory only
         val preview = com.limelight.shell.system.NetworkPreview
         val previewModes = preview.modes

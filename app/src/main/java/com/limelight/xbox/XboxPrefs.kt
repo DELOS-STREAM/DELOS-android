@@ -23,20 +23,8 @@ internal object XboxPrefs {
     const val FULL_HD = "1920x1080"
     const val QUAD_HD = "2560x1440"
 
-    /** The rows of the settings, by group. A row is here only when it does something for a console; until the stream exists none but [Group.ACCOUNT]'s does. */
-    enum class Group(val keys: List<String>) {
-        STREAM(listOf(RESOLUTION, EXPERIMENTAL_1440P, FRAME_PACING)),
-        CONTROLS(listOf("checkbox_enable_rumble", "controller_rumble_intensity", "checkbox_flip_face_buttons", "seekbar_deadzone")),
-        SOUND(listOf("checkbox_sound_on_device")),
-        ACCOUNT(listOf(ACCOUNT_NAME, SIGN_OUT)),
-    }
-
-    /** The account's rows are no settings of the file: who is signed in, and the way out. */
-    const val ACCOUNT_NAME = "xbox_account"
-    const val SIGN_OUT = "xbox_sign_out"
-
-    /** Rows that say something but are not changed by the player: the size follows [EXPERIMENTAL_1440P]. */
-    val READ_ONLY = setOf(RESOLUTION, ACCOUNT_NAME)
+    /** Boolean, default false: the device's microphone goes to the game. */
+    const val MICROPHONE = "xbox_microphone"
 
     /** The pacing modes of a console stream: a console has no pacing timer of ours either. */
     val PACING_MODES = PsPrefs.FRAME_PACING

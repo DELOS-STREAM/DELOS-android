@@ -81,8 +81,9 @@ The paired PC or registered console sends video and audio and receives the user'
   console is reached by a direct UDP path (hole punching, no relay); it is authenticated by the PSN session and by a
   registration whose keys derive from the console's PSN `customData1` and the account ID, and the stream keeps the
   same encryption as on the LAN.
-- XBOX console play is being developed: **only debug builds contain its sign-in screen and its transport library**
-  (`XboxFirstLightActivity`, `libxbox-transport.so`); no release does, and only the adb shell can start the screen. The player approves the
+- XBOX console play is being developed: **only debug builds contain its screens, its sign-in and its transport library**
+  (`libxbox-transport.so`); no release does. The start screen's XBOX side is off until it is turned on in Settings → About; the test screen
+  (`XboxFirstLightActivity`) can be started by the adb shell only. The player approves the
   sign-in with a code on Microsoft's own page on any device, so DELOS never sees the password. DELOS keeps one credential, the Microsoft refresh
   token (`XboxTokenStore`): sealed with AES-GCM under a non-exportable Android Keystore key of its own without user authentication, as the
   PlayStation tokens are. Microsoft replaces it on use and the new one is stored at once; its reported lifetime is about 90 days. It is deleted by
@@ -217,7 +218,7 @@ Except for exported screenshots and the TV home screen row, this data is in priv
 | `ps_consoles`: PSN account ID (`account`), console names, addresses, MAC addresses, registration key (`regist`) and session credential (`morning`) | No: shared preferences are excluded from backup and device transfer |
 | `ps_psn` (from the first internet play sign-in until Sign out of PSN, a refused refresh, pairing a console with another PSN account, removing the last PlayStation or uninstalling (on DELOS for Linux through its uninstaller, which keeps the other settings); kept while internet play is off): whether internet play is on; the sealed record of the PSN access and refresh tokens, their expiry and this device's PSN device id (AES-GCM under an Android Keystore key; DELOS for Linux: under the key in `psn_tokens.key`, mode 0600); the PSN user id; each console's PSN device id; the id of a PSN session not yet left | No: shared preferences are excluded from backup and device transfer. DELOS for Linux keeps them in its own data directory and makes no backup |
 | PlayStation preferences (`ps_settings`) | No: shared preferences are excluded from backup and device transfer |
-| `xbox` (debug builds only): the sealed Microsoft refresh token, until Sign out, a refusal by Microsoft or uninstalling; the ids, names and types of the consoles put on the start screen, until they are taken off or Sign out; a random installation id, and the address of a session not ended yet, which Sign out leaves | No: shared preferences are excluded from backup and device transfer |
+| `xbox` (debug builds only): the sealed Microsoft refresh token, until Sign out, a refusal by Microsoft or uninstalling; the ids, names and types of the consoles put on the start screen, only on this device, until they are taken off or Sign out (Undo of either takes them back from the running app's memory; the account's name is never stored); a random installation id, and the address of a session not ended yet, which Sign out leaves | No: shared preferences are excluded from backup and device transfer |
 | Stream screenshots exported through MediaStore to shared `Pictures/DELOS` | Outside private app storage; accessible to other apps with Android media access and subject to the user's media-backup settings |
 | Android TV home screen row: the 16:9 game cards (`files/tvchannel`), and the PC names, game names and signed launch links of the recently played games in the system TV provider | Cards: yes, where the system backs up app files. The TV provider entries are outside private app storage: the launcher reads them, and the cards reach it through the exported, read-only poster provider, which opens only files inside `cache/boxart` and `files/tvchannel` |
 

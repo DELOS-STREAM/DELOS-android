@@ -1,6 +1,8 @@
 package com.limelight.shell.screens
 
 import androidx.compose.ui.unit.IntOffset
+import com.limelight.shell.ui.backdropInk
+import com.limelight.shell.ui.calmBackdrop
 import com.limelight.shell.ui.GlassRole
 import com.limelight.shell.ui.BreathingPair
 import com.limelight.shell.ui.FocusColumn
@@ -656,6 +658,7 @@ internal fun TabPill(
         // that room is always there ([TabFocus.TV_PAD]); opening it at each step pushed every other tab aside (owner, 2026-12-24)
         (if (tv) Modifier.padding(horizontal = TabFocus.TV_PAD.px) else Modifier)
             .then(modifier)
+            .calmBackdrop("tabs")
             .selectionPillTarget(selected)
             .bringIntoViewRequester(requester)
             .onSizeChanged { size = it }
@@ -688,7 +691,7 @@ internal fun TabPill(
         // A collapsed tab shows its icon alone until it is the selected or focused one
         val labelShown = !collapse || selected || focused
         if (labelShown) BasicText(label, color = { contentColor.value }, style = TextStyle(
-            fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = SettingsLayout.TAB_LABEL.tpx),
+            fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = SettingsLayout.TAB_LABEL.tpx, shadow = if (selected) null else colors.backdropInk()),
             modifier = if (icon != null) Modifier.padding(start = gap) else Modifier)
         // The count of this tab's custom per-game settings (a quiet accent3 pill; dark on the selected tab's accent pill). It pops in and out
         // (popEnter / popExit, M1) while the tab opens or closes its room on the geometry spring, showing its last count while it leaves
@@ -920,7 +923,7 @@ internal fun CircleIconButton(icon: String, label: String, modifier: Modifier, c
 internal fun SettingsPanelFrame(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     val colors = LocalDelosColors.current
     val shape = RoundedCornerShape(34.px)
-    Column(modifier.glassPanel(colors.surface, shape)
+    Column(modifier.glassPanel(if (com.limelight.shell.side.ShellSide.preview.solidSurfaces) colors.surface2 else colors.surface, shape)
         .border(1.px, colors.line, shape).settingsPanelPadding(),
         verticalArrangement = Arrangement.spacedBy(SettingsPanelLayout.GAP.px), content = content)
 }

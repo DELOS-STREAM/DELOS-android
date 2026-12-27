@@ -37,7 +37,7 @@ class XboxPrefsTest {
 
     @Test fun everyClassicRowIsASettingOfTheApp() {
         val known = Regex("android:key=\"([^\"]+)\"").findAll(File("src/main/res/xml/preferences.xml").readText()).map { it.groupValues[1] }.toSet()
-        val rows = XboxPrefs.Group.entries.flatMap { it.keys }
+        val rows = com.limelight.shell.xbox.XboxSettingsTab.entries.flatMap { tab -> tab.sections.flatMap { it.keys } }
         assertEquals(rows.size, rows.toSet().size)
         for (key in rows) if (!key.startsWith("xbox_")) assertTrue(key, key in known)
     }

@@ -100,13 +100,13 @@ class ReadableColorsTest {
 
     /** The Companion Screen, dark in every theme: its boxes, the tiles in them, a tile that is on, and its accent buttons. */
     @Test fun textOnTheCompanionScreenReads() {
-        for ((name, c) in themes) if (c.dark) for (playStation in listOf(false, true)) {
-            val colors = CompanionPalette.colors(c, playStation)
-            val fills = CompanionPalette.fills(colors, playStation)
-            for ((what, text) in colors.texts()) for (under in listOf(colors.bg, fills.box, fills.tile)) assertReads("$name ps=$playStation $what", text, under)
-            assertReads("$name ps=$playStation on", colors.accentText, fills.on)
-            assertReads("$name ps=$playStation quiet on", fills.onText, fills.on)
-            assertReads("$name ps=$playStation button", colors.onAccent, colors.accent)
+        for ((name, c) in themes) if (c.dark) for (side in com.limelight.shell.side.PlatformSide.entries) {
+            val colors = CompanionPalette.colors(c, side)
+            val fills = CompanionPalette.fills(colors, side)
+            for ((what, text) in colors.texts()) for (under in listOf(colors.bg, fills.box, fills.tile)) assertReads("$name $side $what", text, under)
+            assertReads("$name $side on", colors.accentText, fills.on)
+            assertReads("$name $side quiet on", fills.onText, fills.on)
+            assertReads("$name $side button", colors.onAccent, colors.accent)
         }
     }
 

@@ -83,6 +83,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * - `pair_ps --es preview_state searching|none|found|sign_in|internet|pin|pin_typed|done`: the PlayStation pairing's steps with fake consoles
  *   (Find while it searches, with none and with three found; Sign in; internet play's sign-in; the PIN, empty or with five digits typed; Done).
  * - `ps_settings --es preview_tab stream|picture|network|controller|audio|appearance` (`--ez preview_ps4 true` for a PS4): the PlayStation settings.
+ * - `start --ez preview_xbox true --es preview_state ready|one|four|many|no_console|trouble|expired_account|loading|setup|no_picture|no_recent|no_hours|no_plan|bare|menu`:
+ *   the start screen's XBOX side with invented consoles and player ([XboxFakes]); `--ez preview_cloud false`: without the cloud; `--es preview_focus game_pass`.
+ * - `xbox_sign_in --es preview_state code|asking|expired|refused|no_network` (none: the notice before it), `xbox_consoles --es preview_state searching|found|none`,
+ *   `xbox_problem --es preview_state off|unreachable|service|sign_in|other_device|cloud|idle|playtime`, `xbox_settings --es preview_tab stream|picture|controls|audio|account`,
+ *   `xbox_settings_search`, `loader_xbox`: its other screens.
  * - `phone_key`: the SteamGridDB key from a phone (its QR code, a local page on this device). `osc_preview`: the on-screen controls preview.
  * - `filter`: the filter modal open over Home, with the genres and themes of the fake library.
  * - `dialog`: a dialog layer (title, message, Pair and Cancel) over Home; `--es preview_state field|password|alternative|search`: the rename
@@ -116,7 +121,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * `loader`, `result` and `stream_stats` draw `LaunchScene`, `StreamResultLayer` and `StreamStatsPanel` alone. Any other name is not handled here.
  * Every preview of `ShellActivity` takes `--ei preview_interface_size 80…120` and `--es preview_locale <tag>` ([Variant]).
  */
-/** `--es preview_input controller|keyboard|pointer|touch` (`hint`, `stream_menu`): as if that input was used last (an emulator has no pad). */
+/** `--es preview_input controller|keyboard|pointer|touch` (every preview of the shell): as if that input was used last (an emulator has no pad). */
 internal fun previewInput(intent: Intent) {
     intent.getStringExtra("preview_input")?.let { name ->
         com.limelight.shell.ui.InputKind.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }?.let(com.limelight.shell.ui.ControllerGlyphs::preview)
@@ -131,7 +136,10 @@ internal object ScreenPreviews {
         resetHooks()
         PreviewFixtures.pairedPcs = intent.getIntExtra("preview_pcs", 0)
         PreviewFixtures.geranos = intent.getStringExtra("preview_geranos")
+        // The demo of Settings → About, on every start of a debug build
+        com.limelight.shell.xbox.XboxDebug.demo = { XboxFakes("ready", walk = true) }
         val name = intent.getStringExtra("preview_screen") ?: return null
+        previewInput(intent)
         val state = intent.getStringExtra("preview_state")
         FirstUseHintPreview.kind = intent.getStringExtra("preview_hint")?.let { k -> com.limelight.shell.ui.HintKind.entries.firstOrNull { it.key == k } }
         val menu = if (intent.getBooleanExtra("preview_menu", false)) listOf(KeyEvent.KEYCODE_BUTTON_START) else emptyList()
@@ -173,10 +181,7 @@ internal object ScreenPreviews {
             }
             "profile" -> shellPreview(ShellRoute { Screen.Profile })
             "game_options" -> shellPreview(ShellRoute { world -> Screen.GameSettings(world.library.pc, world.library.apps.first { it.name == ARTWORK_GAME }) })
-            "start" -> if (intent.getBooleanExtra("preview_xbox", false)) shellPreview(ShellRoute(after = {
-                com.limelight.shell.xbox.XboxDebug.on = true
-                com.limelight.shell.side.ShellSide.set(com.limelight.shell.side.PlatformSide.XBOX)
-            }) { Screen.Start })
+            "start" -> if (intent.getBooleanExtra("preview_xbox", false)) shellPreview(ShellRoute(layer = Layer.Side.takeIf { state == "menu" }, after = xbox(state, intent)) { Screen.Start })
                 else if (intent.getBooleanExtra("preview_ps", false)) shellPreview(ShellRoute(after = playStation(consoles = state != "empty")) { Screen.Start })
                 else shellPreview(ShellRoute { Screen.Start })
             "ps_model" -> shellPreview(ShellRoute(layer = Layer.PsModel, after = playStation(consoles = true)) { Screen.Start })
@@ -189,6 +194,17 @@ internal object ScreenPreviews {
                 val tab = intent.getStringExtra("preview_tab")?.uppercase()
                 shellPreview(ShellRoute(after = playStation(consoles = true)) { Screen.PsSettings(ps5 = !intent.getBooleanExtra("preview_ps4", false), startTab = tab) })
             }
+            "xbox_sign_in" -> shellPreview(ShellRoute(after = xbox(state ?: "setup", intent)) {
+                val want = if (intent.getBooleanExtra("preview_cloud_entry", false)) com.limelight.shell.xbox.XboxWant.CLOUD else com.limelight.shell.xbox.XboxWant.CONSOLE
+                Screen.Xbox(if (state == null) com.limelight.shell.xbox.XboxStep.Notice(want) else com.limelight.shell.xbox.XboxStep.Code(want), back = Screen.Start)
+            })
+            "xbox_consoles" -> shellPreview(ShellRoute(after = xbox(state ?: "found", intent)) { Screen.Xbox(com.limelight.shell.xbox.XboxStep.Consoles, back = Screen.Start) })
+            "xbox_problem" -> shellPreview(ShellRoute(after = xbox("ready", intent)) {
+                val problem = com.limelight.shell.xbox.XboxProblem.entries.first { it.name.equals(state ?: "off", ignoreCase = true) }
+                Screen.Xbox(com.limelight.shell.xbox.XboxStep.Problem(problem, "Ložnice", "session start · CONSOLE_OFFLINE · HTTP 404"), back = Screen.Start)
+            })
+            "xbox_settings" -> shellPreview(ShellRoute(after = xbox(state ?: "ready", intent)) { Screen.XboxSettings(intent.getStringExtra("preview_tab")?.uppercase(), intent.getStringExtra("preview_row")) })
+            "xbox_settings_search" -> shellPreview(ShellRoute(after = xbox("ready", intent)) { Screen.XboxSettingsSearch() })
             "phone_key" -> shellPreview(ShellRoute(after = { it.shell.settingsTab = SettingsTab.COVERS }) { Screen.PhoneKey })
             "report_code" -> shellPreview(ShellRoute {
                 val link = "https://reports.example/r/AbCdEfGhIjKlMnOpQrStUv"
@@ -221,13 +237,13 @@ internal object ScreenPreviews {
                 shellPreview(ShellRoute { Screen.Tutorial(back = if (run == com.limelight.shell.screens.TutorialRun.FIRST) null else Screen.Settings, run = run) })
             }
             "hint" -> {
-                previewInput(intent)
                 val kind = FirstUseHintPreview.kind;
                 { StreamHintPreview(kind ?: com.limelight.shell.ui.HintKind.STREAM, both = state == "both") }
             }
             "pair_pc" -> shellPreview(ShellRoute { Screen.PairPc(back = Screen.Start) })
             "loader" -> loaderPreview
-            "loader_ps" -> { { PlayStationLoaderPreview() } }
+            "loader_ps" -> { { ConsoleLoaderPreview(com.limelight.shell.side.PlatformSide.PLAYSTATION) } }
+            "loader_xbox" -> { { ConsoleLoaderPreview(com.limelight.shell.side.PlatformSide.XBOX) } }
             "result" -> {
                 val lost = state == "lost"
                 val details = intent.getBooleanExtra("preview_details", false)
@@ -312,6 +328,9 @@ internal object ScreenPreviews {
         }
         FirstUseHintPreview.kind = null
         com.limelight.shell.ps.PsPairPreview.search = null
+        com.limelight.shell.xbox.XboxWorld.preview = null
+        com.limelight.shell.xbox.XboxDebug.cloud = true
+        com.limelight.shell.screens.StartFocus.xbox = null
     }
 
     private const val ARTWORK_GAME = "Hades"
@@ -331,6 +350,18 @@ internal object ScreenPreviews {
         intent.getStringExtra("preview_tab")?.let { tab -> SettingsTab.entries.firstOrNull { it.name.equals(tab, ignoreCase = true) } }
             ?.let { world.shell.settingsTab = it }
         intent.getStringExtra("preview_row")?.let { world.shell.settingsFocus = it }
+    }
+
+    /**
+     * The XBOX side with the fixtures of [state] ([XboxFakes]); `--ez preview_cloud false`: as a build without the cloud shows it;
+     * `--es preview_focus <key>` (a console's id, `add`, `game_pass`, `settings`) puts the focus there.
+     */
+    private fun xbox(state: String?, intent: Intent): (PreviewWorld) -> Unit = {
+        com.limelight.shell.xbox.XboxDebug.on = true
+        com.limelight.shell.xbox.XboxDebug.cloud = intent.getBooleanExtra("preview_cloud", true)
+        com.limelight.shell.xbox.XboxWorld.preview = XboxFakes(state)
+        com.limelight.shell.screens.StartFocus.xbox = intent.getStringExtra("preview_focus")
+        com.limelight.shell.side.ShellSide.set(com.limelight.shell.side.PlatformSide.XBOX)
     }
 
     /** The PlayStation side of the start screen (PlayStation colours), with the fake consoles paired or none. */
@@ -540,19 +571,21 @@ internal object ScreenPreviews {
         }
     }
 
-    /** The loader of a PlayStation stream: the PlayStation theme and the face-button shapes in the running tunnel. */
+    /** The loader of a console's stream: its side's palette and elements in the running tunnel (a TV's calm loader with `--ez preview_tv true`). */
     @Composable
-    private fun PlayStationLoaderPreview() {
+    private fun ConsoleLoaderPreview(side: com.limelight.shell.side.PlatformSide) {
         val res = textResources()
         val start = remember { System.nanoTime() }
         val clock = com.limelight.shell.ui.rememberLaunchClock(start)
+        val name = if (side == com.limelight.shell.side.PlatformSide.PLAYSTATION) "PS5-113" else "Obývák"
         val card = remember(res) {
-            LaunchCard(1, "PS5-113", StreamLoader.greeting(res, "PS5-113"), com.limelight.shell.ui.GameArt("ps", 220f, 250f, com.limelight.shell.ui.Symbols.CONSOLE_PS5, null),
-                null, null, formatLaunchStreamParameters(1920, 1080, "HEVC", 60, hdr = false), playStation = true)
+            LaunchCard(1, name, StreamLoader.greeting(res, name), com.limelight.shell.ui.GameArt("ps", 220f, 250f, side.deviceIcon, null),
+                null, null, formatLaunchStreamParameters(1920, 1080, if (side == com.limelight.shell.side.PlatformSide.XBOX) "H.264" else "HEVC", 60, hdr = false), side = side)
         }
-        CompositionLocalProvider(com.limelight.shell.ui.LocalDelosColors provides com.limelight.shell.ps.playStationColors()) {
-            Box(Modifier.fillMaxSize().background(com.limelight.shell.ps.playStationColors().bg)) {
-                LaunchScene(card, stage = res.getStringArray(com.limelight.R.array.stream_loader_lines_ps_wake)[0].format("PS5-113"),
+        val colors = remember { side.colors(PreviewFixtures.look, null) }
+        CompositionLocalProvider(com.limelight.shell.ui.LocalDelosColors provides colors) {
+            Box(Modifier.fillMaxSize().background(colors.bg)) {
+                LaunchScene(card, stage = res.getStringArray(com.limelight.R.array.stream_loader_lines_ps_wake)[0].format(name),
                     progress = { HANDOFF_PROGRESS }, opening = { 0f }, clock = clock)
             }
         }

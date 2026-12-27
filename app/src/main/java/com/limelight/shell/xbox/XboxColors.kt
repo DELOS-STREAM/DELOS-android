@@ -21,6 +21,7 @@ private val DARK = DelosColors(
     accent = Color(0xFF9BF00B), accent2 = Color(0xFF5DC21E), accent3 = Color(0xFF9BF00B), onAccent = Color(0xFF0A1604),
     glow = Color(0xFF5DC21E).copy(alpha = .42f), scrim = Color(0xFF020402).copy(alpha = .68f),
     fill = GREEN, onFill = Color.White, progress = Color(0xFF9BF00B),
+    backdropText = Color(0xFFDFE5DC), backdropShadow = Color(0xFF020602).copy(alpha = .85f),
 ).legible()
 
 private val LIGHT = DelosColors(
@@ -31,4 +32,6 @@ private val LIGHT = DelosColors(
     accent = GREEN, accent2 = Color(0xFF0E700E), accent3 = Color(0xFF0A4F0A), onAccent = Color.White,
     glow = GREEN.copy(alpha = .28f), scrim = hsl(110f, 14f, 18f, .4f),
     fill = GREEN, onFill = Color.White, progress = GREEN,
+    // The light wave under dark letters: a light edge, as text 2 is dark enough
+    backdropShadow = Color(0xFFF3F6F1).copy(alpha = .69f),
 ).legible()

@@ -76,6 +76,12 @@ class TranslucentSurfaceTest {
         val EXEMPT_DIRS = listOf("companion/")
 
         val ALLOWED = listOf(
+            Allowed("xbox/XboxPages.kt", "Modifier.background(colors.surface).border(1.5.px, colors.line, CircleShape)", "a number's disc on the XBOX side, whose surfaces are opaque"),
+            Allowed("xbox/XboxPages.kt", "background(ink.copy(alpha = .13f))", "a glyph's disc inside the facts panel"),
+            Allowed("xbox/XboxSideMenu.kt", "background(colors.surface)", "the hours' box inside the side menu's glass"),
+            Allowed("xbox/XboxStart.kt", "background(colors.surface2).border(1.px, colors.line, CircleShape)", "a loading console's circle on the XBOX side, whose surfaces are opaque"),
+            Allowed("xbox/GamePassCard.kt", "background(colors.text.copy(alpha = .16f))", "the hours bar's track"),
+            Allowed("xbox/GamePassCard.kt", "background(colors.fill.copy(alpha = .4f))", "the picture's place inside the opaque card"),
             // Over the stream's video (a SurfaceView): nothing can blur it, the documented fallback is the darker tint
             Allowed("StatsOverlay.kt", ".clip(shape).background(colors.bg.copy(alpha = OVER_VIDEO_PLATE))", "Full statistics deliberately leave the stream unblurred"),
             Allowed("StatsOverlay.kt", "it.background(colors.bg.copy(alpha = OVER_VIDEO_PLATE)", "the Compact notch over the stream: its own window blurs, or nothing can"),
@@ -118,7 +124,6 @@ class TranslucentSurfaceTest {
             Allowed("screens/GameOverview.kt", "height(10.px).clip(RoundedCornerShape(5.px))", "playtime track"),
             // Nested in glass: the panel around them blurs already (no blur inside a blur)
             Allowed("ui/StreamResultLayer.kt", ".background(colors.surface)", "details box in the result layer's glass"),
-            Allowed("ui/StreamResultLayer.kt", "colors.accent.copy(alpha = .16f)", "chip in the result layer's glass"),
             Allowed("ui/ContextMenuLayer.kt", "clip(CircleShape).background(Color.White.copy(alpha = .10f))", "back disc in the menu's glass"),
             Allowed("ui/RowPicker.kt", ".background(colors.surface2)", "value field in the popup's glass"),
             Allowed("screens/OverviewDock.kt", "Color(10, 16, 32).copy(alpha = .8f)", "seek time label in the dock's glass"),

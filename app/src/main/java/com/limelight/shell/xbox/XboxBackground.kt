@@ -1,5 +1,17 @@
 package com.limelight.shell.xbox
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import com.limelight.shell.ui.stageUnit
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlin.math.ceil
+import kotlin.math.floor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -40,7 +52,34 @@ internal object XboxWaveState {
         calm.show(boxes, still)
         changes++
     }
+
+    /** Where each text stands now, in the window's pixels, with the group it is one zone with ([waveCalm]). */
+    val texts = mutableStateMapOf<Any, Pair<Any, Rect>>()
+
+    /** The [texts] of a window whose picture begins at [origin], [k] pixels per stage px: one box per group, on a [GRID] so that a small move changes nothing. */
+    fun zones(origin: Offset, k: Float): List<Rect> = texts.values.groupBy({ it.first }, { it.second }).values.map { boxes ->
+        fun grid(value: Float, up: Boolean) = (if (up) ceil(value / k / GRID) else floor(value / k / GRID)) * GRID
+        Rect(grid(boxes.minOf { it.left } - origin.x, false), grid(boxes.minOf { it.top } - origin.y, false),
+            grid(boxes.maxOf { it.right } - origin.x, true), grid(boxes.maxOf { it.bottom } - origin.y, true))
+    }.sortedWith(compareBy({ it.top }, { it.left }))
+
+    private const val GRID = 12f
 }
+
+/** The wave is calm around this element, or around all elements of its [group] as one zone. */
+@Composable
+internal fun Modifier.waveCalm(group: String? = null): Modifier {
+    val key = remember { Any() }
+    DisposableEffect(key) { onDispose { XboxWaveState.texts.remove(key) } }
+    return onGloballyPositioned {
+        val now = (group ?: key) to it.boundsInRoot()
+        if (now.second.isEmpty) XboxWaveState.texts.remove(key) else if (XboxWaveState.texts[key] != now) XboxWaveState.texts[key] = now
+    }
+}
+
+/** How long the texts must stand still before the zones follow them: an entrance or a focused label's slide is no new layout. */
+private const val SETTLE_MS = 120L
+
 
 /**
  * The XBOX side's background ([XboxWave]), at most about 30 times a second. A TV and reduced motion show one still picture of it, and so
@@ -73,6 +112,14 @@ internal fun XboxBackground(appearance: Appearance, modifier: Modifier = Modifie
         }
     }
     var size by remember { mutableStateOf(IntSize.Zero) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val unit = stageUnit()
+    LaunchedEffect(unit, moves) {
+        snapshotFlow { state.zones(origin, unit) }.distinctUntilChanged().collectLatest { zones ->
+            delay(SETTLE_MS)
+            state.calmAround(zones, still = !moves)
+        }
+    }
     var picture by remember { mutableStateOf<ImageBitmap?>(null) }
     if (!drawn) LaunchedEffect(size, stage, appearance.dark, state.changes) {
         if (size.width == 0 || size.height == 0) return@LaunchedEffect
@@ -80,7 +127,7 @@ internal fun XboxBackground(appearance: Appearance, modifier: Modifier = Modifie
         val wave = XboxWavePicture(stage.stageWidth, stage.stageWidth * aspect, XboxWave.STILL, appearance.dark, state.calm)
         picture = withContext(Dispatchers.Default) { waveBitmap(wave.render(size.width, size.height), size.width, size.height) }
     }
-    Canvas(modifier.fillMaxSize().onSizeChanged { size = it }) {
+    Canvas(modifier.fillMaxSize().onSizeChanged { size = it }.onGloballyPositioned { origin = it.positionInRoot() }) {
         // Subscribes the drawing to the throttled clock and to the zones
         if (moves) tick else state.changes
         val still = picture

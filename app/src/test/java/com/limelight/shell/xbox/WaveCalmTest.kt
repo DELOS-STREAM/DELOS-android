@@ -1,5 +1,6 @@
 package com.limelight.shell.xbox
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -58,5 +59,18 @@ class WaveCalmTest {
     @Test fun theProgramTakesFourteenZones() {
         calm.show(List(20) { Rect(it * 50f, 0f, it * 50f + 40f, 40f) }, atOnce = true)
         assertEquals(XboxWave.ZONES, zones().size)
+    }
+
+    @Test fun textsOfOneGroupAreOneZoneInStagePixels() {
+        val state = XboxWaveState
+        state.texts.clear()
+        state.texts[1] = "labels" to Rect(110f, 200f, 200f, 250f)
+        state.texts[2] = "labels" to Rect(400f, 205f, 500f, 260f)
+        state.texts[3] = Any() to Rect(130f, 60f, 330f, 100f)
+        val zones = state.zones(Offset(10f, 0f), k = .5f)
+        state.texts.clear()
+        assertEquals(2, zones.size)
+        assertEquals("top to bottom", Rect(240f, 120f, 648f, 204f), zones[0])
+        assertEquals(Rect(192f, 396f, 984f, 528f), zones[1])
     }
 }

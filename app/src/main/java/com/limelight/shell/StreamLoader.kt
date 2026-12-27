@@ -257,7 +257,7 @@ class StreamLoader private constructor(
             val info = if (inputOnly) "" else parameters(activity.resources, config, 0, config.width, config.height)
             val card = LaunchCard(0, title, greeting(activity.resources, pcName),
                 GameArt("$pcUuid/$appId", hue, (hue + 35f) % 360f, Symbols.SPORTS_ESPORTS, cover),
-                if (playStation) null else LaunchHandoff.background, logo, info, playStation = playStation)
+                if (playStation) null else LaunchHandoff.background, logo, info, side = intent.streamSide())
             val appearance = AppearanceStore { ProfileStore.currentSettings(activity) }.appearance.value
             val quiet = intent.getBooleanExtra(DelosStreamActivity.EXTRA_RESUMED, false)
             // A quiet loader has no opening, so the decoder prepares none (reduced motion's path). A TV takes the same calm path: the

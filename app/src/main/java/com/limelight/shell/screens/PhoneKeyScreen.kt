@@ -227,11 +227,12 @@ internal fun PhoneStep(number: Int, text: String, url: String? = null) {
     }
 }
 
+/** The QR code on its light card, [side] across; [pad]: the card's margin round the code, which carries its own quiet zone. */
 @Composable
-private fun QrCard(url: String?, active: Boolean, side: Float) {
+internal fun QrCard(url: String?, active: Boolean, side: Float, pad: Float = 26f) {
     val code = remember(url) { url?.let(::qrCode) }
     val shape = RoundedCornerShape(32.px)
-    Canvas(Modifier.size(side.px).alpha(if (active) 1f else .25f).clip(shape).background(Color(0xFFF4F1EA)).padding(26.px)) {
+    Canvas(Modifier.size(side.px).alpha(if (active) 1f else .25f).clip(shape).background(Color(0xFFF4F1EA)).padding(pad.px)) {
         if (code != null) {
             val cell = floor(size.minDimension / code.width).coerceAtLeast(1f)
             val inset = floor((size.minDimension - code.width * cell) / 2f)
