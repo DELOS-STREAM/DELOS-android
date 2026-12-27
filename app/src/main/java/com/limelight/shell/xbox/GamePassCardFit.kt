@@ -4,96 +4,103 @@ import com.limelight.shell.ui.FocusLook
 import com.limelight.shell.ui.FocusSpacing
 
 /**
- * The Game Pass card's arithmetic (docs/DESIGN_SYSTEM.md, "Game Pass card"), stage pixels: what stands in a card [Room.width] wide beside its
- * picture, from the texts as measured. Text keeps its size and is never cut; what gives way, in this order: the bar's length, the first
- * cover's width, the call to action's own column (it moves to the name's line), the bar, the covers one by one, the hours, the number of games.
+ * The Game Pass tile's arithmetic (docs/DESIGN_SYSTEM.md, "Game Pass tile"), stage pixels. Upright ([tall]) beside circles with their labels
+ * under them: the picture with the name and the plan, the covers, the readings, the call to action. Low ([low]), a circle high, beside circles
+ * with their labels beside them. Text keeps its size; what gives way, in this order: the hours' bar, the number of games, the third cover, the
+ * plan, then the other covers.
  */
 internal object GamePassCardFit {
     const val RADIUS = 34f
 
-    /** The widest card, and the widest one with a single line of name and plan ([LOW]). */
-    const val WIDTH = 1480f
-    const val WIDTH_LOW = 1560f
-
-    /** The card's heights: the prototype's, the least one with two lines of name and plan, and the phone's with one. */
-    const val HEIGHT = 176f
-    const val HEIGHT_SMALL = 160f
-    const val LOW = 104f
-
-    /** Between the card's edge and its parts on all four sides, and between the parts. */
+    /** Between the tile's edge and its parts on all four sides. */
     const val PAD = FocusSpacing.AIR
     const val PAD_LOW = 16f
-    const val GAP = 24f
+
+    /** The upright tile's widths to try and the widest low one. */
+    val WIDTHS = listOf(480f, 440f, 400f, 370f, 340f)
+    const val WIDTH_LOW = 640f
+
+    /** Between the blocks of the upright tile; between the picture and the texts; between two lines. */
+    const val GAP = 16f
+    const val LINE = 4f
+    const val PICTURE = 68f
+
     const val COVER_GAP = 12f
     const val COVER_RADIUS = 16f
+    /** A cover is at least this wide and high, else there is one less. */
+    const val COVER_LEAST = 84f
 
-    /** Name and plan in one line ([LOW]). */
-    const val NAME_GAP = 18f
+    const val READING_GAP = 8f
+    const val READINGS_GAP = 20f
+    const val BAR = 8f
+    const val BAR_GAP = 12f
 
-    /** Inside a reading: from its glyph to its text, and to the hours' bar. */
-    const val READING_GAP = 10f
-    const val BAR_GAP = 16f
-    const val BAR = 120f
-    const val BAR_SHORT = 72f
-
-    /** The focused card grows by 1 % ([FocusSpacing.TILE]'s 5.5 would be 81 px of width); its ring is 4 wide, 2 outside, the light reaches to 11. */
-    const val FOCUS_SCALE = 1.01f
-    const val PRESS_SCALE = .985f
+    /** The focused tile grows by 3 %; its ring is 4 wide, 2 outside. */
+    const val FOCUS_SCALE = 1.03f
+    const val PRESS_SCALE = .975f
     const val RING = 4f
     const val RING_GAP = 2f
     val LOOK = FocusLook(FOCUS_SCALE, outset = 7f, band = 4f)
 
-    fun pad(height: Float) = if (height <= LOW) PAD_LOW else PAD
-
-    /** The widths of the texts: the [name], the [plan], the call to action [go] with its chevron, the readings with their glyphs. */
-    data class Texts(val name: Float, val plan: Float, val go: Float, val score: Float, val games: Float, val gamesShort: Float, val hours: Float)
-
-    data class Room(val width: Float, val height: Float) {
-        val pad get() = pad(height)
+    data class Room(val width: Float, val height: Float, val low: Boolean) {
+        val pad get() = if (low) PAD_LOW else PAD
+        val innerWidth get() = width - 2f * pad
         val inner get() = height - 2f * pad
-        val oneLine get() = height <= LOW
     }
 
-    /**
-     * Where the call to action stands: in a column of its own; centred at the end of the texts, where only the name and the plan keep clear of
-     * it and the readings pass under it; or on the name's line.
-     */
-    enum class Go { BESIDE, OVER, LINE }
+    /** A text as measured; [NONE] where the service gave nothing. */
+    data class Text(val width: Float, val height: Float)
+    val NONE = Text(0f, 0f)
 
-    /** The least inner height in which the readings pass under a centred call to action. */
-    const val OVER_LEAST = 120f
+    /** The texts, the readings with their glyphs. */
+    data class Texts(val name: Text, val plan: Text, val score: Text, val games: Text, val hours: Text, val go: Text)
 
-    /** [wide]: the first cover is 16:9. [bar]: 0 without one. */
-    data class Fit(val go: Go, val covers: Int, val wide: Boolean, val bar: Float, val shortGames: Boolean, val games: Boolean = true, val hours: Boolean = true)
+    data class Fit(val plan: Boolean, val covers: Int, val cover: Text, val score: Boolean, val games: Boolean, val hours: Boolean, val bar: Boolean)
 
-    fun cover(inner: Float, wide: Boolean): Float = if (wide) inner * 16f / 9f else inner * 2f / 3f
-
-    /** What the parts of [fit] need between the card's paddings. */
-    fun width(fit: Fit, texts: Texts, room: Room): Float {
-        val id = if (texts.plan == 0f) texts.name else if (room.oneLine) texts.name + NAME_GAP + texts.plan else maxOf(texts.name, texts.plan)
-        val readings = listOf(
-            texts.score, if (!fit.games) 0f else if (fit.shortGames) texts.gamesShort else texts.games,
-            if (!fit.hours || texts.hours == 0f) 0f else texts.hours + if (fit.bar > 0f) BAR_GAP + fit.bar else 0f,
-        ).filter { it > 0f }
-        val line = readings.sum() + GAP * (readings.size - 1).coerceAtLeast(0)
-        val nameLine = when (fit.go) {
-            Go.BESIDE -> id
-            Go.OVER -> id + GAP + texts.go
-            Go.LINE -> (if (room.oneLine) id else texts.name) + GAP + texts.go
+    /** What stands in an upright tile of [room] with [count] covers to show. */
+    fun tall(texts: Texts, room: Room, count: Int): Fit {
+        val (score, games, hours) = readings(texts, room.innerWidth)
+        val line = if (score || games || hours) GAP + maxOf(texts.score.height, texts.games.height, texts.hours.height) else 0f
+        fun left(plan: Boolean, bar: Boolean): Float {
+            val head = maxOf(PICTURE, texts.name.height + if (plan) LINE + texts.plan.height else 0f)
+            return room.inner - head - line - (if (bar) BAR_GAP + BAR else 0f) - GAP - texts.go.height
         }
-        val covers = if (fit.covers == 0) 0f else cover(room.inner, fit.wide) + (fit.covers - 1) * (cover(room.inner, false) + COVER_GAP) + GAP + if (fit.go != Go.LINE) COVER_GAP else 0f
-        return room.inner + GAP + maxOf(nameLine, id, line) + (if (fit.go == Go.BESIDE) GAP + texts.go else 0f) + covers
+        val plan = texts.plan != NONE
+        val some = count > 0
+        for (withPlan in if (plan) listOf(true, false) else listOf(false)) for (bar in if (hours) listOf(true, false) else listOf(false)) {
+            val height = left(withPlan, bar) - if (some) GAP else 0f
+            if (height < if (some) COVER_LEAST else 0f) continue
+            if (!some) return Fit(withPlan, 0, NONE, score, games, hours, bar)
+            // They share the width, so the tile's padding is the same on all sides
+            val covers = (minOf(count, 3) downTo 1).first { it == 1 || coverWidth(room, it) >= COVER_LEAST }
+            return Fit(withPlan, covers, Text(coverWidth(room, covers), height), score, games, hours, bar)
+        }
+        return Fit(plan && left(true, false) >= 0f, 0, NONE, score, games, hours, bar = false)
     }
 
-    /** The richest card for [count] covers that fits beside [taken] px that are not free; the last one where none does (its name then ends in an ellipsis). */
-    fun choose(texts: Texts, room: Room, count: Int, taken: Float = 0f): Fit {
-        val some = count > 0
-        val over = if (room.inner >= OVER_LEAST) Go.OVER else Go.BESIDE
-        val options = listOf(
-            Fit(Go.BESIDE, count, some, BAR, shortGames = false), Fit(over, count, some, BAR, false), Fit(over, count, some, BAR_SHORT, false),
-            Fit(over, count, false, BAR, false), Fit(Go.LINE, count, false, BAR_SHORT, true), Fit(Go.LINE, count, false, 0f, true),
-        ) + (count - 1 downTo 0).map { Fit(Go.LINE, it, false, 0f, true) } +
-            Fit(Go.LINE, 0, false, 0f, true, hours = false) + Fit(Go.LINE, 0, false, 0f, true, games = false, hours = false)
-        return options.firstOrNull { width(it, texts, room) <= room.width - 2f * room.pad - taken } ?: options.last()
+    private fun coverWidth(room: Room, count: Int) = (room.innerWidth - (count - 1) * COVER_GAP) / count
+
+    /** The readings that fit in one line [width] wide: the number of games goes first, then the hours. */
+    private fun readings(texts: Texts, width: Float): Triple<Boolean, Boolean, Boolean> {
+        fun fits(vararg parts: Text) = parts.filter { it != NONE }.let { it.sumOf { p -> p.width.toDouble() } + READINGS_GAP * (it.size - 1).coerceAtLeast(0) } <= width + .5
+        val games = texts.games != NONE && fits(texts.score, texts.games, texts.hours)
+        val hours = texts.hours != NONE && fits(texts.score, texts.hours)
+        return Triple(texts.score != NONE, games, hours)
+    }
+
+    /** What a low tile [height] high shows with up to [covers] covers, and how wide it is then; its texts at most [text] wide. */
+    fun low(texts: Texts, height: Float, covers: Int, text: Float = Float.MAX_VALUE): Pair<Fit, Float> {
+        val inner = height - 2f * PAD_LOW
+        val reading = maxOf(texts.score.height, texts.hours.height)
+        val two = texts.name.height + LINE + texts.go.height
+        val room = inner - two
+        val readings = reading > 0f && room >= LINE + reading
+        val plan = texts.plan != NONE && room >= LINE + texts.plan.height + if (readings) LINE + reading else 0f
+        val wide = readings(texts, minOf(text, WIDTH_LOW))
+        val fit = Fit(plan, covers, Text(inner * 2f / 3f, inner), readings && wide.first, readings && wide.second, readings && wide.third, bar = false)
+        val line = listOf(texts.score to fit.score, texts.games to fit.games, texts.hours to fit.hours).filter { it.second && it.first != NONE }.map { it.first.width }
+        val widest = maxOf(texts.name.width, texts.go.width, if (plan) texts.plan.width else 0f, line.sum() + READINGS_GAP * (line.size - 1).coerceAtLeast(0))
+        val shown = if (covers == 0) 0f else GAP + covers * fit.cover.width + (covers - 1) * COVER_GAP
+        return fit to 2f * PAD_LOW + inner + GAP + minOf(widest, text) + shown
     }
 }

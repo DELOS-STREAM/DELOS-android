@@ -407,8 +407,8 @@ private fun ConsoleList(listed: List<XboxConsole>?, onPick: (XboxConsole) -> Uni
     Page {
         // What the page overflows: the circles get smaller, then the step line goes (L12)
         val over = LocalCenterShrink.current?.amount ?: 0f
-        val full = if (low) XboxStartFit.CIRCLE_SMALL else if (stage.compact) CircleRowLayout.CIRCLE else CircleRowLayout.BIG_CIRCLE
-        val side = (full - over).coerceAtLeast(XboxStartFit.CIRCLE_SMALL)
+        val full = if (low) com.limelight.shell.screens.StartFit.SMALL_CIRCLE else if (stage.compact) CircleRowLayout.CIRCLE else CircleRowLayout.BIG_CIRCLE
+        val side = (full - over).coerceAtLeast(com.limelight.shell.screens.StartFit.SMALL_CIRCLE)
         val scale = side / CircleRowLayout.BIG_CIRCLE
         if (over <= full - side) StepLine(2)
         Heading(title, note, small = true)

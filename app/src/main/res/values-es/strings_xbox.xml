@@ -13,6 +13,7 @@
     <string name="xbox_entry_console_text">La imagen viene de tu consola XBOX. Basta la cuenta de Microsoft con la que tiene la sesión iniciada.</string>
     <string name="xbox_entry_cloud">Game Pass desde la nube</string>
     <string name="xbox_entry_cloud_text">Los juegos se ejecutan en Microsoft, no necesitas consola. Hace falta una suscripción.</string>
+    <string name="xbox_entry_cloud_meta">En la nube, con suscripción</string>
     <string name="xbox_add_console">Añadir consola</string>
     <string name="xbox_add_meta">Cuenta de Microsoft</string>
     <string name="xbox_hint_add">Añadir</string>
@@ -28,10 +29,8 @@
     <string name="xbox_settings_title">Ajustes de XBOX</string>
     <string name="xbox_card_open">Abrir biblioteca</string>
     <string name="xbox_card_choose">Elegir el primer juego</string>
-    <string name="xbox_card_more">Más información</string>
     <string name="xbox_card_no_plan">Sin suscripción a Game Pass</string>
     <string name="xbox_card_label">Game Pass, abrir biblioteca</string>
-    <string name="xbox_card_left">Quedan %1$s</string>
     <string name="xbox_time">%1$d h %2$d min</string>
     <string name="xbox_sign_in_title">Inicia sesión con tu cuenta de Microsoft</string>
     <string name="xbox_sign_in_note_console">Con la cuenta, DELOS encuentra tus consolas. Hace falta internet incluso si juegas en casa.</string>
@@ -116,11 +115,6 @@
     <string name="xbox_settings_who">Cuenta conectada</string>
     <string name="xbox_settings_who_help">El inicio de sesión se guarda solo en este dispositivo, cifrado. DELOS no conoce la contraseña.</string>
     <string name="xbox_settings_sign_out_help">Borra el inicio de sesión de este dispositivo. Las consolas desaparecen del inicio; nada cambia en la cuenta ni en las consolas.</string>
-    <plurals name="xbox_card_games_cloud">
-        <item quantity="one">%d juego en la nube</item>
-        <item quantity="many">%d de juegos en la nube</item>
-        <item quantity="other">%d juegos en la nube</item>
-    </plurals>
     <plurals name="xbox_card_games">
         <item quantity="one">%d juego</item>
         <item quantity="many">%d de juegos</item>

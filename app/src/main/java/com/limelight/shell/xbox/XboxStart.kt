@@ -41,6 +41,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import com.limelight.shell.screens.StartPlan
+import kotlin.math.roundToInt
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.SubcomposeLayout
@@ -82,11 +85,8 @@ import com.limelight.xbox.XboxWarning
 
 /** What the XBOX side of the start screen shows now: its [content], the account behind it and the [side]'s texts for the shared column. */
 internal class XboxStart(val source: XboxSource, val content: XboxStartContent, val account: XboxAccountState, val player: XboxPlayer?, val side: StartSide) {
-    /** The Game Pass card stands under the consoles; else the side has today's column of the other two. */
-    val card: Boolean get() = content.cloud && content.phase != Phase.SETUP
-
-    /** Its texts are measured with the other sides' ([StartColumn]), so that all stand level: only while it has the same column. */
-    val sharesColumn: Boolean get() = !card && content.phase != Phase.SETUP
+    /** The Game Pass tile stands beside the consoles: with the cloud, a signed-in player who is known and is not without a subscription. */
+    val card: Boolean get() = content.cloud && content.phase == Phase.READY && account.signedIn == true && player != null && player.subscribed != false
 }
 
 /** The start screen's XBOX side as it is now. */
@@ -104,8 +104,9 @@ internal fun rememberXboxStart(): XboxStart {
         Phase.READY -> if (content.consoles.isEmpty()) { if (cloud) R.string.xbox_start_add_cloud else R.string.xbox_start_add }
             else if (cloud) R.string.xbox_start_choose_cloud else R.string.xbox_start_choose
     })
-    val items = content.consoles.map { StartItem(it.name, it.model, status = consoleStatus(it, account)) } +
-        StartItem(stringResource(R.string.xbox_add_console), stringResource(R.string.xbox_add_meta))
+    val add = StartItem(stringResource(R.string.xbox_add_console), stringResource(R.string.xbox_add_meta))
+    val items = if (content.phase == Phase.SETUP) listOfNotNull(add, if (cloud) StartItem(stringResource(R.string.xbox_game_pass), stringResource(R.string.xbox_entry_cloud_meta)) else null)
+        else content.consoles.map { StartItem(it.name, it.model, status = consoleStatus(it, account)) } + add
     return XboxStart(source, content, account, player, StartSide(sub, items, stringResource(R.string.xbox_settings_title), startNotice(PlatformSide.XBOX)))
 }
 
@@ -169,9 +170,9 @@ internal fun signOutOfXbox(source: XboxSource, shell: ShellState, res: com.limel
 }
 
 /**
- * The XBOX side of the start screen under [title]. With an account and the cloud: the consoles, the Game Pass card and the settings
- * ([XboxCardColumn]); without the cloud the column of the PC and PlayStation sides ([sides]: the texts of all that share it); without an
- * account the ways to sign in ([XboxSetupColumn]).
+ * The XBOX side of the start screen under [title]: the consoles in circles and, with a subscription, the Game Pass tile on the same line
+ * ([XboxLine]). It stands on the heights of [sides], the PC and PlayStation sides, and never changes them (owner, 2026-12-27). Without an
+ * account the circles are the ways to sign in.
  */
 @Composable
 internal fun XboxStartContent(title: String, start: XboxStart, sides: List<StartSide>, requestFocus: Boolean) {
@@ -182,70 +183,154 @@ internal fun XboxStartContent(title: String, start: XboxStart, sides: List<Start
     val first = remember { FocusRequester() }
     val loading = content.phase == Phase.LOADING
     val setup = content.phase == Phase.SETUP
-    fun known(key: String) = when (key) {
-        StartFocus.SETTINGS -> true
-        StartFocus.CARD -> start.card && !loading
-        StartFocus.ADD -> !setup && !loading
-        StartFocus.ENTRY, StartFocus.ENTRY_CLOUD -> setup
-        else -> content.consoles.any { it.id == key }
+    val circles = when {
+        loading -> emptyList()
+        setup -> listOfNotNull(StartFocus.ENTRY, StartFocus.ENTRY_CLOUD.takeIf { content.cloud })
+        else -> content.consoles.map { it.id } + StartFocus.ADD
     }
+    fun known(key: String) = key == StartFocus.SETTINGS || key == StartFocus.CARD && start.card || key in circles
     // The first element, or back where the player was
-    val focusKey = StartFocus.xbox?.takeIf(::known) ?: when {
-        loading -> StartFocus.SETTINGS
-        setup -> StartFocus.ENTRY
-        else -> content.consoles.firstOrNull()?.id ?: StartFocus.ADD
-    }
+    val focusKey = StartFocus.xbox?.takeIf(::known) ?: circles.firstOrNull() ?: StartFocus.SETTINGS
     if (requestFocus) {
         InitialFocus(first, content.phase to focusKey)
         RestoresScreenFocus(first)
     }
     var focused by remember { mutableStateOf<String?>(null) }
+    // The circle and the element of the line left last: Left from the tile and Up from the settings go back there
+    var lastCircle by remember { mutableStateOf<String?>(null) }
+    var lastInLine by remember { mutableStateOf<String?>(null) }
     // While the list loads the focus waits on the settings, which is no choice of the player's
     val waiting by rememberUpdatedState(loading)
     DisposableEffect(Unit) { onDispose { if (!waiting) focused?.let { StartFocus.xbox = it } } }
     fun onFocus(key: String) {
         focused = key
+        if (key in circles) lastCircle = key
+        if (key != StartFocus.SETTINGS) lastInLine = key
         shell.startFocus = if (key == StartFocus.ADD) StartFocus.XBOX_ADD else key
         if (!loading) StartFocus.xbox = key
     }
     val active = ShellSide.active.collectAsStateWithLifecycle().value == PlatformSide.XBOX
     com.limelight.shell.companion.PublishCompanionXbox(start, focused.takeIf { active })
-    fun target(key: String): Modifier = if (key == focusKey) Modifier.focusRequester(first) else Modifier
+    val requesters = remember { mutableMapOf<String, FocusRequester>() }
+    fun requester(key: String) = requesters.getOrPut(key) { FocusRequester() }
+    fun target(key: String): Modifier = Modifier.focusRequester(requester(key)).then(if (key == focusKey) Modifier.focusRequester(first) else Modifier)
+    // The line's order is said outright: a scrolled-out circle lies behind the tile, where the geometry would not find it
+    fun circle(key: String): Modifier = Modifier.focusProperties {
+        val i = circles.indexOf(key)
+        circles.getOrNull(i - 1)?.let { left = requester(it) }
+        val next = circles.getOrNull(i + 1) ?: StartFocus.CARD.takeIf { start.card }
+        if (next != null) right = requester(next)
+        down = requester(StartFocus.SETTINGS)
+    }.then(target(key))
+    val tile = if (start.card) rememberGamePassTile(start.player!!) else null
 
-    val circles: @Composable (Float, Float?, Float?, Boolean) -> Unit = { scale, item, gap, beside ->
-        Circles(beside = (scale * CircleRowLayout.BIG_CIRCLE).takeIf { beside }, gap = gap) {
-            if (loading) repeat(2) { GhostCircle(scale * CircleRowLayout.BIG_CIRCLE, item, beside) }
-            else {
-                content.consoles.forEachIndexed { i, console -> key(console.id) {
+    StartColumn(title, sides,
+        heading = { plan -> Box(Modifier.height(plan.headingHeight.px).wrapContentHeight(Alignment.Top, unbounded = true)) { Heading(title, start.side.sub, small = true) } },
+        circles = { plan ->
+            XboxLine(plan, start.side.items, loading, tile, { room, fit ->
+                GamePassCard(tile!!, room, fit, Modifier.staggerEntrance().focusProperties {
+                    circles.lastOrNull()?.let { left = requester(lastCircle?.takeIf(circles::contains) ?: it) }
+                    down = requester(StartFocus.SETTINGS)
+                }.then(target(StartFocus.CARD)), { onFocus(StartFocus.CARD) }) { XboxHandOver.openLibrary(shell) }
+            }) { wrap ->
+                @Composable fun Item(key: String, i: Int, icon: String, onClick: () -> Unit, console: XboxEntry? = null) {
                     val texts = start.side.items[i]
-                    CircleItem(
-                        Symbols.CONSOLE_XBOX, texts.label, { XboxHandOver.play(shell, console, start.account) }, target(console.id), meta = texts.meta,
-                        big = true, selected = i == 0, width = item, scale = scale, beside = beside, status = texts.status, iconAlpha = glyphAlpha(console.status),
-                        contextMenu = consoleMenu(console, start.source, shell, res), onFocused = { onFocus(console.id) },
-                    )
-                } }
-                val add = start.side.items.last()
-                CircleItem(Symbols.ADD_DEVICE, add.label, { shell.navigate(Screen.Xbox(XboxStep.Consoles, back = Screen.Start)) }, target(StartFocus.ADD),
-                    meta = add.meta, big = true, width = item, scale = scale, beside = beside, onFocused = { onFocus(StartFocus.ADD) })
+                    CircleItem(icon, texts.label, onClick, circle(key), meta = texts.meta, big = true, selected = console != null && i == 0, width = plan.item, scale = plan.scale,
+                        beside = plan.fit.beside, status = texts.status, iconAlpha = console?.let { glyphAlpha(it.status) } ?: 1f, wrapLabel = wrap,
+                        contextMenu = console?.let { consoleMenu(it, start.source, shell, res) }, onFocused = { onFocus(key) })
+                }
+                if (setup) {
+                    Item(StartFocus.ENTRY, 0, Symbols.ADD_DEVICE, { shell.navigate(Screen.Xbox(XboxStep.Notice(XboxWant.CONSOLE), back = Screen.Start)) })
+                    if (content.cloud) Item(StartFocus.ENTRY_CLOUD, 1, Symbols.CLOUD, { shell.navigate(Screen.Xbox(XboxStep.Notice(XboxWant.CLOUD), back = Screen.Start)) })
+                } else {
+                    content.consoles.forEachIndexed { i, console -> key(console.id) {
+                        Item(console.id, i, Symbols.CONSOLE_XBOX, { XboxHandOver.play(shell, console, start.account) }, console)
+                    } }
+                    Item(StartFocus.ADD, content.consoles.size, Symbols.ADD_DEVICE, { shell.navigate(Screen.Xbox(XboxStep.Consoles, back = Screen.Start)) })
+                }
+            }
+        },
+        pill = { plan ->
+            StartPill(start.side.notice, plan, follows = true) {
+                PillButton(start.side.pill, Symbols.SETTINGS, { shell.navigate(Screen.XboxSettings()) },
+                    Modifier.popEntrance().focusProperties { (lastInLine?.takeIf(::known) ?: circles.firstOrNull())?.let { up = requester(it) } }
+                        .then(target(StartFocus.SETTINGS)).onFocusChanged { if (it.isFocused) onFocus(StartFocus.SETTINGS) })
+            }
+        })
+}
+
+private enum class LineSlot { UNDER, SHORT, BESIDE, ROW, TILE }
+
+/**
+ * The line of the XBOX side ([XboxLineFit]): the [circles], as the PC side's of [plan], and the [tile] at their right. It is as high as the
+ * PC and PlayStation sides' circles, whatever stands in it. [items]: the circles' texts, measured as drawn; a name takes two lines only where
+ * that height has room for them. [loading]: two circles' places instead.
+ */
+@Composable
+private fun XboxLine(
+    plan: StartPlan, items: List<StartItem>, loading: Boolean, tile: GamePassTile?,
+    card: @Composable (GamePassCardFit.Room, GamePassCardFit.Fit) -> Unit, circles: @Composable (wrap: Boolean) -> Unit,
+) {
+    val stage = LocalStage.current
+    val c = CircleRowLayout
+    val fit = plan.fit
+    val quiet = remember { EntranceStagger(enabled = false) }
+    // A compact stage's column keeps a margin the line reaches over, and air above and under circles with their labels under them ([Circles])
+    val air = if (stage.compact && !fit.beside) c.RING_AIR else 0f
+    val full = if (stage.compact) Modifier.overdraw(Compact.MARGIN.px, 0.px) else Modifier
+    if (loading) {
+        Box(full.fillMaxWidth().height((plan.rowHeight + 2f * air).px).padding(top = air.px).wrapContentHeight(if (fit.beside) Alignment.CenterVertically else Alignment.Top, unbounded = true), contentAlignment = Alignment.TopCenter) {
+            Row(horizontalArrangement = Arrangement.spacedBy(c.GAP.gap.px)) { repeat(2) { GhostCircle(fit.side, plan.item, fit.beside) } }
+        }
+        return
+    }
+    GlideRingHost(FocusRing(c.LOOK.band, c.LOOK.outset), corner = 999f, focusScale = c.LOOK.scale) {
+        SubcomposeLayout(full.fillMaxWidth()) { constraints ->
+            val k = stage.dpPerPx * density
+            val fixed = plan.item ?: if (stage.compact) null else c.ITEM_WIDTH
+            fun texts(slot: LineSlot, wrap: Boolean) = subcompose(slot) {
+                CompositionLocalProvider(LocalEntranceStagger provides quiet) { items.forEach { CircleItemText(it.label, it.meta, null, true, fixed.takeUnless { fit.beside }, fit.beside, it.status, wrap) { 1f } } }
+            }.map { it.measure(Constraints(maxWidth = if (fit.beside || fixed == null) constraints.maxWidth else (fixed * k).toInt())) }
+            val label = c.labelGap(fit.side)
+            var wrap = !stage.compact
+            var parts = texts(if (fit.beside) LineSlot.BESIDE else LineSlot.UNDER, wrap)
+            if (!fit.beside && wrap && fit.side + label + parts.maxOf { it.height } / k > plan.rowHeight + 1f) {
+                wrap = false
+                parts = texts(LineSlot.SHORT, wrap)
+            }
+            val widths = parts.map { if (fit.beside) fit.side + label + it.width / k else fixed ?: maxOf(fit.side, it.width / k) }
+            // The tile ends where the labels do, or is as high as the circles beside their labels
+            val high = if (fit.beside) fit.side else minOf(plan.rowHeight, fit.side + label + parts.maxOf { it.height } / k)
+            val lows = if (tile == null || !fit.beside) emptyList() else lowTiles(tile, high)
+            val tiles = if (tile == null) emptyList() else if (fit.beside) lows.map { it.second } else GamePassCardFit.WIDTHS
+            val gap = c.GAP.gap
+            val line = XboxLineFit.choose(widths, gap, fit.side, stage.stageWidth, stage.safe.left, stage.safe.right, tiles)
+            val height = ((plan.rowHeight + 2f * air) * k).roundToInt()
+            val rowTop = (air * k).roundToInt()
+            val row = subcompose(LineSlot.ROW) {
+                val align = if (fit.beside) Alignment.CenterVertically else Alignment.Top
+                if (tile == null) LogoRow(c.logoStart(stage.safe.left, fit.side), c.clockEnd(stage.safe.right, c.LABEL_SLIDE), gap, verticalAlignment = align) { circles(wrap) }
+                else LogoRow(c.logoStart(stage.safe.left, fit.side), if (line.scrolls) XboxLineFit.AIR - XboxLineFit.CLEAR else 0f, gap, verticalAlignment = align,
+                    scrolls = line.scrolls, endSolid = XboxLineFit.FADE) { circles(wrap) }
+            }.single().measure(Constraints(maxWidth = if (tile == null) constraints.maxWidth else (line.rowWidth * k).roundToInt()))
+            val placed = line.tileX?.let { x ->
+                val room = GamePassCardFit.Room(tiles[line.tile], high, fit.beside)
+                val parts = if (fit.beside) lows[line.tile].first else GamePassCardFit.tall(tile!!.texts, room, tile.covers.size)
+                x to subcompose(LineSlot.TILE) { card(room, parts) }.single().measure(Constraints())
+            }
+            layout(constraints.maxWidth, height) {
+                row.place((line.rowX * k).roundToInt(), if (fit.beside) (height - row.height) / 2 else rowTop)
+                placed?.let { (x, tile) -> tile.place((x * k).roundToInt(), if (fit.beside) (height - tile.height) / 2 else rowTop) }
             }
         }
     }
-    val settings: @Composable () -> Unit = {
-        PillButton(start.side.pill, Symbols.SETTINGS, { shell.navigate(Screen.XboxSettings()) },
-            Modifier.popEntrance().then(target(StartFocus.SETTINGS)).onFocusChanged { if (it.isFocused) onFocus(StartFocus.SETTINGS) })
-    }
-    when {
-        setup -> XboxSetupColumn(title, start.side, content.cloud, ::target, ::onFocus, settings) { want ->
-            shell.navigate(Screen.Xbox(XboxStep.Notice(want), back = Screen.Start))
-        }
-        start.card -> XboxCardColumn(title, start, focused, circles, settings) { room ->
-            GamePassCard(start.player.takeUnless { loading }, room, Modifier.staggerEntrance(), first.takeIf { focusKey == StartFocus.CARD },
-                { onFocus(StartFocus.CARD) }) { XboxHandOver.openLibrary(shell) }
-        }
-        else -> StartColumn(title, sides, heading = { plan -> StartHeading(title, start.side.sub, statusRoom = plan.fit.statusRoom) },
-            circles = { plan -> circles(plan.scale ?: LocalStage.current.compactScale, plan.item, null, plan.fit.beside) },
-            pill = { plan -> StartPill(start.side.notice, plan, settings) })
-    }
+}
+
+/** The low tiles to try, the richest first; the last one's texts may end in an ellipsis. */
+private fun lowTiles(tile: GamePassTile, height: Float): List<Pair<GamePassCardFit.Fit, Float>> {
+    val f = GamePassCardFit
+    return (minOf(tile.covers.size, 3) downTo 0).map { f.low(tile.texts, height, it) }.filter { it.second <= f.WIDTH_LOW }
+        .plus(f.low(tile.texts, height, 0, text = 220f)).distinctBy { it.second }
 }
 
 /** A console's options: a new list, and off the start screen (taken back from the toast). */
@@ -277,220 +362,5 @@ internal fun GhostCircle(side: Float, item: Float?, beside: Boolean) {
         circle()
         // As tall as a circle's name and its two lines, so nothing moves when they come
         CircleItemText(" ", " ", null, big = true, fixed = item ?: CircleRowLayout.ITEM_WIDTH, beside = false, status = CircleStatus(" "), wrap = true) { 1f }
-    }
-}
-
-private enum class Slot { HEADING, GREETING, BELOW, BESIDE, PILL, NOTICE, SHOWN }
-
-/** The side's column with the Game Pass card ([XboxStartFit]): it measures its parts as drawn, takes the first layout that fits and breathes around the focused part. */
-@Composable
-private fun XboxCardColumn(
-    title: String, start: XboxStart, focused: String?, circles: @Composable (scale: Float, item: Float?, gap: Float?, beside: Boolean) -> Unit,
-    settings: @Composable () -> Unit, card: @Composable (GamePassCardFit.Room) -> Unit,
-) {
-    val f = XboxStartFit
-    val stage = LocalStage.current
-    val quiet = remember { EntranceStagger(enabled = false) }
-    val width = xboxContentWidth(stage)
-    val part = when (focused) {
-        StartFocus.CARD -> XboxStartFit.Part.CARD
-        StartFocus.SETTINGS -> XboxStartFit.Part.PILL
-        else -> XboxStartFit.Part.ROW
-    }
-    SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
-        val k = stage.dpPerPx * density
-        fun probe(slot: Slot, most: Float? = null, wide: Boolean = false, content: @Composable () -> Unit): Float =
-            (subcompose(slot) { CompositionLocalProvider(LocalEntranceStagger provides quiet, content = content) }
-                .map { it.measure(Constraints(maxWidth = most?.let { w -> (w * k).toInt() } ?: constraints.maxWidth)) }.maxOfOrNull { if (wide) it.width else it.height } ?: 0) / k
-        val items = start.side.items
-        val pill = probe(Slot.PILL, wide = true) { PillButton(start.side.pill, Symbols.SETTINGS, {}) }
-        // The card is never wider than this, and the notice ends where it does
-        val noticeWidth = f.noticeWidth(minOf(width, GamePassCardFit.WIDTH), pill)
-        fun rowWidth(circle: Float) = stage.stageWidth - CircleRowLayout.logoStart(stage.safe.left, circle) - CircleRowLayout.clockEnd(stage.safe.right, CircleRowLayout.LABEL_SLIDE)
-        val besides = subcompose(Slot.BESIDE) { CompositionLocalProvider(LocalEntranceStagger provides quiet) { items.forEach { CircleItemText(it.label, it.meta, null, true, null, true, it.status) { 1f } } } }
-            .map { it.measure(Constraints(maxWidth = constraints.maxWidth)) }
-        val parts = XboxStartFit.Parts(
-            heading = probe(Slot.HEADING) { Heading(title, start.side.sub, small = true) },
-            greeting = probe(Slot.GREETING) { Heading(title, small = true) },
-            below = probe(Slot.BELOW, f.ITEM_SMALL) { items.forEach { CircleItemText(it.label, it.meta, null, true, f.ITEM_SMALL, false, it.status, wrap = true) { 1f } } },
-            beside = (besides.maxOfOrNull { it.height } ?: 0) / k,
-            line = probe(Slot.NOTICE) { XboxNotice(start.side.notice, TextAlign.Start, Modifier.width(noticeWidth.px)) },
-            texts = besides.map { it.width / k },
-        )
-        val fit = f.choose(parts, XboxStartFit.Room(SettingsLayout.area(stage).height, width, isTablet(stage), rowWidth(f.CIRCLE_LOW)), items.size)
-        val besideGap = if (fit.beside) f.besideGap(parts.texts, fit.circle, rowWidth(fit.circle)) else null
-        val shown = subcompose(Slot.SHOWN) {
-            val column: @Composable () -> Unit = {
-                Heading(title, start.side.sub.takeIf { fit.sub }, small = true)
-                BreathingGap(fit, part, 0)
-                circles(fit.circle / CircleRowLayout.BIG_CIRCLE, fit.item, besideGap ?: f.ITEM_GAP, fit.beside)
-                BreathingGap(fit, part, 1)
-                card(fit.card)
-                BreathingGap(fit, part, 2)
-                Row(Modifier.width(fit.card.width.px).heightIn(min = PILL_HEIGHT.px),
-                    // In a column that scrolls at the notice's top, where the pill shows without scrolling
-                    verticalAlignment = if (fit.scroll) Alignment.Top else Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(f.NOTICE_GAP.px)) {
-                    settings()
-                    XboxNotice(start.side.notice, TextAlign.Start, Modifier.staggerEntrance().calmBackdrop().widthIn(max = noticeWidth.px))
-                }
-            }
-            if (fit.scroll) CenterColumn(gap = 0f, scroll = true) { column() }
-            else Box(Modifier.fillMaxSize().contentAreaPadding(), contentAlignment = Alignment.TopCenter) {
-                EntranceScope {
-                    // The top stays while the gaps breathe; measured at its full height, it never scrolls
-                    Column(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).padding(top = fit.top.px)
-                        .then(if (stage.compact) Modifier.fillMaxWidth().padding(horizontal = Compact.MARGIN.px) else Modifier.fillMaxWidth()),
-                        horizontalAlignment = Alignment.CenterHorizontally) { column() }
-                }
-            }
-        }.single().measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight))
-        layout(constraints.maxWidth, constraints.maxHeight) { shown.place(0, 0) }
-    }
-}
-
-/** The content's width between the bars' edges, stage px (as [StartColumn]'s; a compact stage's column keeps no margin more here). */
-private fun xboxContentWidth(stage: StageMetrics): Float =
-    stage.stageWidth - StatusBarLayout.edge(stage.safe.left) - StatusBarLayout.edge(stage.safe.right)
-
-private fun isTablet(stage: StageMetrics): Boolean = RoomShare.tablet(stage.compact, SettingsLayout.area(stage).height)
-
-/** The [index]th gap of [XboxStartFit]: it opens for the focused [part] and closes after it, as every breathing group ([Breathing]); a TV and reduced motion change it at once. */
-@Composable
-private fun BreathingGap(fit: XboxStartFit.Fit, part: XboxStartFit.Part, index: Int) {
-    val target = fit.gaps.getValue(part)[index]
-    val last = remember { floatArrayOf(target) }
-    val opens = target > last[0]
-    last[0] = target
-    val gap = animateFloatAsState(target, when {
-        LocalReducedMotion.current || TvLook.on -> snap()
-        opens -> tween(Breathing.OPEN, easing = EaseOut)
-        else -> tween(Breathing.CLOSE, easing = Motion.EaseInOut)
-    }, label = "xboxGap")
-    val k = stageUnit()
-    Spacer(Modifier.layout { measurable, _ ->
-        val height = (gap.value * k).toInt()
-        val placeable = measurable.measure(Constraints.fixed(0, height))
-        layout(0, height) { placeable.place(0, 0) }
-    })
-}
-
-@Composable
-private fun XboxNotice(text: String, align: TextAlign, modifier: Modifier) {
-    val colors = onBackdrop()
-    BasicText(text, modifier, style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 20.tpx, lineHeight = 1.4.em, textAlign = align, shadow = colors.backdropInk()))
-}
-
-/** The side without an account: the ways to play, each through the sign-in, the settings and the notice ([XboxEntryFit]). */
-@Composable
-private fun XboxSetupColumn(
-    title: String, side: StartSide, cloud: Boolean, target: (String) -> Modifier, onFocus: (String) -> Unit, settings: @Composable () -> Unit, onPick: (XboxWant) -> Unit,
-) {
-    val stage = LocalStage.current
-    val quiet = remember { EntranceStagger(enabled = false) }
-    val width = xboxContentWidth(stage)
-    val entries = listOfNotNull(
-        SetupEntry(StartFocus.ENTRY, Symbols.CONSOLE_XBOX, R.string.xbox_entry_console, R.string.xbox_entry_console_text, XboxWant.CONSOLE),
-        SetupEntry(StartFocus.ENTRY_CLOUD, Symbols.CLOUD, R.string.xbox_entry_cloud, R.string.xbox_entry_cloud_text, XboxWant.CLOUD).takeIf { cloud },
-    )
-    @Composable fun Cards(fit: XboxEntryFit.Fit, live: Boolean) {
-        val cards: @Composable (Modifier) -> Unit = { modifier ->
-            entries.forEach { e -> EntryCard(e, fit, modifier, if (live) target(e.key) else Modifier, { if (live) onFocus(e.key) }) { onPick(e.want) } }
-        }
-        if (fit.stacked) Column(verticalArrangement = Arrangement.spacedBy(fit.gap.px)) { cards(Modifier) }
-        else Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(fit.gap.px)) { cards(Modifier.fillMaxHeight()) }
-    }
-    SubcomposeLayout(Modifier.fillMaxSize()) { constraints ->
-        val k = stage.dpPerPx * density
-        fun probe(slot: Any, wide: Boolean = false, content: @Composable () -> Unit): Float =
-            (subcompose(slot) { CompositionLocalProvider(LocalEntranceStagger provides quiet, content = content) }
-                .map { it.measure(Constraints(maxWidth = constraints.maxWidth)) }.maxOfOrNull { if (wide) it.width else it.height } ?: 0) / k
-        val area = SettingsLayout.area(stage).height
-        val heading = probe(Slot.HEADING) { Heading(title, side.sub, small = true) }
-        val pill = probe(Slot.PILL, wide = true) { PillButton(side.pill, Symbols.SETTINGS, {}) }
-        val besideWidth = XboxStartFit.noticeWidth(width, pill)
-        val under = probe(Slot.NOTICE) { XboxNotice(side.notice, TextAlign.Center, Modifier.widthIn(max = minOf(width, SETUP_NOTICE).px)) }
-        val beside = maxOf(PILL_HEIGHT, probe(Slot.BESIDE) { XboxNotice(side.notice, TextAlign.Start, Modifier.width(besideWidth.px)) })
-        val options = XboxEntryFit.options(entries.size, width)
-        // The gap keeps the focused card's reach and the focus air; its best is today's column's
-        fun least(card: Float) = kotlin.math.ceil(ENTRY_LOOK.reach(card) + FocusSpacing.AIR)
-        class Plan(val cards: XboxEntryFit.Fit, val noticeBeside: Boolean, val sub: Boolean, val gap: Float, val spare: Float)
-        val heights = options.associateWith { o -> probe(o) { Cards(o, live = false) } }
-        // The line under the greeting goes last: what the page needs is said on the next one again
-        val greeting = probe(Slot.GREETING) { Heading(title, small = true) }
-        val tries = options.flatMap { o -> listOf(Triple(o, false, true), Triple(o, true, true)) } + options.filter { it.tight }.map { Triple(it, true, false) }
-        val plan = tries.map { (o, side, sub) ->
-            val cards = heights.getValue(o)
-            // Beside a notice taller than the pill the pill's focus reach is inside the line
-            val line = if (side) beside + maxOf(0f, XboxStartFit.PILL_REACH - (beside - PILL_HEIGHT) / 2f) else PILL_HEIGHT + under
-            val rest = area - (if (sub) heading else greeting) - cards - line
-            val gaps = if (side) 2 else 3
-            val floor = least(cards)
-            Plan(o, side, sub, (rest / gaps).coerceIn(floor, SETUP_GAP), rest - gaps * floor)
-        }.let { plans -> plans.firstOrNull { it.spare >= 0f } ?: plans.maxBy { it.spare } }
-        val shown = subcompose(Slot.SHOWN) {
-            val column: @Composable () -> Unit = {
-                Heading(title, side.sub.takeIf { plan.sub }, small = true)
-                Spacer(Modifier.size(0.px, plan.gap.px))
-                Cards(plan.cards, live = true)
-                Spacer(Modifier.size(0.px, plan.gap.px))
-                if (plan.noticeBeside) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(XboxStartFit.NOTICE_GAP.px)) {
-                    settings()
-                    XboxNotice(side.notice, TextAlign.Start, Modifier.staggerEntrance().calmBackdrop().width(besideWidth.px))
-                } else {
-                    settings()
-                    Spacer(Modifier.size(0.px, plan.gap.px))
-                    XboxNotice(side.notice, TextAlign.Center, Modifier.staggerEntrance().calmBackdrop().widthIn(max = minOf(width, SETUP_NOTICE).px))
-                }
-            }
-            if (plan.spare < 0f) CenterColumn(gap = 0f, scroll = true) { column() }
-            else Box(Modifier.fillMaxSize().contentAreaPadding(), contentAlignment = Alignment.Center) {
-                EntranceScope { Column(Modifier.wrapContentHeight(unbounded = true), horizontalAlignment = Alignment.CenterHorizontally) { column() } }
-            }
-        }.single().measure(Constraints.fixed(constraints.maxWidth, constraints.maxHeight))
-        layout(constraints.maxWidth, constraints.maxHeight) { shown.place(0, 0) }
-    }
-}
-
-/** The best gap of the column without an account, and its notice's widest line. */
-private const val SETUP_GAP = 64f
-private const val SETUP_NOTICE = 1200f
-
-private class SetupEntry(val key: String, val icon: String, val title: Int, val text: Int, val want: XboxWant)
-
-/** An entry card's focus look: it grows by 4 %, a 5 px ring 5 outside (the tile's ring on a larger body). */
-internal val ENTRY_LOOK = FocusLook(1.04f, outset = 5f, band = 5f)
-
-@Composable
-private fun EntryCard(entry: SetupEntry, fit: XboxEntryFit.Fit, modifier: Modifier, target: Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
-    val c = XboxEntryFit
-    val colors = LocalDelosColors.current
-    val shape = RoundedCornerShape(c.RADIUS.px)
-    var focused by remember { mutableStateOf(false) }
-    val tall = fit.look == XboxEntryFit.Look.TALL
-    val fade = tween<androidx.compose.ui.graphics.Color>(Motion.FADE, easing = Motion.Ease)
-    val discFill by androidx.compose.animation.animateColorAsState(if (focused) colors.fill else colors.fill.copy(alpha = .34f), fade, label = "entryDisc")
-    val discInk by androidx.compose.animation.animateColorAsState(if (focused) colors.onFill else colors.accentText, fade, label = "entryInk")
-    val disc: @Composable () -> Unit = {
-        val size = if (tall) c.DISC else c.DISC_LOW
-        Box(Modifier.size(size.px).clip(CircleShape).background(discFill), contentAlignment = Alignment.Center) { Symbol(entry.icon, (size * .54f).tpx, discInk, filled = focused) }
-    }
-    val texts: @Composable () -> Unit = {
-        val align = if (tall) TextAlign.Center else TextAlign.Start
-        BasicText(stringResource(entry.title), style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (tall) 30 else 28).tpx,
-            lineHeight = 1.2.em, letterSpacing = (-.01).em, textAlign = align))
-        BasicText(stringResource(entry.text), Modifier.padding(top = (if (tall) 12 else 8).px),
-            style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = (if (tall) 24 else 22).tpx, lineHeight = 1.4.em, textAlign = align))
-    }
-    val body = modifier.staggerEntrance().then(target).width(fit.width.px)
-        .focusEffects(onClick = onClick, corner = c.RADIUS, focusScale = ENTRY_LOOK.scale, ring = FocusRing(ENTRY_LOOK.band, ENTRY_LOOK.outset), glow = FocusGlow(26f, 70f, -16f),
-            onFocusChange = { focused = it; if (it) onFocus() })
-        .glassHalo(shape).clip(shape).glass(GlassRole.PANEL, colors.surface2, shape).border(1.px, colors.line, shape)
-    if (tall) Column(body.padding(StartFit.CARD_PAD.px), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        disc()
-        Spacer(Modifier.size(0.px, 24.px))
-        texts()
-    } else Row(body.padding(horizontal = FocusSpacing.AIR.px, vertical = (if (fit.tight) c.PAD_TIGHT else FocusSpacing.AIR).px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.px)) {
-        disc()
-        Column(Modifier.weight(1f)) { texts() }
     }
 }

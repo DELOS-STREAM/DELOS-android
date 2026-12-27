@@ -13,6 +13,7 @@
     <string name="xbox_entry_console_text">Obraz jde z tvé konzole XBOX. Stačí účet Microsoft, na kterém je přihlášená.</string>
     <string name="xbox_entry_cloud">Game Pass z cloudu</string>
     <string name="xbox_entry_cloud_text">Hry běží u Microsoftu, konzoli nepotřebuješ. Je k tomu potřeba předplatné.</string>
+    <string name="xbox_entry_cloud_meta">Z cloudu, s předplatným</string>
     <string name="xbox_add_console">Přidat konzoli</string>
     <string name="xbox_add_meta">Z účtu Microsoft</string>
     <string name="xbox_hint_add">Přidat</string>
@@ -28,10 +29,8 @@
     <string name="xbox_settings_title">Nastavení XBOX</string>
     <string name="xbox_card_open">Otevřít knihovnu</string>
     <string name="xbox_card_choose">Vybrat první hru</string>
-    <string name="xbox_card_more">Zjistit víc</string>
     <string name="xbox_card_no_plan">Bez předplatného Game Pass</string>
     <string name="xbox_card_label">Game Pass, otevřít knihovnu</string>
-    <string name="xbox_card_left">Zbývá %1$s</string>
     <string name="xbox_time">%1$d h %2$d min</string>
     <string name="xbox_sign_in_title">Přihlas se účtem Microsoft</string>
     <string name="xbox_sign_in_note_console">Podle účtu najde DELOS tvoje konzole. Internet je potřeba, i když hraješ doma.</string>
@@ -116,12 +115,6 @@
     <string name="xbox_settings_who">Přihlášený účet</string>
     <string name="xbox_settings_who_help">Přihlášení je uložené jen v tomto zařízení, šifrovaně. Heslo DELOS nezná.</string>
     <string name="xbox_settings_sign_out_help">Smaže přihlášení z tohoto zařízení. Z úvodní obrazovky zmizí konzole, na účtu a na konzolích se nezmění nic.</string>
-    <plurals name="xbox_card_games_cloud">
-        <item quantity="one">%d hra v cloudu</item>
-        <item quantity="few">%d hry v cloudu</item>
-        <item quantity="many">%d hry v cloudu</item>
-        <item quantity="other">%d her v cloudu</item>
-    </plurals>
     <plurals name="xbox_card_games">
         <item quantity="one">%d hra</item>
         <item quantity="few">%d hry</item>

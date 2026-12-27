@@ -198,13 +198,13 @@ fun CenterColumn(gap: Float, modifier: Modifier = Modifier, minGap: Float = 0f, 
 data class CircleStatus(val text: String, val icon: String? = null, val filled: Boolean = false, val dot: Color? = null, val color: Color? = null)
 
 @Composable
-private fun CircleStatusLine(status: CircleStatus, shadow: Shadow?, modifier: Modifier = Modifier) {
+private fun CircleStatusLine(status: CircleStatus, shadow: Shadow?, size: Int = 22, modifier: Modifier = Modifier) {
     val colors = onBackdrop()
     val ink = status.color ?: colors.text3
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
         if (status.dot != null) Box(Modifier.size(12.px).clip(CircleShape).background(status.dot))
-        else if (status.icon != null) Symbol(status.icon, 24.tpx, ink, filled = status.filled)
-        BasicText(status.text, style = TextStyle(color = ink, fontFamily = Figtree, fontSize = 22.tpx, shadow = shadow), maxLines = 1, overflow = TextOverflow.Ellipsis,
+        else if (status.icon != null) Symbol(status.icon, (size + 2).tpx, ink, filled = status.filled)
+        BasicText(status.text, style = TextStyle(color = ink, fontFamily = Figtree, fontSize = size.tpx, shadow = shadow), maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false))
     }
 }
@@ -368,6 +368,8 @@ fun CircleItem(
     status: CircleStatus? = null,
     /** How strong the [icon] is: a device that is asleep or off differs from one that is on. */
     iconAlpha: Float = 1f,
+    /** Whether the label under the circle may take two lines; null: as the stage has it. */
+    wrapLabel: Boolean? = null,
 ) {
     val colors = LocalDelosColors.current
     val stage = LocalStage.current
@@ -480,7 +482,7 @@ fun CircleItem(
         ) {
             circle()
             Box(Modifier.graphicsLayer { translationY = slide * stage.dpPerPx * density }) {
-                Box(Modifier.calmBackdrop("labels")) { CircleItemText(label, meta, metaDot, big, fixed, beside = false, status, wrap = !compact || width != null && scale != null, settled = { settled }) { lit } }
+                Box(Modifier.calmBackdrop("labels")) { CircleItemText(label, meta, metaDot, big, fixed, beside = false, status, wrap = wrapLabel ?: (!compact || width != null && scale != null), settled = { settled }) { lit } }
             }
         }
     }
@@ -566,14 +568,14 @@ internal fun CircleItemText(label: String, meta: String?, metaDot: Color?, big: 
                 },
         )
         if (meta != null) {
-            val metaStyle = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = (if (status != null) 22 else 20).tpx, textAlign = align, shadow = shadow)
+            val metaStyle = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 20.tpx, textAlign = align, shadow = shadow)
             // A big circle's meta always takes two lines' height, so rows whose meta wraps and rows whose meta does not stand
             // equally tall: the start screen's PC and PlayStation sides keep their heading, circles and pill level (#179)
             Box(contentAlignment = Alignment.TopCenter) {
                 if (big && status == null) BasicText("", style = metaStyle, minLines = 2)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 // A little into the gap on both sides, as a compact stage's name, before it is cut
-                if (status != null) CircleStatusLine(status, shadow, Modifier.wrapContentWidth(unbounded = true).widthIn(max = ((fixed ?: CircleRowLayout.ITEM_WIDTH) + CircleRowLayout.STATUS_SPILL).px))
+                if (status != null) CircleStatusLine(status, shadow, 20, Modifier.wrapContentWidth(unbounded = true).widthIn(max = ((fixed ?: CircleRowLayout.ITEM_WIDTH) + CircleRowLayout.STATUS_SPILL).px))
                 Row(
                     if (compact && fixed == null) Modifier.widthIn(max = CircleRowLayout.META_MAX.px) else Modifier,
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px),
@@ -650,7 +652,9 @@ fun Circles(beside: Float? = null, gap: Float? = null, content: @Composable RowS
 @Composable
 internal fun LogoRow(
     start: Float, end: Float, gap: Float, modifier: Modifier = Modifier, scroll: ScrollState = rememberScrollState(),
-    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically, content: @Composable RowScope.() -> Unit,
+    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
+    /** Whether it scrolls, where the caller has given it a room of its own; null: found out from the stage's width. [endSolid]: where its end fade is over. */
+    scrolls: Boolean? = null, endSolid: Float = AnchorRow.END_SOLID, content: @Composable RowScope.() -> Unit,
 ) {
     val stage = LocalStage.current
     val c = CircleRowLayout
@@ -658,7 +662,7 @@ internal fun LogoRow(
     // While it fits, the row keeps the start's room at both ends, so it stays centred; scrolling, the end is the clock's edge. Whether it
     // overflows is measured against the centred row's width either way, so the switch never flips back
     var asymmetric by remember { mutableStateOf(false) }
-    val overflow = scroll.maxValue != Int.MAX_VALUE && scroll.maxValue + (if (asymmetric) (start - end) * k else 0f) > 1f
+    val overflow = scrolls ?: (scroll.maxValue != Int.MAX_VALUE && scroll.maxValue + (if (asymmetric) (start - end) * k else 0f) > 1f)
     SideEffect { asymmetric = overflow }
     val reduced = LocalReducedMotion.current
     val scope = rememberCoroutineScope()
@@ -673,7 +677,7 @@ internal fun LogoRow(
                     .then(
                         if (overflow) Modifier.fadeMask(
                             stage, vertical = false, startClear = 0f, startSolid = c.logoStartFade(stage.safe.left),
-                            endSolid = AnchorRow.END_SOLID, endClear = AnchorRow.END_CLEAR, startShow = shows.start, endShow = shows.end,
+                            endSolid = endSolid, endClear = AnchorRow.END_CLEAR, startShow = shows.start, endShow = shows.end,
                         ) else Modifier
                     )
                     .smoothWheelScrolling(scroll, vertical = false)

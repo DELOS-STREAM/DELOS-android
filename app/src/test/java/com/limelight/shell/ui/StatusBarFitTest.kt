@@ -174,5 +174,7 @@ class StatusBarFitTest {
         val steps = (900 downTo 200).map { step(it.toFloat()) }
         assertEquals(HeaderStep.entries, steps.distinct())
         assertEquals("the last one where nothing fits", HeaderStep.NO_SHOULDERS, step(0f))
+        // Two tabs only lose their labels, as before there was a third
+        assertEquals(listOf(HeaderStep.FULL, HeaderStep.ICONS), (900 downTo 0).map { r -> headerStep(tabs.copy(last = HeaderStep.ICONS)) { r.toFloat() } }.distinct())
     }
 }

@@ -55,7 +55,8 @@ internal fun SideSwitch(sides: List<PlatformSide>, current: PlatformSide, onPick
         val names = labels.map { width(it, tabStyle) }
         // The wider of the two badges as they are named now (the badges follow the controller: LB / RB, L1 / R1, [ / ])
         val shoulder = listOf(GlyphRole.LEFT_SHOULDER, GlyphRole.RIGHT_SHOULDER).maxOf { role -> width(shoulderBadgeText(role) ?: "", shoulderStyle) }
-        val need = HeaderTabs(SideSwitchWidth.row(names, shoulder) * k, SideSwitchWidth.icons(names, shoulder) * k, SideSwitchWidth.icons(names, null) * k, gap * k)
+        val need = HeaderTabs(SideSwitchWidth.row(names, shoulder) * k, SideSwitchWidth.icons(names, shoulder) * k, SideSwitchWidth.icons(names, null) * k, gap * k,
+            last = if (sides.size > 2) HeaderStep.entries.last() else HeaderStep.ICONS)
         SideEffect { bar.tabs = need }
         DisposableEffect(bar) { onDispose { bar.tabs = null } }
     }

@@ -34,6 +34,7 @@ internal class XboxFakes(state: String?, private val walk: Boolean = false) : Xb
     override val kept = MutableStateFlow(when (state) {
         "setup", "sign_in", "code", "expired", "refused", "no_network", "searching", "found", "none", "no_console" -> emptyList()
         "many" -> (CONSOLES + MORE).map(::keep)
+        "six" -> (CONSOLES + MORE.take(3)).map(::keep)
         "one" -> CONSOLES.take(1).map(::keep)
         "four" -> (CONSOLES + MORE.first()).map(::keep)
         "loading" -> emptyList()

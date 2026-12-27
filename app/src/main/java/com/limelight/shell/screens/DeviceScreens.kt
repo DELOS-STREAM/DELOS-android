@@ -161,7 +161,8 @@ fun StartScreen(profiles: Profiles, store: ProfileStore, pcs: List<Pc>, startup:
     val psSide = if (PlatformSide.PLAYSTATION in shownSides) com.limelight.shell.ps.psStartSide() else null
     // Read only while the app offers XBOX (a release without it holds nothing of the account)
     val xbox = if (XBOX_SUPPORTED) com.limelight.shell.xbox.rememberXboxStart() else null
-    val sides = listOfNotNull(pcSide, psSide, xbox?.side?.takeIf { xbox.sharesColumn })
+    // The PC and PlayStation sides alone decide the column: the XBOX side takes their heights and never moves them (owner, 2026-12-27)
+    val sides = listOfNotNull(pcSide, psSide)
     StartWorldPager(switchSide, overlay = {
         Box(Modifier.fillMaxSize()) {
             val compact = stage.compact
@@ -299,15 +300,17 @@ private fun startNoticeStyle(align: TextAlign): TextStyle =
  * A start screen side's settings [pill] with its quiet [notice] (two lines at most under it). The pill pops in after the circles, the
  * notice rises in on its own after it (owner, 2026-12-06). Today's layout: on a standard stage the notice hangs below the pill without
  * taking part in the column's centring; a compact stage's scrolling column holds it. A variant ([StartPlan]) keeps the taller side's
- * notice room under the pill, or stands the notice beside it ([StartFit.Fit.noticeBeside]), so both sides stay level (#179).
+ * notice room under the pill, or stands the notice beside it ([StartFit.Fit.noticeBeside]), so both sides stay level (#179). [follows]: the
+ * notice is not one of those the plan was made for, so its own height never counts.
  */
 @Composable
-internal fun StartPill(notice: String, plan: StartPlan, pill: @Composable () -> Unit) {
+internal fun StartPill(notice: String, plan: StartPlan, follows: Boolean = false, pill: @Composable () -> Unit) {
     val fit = plan.fit
     if (fit.noticeBeside) {
         // The pill and the notice's lines on one line, the pill on their middle; in a column that scrolls at their top, where it shows
         // without scrolling
-        Row(Modifier.heightIn(min = maxOf(com.limelight.shell.ui.PILL_HEIGHT, plan.noticeBeside).px),
+        val line = maxOf(com.limelight.shell.ui.PILL_HEIGHT, plan.noticeBeside).px
+        Row(if (follows) Modifier.height(line).wrapContentHeight(unbounded = true).heightIn(min = line) else Modifier.heightIn(min = line),
             verticalAlignment = if (fit.layout == StartFit.Layout.SCROLL) Alignment.Top else Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(StartFit.NOTICE_BESIDE_GAP.px)) {
             pill()
@@ -326,7 +329,7 @@ internal fun StartPill(notice: String, plan: StartPlan, pill: @Composable () -> 
         val b = button.measure(constraints.copy(minWidth = 0, minHeight = 0))
         val n = text.measure(constraints.copy(minWidth = 0, minHeight = 0))
         val g = gap.roundToPx()
-        val height = if (today) StartBlock.pillExtent(b.height, n.height, g, compact) else b.height + g + room.roundToPx()
+        val height = if (today) StartBlock.pillExtent(b.height, if (follows) room.roundToPx() else n.height, g, compact) else b.height + g + room.roundToPx()
         layout(b.width, height) {
             b.place(0, 0)
             n.place((b.width - n.width) / 2, b.height + g)
@@ -347,7 +350,11 @@ internal class StartSide(val sub: String, val items: List<StartItem>, val pill: 
  * The layout [StartColumn] chose ([fit]) and what its parts need: the circles' [scale] (null: today's, the stage's own), the notice's
  * room under the pill ([notice]) and beside it ([noticeBeside], [noticeWidth] wide), the taller side's each.
  */
-internal class StartPlan(val fit: StartFit.Fit, val notice: Float, val noticeBeside: Float, val noticeWidth: Float) {
+internal class StartPlan(val fit: StartFit.Fit, val notice: Float, val noticeBeside: Float, val noticeWidth: Float, val parts: StartFit.Parts) {
+    /** The heights of the sides' heading (with its status line's room) and of their circles with the labels: what a side that only follows them ([StartPill]'s `follows`) stands on. */
+    val headingHeight: Float get() = parts.heading + StartFit.STATUS_GAP + fit.statusRoom
+    val rowHeight: Float get() = if (fit.beside) maxOf(fit.side, parts.beside) else fit.side + com.limelight.shell.ui.CircleRowLayout.labelGap(fit.side) + parts.below
+
     /** A tablet's column ([StartFit.Layout.TABLET]): the circles grown, the card of the focused PC under them. */
     val tablet: Boolean get() = fit.layout == StartFit.Layout.TABLET
     val scale: Float? get() = if (fit.beside || tablet) fit.side / com.limelight.shell.ui.CircleRowLayout.BIG_CIRCLE else null
@@ -415,7 +422,7 @@ internal fun StartColumn(
         )
         val area = SettingsLayout.area(stage).height
         val fit = StartFit.choose(parts, StartFit.Stage(stage.compact, stage.compactScale, area, stage.stageWidth))
-        val plan = StartPlan(fit, parts.notice, parts.noticeBeside, noticeWidth)
+        val plan = StartPlan(fit, parts.notice, parts.noticeBeside, noticeWidth, parts)
         val shown = subcompose(StartSlot.SHOWN) {
             val blocks: @Composable () -> Unit = {
                 heading(plan)

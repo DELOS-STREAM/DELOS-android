@@ -13,6 +13,7 @@
     <string name="xbox_entry_console_text">화면이 내 XBOX 콘솔에서 나와요. 콘솔에 로그인된 Microsoft 계정만 있으면 돼요.</string>
     <string name="xbox_entry_cloud">클라우드에서 Game Pass</string>
     <string name="xbox_entry_cloud_text">게임이 Microsoft에서 실행돼 콘솔이 필요 없어요. 구독이 필요해요.</string>
+    <string name="xbox_entry_cloud_meta">클라우드에서, 구독 필요</string>
     <string name="xbox_add_console">콘솔 추가</string>
     <string name="xbox_add_meta">Microsoft 계정</string>
     <string name="xbox_hint_add">추가</string>
@@ -28,10 +29,8 @@
     <string name="xbox_settings_title">XBOX 설정</string>
     <string name="xbox_card_open">라이브러리 열기</string>
     <string name="xbox_card_choose">첫 게임 고르기</string>
-    <string name="xbox_card_more">자세히 보기</string>
     <string name="xbox_card_no_plan">Game Pass 구독 없음</string>
     <string name="xbox_card_label">Game Pass, 라이브러리 열기</string>
-    <string name="xbox_card_left">%1$s 남음</string>
     <string name="xbox_time">%1$d시간 %2$d분</string>
     <string name="xbox_sign_in_title">Microsoft 계정으로 로그인하세요</string>
     <string name="xbox_sign_in_note_console">DELOS가 계정으로 콘솔을 찾아요. 집에서 플레이할 때도 인터넷이 필요해요.</string>
@@ -116,9 +115,6 @@
     <string name="xbox_settings_who">로그인한 계정</string>
     <string name="xbox_settings_who_help">로그인 정보는 이 기기에만 암호화해 저장돼요. DELOS는 비밀번호를 몰라요.</string>
     <string name="xbox_settings_sign_out_help">이 기기에서 로그인 정보를 지워요. 시작 화면에서 콘솔이 사라지지만 계정과 콘솔은 그대로예요.</string>
-    <plurals name="xbox_card_games_cloud">
-        <item quantity="other">클라우드 게임 %d개</item>
-    </plurals>
     <plurals name="xbox_card_games">
         <item quantity="other">%d개</item>
     </plurals>

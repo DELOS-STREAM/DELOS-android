@@ -573,7 +573,7 @@ com/limelight/shell/xbox/XboxPages.kt
 com/limelight/shell/xbox/XboxSettingsScreen.kt
 com/limelight/shell/xbox/XboxSideMenu.kt
 com/limelight/shell/xbox/XboxStart.kt
-com/limelight/shell/xbox/XboxStartFit.kt
+com/limelight/shell/xbox/XboxLineFit.kt
 com/limelight/shell/xbox/XboxWorld.kt
 com/limelight/xbox/XboxAccount.kt
 com/limelight/xbox/XboxApi.kt

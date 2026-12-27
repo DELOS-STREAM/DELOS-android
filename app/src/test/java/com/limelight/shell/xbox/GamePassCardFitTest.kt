@@ -1,7 +1,8 @@
 package com.limelight.shell.xbox
 
-import com.limelight.shell.xbox.GamePassCardFit.Go
+import com.limelight.shell.xbox.GamePassCardFit.NONE
 import com.limelight.shell.xbox.GamePassCardFit.Room
+import com.limelight.shell.xbox.GamePassCardFit.Text
 import com.limelight.shell.xbox.GamePassCardFit.Texts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,37 +11,44 @@ import org.junit.Test
 
 class GamePassCardFitTest {
     private val f = GamePassCardFit
-    private val texts = Texts(name = 240f, plan = 220f, go = 240f, score = 118f, games = 210f, gamesShort = 110f, hours = 205f)
+    private val texts = Texts(name = Text(200f, 32f), plan = Text(190f, 27f), score = Text(110f, 28f), games = Text(100f, 28f), hours = Text(155f, 28f), go = Text(230f, 30f))
 
-    @Test fun theWideCardShowsEverything() {
-        val fit = f.choose(texts, Room(f.WIDTH, f.HEIGHT), 3)
-        assertEquals(3, fit.covers)
-        assertTrue(fit.wide && fit.games && fit.hours && !fit.shortGames && fit.bar > 0f)
+    private fun height(fit: GamePassCardFit.Fit): Float {
+        val head = maxOf(f.PICTURE, 32f + if (fit.plan) f.LINE + 27f else 0f)
+        return head + (if (fit.covers > 0) f.GAP + fit.cover.height else 0f) + f.GAP + 28f + (if (fit.bar) f.BAR_GAP + f.BAR else 0f) + f.GAP + 30f
     }
 
-    @Test fun whatIsChosenFitsAndGivesWayInOrder() {
-        for (height in listOf(f.HEIGHT, f.HEIGHT_SMALL, f.LOW)) {
-            val fits = (f.WIDTH_LOW.toInt() downTo 880).map { Room(it.toFloat(), height) }.map { it to f.choose(texts, it, 3) }
-            for ((room, fit) in fits) assertTrue("$room $fit", f.width(fit, texts, room) <= room.width - 2f * room.pad)
-            fits.map { it.second }.zipWithNext { more, less ->
-                assertTrue(less.covers <= more.covers)
-                assertTrue(more.wide || !less.wide)
-                assertTrue(more.hours || !less.hours)
-            }
+    @Test fun theUprightTileOfTheOdinShowsEverything() {
+        assertEquals(GamePassCardFit.Fit(true, 3, f.tall(texts, Room(480f, 356f, false), 3).cover, score = true, games = true, hours = true, bar = true), f.tall(texts, Room(480f, 356f, false), 3))
+    }
+
+    @Test fun partsGiveWayInTheOwnersOrder() {
+        val fits = (420 downTo 215).map { f.tall(texts, Room(440f, it.toFloat(), false), 3) to it }
+        for ((fit, h) in fits) assertTrue("$h", height(fit) <= h - 2f * f.PAD + .1f)
+        fits.map { it.first }.zipWithNext { more, less ->
+            assertTrue("the bar first", more.bar || !less.bar)
+            assertTrue(less.covers <= more.covers)
         }
+        assertTrue("the covers fill the width on both sides", fits.first().first.let { it.covers * it.cover.width + (it.covers - 1) * f.COVER_GAP } == 440f - 2f * f.PAD)
+        // The number of games goes before the hours
+        val narrow = f.tall(texts, Room(340f, 356f, false), 3)
+        assertFalse(narrow.games)
+        assertTrue(narrow.hours && narrow.score)
     }
 
-    @Test fun theReadingsPassUnderTheCallToActionOnlyInATallCard() {
-        // One line of name and plan leaves no line free under a centred text
-        assertFalse((700..1560).any { f.choose(texts, Room(it.toFloat(), f.LOW), 3).go == Go.OVER })
-        assertTrue((700..1480).any { f.choose(texts, Room(it.toFloat(), f.HEIGHT), 3).go == Go.OVER })
+    @Test fun theLowTileIsAsWideAsWhatItShows() {
+        val (small, narrow) = f.low(texts, 116f, 0)
+        assertFalse("two lines only", small.plan || small.score)
+        val (rich, wide) = f.low(texts, 176f, 2)
+        assertTrue(rich.score && rich.hours && rich.plan)
+        assertTrue(wide > narrow)
+        assertTrue(f.low(texts.copy(name = Text(900f, 32f)), 116f, 0, text = 220f).second < 400f)
     }
 
-    @Test fun aCardWithoutCoversOrReadingsNeedsNoRoomForThem() {
-        val bare = Texts(name = 240f, plan = 0f, go = 240f, score = 0f, games = 0f, gamesShort = 0f, hours = 0f)
-        val room = Room(700f, f.HEIGHT)
-        val fit = f.choose(bare, room, 0)
-        assertEquals(0, fit.covers)
-        assertEquals(room.inner + f.GAP + 240f + f.GAP + 240f, f.width(fit, bare, room), .01f)
+    @Test fun whatTheServiceDidNotGiveTakesNoRoom() {
+        val bare = Texts(name = Text(200f, 32f), plan = NONE, score = NONE, games = NONE, hours = NONE, go = Text(230f, 30f))
+        val fit = f.tall(bare, Room(440f, 356f, false), 0)
+        assertEquals(GamePassCardFit.Fit(false, 0, NONE, false, false, false, false), fit)
+        assertFalse(f.low(bare, 176f, 0).first.score)
     }
 }

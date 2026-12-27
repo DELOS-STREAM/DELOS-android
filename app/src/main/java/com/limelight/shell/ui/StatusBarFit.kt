@@ -126,20 +126,21 @@ enum class HeaderStep { FULL, ICONS, NO_WORDMARK, NO_PERCENT, NO_SHOULDERS }
 
 /**
  * The widths of a tab row on the bar's line, raw pixels: with every label ([full]), with the longest one as the selected tab's ([icons], so
- * the step does not change with the selection) and that without the badges ([bare]); [gap]: its air to the bar's clusters.
+ * the step does not change with the selection) and that without the badges ([bare]); [gap]: its air to the bar's clusters; [last]: the
+ * furthest the header goes for them (two tabs only lose their labels and then scroll, as before there was a third).
  */
 @Immutable
-data class HeaderTabs(val full: Float, val icons: Float, val bare: Float, val gap: Float)
+data class HeaderTabs(val full: Float, val icons: Float, val bare: Float, val gap: Float, val last: HeaderStep = HeaderStep.entries.last())
 
 /** The first [HeaderStep] in which [tabs] fit between the bar's clusters: [room] is what they leave in a step (less nothing); the last one where none does. */
-fun headerStep(tabs: HeaderTabs, room: (HeaderStep) -> Float): HeaderStep = HeaderStep.entries.firstOrNull { step ->
+fun headerStep(tabs: HeaderTabs, room: (HeaderStep) -> Float): HeaderStep = HeaderStep.entries.filter { it <= tabs.last }.firstOrNull { step ->
     val width = when (step) {
         HeaderStep.FULL -> tabs.full
         HeaderStep.NO_SHOULDERS -> tabs.bare
         else -> tabs.icons
     }
     width <= room(step) - 2f * tabs.gap
-} ?: HeaderStep.entries.last()
+} ?: tabs.last
 
 /**
  * What the status bar tells the screen under it, raw pixels from the stage's left edge (-1 until it is laid out): where its left cluster

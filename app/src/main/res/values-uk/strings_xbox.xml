@@ -13,6 +13,7 @@
     <string name="xbox_entry_console_text">Зображення йде з твоєї консолі XBOX. Достатньо облікового запису Microsoft, у який на ній виконано вхід.</string>
     <string name="xbox_entry_cloud">Game Pass із хмари</string>
     <string name="xbox_entry_cloud_text">Ігри працюють у Microsoft, консоль не потрібна. Потрібна підписка.</string>
+    <string name="xbox_entry_cloud_meta">Із хмари, за підпискою</string>
     <string name="xbox_add_console">Додати консоль</string>
     <string name="xbox_add_meta">Обліковий запис Microsoft</string>
     <string name="xbox_hint_add">Додати</string>
@@ -28,10 +29,8 @@
     <string name="xbox_settings_title">Налаштування XBOX</string>
     <string name="xbox_card_open">Відкрити бібліотеку</string>
     <string name="xbox_card_choose">Вибрати першу гру</string>
-    <string name="xbox_card_more">Дізнатися більше</string>
     <string name="xbox_card_no_plan">Немає підписки Game Pass</string>
     <string name="xbox_card_label">Game Pass, відкрити бібліотеку</string>
-    <string name="xbox_card_left">Залишилося %1$s</string>
     <string name="xbox_time">%1$d год %2$d хв</string>
     <string name="xbox_sign_in_title">Увійди через обліковий запис Microsoft</string>
     <string name="xbox_sign_in_note_console">За обліковим записом DELOS знаходить твої консолі. Інтернет потрібен, навіть якщо граєш удома.</string>
@@ -116,12 +115,6 @@
     <string name="xbox_settings_who">Поточний обліковий запис</string>
     <string name="xbox_settings_who_help">Вхід зберігається лише на цьому пристрої, у зашифрованому вигляді. DELOS не знає пароля.</string>
     <string name="xbox_settings_sign_out_help">Видаляє вхід із цього пристрою. Консолі зникнуть з початкового екрана, в обліковому записі та на консолях нічого не зміниться.</string>
-    <plurals name="xbox_card_games_cloud">
-        <item quantity="one">%d гра в хмарі</item>
-        <item quantity="few">%d гри в хмарі</item>
-        <item quantity="many">%d ігор у хмарі</item>
-        <item quantity="other">%d гри в хмарі</item>
-    </plurals>
     <plurals name="xbox_card_games">
         <item quantity="one">%d гра</item>
         <item quantity="few">%d гри</item>

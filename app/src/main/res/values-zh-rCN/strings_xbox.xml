@@ -13,6 +13,7 @@
     <string name="xbox_entry_console_text">画面来自你的XBOX主机，只需要主机上登录的Microsoft账户。</string>
     <string name="xbox_entry_cloud">云端Game Pass</string>
     <string name="xbox_entry_cloud_text">游戏在Microsoft端运行，不需要主机，但需要订阅。</string>
+    <string name="xbox_entry_cloud_meta">云端游玩，需要订阅</string>
     <string name="xbox_add_console">添加主机</string>
     <string name="xbox_add_meta">Microsoft账户</string>
     <string name="xbox_hint_add">添加</string>
@@ -28,10 +29,8 @@
     <string name="xbox_settings_title">XBOX设置</string>
     <string name="xbox_card_open">打开游戏库</string>
     <string name="xbox_card_choose">选择第一款游戏</string>
-    <string name="xbox_card_more">了解更多</string>
     <string name="xbox_card_no_plan">没有Game Pass订阅</string>
     <string name="xbox_card_label">Game Pass，打开游戏库</string>
-    <string name="xbox_card_left">剩余%1$s</string>
     <string name="xbox_time">%1$d小时%2$d分钟</string>
     <string name="xbox_sign_in_title">使用Microsoft账户登录</string>
     <string name="xbox_sign_in_note_console">DELOS通过账户查找你的主机。即使在家玩也需要互联网。</string>
@@ -116,9 +115,6 @@
     <string name="xbox_settings_who">已登录账户</string>
     <string name="xbox_settings_who_help">登录信息仅加密保存在本设备上。DELOS不知道密码。</string>
     <string name="xbox_settings_sign_out_help">从本设备删除登录信息。主机会从开始屏幕消失，账户和主机不会有任何更改。</string>
-    <plurals name="xbox_card_games_cloud">
-        <item quantity="other">云端%d款游戏</item>
-    </plurals>
     <plurals name="xbox_card_games">
         <item quantity="other">%d款</item>
     </plurals>

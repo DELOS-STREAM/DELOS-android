@@ -13,6 +13,7 @@
     <string name="xbox_entry_console_text">映像は自分の XBOX 本体から届きます。本体でサインインしている Microsoft アカウントだけで遊べます。</string>
     <string name="xbox_entry_cloud">クラウドから Game Pass</string>
     <string name="xbox_entry_cloud_text">ゲームは Microsoft 側で動くので、本体は不要です。サブスクリプションが必要です。</string>
+    <string name="xbox_entry_cloud_meta">クラウドから（要サブスクリプション）</string>
     <string name="xbox_add_console">本体を追加</string>
     <string name="xbox_add_meta">Microsoft アカウント</string>
     <string name="xbox_hint_add">追加</string>
@@ -28,10 +29,8 @@
     <string name="xbox_settings_title">XBOX の設定</string>
     <string name="xbox_card_open">ライブラリを開く</string>
     <string name="xbox_card_choose">最初のゲームを選ぶ</string>
-    <string name="xbox_card_more">詳しく見る</string>
     <string name="xbox_card_no_plan">Game Pass 未加入</string>
     <string name="xbox_card_label">Game Pass、ライブラリを開く</string>
-    <string name="xbox_card_left">残り %1$s</string>
     <string name="xbox_time">%1$d 時間 %2$d 分</string>
     <string name="xbox_sign_in_title">Microsoft アカウントでサインイン</string>
     <string name="xbox_sign_in_note_console">DELOS はアカウントから本体を見つけます。自宅で遊ぶ場合もインターネットが必要です。</string>
@@ -116,9 +115,6 @@
     <string name="xbox_settings_who">サインイン中のアカウント</string>
     <string name="xbox_settings_who_help">サインイン情報はこのデバイスだけに暗号化して保存されます。DELOS はパスワードを知りません。</string>
     <string name="xbox_settings_sign_out_help">このデバイスからサインイン情報を削除します。本体はスタート画面から消えますが、アカウントや本体には変更がありません。</string>
-    <plurals name="xbox_card_games_cloud">
-        <item quantity="other">クラウドに %d 本</item>
-    </plurals>
     <plurals name="xbox_card_games">
         <item quantity="other">%d 本</item>
     </plurals>

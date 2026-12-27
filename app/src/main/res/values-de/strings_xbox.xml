@@ -13,6 +13,7 @@
     <string name="xbox_entry_console_text">Das Bild kommt von deiner XBOX-Konsole. Es reicht das Microsoft-Konto, mit dem sie angemeldet ist.</string>
     <string name="xbox_entry_cloud">Game Pass aus der Cloud</string>
     <string name="xbox_entry_cloud_text">Die Spiele laufen bei Microsoft, du brauchst keine Konsole. Dafür ist ein Abo nötig.</string>
+    <string name="xbox_entry_cloud_meta">Aus der Cloud, mit Abo</string>
     <string name="xbox_add_console">Konsole hinzufügen</string>
     <string name="xbox_add_meta">Aus dem Microsoft-Konto</string>
     <string name="xbox_hint_add">Hinzufügen</string>
@@ -28,10 +29,8 @@
     <string name="xbox_settings_title">XBOX-Einstellungen</string>
     <string name="xbox_card_open">Bibliothek öffnen</string>
     <string name="xbox_card_choose">Erstes Spiel wählen</string>
-    <string name="xbox_card_more">Mehr erfahren</string>
     <string name="xbox_card_no_plan">Kein Game Pass-Abo</string>
     <string name="xbox_card_label">Game Pass, Bibliothek öffnen</string>
-    <string name="xbox_card_left">Noch %1$s</string>
     <string name="xbox_time">%1$d Std. %2$d Min.</string>
     <string name="xbox_sign_in_title">Melde dich mit deinem Microsoft-Konto an</string>
     <string name="xbox_sign_in_note_console">Über das Konto findet DELOS deine Konsolen. Internet ist auch nötig, wenn du zu Hause spielst.</string>
@@ -116,10 +115,6 @@
     <string name="xbox_settings_who">Angemeldetes Konto</string>
     <string name="xbox_settings_who_help">Die Anmeldung ist nur auf diesem Gerät gespeichert, verschlüsselt. DELOS kennt das Passwort nicht.</string>
     <string name="xbox_settings_sign_out_help">Löscht die Anmeldung von diesem Gerät. Die Konsolen verschwinden vom Startbildschirm, am Konto und an den Konsolen ändert sich nichts.</string>
-    <plurals name="xbox_card_games_cloud">
-        <item quantity="one">%d Spiel in der Cloud</item>
-        <item quantity="other">%d Spiele in der Cloud</item>
-    </plurals>
     <plurals name="xbox_card_games">
         <item quantity="one">%d Spiel</item>
         <item quantity="other">%d Spiele</item>
