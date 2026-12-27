@@ -1813,5 +1813,10 @@
     "codepoint": "F16A",
     "regular": "console/xbox-mark.svg",
     "fill": "console/xbox-mark-fill.svg"
+  },
+  "delos-xbox-console": {
+    "codepoint": "F16B",
+    "regular": "console/xbox-console.svg",
+    "fill": "console/xbox-console-fill.svg"
   }
 }

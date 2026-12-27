@@ -778,6 +778,10 @@ console_ps4 = delos-console-ps4
 remote_tv = delos-remote-tv
 playstation_mark = delos-playstation-mark
 xbox_mark = delos-xbox-mark
+console_xbox = delos-xbox-console
+cloud = cloud
+person = user
+plan = crown
 
 # AYN handheld controller caps
 pad_ayn_a = delos-pad-ayn-a
