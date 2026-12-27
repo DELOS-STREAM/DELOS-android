@@ -64,7 +64,7 @@ The paired PC or registered console sends video and audio and receives the user'
   authentication (IV and ciphertext in the preferences; a key that cannot be used counts as signed out, never plain
   text). This protects against a copied data partition or file-level extraction, not against code running as the app.
   DELOS for Linux has no Keystore of that kind: the record is sealed the same way under a random 256-bit key in
-  `psn_tokens.key` in DELOS's data directory, created readable by the user only (0600; `PsnFileSeal`). That keeps the
+  `psn_tokens.key` in DELOS's data directory, created readable by the user only (0600; `FileSeal`). That keeps the
   tokens out of the preferences, backups and logs as plain text, not from other processes of the same user. Its sign-in
   is the same as pairing's (above).
   Turning internet play off keeps the sealed tokens (so turning it on again needs no new sign-in); they are not used while it

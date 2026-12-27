@@ -129,6 +129,8 @@ com/limelight/ps/remote/PsStun.kt
 com/limelight/ps/remote/PsnApi.kt
 com/limelight/ps/remote/PsnMessages.kt
 com/limelight/ps/remote/PsnPush.kt
+com/limelight/online/Https.kt
+com/limelight/online/TokenSeal.kt
 com/limelight/ps/remote/PsnTokenStore.kt
 com/limelight/ps/remote/PsnTokens.kt
 com/limelight/ps/PsSenkusha.kt
