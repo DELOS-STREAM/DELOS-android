@@ -321,7 +321,7 @@ Three delayed actions use explicit main-Looper handlers:
 On a device with a touchscreen (`touchControlsAvailable`) the **Touch** tile stands before More on both kinds of stream. It has an On / Off pill and opens
 the page of the touch controls, [GERANOS.md](GERANOS.md).
 
-A [Remote Input](START_AND_HOME.md#68-remote-input) stream has Resume, Keyboard, Touch, More and Disconnect only.
+A [Remote Input](START_AND_HOME.md#68-remote-input) stream has Resume, Keyboard, Touch, More and Disconnect only. An open card covers its name and hints on every stage, so they fade out while it is open.
 
 Keyboard closes the menu and toggles the [Full keyboard](FULL_KEYBOARD.md). Overlay shows its On/Off/Compact state and
 opens the Statistics page (1.4). Brightness, Bitrate, Upscaler, Frame generation and More open pages. Upscaler shows its status; Frame generation shows

@@ -424,8 +424,8 @@ internal fun StreamMenuRoot(
         }
     }
     val placement = popoverPlacement(shownPage, dock, rowScroll)!!
-    // A compact stage's open card lies over the game's name and the hints: they fade out while it does
-    val headHidden = dock.compact && popOpen && dockHeadCovered(placement.left, placement.left + placement.width, dock.tilesLeft, dock.tilesLeft + headWidth)
+    // A compact stage's open card, and any over an input-only stream's short row, lies over the game's name and the hints: they fade out while it does
+    val headHidden = (dock.compact || host.inputOnly) && popOpen && dockHeadCovered(placement.left, placement.left + placement.width, dock.tilesLeft, dock.tilesLeft + headWidth)
     LaunchedEffect(placement, session) {
         val snap = snapNext || reducedMotion
         geo.place(placement, snap)
