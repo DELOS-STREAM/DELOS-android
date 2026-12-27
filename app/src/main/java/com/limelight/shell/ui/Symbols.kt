@@ -756,6 +756,7 @@ object Symbols {
     const val CONSOLE_PS4 = "\uF156"
     const val REMOTE_TV = "\uF157"
     const val PLAYSTATION_MARK = "\uF153"
+    const val XBOX_MARK = "\uF16A"
     const val PAD_AYN_A = "\uF15A"
     const val PAD_AYN_B = "\uF15B"
     const val PAD_AYN_BACK = "\uF15C"

@@ -182,6 +182,7 @@ stick_deadzone = target
 analog_scroll = mouse-scroll
 gamepad_buttons = circles-four
 touchpad = hand-pointing
+grid_view = squares-four
 touch_gestures = hand-swipe-left
 motion_sensors = compass
 motion_fallback = navigation-arrow
@@ -776,6 +777,7 @@ console_ps5 = delos-console-ps5
 console_ps4 = delos-console-ps4
 remote_tv = delos-remote-tv
 playstation_mark = delos-playstation-mark
+xbox_mark = delos-xbox-mark
 
 # AYN handheld controller caps
 pad_ayn_a = delos-pad-ayn-a

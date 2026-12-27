@@ -1808,5 +1808,10 @@
     "codepoint": "F169",
     "regular": "geranos/geranos-regular.svg",
     "fill": "geranos/geranos-fill.svg"
+  },
+  "delos-xbox-mark": {
+    "codepoint": "F16A",
+    "regular": "console/xbox-mark.svg",
+    "fill": "console/xbox-mark-fill.svg"
   }
 }
