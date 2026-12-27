@@ -79,7 +79,6 @@ class TranslucentSurfaceTest {
             Allowed("xbox/XboxPages.kt", "Modifier.background(colors.surface).border(1.5.px, colors.line, CircleShape)", "a number's disc on the XBOX side, whose surfaces are opaque"),
             Allowed("xbox/XboxPages.kt", "background(ink.copy(alpha = .13f))", "a glyph's disc inside the facts panel"),
             Allowed("xbox/XboxSideMenu.kt", "background(colors.surface)", "the hours' box inside the side menu's glass"),
-            Allowed("xbox/XboxStart.kt", "background(colors.surface2).border(1.px, colors.line, CircleShape)", "a loading console's circle on the XBOX side, whose surfaces are opaque"),
             Allowed("xbox/GamePassCard.kt", "background(colors.text.copy(alpha = .16f))", "the hours bar's track"),
             Allowed("xbox/GamePassCard.kt", "background(colors.fill.copy(alpha = .4f))", "the picture's place inside the opaque card"),
             // Over the stream's video (a SurfaceView): nothing can blur it, the documented fallback is the darker tint
@@ -117,7 +116,6 @@ class TranslucentSurfaceTest {
             Allowed("screens/GameOverview.kt", "width(2.px).height(38.px)", "divider"),
             Allowed("screens/GameOverview.kt", ".background(Color.White.copy(alpha = .04f)).border(1.px, Color.White.copy(alpha = .06f), shape)", "a facts tile's quiet plate inside the card's glass"),
             Allowed("screens/GameOverview.kt", ".background(colors.accent2.copy(alpha = .12f))", "a facts tile's icon disc inside the card's glass"),
-            Allowed("ui/Rows.kt", "width = trackWidth.px", "slider track"),
             Allowed("ui/ArtworkProgressBar.kt", "height(8.px).clip(CircleShape).background(colors.surface2)", "progress track"),
             Allowed("ui/ImpactChips.kt", "colors.text3.copy(alpha = .3f)", "bar segment"),
             Allowed("screens/ArtworkScreen.kt", "Color(0x99050A14))) {", "download track"),
