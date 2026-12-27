@@ -15,9 +15,9 @@ CMAKE_VERSION=3.22.1
 ANDROID_API=29
 
 OPENSSL_URL=https://github.com/openssl/openssl.git
-OPENSSL_TAG=openssl-4.0.2
-OPENSSL_COMMIT=f089acdf4bc7ba94a79f4bf6eb7362c3e7d14aa9
-OPENSSL_SHA256=0cc7b199bae4a4b587e3ce8d3d3fd9cfc0fbffd36c7704bb7270eafe1619aa22
+OPENSSL_TAG=openssl-4.0.4
+OPENSSL_COMMIT=17b1bb350226597ba99c8670164dc63576f0d715
+OPENSSL_SHA256=ae409a13162f297e5d44d9ad3dc2cfd02a54b44579fd38a361cc8babf7348223
 RTC_URL=https://github.com/paullouisageneau/libdatachannel.git
 RTC_TAG=v0.25.0
 RTC_COMMIT=af4d275e6a61ba3da7ed83dec8d2edb63f51a2bc
@@ -38,6 +38,8 @@ cmake=$sdk/cmake/$CMAKE_VERSION/bin/cmake
 ninja=$sdk/cmake/$CMAKE_VERSION/bin/ninja
 jobs=${JOBS:-4}
 [ -x "$cmake" ] || { echo "CMake $CMAKE_VERSION is not installed in $sdk" >&2; exit 2; }
+grep -q "OPENSSL_VERSION_STR \"${OPENSSL_TAG#openssl-}\"" "$jni/moonlight-core/openssl/include/openssl/opensslv.h" ||
+    { echo "$OPENSSL_TAG is not the version of the shipped libcrypto (tools/openssl/build-openssl.sh): libssl must match it" >&2; exit 1; }
 mkdir -p "$work"
 
 sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -d ' ' -f 1; }
@@ -69,9 +71,8 @@ build() {
     rm -rf "$work/openssl-$abi" "$work/rtc-$abi" "$out"
     mkdir -p "$out/lib" "$work/openssl-$abi"
 
-    # OpenSSL: the options of the shipped libcrypto (docs/THIRD_PARTY.md, "The recipe that produced them"), so that libssl fits it
+    # OpenSSL: the options of the shipped libcrypto (tools/openssl/build-openssl.sh), so that libssl fits it
     git -C "$work/openssl" archive --format=tar HEAD | tar -x -C "$work/openssl-$abi"
-    for patch in "$root"/tools/xbox/patches/*openssl*.patch; do patch -s -p1 -d "$work/openssl-$abi" < "$patch"; done
     case $abi in
         arm64-v8a) target=android-arm64 ;;
         armeabi-v7a) target=android-arm ;;

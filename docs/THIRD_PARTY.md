@@ -100,7 +100,7 @@ a library of its own beside `libmoonlight-core.so`. Only the `debug` build type 
 | `libdatachannel.a` | 6,330,794 | `fa72e2e771fed07001b63620856e191f2f5add1d2a039e72e5b8959f0d251eb2` |
 | `libjuice.a` | 403,580 | `ef66cf4580a24e700ddebbef2b22094b9fd23144017074e1a7c2d258e02ad158` |
 | `libsrtp2.a` | 179,384 | `1de943bea2275e9c2319abc4279c4ca5bee232ddbce9454af292de0fa39eb3f3` |
-| `libssl.a` | 2,646,276 | `056c3e8f78887b26c7c1de791f17ce1ba987c207ee711607fbe8066e412ad815` |
+| `libssl.a` | 2,661,750 | `740852f5e340276665ade4ef273576ba4464381568571c41cc1aee00ccaae74c` |
 | `libusrsctp.a` | 862,594 | `9318d9e47d359cb99ba1c1cbd0bc9c613c8ae8604590b32ccc3b29e630b7bbc3` |
 
 | Component | Source and commit | Licence | Used for |
@@ -110,15 +110,15 @@ a library of its own beside `libmoonlight-core.so`. Only the `debug` build type 
 | libSRTP | [cisco/libsrtp](https://github.com/cisco/libsrtp) `d33b8ffb1491a0b4b58a206889f09800cf7310ab` | BSD-3-Clause | SRTP |
 | usrsctp | [paullouisageneau/usrsctp](https://github.com/paullouisageneau/usrsctp) `6a768c4618ca2442cfda21064075f84ff94c1863` | BSD-3-Clause | SCTP |
 | plog (headers) | [SergiusTheBest/plog](https://github.com/SergiusTheBest/plog) `94899e0b926ac1b0f4750bfbd495167b4a6ae9ef` | MIT | libdatachannel's logger, never switched on |
-| OpenSSL (libssl) 4.0.2 | [openssl/openssl](https://github.com/openssl/openssl) tag `openssl-4.0.2` = `f089acdf4bc7ba94a79f4bf6eb7362c3e7d14aa9` plus one patch | Apache-2.0 | DTLS |
+| OpenSSL (libssl) 4.0.4 | [openssl/openssl](https://github.com/openssl/openssl) tag `openssl-4.0.4` = `17b1bb350226597ba99c8670164dc63576f0d715` | Apache-2.0 | DTLS |
 
 - **Recipe:** `sh tools/xbox/build-transport-libs.sh` (NDK `29.0.14206865`, CMake 3.22.1). It clones the pinned commits and refuses
   sources whose commit or `git archive` SHA-256 differs from the values in the script. libssl has the configuration options of the
   shipped libcrypto. libdatachannel is built without WebSocket.
-- **Reproducibility:** two builds of `libssl.a` on the same Mac were byte-identical (2026-12-27). The other four were built once in their final form.
-- **Patch:** `tools/xbox/patches/0001-openssl-4.0.2-dtls-fixes-of-4.0.4.patch` takes the `ssl/` part of three DTLS fixes from OpenSSL
-  4.0.4, among them CVE-2026-84782 (High: a DTLS retransmission can disclose heap memory to the peer) and CVE-2026-75806. The other
-  fixes since 4.0.2, also those in `libcrypto`, are missing: OpenSSL must be updated as a whole before a release ships this library.
+- **Reproducibility:** two builds of the four libraries other than `libssl.a` on the same Mac were byte-identical (2026-12-27);
+  `libssl.a` 4.0.4 was built once (4.0.2 twice, identical).
+- **OpenSSL version:** libssl and the shipped libcrypto must have the same version; the script refuses anything else. 4.0.4 contains the
+  fixes for the DTLS advisories CVE-2026-84782 (High) and CVE-2026-75806 and the X.509 advisory CVE-2026-84783, which concern this library.
 - **Other ABIs:** the script takes `armeabi-v7a` and `x86_64`; `Android.mk` builds the library for every ABI that has a `prebuilt/<abi>/`.
 - **Licence texts:** `app/src/debug/assets/licenses/`, packaged with the debug build. They move to `app/src/main/assets/licenses/` and its
   `INDEX.txt` when a release contains the library. MPL-2.0 files may be combined with GPL-3.0 code (MPL-2.0, 3.3); neither library
@@ -369,7 +369,7 @@ The files are packaged into the APK. The app does not show them on a screen yet.
 Stated plainly, so nobody has to find them:
 
 1. **OpenSSL 4.0.4 is the newest 4.0 release** (checked 2026-12-27); 4.1.1 is the newest of all. The 30 advisories fixed in 4.0.3 and 4.0.4
-   (highest: CVE-2026-84782, High, DTLS) are in TLS, DTLS, QUIC, ECH and DANE (`libssl`, which DELOS does not ship), X.509, CRL, PEM, CMS and CMP,
+   (highest: CVE-2026-84782, High, DTLS) are in TLS, DTLS, QUIC, ECH and DANE (`libssl`, which only debug builds contain, at 4.0.4: section 1a), X.509, CRL, PEM, CMS and CMP,
    EC and SM2 arithmetic, and the AES-SIV and AES-GCM-SIV ciphers. DELOS calls only `EVP_aes_128_gcm`, `EVP_aes_128_cbc`, the
    `EVP_Encrypt*`/`EVP_Decrypt*`/`EVP_CIPHER_CTX_*` functions and `RAND_bytes`, so **none of them affects code DELOS uses**. That comes from a
    search of the source for OpenSSL calls, not from a linker map of the shipped library.
