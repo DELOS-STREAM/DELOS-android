@@ -52,6 +52,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.limelight.R
@@ -225,18 +229,24 @@ internal fun XboxStartContent(title: String, start: XboxStart, sides: List<Start
     val tile = if (start.card) rememberGamePassTile(start.player!!) else null
 
     StartColumn(title, sides,
-        heading = { plan -> Box(Modifier.height(plan.headingHeight.px).wrapContentHeight(Alignment.Top, unbounded = true)) { Heading(title, start.side.sub, small = true) } },
+        // Each block is as high as the other sides' ([StartHeading], [Circles]), rounded to pixels part by part as theirs, whatever stands in it
+        heading = { plan ->
+            Column(verticalArrangement = Arrangement.spacedBy(StartFit.STATUS_GAP.px)) {
+                Box(Modifier.height(plan.parts.heading.px).wrapContentHeight(Alignment.Top, unbounded = true)) { Heading(title, start.side.sub, small = true) }
+                Spacer(Modifier.height(plan.fit.statusRoom.px))
+            }
+        },
         circles = { plan ->
             XboxLine(plan, start.side.items, loading, tile, { room, fit ->
                 GamePassCard(tile!!, room, fit, Modifier.staggerEntrance().focusProperties {
                     circles.lastOrNull()?.let { left = requester(lastCircle?.takeIf(circles::contains) ?: it) }
                     down = requester(StartFocus.SETTINGS)
                 }.then(target(StartFocus.CARD)), { onFocus(StartFocus.CARD) }) { XboxHandOver.openLibrary(shell) }
-            }) { wrap ->
+            }) { wrap, brief ->
                 @Composable fun Item(key: String, i: Int, icon: String, onClick: () -> Unit, console: XboxEntry? = null) {
                     val texts = start.side.items[i]
-                    CircleItem(icon, texts.label, onClick, circle(key), meta = texts.meta, big = true, selected = console != null && i == 0, width = plan.item, scale = plan.scale,
-                        beside = plan.fit.beside, status = texts.status, iconAlpha = console?.let { glyphAlpha(it.status) } ?: 1f, wrapLabel = wrap,
+                    CircleItem(icon, texts.label, onClick, circle(key), meta = if (plan.fit.beside && console != null) null else texts.meta, big = true, selected = console != null && i == 0, width = plan.item, scale = plan.scale,
+                        beside = plan.fit.beside, status = if (plan.fit.beside) texts.besideStatus(brief) else texts.status, iconAlpha = console?.let { glyphAlpha(it.status) } ?: 1f, wrapLabel = wrap,
                         contextMenu = console?.let { consoleMenu(it, start.source, shell, res) }, onFocused = { onFocus(key) })
                 }
                 if (setup) {
@@ -259,7 +269,20 @@ internal fun XboxStartContent(title: String, start: XboxStart, sides: List<Start
         })
 }
 
-private enum class LineSlot { UNDER, SHORT, BESIDE, ROW, TILE }
+/** Beside its circle a console has two lines as a PC has: the model stands after its state, where both fit and the line is not [brief]. */
+@Composable
+private fun StartItem.besideStatus(brief: Boolean): CircleStatus? {
+    val status = status ?: return null
+    if (brief) return status
+    val model = meta ?: return status
+    val both = "${status.text} · ${model.removePrefix("XBOX ")}" // l10n-ignore
+    val measurer = rememberTextMeasurer()
+    val k = LocalStage.current.dpPerPx * LocalDensity.current.density
+    val width = measurer.measure(both, TextStyle(fontFamily = Figtree, fontSize = 22.tpx), softWrap = false, maxLines = 1).size.width / k
+    return if (width + LocalStage.current.textPx(24f) + 8f <= CircleRowLayout.BESIDE_TEXT) status.copy(text = both) else status
+}
+
+private enum class LineSlot { UNDER, SHORT, BESIDE, BRIEF, ROW, TILE }
 
 /**
  * The line of the XBOX side ([XboxLineFit]): the [circles], as the PC side's of [plan], and the [tile] at their right. It is as high as the
@@ -269,7 +292,7 @@ private enum class LineSlot { UNDER, SHORT, BESIDE, ROW, TILE }
 @Composable
 private fun XboxLine(
     plan: StartPlan, items: List<StartItem>, loading: Boolean, tile: GamePassTile?,
-    card: @Composable (GamePassCardFit.Room, GamePassCardFit.Fit) -> Unit, circles: @Composable (wrap: Boolean) -> Unit,
+    card: @Composable (GamePassCardFit.Room, GamePassCardFit.Fit) -> Unit, circles: @Composable (wrap: Boolean, brief: Boolean) -> Unit,
 ) {
     val stage = LocalStage.current
     val c = CircleRowLayout
@@ -277,9 +300,15 @@ private fun XboxLine(
     val quiet = remember { EntranceStagger(enabled = false) }
     // A compact stage's column keeps a margin the line reaches over, and air above and under circles with their labels under them ([Circles])
     val air = if (stage.compact && !fit.beside) c.RING_AIR else 0f
+    val label = c.labelGap(fit.side)
+    fun rowPx(density: Density): Int = with(density) {
+        val k = stage.dpPerPx * this.density
+        val texts = ((if (fit.beside) plan.parts.beside else plan.parts.below) * k).roundToInt()
+        if (fit.beside) maxOf(fit.side.dpOn(stage).roundToPx(), texts) else fit.side.dpOn(stage).roundToPx() + label.dpOn(stage).roundToPx() + texts + 2 * air.dpOn(stage).roundToPx()
+    }
     val full = if (stage.compact) Modifier.overdraw(Compact.MARGIN.px, 0.px) else Modifier
     if (loading) {
-        Box(full.fillMaxWidth().height((plan.rowHeight + 2f * air).px).padding(top = air.px).wrapContentHeight(if (fit.beside) Alignment.CenterVertically else Alignment.Top, unbounded = true), contentAlignment = Alignment.TopCenter) {
+        Box(full.fillMaxWidth().height(with(LocalDensity.current) { rowPx(this).toDp() }).padding(top = air.px).wrapContentHeight(if (fit.beside) Alignment.CenterVertically else Alignment.Top, unbounded = true), contentAlignment = Alignment.TopCenter) {
             Row(horizontalArrangement = Arrangement.spacedBy(c.GAP.gap.px)) { repeat(2) { GhostCircle(fit.side, plan.item, fit.beside) } }
         }
         return
@@ -288,30 +317,37 @@ private fun XboxLine(
         SubcomposeLayout(full.fillMaxWidth()) { constraints ->
             val k = stage.dpPerPx * density
             val fixed = plan.item ?: if (stage.compact) null else c.ITEM_WIDTH
-            fun texts(slot: LineSlot, wrap: Boolean) = subcompose(slot) {
-                CompositionLocalProvider(LocalEntranceStagger provides quiet) { items.forEach { CircleItemText(it.label, it.meta, null, true, fixed.takeUnless { fit.beside }, fit.beside, it.status, wrap) { 1f } } }
+            fun texts(slot: LineSlot, wrap: Boolean, brief: Boolean = false) = subcompose(slot) {
+                CompositionLocalProvider(LocalEntranceStagger provides quiet) { items.forEach { CircleItemText(it.label, it.meta.takeUnless { _ -> fit.beside && it.status != null }, null, true, fixed.takeUnless { fit.beside }, fit.beside, if (fit.beside) it.besideStatus(brief) else it.status, wrap) { 1f } } }
             }.map { it.measure(Constraints(maxWidth = if (fit.beside || fixed == null) constraints.maxWidth else (fixed * k).toInt())) }
-            val label = c.labelGap(fit.side)
+            val height = rowPx(this)
+            val rowHeight = height / k - 2f * air
             var wrap = !stage.compact
             var parts = texts(if (fit.beside) LineSlot.BESIDE else LineSlot.UNDER, wrap)
-            if (!fit.beside && wrap && fit.side + label + parts.maxOf { it.height } / k > plan.rowHeight + 1f) {
+            if (!fit.beside && wrap && fit.side + label + parts.maxOf { it.height } / k > rowHeight + 1f) {
                 wrap = false
                 parts = texts(LineSlot.SHORT, wrap)
             }
-            val widths = parts.map { if (fit.beside) fit.side + label + it.width / k else fixed ?: maxOf(fit.side, it.width / k) }
+            fun widths() = parts.map { if (fit.beside) fit.side + label + it.width / k else fixed ?: maxOf(fit.side, it.width / k) }
             // The tile ends where the labels do, or is as high as the circles beside their labels
-            val high = if (fit.beside) fit.side else minOf(plan.rowHeight, fit.side + label + parts.maxOf { it.height } / k)
+            val high = if (fit.beside) fit.side else minOf(rowHeight, fit.side + label + parts.maxOf { it.height } / k)
             val lows = if (tile == null || !fit.beside) emptyList() else lowTiles(tile, high)
             val tiles = if (tile == null) emptyList() else if (fit.beside) lows.map { it.second } else GamePassCardFit.WIDTHS
             val gap = c.GAP.gap
-            val line = XboxLineFit.choose(widths, gap, fit.side, stage.stageWidth, stage.safe.left, stage.safe.right, tiles)
-            val height = ((plan.rowHeight + 2f * air) * k).roundToInt()
-            val rowTop = (air * k).roundToInt()
+            fun choose() = XboxLineFit.choose(widths(), gap, fit.side, stage.stageWidth, stage.safe.left, stage.safe.right, tiles)
+            var line = choose()
+            // Where one circle alone shows whole, its state without the model leaves the next one a place to peek out
+            val brief = fit.beside && line.scrolls && line.whole < 2
+            if (brief) {
+                parts = texts(LineSlot.BRIEF, wrap, brief = true)
+                line = choose()
+            }
+            val rowTop = air.dpOn(stage).roundToPx()
             val row = subcompose(LineSlot.ROW) {
                 val align = if (fit.beside) Alignment.CenterVertically else Alignment.Top
-                if (tile == null) LogoRow(c.logoStart(stage.safe.left, fit.side), c.clockEnd(stage.safe.right, c.LABEL_SLIDE), gap, verticalAlignment = align) { circles(wrap) }
+                if (tile == null) LogoRow(c.logoStart(stage.safe.left, fit.side), c.clockEnd(stage.safe.right, c.LABEL_SLIDE), gap, verticalAlignment = align) { circles(wrap, brief) }
                 else LogoRow(c.logoStart(stage.safe.left, fit.side), if (line.scrolls) XboxLineFit.AIR - XboxLineFit.CLEAR else 0f, gap, verticalAlignment = align,
-                    scrolls = line.scrolls, endSolid = XboxLineFit.FADE) { circles(wrap) }
+                    scrolls = line.scrolls, endSolid = XboxLineFit.FADE) { circles(wrap, brief) }
             }.single().measure(Constraints(maxWidth = if (tile == null) constraints.maxWidth else (line.rowWidth * k).roundToInt()))
             val placed = line.tileX?.let { x ->
                 val room = GamePassCardFit.Room(tiles[line.tile], high, fit.beside)
@@ -325,6 +361,9 @@ private fun XboxLine(
         }
     }
 }
+
+/** Stage px as [px] gives them, outside of composition. */
+private fun Float.dpOn(stage: StageMetrics) = Dp(this * stage.dpPerPx)
 
 /** The low tiles to try, the richest first; the last one's texts may end in an ellipsis. */
 private fun lowTiles(tile: GamePassTile, height: Float): List<Pair<GamePassCardFit.Fit, Float>> {

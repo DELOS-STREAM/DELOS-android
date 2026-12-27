@@ -17,8 +17,8 @@ internal object XboxLineFit {
     /** The circles' own scroll area ends this far from the tile. */
     const val CLEAR = FocusSpacing.AIR
 
-    /** Where the scrolled circles start to fade, from the end of their area: past the air they keep there. */
-    const val FADE = 170f
+    /** Where the scrolled circles start to fade, from the end of their area: the next circle still shows that there is more. */
+    const val FADE = 90f
 
     /**
      * [scrolls]: the circles do. [rowX], [rowWidth]: the circles' scroll area with the anchor's room at its start; [tileX]: null without a tile.

@@ -347,13 +347,11 @@ internal class StartItem(val label: String, val meta: String?, val metaDot: Colo
 internal class StartSide(val sub: String, val items: List<StartItem>, val pill: String, val notice: String, val status: (@Composable () -> Unit)? = null)
 
 /**
- * The layout [StartColumn] chose ([fit]) and what its parts need: the circles' [scale] (null: today's, the stage's own), the notice's
+ * The layout [StartColumn] chose ([fit]), the measured [parts] of the sides that decided it, which a side that only follows them stands on (the
+ * XBOX side), and what its parts need: the circles' [scale] (null: today's, the stage's own), the notice's
  * room under the pill ([notice]) and beside it ([noticeBeside], [noticeWidth] wide), the taller side's each.
  */
 internal class StartPlan(val fit: StartFit.Fit, val notice: Float, val noticeBeside: Float, val noticeWidth: Float, val parts: StartFit.Parts) {
-    /** The heights of the sides' heading (with its status line's room) and of their circles with the labels: what a side that only follows them ([StartPill]'s `follows`) stands on. */
-    val headingHeight: Float get() = parts.heading + StartFit.STATUS_GAP + fit.statusRoom
-    val rowHeight: Float get() = if (fit.beside) maxOf(fit.side, parts.beside) else fit.side + com.limelight.shell.ui.CircleRowLayout.labelGap(fit.side) + parts.below
 
     /** A tablet's column ([StartFit.Layout.TABLET]): the circles grown, the card of the focused PC under them. */
     val tablet: Boolean get() = fit.layout == StartFit.Layout.TABLET
