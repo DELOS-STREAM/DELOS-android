@@ -34,6 +34,8 @@ internal object XboxStartFit {
     /** Beside their labels: the phone's circle, between the start screen's small one and its least. */
     const val CIRCLE_LOW = 112f
     const val CIRCLE_LEAST = 96f
+    /** Under labels in a narrow row ([NARROW]). */
+    const val CIRCLE_NARROW = 128f
 
     /** The notice stands this far from the pill, on at most this width. */
     const val NOTICE_GAP = 48f
@@ -45,11 +47,11 @@ internal object XboxStartFit {
     /** The part of the column that has the focus. */
     enum class Part { ROW, CARD, PILL }
 
-    /** The measured parts: the [heading], it without its second line ([greeting]), the tallest texts of a circle under it ([below]) and [beside] it, the pill's line with the notice ([line]). */
-    data class Parts(val heading: Float, val greeting: Float, val below: Float, val beside: Float, val line: Float)
+    /** The measured parts: the [heading], it without its second line ([greeting]), the tallest texts of a circle under it ([below]) and [beside] it, the pill's line with the notice ([line]); [texts]: the widths of the texts beside each circle. */
+    data class Parts(val heading: Float, val greeting: Float, val below: Float, val beside: Float, val line: Float, val texts: List<Float> = emptyList())
 
-    /** [area]: the content area's height; [width]: the content's; [tablet]: it has clearly more room than the Odin's ([RoomShare.tablet]). */
-    data class Room(val area: Float, val width: Float, val tablet: Boolean = false)
+    /** [area]: the content area's height; [width]: the content's; [row]: what a row with labels beside the circles has; [tablet]: it has clearly more room than the Odin's ([RoomShare.tablet]). */
+    data class Room(val area: Float, val width: Float, val tablet: Boolean = false, val row: Float = width)
 
     data class Fit(
         val beside: Boolean, val circle: Float, val item: Float, val card: GamePassCardFit.Room, val scroll: Boolean,
@@ -70,6 +72,8 @@ internal object XboxStartFit {
         Step(true, CIRCLE_LOW, GamePassCardFit.LOW), Step(true, CIRCLE_LEAST, GamePassCardFit.LOW),
         Step(true, CIRCLE_LEAST, GamePassCardFit.LOW, sub = false),
     )
+    // A row that would scroll with its labels beside the circles, but shows every console whole with them under smaller ones
+    private val NARROW = listOf(GamePassCardFit.HEIGHT_SMALL, GamePassCardFit.LOW).flatMap { card -> listOf(CIRCLE_NARROW, CIRCLE_LOW).map { Step(false, it, card) } }
     private val TABLET = Step(false, CircleRowLayout.BIG_CIRCLE, GamePassCardFit.HEIGHT)
 
     /** The gaps while each part has the focus, and what the pill reaches past the column's end. */
@@ -98,9 +102,13 @@ internal object XboxStartFit {
         return if (count * full + (count - 1) * ITEM_GAP <= width) full else maxOf(ITEM_SMALL, circle + ITEM_SMALL - CIRCLE)
     }
 
+    private fun besideWidth(texts: List<Float>, circle: Float): Float = texts.sumOf { (circle + CircleRowLayout.labelGap(circle) + it).toDouble() }.toFloat()
+
+    private fun besideFits(texts: List<Float>, circle: Float, width: Float): Boolean = besideWidth(texts, circle) + (texts.size - 1) * BESIDE_GAP_LEAST <= width
+
     /** The gap between circles [circle] across with their labels, [texts] wide, beside them in a row [width] wide; the full one where even the least one scrolls. */
     fun besideGap(texts: List<Float>, circle: Float, width: Float): Float {
-        val items = texts.sumOf { (circle + CircleRowLayout.labelGap(circle) + it).toDouble() }.toFloat()
+        val items = besideWidth(texts, circle)
         val most = CircleRowLayout.GAP.gap
         val gap = if (texts.size < 2) most else minOf(most, (width - items) / (texts.size - 1))
         return if (gap < BESIDE_GAP_LEAST) most else gap
@@ -108,7 +116,12 @@ internal object XboxStartFit {
 
     fun choose(parts: Parts, room: Room, count: Int): Fit {
         val steps = if (room.tablet) listOf(TABLET) + STEPS else STEPS
-        val step = steps.firstOrNull { height(it, parts) <= room.area + .5f }
+        fun fits(step: Step) = height(step, parts) <= room.area + .5f
+        val first = steps.firstOrNull(::fits)
+        // Only where the consoles fit under their labels and not with them beside
+        val narrow = first == null || first.beside
+        val whole = narrow && count * ITEM_SMALL + (count - 1) * ITEM_GAP <= room.width && !besideFits(parts.texts, (first ?: STEPS.last()).circle, room.row)
+        val step = (if (whole) NARROW.firstOrNull(::fits) else null) ?: first
         val shown = step ?: STEPS.last()
         val left = maxOf(0f, room.area - height(shown, parts))
         val share = (left / 3f).coerceAtMost(if (room.tablet) SHARE_TABLET else SHARE)
@@ -133,19 +146,24 @@ internal object XboxEntryFit {
     const val LEAST = 460f
     const val GAP = 64f
     const val GAP_LEAST = 44f
+    /** Under each other on a low stage: still the focused card's reach and the focus air. */
+    const val GAP_TIGHT = 36f
+    const val PAD_TIGHT = 16f
     const val DISC = 104f
     const val DISC_LOW = 80f
     const val RADIUS = 34f
 
-    data class Fit(val look: Look, val width: Float, val gap: Float, val stacked: Boolean)
+    /** [tight]: the cards' padding and the gap between them at their least. */
+    data class Fit(val look: Look, val width: Float, val gap: Float, val stacked: Boolean, val tight: Boolean = false)
 
-    /** The layouts to try for [count] cards in a content [width] wide, the best one first. */
+    /** The layouts to try for [count] cards in a content [width] wide, the best one first; the low ones once more, tight, before the page would scroll. */
     fun options(count: Int, width: Float): List<Fit> {
         fun beside(look: Look, most: Float): Fit? {
             val gap = if (count * most + (count - 1) * GAP <= width) GAP else GAP_LEAST
             val each = minOf(most, (width - (count - 1) * gap) / count)
             return Fit(look, each, gap, stacked = false).takeIf { each >= LEAST || count == 1 }
         }
-        return listOfNotNull(beside(Look.TALL, TALL_WIDTH), beside(Look.LOW, LOW_WIDTH), Fit(Look.LOW, minOf(width, LOW_WIDTH), GAP_LEAST, stacked = true))
+        val roomy = listOfNotNull(beside(Look.TALL, TALL_WIDTH), beside(Look.LOW, LOW_WIDTH), Fit(Look.LOW, minOf(width, LOW_WIDTH), GAP_LEAST, stacked = true))
+        return roomy + roomy.filter { it.look == Look.LOW }.map { it.copy(tight = true, gap = if (it.stacked) GAP_TIGHT else it.gap) }
     }
 }

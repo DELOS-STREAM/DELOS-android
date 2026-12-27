@@ -376,6 +376,9 @@ fun CircleItem(
     val reduced = LocalReducedMotion.current
     var focused by remember { mutableStateOf(false) }
     val lit by animateFloatAsState(if (focused || selected) 1f else 0f, tween(Motion.FOCUS, easing = EaseOut), label = "circleLabel")
+    // On a side that tells the lit label by its colour the labels of a row stand on one line, the selected one too, until one is focused
+    val focusSlide by animateFloatAsState(if (focused) 1f else 0f, tween(Motion.FOCUS, easing = EaseOut), label = "circleSlide")
+    val settled = if (colors.backdropShadow.alpha > 0f) focusSlide else lit
     // The same scale as focusEffects, for the check badge that is drawn above the focus ring
     val badgeScale by animateFocusScale(focused, false, CircleRowLayout.FOCUS_SCALE, label = "circleBadge", focusMillis = if (rowPlate != null) Motion.ROW_FOCUS else Motion.FOCUS)
     // The badge pops in when the circle becomes the selected one
@@ -467,7 +470,7 @@ fun CircleItem(
         Row(Modifier.staggerEntrance(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(labelGap)) {
             circle()
             Box(Modifier.graphicsLayer { translationX = slide * stage.dpPerPx * density }) {
-                Box(Modifier.calmBackdrop("labels")) { CircleItemText(label, meta, metaDot, big, fixed, beside = true, status) { lit } }
+                Box(Modifier.calmBackdrop("labels")) { CircleItemText(label, meta, metaDot, big, fixed, beside = true, status, settled = { settled }) { lit } }
             }
         }
     } else {
@@ -477,7 +480,7 @@ fun CircleItem(
         ) {
             circle()
             Box(Modifier.graphicsLayer { translationY = slide * stage.dpPerPx * density }) {
-                Box(Modifier.calmBackdrop("labels")) { CircleItemText(label, meta, metaDot, big, fixed, beside = false, status, wrap = !compact || width != null && scale != null) { lit } }
+                Box(Modifier.calmBackdrop("labels")) { CircleItemText(label, meta, metaDot, big, fixed, beside = false, status, wrap = !compact || width != null && scale != null, settled = { settled }) { lit } }
             }
         }
     }
@@ -507,7 +510,9 @@ private fun wrappedLabel(label: String, style: TextStyle, width: Float): String 
 @Composable
 internal fun CircleItemText(label: String, meta: String?, metaDot: Color?, big: Boolean, fixed: Float?, beside: Boolean, status: CircleStatus? = null,
                             /** The label takes up to two lines of the item's width; else a compact stage's one line. */
-                            wrap: Boolean = !LocalStage.current.compact, lit: () -> Float) {
+                            wrap: Boolean = !LocalStage.current.compact,
+                            /** How far the label has come down to its lit place, 0 to 1 (default: as far as it is [lit]). */
+                            settled: (() -> Float)? = null, lit: () -> Float) {
     val colors = onBackdrop()
     val shadow = colors.backdropInk()
     // On a bright moving background a quiet label keeps its full strength and is told from the lit one by its colour
@@ -525,7 +530,7 @@ internal fun CircleItemText(label: String, meta: String?, metaDot: Color?, big: 
                 maxLines = CircleRowLayout.LABEL_LINES, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.graphicsLayer {
                     alpha = if (strong) 1f else .55f + .45f * lit()
-                    translationY = -6f * (1f - lit()) * stage.dpPerPx * density
+                    translationY = -6f * (1f - (settled ?: lit)()) * stage.dpPerPx * density
                 },
             )
             if (status != null) CircleStatusLine(status, shadow)
@@ -557,7 +562,7 @@ internal fun CircleItemText(label: String, meta: String?, metaDot: Color?, big: 
                 )
                 .graphicsLayer {
                     alpha = if (strong) 1f else .55f + .45f * lit()
-                    translationY = -6f * (1f - lit()) * stage.dpPerPx * density
+                    translationY = -6f * (1f - (settled ?: lit)()) * stage.dpPerPx * density
                 },
         )
         if (meta != null) {

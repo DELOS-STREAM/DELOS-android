@@ -321,13 +321,15 @@ private fun CodeSteps(waiting: XboxSignInState.Waiting?, width: Float, low: Bool
         verticalArrangement = Arrangement.spacedBy(line.px, Alignment.CenterVertically),
     ) {
         val style = TextStyle(color = colors.text, fontFamily = Figtree, fontSize = 24.tpx, lineHeight = 1.3.em)
-        val scan = stringResource(R.string.xbox_code_scan, address)
+        // Never broken after its slash (a word joiner)
+        val whole = address.replace("/", "/\u2060")
+        val scan = stringResource(R.string.xbox_code_scan, whole)
         listOf(
             buildAnnotatedString {
                 append(scan)
                 // The address stands out in every language, wherever the sentence has it
-                val at = scan.indexOf(address)
-                if (at >= 0) addStyle(SpanStyle(color = colors.accent2Text, fontWeight = FontWeight.SemiBold), at, at + address.length)
+                val at = scan.indexOf(whole)
+                if (at >= 0) addStyle(SpanStyle(color = colors.accent2Text, fontWeight = FontWeight.SemiBold), at, at + whole.length)
             },
             buildAnnotatedString { append(stringResource(R.string.xbox_code_enter)) },
         ).forEachIndexed { i, text ->
@@ -399,13 +401,16 @@ private fun ConsoleList(listed: List<XboxConsole>?, onPick: (XboxConsole) -> Uni
     if (listed != null) InitialFocus(first)
     val account by rememberXbox().account.collectAsStateWithLifecycle()
     val low = stage.stageHeight < LOW_STAGE
-    val side = if (low) CircleRowLayout.CIRCLE * .82f else if (stage.compact) CircleRowLayout.CIRCLE else CircleRowLayout.BIG_CIRCLE
-    val scale = side / CircleRowLayout.BIG_CIRCLE
     val title = stringResource(if (listed == null) R.string.xbox_consoles_searching_title else R.string.xbox_consoles_title)
     val note = stringResource(if (listed == null) R.string.xbox_consoles_searching_note else R.string.xbox_consoles_note)
     PublishCompanionXboxStep(title, note, Symbols.CONSOLE_XBOX, emptyList())
     Page {
-        StepLine(2)
+        // What the page overflows: the circles get smaller, then the step line goes (L12)
+        val over = LocalCenterShrink.current?.amount ?: 0f
+        val full = if (low) XboxStartFit.CIRCLE_SMALL else if (stage.compact) CircleRowLayout.CIRCLE else CircleRowLayout.BIG_CIRCLE
+        val side = (full - over).coerceAtLeast(XboxStartFit.CIRCLE_SMALL)
+        val scale = side / CircleRowLayout.BIG_CIRCLE
+        if (over <= full - side) StepLine(2)
         Heading(title, note, small = true)
         Circles(beside = side.takeIf { low }) {
             if (listed == null) repeat(3) { GhostCircle(side, null, low) }

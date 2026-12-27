@@ -286,8 +286,8 @@ The start screen is shown on every launch.
 
 ### 4.1 The XBOX side
 
-Behind `XBOX_SUPPORTED` (no release has it; a debug build turns it on in Settings → About, "XBOX" with the real account or "XBOX demo data" with
-invented consoles and a player). Prototype `build/xbox-proto`, approved 2026-12-27.
+Behind `XBOX_SUPPORTED` (no release has it; every normal start of a debug build shows it with invented consoles and a player; Settings → About
+turns off "XBOX demo data", for the real account, and "XBOX", for the whole tab). Prototype `build/xbox-proto`, approved 2026-12-27.
 Layouts and components: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Start screen layouts, XBOX side" and "Game Pass card".
 
 | State | What it shows |

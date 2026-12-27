@@ -65,12 +65,24 @@ class XboxStartFitTest {
         assertEquals("it scrolls anyway", most, XboxStartFit.besideGap(texts, 112f, items), .01f)
     }
 
+    @Test fun aNarrowStageKeepsTheLabelsUnderSmallerCirclesWhenThatShowsEveryConsole() {
+        // A 1:1 panel's parts and area; the labels beside the circles would push the third console out
+        val square = parts.copy(heading = 93f, greeting = 52f, below = 98f, beside = 110f, line = 142f, texts = listOf(160f, 201f, 138f, 188f))
+        fun fit(area: Float, count: Int) = XboxStartFit.choose(square, Room(area, 914f, row = 887f), count)
+        assertFalse(fit(767f, 4).beside)
+        assertTrue("five do not fit under each other's side either", fit(700f, 5).beside)
+        // The Thor's lower screen is too low for it
+        assertTrue(fit(628f, 4).beside)
+        assertTrue("two fit with their labels beside", XboxStartFit.choose(square.copy(texts = listOf(160f, 188f)), Room(660f, 914f, row = 887f), 2).beside)
+    }
+
     @Test fun theEntriesAreSideBySideWhileEachStaysWide() {
         val wide = XboxEntryFit.options(2, 1720f)
         assertEquals(XboxEntryFit.Look.TALL, wide.first().look)
         assertFalse(wide.first().stacked)
         val narrow = XboxEntryFit.options(2, 800f)
         assertTrue(narrow.all { it.stacked })
+        assertEquals("tight only after the roomy ones", narrow.sortedBy { it.tight }, narrow)
         for (width in 500..2000 step 20) for (count in 1..2) for (fit in XboxEntryFit.options(count, width.toFloat())) {
             val row = if (fit.stacked) fit.width else count * fit.width + (count - 1) * fit.gap
             assertTrue("$width $count", row <= width + .5f || count == 1 && fit.width <= width)
