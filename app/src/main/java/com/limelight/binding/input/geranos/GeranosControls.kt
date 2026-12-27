@@ -95,7 +95,7 @@ class GeranosControls(
 
     override fun refreshLayout() = view.layOut()
 
-    override fun addBounds(out: MutableList<android.graphics.RectF>) = view.addBounds(out)
+    override fun addBounds(out: MutableList<RectF>) = view.addBounds(out)
 
     @SuppressLint("ViewConstructor")
     private inner class GeranosView(context: Context) : View(context), Choreographer.FrameCallback {
@@ -373,9 +373,6 @@ class GeranosControls(
 
         /** The mouse's way for one mm of swipe. */
         private const val COUNTS_PER_MM = 12f
-
-        /** A stick's plate, in mm. */
-        private const val STICK_RADIUS = 10f
 
         /** The PC's flag of [button]; the triggers are analog and the drawer's button is ours. */
         internal fun flag(button: GeranosButton, playStation: Boolean): Int = when (button) {
