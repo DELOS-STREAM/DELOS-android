@@ -18,16 +18,17 @@ import com.limelight.shell.xbox.XboxPlayer
 import com.limelight.shell.xbox.XboxStart
 import com.limelight.shell.xbox.XboxStep
 import com.limelight.shell.xbox.XboxWant
+import com.limelight.shell.xbox.xboxIcon
 import com.limelight.shell.xbox.xboxTime
 
 /** The console focused on the start screen's XBOX side: its model, its state in words ([online]: it is on) and what can be done with it. */
-internal data class XboxConsolePage(val id: String, val name: String, val model: String, val status: String, val online: Boolean, val actions: List<CompanionAction>) : CompanionPage {
+internal data class XboxConsolePage(val id: String, val name: String, val icon: String, val model: String, val status: String, val online: Boolean, val actions: List<CompanionAction>) : CompanionPage {
     override val key: String get() = "xbox/$id"
     override val side: PlatformSide get() = PlatformSide.XBOX
 
     @Composable
     override fun Content() = CompanionFullPage {
-        DeviceHead(Symbols.CONSOLE_XBOX, name, model, status, online)
+        DeviceHead(icon, name, model, status, online)
         CompanionFacts(listOf(CompanionFact(stringResource(R.string.companion_shell_fact_model), model), CompanionFact(stringResource(R.string.companion_shell_fact_status), status)),
             Modifier.weight(1f), columns = 2)
         CompanionActions(actions)
@@ -74,7 +75,7 @@ internal fun PublishCompanionXbox(start: XboxStart, focused: String?) {
     val status = console?.let { com.limelight.shell.xbox.consoleStatus(it, start.account).text }
     val page = remember(focused, status, console?.name, start.player, res, shell) {
         when {
-            console != null -> XboxConsolePage(console.id, console.name, console.model, status.orEmpty(), console.status == com.limelight.xbox.XboxStatus.ON, listOf(
+            console != null -> XboxConsolePage(console.id, console.name, xboxIcon(console.console.type), console.model, status.orEmpty(), console.status == com.limelight.xbox.XboxStatus.ON, listOf(
                 CompanionAction(res.getString(R.string.ps_play_now), Symbols.PLAY_ARROW, { XboxHandOver.play(shell, console, current.account) }, primary = true),
                 CompanionAction(res.getString(R.string.companion_screen_settings), Symbols.SETTINGS, { shell.navigate(Screen.XboxSettings()) }),
             ))

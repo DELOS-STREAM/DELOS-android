@@ -779,6 +779,7 @@ remote_tv = delos-remote-tv
 playstation_mark = delos-playstation-mark
 xbox_mark = delos-xbox-mark
 console_xbox = delos-xbox-console
+console_xbox_s = delos-xbox-series-s
 cloud = cloud
 person = user
 plan = crown

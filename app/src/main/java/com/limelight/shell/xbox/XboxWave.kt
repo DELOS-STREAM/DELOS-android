@@ -135,7 +135,7 @@ half4 main(float2 px) {
             float end = uEnds.y + uEnds.z * m;
             float wake = step01(start, start + uEnds.w, a) * step01(end, end - uEnds.w, a);
             float x = clamp((u - prev) / max(s - prev, 1.0), 0.0, 1.0);
-            float body = step01(0.75, -0.75, d) * step01(-0.75, 0.75, db);
+            float body = step01(1.1, -1.1, d) * step01(-1.1, 1.1, db);
             float shade = mix(0.4, 1.0, pow(x, 1.3)) * (0.8 + 0.2 * step01(0.86, 1.0, x));
             float breath = 0.82 + 0.18 * sin(a / 430.0 + time * 0.05 + k * 1.9);
             float shown = body * wake * ageF * ageB;
@@ -151,9 +151,12 @@ half4 main(float2 px) {
             lw *= mix(0.35, 1.0, far);
             float thick = mix(0.55, 2.7, bend * on) * mix(0.8, 1.0, ageF);
             float lineA = lw * (0.2 + 0.8 * on);
-            white += step01(thick * 0.5 + 0.7, max(thick * 0.5 - 0.5, 0.0), abs(d)) * lineA;
+            // A bell across the line, never narrower than the pixels can carry: a hard edge crawled in steps as the wave moved
+            // (owner, 2026-12-27). Its peak stays as bright as the hard line was.
+            float soft = 0.8 + 0.12 * thick * thick;
+            white += min(1.0, (thick + 0.9) / (2.507 * sqrt(soft))) * exp(-0.5 * d * d / soft) * lineA;
             float side = d < 0.0 ? mix(16.0, 26.0, bend) : mix(7.0, 13.0, bend);
-            halo += exp(-abs(d) / side) * lineA * on * mix(0.12, 0.62, bend);
+            halo += exp((1.7 - sqrt(d * d + 2.9)) / side) * lineA * on * mix(0.12, 0.62, bend);
         }
     }
     float3 col = cBase;
@@ -265,7 +268,7 @@ internal class XboxWavePicture(
         for (r in ribbons) {
             val d = (u - r.s) * toPx
             val db = (u - r.prev) * toPx
-            val body = step01(.75f, -.75f, d) * step01(-.75f, .75f, db)
+            val body = step01(1.1f, -1.1f, d) * step01(-1.1f, 1.1f, db)
             if (body > 0f) {
                 val shown = body * step01(r.start, r.start + ends[3], a) * step01(r.end, r.end - ends[3], a) * r.ageF * r.ageB
                 val x = ((u - r.prev) / max(r.s - r.prev, 1f)).coerceIn(0f, 1f)
@@ -283,9 +286,10 @@ internal class XboxWavePicture(
             val on = step01(.1f, .75f, .5f + .5f * sin(a / r.glint - time * .11f + r.k * 2.3f)) * r.on
             val thick = mix(.55f, 2.7f, bend * on) * mix(.8f, 1f, r.ageF)
             val lineA = lw * (.2f + .8f * on)
-            white += step01(thick * .5f + .7f, max(thick * .5f - .5f, 0f), abs(d)) * lineA
+            val soft = .8f + .12f * thick * thick
+            white += min(1f, (thick + .9f) / (2.507f * sqrt(soft))) * exp(-.5f * d * d / soft) * lineA
             val side = if (d < 0f) mix(16f, 26f, bend) else mix(7f, 13f, bend)
-            halo += exp(-abs(d) / side) * lineA * on * mix(.12f, .62f, bend)
+            halo += exp((1.7f - sqrt(d * d + 2.9f)) / side) * lineA * on * mix(.12f, .62f, bend)
         }
         val dither = (sin(px * 12.9898f + py * 78.233f) * 43758.547f).let { it - floor(it) } - .5f
         if (dark) {

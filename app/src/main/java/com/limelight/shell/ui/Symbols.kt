@@ -758,6 +758,7 @@ object Symbols {
     const val PLAYSTATION_MARK = "\uF153"
     const val XBOX_MARK = "\uF16A"
     const val CONSOLE_XBOX = "\uF16B"
+    const val CONSOLE_XBOX_S = "\uF16C"
     const val CLOUD = "\uE1AA"
     const val PERSON = "\uE4C2"
     const val PLAN = "\uE614"

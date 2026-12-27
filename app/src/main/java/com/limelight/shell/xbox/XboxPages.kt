@@ -416,7 +416,7 @@ private fun ConsoleList(listed: List<XboxConsole>?, onPick: (XboxConsole) -> Uni
             if (listed == null) repeat(3) { GhostCircle(side, null, low) }
             else listed.forEachIndexed { i, console ->
                 val entry = XboxEntry(XboxKept(console.id, console.name, console.type), XboxStatus.of(console.power), console.warnings)
-                CircleItem(Symbols.CONSOLE_XBOX, console.name, { onPick(console) }, if (i == 0) Modifier.focusRequester(first) else Modifier, meta = entry.model, big = true,
+                CircleItem(xboxIcon(console.type), console.name, { onPick(console) }, if (i == 0) Modifier.focusRequester(first) else Modifier, meta = entry.model, big = true,
                     width = CircleRowLayout.ITEM_WIDTH, scale = scale, beside = low, status = consoleStatus(entry, account), iconAlpha = glyphAlpha(entry.status))
             }
         }

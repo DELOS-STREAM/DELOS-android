@@ -1818,5 +1818,10 @@
     "codepoint": "F16B",
     "regular": "console/xbox-console.svg",
     "fill": "console/xbox-console-fill.svg"
+  },
+  "delos-xbox-series-s": {
+    "codepoint": "F16C",
+    "regular": "console/xbox-series-s.svg",
+    "fill": "console/xbox-series-s-fill.svg"
   }
 }

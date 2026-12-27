@@ -254,7 +254,7 @@ internal fun XboxStartContent(title: String, start: XboxStart, sides: List<Start
                     if (content.cloud) Item(StartFocus.ENTRY_CLOUD, 1, Symbols.CLOUD, { shell.navigate(Screen.Xbox(XboxStep.Notice(XboxWant.CLOUD), back = Screen.Start)) })
                 } else {
                     content.consoles.forEachIndexed { i, console -> key(console.id) {
-                        Item(console.id, i, Symbols.CONSOLE_XBOX, { XboxHandOver.play(shell, console, start.account) }, console)
+                        Item(console.id, i, xboxIcon(console.console.type), { XboxHandOver.play(shell, console, start.account) }, console)
                     } }
                     Item(StartFocus.ADD, content.consoles.size, Symbols.ADD_DEVICE, { shell.navigate(Screen.Xbox(XboxStep.Consoles, back = Screen.Start)) })
                 }
@@ -381,6 +381,9 @@ private fun consoleMenu(console: XboxEntry, source: XboxSource, shell: ShellStat
         shell.showToast(res.getString(R.string.xbox_removed, console.name), Symbols.CHECK_CIRCLE, ToastAction(res.getString(R.string.profile_undo), undo))
     },
 ))
+
+/** The picture of a `consoleType`: the Series S, or the tall console for every other one. */
+internal fun xboxIcon(type: String): String = if (type == "XboxSeriesS") Symbols.CONSOLE_XBOX_S else Symbols.CONSOLE_XBOX
 
 /** A circle's place while the list is on its way: its bone, breathing with the card's. No focus. */
 @Composable

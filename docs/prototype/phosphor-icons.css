@@ -765,6 +765,7 @@
 .ms[data-icon="playstation_mark"] { --phosphor-glyph: "\f153"; }
 .ms[data-icon="xbox_mark"] { --phosphor-glyph: "\f16a"; }
 .ms[data-icon="console_xbox"] { --phosphor-glyph: "\f16b"; }
+.ms[data-icon="console_xbox_s"] { --phosphor-glyph: "\f16c"; }
 .ms[data-icon="cloud"] { --phosphor-glyph: "\e1aa"; }
 .ms[data-icon="person"] { --phosphor-glyph: "\e4c2"; }
 .ms[data-icon="plan"] { --phosphor-glyph: "\e614"; }

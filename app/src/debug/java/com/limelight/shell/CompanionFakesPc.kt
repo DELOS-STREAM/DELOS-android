@@ -81,7 +81,7 @@ internal object CompanionFakesPc {
         "home_loading" -> shell(LibraryNoticePage(LibraryNotice.LOADING, {}, log("navigate(Start) (Back to PCs)")))
         "home_no_pc" -> shell(LibraryNoticePage(LibraryNotice.NO_PC, {}, log("navigate(Start) (Back to PCs)")))
         "ps_console" -> shell(ConsolePage(console, consoleCalls), side = com.limelight.shell.side.PlatformSide.PLAYSTATION)
-        "xbox_console" -> shell(com.limelight.shell.companion.XboxConsolePage("demo-living", "Obývák", "XBOX Series X", "Zapnutá", online = true, listOf(
+        "xbox_console" -> shell(com.limelight.shell.companion.XboxConsolePage("demo-living", "Obývák", com.limelight.shell.ui.Symbols.CONSOLE_XBOX, "XBOX Series X", "Zapnutá", online = true, listOf(
             com.limelight.shell.companion.CompanionAction("Hrát", com.limelight.shell.ui.Symbols.PLAY_ARROW, {}, primary = true),
             com.limelight.shell.companion.CompanionAction("Nastavení", com.limelight.shell.ui.Symbols.SETTINGS, {}))), side = com.limelight.shell.side.PlatformSide.XBOX)
         "xbox_card" -> shell(com.limelight.shell.companion.XboxCardPage(XboxFakes("ready").player.value!!), side = com.limelight.shell.side.PlatformSide.XBOX)
