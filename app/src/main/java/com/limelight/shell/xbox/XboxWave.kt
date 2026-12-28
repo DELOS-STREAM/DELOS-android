@@ -1,6 +1,7 @@
 package com.limelight.shell.xbox
 
 import androidx.compose.ui.graphics.Color
+import com.limelight.shell.ui.TunnelColours
 import com.limelight.shell.xbox.XboxWave.mix
 import com.limelight.shell.xbox.XboxWave.step01
 import kotlin.math.PI
@@ -57,11 +58,20 @@ internal object XboxWave {
     // A ribbon's width, the filled ribbons, how many ribbons a second pass, the thin lines ahead of them
     private val RIBBON = floatArrayOf(84f, 6f, .05f, 2f)
 
+    // The places of the fills
+    private const val MID = 0
+    private const val LIME = 1
+    private const val DEEP = 2
+    private const val LEAF = 3
+
     private class Greens(base: Long, deep: Long, mid: Long, leaf: Long, lime: Long) {
         val uniforms = mapOf("cBase" to rgb(base), "cMid" to rgb(mid), "cLeaf" to rgb(leaf), "cLime" to rgb(lime), "cEdge" to floatArrayOf(1f, 1f, 1f))
 
         /** The fills the ribbons take in turn. */
         val fills = arrayOf(rgb(mid), rgb(lime), rgb(deep), rgb(leaf))
+
+        fun fill(place: Int): Color = fills[place].let { Color(it[0], it[1], it[2]) }
+        fun colour(uniform: String): Color = uniforms.getValue(uniform).let { Color(it[0], it[1], it[2]) }
 
         private fun rgb(color: Long) = Color(color).let { floatArrayOf(it.red, it.green, it.blue) }
     }
@@ -74,7 +84,17 @@ internal object XboxWave {
     fun colours(darkTheme: Boolean): Map<String, FloatArray> = (if (darkTheme) dark else light).uniforms
 
     /** What stands where the wave cannot be drawn, or not yet. */
-    fun base(darkTheme: Boolean): Color = colours(darkTheme).getValue("cBase").let { Color(it[0], it[1], it[2]) }
+    fun base(darkTheme: Boolean): Color = (if (darkTheme) dark else light).colour("cBase")
+
+    /**
+     * The launch tunnel in the dark wave's own colours, so that the way into a stream is the same world (owner, 2026-12-28): the deepest
+     * ribbon in the walls, the throat and the clouds, XBOX green in the ribs, the brightest one in the bands' edge, and the white line that
+     * runs along the ribbons in a third of the streaks. The gains stand in for the ribbons' full cover: light alone adds up in the tunnel.
+     */
+    val tunnel: TunnelColours = dark.run {
+        TunnelColours(ground = colour("cBase"), deep = fill(DEEP), body = fill(MID), accent = fill(LIME), line = colour("cEdge"), calm = fill(LEAF),
+            deepGain = 1.4f, bodyGain = 1.8f, accentGain = 4f, lineGain = 1.5f)
+    }
 
     /** The ribbons a picture has: the filled ones, the thin lines ahead and the one that comes; the program's arrays have this size. */
     const val RIBBONS = 9

@@ -85,7 +85,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * - `pair_ps --es preview_state searching|none|found|sign_in|internet|pin|pin_typed|done`: the PlayStation pairing's steps with fake consoles
  *   (Find while it searches, with none and with three found; Sign in; internet play's sign-in; the PIN, empty or with five digits typed; Done).
  * - `ps_settings --es preview_tab stream|picture|network|controller|audio|appearance` (`--ez preview_ps4 true` for a PS4): the PlayStation settings.
- * - `start --ez preview_xbox true --es preview_state ready|one|four|many|no_console|trouble|expired_account|loading|setup|no_picture|no_score|no_hours|no_plan|plan_unknown|bare|menu`:
+ * - `start --ez preview_xbox true --es preview_state ready|one|four|many|no_console|trouble|expired_account|loading|setup|no_picture|no_score|no_hours|no_plan|plan_unknown|bare|late_profile|menu`:
  *   the start screen's XBOX side with invented consoles and player ([XboxFakes]); `--ez preview_cloud false`: without the cloud; `--ez preview_cloud_half true`: its cloud half.
  * - `xbox_sign_in --es preview_state code|asking|expired|refused|no_network` (none: the notice before it), `xbox_consoles --es preview_state searching|found|none`,
  *   `xbox_problem --es preview_state off|unreachable|service|sign_in|other_device|cloud|idle|playtime`, `xbox_settings --es preview_tab stream|picture|network|controls|audio|appearance|account`,

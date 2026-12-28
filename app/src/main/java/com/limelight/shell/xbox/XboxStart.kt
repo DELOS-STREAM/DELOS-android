@@ -63,7 +63,7 @@ internal class XboxStart(val source: XboxSource, val content: XboxStartContent, 
     val halves: Boolean get() = content.cloud && account.signedIn == true
 
     /** The player as the cloud half shows him, which says what is not known yet. */
-    val shownPlayer: XboxPlayer get() = player ?: XboxPlayer(account.gamertag)
+    val shownPlayer: XboxPlayer get() = player ?: account.player()
 }
 
 /** The start screen's XBOX side as it is now. */
@@ -174,6 +174,7 @@ internal fun XboxStartContent(title: String, start: XboxStart, sides: List<Start
         if (!waiting) StartFocus.xbox = key
     }
     val active = ShellSide.active.collectAsStateWithLifecycle().value == PlatformSide.XBOX
+    LaunchedEffect(start.source, active, start.account.signedIn) { if (active && start.account.signedIn == true) start.source.shown() }
     com.limelight.shell.companion.PublishCompanionXbox(start, focused.takeIf { active })
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
     fun requester(key: String) = requesters.getOrPut(key) { FocusRequester() }

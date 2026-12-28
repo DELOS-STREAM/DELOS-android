@@ -14,6 +14,7 @@ import com.limelight.shell.settings.Appearance
 import com.limelight.shell.ui.DelosColors
 import com.limelight.shell.ui.Symbols
 import com.limelight.shell.ui.SystemHues
+import com.limelight.shell.ui.TunnelColours
 import com.limelight.shell.ui.delosColors
 import com.limelight.shell.ui.overVideo
 import com.limelight.shell.xbox.XBOX_BUILT
@@ -21,6 +22,7 @@ import com.limelight.shell.xbox.XBOX_CLOUD_SUPPORTED
 import com.limelight.shell.xbox.XBOX_CONSOLE_EXTRA
 import com.limelight.shell.xbox.XBOX_SUPPORTED
 import com.limelight.shell.xbox.XboxBackground
+import com.limelight.shell.xbox.XboxWave
 import com.limelight.shell.xbox.xboxColors
 
 /**
@@ -42,6 +44,8 @@ enum class PlatformSide(
     val loaderIcon: String = logo,
     /** The face-button shapes fly through the launch tunnel (PlayStation's own elements). */
     val tunnelShapes: Boolean = false,
+    /** The launch tunnel in colours of the side's own world; null: in its theme's. */
+    private val tunnel: TunnelColours? = null,
     /** The scenes between the shell and a stream (its loader, its exit) are dark in the light theme too (docs/DESIGN_SYSTEM.md, C3). */
     private val darkPassage: Boolean = false,
     /** The device in its lists and on the Companion Screen. */
@@ -64,7 +68,7 @@ enum class PlatformSide(
         Symbols.XBOX_MARK, R.string.xbox_name, if (XBOX_CLOUD_SUPPORTED) R.string.xbox_notice else R.string.xbox_notice_console,
         palette = { appearance, _ -> xboxColors(appearance.dark) },
         background = { appearance, modifier -> XboxBackground(appearance, modifier) }, overVignette = true,
-        deviceIcon = Symbols.CONSOLE_XBOX,
+        tunnel = XboxWave.tunnel, darkPassage = true, deviceIcon = Symbols.CONSOLE_XBOX,
     );
 
     fun colors(appearance: Appearance, systemHue: SystemHues?): DelosColors = palette(appearance, systemHue)
@@ -73,11 +77,14 @@ enum class PlatformSide(
     fun videoColors(appearance: Appearance, systemHue: SystemHues?): DelosColors = palette(appearance.copy(dark = true), systemHue).overVideo()
 
     /**
-     * The colours of the scenes that lead into a stream and out of it (the loader, the exit): the theme's, except PlayStation's, whose tunnel
-     * of light opens into the video and stays dark in both themes (owner, 2026-12-27).
+     * The colours of the scenes that lead into a stream and out of it (the loader, the exit): the theme's, except a console's, whose tunnel
+     * of light opens into the video and stays dark in both themes (PlayStation: owner, 2026-12-27).
      */
     fun passageColors(appearance: Appearance, systemHue: SystemHues?): DelosColors =
         colors(if (darkPassage) appearance.copy(dark = true) else appearance, systemHue)
+
+    /** What the launch tunnel is painted with, where the passage wears [colors] ([passageColors]). */
+    fun tunnelColours(colors: DelosColors): TunnelColours = tunnel ?: TunnelColours.of(colors)
 
     /** The statistics overlays' colours in a stream of this side. */
     fun statsColors(appearance: Appearance, systemHue: SystemHues?): DelosColors = stats?.invoke(appearance, systemHue) ?: videoColors(appearance, systemHue)
