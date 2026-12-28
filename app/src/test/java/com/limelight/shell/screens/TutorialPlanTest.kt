@@ -157,6 +157,8 @@ class TutorialPlanTest {
         assertEquals(PadKind.PLAYSTATION, com.limelight.shell.padKind(com.limelight.shell.ui.PadFamily.DUALSENSE, deck = false, builtIn = true))
         assertEquals(PadKind.HANDHELD, com.limelight.shell.padKind(com.limelight.shell.ui.PadFamily.XBOX, deck = false, builtIn = true))
         assertEquals(PadKind.DECK, com.limelight.shell.padKind(com.limelight.shell.ui.PadFamily.GENERIC, deck = true, builtIn = true))
+        // The Odin reports its own pad as an external Xbox controller
+        assertEquals(PadKind.HANDHELD, com.limelight.shell.padKind(com.limelight.shell.ui.PadFamily.AYN, deck = false, builtIn = false))
         assertEquals(PadKind.OTHER, com.limelight.shell.padKind(com.limelight.shell.ui.PadFamily.NINTENDO, deck = false, builtIn = false))
         assertEquals(PadKind.XBOX, com.limelight.shell.padKind(com.limelight.shell.ui.PadFamily.GENERIC, deck = false, builtIn = false))
     }

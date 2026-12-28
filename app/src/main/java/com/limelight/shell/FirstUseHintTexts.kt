@@ -6,7 +6,6 @@ import com.limelight.R
 import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.ShellText
-import com.limelight.shell.screens.BACK_KEY
 import com.limelight.shell.screens.PAD_BACK
 import com.limelight.shell.screens.GUIDE
 import com.limelight.shell.screens.PadKind
@@ -55,7 +54,8 @@ internal fun guideInput(): TutorialInput = if (ControllerGlyphs.padConnected && 
 internal fun padKind(family: PadFamily, deck: Boolean, builtIn: Boolean): PadKind = when {
     family == PadFamily.DUALSENSE || family == PadFamily.DUALSHOCK -> PadKind.PLAYSTATION
     deck -> PadKind.DECK
-    builtIn -> PadKind.HANDHELD
+    // An AYN handheld reports its own pad as an external Xbox controller
+    builtIn || family == PadFamily.AYN -> PadKind.HANDHELD
     family == PadFamily.NINTENDO -> PadKind.OTHER
     else -> PadKind.XBOX
 }
@@ -211,7 +211,7 @@ internal fun playStationHint(res: ShellText, input: TutorialInput, device: Tutor
             val rows = when {
                 device.pad == PadKind.PLAYSTATION -> listOf(HintRow(res.getString(R.string.hint_ps_press_ps), listOf(listOf(GUIDE)), result = ps))
                 device.pad == PadKind.HANDHELD -> listOf(
-                    HintRow(res.getString(R.string.hint_ps_press_back), listOf(listOf(BACK_KEY)), result = ps),
+                    HintRow(res.getString(R.string.hint_ps_press_back), listOf(listOf(PAD_BACK)), result = ps),
                     HintRow(res.getString(R.string.tutorial_ps_select_tap), view, result = touchpad),
                     HintRow(res.getString(R.string.tutorial_ps_select_hold), view, result = create),
                 )
@@ -236,7 +236,7 @@ internal fun playStationHint(res: ShellText, input: TutorialInput, device: Tutor
 
 /** The first XBOX stream: the device's Back is the XBOX button there; null where nothing has such a Back (a pad's own Guide needs no hint). */
 internal fun xboxHint(res: ShellText, input: TutorialInput, device: TutorialDevice): HintContent? = when {
-    input == TutorialInput.CONTROLLER && device.pad == PadKind.HANDHELD -> HintContent(res.getString(R.string.hint_xbox_back), glyphs = listOf(listOf(BACK_KEY)), icon = Symbols.XBOX_MARK)
+    input == TutorialInput.CONTROLLER && device.pad == PadKind.HANDHELD -> HintContent(res.getString(R.string.hint_xbox_back), glyphs = listOf(listOf(PAD_BACK)), icon = Symbols.XBOX_MARK)
     input == TutorialInput.TOUCH && device.deviceBack -> HintContent(res.getString(R.string.hint_xbox_back_touch), icon = Symbols.XBOX_MARK)
     else -> null
 }
