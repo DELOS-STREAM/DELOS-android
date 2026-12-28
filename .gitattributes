@@ -1,0 +1,2 @@
+# The Windows wrapper needs CRLF line ends in every checkout
+/gradlew.bat text eol=crlf
