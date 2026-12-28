@@ -136,4 +136,24 @@
         <item>Combinando a imagem e o som com o %1$s</item>
         <item>Passando o controle para o %1$s</item>
     </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_sign_in">
+        <item>Ligando para a nuvem</item>
+        <item>Mostrando seu ingresso na entrada</item>
+        <item>Procurando a nuvem certa no céu</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_queue">
+        <item>Pegando a fila por você</item>
+        <item>Guardando seu lugar, vai lá buscar uma bebida</item>
+        <item>Sem furar a fila, palavra de honra</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_machine">
+        <item>Acordando um XBOX que você nunca viu</item>
+        <item>Tirando o pó de um console no data center</item>
+        <item>Inserindo um disco que não existe</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_connection">
+        <item>Esticando um cabo até as nuvens</item>
+        <item>Pedindo licença às nuvens</item>
+        <item>Mandando seu controle por correio aéreo</item>
+    </string-array>
 </resources>

@@ -136,4 +136,24 @@
         <item>%1$s と映像と音声を打ち合わせ中</item>
         <item>%1$s にコントローラーを渡しています</item>
     </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_sign_in">
+        <item>クラウドに電話中</item>
+        <item>入口でチケットを見せています</item>
+        <item>空に正しい雲を探しています</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_queue">
+        <item>代わりに列に並んでいます</item>
+        <item>場所は取っておくので、飲み物をどうぞ</item>
+        <item>割り込みはしていません、本当です</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_machine">
+        <item>見たこともない XBOX を起こしています</item>
+        <item>データセンターのコンソールのほこりを払っています</item>
+        <item>存在しないディスクを入れています</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_connection">
+        <item>雲の上までケーブルを引いています</item>
+        <item>雲に道を空けてもらっています</item>
+        <item>コントローラーを航空便で送っています</item>
+    </string-array>
 </resources>

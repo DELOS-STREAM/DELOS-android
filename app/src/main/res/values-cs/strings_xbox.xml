@@ -136,4 +136,24 @@
         <item>Domlouvám se s %1$s na obrazu a zvuku</item>
         <item>Předávám ovladač do %1$s</item>
     </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_sign_in">
+        <item>Volám do cloudu</item>
+        <item>Ukazuju u vchodu tvoji vstupenku</item>
+        <item>Vyhlížím ten správný mrak</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_queue">
+        <item>Stojím frontu za tebe</item>
+        <item>Držím ti místo, skoč si pro pití</item>
+        <item>Nepředbíhám, čestné slovo</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_machine">
+        <item>Budím XBOX, který jsi nikdy neviděl</item>
+        <item>Ofukuju prach z konzole v datacentru</item>
+        <item>Vkládám disk, který neexistuje</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_connection">
+        <item>Natahuju kabel až do mraků</item>
+        <item>Prosím mraky, ať se rozestoupí</item>
+        <item>Posílám tvůj ovladač leteckou poštou</item>
+    </string-array>
 </resources>

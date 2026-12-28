@@ -136,4 +136,24 @@
         <item>正在与 %1$s 商定画面和声音</item>
         <item>正在把手柄交给 %1$s</item>
     </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_sign_in">
+        <item>正在给云端打电话</item>
+        <item>正在门口出示你的门票</item>
+        <item>正在天上找对的那朵云</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_queue">
+        <item>正在替你排队</item>
+        <item>位置给你留着，去拿杯喝的吧</item>
+        <item>绝不插队，说话算话</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_machine">
+        <item>正在叫醒一台你从没见过的 XBOX</item>
+        <item>正在给数据中心里的主机吹灰</item>
+        <item>正在放入一张不存在的光盘</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_connection">
+        <item>正在把线一直拉到云上</item>
+        <item>正在请云朵让一让</item>
+        <item>正在用航空邮件寄出你的手柄</item>
+    </string-array>
 </resources>
