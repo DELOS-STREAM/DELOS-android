@@ -314,7 +314,12 @@ class XboxFirstLightActivity : Activity() {
     private fun titlesPage(lines: List<String>) {
         show("${titles.size} titles, ${recent.size} played recently")
         if (recent.isNotEmpty()) button("Recently played") { named(recent) { list("Recently played", recent) { titlesPage(lines) } } }
-        if (titles.isNotEmpty()) button("Find a title") { named(titles) { search { titlesPage(lines) } } }
+        // Only what the account may play: the names of the whole catalogue take minutes
+        val mine = titles.filter { it.playable }
+        if (mine.isNotEmpty()) {
+            button("Games you can play (${mine.size})") { named(mine) { list("Games you can play", mine.sortedBy { name(it).lowercase() }) { titlesPage(lines) } } }
+            button("Find a game you can play") { named(mine) { search(mine) { titlesPage(lines) } } }
+        }
         button("Back") { cloudPage() }
         text(lines.joinToString("\n\n"), 15f).gravity = Gravity.START
     }
@@ -340,7 +345,7 @@ class XboxFirstLightActivity : Activity() {
         button("Back") { back() }
     }
 
-    private fun search(back: () -> Unit) {
+    private fun search(among: List<XboxTitle>, back: () -> Unit) {
         show("Write a part of the name.")
         val field = EditText(this).apply {
             setTextColor(Color.WHITE)
@@ -350,7 +355,7 @@ class XboxFirstLightActivity : Activity() {
         field.requestFocus()
         button("Find") {
             val part = field.text.toString().trim()
-            list("Found for \"$part\"", titles.filter { part.isNotEmpty() && name(it).contains(part, ignoreCase = true) }) { search(back) }
+            list("Found for \"$part\"", among.filter { part.isNotEmpty() && name(it).contains(part, ignoreCase = true) }) { search(among, back) }
         }
         button("Back") { back() }
     }
@@ -465,7 +470,7 @@ class XboxFirstLightActivity : Activity() {
 
     private companion object {
         /** Rows of a list of titles. */
-        const val MOST_ROWS = 60
+        const val MOST_ROWS = 100
         const val HAT = XboxButton.UP or XboxButton.DOWN or XboxButton.LEFT or XboxButton.RIGHT
         val BUTTONS = mapOf(
             KeyEvent.KEYCODE_BUTTON_A to XboxButton.A, KeyEvent.KEYCODE_BUTTON_B to XboxButton.B, KeyEvent.KEYCODE_BUTTON_X to XboxButton.X,

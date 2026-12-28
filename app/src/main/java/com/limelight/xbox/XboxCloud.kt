@@ -106,21 +106,43 @@ internal class XboxCloud(private val http: XboxHttp, private val tokens: XboxTok
         return found
     }
 
-    /** The names of [titles] by product id, from the public catalogue, which needs no account. One that has no name there is left out. */
+    /**
+     * The names of [titles] by product id, from the public catalogue, which needs no account. One that has no name there is left out, and so is a part
+     * the catalogue did not answer in two tries; only when it answers none of them this fails.
+     */
     fun names(titles: List<XboxTitle>, market: String, locale: String, progress: (Int, Int) -> Unit = { _, _ -> }): Map<String, String> {
         val ids = titles.map { it.productId }.filter { it.isNotEmpty() }.distinct()
         val names = HashMap<String, String>()
+        var answered = false
+        var failure: XboxException? = null
         ids.chunked(NAMES_AT_ONCE).forEachIndexed { i, some ->
             progress(i * NAMES_AT_ONCE, ids.size)
-            val o = http.call(XboxRequest(NAMES, "POST", XboxConstants.catalogUrl(market, locale), XboxConstants.CATALOG_HEADERS, json("Products" to some).toString(), limitMs = LIST_LIMIT_MS), log)
-                .objectOrFail(NAMES, log)
+            val o = try {
+                products(some, market, locale)
+            } catch (e: XboxException) {
+                if (e.failure == XboxFailure.CANCELLED) throw e
+                failure = e
+                return@forEachIndexed
+            }
+            answered = true
             // A map by product id, or a list (4.3)
             val products = o.child("Products")?.entrySet()?.mapNotNull { (id, value) -> (value as? JsonObject)?.let { id to it } }
                 ?: o.children("Products").mapNotNull { p -> p.text("StoreId")?.let { it to p } }
             for ((id, product) in products) product.text("ProductTitle")?.let { names[id.uppercase()] = it }
         }
         log.line("$NAMES: ${names.size} of ${ids.size} found")
+        failure?.let { if (!answered) throw it }
         return names
+    }
+
+    /** The catalogue's answer for [ids]; asked once more when it did not come or the catalogue was overloaded, as it often is the first time. */
+    private fun products(ids: List<String>, market: String, locale: String): JsonObject {
+        fun ask() = http.call(XboxRequest(NAMES, "POST", XboxConstants.catalogUrl(market, locale), XboxConstants.CATALOG_HEADERS, json("Products" to ids).toString(), limitMs = NAMES_LIMIT_MS), log)
+            .objectOrFail(NAMES, log)
+        return try { ask() } catch (e: XboxException) {
+            if (e.failure != XboxFailure.NO_NETWORK && e.failure != XboxFailure.SERVICE_DOWN) throw e
+            ask()
+        }
     }
 
     /** The regions of [grant] with their round trip in milliseconds, the nearest first; null where the test server did not answer. */
@@ -140,7 +162,9 @@ internal class XboxCloud(private val http: XboxHttp, private val tokens: XboxTok
     companion object {
         val CLOUD = listOf(XboxOffering.CLOUD, XboxOffering.CLOUD_FREE)
         private const val NAMES = "title names"
-        const val NAMES_AT_ONCE = 100
+        /** The catalogue takes 100 at most. */
+        const val NAMES_AT_ONCE = 50
+        private const val NAMES_LIMIT_MS = 25_000L
         /** The whole catalogue is an answer of some megabytes. */
         private const val LIST_LIMIT_MS = 40_000L
         private val FOR_ALL = setOf(XboxFailure.NO_NETWORK, XboxFailure.SIGNED_OUT, XboxFailure.CANCELLED)
