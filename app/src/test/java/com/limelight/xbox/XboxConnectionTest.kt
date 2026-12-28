@@ -110,6 +110,44 @@ class XboxConnectionTest {
         assertEnded()
         assertFalse(heard.any { it.startsWith("connectionTerminated") || it.startsWith("stageFailed") })
         assertEquals("cleanup", renderer.calls.last())
+        assertTrue("the decoder's threads are waited for", renderer.stopCouldWait)
+    }
+
+    @Test fun leavingWhileAnEarlierStreamStillStopsIsNoCrash() {
+        val waiting = CountDownLatch(1)
+        var crash: Throwable? = null
+        val patient = object : NvConnectionListener by listener {
+            override fun stageStarting(stage: String?) {
+                Thread.currentThread().setUncaughtExceptionHandler { _, e -> crash = e }
+                waiting.countDown()
+                Thread.sleep(60_000)
+            }
+        }
+        val connection = connection()
+        val before = service.steps().size
+        connection.start(mock(AudioRenderer::class.java), renderer, patient)
+        assertTrue(waiting.await(20, TimeUnit.SECONDS))
+        connection.stop()
+        assertNull(crash)
+        assertEquals("nothing was asked for and nothing is told", before to emptyList<String>(), service.steps().size to heard.toList())
+    }
+
+    @Test fun aDecoderThatHangsDoesNotHoldTheEnd() {
+        val hung = CountDownLatch(1)
+        play = { t -> clock.after(2_000) {
+            renderer.hanging = CountDownLatch(1)
+            // The transport waits for its picture thread when it closes
+            t.pictures = kotlin.concurrent.thread { hung.countDown(); t.media!!.picture(XboxStreamPartsTest.key(2, 2560, 1440)) }
+            assertTrue(hung.await(20, TimeUnit.SECONDS))
+            untilInterrupted()
+        } }
+        val connection = connection()
+        connection.start(mock(AudioRenderer::class.java), renderer, listener)
+        assertTrue(hung.await(20, TimeUnit.SECONDS))
+        val from = System.nanoTime()
+        connection.stop()
+        assertTrue("at once", System.nanoTime() - from < 5_000_000_000)
+        assertEnded()
     }
 
     @Test fun theControllersAndTheirStatesReachTheConsoleAndItsRumbleTheListener() {

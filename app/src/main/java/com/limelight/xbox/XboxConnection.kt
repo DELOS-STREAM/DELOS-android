@@ -73,8 +73,9 @@ internal class XboxConnection(
         meteredNotice?.let { listener.displayMessage(it(streamSettings.bitsPerSecond / 1000)) }
         val report = XboxReport(if (target.cloud) "cloud ${target.offering.id}" else "stream", streamSettings)
         stage = if (target.cloud) STAGE_CLOUD_SIGN_IN else STAGE_SESSION
-        listener.stageStarting(stage)
         try {
+            // Waits for the stop of an earlier stream (StreamStops), which the player may not want to
+            listener.stageStarting(stage)
             val factory = transports ?: throw XboxException(XboxFailure.TRANSPORT, "transport")
             val rumbles = XboxRumblePlayer(clock, ::play)
             val pictures = XboxVideo(videoRenderer, ::framesPerSecond, log, ::refused) { _, _ -> pictureStarted() }.also { video = it }
@@ -86,7 +87,7 @@ internal class XboxConnection(
                 } catch (e: XboxException) {
                     // The video thread cannot end the stream; its own thread does
                     failure = e
-                    worker?.interrupt()
+                    interrupt()
                     false
                 }
 
@@ -112,6 +113,8 @@ internal class XboxConnection(
                     stream.controllers(controllers)
                     stream.run()
                 } finally {
+                    // From here on nothing cuts a wait short: the decoders may go only once the threads that use them are gone
+                    synchronized(interrupting) { cleaning = true; Thread.interrupted() }
                     report.states = session.states.toList()
                     report.region = api.region
                     report.startMs = session.startMs
@@ -125,6 +128,8 @@ internal class XboxConnection(
             }
         } catch (e: XboxException) {
             ended(failure ?: e, stage)
+        } catch (_: InterruptedException) {
+            ended(failure ?: XboxException(XboxFailure.CANCELLED, "wait"), stage)
         } finally {
             // The player's own end is none, wherever he chose it
             report.failure = failure?.takeUnless { it.quitByPlayer || started && it.failure == XboxFailure.CANCELLED }
@@ -133,6 +138,12 @@ internal class XboxConnection(
             if (target.cloud) XboxCloud.lastRun = lines
         }
     }
+
+    private val interrupting = Any()
+    private var cleaning = false
+
+    /** Ends the stream's waits, unless it is already ending. */
+    private fun interrupt() = synchronized(interrupting) { if (!cleaning) worker?.interrupt() }
 
     /** Where the start is, in the names the loader tells its lines for; on the stream's thread, but for the first picture's. */
     @Volatile private var stage = STAGE_SESSION
@@ -257,10 +268,10 @@ internal class XboxConnection(
 
     override fun stop() {
         running = false
-        val ending = worker
-        ending?.interrupt()
+        interrupt()
+        video?.giveUp()
         // Until the session is ended on the service, which takes XboxLeftSessions.LIMIT_MS at most; it goes on without us after that
-        runCatching { ending?.join(STOP_LIMIT_MS) }
+        runCatching { worker?.join(STOP_LIMIT_MS) }
         video?.close()
     }
 

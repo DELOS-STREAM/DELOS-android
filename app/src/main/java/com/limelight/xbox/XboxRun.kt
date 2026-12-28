@@ -69,6 +69,7 @@ internal class XboxRun(
         fun rumble(rumble: XboxRumble) {}
     }
 
+    // Without a bound, and never put(): that throws in a thread that was interrupted
     private val inbox = LinkedBlockingQueue<XboxEvent>()
     private val local = ArrayList<XboxCandidate>()
     private var localComplete = false
@@ -85,7 +86,7 @@ internal class XboxRun(
     fun run() {
         listener.stage(XboxStage.NEGOTIATING)
         val request = XboxTransportRequest(XboxOffer.audioSection(), XboxOffer.videoSection(settings.offer, settings.bitsPerSecond), settings)
-        val opened = transports.open(request, media) { inbox.put(it) } ?: throw XboxException(XboxFailure.TRANSPORT, "transport")
+        val opened = transports.open(request, media) { inbox.offer(it) } ?: throw XboxException(XboxFailure.TRANSPORT, "transport")
         opened.use {
             channels = XboxChannels(it, store.installId, uuid, log, settings.picture)
             if (settings.withInput) channels.controller(0, true)
@@ -106,7 +107,7 @@ internal class XboxRun(
     }
 
     /** The controllers that are there now, one bit each. The first one always is: the screen and the device's own controls play as it. */
-    fun controllers(mask: Int) { if (settings.withInput) inbox.put(XboxEvent.Controllers(mask or 1)) }
+    fun controllers(mask: Int) { if (settings.withInput) inbox.offer(XboxEvent.Controllers(mask or 1)) }
 
     fun controller(index: Int, pad: XboxPad) {
         if (index !in pads.indices || !settings.withInput) return
@@ -117,7 +118,7 @@ internal class XboxRun(
     }
 
     /** Asks the running stream for another picture (this device's decoder refused the one that came). */
-    fun ask(picture: XboxWantedPicture) { inbox.put(XboxEvent.Wanted(picture)) }
+    fun ask(picture: XboxWantedPicture) { inbox.offer(XboxEvent.Wanted(picture)) }
 
     fun keepAwake() = synchronized(pads) { transport }?.keepAwake()
     fun decodeTime(ms: Int) = synchronized(pads) { transport }?.decodeTime(ms)

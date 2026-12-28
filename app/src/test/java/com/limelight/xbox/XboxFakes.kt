@@ -237,7 +237,9 @@ internal class FakeTransport(private val clock: FakeClock, val request: XboxTran
     override fun decodeTime(ms: Int) { decodeTimes += ms }
     override fun keepAwake() { awake++ }
 
-    override fun close() { closed = true }
+    /** The thread that brings the pictures, when it is not the clock's. */
+    var pictures: Thread? = null
+    override fun close() { pictures?.join(); closed = true }
 
     companion object {
         /** Second [n] of a steady 1080p stream: 60 pictures and 2,500,000 bytes. */
