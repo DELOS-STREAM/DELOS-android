@@ -15,9 +15,9 @@ import com.limelight.shell.platform.SystemClock
 internal class ConsoleAudio(
     private val renderer: AudioRenderer, private val channels: Int, private val rate: Int, private val frameSamples: Int, buffer: Pair<Int, Int>,
     private val swap: Boolean, private val log: (String) -> Unit,
+    private val decoder: ConsoleAudioDecoder = PsOpus(rate, channels),
 ) : AutoCloseable {
     private val frameMs = (frameSamples * 1000L / rate).coerceAtLeast(1)
-    private val opus = PsOpus(rate, channels)
     // Keyed by the index modulo 2^16 (the console's counter wraps): order is the distance from [next], not the key
     private val queue = HashMap<Int, ByteArray>()
     private val startFrames = buffer.first
@@ -112,7 +112,7 @@ internal class ConsoleAudio(
                 next = (next + 1) and 0xFFFF
                 waitingMs = queue.size * frameMs
             }
-            val samples = opus.decode(packet, decoded, frameSamples)
+            val samples = decoder.decode(packet, decoded, frameSamples)
             if (samples > 0) {
                 for (i in 0 until samples) {
                     val l = decoded[i * channels]
@@ -141,13 +141,19 @@ internal class ConsoleAudio(
         active = false
         synchronized(queue) { (queue as Object).notifyAll() }
         runCatching { worker.join(300) }
-        opus.close()
+        decoder.close()
     }
 
     private companion object {
         /** This long without any unit is a real gap, after which the jitter buffer fills to its start depth again. */
         const val GAP_MS = 200L
     }
+}
+
+/** Turns a console's audio units into sound; one thread per instance. */
+interface ConsoleAudioDecoder : AutoCloseable {
+    /** Decodes [packet] (null: conceal a loss) into [pcm], interleaved, [frameSize] samples per channel; returns the samples per channel. */
+    fun decode(packet: ByteArray?, pcm: ShortArray, frameSize: Int): Int
 }
 
 /** Pure jitter-buffer decisions on the console's wrapping 16-bit audio counter. */

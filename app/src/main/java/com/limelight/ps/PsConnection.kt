@@ -985,7 +985,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         val numbers = ByteBuffer.wrap(header).order(ByteOrder.BIG_ENDIAN)
         return ConsoleAudio(audio ?: throw IllegalStateException("no audio renderer"), channels = u(header[0]), rate = numbers.getInt(2),
             frameSamples = numbers.getInt(6).takeIf { it > 0 } ?: 480, buffer = PsPrefs.audioBuffer(psPrefs, internet),
-            swap = psPrefs.getBoolean(PsPrefs.SWAP_CHANNELS, false)) { PsLog.i(TAG, it) }
+            swap = psPrefs.getBoolean(PsPrefs.SWAP_CHANNELS, false), { PsLog.i(TAG, it) })
     }
 
     companion object {
