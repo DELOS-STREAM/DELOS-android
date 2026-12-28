@@ -30,6 +30,7 @@ internal class XboxTokens(private val http: XboxHttp, private val clock: XboxClo
     @Synchronized
     fun signIn(token: XboxAccessToken) {
         grants.clear()
+        store.account = null
         accept(token)
     }
 
@@ -96,8 +97,13 @@ internal class XboxTokens(private val http: XboxHttp, private val clock: XboxClo
             "Properties" to json("SandboxId" to "RETAIL", "UserTokens" to listOf(user.token)))), log).objectOrFail(step, log), step)
     }
 
+    /** Learns which account this is, when that is not known yet ([XboxStore.account]). */
+    @Synchronized
+    fun learnAccount() { if (store.account == null) web() }
+
     private fun readLiveToken(o: JsonObject, step: String): XboxLiveToken {
         val claims = o.child("DisplayClaims")?.children("xui")?.firstOrNull()
+        claims?.text("xid")?.let { id -> store.account = java.security.MessageDigest.getInstance("SHA-256").digest("delos-xbox-$id".toByteArray()).take(16).joinToString("") { "%02x".format(it) } }
         // The names of the account come with the claims: kept out of the log
         log.hide(o.text("Token"), claims?.text("uhs"), claims?.text("gtg"), claims?.text("xid"))
         return XboxLiveToken(o.text("Token") ?: throw XboxException(XboxFailure.UNREADABLE, step), claims?.text("uhs").orEmpty(), claims?.text("gtg"))

@@ -28,18 +28,16 @@ internal class XboxPlayTime(private val tokens: XboxTokens, private val log: Xbo
         return found
     }
 
-    /** Null when the service names no time for this account. */
+    /** The hours of the plan; null when the service names none for this account. What was bought and the games with advertisements have times of their own, which say nothing of the plan. */
     fun time(market: String): CloudTime? {
         val (status, body) = answers(market).last()
         log.line("$STEP: HTTP $status")
         if (status != 200) throw XboxException(XboxFailure.REFUSED, STEP, status, errorCode(body.decodeToString()))
         val times = times(body) ?: throw XboxException(XboxFailure.UNREADABLE, STEP, status)
-        // The plan's own time; without one that of the games with advertisements
-        val time = (times.firstOrNull { it.kind == PLAN } ?: times.firstOrNull { it.kind == ADVERTISEMENTS })?.fields ?: return null
+        val time = times.firstOrNull { it.kind == PLAN }?.fields ?: return null
         val left = time.number(2) ?: return null
         val most = time.number(4)
-        // When it is full again is not told in a way that was seen, so no day is named
-        return if (left < 0) CloudTime(0, null, unlimited = true) else CloudTime((left / 60).toInt(), most?.takeIf { it > 0 }?.let { (it / 60).toInt() })
+        return if (left < 0) CloudTime(0, null, unlimited = true) else CloudTime((left / 60).toInt(), most?.takeIf { it > 0 }?.let { (it / 60).toInt() }, resets = RESETS[time.number(5)])
     }
 
     /** One time of the answer: its [kind] ([PLAN], [BOUGHT] or [ADVERTISEMENTS]) and its [fields]. */
@@ -51,6 +49,7 @@ internal class XboxPlayTime(private val tokens: XboxTokens, private val log: Xbo
     companion object {
         private const val URL = "https://contentaccess.exp.xboxservices.com/all/v1"
         private const val STEP = "play time"
+        private val RESETS = mapOf(2L to CloudReset.DAILY, 3L to CloudReset.WEEKLY, 4L to CloudReset.MONTHLY)
         const val PLAN = 2
         const val BOUGHT = 3
         const val ADVERTISEMENTS = 4

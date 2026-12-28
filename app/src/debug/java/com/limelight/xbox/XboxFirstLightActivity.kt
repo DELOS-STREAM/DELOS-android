@@ -23,6 +23,7 @@ import android.widget.TextView
 import com.limelight.DelosStreamActivity
 import com.limelight.shell.data.qrCode
 import com.limelight.shell.xbox.XBOX_CONSOLE_EXTRA
+import com.limelight.shell.xbox.XBOX_PRODUCT_EXTRA
 import com.limelight.diag.DiagLog
 import java.util.Locale
 import java.util.TimeZone
@@ -440,7 +441,7 @@ class XboxFirstLightActivity : Activity() {
 
     private fun play(title: XboxTitle) {
         cloudPage()
-        startActivity(Intent(this, DelosStreamActivity::class.java).putExtra(XBOX_CONSOLE_EXTRA, XboxTarget(title.offering, title.id).text)
+        startActivity(Intent(this, DelosStreamActivity::class.java).putExtra(XBOX_CONSOLE_EXTRA, XboxTarget(title.offering, title.id).text).putExtra(XBOX_PRODUCT_EXTRA, title.productId)
             .putExtra(DelosStreamActivity.EXTRA_PC_NAME, "Cloud gaming").putExtra(DelosStreamActivity.EXTRA_APP_NAME, "XBOX"))
     }
 
