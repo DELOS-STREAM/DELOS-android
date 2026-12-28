@@ -251,6 +251,26 @@ class XboxCloudTest {
         assertEquals(4, service.count("session end"))
     }
 
+    @Test fun oneLostAnswerGivesNoPlaceInTheQueueAway() {
+        states(*Array(60) { "WaitingForResources" }, "ReadyToConnect", "Provisioned")
+        // Now and then nothing, once a fault for twenty seconds, and the transfer token that did not get there
+        service.override = { r, before -> when {
+            r.step == "session state" && (before == 5 || before in 30..50) -> if (before % 2 == 0) HttpsAnswer(502, "") else throw IOException("handover")
+            r.step == "session connect" && before == 0 -> throw IOException("handover")
+            else -> null
+        } }
+        states("WaitingForResources", "WaitingForResources", "ReadyToConnect", "ReadyToConnect", "Provisioned")
+        service.states.addAll(0, List(60) { FakeService.state("WaitingForResources") })
+        session().use { it.play() }
+        assertEquals(1 to 2, service.count("session start") to service.count("session connect"))
+        // Nothing for good
+        states("WaitingForResources")
+        service.override = { r, before -> if (r.step == "session state" && before > 0) throw IOException("offline") else null }
+        val from = clock.now()
+        assertEquals(XboxFailure.NO_NETWORK, failed {}.failure)
+        assertTrue(clock.now() - from in 30_000L..40_000L)
+    }
+
     @Test fun aConsoleStartedMeanwhileDoesNotMakeTheCloudsSessionForgotten() {
         val crashed = "xgpuweb https://first.xboxlive.com/v5/sessions/cloud/c - ${System.currentTimeMillis()}"
         store.pendingSession = crashed

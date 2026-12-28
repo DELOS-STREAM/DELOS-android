@@ -54,6 +54,9 @@ internal class XboxStateMachine(private val startedAt: Long, private val limitMs
         }
     }
 
+    /** The transfer token did not get there. */
+    fun connectAgain() { connected = false }
+
     companion object {
         const val START_LIMIT_MS = 60_000L
         /** A console that sleeps wakes first. */
@@ -124,7 +127,9 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
         }
         val startedAt = clock.now()
         val limit = if (cloud) XboxStateMachine.CLOUD_LIMIT_MS else if (asleep) XboxStateMachine.WAKE_LIMIT_MS else XboxStateMachine.START_LIMIT_MS
-        for (attempt in 1..START_TRIES) {
+        var attempt = 0
+        while (true) {
+            attempt++
             try {
                 play(target, locale, timezoneOffsetMinutes)
                 provision(limit)
@@ -135,8 +140,9 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
                     delete()
                     continue
                 }
-                val waking = e.failure == XboxFailure.CONSOLE_BUSY || asleep && e.failure == XboxFailure.CONSOLE_OFFLINE && clock.now() - startedAt < limit
-                if (cloud || !waking || attempt == START_TRIES) throw e
+                val again = if (asleep) (e.failure == XboxFailure.CONSOLE_BUSY || e.failure == XboxFailure.CONSOLE_OFFLINE) && clock.now() - startedAt < limit
+                    else e.failure == XboxFailure.CONSOLE_BUSY && attempt < START_TRIES
+                if (cloud || !again) throw e
                 log.line("start: try $attempt refused by the console, again in ${RETRY_MS / 1000} s")
                 delete()
                 clock.sleep(RETRY_MS)
@@ -180,7 +186,11 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
         var logged = 0
         var askedAt: Long? = null
         while (true) {
-            val o = own(STATE, "GET", "state").objectOrGone(STATE)
+            val o = patiently { own(STATE, "GET", "state") }?.objectOrGone(STATE)
+            if (o == null) {
+                clock.sleep(STATE_EVERY_MS)
+                continue
+            }
             val answer = XboxStateAnswer.read(o)
             val step = machine.next(answer, clock.now())
             val news = machine.sequence.drop(logged)
@@ -198,7 +208,7 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
             answer.transfer?.let(::moveTo)
             when (step) {
                 XboxStep.Wait -> {}
-                XboxStep.Connect -> connect()
+                XboxStep.Connect -> if (patiently { connect() } == null) machine.connectAgain()
                 XboxStep.Negotiate -> return
                 is XboxStep.Fail -> {
                     log.line("state: failed with ${step.code ?: "no code"}${answer.message?.takeUnless { cloud }?.let { ": ${log.clean(it).take(200)}" }.orEmpty()}")
@@ -206,6 +216,23 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
                 }
             }
             clock.sleep(STATE_EVERY_MS)
+        }
+    }
+
+    private var silentSince: Long? = null
+
+    /**
+     * Runs a question that is asked again and again: null when no answer came, or the service had a fault, and that has not lasted for [PATIENCE_MS]
+     * yet. A place in the queue is not given away for one lost answer.
+     */
+    private fun <T : Any> patiently(ask: () -> T): T? {
+        val from = clock.now()
+        try {
+            return ask().also { silentSince = null }
+        } catch (e: XboxException) {
+            if (e.failure != XboxFailure.NO_NETWORK && e.failure != XboxFailure.SERVICE_DOWN) throw e
+            if (clock.now() - (silentSince ?: from.also { silentSince = it }) >= PATIENCE_MS) throw e
+            return null
         }
     }
 
@@ -282,7 +309,7 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
 
     /** The `exchangeResponse` under [part]; null while it is not ready (204). */
     private fun poll(step: String, part: String): String? {
-        val answer = own(step, "GET", part)
+        val answer = patiently { own(step, "GET", part) } ?: return null
         if (answer.code == 204) return null
         if (!answer.ok) throw refusal(step, answer)
         return XboxExchange.response(answer.body) ?: errorCode(answer.body)?.let { throw XboxException(XboxFailure.REFUSED, step, answer.code, it) }
@@ -367,6 +394,9 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
         const val ANSWER_EVERY_MS = 500L
         const val ANSWER_LIMIT_MS = 60_000L
         const val KEEPALIVE_MS = 20_000L
+        /** How long the answers of a start may fail to come: a Wi-Fi that changes, a server that restarts. */
+        const val PATIENCE_MS = 30_000L
+        /** Of a console that is on. */
         const val START_TRIES = 6
         const val RETRY_MS = 5_000L
 
