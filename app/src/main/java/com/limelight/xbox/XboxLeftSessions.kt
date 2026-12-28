@@ -36,7 +36,7 @@ internal class XboxLeftSessions(private val store: XboxStore, private val log: X
     /** [left] is over on the service, or was never there. */
     fun drop(left: Left) = synchronized(LOCK) {
         running -= left
-        write(all() - left)
+        write(all().filter { it.address != left.address })
     }
 
     /** The session that kept [left] is gone from this run; what is still written down is ended by the next [endAll]. */
