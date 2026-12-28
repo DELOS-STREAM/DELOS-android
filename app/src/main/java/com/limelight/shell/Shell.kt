@@ -117,6 +117,10 @@ import com.limelight.shell.ui.HeroMotion
 import com.limelight.shell.ui.HANDOFF_PROGRESS
 import com.limelight.shell.ui.LaunchCard
 import com.limelight.shell.ui.LaunchHandoff
+import com.limelight.shell.ui.prepareLaunchTunnel
+import com.limelight.shell.ui.restLaunchTunnel
+import com.limelight.shell.ui.supportsHyperspaceTunnel
+import com.limelight.shell.ui.systemAccentHue
 import com.limelight.shell.ui.LaunchOverlay
 import com.limelight.shell.ui.LocalBackdropHaze
 import com.limelight.shell.ui.LocalBackdropMirror
@@ -555,7 +559,15 @@ fun Shell(
             handOverToStream()
         }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { handOverToStream() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { handOverToStream(); restLaunchTunnel() }
+    // The next start's tunnel compiles while the player looks around, never when he starts something
+    val tunnels = !tv && !appearance.reducedMotion && supportsHyperspaceTunnel()
+    if (tunnels) LaunchedEffect(lifecycle, shell.launch == null) {
+        if (shell.launch == null) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(TUNNEL_AHEAD_MS)
+            withContext(Dispatchers.IO) { prepareLaunchTunnel(activityContext) }
+        }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         val arrival = StreamExit.take()
         if (arrival != null || returningFromStream.value) feedback.play(Cue.STREAM_END)
@@ -1162,14 +1174,16 @@ fun Shell(
                 value = launch?.takeUnless { it.app.nvApp.isInputOnly }
                     ?.let { item -> activity?.let { withContext(Dispatchers.IO) { StreamLoader.parametersFor(it, item.pc.uuid, item.app.id) } } }.orEmpty()
             }
-            LaunchOverlay(
+            // The tunnel's own light is dark in the light theme too, and so are the texts over it
+            val passage = remember(appearance, tunnels) { com.limelight.shell.side.PlatformSide.PC.passageColors(appearance, systemAccentHue(activityContext), tunnel = tunnels) }
+            CompositionLocalProvider(LocalDelosColors provides passage) { LaunchOverlay(
                 launch?.let { LaunchCard(it.id, it.app.name, launchLine.value ?: StreamLoader.greeting(res, it.pc.name),
                     appArt(it.pc, it.app, it.image), it.background, launchLogo, launchParameters) },
                 // A TV shows the calm launch scene in place of the hyperspace tunnel (as StreamLoader does)
                 appearance.reducedMotion || tv,
                 instantExit = launchExitInstant.value,
                 onCancel = ::cancelLaunch,
-            )
+            ) }
             ProblemOfferCard(if (shell.offerShown) shell.problem else null, haze, appearance.reducedMotion, onReport = { reportProblem(ReportMode.UPLOAD) }, onSaveToDownloads = { reportProblem(ReportMode.DOWNLOADS) }, onDismiss = ::dismissProblem)
             UpdateOfferCard(
                 if (updateShown) updateState else null, haze, appearance.reducedMotion,
@@ -1432,6 +1446,9 @@ private fun textKeyboardHints(res: ShellText, entry: com.limelight.shell.keyboar
 
 /** How long after the stream window took over the launch overlay is swapped for the exit background (before the system snapshots the stopped window). */
 private const val HAND_OVER_DELAY_MS = 200L
+
+/** How long the shell is up before the next tunnel is made ready: after its own first frames and loading. */
+private const val TUNNEL_AHEAD_MS = 2_000L
 
 /**
  * Whether the side menu shows "Show hidden apps": only over the library it changes (a PC's home screen and the main

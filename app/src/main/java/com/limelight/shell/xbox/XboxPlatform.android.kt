@@ -14,6 +14,7 @@ import com.limelight.shell.ui.Feedback
 /** Starts the stream of the XBOX console [consoleId], shown as [name]; false where this app has no XBOX stream. */
 internal fun launchXboxStream(context: Context, consoleId: String, name: String, feedback: Feedback?): Boolean {
     feedback?.play(Cue.STREAM_START)
+    com.limelight.shell.ui.LaunchHandoff.drawTunnel(context)
     val intent = Intent(context, DelosStreamActivity::class.java)
         .putExtra(XBOX_CONSOLE_EXTRA, consoleId)
         .putExtra(DelosStreamActivity.EXTRA_PC_NAME, name)

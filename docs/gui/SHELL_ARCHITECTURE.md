@@ -65,7 +65,7 @@ The library performance constraints are kept:
 ### 1.5 Launch scene and stream overlays
 
 1. LaunchOverlay and StreamLoader form one scene.
-2. AGSL dive effects use the older-device ring fallback.
+2. The launch tunnels are OpenGL ES 3 in a TextureView, on one renderer both windows share ([START_AND_HOME.md](START_AND_HOME.md#61-the-tunnel)); older devices keep the ring.
 3. `StreamMenu` provides the configured button combo/edge gesture and the On/Compact/Off overlay cycle (the Statistics
    page's rows switch through it, `setOverlay`). The menu is
    specified in [STREAM_MENU.md](STREAM_MENU.md).

@@ -247,7 +247,7 @@ class StreamLoader private constructor(
 
         @JvmStatic fun show(activity: StreamActivity, config: PreferenceConfiguration): StreamLoader {
             val intent = activity.intent
-            // A console's stream: the console's name as the title and the theme of its side; PlayStation's shapes fly in the tunnel
+            // A console's stream: the console's name as the title and the theme of its side
             val side = intent.streamSide()
             val console = side != com.limelight.shell.side.PlatformSide.PC
             val pcName = intent.getStringExtra(DelosStreamActivity.EXTRA_PC_NAME) ?: activity.getString(defaultHostName(side))
@@ -274,7 +274,7 @@ class StreamLoader private constructor(
             val loader = StreamLoader(activity, pcName, info, calm, quiet, inputOnly)
             loader.detach = addStreamOverlay(activity) {
                 val shown = store.current()
-                val colors = remember(shown) { side.passageColors(shown, systemAccentHue(activity)) }
+                val colors = remember(shown) { side.passageColors(shown, systemAccentHue(activity), tunnel = !still && com.limelight.shell.ui.supportsHyperspaceTunnel()) }
                 CompositionLocalProvider(LocalDelosColors provides colors) {
                     // A return that turns into a new connection (the kept session was lost) shows the moving tunnel like any start
                     Stage(appearance.stageSize) { LoaderScene(loader, card, calm, animated = !still) }
