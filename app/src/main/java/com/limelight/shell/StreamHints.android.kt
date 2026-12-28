@@ -43,6 +43,7 @@ import com.limelight.shell.platform.KeyEvent
 import com.limelight.shell.platform.ShellKeys
 import com.limelight.shell.settings.AppearanceStore
 import com.limelight.shell.settings.FirstUseHintStore
+import com.limelight.shell.settings.StreamMenuSettings
 import com.limelight.shell.ui.ControllerGlyphs
 import com.limelight.shell.ui.FirstUseHintCard
 import com.limelight.shell.ui.FirstUseHintLayer
@@ -106,7 +107,8 @@ internal class StreamHints(private val game: DelosStreamActivity) {
         val due = buildList {
             // On an XBOX Back is the XBOX button, so the hint names the buttons that do open the menu
             val xbox = game.intent.streamSide() == PlatformSide.XBOX
-            if (store.shows(HintKind.STREAM)) streamHint(res, input, if (xbox) device.copy(windowsBack = true) else device)?.let { add(HintKind.STREAM to it) }
+            if (store.shows(HintKind.STREAM)) streamHint(res, input, if (xbox) device.copy(windowsBack = true,
+                menuButtons = StreamMenuSettings.combinations(device.menuButtons, true).first()) else device)?.let { add(HintKind.STREAM to it) }
             if (game.conn is com.limelight.ps.PsConnection && store.shows(HintKind.PLAYSTATION)) playStationHint(res, input, device)?.let { add(HintKind.PLAYSTATION to it) }
             if (xbox && store.shows(HintKind.XBOX)) xboxHint(res, input, device)?.let { add(HintKind.XBOX to it) }
         }

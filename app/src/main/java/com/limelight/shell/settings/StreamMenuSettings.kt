@@ -40,6 +40,13 @@ object StreamMenuSettings {
     /** For the stream window: the current profile's choice. */
     @JvmStatic fun buttons(context: Context): Set<Int> = buttons(ProfileStore.currentSettings(context))
 
+    /**
+     * Every combination that opens the menu, for the player's [chosen] one. Where Back is a button of the console ([backIsGuide], an XBOX),
+     * nothing else on a controller would open the menu, so Select + Start always does, also beside another choice or with none.
+     */
+    fun combinations(chosen: Set<Int>, backIsGuide: Boolean): Set<Set<Int>> =
+        (if (backIsGuide) setOf(chosen, DEFAULT_BUTTONS) else setOf(chosen)).filterTo(LinkedHashSet()) { it.isNotEmpty() }
+
     @JvmStatic fun swipe(context: Context): Boolean = swipe(ProfileStore.currentSettings(context))
 
     /**

@@ -48,6 +48,33 @@ class ButtonShortcutTest {
         assertEquals(3, opened)
     }
 
+    /** What the stream menu listens to on an XBOX, where Back is the XBOX button: with any saved choice a controller can open it. */
+    @Test fun onAnXboxSelectAndStartAlwaysOpenTheMenuAndNothingStaysPressed() {
+        val select = KeyEvent.KEYCODE_BUTTON_SELECT
+        val start = KeyEvent.KEYCODE_BUTTON_START
+        fun press(chosen: Set<Int>, backIsGuide: Boolean, order: List<Int>): Set<Int> {
+            val menu = ButtonShortcuts(StreamMenuSettings.combinations(chosen, backIsGuide)) { opened++ }
+            val onTheConsole = HashSet<Int>()
+            for (code in order) if (!menu.onKey(code, KeyEvent.ACTION_DOWN, 0)) onTheConsole += code
+            for (code in order) if (!menu.onKey(code, KeyEvent.ACTION_UP, 0)) onTheConsole -= code
+            return onTheConsole
+        }
+        for (chosen in listOf(emptySet(), setOf(l3, r3), setOf(select, start), setOf(start), setOf(select, start, l3))) {
+            for (order in listOf(listOf(select, start), listOf(start, select))) {
+                opened = 0
+                assertEquals("$chosen: nothing stays pressed", emptySet<Int>(), press(chosen, true, order))
+                assertEquals("$chosen: opens once", 1, opened)
+            }
+        }
+        opened = 0
+        press(setOf(l3, r3), true, listOf(l3, r3))
+        assertEquals("the player's own choice works beside it", 1, opened)
+        opened = 0
+        press(emptySet(), false, listOf(select, start))
+        press(setOf(l3, r3), false, listOf(select, start))
+        assertEquals("a PC and a PlayStation keep the choice alone", 0, opened)
+    }
+
     @Test fun opensOnTheLastReleaseNotBefore() {
         val s = shortcut(setOf(l3, r3))
         s.down(l3); s.down(r3)

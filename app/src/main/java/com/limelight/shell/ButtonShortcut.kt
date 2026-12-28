@@ -15,6 +15,9 @@ internal class ButtonShortcut(private val buttons: Set<Int>, private val onCompl
     private val swallowed = HashSet<Int>()
     private var pending = false
 
+    /** Complete, but some of its buttons are still held. */
+    val waiting: Boolean get() = pending
+
     /** Returns whether the stream (or the open menu) must not see this key event. */
     fun onKey(keyCode: Int, action: Int, repeatCount: Int): Boolean {
         if (keyCode !in buttons) return false
@@ -39,5 +42,22 @@ internal class ButtonShortcut(private val buttons: Set<Int>, private val onCompl
             }
         }
         return false
+    }
+}
+
+/** Several [combinations] of buttons that do the same. One press that completes two of them counts once, when the last one is let go. */
+internal class ButtonShortcuts(combinations: Set<Set<Int>>, private val onComplete: () -> Unit) {
+    private var completed = false
+    private val shortcuts = combinations.map { ButtonShortcut(it) { completed = true } }
+
+    /** As [ButtonShortcut.onKey]. */
+    fun onKey(keyCode: Int, action: Int, repeatCount: Int): Boolean {
+        var taken = false
+        for (shortcut in shortcuts) if (shortcut.onKey(keyCode, action, repeatCount)) taken = true
+        if (completed && shortcuts.none { it.waiting }) {
+            completed = false
+            onComplete()
+        }
+        return taken
     }
 }

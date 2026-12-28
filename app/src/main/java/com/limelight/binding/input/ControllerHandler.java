@@ -3573,7 +3573,14 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 }
                 return;
             }
-            dev.menuFlags = 0;
+            if (backIsGuide()) {
+                // Neither Guide nor Back opens the menu here, so the buttons of this controller do as Android's own keys: the console gets them too
+                final int now = buttonFlags & ~ControllerPacket.SPECIAL_BUTTON_FLAG, changed = now ^ dev.menuFlags;
+                if (changed != 0) mainThreadHandler.post(() -> sendMenuKeys(changed, now));
+                dev.menuFlags = now;
+            } else {
+                dev.menuFlags = 0;
+            }
         }
         context.inputMap = buttonFlags;
 

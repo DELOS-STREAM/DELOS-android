@@ -55,6 +55,7 @@ import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalFeedback
 import com.limelight.shell.ui.LocalReducedMotion
 import com.limelight.shell.ui.Stage
+import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.side.streamSide
 import com.limelight.shell.ui.overVideoColors
 import com.limelight.shell.ui.systemAccentHue
@@ -90,7 +91,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
      * The shortcut is complete; the menu opens (or, when open, closes) once its buttons are let go (the
      * game sees them released).
      */
-    private val shortcut = ButtonShortcut(StreamMenuSettings.buttons(game)) {
+    private val shortcut = ButtonShortcuts(StreamMenuSettings.combinations(StreamMenuSettings.buttons(game), game.intent.streamSide() == PlatformSide.XBOX)) {
         if (!isOpen) show()
         else if (menuReady) requestClose()
     }

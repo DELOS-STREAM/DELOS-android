@@ -270,7 +270,8 @@ The design is "Console tiles" (prototype B, approved):
   that Android delivers as a system key instead of a controller key (`onBackPressed`) only opens the menu.
 - On an **XBOX stream** (off in releases) Back never opens the stream menu: it **is** the XBOX button, down with the press and up with the
   release, however long it is held (owner, 2026-12-28; `ConsoleConnection.backIsGuide`). A Back without a release of its own (Android's gesture, a
-  remote) is one short press. Opening the menu and losing the focus let go of it. The menu opens with its buttons (Select + Start), the swipe
+  remote) is one short press. Opening the menu and losing the focus let go of it. The menu opens with its buttons (Select + Start
+  always does there, beside a recorded combination and also with Not set, because Back cannot), the swipe
   from the bottom edge and the five-finger tap; More → Console has an **XBOX button** too. While the menu is open Back closes it, and before the
   first picture Back cancels the launch, as everywhere.
 - The stream menu buttons (Settings → Controls → Stream menu) default to **Select + Start on every device** (until 1.7.1 only on
