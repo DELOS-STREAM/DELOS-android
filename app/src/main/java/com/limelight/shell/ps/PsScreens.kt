@@ -344,7 +344,7 @@ private fun FindStep(screen: Screen.PairPs) {
                     onClick = { pick(h) },
                     modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,
                     meta = stringResource(if (h.awake) R.string.ps_find_on else R.string.ps_find_rest),
-                    metaDot = if (h.awake) LocalDelosColors.current.status.online else null, big = big, pulse = h.awake, onFocused = { focused = h },
+                    metaDot = if (h.awake) LocalDelosColors.current.status.online else null, big = big, pulse = h.awake, sentence = true, onFocused = { focused = h },
                 )
             }
             CircleItem(

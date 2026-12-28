@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -94,6 +96,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
@@ -369,6 +375,8 @@ fun CircleItem(
     status: CircleStatus? = null,
     /** How strong the [icon] is: a device that is asleep or off differs from one that is on. */
     iconAlpha: Float = 1f,
+    /** A list whose [meta] is a sentence: under the circle it is shown whole, up to three lines, with [metaDot] before its first word. */
+    sentence: Boolean = false,
     /** Whether the label under the circle may take two lines; null: as the stage has it. */
     wrapLabel: Boolean? = null,
 ) {
@@ -483,11 +491,14 @@ fun CircleItem(
         ) {
             circle()
             Box(Modifier.graphicsLayer { translationY = slide * stage.dpPerPx * density }) {
-                CircleItemText(label, meta, metaDot, big, fixed, beside = false, status, wrap = wrapLabel ?: (!compact || width != null && scale != null), settled = { settled }) { lit }
+                CircleItemText(label, meta, metaDot, big, fixed, beside = false, status, wrap = wrapLabel ?: (!compact || width != null && scale != null), sentence = sentence, settled = { settled }) { lit }
             }
         }
     }
 }
+
+/** The inline content's id of a [CircleItem]'s dot. */
+private const val DOT = "dot"
 
 /**
  * [label] broken into the lines it shows at most [width] stage px wide ([LabelWrap]: at spaces and after hyphens only, up to
@@ -513,7 +524,7 @@ private fun wrappedLabel(label: String, style: TextStyle, width: Float): String 
 @Composable
 internal fun CircleItemText(label: String, meta: String?, metaDot: Color?, big: Boolean, fixed: Float?, beside: Boolean, status: CircleStatus? = null,
                             /** The label takes up to two lines of the item's width; else a compact stage's one line. */
-                            wrap: Boolean = !LocalStage.current.compact,
+                            wrap: Boolean = !LocalStage.current.compact, sentence: Boolean = false,
                             /** How far the label has come down to its lit place, 0 to 1 (default: as far as it is [lit]). */
                             settled: (() -> Float)? = null, lit: () -> Float) {
     val colors = onBackdrop()
@@ -582,10 +593,14 @@ internal fun CircleItemText(label: String, meta: String?, metaDot: Color?, big: 
                     if (compact && fixed == null) Modifier.widthIn(max = CircleRowLayout.META_MAX.px) else Modifier,
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px),
                 ) {
-                    if (metaDot != null) Box(Modifier.size(12.px).clip(CircleShape).background(metaDot))
+                    val inline = sentence && metaDot != null
+                    if (metaDot != null && !inline) Box(Modifier.size(12.px).clip(CircleShape).background(metaDot))
                     BasicText(
-                        meta, style = metaStyle,
-                        maxLines = if (compact && fixed != null) 3 else 2, overflow = if (compact) TextOverflow.Ellipsis else TextOverflow.Clip,
+                        if (inline) buildAnnotatedString { appendInlineContent(DOT, "•"); append(meta) } else AnnotatedString(meta), style = metaStyle,
+                        maxLines = if (sentence || compact && fixed != null) 3 else 2, overflow = if (compact || sentence) TextOverflow.Ellipsis else TextOverflow.Clip,
+                        inlineContent = if (!inline) emptyMap() else mapOf(DOT to InlineTextContent(Placeholder(20.tpx, 12.tpx, PlaceholderVerticalAlign.TextCenter)) {
+                            Box(Modifier.size(12.px).clip(CircleShape).background(metaDot))
+                        }),
                     )
                 }
                 }
