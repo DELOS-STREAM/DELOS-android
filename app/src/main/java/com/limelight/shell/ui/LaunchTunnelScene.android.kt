@@ -45,10 +45,6 @@ internal fun restLaunchTunnel() {
 /** A tunnel that comes this long after its scene was not ready: it fades in over the ground instead of appearing. */
 private const val LATE_MS = 120L
 
-/** A start that takes longer than this waits (a console that wakes, the cloud's queue): the tunnel then flies at half the pictures or less, for the battery. */
-private const val WAITING_NS = 60_000_000_000L
-private const val WAITING_FRAME_NS = 30_000_000L
-
 /**
  * [tunnel] over the whole scene, drawn by [TunnelRenderer]. Its first frame is asked for at once, before its view is in the window, so that
  * the stream's window opens with the tunnel the shell's one showed. Until a tunnel is ready, or where it cannot be drawn, the scene is the
@@ -77,14 +73,8 @@ internal fun LaunchTunnelScene(tunnel: LaunchTunnel, progress: () -> Float, open
         onDispose { output.release() }
     }
     LaunchedEffect(output) {
-        var from = 0L
-        var last = 0L
-        while (true) withFrameNanos { now ->
-            if (from == 0L) from = now
-            if (now - from > WAITING_NS && opening() <= 0f && now - last < WAITING_FRAME_NS) return@withFrameNanos
-            last = now
-            output.draw(run.step(clock(), progress(), opening(), text()))
-        }
+        val pace = TunnelPace()
+        while (true) withFrameNanos { now -> if (pace.due(now, opening())) output.draw(run.step(clock(), progress(), opening(), text())) }
     }
     LaunchedEffect(output) {
         withTimeoutOrNull(LATE_MS) { snapshotFlow { ready }.first { it } }

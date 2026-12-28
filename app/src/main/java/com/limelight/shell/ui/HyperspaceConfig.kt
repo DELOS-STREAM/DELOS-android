@@ -163,3 +163,22 @@ internal object HyperspaceTimeline {
 
     private fun unit(value: Float): Float = if (value.isNaN()) 0f else value.coerceIn(0f, 1f)
 }
+
+/** Which of the display's frames a tunnel draws: all, until the start waits for long (a console that wakes, the cloud's queue); then half of them or less, for the battery. */
+internal class TunnelPace {
+    private var from = -1L
+    private var last = 0L
+
+    /** Whether to draw the frame at [now], in ns; the [opening] into the stream always has all. */
+    fun due(now: Long, opening: Float): Boolean {
+        if (from < 0) from = now
+        if (now - from > WAITING_NS && opening <= 0f && now - last < WAITING_FRAME_NS) return false
+        last = now
+        return true
+    }
+
+    private companion object {
+        const val WAITING_NS = 60_000_000_000L
+        const val WAITING_FRAME_NS = 30_000_000L
+    }
+}
