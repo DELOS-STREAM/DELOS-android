@@ -38,6 +38,7 @@ import com.limelight.binding.input.driver.AbstractController;
 import com.limelight.binding.input.driver.DualSenseController;
 import com.limelight.binding.input.driver.UsbDriverListener;
 import com.limelight.binding.input.driver.UsbDriverService;
+import com.limelight.console.ConsoleConnection;
 import com.limelight.nvstream.StreamConnection;
 import com.limelight.nvstream.input.ControllerPacket;
 import com.limelight.nvstream.input.MouseButtonPacket;
@@ -2633,7 +2634,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             if (stopped) return false;
             boolean eligible = com.limelight.binding.audio.RumbleVoiceCoils.shouldSynthesize(
                     context.device instanceof DualSenseController,
-                    !(conn instanceof com.limelight.ps.PsConnection),
+                    !(conn instanceof ConsoleConnection),
                     prefConfig.rumbleTranslatorEnabled
                             && prefConfig.rumblePreset == com.limelight.utils.RumblePresets.HAPTIC,
                     prefConfig.dualSenseUsb, nativeHapticsReceived, true);
@@ -3026,8 +3027,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 if (context.backMenuPending){
                     context.backMenuPending = false;
                     gestures.showGameMenu();
-                } else if (prefConfig.mouseEmulation && !(conn instanceof com.limelight.ps.PsConnection)) {
-                    // A console has no mouse: holding Start never turns mouse emulation on on a PS stream
+                } else if (prefConfig.mouseEmulation && !(conn instanceof ConsoleConnection)) {
+                    // A console has no mouse: holding Start never turns mouse emulation on in its stream
                     context.toggleMouseEmulation();
                 }
             }
@@ -3246,8 +3247,13 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 if (tapHold.gesture.pressGuide(event.getEventTime())) refreshGuideState(context);
                 return true;
             }
+            if (backIsGuide()) {
+                // Held over the end of a menu or a lost focus, it repeats: only a new press counts
+                if (event.getRepeatCount() == 0 && tapHold.gesture.pressGuide(event.getEventTime())) refreshGuideState(context);
+                return true;
+            }
             if (tapHold.gesture.onDown(event.getEventTime(), keyCode == KeyEvent.KEYCODE_BACK
-                    && prefConfig.backGameBar && !(conn instanceof com.limelight.ps.PsConnection))) {
+                    && prefConfig.backGameBar && !(conn instanceof ConsoleConnection))) {
                 final InputDeviceContext ctx = context;
                 tapHold.timer = () -> {
                     tapHold.timer = null;
@@ -3737,6 +3743,29 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     }
 
     /** Preserve Guide while either physical button or the short Back pulse still owns it. */
+    /** Delos: Back is the console's system button itself, from the press to the release (ConsoleConnection.getBackIsGuide). */
+    private boolean backIsGuide() {
+        return conn instanceof ConsoleConnection && ((ConsoleConnection) conn).getBackIsGuide();
+    }
+
+    /** Delos: one short press of Guide, for a Back without a release of its own (the system's gesture) and for the menus. Main thread. */
+    public void tapGuide() {
+        defaultContext.backTapHold.pulseGuide(defaultContext);
+    }
+
+    /** Delos: the input goes elsewhere (the stream menu, a lost focus): a Guide that Back holds down on a console is let go. */
+    public void releaseBackGuide() {
+        if (!backIsGuide()) return;
+        releaseBackGuide(defaultContext);
+        for (int i = 0; i < inputDeviceContexts.size(); i++) releaseBackGuide(inputDeviceContexts.valueAt(i));
+    }
+
+    private void releaseBackGuide(InputDeviceContext context) {
+        if (!context.backTapHold.gesture.isGuideDown()) return;
+        context.backTapHold.gesture.reset();
+        refreshGuideState(context);
+    }
+
     private void refreshGuideState(InputDeviceContext context) {
         boolean guide = context.guideTapHold.gesture.isGuideDown()
                 || context.backTapHold.gesture.isGuideDown()
@@ -4042,7 +4071,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 // A Kishi V3 Pro or V3 Pro XL plays a game's DualSense haptics as Sensa HD frames: a Vibepollo PC that emulates a
                 // DualSense for it sends the waveform (0x5601) instead of reducing it to rumble
                 if (com.limelight.binding.input.razer.RazerHaptics.hasSensa(vendorId, productId)
-                        && !(conn instanceof com.limelight.ps.PsConnection)) {
+                        && !(conn instanceof ConsoleConnection)) {
                     capabilities |= MoonBridge.LI_CCAP_HAPTICS_PCM;
                 }
             }
@@ -4217,13 +4246,13 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             byte type = device.getType();
             short capabilities = device.getCapabilities();
             // Vibepollo waveform haptics: only a DualSense whose voice coils DELOS can reach (its four-channel USB audio)
-            if (device instanceof DualSenseController && !(conn instanceof com.limelight.ps.PsConnection)
+            if (device instanceof DualSenseController && !(conn instanceof ConsoleConnection)
                     && com.limelight.binding.audio.DualSenseHaptics.Companion.device(activityContext) != null) {
                 capabilities |= MoonBridge.LI_CCAP_HAPTICS_PCM;
             }
             // A Kishi V3 Pro or V3 Pro XL the USB driver claims plays it as Sensa HD frames through its haptics interface
             if (razerHaptics != null && com.limelight.binding.input.razer.RazerHaptics.hasSensa(vendorId, productId)
-                    && !(conn instanceof com.limelight.ps.PsConnection)) {
+                    && !(conn instanceof ConsoleConnection)) {
                 capabilities |= MoonBridge.LI_CCAP_HAPTICS_PCM;
             }
 
