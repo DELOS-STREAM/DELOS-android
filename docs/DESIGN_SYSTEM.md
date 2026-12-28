@@ -183,6 +183,9 @@ class alone chooses its glass; no screen picks or overrides a glass of its own.
   navigation bar. Glass that blurs what is behind it, as the system menus of macOS: the blur, not the tint, makes its text read
   over a bright game background as over a dark one (owner, 2026-12-19: a heavy tint turns the glass into a plate and defeats the
   point). Readability of a large surface's text is the point of the rule.
+- **No large glass on large glass** — a list's focus plate or a card on a glass panel is its tint token alone, at the token's own alpha: on
+  Android overlays have no backdrop to blur (`Shell.kt`, `LocalBackdropHaze provides null`; `RowGlide.kt · RowGlideHost`), on Apple the
+  panel's content is marked (`Glass.swift · onGlassPanel`). A row whose ends always fade has no backdrop either: its glass is its tint.
 - **One tint for all glass** (owner, 2026-12-19): every glass element tinted with the palette's surface tokens, small or large,
   clear or regular, over the app or over the video (the scrim token), lays the same **0.5** share of the token's alpha over the
   glass (Apple `GlassShare.tint`, Android `GLASS_TINT_SHARE`); no element has a share of its own (0.65 covered the Start screen's circles, 0.1 left the large
@@ -636,6 +639,7 @@ Mistakes found in review and what the design system now says about them. Newest 
 
 | Date | What went wrong | Why | Rule or token now |
 |---|---|---|---|
+| 2026-12-28 | Apple, light theme: the side menu's focused row was bright yellow (magenta, cyan or green in other palettes), and the compact settings search's keys were dark grey | The row's plate was regular Liquid Glass on the menu's own, which lifted its colour past white; the keys' glass lay in a row with faded ends, a layer without a backdrop. Both were looked at in the dark theme only, where they pass for dark glass | G1 "No large glass on large glass"; a glass element is looked at in the light theme, in at least three palettes |
 | 2026-12-28 | On iPhone the change from dark to light showed one bright frame before the fade (Auto theme, screen recording) | The animated background is drawn by Metal and its frame reached the screen before the interface's own commit, which the system held back | What Metal draws and the interface around it change in one commit (`AmbientRenderer.draw`, `presentsWithTransaction`); a change of the theme is recorded and read frame by frame, also on the way back from the background |
 | 2026-12-27 | In the light theme every glass circle, card and pill had black lines at its left and right; the owner saw it on the Odin | The glass's dark hairline was measured on the iPad in the dark theme only and drawn with the same black .71 on a white background | A value measured on Apple's glass is measured in both themes; every glass edge, shadow and glow is looked at in the light theme too, magnified |
 | 2026-12-27 | On Home the capitals of STREAMING TIME and LAST STREAMED lost their top while the focus moved to another game, then stood whole in one frame (AYN Thor) | Where the smallest text raises the capitals they stand over their line, and Compose draws a content that fades into a layer of exactly its size, which cuts what lies past it until the fade is over | What fades and draws past its edges (raised capitals, a text's shadow, a glow) fades through `FadeThrough`, whose layers have room around the content, or on `CompositingStrategy.ModulateAlpha`, which has no layer; a fade is looked at in single frames |
