@@ -514,6 +514,7 @@ com/limelight/shell/ui/HeroMotion.kt
 com/limelight/shell/ui/HintFit.kt
 com/limelight/shell/ui/HintKinds.kt
 com/limelight/shell/ui/HyperspaceTunnel.kt
+com/limelight/shell/ui/TunnelColours.kt
 com/limelight/shell/ui/ImeAvoidance.kt
 com/limelight/shell/ui/ImpactChips.kt
 com/limelight/shell/ui/InsetGroup.kt
@@ -592,6 +593,7 @@ com/limelight/xbox/XboxHttp.kt
 com/limelight/xbox/XboxJson.kt
 com/limelight/xbox/XboxLog.kt
 com/limelight/xbox/XboxPrefs.kt
+com/limelight/xbox/XboxProfile.kt
 com/limelight/xbox/XboxService.kt
 com/limelight/xbox/XboxSignIn.kt
 com/limelight/xbox/XboxStartContent.kt

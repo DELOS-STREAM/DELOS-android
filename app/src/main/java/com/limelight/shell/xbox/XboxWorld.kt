@@ -60,6 +60,9 @@ internal enum class XboxPass(val title: Int, val note: Int) {
     UNKNOWN(R.string.xbox_plan_unknown, R.string.xbox_plan_unknown_note),
 }
 
+/** The account's player; the plan and the hours come with the cloud's calls, until then the subscription is not known. */
+internal fun XboxAccountState.player() = XboxPlayer(profile?.gamertag, profile?.picture, profile?.gamerscore)
+
 /** What the XBOX side shows and does with the account. [LiveXbox] is the real one, the screen previews bring their own. */
 internal interface XboxSource {
     val account: StateFlow<XboxAccountState>
@@ -69,6 +72,8 @@ internal interface XboxSource {
     fun signIn()
     fun cancelSignIn()
     fun refresh()
+    /** The side is on the screen: the time to ask for what only it shows. */
+    fun shown() = Unit
     /** Signs out; the returned function takes it back. */
     fun signOut(): () -> Unit
     fun add(console: XboxConsole)
@@ -81,18 +86,18 @@ private class LiveXbox(context: Context) : XboxSource {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val service = XboxService.get(context)
     private val store = XboxConsoleStore(context)
-    private val owner = XboxAccount(scope, service.http, SystemXboxClock, service.store, store, service.log, makeTokens = { service.tokens }).also { it.open() }
+    private val owner = XboxAccount(scope, service.http, SystemXboxClock, service.store, store, service.profiles, service.profileStore, service.log, makeTokens = { service.tokens }).also { it.open() }
 
     override val account get() = owner.state
     override val kept get() = store.consoles
 
-    // The profile's picture, Gamerscore, plan and hours come with the cloud's calls; until then the subscription is not known and the name stands alone
-    override val player = owner.state.map { state -> if (state.loading && state.gamertag == null) null else XboxPlayer(state.gamertag) }
+    override val player = owner.state.map { state -> if (state.loading && state.profile == null) null else state.player() }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
     override fun signIn() = owner.signIn()
     override fun cancelSignIn() = owner.cancelSignIn()
     override fun refresh() = owner.refresh()
+    override fun shown() = owner.sideShown()
     override fun signOut() = owner.signOut()
     override fun add(console: XboxConsole) = store.add(console)
     override fun remove(id: String) = store.remove(id)
