@@ -1,8 +1,10 @@
 package com.limelight.shell.platform
 
+import android.hardware.display.DisplayManager
 import android.media.MediaCodecInfo
 import android.media.MediaCodecInfo.CodecProfileLevel
 import android.media.MediaFormat
+import android.view.Display
 import androidx.test.core.app.ApplicationProvider
 import com.limelight.shell.settings.DecoderLimits
 import com.limelight.shell.settings.Decoding
@@ -12,10 +14,13 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.MediaCodecInfoBuilder
@@ -81,5 +86,27 @@ class DecoderTrialsPlatformTest {
     @Test fun `results belong to the system build and HDR to the display`() {
         assertEquals(android.os.Build.FINGERPRINT, platformDecoderBuild())
         assertFalse(platformShowsHdr(context))
+        val display = mock(Display::class.java)
+        `when`(display.isHdr).thenReturn(true)
+        assertTrue(platformShowsHdr(contextWith(display)))
+    }
+
+    @Test fun `without a display there is no HDR and nothing to measure for`() {
+        assertFalse(platformShowsHdr(contextWith(null)))
+        assertNull(platformGpuDisplay(contextWith(null)))
+    }
+
+    @Test fun `an HEVC decoder's HDR10 profile is read, and the list only once`() {
+        add("c2.mtk.hevc.decoder", "video/hevc", CodecProfileLevel.HEVCProfileMain10HDR10)
+        val hevc = readDecoders(context).single()
+        assertEquals(VideoCodec.HEVC, hevc.codec)
+        assertTrue(hevc.tenBit)
+        assertSame(platformVideoDecoders(context), platformVideoDecoders(context))
+    }
+
+    private fun contextWith(display: Display?): Context {
+        val manager = mock(DisplayManager::class.java)
+        `when`(manager.getDisplay(Display.DEFAULT_DISPLAY)).thenReturn(display)
+        return mock(Context::class.java).also { `when`(it.getSystemService(DisplayManager::class.java)).thenReturn(manager) }
     }
 }
