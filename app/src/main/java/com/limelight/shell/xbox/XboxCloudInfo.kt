@@ -39,6 +39,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,11 +63,8 @@ import androidx.compose.ui.unit.em
 import com.limelight.R
 import com.limelight.shell.LocalFocusTracker
 import com.limelight.shell.LocalShell
-import com.limelight.shell.data.App
 import com.limelight.shell.data.DetailAgeRating
 import com.limelight.shell.data.LastStreamed
-import com.limelight.shell.data.LocalGameMetadata
-import com.limelight.shell.data.Pc
 import com.limelight.shell.platform.BackHandler
 import com.limelight.shell.platform.LocalConfiguration
 import com.limelight.shell.platform.pluralStringResource
@@ -74,6 +73,7 @@ import com.limelight.shell.screens.*
 import com.limelight.shell.settings.Appearance
 import com.limelight.shell.ui.*
 import com.limelight.xbox.CloudDetails
+import com.limelight.xbox.CloudFacts
 import com.limelight.xbox.CloudGame
 import com.limelight.xbox.CloudPicture
 import com.limelight.xbox.CloudPlayers
@@ -85,11 +85,9 @@ import java.time.format.FormatStyle
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-
-/** A cloud game in DELOS's own metadata (ratings, time to beat), which knows games by their names. */
-internal fun cloudMetadataPc(id: String) = Pc("xbox-cloud-$id", "", "", online = false, paired = false, runningGameId = 0, canWake = false, details = com.limelight.nvstream.http.ComputerDetails())
-internal fun cloudMetadataApp(name: String) = App(0, name, hdr = false, running = false, nvApp = com.limelight.nvstream.http.NvApp())
 
 /**
  * A cloud game's own page, built from Game info's parts ([GameOverview]): the cover flies from where it was pressed into the header beside the
@@ -112,11 +110,8 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
     val from = remember(game.id) { tracker.bounds() }
     val back = remember(game.id) { tracker.requester }
     val details by rememberCloudDetails(library, game.id)
-    val metadata = LocalGameMetadata.current
-    val pc = remember(game.id) { cloudMetadataPc(game.id) }
-    val app = remember(game.id) { cloudMetadataApp(game.name) }
-    LaunchedEffect(game.id) { metadata.ensureDetails(pc, app) }
-    val known = metadata.entry(pc, app).data
+    val facts by produceState<CloudFacts?>(null, library, game.id) { value = library.facts(game.id) }
+    val known = facts
 
     val layout = remember(stage) { XboxCloudLayout(stage, false) }
     val fit = remember(stage) { cloudInfoFit(stage, layout) }
@@ -174,13 +169,20 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
     }
     val play = remember { FocusRequester() }
     LaunchedEffect(game.id) {
-        feedback.silenceNextFocus()
-        runCatching { play.requestFocus() }
+        for (i in 0 until 120) {
+            feedback.silenceNextFocus()
+            if (runCatching { play.requestFocus() }.getOrDefault(false)) break
+            withFrameNanos { }
+        }
         focus.alpha.animateTo(1f, if (still) snap() else tween(Motion.FOCUS_RING_IN, easing = EaseOut))
     }
     val ratings = remember(game.id) { Animatable(0f) }
-    LaunchedEffect(known?.details != null, details != null) {
-        if (known?.details == null && details == null || ratings.value > 0f) return@LaunchedEffect
+    LaunchedEffect(known != null) {
+        // The age rating of a game without ratings does not wait for them for long
+        if (known == null) {
+            snapshotFlow { details }.first { it != null }
+            delay(RATINGS_WAIT)
+        }
         val total = if (still || tv) Motion.FADE else OverviewMotion.RATINGS_TOTAL
         ratings.animateTo(total.toFloat(), tween(total, easing = LinearEasing))
     }
@@ -189,11 +191,12 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
     val verdict = CloudStart.of(game, library0, null, null)
     val answer by rememberCloudAnswer(state, game)
 
+    val starts = focus.focused == "play" && verdict.starts
     SideEffect {
         val viewed = viewer != null
         XboxCloudBar.note = null
         if (!viewed) XboxCloudBar.hints = listOf(
-            Hint(Glyph.A, res.getString(if (focus.focused == "play" && verdict.starts) R.string.shell_hint_start else R.string.shell_hint_select)), Hint(Glyph.B, res.getString(R.string.shell_hint_back)))
+            Hint(Glyph.A, res.getString(if (starts) R.string.shell_hint_start else R.string.shell_hint_select)), Hint(Glyph.B, res.getString(R.string.shell_hint_back)))
     }
 
     val ownHaze = remember { HazeState() }
@@ -222,7 +225,7 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
             val index = part.index + if (direction == NavDirection.RIGHT) 1 else -1
             if (index in media.indices) scope.launch {
                 part.track.anchor(index, still)
-                androidx.compose.runtime.withFrameNanos { }
+                withFrameNanos { }
                 runCatching { focus.targets["shot$index"]?.requester?.requestFocus() }
             }
         }
@@ -237,7 +240,9 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
                     .then(if (!fades) Modifier else if (tv) Modifier.pageEdgeFade(stage, pageFade(stage)) else Modifier.edgeFade(stage, vertical = true, pageFade(stage), dissolve = false))
                     .smoothWheelScrolling(scroll).verticalScroll(scroll)) {
                     Column(Modifier.fillMaxWidth().onGloballyPositioned { focus.host = it }) {
-                        CompositionLocalProvider(LocalDelosColors provides legibleHeader(LocalDelosColors.current, if (appearance.heroBackground) appearance.heroOpacity / 100f else 0f)) {
+                        // Over a bright picture the quiet greys would not read
+                        val head = legibleHeader(LocalDelosColors.current, if (appearance.heroBackground) appearance.heroOpacity / 100f else 0f)
+                        CompositionLocalProvider(LocalDelosColors provides head.copy(text2 = head.text, text3 = head.text2)) {
                             Header(library, state, game, details, known, fit, layout, area.top, { open.value }, from, play, verdict, answer, ratings::value, still || tv, media.isNotEmpty(),
                                 active = !leaving && viewer == null && shell.layer == null, settled = settled(), register = { parts[it] = PartFocus(HEAD) }, onFocused, { hovered = true }) { onStart(game) }
                         }
@@ -307,7 +312,7 @@ private fun rememberCloudMedia(library: XboxLibrary, game: CloudGame, details: C
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Header(
-    library: XboxLibrary, state: XboxCloudState, game: CloudGame, details: CloudDetails?, known: com.limelight.shell.data.GameMetadata?, fit: OverviewHeaderFit, layout: XboxCloudLayout, top: Float,
+    library: XboxLibrary, state: XboxCloudState, game: CloudGame, details: CloudDetails?, known: CloudFacts?, fit: OverviewHeaderFit, layout: XboxCloudLayout, top: Float,
     open: () -> Float, from: androidx.compose.ui.geometry.Rect?, play: FocusRequester, verdict: CloudStart, answer: CloudAnswer?, ratings: () -> Float, reduced: Boolean, media: Boolean, active: Boolean,
     settled: Boolean, register: (String) -> Unit, onFocused: (String) -> Unit, onHover: () -> Unit, onStart: () -> Unit,
 ) {
@@ -330,8 +335,7 @@ private fun Header(
                 if (eyebrow != null) OverviewEyebrow(eyebrow, colors.accentText, Modifier.staggerEntrance(0), size = 22)
                 BasicText(game.name, Modifier.staggerEntrance(1), maxLines = 3, overflow = TextOverflow.Ellipsis,
                     style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.Bold, fontSize = titleSize(game.name, fit).tpx, lineHeight = 1.12.em, letterSpacing = (-.01).em))
-                // Over a bright picture the quiet grey would not read
-                CompositionLocalProvider(LocalDelosColors provides colors.copy(text2 = colors.text)) { Tags(game, details, Modifier.staggerEntrance(2)) }
+                Tags(game, details, Modifier.staggerEntrance(2))
                 if (!fit.compact) Ratings(details, known, ratings, reduced, Modifier.staggerEntrance(3))
                 Row(Modifier.padding(vertical = 14.px).staggerEntrance(4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(46.px)) {
                     OverviewButton("play", if (verdict.starts) Symbols.PLAY_ARROW else Symbols.INFO, stringResource(if (verdict.starts) R.string.xbox_cloud_start else R.string.xbox_cloud_why_not), primary = true, play, onStart,
@@ -389,40 +393,43 @@ private fun Tags(game: CloudGame, details: CloudDetails?, modifier: Modifier) {
 
 /** The critics' and the players' rings from DELOS's metadata and the age rating from the catalogue; only what is known. */
 @Composable
-private fun Ratings(details: CloudDetails?, known: com.limelight.shell.data.GameMetadata?, millis: () -> Float, reduced: Boolean, modifier: Modifier) {
+private fun Ratings(details: CloudDetails?, known: CloudFacts?, millis: () -> Float, reduced: Boolean, modifier: Modifier) {
     val colors = LocalDelosColors.current
-    val critics = known?.details?.criticRating
-    val players = known?.details?.rating
+    val critics = known?.critics
+    val players = known?.players
     val age = details?.rating
     if (critics == null && players == null && age == null) return
     RatingsFlow(modifier) {
-        if (critics != null) known.details.criticRatingCount.let { n -> RatingRing(critics, stringResource(R.string.overview_critics), pluralStringResource(R.plurals.overview_reviews, n, groupedNumber(n)), colors.accent, millis, 0, reduced) }
-        if (players != null) known.details.ratingCount.let { n -> RatingRing(players, stringResource(R.string.overview_players), pluralStringResource(R.plurals.overview_ratings, n, groupedNumber(n)), colors.accent2, millis, 1, reduced) }
+        if (critics != null) critics.count.let { n -> RatingRing(critics.percent.toDouble(), stringResource(R.string.overview_critics), pluralStringResource(R.plurals.overview_reviews, n, groupedNumber(n)), colors.accent, millis, 0, reduced) }
+        if (players != null) players.count.let { n -> RatingRing(players.percent.toDouble(), stringResource(R.string.overview_players), pluralStringResource(R.plurals.overview_ratings, n, groupedNumber(n)), colors.accent2, millis, 1, reduced) }
         if (age != null) AgeRatingView(DetailAgeRating(age.name.substringBefore(' '), age.name.substringAfter(' '), age.reasons), "", "", age.description.orEmpty(),
             badgeScale = { OverviewMotion.chip(millis() - 2 * OverviewMotion.RING_STAGGER, reduced) })
     }
 }
 
-/** When it was played last and how long it takes; nothing where neither is known. */
+/** How long it was streamed here, when it was played last and how long it takes; nothing where neither is known. */
 @Composable
-private fun Times(game: CloudGame, known: com.limelight.shell.data.GameMetadata?, modifier: Modifier) {
+private fun Times(game: CloudGame, known: CloudFacts?, modifier: Modifier) {
     val colors = LocalDelosColors.current
     val res = textResources()
-    val played = XboxCloudState.current?.catalog?.library?.recent?.firstOrNull { it.id == game.id }?.at?.let { LastStreamed.format(res, it) }
-    val beat = known?.completion?.seconds?.takeIf { it > 0 }?.let { completionText(res, it) }
-    if (played == null && beat == null) return
+    val state = XboxCloudState.current ?: return
+    val time = rememberPlayed(state.library, game.id)
+    val played = state.lastPlayed(game.id, time)?.let { LastStreamed.format(res, it) }
+    val beat = known?.beatMinutes?.let { completionText(res, it * 60L) }
+    if (time == null && played == null && beat == null) return
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(48.px)) {
         @Composable fun Time(label: String, value: String) = Column(verticalArrangement = Arrangement.spacedBy(2.px)) {
             OverviewEyebrow(label, colors.text2, size = 22)
             BasicText(value, maxLines = 1, style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 28.tpx, fontFeatureSettings = "tnum"))
         }
+        if (time != null) Time(stringResource(R.string.playtime_eyebrow_time), playedText(res, time))
         if (played != null) Time(stringResource(R.string.xbox_cloud_last_played), played)
         if (beat != null) Time(stringResource(R.string.overview_hltb), beat)
     }
 }
 
 @Composable
-private fun Glance(game: CloudGame, details: CloudDetails?, known: com.limelight.shell.data.GameMetadata?, ratings: () -> Float, reduced: Boolean, fit: OverviewHeaderFit) {
+private fun Glance(game: CloudGame, details: CloudDetails?, known: CloudFacts?, ratings: () -> Float, reduced: Boolean, fit: OverviewHeaderFit) {
     Column(Modifier.padding(start = fit.side.px, end = fit.side.px, bottom = 34.px), verticalArrangement = Arrangement.spacedBy(24.px)) {
         Ratings(details, known, ratings, reduced, Modifier)
         Times(game, known, Modifier)
@@ -472,3 +479,4 @@ internal fun cloudStory(details: CloudDetails?): String? {
 
 private const val OPENS = 610
 private const val LEAVES = 240
+private const val RATINGS_WAIT = 1_500L

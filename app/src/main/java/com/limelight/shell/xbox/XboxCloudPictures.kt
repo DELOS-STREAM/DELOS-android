@@ -3,6 +3,7 @@ package com.limelight.shell.xbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -10,9 +11,13 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.limelight.shell.data.ArtDecode
 import com.limelight.shell.data.decodeImageFile
 import com.limelight.shell.data.imageBounds
+import com.limelight.shell.data.PlaytimeFormat
 import com.limelight.shell.platform.LruCache
+import com.limelight.shell.platform.ShellText
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.limelight.xbox.CloudDetails
 import com.limelight.xbox.CloudPicture
+import com.limelight.xbox.CloudPlayTime
 import com.limelight.xbox.XboxLibrary
 import java.io.File
 import kotlinx.coroutines.withContext
@@ -59,6 +64,16 @@ internal object XboxCloudRecords {
 
     suspend fun of(library: XboxLibrary, id: String): CloudDetails? = cached(id) ?: library.details(id)?.also { known.put(id, it) }
 }
+
+/** How long DELOS streamed the game [id]; null: never. */
+@Composable
+internal fun rememberPlayed(library: XboxLibrary, id: String): CloudPlayTime? {
+    val changes by library.playedChanges.collectAsStateWithLifecycle()
+    return remember(library, id, changes) { library.played(id) }
+}
+
+/** "42 min", "3.5 h". */
+internal fun playedText(res: ShellText, time: CloudPlayTime): String = PlaytimeFormat.parts(res, time.millis, short = true).let { "${it.number} ${it.unit}" }
 
 @Composable
 internal fun rememberCloudDetails(library: XboxLibrary, id: String): State<CloudDetails?> =

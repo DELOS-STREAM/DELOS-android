@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.limelight.shell.platform.Context
 import com.limelight.xbox.CloudGame
 import com.limelight.xbox.CloudLibrary
+import com.limelight.xbox.CloudPlayTime
 import com.limelight.xbox.XboxLibrary
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -123,6 +124,9 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
         focused = null
         turn(0)
     }
+
+    /** When the game [id] was played last, by the service or by DELOS itself. */
+    fun lastPlayed(id: String, here: CloudPlayTime?): Long? = listOfNotNull(catalog.library.recent.firstOrNull { it.id == id }?.at, here?.lastAt).maxOrNull()
 
     fun shelf(step: Int): CloudShelf? = catalog.shelves.filter { it.tab }.let { tabs -> tabs.getOrNull(tabs.indexOf(filter.shelf).coerceAtLeast(0) + step) }
 

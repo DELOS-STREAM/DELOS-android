@@ -482,7 +482,7 @@ fun Shell(
         when (r.side) {
             com.limelight.shell.side.PlatformSide.PLAYSTATION -> activity?.let { com.limelight.shell.ps.startPsStream(it, r.consoleId, r.pcName, feedback) }
             com.limelight.shell.side.PlatformSide.XBOX ->
-                if (com.limelight.shell.xbox.XBOX_BUILT) activity?.let { com.limelight.shell.xbox.launchXboxStream(it, r.consoleId, r.pcName, feedback) }
+                if (com.limelight.shell.xbox.XBOX_BUILT) activity?.let { com.limelight.shell.xbox.launchXboxStream(it, r.consoleId, r.pcName, feedback, r.product) }
             com.limelight.shell.side.PlatformSide.PC -> Unit
         }
         if (r.side != com.limelight.shell.side.PlatformSide.PC) return

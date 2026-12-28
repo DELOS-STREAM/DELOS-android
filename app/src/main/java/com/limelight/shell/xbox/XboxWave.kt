@@ -270,13 +270,16 @@ half4 main(float2 px) {
 
 /**
  * One picture of [XboxWave.PROGRAM] worked out on the CPU, for a device that cannot run it (before Android 13): the same formulas line for
- * line, so a change there is a change here ([render] is compared with the program in `XboxWaveSceneTest`).
+ * line, so a change there is a change here ([render] is compared with the program in `XboxWaveSceneTest`). [finest]: the stage pixels one of
+ * its pixels covers when it is drawn larger; no line or edge gets thinner than that, or it would fall apart into dots.
  */
 internal class XboxWavePicture(
-    private val width: Float, private val height: Float, clock: Float, greens: XboxWave.Greens,
+    private val width: Float, private val height: Float, clock: Float, greens: XboxWave.Greens, finest: Float = 1f,
 ) {
     private val dark = greens.dark
     private val time = clock + XboxWave.START
+    private val rim = 1.1f * max(finest, 1f)
+    private val thinnest = .8f * max(finest, 1f) * max(finest, 1f)
     private val place = XboxWave.SHAPE.getValue("uPlace")
     private val bends = XboxWave.SHAPE.getValue("uBend")
     private val phase = XboxWave.SHAPE.getValue("uPhase")
@@ -334,7 +337,7 @@ internal class XboxWavePicture(
         for (r in ribbons) {
             val d = (u - r.s) * toPx
             val db = (u - r.prev) * toPx
-            val body = step01(1.1f, -1.1f, d) * step01(-1.1f, 1.1f, db)
+            val body = step01(rim, -rim, d) * step01(-rim, rim, db)
             if (body > 0f) {
                 val shown = body * step01(r.start, r.start + ends[3], a) * step01(r.end, r.end - ends[3], a) * r.age
                 val x = ((u - r.prev) / max(r.s - r.prev, 1f)).coerceIn(0f, 1f)
@@ -352,7 +355,7 @@ internal class XboxWavePicture(
             val on = step01(.1f, .75f, .5f + .5f * sin(a / r.glint - time * .11f + r.k * 2.3f)) * r.on
             val thick = mix(.55f, 2.7f, bend * on) * mix(.8f, 1f, r.ageF)
             val lineA = lw * (.2f + .8f * on)
-            val soft = .8f + .12f * thick * thick
+            val soft = thinnest + .12f * thick * thick
             white += min(1f, (thick + .9f) / (2.507f * sqrt(soft))) * exp(-.5f * d * d / soft) * lineA
             val side = if (d < 0f) mix(16f, 26f, bend) else mix(7f, 13f, bend)
             halo += exp((1.7f - sqrt(d * d + 2.9f)) / side) * lineA * on * mix(.12f, .62f, bend)

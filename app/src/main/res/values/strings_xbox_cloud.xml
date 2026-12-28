@@ -20,6 +20,9 @@
     <string name="xbox_cloud_hours_month">this month</string>
     <string name="xbox_cloud_hours_renew">renews every month</string>
     <string name="xbox_cloud_hours_renew_short">renews monthly</string>
+    <string name="xbox_cloud_hours_renew_day">renews every day</string>
+    <string name="xbox_cloud_hours_renew_week">renews every week</string>
+    <string name="xbox_cloud_none_text_unknown">You can keep playing from your own console.</string>
     <string name="xbox_cloud_filter_scope">What to show</string>
     <string name="xbox_cloud_scope_mine">I can play</string>
     <string name="xbox_cloud_scope_all">Whole catalogue</string>
@@ -79,6 +82,9 @@
     <string name="xbox_cloud_no_games">No games from the cloud</string>
     <string name="xbox_cloud_no_games_note">Microsoft listed no game for your account.</string>
     <string name="xbox_cloud_last_played">Last played</string>
+    <string name="xbox_settings_covers">Delete game covers</string>
+    <string name="xbox_settings_covers_help">The pictures of the cloud games take %1$s on this device. They are downloaded again when you open Cloud gaming.</string>
+    <string name="xbox_settings_covers_deleted">Game covers deleted</string>
     <string name="xbox_cloud_pad">Controller</string>
     <string name="xbox_cloud_pad_touch">Controller and touch</string>
     <plurals name="xbox_cloud_games">

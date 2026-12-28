@@ -70,6 +70,7 @@ import com.limelight.shell.screens.FilterChip
 import com.limelight.shell.ui.*
 import com.limelight.xbox.CloudGame
 import com.limelight.xbox.CloudPlayers
+import com.limelight.xbox.CloudReset
 import com.limelight.xbox.CloudRunning
 import com.limelight.xbox.XboxFailure
 import kotlinx.coroutines.launch
@@ -307,7 +308,7 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
                 }
                 val note = when (verdict) {
                     CloudStart.OUTSIDE -> stringResource(R.string.xbox_cloud_outside_text)
-                    CloudStart.NO_HOURS -> stringResource(R.string.xbox_cloud_none_text)
+                    CloudStart.NO_HOURS -> stringResource(if (library.time?.resets == CloudReset.MONTHLY) R.string.xbox_cloud_none_text else R.string.xbox_cloud_none_text_unknown)
                     CloudStart.OFFLINE -> stringResource(R.string.xbox_cloud_offline_text)
                     CloudStart.OTHER -> stringResource(R.string.xbox_cloud_other_text)
                     CloudStart.WAIT -> if ((answer?.wait ?: 0) > BUSY_FROM) stringResource(R.string.xbox_cloud_wait_text) else null

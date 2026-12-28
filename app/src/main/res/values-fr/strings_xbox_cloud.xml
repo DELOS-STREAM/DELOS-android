@@ -20,6 +20,9 @@
     <string name="xbox_cloud_hours_month">ce mois-ci</string>
     <string name="xbox_cloud_hours_renew">renouvelé chaque mois</string>
     <string name="xbox_cloud_hours_renew_short">chaque mois</string>
+    <string name="xbox_cloud_hours_renew_day">renouvelé chaque jour</string>
+    <string name="xbox_cloud_hours_renew_week">renouvelé chaque semaine</string>
+    <string name="xbox_cloud_none_text_unknown">Tu peux continuer à jouer depuis ta propre console.</string>
     <string name="xbox_cloud_filter_scope">Quoi afficher</string>
     <string name="xbox_cloud_scope_mine">Je peux jouer</string>
     <string name="xbox_cloud_scope_all">Tout le catalogue</string>
@@ -79,6 +82,9 @@
     <string name="xbox_cloud_no_games">Aucun jeu du cloud</string>
     <string name="xbox_cloud_no_games_note">Microsoft n’a indiqué aucun jeu pour ton compte.</string>
     <string name="xbox_cloud_last_played">Dernière partie</string>
+    <string name="xbox_settings_covers">Supprimer les jaquettes</string>
+    <string name="xbox_settings_covers_help">Les images des jeux du cloud occupent %1$s sur cet appareil. Elles sont retéléchargées à l’ouverture du cloud gaming.</string>
+    <string name="xbox_settings_covers_deleted">Jaquettes supprimées</string>
     <string name="xbox_cloud_pad">Manette</string>
     <string name="xbox_cloud_pad_touch">Manette et tactile</string>
     <plurals name="xbox_cloud_games">

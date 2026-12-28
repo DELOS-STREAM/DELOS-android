@@ -20,6 +20,9 @@
     <string name="xbox_cloud_hours_month">este mes</string>
     <string name="xbox_cloud_hours_renew">se renueva cada mes</string>
     <string name="xbox_cloud_hours_renew_short">cada mes</string>
+    <string name="xbox_cloud_hours_renew_day">se renueva cada día</string>
+    <string name="xbox_cloud_hours_renew_week">se renueva cada semana</string>
+    <string name="xbox_cloud_none_text_unknown">Puedes seguir jugando desde tu propia consola.</string>
     <string name="xbox_cloud_filter_scope">Qué mostrar</string>
     <string name="xbox_cloud_scope_mine">Puedo jugar</string>
     <string name="xbox_cloud_scope_all">Todo el catálogo</string>
@@ -79,6 +82,9 @@
     <string name="xbox_cloud_no_games">Sin juegos en la nube</string>
     <string name="xbox_cloud_no_games_note">Microsoft no indicó ningún juego para tu cuenta.</string>
     <string name="xbox_cloud_last_played">Última vez</string>
+    <string name="xbox_settings_covers">Borrar carátulas</string>
+    <string name="xbox_settings_covers_help">Las imágenes de los juegos de la nube ocupan %1$s en este dispositivo. Se descargan de nuevo al abrir el juego en la nube.</string>
+    <string name="xbox_settings_covers_deleted">Carátulas borradas</string>
     <string name="xbox_cloud_pad">Mando</string>
     <string name="xbox_cloud_pad_touch">Mando y táctil</string>
     <plurals name="xbox_cloud_games">

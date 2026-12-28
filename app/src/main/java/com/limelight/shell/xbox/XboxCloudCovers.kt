@@ -176,7 +176,7 @@ internal fun CloudInfoHint(visible: Boolean, width: Float, art: HazeState?, onOp
 
 /** A game played last as a wide picture with its name and when that was. */
 @Composable
-internal fun CloudRecentCard(library: XboxLibrary, game: CloudGame, played: String?, width: Float, height: Float, menu: ContextMenu?, lent: Boolean, modifier: Modifier,
+internal fun CloudRecentCard(library: XboxLibrary, game: CloudGame, played: String?, time: String?, width: Float, height: Float, menu: ContextMenu?, lent: Boolean, modifier: Modifier,
                              onFocused: () -> Unit, onInfo: () -> Unit, onClick: () -> Unit) {
     val details by rememberCloudDetails(library, game.id)
     val wide by rememberCloudPicture(library, details?.wide, CloudPicture.WIDE, (width * stageUnit()).roundToInt())
@@ -195,7 +195,15 @@ internal fun CloudRecentCard(library: XboxLibrary, game: CloudGame, played: Stri
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(CAPTION).padding(start = 20.px, end = 20.px, top = 54.px, bottom = 13.px), verticalArrangement = Arrangement.spacedBy(10.px)) {
             BasicText(game.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = Color.White, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 24.tpx))
             // As high as the chip that comes beside it at the line's end: a clear gap stays under the name
-            Box(Modifier.height(CARD_CHIP.px), contentAlignment = Alignment.CenterStart) { if (played != null) BasicText(played, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = Color(0xFFDFE5DC), fontFamily = Figtree, fontSize = 22.tpx)) }
+            Box(Modifier.height(CARD_CHIP.px), contentAlignment = Alignment.CenterStart) { 
+                // The time makes way for the chip; the day stays free beside it
+                val words = TextStyle(color = Color(0xFFDFE5DC), fontFamily = Figtree, fontSize = 22.tpx)
+                val quiet by animateFloatAsState(if (look) 0f else 1f, tween(Motion.FADE, easing = Motion.Ease), label = "cardTime")
+                Row {
+                    if (played != null) BasicText(played, maxLines = 1, style = words)
+                    if (time != null) BasicText(if (played != null) " · $time" else time, Modifier.graphicsLayer { alpha = quiet }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = words)
+                }
+            }
         }
         CloudInfoHint(look, width, art, onInfo, Modifier.align(Alignment.BottomEnd).padding(end = 14.px, bottom = 13.px), CARD_CHIP)
     }

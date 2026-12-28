@@ -20,6 +20,9 @@
     <string name="xbox_cloud_hours_month">цього місяця</string>
     <string name="xbox_cloud_hours_renew">оновлюється щомісяця</string>
     <string name="xbox_cloud_hours_renew_short">щомісяця</string>
+    <string name="xbox_cloud_hours_renew_day">оновлюється щодня</string>
+    <string name="xbox_cloud_hours_renew_week">оновлюється щотижня</string>
+    <string name="xbox_cloud_none_text_unknown">Зі своєї консолі можна грати далі.</string>
     <string name="xbox_cloud_filter_scope">Що показувати</string>
     <string name="xbox_cloud_scope_mine">Доступні мені</string>
     <string name="xbox_cloud_scope_all">Увесь каталог</string>
@@ -79,6 +82,9 @@
     <string name="xbox_cloud_no_games">Немає ігор із хмари</string>
     <string name="xbox_cloud_no_games_note">Microsoft не вказала жодної гри для твого облікового запису.</string>
     <string name="xbox_cloud_last_played">Востаннє</string>
+    <string name="xbox_settings_covers">Видалити обкладинки ігор</string>
+    <string name="xbox_settings_covers_help">Зображення хмарних ігор займають %1$s на цьому пристрої. Вони завантажаться знову, коли відкриєш хмарний геймінг.</string>
+    <string name="xbox_settings_covers_deleted">Обкладинки ігор видалено</string>
     <string name="xbox_cloud_pad">Геймпад</string>
     <string name="xbox_cloud_pad_touch">Геймпад і дотик</string>
     <plurals name="xbox_cloud_games">

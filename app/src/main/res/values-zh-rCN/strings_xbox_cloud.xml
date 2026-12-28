@@ -20,6 +20,9 @@
     <string name="xbox_cloud_hours_month">本月</string>
     <string name="xbox_cloud_hours_renew">每月更新</string>
     <string name="xbox_cloud_hours_renew_short">每月更新</string>
+    <string name="xbox_cloud_hours_renew_day">每天更新</string>
+    <string name="xbox_cloud_hours_renew_week">每周更新</string>
+    <string name="xbox_cloud_none_text_unknown">你仍可以从自己的主机游玩。</string>
     <string name="xbox_cloud_filter_scope">显示内容</string>
     <string name="xbox_cloud_scope_mine">我可以玩</string>
     <string name="xbox_cloud_scope_all">全部目录</string>
@@ -79,6 +82,9 @@
     <string name="xbox_cloud_no_games">没有云端游戏</string>
     <string name="xbox_cloud_no_games_note">Microsoft 未列出你帐户可玩的游戏。</string>
     <string name="xbox_cloud_last_played">上次游玩</string>
+    <string name="xbox_settings_covers">删除游戏封面</string>
+    <string name="xbox_settings_covers_help">云端游戏的图片在此设备上占用 %1$s。打开云游戏时会重新下载。</string>
+    <string name="xbox_settings_covers_deleted">游戏封面已删除</string>
     <string name="xbox_cloud_pad">手柄</string>
     <string name="xbox_cloud_pad_touch">手柄和触控</string>
     <plurals name="xbox_cloud_games">

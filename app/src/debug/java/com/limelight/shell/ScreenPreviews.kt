@@ -94,7 +94,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * - `xbox_cloud --es preview_state <name>` ([com.limelight.xbox.XboxLibraryFake]): the cloud's games, invented, in one of the library's states;
  *   `--es preview_open filter|start|info|search` with one of its layers or pages, on the game `--ei preview_game <n>` of the list;
  *   `--ez preview_all true`: the whole catalogue; `--es preview_shelf new|leaving|popular|recent`; `--es preview_text <words>`: what is looked for;
- *   `--ez preview_empty true`: a filter nothing matches; `--ei preview_columns <3-6>`: covers a row; `--ez preview_grid true`: the focus in the grid.
+ *   `--es preview_keys 20,20,99`: a pad's keys pressed once it stands; `--ez preview_empty true`: a filter nothing matches; `--ei preview_columns <3-6>`: covers a row; `--ez preview_grid true`: the focus in the grid.
  * - `tunnel --es preview_state classic|gates|honeycomb|coaster|equalizer|spiral [--es preview_side pc|playstation|xbox] [--ef preview_time <s>] [--ef preview_progress <0-1>]
  *   [--ef preview_opening <0-1>]`: a launch tunnel standing at one moment, over a grey ground ([TunnelPreview]); `--ez preview_run true`: a whole start from it to the opening,
  *   with `--ez preview_handover true` going on in a second window after two seconds, as the stream's does.
@@ -427,7 +427,7 @@ internal object ScreenPreviews {
                 "filter" -> world.shell.openLayer(Layer.XboxCloud(com.limelight.shell.xbox.XboxCloudSheet.Filter), FocusTracker())
                 "start" -> game?.let { world.shell.openLayer(Layer.XboxCloud(com.limelight.shell.xbox.XboxCloudSheet.Start(it, null)), FocusTracker()) }
             }
-        }) { Screen.XboxCloud })
+        }, presses = intent.getStringExtra("preview_keys")?.split(',')?.map { it.trim().toInt() }.orEmpty()) { Screen.XboxCloud })
     }
 
     /** The PlayStation side of the start screen (PlayStation colours), with the fake consoles paired or none. */
@@ -554,8 +554,11 @@ internal object ScreenPreviews {
         LaunchedEffect(world) {
             if (route.presses.isEmpty()) return@LaunchedEffect
             delay(3000)
+            // An emulator has no pad: the pressed keys must not turn the shown input over to touch
+            val pad = com.limelight.shell.ui.ControllerGlyphs.kind == com.limelight.shell.ui.InputKind.CONTROLLER
             route.presses.forEach { code ->
                 press(activity, code)
+                if (pad) com.limelight.shell.ui.ControllerGlyphs.preview(com.limelight.shell.ui.InputKind.CONTROLLER)
                 delay(500)
             }
         }

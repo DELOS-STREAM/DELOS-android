@@ -20,6 +20,9 @@
     <string name="xbox_cloud_hours_month">tento měsíc</string>
     <string name="xbox_cloud_hours_renew">obnoví se každý měsíc</string>
     <string name="xbox_cloud_hours_renew_short">obnova měsíčně</string>
+    <string name="xbox_cloud_hours_renew_day">obnoví se každý den</string>
+    <string name="xbox_cloud_hours_renew_week">obnoví se každý týden</string>
+    <string name="xbox_cloud_none_text_unknown">Z vlastní konzole můžeš hrát dál.</string>
     <string name="xbox_cloud_filter_scope">Co ukázat</string>
     <string name="xbox_cloud_scope_mine">Můžu hrát</string>
     <string name="xbox_cloud_scope_all">Celý katalog</string>
@@ -79,6 +82,9 @@
     <string name="xbox_cloud_no_games">Žádné hry z cloudu</string>
     <string name="xbox_cloud_no_games_note">Microsoft pro tvůj účet žádnou hru neuvedl.</string>
     <string name="xbox_cloud_last_played">Naposledy hráno</string>
+    <string name="xbox_settings_covers">Smazat obaly her</string>
+    <string name="xbox_settings_covers_help">Obrázky her z cloudu zabírají v zařízení %1$s. Stáhnou se znovu, až otevřeš Cloud gaming.</string>
+    <string name="xbox_settings_covers_deleted">Obaly her jsou smazané</string>
     <string name="xbox_cloud_pad">Ovladač</string>
     <string name="xbox_cloud_pad_touch">Ovladač i dotyk</string>
     <plurals name="xbox_cloud_games">

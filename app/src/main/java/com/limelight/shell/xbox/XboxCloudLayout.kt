@@ -120,6 +120,9 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
 
     companion object {
         val COLUMNS = 3..6
+
+        /** The most covers a row at all: small search results on a wide stage. */
+        const val MOST = 24
         const val TABS_HEIGHT = 64f
         const val CARD_GAP = 37f
         const val COVER_RATIO = 1.5f

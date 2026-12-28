@@ -205,6 +205,9 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
     val box = remember { FocusRequester() }
     val bar = remember { FocusRequester() }
     val message = remember { FocusRequester() }
+    // The first row under the tools: often only its edge shows, too little for the row-first moves to find it
+    val firstRow = remember { List(XboxCloudLayout.MOST) { FocusRequester() } }
+    fun under(column: Int) = if (games.isEmpty()) message else firstRow[column.coerceIn(0, minOf(layout.columns, games.size) - 1)]
     val transfer = rememberFocusTransfer()
     val row = rememberLazyListState(state.recent)
     val rowAnchor = rememberRowAnchor(row)
@@ -316,7 +319,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
     BackHandler(enabled = active && (searching || inRows || zone == CloudZone.BAR && games.isNotEmpty())) {
         when {
             searching -> closeSearch()
-            zone == CloudZone.BAR -> { feedback.play(Cue.BACK); runCatching { enter.requestFocus() } }
+            zone == CloudZone.BAR -> { feedback.play(Cue.BACK); runCatching { under(0).requestFocus() } }
             else -> {
                 feedback.play(Cue.BACK)
                 feedback.silenceNextFocus()
@@ -370,6 +373,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
                         CloudCover(library, game, CloudMark.of(game.id, catalog, state.changes), layout, lent = state.lent == game.id, menu = remember(game) { menu(game) },
                             modifier = Modifier.staggerEntrance(3 + i / layout.columns)
                                 .then(if (here) Modifier.focusRequester(enter) else Modifier)
+                                .then(if (current && i < layout.columns && i < firstRow.size) Modifier.focusRequester(firstRow[i]) else Modifier)
                                 .focusProperties { if (i < layout.columns && !searching) up = bar },
                             hint = !searching,
                             onFocused = {
@@ -390,8 +394,9 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
                 if (recents.isNotEmpty()) {
                     CloudRecentBox(layout, row, recents.size, Modifier.offset(layout.left.px, layout.boxY.px).staggerEntrance(1).graphicsLayer { alpha = leaving(layout.boxY, layout.boxHeight) }) { i ->
                         val game = recents[i]
-                        val played = now.recent.firstOrNull { it.id == game.id }?.at?.let { LastStreamed.format(res, it) }
-                        CloudRecentCard(library, game, played, layout.cardWidth, layout.cardHeight, remember(game) { menu(game) }, lent = false,
+                        val time = rememberPlayed(library, game.id)
+                        val played = state.lastPlayed(game.id, time)?.let { LastStreamed.format(res, it) }
+                        CloudRecentCard(library, game, played, time?.let { playedText(res, it) }, layout.cardWidth, layout.cardHeight, remember(game) { menu(game) }, lent = false,
                             (if (i == state.recent.coerceAtMost(recents.lastIndex)) Modifier.focusRequester(box) else Modifier).focusProperties { down = bar },
                             onFocused = {
                                 state.zone = CloudZone.BOX
@@ -402,7 +407,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
                     }
                 }
             }
-            CloudTabs(state, layout, Modifier.offset { IntOffset(0, (max(layout.top, layout.tabsY - scrolled() / k) * k).roundToInt()) }.then(vertical), bar, box.takeIf { recents.isNotEmpty() },
+            CloudTabs(state, layout, Modifier.offset { IntOffset(0, (max(layout.top, layout.tabsY - scrolled() / k) * k).roundToInt()) }.then(vertical), bar, box.takeIf { recents.isNotEmpty() }, under = { fromEnd -> under(layout.columns - 1 - fromEnd) },
                 onFocused = { if (zone != CloudZone.BAR) { state.zone = CloudZone.BAR; rest(0f) } }, onShelf = ::shelf, onScope = { state.filter { it.copy(everything = !it.everything) } },
                 onSearch = ::openSearch, onFilter = openFilter)
         } else CloudSearchField(state, layout, onDone = { if (games.isNotEmpty()) runCatching { enter.requestFocus() } }, onFocused = { state.zone = CloudZone.SEARCH })
@@ -412,9 +417,11 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
         state.info?.let { game -> XboxCloudInfo(library, game, appearance, onStart = { open(it) }) { state.info = null } }
     } }
 
+    // Come back to with a game's info open (from its stream): the focus is the info's, and the covers' only once it closes
+    val bare = remember { state.info == null }
     val first = if (zone == CloudZone.BOX) box else if (games.isEmpty()) message else enter
     if (!searching) {
-        InitialFocus(first)
+        if (bare || state.info == null) InitialFocus(first)
         RestoresScreenFocus(first)
     }
     LaunchedEffect(Unit) {
@@ -459,30 +466,34 @@ private fun CloudHeadShade(appearance: Appearance) {
 
 /** The tabs and the tools at their end. Tabs give way to the tools: the shoulder badges go first, then the others' counts. */
 @Composable
-private fun CloudTabs(state: XboxCloudState, layout: XboxCloudLayout, modifier: Modifier, bar: FocusRequester, above: FocusRequester?, onFocused: () -> Unit,
+private fun CloudTabs(state: XboxCloudState, layout: XboxCloudLayout, modifier: Modifier, bar: FocusRequester, above: FocusRequester?, under: (fromEnd: Int) -> FocusRequester, onFocused: () -> Unit,
                       onShelf: (CloudShelf) -> Unit, onScope: () -> Unit, onSearch: () -> Unit, onFilter: () -> Unit) {
     val filter = state.filter
     val catalog = state.catalog
     val tabs = catalog.shelves.filter { it.tab }
+    val badges = !layout.narrow && !rememberTv()
 
-    fun up() = if (above == null) Modifier else Modifier.focusProperties { up = above }
+    fun beside(fromEnd: Int) = Modifier.focusProperties {
+        if (above != null) up = above
+        down = under(fromEnd)
+    }
     Row(modifier.offset(x = layout.left.px).width(layout.width.px).height(XboxCloudLayout.TABS_HEIGHT.px).staggerEntrance(2),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         // The badge's border stands on the content's edge
-        SelectionPillHost(Modifier.weight(1f, fill = false).offset(x = if (layout.narrow) 0.px else (-SHOULDER_OUTSET).px).height(XboxCloudLayout.TABS_HEIGHT.px)) {
-            if (!layout.narrow) ShoulderLabel(GlyphRole.LEFT_SHOULDER)
+        SelectionPillHost(Modifier.weight(1f, fill = false).offset(x = if (!badges) 0.px else (-SHOULDER_OUTSET).px).height(XboxCloudLayout.TABS_HEIGHT.px)) {
+            if (badges) ShoulderLabel(GlyphRole.LEFT_SHOULDER)
             tabs.forEach { shelf ->
                 val selected = shelf == filter.shelf || shelf == CloudShelf.ALL && !filter.shelf.tab
                 val count = remember(catalog, filter, shelf) { catalog.count(filter.copy(shelf = shelf)) }
                 TabPill(null, stringResource(shelf.label), selected, Modifier, note = groupedNumber(count).takeIf { selected || !layout.compact }, padding = if (layout.narrow) 16f else 24f) { onShelf(shelf) }
             }
-            if (!layout.narrow) ShoulderLabel(GlyphRole.RIGHT_SHOULDER)
+            if (badges) ShoulderLabel(GlyphRole.RIGHT_SHOULDER)
         }
         FocusRow(FocusSpacing.PILL, if (layout.narrow) 12f else 16f, anchor = BreathAnchor.END) {
             CloudTool(if (filter.everything) Symbols.CLOUD else Symbols.CHECK, stringResource(if (layout.narrow) R.string.xbox_cloud_only_mine_short else R.string.xbox_cloud_only_mine), on = !filter.everything,
-                up().focusRequester(bar), words = true, onFocused = onFocused, onClick = onScope)
-            CloudTool(Symbols.SEARCH, stringResource(R.string.shell_hint_search), on = false, up(), onFocused = onFocused, cue = Cue.OPEN, onClick = onSearch)
-            CloudTool(Symbols.FILTER, stringResource(R.string.shell_hint_filter), on = filter.count > 0, up(), count = filter.count, onFocused = onFocused, cue = Cue.OPEN, onClick = onFilter)
+                beside(1).focusRequester(bar), words = true, onFocused = onFocused, onClick = onScope)
+            CloudTool(Symbols.SEARCH, stringResource(R.string.shell_hint_search), on = false, beside(0), onFocused = onFocused, cue = Cue.OPEN, onClick = onSearch)
+            CloudTool(Symbols.FILTER, stringResource(R.string.shell_hint_filter), on = filter.count > 0, beside(0), count = filter.count, onFocused = onFocused, cue = Cue.OPEN, onClick = onFilter)
         }
     }
 }
@@ -578,7 +589,7 @@ private fun CloudBarTexts(state: XboxCloudState, layout: XboxCloudLayout, zone: 
             listOfNotNull(changes.came.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.xbox_cloud_came, it, it) }, changes.going.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.xbox_cloud_going, it, it) }).joinToString(" · "),
             stringResource(R.string.xbox_cloud_settles), Symbols.SPARKLE)
         state.search != null -> if (state.search.isNullOrBlank()) CloudNote(null, stringResource(R.string.xbox_cloud_search_all)) else CloudNote(pluralStringResource(R.plurals.xbox_cloud_games, games, groupedNumber(games)), stringResource(R.string.xbox_cloud_in_catalogue))
-        onGame && game != null -> CloudNote(game.name, game.categories.firstOrNull())
+        onGame && game != null -> CloudNote(game.name, listOfNotNull(game.categories.firstOrNull(), rememberPlayed(state.library, game.id)?.let { playedText(res, it) }).joinToString(" · ").ifEmpty { null })
         else -> CloudNote(pluralStringResource(R.plurals.xbox_cloud_games, games, groupedNumber(games)),
             state.filter.genres.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: stringResource(if (state.filter.everything) R.string.xbox_cloud_in_catalogue else R.string.xbox_cloud_in_plan))
     }

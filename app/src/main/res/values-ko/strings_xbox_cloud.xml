@@ -20,6 +20,9 @@
     <string name="xbox_cloud_hours_month">이번 달</string>
     <string name="xbox_cloud_hours_renew">매월 갱신</string>
     <string name="xbox_cloud_hours_renew_short">매월 갱신</string>
+    <string name="xbox_cloud_hours_renew_day">매일 갱신</string>
+    <string name="xbox_cloud_hours_renew_week">매주 갱신</string>
+    <string name="xbox_cloud_none_text_unknown">내 콘솔에서는 계속 플레이할 수 있습니다.</string>
     <string name="xbox_cloud_filter_scope">표시할 항목</string>
     <string name="xbox_cloud_scope_mine">플레이 가능</string>
     <string name="xbox_cloud_scope_all">전체 카탈로그</string>
@@ -79,6 +82,9 @@
     <string name="xbox_cloud_no_games">클라우드 게임이 없습니다</string>
     <string name="xbox_cloud_no_games_note">이 계정의 게임이 없습니다.</string>
     <string name="xbox_cloud_last_played">마지막 플레이</string>
+    <string name="xbox_settings_covers">게임 표지 삭제</string>
+    <string name="xbox_settings_covers_help">클라우드 게임의 이미지가 이 기기에서 %1$s를 차지합니다. 클라우드 게이밍을 열면 다시 다운로드됩니다.</string>
+    <string name="xbox_settings_covers_deleted">게임 표지를 삭제했습니다</string>
     <string name="xbox_cloud_pad">컨트롤러</string>
     <string name="xbox_cloud_pad_touch">컨트롤러와 터치</string>
     <plurals name="xbox_cloud_games">

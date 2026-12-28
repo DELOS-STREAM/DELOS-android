@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -31,10 +32,18 @@ import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** The most columns of the picture worked out without the shader. */
+private const val STILL_COLUMNS = 960
+
 /** The wave's clock while the shell runs: it never starts over. Main thread. */
 internal object XboxWaveState {
     var seconds = 0.0
+
+    /** The last still picture of the side worked out without the shader; one is kept, so coming back to the side costs nothing. */
+    var still: StillWave? = null
 }
+
+internal class StillWave(val columns: Int, val rows: Int, val greens: XboxWave.Greens, val image: ImageBitmap)
 
 /** What the cloud's page asks of the background: the wave lies over the focused game's picture, in the hues of its cover. Main thread. */
 internal object XboxCloudBackdrop {
@@ -94,12 +103,21 @@ internal fun XboxBackground(appearance: Appearance, modifier: Modifier = Modifie
         else if (from !== target) Animatable(0f).animateTo(1f, tween(XboxCloudBackdrop.TURNS, easing = LinearEasing)) { greens = from.towards(target, value) }
     }
     var size by remember { mutableStateOf(IntSize.Zero) }
-    var picture by remember { mutableStateOf<ImageBitmap?>(null) }
+    var picture by remember { mutableStateOf(state.still?.takeIf { !cloud && it.greens === own }?.image) }
     if (!drawn) LaunchedEffect(size, stage, target) {
         if (size.width == 0 || size.height == 0) return@LaunchedEffect
-        val aspect = size.height.toFloat() / size.width
-        val wave = XboxWavePicture(stage.stageWidth, stage.stageWidth * aspect, XboxWave.STILL, target)
-        picture = withContext(Dispatchers.Default) { waveBitmap(wave.render(size.width, size.height), size.width, size.height) }
+        // Soft shapes and lines: half the screen's lines, and never more than a Full HD screen's half, stretched over it
+        val columns = min(size.width / 2, STILL_COLUMNS).coerceAtLeast(1)
+        val rows = (columns.toLong() * size.height / size.width).toInt().coerceAtLeast(1)
+        state.still?.takeIf { it.columns == columns && it.rows == rows && it.greens === target }?.let {
+            picture = it.image
+            return@LaunchedEffect
+        }
+        val width = stage.stageWidth
+        val wave = XboxWavePicture(width, width * size.height / size.width, XboxWave.STILL, target, finest = width / columns)
+        val made = withContext(Dispatchers.Default) { waveBitmap(wave.render(columns, rows), columns, rows) }
+        if (target === own) state.still = StillWave(columns, rows, target, made)
+        picture = made
     }
     // A layer of its own: a frame of the interface between two ticks, and every glass over it, takes the finished picture, not the shader
     Canvas(modifier.fillMaxSize().onSizeChanged { size = it }
@@ -107,13 +125,13 @@ internal fun XboxBackground(appearance: Appearance, modifier: Modifier = Modifie
             val share = over.value
             alpha = 1f - share * (1f - XboxCloudBackdrop.strength(appearance.dark))
             blendMode = if (share == 0f) BlendMode.SrcOver else if (appearance.dark) BlendMode.Screen else BlendMode.Multiply
-            compositingStrategy = if (moves || share > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+            compositingStrategy = if (drawn && !TvLook.on || share > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
         }) {
         // Subscribes the drawing to the throttled clock
         if (moves) tick
         val ready = picture
         if (ready != null) {
-            drawImage(ready)
+            drawImage(ready, dstSize = IntSize(this.size.width.toInt(), this.size.height.toInt()), filterQuality = FilterQuality.Low)
             return@Canvas
         }
         val k = stage.dpPerPx * density

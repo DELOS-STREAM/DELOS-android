@@ -39,6 +39,7 @@ import com.limelight.shell.platform.pluralStringResource
 import com.limelight.shell.platform.stringResource
 import com.limelight.shell.ui.*
 import com.limelight.xbox.CloudLibrary
+import com.limelight.xbox.CloudReset
 import com.limelight.xbox.CloudTime
 
 /** The large glass of the page's two surfaces: the player's strip and the box. */
@@ -75,11 +76,19 @@ internal fun CloudPlayerStrip(player: XboxPlayer, library: CloudLibrary, playabl
                 layout.narrow -> xboxTime(time.leftMinutes)
                 else -> stringResource(R.string.xbox_cloud_hours_left, xboxTime(time.leftMinutes))
             }
-            Part(small, first = false, title, { PartNote(stringResource(if (time.unlimited) R.string.xbox_cloud_hours_month else if (layout.narrow) R.string.xbox_cloud_hours_renew_short else R.string.xbox_cloud_hours_renew), small) }, if (low) StatusColors.warnText(colors.dark) else colors.text) {
+            Part(small, first = false, title, { PartNote(stringResource(renewal(time, layout.narrow)), small) }, if (low) StatusColors.warnText(colors.dark) else colors.text) {
                 if (time.unlimited) Disc(Symbols.CLOUD, disc) else TimeRing(time, disc, low)
             }
         }
     }
+}
+
+/** How often the hours are full again, never a day: the service names none. */
+private fun renewal(time: CloudTime, narrow: Boolean): Int = when (time.resets.takeUnless { time.unlimited }) {
+    CloudReset.DAILY -> R.string.xbox_cloud_hours_renew_day
+    CloudReset.WEEKLY -> R.string.xbox_cloud_hours_renew_week
+    CloudReset.MONTHLY -> if (narrow) R.string.xbox_cloud_hours_renew_short else R.string.xbox_cloud_hours_renew
+    null -> R.string.xbox_cloud_hours_month
 }
 
 @Composable

@@ -44,7 +44,7 @@ internal object XboxHandOver {
     /** Starts [game] from the cloud. */
     fun start(shell: ShellState, context: Context, feedback: Feedback?, game: CloudGame) {
         if (XboxWorld.preview != null) shell.showToast("The demo has no games to play: turn it off in Settings, About", Symbols.INFO) // l10n-ignore
-        else launchXboxStream(context, game.target.text, game.name, feedback)
+        else launchXboxStream(context, game.target.text, game.name, feedback, product = game.id)
     }
 
     /** Why a console with this [status] cannot be started at all; null: it can be tried. */
