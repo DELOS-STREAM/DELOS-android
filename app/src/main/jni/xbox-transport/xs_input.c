@@ -105,6 +105,8 @@ void xs_input_set(xs_input *in, int index, const xs_pad *pad) {
     in->changed[index] = true;
 }
 
+void xs_input_pair(xs_input *in, bool on) { in->pair = on; }
+
 void xs_input_shown(xs_input *in, const xs_picture_times *times) {
     in->times = *times;
     in->has_times = true;
@@ -126,11 +128,12 @@ static bool failed(xs_input *in, int64_t now) {
 static bool deliver(xs_input *in, int64_t now, const uint8_t *packet, size_t size, xs_input_send send, void *user) {
     if (!send(user, packet, size)) return failed(in, now);
     in->sequence++;
+    in->any_us = now;
     in->failing_since_us = 0;
     return true;
 }
 
-xs_input_step xs_input_run(xs_input *in, int64_t now, xs_input_send send, void *user) {
+static xs_input_step run(xs_input *in, int64_t now, xs_input_send send, void *user) {
     xs_input_step step = {0};
     uint8_t packet[XS_INPUT_MAX_PACKET];
     if (now < in->retry_us) {
@@ -183,5 +186,22 @@ xs_input_step xs_input_run(xs_input *in, int64_t now, xs_input_send send, void *
     memset(in->changed, 0, sizeof(in->changed));
     in->sent_us = now;
     step.next_us = now + XS_INPUT_HEARTBEAT_US;
+    return step;
+}
+
+xs_input_step xs_input_run(xs_input *in, int64_t now, xs_input_send send, void *user) {
+    const int64_t before = in->any_us;
+    const uint32_t sequence = in->sequence;
+    xs_input_step step = run(in, now, send, user);
+    if (!in->pair || in->sequence != sequence + 1 || now - before < XS_INPUT_ALONE_US) return step;
+    unsigned present = 0;
+    for (int i = 0; i < XS_INPUT_PADS; i++) present |= (unsigned)(in->present[i] && !in->changed[i]) << i;
+    if (!present) return step;
+    uint8_t packet[XS_INPUT_MAX_PACKET];
+    size_t size = xs_input_write_pads(packet, in->sequence, (double)now / 1000.0, in->pads, present);
+    // Not a failure when it cannot go: it only repeats
+    if (!send(user, packet, size)) return step;
+    in->sequence++;
+    in->totals.heartbeats++;
     return step;
 }

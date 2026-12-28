@@ -35,6 +35,7 @@ struct Client {
     std::vector<Picture> pictures;
     std::vector<uint16_t> audio;
     bool refuse = false; // the decoder asks for a keyframe once
+    int slowMs = 0;      // how long it takes for a picture
     std::atomic<bool> gathered{false};
     bool has(int state) { std::lock_guard<std::mutex> lock(mutex); for (int s : states) if (s == state) return true; return false; }
 };
@@ -42,7 +43,8 @@ struct Client {
 // The console's side of the media: counts RTCP and answers retransmission requests. Packets come from the library's thread
 struct Feedback : rtc::MediaHandler {
     std::atomic<int> hole{-1}; // this packet and the seven after it are never repeated
-    std::atomic<int> reports{0}, bitrate{0}, keyframes{0}, repeated{0};
+    std::atomic<bool> silent{false};  // does not answer the reference times
+    std::atomic<int> reports{0}, bitrate{0}, keyframes{0}, repeated{0}, references{0};
     std::shared_ptr<rtc::Track> track;
     void incoming(rtc::message_vector &messages, const rtc::message_callback &send) override;
 };
@@ -66,6 +68,15 @@ void Feedback::incoming(rtc::message_vector &messages, const rtc::message_callba
             if (type == 201 && kind > 0) reports++;
             if (type == 206 && kind == 15) bitrate = int((uint32_t(data[at + 17] & 3) << 16 | data[at + 18] << 8 | data[at + 19]) << (data[at + 17] >> 2));
             if (type == 206 && kind == 1) keyframes++;
+            if (type == 207 && data[at + 8] == 4 && !silent) {
+                // Our reference time back, kept for 0 s: an empty receiver report, then the extended one
+                references++;
+                std::vector<uint8_t> p = {0x80, 201, 0, 1, 0, 0, 0, 42, 0x80, 207, 0, 5, 0, 0, 0, 42, 5, 0, 0, 3, 0, 0, 0, 1};
+                p.insert(p.end(), data + at + 14, data + at + 18);
+                p.insert(p.end(), 4, 0);
+                auto bytes = reinterpret_cast<const std::byte *>(p.data());
+                track->send(rtc::binary(bytes, bytes + p.size()));
+            }
             if (type == 205 && kind == 1) {
                 for (size_t f = at + 12; f + 4 <= at + length; f += 4) {
                     const uint16_t first = uint16_t(data[f] << 8 | data[f + 1]), mask = uint16_t(data[f + 2] << 8 | data[f + 3]);
@@ -110,6 +121,9 @@ int main() {
     const xs_media media = {
         [](void *u, const xs_picture *p) {
             auto c = static_cast<Client *>(u);
+            int slow;
+            { std::lock_guard<std::mutex> l(c->mutex); slow = c->slowMs; }
+            std::this_thread::sleep_for(std::chrono::milliseconds(slow));
             std::lock_guard<std::mutex> l(c->mutex);
             if (c->refuse) { c->refuse = false; return false; }
             c->pictures.push_back({p->number, p->idr, p->size, p->sps_size, p->pps_size, p->format.width});
@@ -134,6 +148,11 @@ int main() {
     for (size_t at; (at = offer.find("a=setup:actpass")) != std::string::npos;) offer.replace(at, 15, "a=setup:active");
     CHECK(!xs_send(transport, "message", "x", 1, true)); // nothing is open yet
     CHECK(!xs_set_answer(transport, "nonsense"));
+
+    // As a console's own SCTP does: it holds its acknowledgements back for 200 ms unless a second packet comes (the library's default is 20)
+    rtc::SctpSettings sctp;
+    sctp.delayedSackTime = 200ms;
+    rtc::SetSctpSettings(sctp);
 
     // The console
     rtc::Configuration settings;
@@ -255,7 +274,7 @@ int main() {
         std::lock_guard<std::mutex> lock(client.mutex);
         CHECK(client.pictures.size() == 300 && client.pictures[0].idr && client.pictures[0].sps == sps.size() + 4 && client.pictures[0].pps == pps.size() + 4);
         CHECK(client.pictures[0].width == 1920 && client.pictures[0].size == 2 * 1004 && client.pictures[7].size == 4 * 1004 && client.pictures[299].number == 300);
-        CHECK(client.seconds.back().pictures_total == 300 && client.seconds.back().waits_total == 0 && client.seconds.back().rtt_ms >= 0);
+        CHECK(client.seconds.back().pictures_total == 300 && client.seconds.back().waits_total == 0 && client.seconds.back().refused_total == 0);
         client.pictures.clear();
     }
 
@@ -293,6 +312,48 @@ int main() {
         printf("loop_test: %zu of 400 pictures shown around %d waits\n", client.pictures.size(), waits);
         CHECK(waits == 2 && client.pictures.back().number == 700);
     }
+    {
+        // Many pictures at once, as behind a repaired packet, are no reason to throw any away; a decoder that stays behind is
+        std::lock_guard<std::mutex> lock(client.mutex);
+        client.pictures.clear();
+        client.slowMs = 2;
+    }
+    const auto burst = [&](int frames) {
+        for (int f = 0; f < frames; f++, next += 4) for (int i = 0; i < 4; i++) videoTrack->send(videoPacket(uint16_t(next + i), uint32_t(next / 4) * 1500, i == 3, slice, 127, 42));
+    };
+    burst(12);
+    CHECK(until([&] { std::lock_guard<std::mutex> l(client.mutex); return client.pictures.size() == 12; }, 1000ms));
+    const auto newest = [&] { std::lock_guard<std::mutex> l(client.mutex); return client.seconds.back(); };
+    std::this_thread::sleep_for(1100ms);
+    CHECK(newest().behind_total == 0 && newest().refused_total == 1 && newest().waits_total == 2);
+    { std::lock_guard<std::mutex> l(client.mutex); client.slowMs = 40; }
+    send(60);
+    { std::lock_guard<std::mutex> l(client.mutex); client.slowMs = 0; }
+    std::this_thread::sleep_for(1100ms);
+    CHECK(newest().behind_total >= 1);
+    {
+        std::lock_guard<std::mutex> l(client.mutex);
+        uint32_t queue = 0, submit = 0, gap = 0;
+        for (const auto &s : client.seconds) { queue = std::max(queue, s.queue_most); submit = std::max(submit, s.submit_most_ms); gap = std::max(gap, s.gap_most_ms); }
+        printf("loop_test: %u thrown away, at most %u waiting, %u ms held, %u ms between pictures\n", client.seconds.back().behind_total, queue, submit, gap);
+        CHECK(queue >= 8 && submit >= 40 && gap >= 16);
+    }
+
+    // Few packets on the data channels: their association measures the held back acknowledgement, the reports the way
+    CHECK(until([&] { return newest().rtt_source == XS_ROUND_TRIP_REPORT; }, 3000ms));
+    for (int i = 0; i < 16; i++) {
+        for (const auto &channel : channels) if (channel->label() == "chat") channel->send(std::string("x"));
+        std::this_thread::sleep_for(250ms);
+    }
+    printf("loop_test: round trip %d ms, by the data channels %d ms\n", newest().rtt_ms, int(console->rtt().value_or(-1ms).count()));
+    CHECK(feedback->references >= 3 && newest().rtt_ms >= 0 && newest().rtt_ms <= 20 && console->rtt().value_or(0ms) >= 100ms);
+
+    // A console that does not answer the reports: our packets travel in pairs then, and the data channels measure the way
+    feedback->silent = true;
+    CHECK(until([&] { return newest().rtt_source == XS_ROUND_TRIP_CHANNELS; }, 30000ms));
+    printf("loop_test: round trip by pairs %d ms\n", newest().rtt_ms);
+    CHECK(newest().rtt_ms >= 0 && newest().rtt_ms <= 20 && newest().input.failures == 0);
+
     // Sound passes as it comes
     for (uint16_t n = 1; n <= 20; n++) audioTrack->send(videoPacket(n, n * 960u, false, {0xFC, 1, 2}, 111, 7));
     CHECK(until([&] { std::lock_guard<std::mutex> l(client.mutex); return client.audio.size() == 20 && client.audio[19] == 20; }, 2000ms));

@@ -40,6 +40,10 @@ internal data class XboxRumble(
 /** What went out on the `input` channel since the start (xs_input.h, xs_input_totals), and the rumbles that came back. */
 internal data class XboxInputCounts(val metadata: Int, val reports: Int, val heartbeats: Int, val failures: Int, val restarts: Int, val times: Int, val rumbles: Int)
 
+/** What measured the round trip (xs_rtp.h, xs_round_trip_source): the console's answers to our reports, packets it had to
+ *  repeat, or its acknowledgements on the data channels. */
+internal enum class XboxRttSource { NONE, REPORT, REPAIR, CHANNELS }
+
 /** What the transport counted in one second, and since the start (xs_transport.h, xs_second). */
 internal data class XboxSecond(
     val number: Int, val durationMs: Long, val frames: Int, val videoBytes: Long, val packetsLost: Int, val audioPackets: Int,
@@ -51,6 +55,13 @@ internal data class XboxSecond(
     val rttMs: Int, val bitsAsked: Long,
     /** How often pictures were left out until the next keyframe, and how many reached the decoder. */
     val waitsTotal: Int, val picturesTotal: Long,
+    val rttSource: XboxRttSource,
+    /** How often the queue was thrown away because the decoder was behind, and how often the decoder asked for a keyframe. */
+    val behindTotal: Int, val refusedTotal: Int,
+    /** In this second: the most pictures waiting, the longest the decoder held one, and the longest time between two by the console's clock. */
+    val queueMost: Int, val submitMostMs: Int, val gapMostMs: Int,
+    /** Packets that came after they were given up, or twice. */
+    val packetsLateTotal: Long,
 ) {
     val framesPerSecond: Double get() = frames * 1000.0 / durationMs.coerceAtLeast(1)
     val megabits: Double get() = videoBytes * 8 / 1000.0 / durationMs.coerceAtLeast(1)
@@ -60,7 +71,8 @@ internal data class XboxSecond(
         fun of(v: LongArray) = XboxSecond(v[0].toInt(), v[1], v[2].toInt(), v[3], v[4].toInt(), v[5].toInt(), v[6], v[7], v[8].toInt(), v[9].toInt(),
             v[10], v[11], v[12], v[13], v[14], v[15], v[16], picture(v[17], v[18]), picture(v[19], v[20]), v[21].toInt(), v[22].toInt(), v[23].toInt(),
             XboxInputCounts(v[24].toInt(), v[25].toInt(), v[26].toInt(), v[27].toInt(), v[28].toInt(), v[29].toInt(), v[30].toInt()),
-            v[31].toInt(), v[32], v[33].toInt(), v[34])
+            v[31].toInt(), v[32], v[33].toInt(), v[34], XboxRttSource.entries.getOrElse(v[35].toInt()) { XboxRttSource.NONE },
+            v[36].toInt(), v[37].toInt(), v[38].toInt(), v[39].toInt(), v[40].toInt(), v[41])
 
         private fun picture(width: Long, height: Long) = if (width > 0) XboxPicture(width.toInt(), height.toInt()) else null
     }

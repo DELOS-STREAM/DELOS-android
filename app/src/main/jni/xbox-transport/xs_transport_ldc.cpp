@@ -48,6 +48,8 @@ constexpr auto kTick = std::chrono::milliseconds(20);
 constexpr int64_t kKeyframeEveryMs = 1000;
 constexpr size_t kMaxSources = 8;
 constexpr size_t kMaxRtcp = 1100;
+// How long the console may leave our reports unanswered, and how long pairs take to displace the association's older measurements
+constexpr uint32_t kPairAfterSeconds = 5, kPairSettlesSeconds = 10;
 
 // Above the interface's threads, as the app's decoder threads (THREAD_PRIORITY_URGENT_DISPLAY)
 void raisePriority() {
@@ -82,8 +84,11 @@ public:
     bool offer(xs_h264 &frame, const xs_sps &format, uint32_t number, uint32_t timestamp, int64_t firstUs) {
         {
             Lock lock(mutex);
-            // A keyframe may set up the decoder first, which takes longer than any queue is deep
-            if (waiting.size() >= (inKeyframe ? kSetupDepth : depth)) {
+            // Behind is a decoder whose oldest picture has waited for more than [depth] pictures' time, not one that gets many at once: the
+            // pictures behind a repaired packet all come together. A keyframe may set up the decoder first, which takes longer than that
+            const bool behind = !inKeyframe && waiting.size() >= depth && nowUs() - waiting.front().completeUs > int64_t(depth + 1) * kPictureUs;
+            if (behind || waiting.size() >= kMostWaiting) {
+                behindCount++;
                 for (auto &entry : waiting) free.push_back(entry);
                 waiting.clear();
                 return false;
@@ -107,6 +112,7 @@ public:
             entry.firstUs = firstUs;
             entry.completeUs = nowUs();
             waiting.push_back(entry);
+            queueMost = std::max(queueMost, uint32_t(waiting.size()));
         }
         wake.notify_all();
         return true;
@@ -124,11 +130,22 @@ public:
         return true;
     }
 
-    uint64_t delivered() const { return count; }
+    // Fills [out]'s part of this second
+    void second(xs_second &out) {
+        Lock lock(mutex);
+        out.pictures_total = count;
+        out.behind_total = behindCount;
+        out.refused_total = refusedCount;
+        out.queue_most = queueMost;
+        out.submit_most_ms = submitMost;
+        queueMost = submitMost = 0;
+    }
+
     void setDecodeTime(uint32_t ms) { decodeMs = ms; }
 
 private:
-    static constexpr size_t kSetupDepth = 90;
+    static constexpr size_t kMostWaiting = 90;
+    static constexpr int64_t kPictureUs = 16667;
     // More would make the service lower the picture's size
     static constexpr uint32_t kMostDecodeMs = 10;
 
@@ -156,7 +173,9 @@ private:
                                         entry.sps.size, entry.pps.size, entry.format, entry.idr, entry.number, entry.firstUs, entry.completeUs};
             const int64_t submitted = nowUs() / 1000;
             const bool taken = media.picture(user, &picture);
+            const auto held = uint32_t(nowUs() / 1000 - submitted);
             lock.lock();
+            if (!inKeyframe) submitMost = std::max(submitMost, held);
             inKeyframe = false;
             free.push_back(entry);
             if (taken) {
@@ -166,6 +185,7 @@ private:
                 hasTimes = true;
             } else {
                 refused = true;
+                refusedCount++;
                 for (auto &late : waiting) free.push_back(late);
                 waiting.clear();
             }
@@ -182,7 +202,8 @@ private:
     bool stopped = false, inKeyframe = false, hasTimes = false;
     xs_picture_times times{};
     std::atomic<bool> refused{false};
-    std::atomic<uint64_t> count{0};
+    uint64_t count = 0;
+    uint32_t behindCount = 0, refusedCount = 0, queueMost = 0, submitMost = 0;
     std::atomic<uint32_t> decodeMs{0};
     std::thread thread;
 };
@@ -234,6 +255,11 @@ public:
     void setDecodeTime(uint32_t ms) {
         Lock lock(mutex);
         if (pictures) pictures->setDecodeTime(ms);
+    }
+
+    void channelsTook(std::chrono::milliseconds rtt) {
+        Lock lock(mutex);
+        xs_round_trip_channels(&trip, std::chrono::microseconds(rtt).count(), nowUs());
     }
 
     void keepAwake() {
@@ -297,7 +323,7 @@ public:
     }
 
     // The once-a-second report and bitrate request; fills [out] with what this second brought
-    void second(xs_second &out, int rttMs) {
+    void second(xs_second &out) {
         const int64_t now = nowMs();
         rtc::binary packet(kMaxRtcp);
         {
@@ -305,11 +331,13 @@ public:
             const xs_video_totals &totals = video.totals;
             bitsAsked = xs_rate_second(&rate, uint32_t(totals.packets - lastTotals.packets), uint32_t(totals.packets_lost - lastTotals.packets_lost),
                                        uint32_t(totals.packets_recovered - lastTotals.packets_recovered));
-            if (rttMs >= 0) xs_video_round_trip(&video, rttMs);
+            const int32_t rtt = xs_round_trip_ms(&trip, nowUs());
+            if (rtt >= 0) xs_video_round_trip(&video, rtt);
             auto bytes = reinterpret_cast<uint8_t *>(packet.data());
             size_t size = xs_rtcp_receiver_report(bytes, packet.size(), sources.data(), sourceCount, now);
             size += xs_rtcp_sdes(bytes + size, packet.size() - size, "delos");
             if (videoSsrc != 0) size += xs_rtcp_remb(bytes + size, packet.size() - size, videoSsrc, bitsAsked);
+            size += xs_rtcp_reference_time(bytes + size, packet.size() - size, nowUs());
             packet.resize(size);
 
             out = {};
@@ -324,10 +352,13 @@ public:
             out.keyframe_requests_total = keyframeRequests;
             out.nacks_total = nacks;
             out.video = totals;
-            out.rtt_ms = rttMs;
+            out.rtt_ms = rtt;
+            out.rtt_source = rtt >= 0 ? trip.source : XS_ROUND_TRIP_NONE;
             out.bits_asked = bitsAsked;
             out.waits_total = waits;
-            out.pictures_total = pictures ? pictures->delivered() : 0;
+            if (pictures) pictures->second(out);
+            out.gap_most_ms = gapMost;
+            gapMost = 0;
             lastTotals = totals;
             lastAudioPackets = audioPackets;
             lastSecondMs = now;
@@ -350,6 +381,7 @@ private:
             xs_video_packet(&video, &packet, size, now);
         } else if (original != retransmitted.end()) {
             if (videoSsrc != 0 && videoTypes.count(original->second) && xs_rtx_unwrap(&packet, original->second)) {
+                xs_round_trip_repair(&trip, xs_video_repair_ms(&video, packet.sequence, now), nowUs());
                 xs_video_packet(&video, &packet, size, now);
             }
         } else if (audioTypes.count(packet.payload_type)) {
@@ -363,6 +395,9 @@ private:
     // A frame ended, under [mutex]. After a lost one nothing goes to the decoder until the next whole keyframe
     void picture(bool complete, uint32_t number, uint32_t timestamp, int64_t firstMs) {
         const bool whole = complete && xs_h264_complete(&frame);
+        const uint32_t ticks = timestamp - lastTimestamp;
+        if (number > 1 && ticks < 90000 * 60) gapMost = std::max(gapMost, ticks / 90);
+        lastTimestamp = timestamp;
         if (whole && frame.idr) waiting = false;
         if (!whole || waiting || !pictures->offer(frame, video.totals.sps, number, timestamp, firstMs * 1000)) missPictures();
     }
@@ -383,6 +418,7 @@ private:
                     if (sources[i].ssrc == word(4)) xs_source_sender_report(&sources[i], word(8), word(12), now);
                 }
             }
+            if (data[1] == 207) xs_round_trip_report(&trip, data, length, nowUs());
             data += length;
             size -= length;
         }
@@ -457,6 +493,8 @@ private:
     uint32_t keyframeRequests = 0, nacks = 0, seconds = 0;
     int64_t lastKeyframeMs = INT64_MIN / 2, lastSecondMs = 0;
     xs_video_totals lastTotals{};
+    xs_round_trip trip{};
+    uint32_t lastTimestamp = 0, gapMost = 0;
 };
 
 // Runs the input of xs_input.h on a thread of its own: at once after a change, otherwise when the next packet is due
@@ -496,6 +534,11 @@ public:
             xs_input_set(&input, index, &pad);
         }
         wake.notify_all();
+    }
+
+    void pair(bool on) {
+        Lock lock(mutex);
+        xs_input_pair(&input, on);
     }
 
     void shown(const xs_picture_times &times) {
@@ -572,11 +615,17 @@ struct xs_transport {
     std::mutex timerMutex;
     std::condition_variable timerWake;
     bool timerStop = false;
+    uint32_t pairedSeconds = 0;
     std::thread timer;
 
-    int rttMs() {
-        const auto rtt = peer->rtt();
-        return rtt ? int(rtt->count()) : -1;
+    // A console that does not answer our reports: its acknowledgements tell the round trip, once enough of them were for pairs
+    void measurePath(const xs_second &second) {
+        const bool answers = second.rtt_source == XS_ROUND_TRIP_REPORT;
+        const bool pairs = !answers && second.second >= kPairAfterSeconds;
+        pairedSeconds = pairs ? pairedSeconds + 1 : 0;
+        input->pair(pairs);
+        if (pairedSeconds <= kPairSettlesSeconds) return;
+        if (auto rtt = peer->rtt()) receiver->channelsTook(*rtt);
     }
 
     void runTimer() {
@@ -591,7 +640,8 @@ struct xs_transport {
                 if (std::chrono::steady_clock::now() >= next) {
                     next += std::chrono::seconds(1);
                     xs_second second;
-                    receiver->second(second, rttMs());
+                    receiver->second(second);
+                    measurePath(second);
                     second.input = input->totals();
                     second.rumbles_total = rumbles;
                     events->with([&](const xs_events &e, void *user) { e.second(user, &second); });

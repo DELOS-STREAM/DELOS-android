@@ -1,6 +1,6 @@
 // What an Xbox stream reads from RTP and says in RTCP: packet headers, H.264 parameter sets, the order of the video packets with its frames
 // and losses, and the feedback packets. Plain C without the transport library, allocation or locks: the owner serialises the calls.
-// RFC 3550 (RTP, RTCP), RFC 4585 (NACK, PLI), RFC 5104 (FIR), RFC 6184 (H.264 payload), ITU-T H.264 7.3.2.1 (SPS).
+// RFC 3550 (RTP, RTCP), RFC 3611 (extended reports), RFC 4585 (NACK, PLI), RFC 5104 (FIR), RFC 6184 (H.264 payload), ITU-T H.264 7.3.2.1 (SPS).
 #ifndef XS_RTP_H
 #define XS_RTP_H
 
@@ -75,12 +75,14 @@ typedef struct {
     xs_sps first_sps;           // width 0 before the first parameter set
     xs_sps sps;                 // the current one
     uint32_t sps_changes;       // how often the size changed after the first
+    uint64_t packets_late;      // came after they were given up, or twice
 } xs_video_totals;
 
 typedef struct {
     uint32_t timestamp;
     int64_t missing_since_ms;
     int64_t nacked_ms;
+    uint8_t nacks; // up to 2
     uint8_t state;
     bool marker;
     bool empty;
@@ -119,7 +121,8 @@ typedef struct {
 } xs_video;
 
 void xs_video_init(xs_video *video);
-// Fits the waiting for a missing packet and the repeated requests to the round trip; before the first one the limits above hold.
+// Fits the time between two requests for a packet to the round trip; before the first one the limit above holds. The wait stays the same:
+// Wi-Fi goes silent for longer than a round trip, and a keyframe costs more than the wait.
 void xs_video_round_trip(xs_video *video, int64_t rtt_ms);
 // The sender started a new sequence (another SSRC): what is pending counts as lost, the totals stay.
 void xs_video_restart(xs_video *video);
@@ -130,6 +133,33 @@ void xs_video_tick(xs_video *video, int64_t now_ms);
 // The sequence numbers to ask for again now, at most [capacity]; each counts as asked.
 size_t xs_video_nacks(xs_video *video, uint16_t *out, size_t capacity, int64_t now_ms);
 
+// How long the repetition of [sequence] took from the only request for it; -1 when it was not asked for exactly once, or is not missing any more.
+// Ask before the repeated packet goes to xs_video_packet.
+int32_t xs_video_repair_ms(const xs_video *video, uint16_t sequence, int64_t now_ms);
+
+// ---- The round trip to the sender ----
+// The data channels cannot tell it: their association waits for acknowledgements, which a receiver may hold back for 200 ms (RFC 9260, 6.2).
+// A receiver of media measures it with an extended report (RFC 3611, 4.4 and 4.5). Where the sender does not answer those, the data
+// channels tell it after all once no packet travels alone (xs_input_pair): the second of two is acknowledged at once. Until then a packet
+// that had to be repeated tells it, a little too long rather than too short.
+
+typedef enum { XS_ROUND_TRIP_NONE = 0, XS_ROUND_TRIP_REPORT = 1, XS_ROUND_TRIP_REPAIR = 2, XS_ROUND_TRIP_CHANNELS = 3 } xs_round_trip_source;
+
+#define XS_ROUND_TRIP_FRESH_US 10000000 // older ones say nothing about now
+
+typedef struct {
+    xs_round_trip_source source;
+    int64_t smoothed_us;
+    int64_t measured_us; // when
+} xs_round_trip;
+
+// Takes the answers to our reference times out of one RTCP packet of type 207; true when there was one.
+bool xs_round_trip_report(xs_round_trip *trip, const uint8_t *packet, size_t size, int64_t now_us);
+void xs_round_trip_repair(xs_round_trip *trip, int32_t repair_ms, int64_t now_us);
+void xs_round_trip_channels(xs_round_trip *trip, int64_t rtt_us, int64_t now_us);
+// Rounded up to whole milliseconds; -1 while unknown.
+int32_t xs_round_trip_ms(const xs_round_trip *trip, int64_t now_us);
+
 // Turns a retransmission packet (RFC 4588) into the original one; false when it has no original (padding probes).
 bool xs_rtx_unwrap(xs_rtp_packet *packet, uint8_t original_payload_type);
 
@@ -138,6 +168,8 @@ bool xs_rtx_unwrap(xs_rtp_packet *packet, uint8_t original_payload_type);
 #define XS_RTCP_SENDER_SSRC 1u // we send no media; the value browsers use for receive-only streams
 
 size_t xs_rtcp_receiver_report(uint8_t *out, size_t capacity, xs_source *sources, size_t count, int64_t now_ms);
+// Our time, for the sender to send back with how long it kept it (RFC 3611, 4.4).
+size_t xs_rtcp_reference_time(uint8_t *out, size_t capacity, int64_t now_us);
 size_t xs_rtcp_sdes(uint8_t *out, size_t capacity, const char *cname);
 size_t xs_rtcp_remb(uint8_t *out, size_t capacity, uint32_t media_ssrc, uint64_t bits_per_second);
 size_t xs_rtcp_nack(uint8_t *out, size_t capacity, uint32_t media_ssrc, const uint16_t *sequences, size_t count);

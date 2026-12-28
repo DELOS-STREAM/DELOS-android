@@ -247,8 +247,8 @@ internal class XboxRun(
         keyframeRequests = second.keyframeRequestsTotal
         if (second.number == 1 || second.number % 10 == 0) {
             log.line("second ${second.number}: ${second.picture ?: "no picture yet"}, ${second.frames} pictures, " +
-                "${XboxReport.rounded(second.megabits)} of ${XboxReport.rounded(second.bitsAsked / 1e6)} Mbit, ${second.packetsLost} lost, " +
-                "${second.packetsRecoveredTotal} repaired, ${second.waitsTotal} waits for a keyframe, rtt ${second.rttMs} ms, " +
+                "${XboxReport.rounded(second.megabits)} of ${XboxReport.rounded(second.bitsAsked / 1e6)} Mbit, ${second.packetsLost} lost, ${second.packetsLostTotal} since the start, ${second.nacksTotal} asked again, ${second.packetsLateTotal} came too late, " +
+                "${second.packetsRecoveredTotal} repaired, ${second.waitsTotal} waits for a keyframe, rtt ${if (second.rttMs < 0) "unknown" else "${second.rttMs} ms by ${second.rttSource}"}, " +
                 "input ${second.input.reports} + ${second.input.heartbeats} + ${second.input.times}")
         }
         listener.second(second)

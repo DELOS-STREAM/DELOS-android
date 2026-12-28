@@ -3828,6 +3828,11 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         return (int)(globalVideoStats.decoderTimeMs / globalVideoStats.totalFramesReceived);
     }
 
+    /** Delos: pictures out of the decoder and pictures shown since the start, for the log: read without a lock, so a figure may be one behind. */
+    public int[] getDecodedAndShown() {
+        return new int[] {numFramesOut, globalVideoStats.totalFramesRendered + activeWindowVideoStats.totalFramesRendered};
+    }
+
     static class DecoderHungException extends RuntimeException {
         private int hangTimeMs;
 

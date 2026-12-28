@@ -759,7 +759,8 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
             prefConfig.enableHdr = false;
             prefConfig.videoFormat = PreferenceConfiguration.FormatOption.FORCE_H264;
             decoderRenderer.setStreamDiagnostics(prefConfig.bitrate, isMetered, false);
-            conn = com.limelight.xbox.XboxConnection.open(getApplicationContext(), xboxConsoleId, prefConfig, decoderRenderer::getAverageDecoderLatency);
+            conn = com.limelight.xbox.XboxConnection.open(getApplicationContext(), xboxConsoleId, prefConfig, decoderRenderer::getDecodedAndShown,
+                    decoderRenderer::getAverageDecoderLatency);
         } else {
             // A console session parked in the background would compete with this stream for the network
             PsConnection.closeParkedSession();

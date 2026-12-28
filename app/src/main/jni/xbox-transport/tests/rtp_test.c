@@ -248,7 +248,55 @@ static void test_rtcp(void) {
     CHECK("nothing new is no loss", out[12] == 0);
 }
 
+static void test_round_trip(void) {
+    uint8_t out[40];
+    // 70000.5 s: the seconds, then half of 2^32
+    CHECK("reference time", same(out, xs_rtcp_reference_time(out, 40, 70000500000), "80cf000400000001" "04000002" "00011170" "80000000"));
+    CHECK("reference time, no room", xs_rtcp_reference_time(out, 19, 0) == 0);
+
+    // The console kept our time (0x11708000) for 250 ms (0x4000) and its answer is here after 262 ms: 12 ms on the way. Another receiver's line is not ours
+    const uint8_t answer[] = {0x80, 207, 0, 10, 0, 0, 0, 42, 7, 0, 0, 0, 5, 0, 0, 6, 0, 0, 0, 9, 1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 1, 0x11, 0x70, 0x80, 0, 0, 0, 0x40, 0};
+    xs_round_trip trip = {0};
+    CHECK("unknown at first", xs_round_trip_ms(&trip, 0) == -1);
+    CHECK("report", xs_round_trip_report(&trip, answer, sizeof(answer), 70000762000) && trip.source == XS_ROUND_TRIP_REPORT);
+    CHECK("report time", xs_round_trip_ms(&trip, 70000762000) >= 12 && xs_round_trip_ms(&trip, 70000762000) <= 13);
+    xs_round_trip_repair(&trip, 80, 70001000000);
+    CHECK("a repair does not replace a report", xs_round_trip_ms(&trip, 70001000000) <= 13);
+    CHECK("an old one is unknown", xs_round_trip_ms(&trip, 70011000000) == -1);
+    xs_round_trip_channels(&trip, 5000, 70000900000);
+    CHECK("but not before", trip.source == XS_ROUND_TRIP_REPORT);
+    xs_round_trip_repair(&trip, 20, 70011000000);
+    xs_round_trip_repair(&trip, 40, 70012000000);
+    CHECK("repairs when there are no reports", trip.source == XS_ROUND_TRIP_REPAIR && xs_round_trip_ms(&trip, 70012000000) == 25);
+    xs_round_trip_channels(&trip, 5000, 70013000000);
+    xs_round_trip_repair(&trip, 40, 70014000000);
+    CHECK("the data channels in pairs before repairs", trip.source == XS_ROUND_TRIP_CHANNELS && xs_round_trip_ms(&trip, 70014000000) == 5);
+    for (size_t size = 0; size < sizeof(answer); size++) {
+        xs_round_trip none = {0};
+        CHECK("cut off", !xs_round_trip_report(&none, answer, size, 70000762000));
+    }
+
+    // Packet 11 is asked for once, 12 twice
+    static xs_video v;
+    xs_video_init(&v);
+    const uint8_t slice[] = {0x41, 1};
+    uint16_t asked[8];
+    xs_rtp_packet p = packet(10, 1, false, slice, 2);
+    xs_video_packet(&v, &p, 100, 0);
+    p = packet(13, 1, true, slice, 2);
+    xs_video_packet(&v, &p, 100, 0);
+    CHECK("not asked yet", xs_video_repair_ms(&v, 11, 5) == -1);
+    xs_video_nacks(&v, asked, 8, 5);
+    CHECK("asked once", xs_video_repair_ms(&v, 11, 17) == 12 && xs_video_repair_ms(&v, 13, 17) == -1 && xs_video_repair_ms(&v, 9, 17) == -1 && xs_video_repair_ms(&v, 14, 17) == -1);
+    p = packet(11, 1, false, slice, 2);
+    xs_video_packet(&v, &p, 100, 17);
+    CHECK("is there", xs_video_repair_ms(&v, 11, 18) == -1);
+    xs_video_nacks(&v, asked, 8, 60);
+    CHECK("asked twice: which request it answers is not known", xs_video_repair_ms(&v, 12, 70) == -1);
+}
+
 int main(void) {
+    test_round_trip();
     test_header();
     test_sps();
     test_frames();

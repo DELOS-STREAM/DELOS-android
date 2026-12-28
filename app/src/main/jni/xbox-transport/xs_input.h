@@ -16,6 +16,7 @@ extern "C" {
 #define XS_INPUT_SEND_EVERY_US 4000         // changes, at most 250 a second
 #define XS_INPUT_HEARTBEAT_US 250000        // the unchanged state again
 #define XS_INPUT_RETRY_US 100000            // after a send that failed
+#define XS_INPUT_ALONE_US 8000              // a packet this long after the last one travels alone
 #define XS_INPUT_DEAD_US 3000000            // of failed sends only: input starts again
 #define XS_INPUT_TIMES_EVERY_US 1000000     // the times of one shown picture
 #define XS_INPUT_MAX_PACKET 160
@@ -56,6 +57,8 @@ typedef struct {
     bool present[XS_INPUT_PADS], changed[XS_INPUT_PADS];
     xs_pad pads[XS_INPUT_PADS];
     int64_t sent_us;     // the last controller packet
+    bool pair;           // xs_input_pair
+    int64_t any_us;      // the last packet of any kind
     bool has_times;
     xs_picture_times times;
     int64_t times_us;    // the last packet with times
@@ -71,6 +74,10 @@ void xs_input_init(xs_input *input);
 void xs_input_present(xs_input *input, int index, bool present);
 // The newest state of a controller; replaces one that was not sent yet.
 void xs_input_set(xs_input *input, int index, const xs_pad *pad);
+
+// While on, no packet travels alone: the state goes out once more right behind it. A receiver acknowledges every second packet at once
+// (RFC 9260, 6.2), so the association's own round trip becomes the real one (xs_rtp.h).
+void xs_input_pair(xs_input *input, bool on);
 
 // The newest shown picture; one goes out a second.
 void xs_input_shown(xs_input *input, const xs_picture_times *times);

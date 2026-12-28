@@ -197,9 +197,7 @@ void xs_video_init(xs_video *v) {
 static int64_t within(int64_t value, int64_t least, int64_t most) { return value < least ? least : value > most ? most : value; }
 
 void xs_video_round_trip(xs_video *v, int64_t rtt_ms) {
-    // Two requests fit into the wait: Wi-Fi loses packets in bursts, and a keyframe costs more than the wait
-    v->nack_every_ms = within(rtt_ms + rtt_ms / 2, 10, XS_VIDEO_NACK_EVERY_MS);
-    v->give_up_ms = within(2 * v->nack_every_ms + rtt_ms, 40, XS_VIDEO_GIVE_UP_MS);
+    v->nack_every_ms = within(rtt_ms + rtt_ms / 2, 20, XS_VIDEO_NACK_EVERY_MS);
 }
 
 static void note_sps(xs_video *v, const uint8_t *nal, size_t size) {
@@ -335,7 +333,8 @@ void xs_video_packet(xs_video *v, const xs_rtp_packet *packet, size_t wire_size,
             }
             v->highest = sequence;
         } else if ((int32_t)(sequence - v->next) < 0) {
-            return; // too late, already counted as lost; or a repeated one
+            v->totals.packets_late++;
+            return;
         } else if (slot(v, sequence)->state == SLOT_ARRIVED) {
             return; // a repeated one
         } else {
@@ -358,9 +357,71 @@ size_t xs_video_nacks(xs_video *v, uint16_t *out, size_t capacity, int64_t now_m
         if (s->state != SLOT_MISSING) continue;
         if (s->nacked_ms != INT64_MIN && now_ms - s->nacked_ms < v->nack_every_ms) continue;
         s->nacked_ms = now_ms;
+        if (s->nacks < 2) s->nacks++;
         out[count++] = (uint16_t)sequence;
     }
     return count;
+}
+
+int32_t xs_video_repair_ms(const xs_video *v, uint16_t number, int64_t now_ms) {
+    if (!v->started) return -1;
+    const uint32_t sequence = v->highest + (uint32_t)(int32_t)(int16_t)(number - (uint16_t)v->highest);
+    if ((int32_t)(sequence - v->next) < 0 || (int32_t)(v->highest - sequence) < 0) return -1;
+    const xs_video_slot *s = &v->slots[sequence & (XS_VIDEO_WINDOW - 1)];
+    return s->state == SLOT_MISSING && s->nacks == 1 ? (int32_t)(now_ms - s->nacked_ms) : -1;
+}
+
+// ---- Round trip ----
+
+// The middle 32 bits of our clock as an NTP time: 16 bits of seconds, 16 of their fraction
+static uint32_t middle_time(int64_t now_us) { return (uint32_t)(((uint64_t)now_us << 16) / 1000000); }
+
+static void measured(xs_round_trip *t, xs_round_trip_source source, int64_t us, int64_t now_us) {
+    const bool first = t->source != source || now_us - t->measured_us > XS_ROUND_TRIP_FRESH_US;
+    t->smoothed_us = first ? us : (3 * t->smoothed_us + us) / 4;
+    t->source = source;
+    t->measured_us = now_us;
+}
+
+bool xs_round_trip_report(xs_round_trip *t, const uint8_t *packet, size_t size, int64_t now_us) {
+    bool found = false;
+    for (size_t at = 8; at + 4 <= size;) { // report blocks, each with its length in words less one
+        const size_t end = at + 4 + 4 * (size_t)read16(packet + at + 2);
+        if (end > size) break;
+        if (packet[at] == 5) {
+            for (size_t b = at + 4; b + 12 <= end; b += 12) {
+                const uint32_t reference = read32(packet + b + 4), kept = read32(packet + b + 8);
+                if (read32(packet + b) != XS_RTCP_SENDER_SSRC || reference == 0) continue;
+                int32_t trip = (int32_t)(middle_time(now_us) - reference - kept);
+                if (trip < 0) trip = 0; // the clocks' rates differ a little
+                if (trip > 10 << 16) continue;
+                measured(t, XS_ROUND_TRIP_REPORT, (int64_t)trip * 1000000 >> 16, now_us);
+                found = true;
+            }
+        }
+        at = end;
+    }
+    return found;
+}
+
+// Whether [source] measured a moment ago
+static bool fresh(const xs_round_trip *t, xs_round_trip_source source, int64_t now_us) {
+    return t->source == source && now_us - t->measured_us <= XS_ROUND_TRIP_FRESH_US;
+}
+
+void xs_round_trip_repair(xs_round_trip *t, int32_t repair_ms, int64_t now_us) {
+    if (repair_ms < 0 || fresh(t, XS_ROUND_TRIP_REPORT, now_us) || fresh(t, XS_ROUND_TRIP_CHANNELS, now_us)) return;
+    measured(t, XS_ROUND_TRIP_REPAIR, (int64_t)repair_ms * 1000, now_us);
+}
+
+void xs_round_trip_channels(xs_round_trip *t, int64_t rtt_us, int64_t now_us) {
+    if (rtt_us < 0 || fresh(t, XS_ROUND_TRIP_REPORT, now_us)) return;
+    measured(t, XS_ROUND_TRIP_CHANNELS, rtt_us, now_us);
+}
+
+int32_t xs_round_trip_ms(const xs_round_trip *t, int64_t now_us) {
+    if (t->source == XS_ROUND_TRIP_NONE || now_us - t->measured_us > XS_ROUND_TRIP_FRESH_US) return -1;
+    return (int32_t)((t->smoothed_us + 999) / 1000);
 }
 
 // ---- RTCP ----
@@ -402,6 +463,16 @@ size_t xs_rtcp_receiver_report(uint8_t *out, size_t capacity, xs_source *sources
     write32(out + 4, XS_RTCP_SENDER_SSRC);
     rtcp_header(out, blocks, 201, size);
     return size;
+}
+
+size_t xs_rtcp_reference_time(uint8_t *out, size_t capacity, int64_t now_us) {
+    if (capacity < 20) return 0;
+    write32(out + 4, XS_RTCP_SENDER_SSRC);
+    write32(out + 8, 4u << 24 | 2); // receiver reference time, two words
+    write32(out + 12, (uint32_t)(now_us / 1000000));
+    write32(out + 16, (uint32_t)(((uint64_t)(now_us % 1000000) << 32) / 1000000));
+    rtcp_header(out, 0, 207, 20);
+    return 20;
 }
 
 size_t xs_rtcp_sdes(uint8_t *out, size_t capacity, const char *cname) {

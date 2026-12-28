@@ -37,6 +37,7 @@ class XboxConnectionTest {
     private var play: (FakeTransport) -> Unit = {}
     private val heard = Collections.synchronizedList(ArrayList<String>())
     private val over = CountDownLatch(1)
+    private var asked = 0
 
     private val listener = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(NvConnectionListener::class.java)) { _, method, args ->
         heard += method.name + args.orEmpty().joinToString("") { " $it" }
@@ -54,7 +55,7 @@ class XboxConnectionTest {
                 t.onCandidate = { it.connect(); clock.after(1_000) { t.media!!.picture(XboxStreamPartsTest.key(1, 2560, 1440)) }; play(t) }
             }
         }
-        return XboxConnection(Secrets.CONSOLE_ID, prefs, XboxPrefs.prefs(context), service, { tokens }, store, clock, log, factory.takeIf { hasTransport }) { 6 }
+        return XboxConnection(Secrets.CONSOLE_ID, prefs, XboxPrefs.prefs(context), service, { tokens }, store, clock, log, factory.takeIf { hasTransport }, decodedAndShown = { intArrayOf(++asked * 45, asked * 44) }) { 6 }
     }
 
     /** The stream's thread waits as it does in real time, until something interrupts it. */
@@ -210,5 +211,40 @@ class XboxConnectionTest {
         assertTrue("tilting up moves it up: $sticks", sticks[2].first == 0 && sticks[2].second > 15_000)
         assertEquals("off lets go of it", 0 to 0, sticks[3])
         assertEquals("off", XboxPrefs.prefs(context).getString("ps_gyro_aim", null))
+    }
+
+    @Test fun theLogTellsAConsoleThatSendsLessFromADeviceThatShowsLess() {
+        untilItEnds()
+        assertTrue(lines.toString(), "flow 20: a second 60.0 arrived, 45.0 decoded, 44.0 shown; at most 2 waiting, held 3 ms, 17 ms apart by the console's clock; " +
+            "1 times behind, 0 refused; decoding 6 ms" in lines)
+        assertTrue(lines.any { it.startsWith("second 10: ") && "rtt 5 ms by REPORT" in it })
+        val kept = lines.filter { it.startsWith("result: from second ") }
+        assertEquals(listOf("1", "61", "121"), kept.map { it.removePrefix("result: from second ").substringBefore(' ') })
+        assertTrue(kept[0], "(arrived/decoded/shown): 60/45/44 60/45/44" in kept[0])
+    }
+
+    @Test fun aSleepingConsoleIsWokenByTheStartAndTheLoaderSaysSo() {
+        service.power = "ConnectedStandby"
+        // Not found twice while it wakes, then slower than a console that is on may be
+        val notYet = FakeService.state("Failed", "WNSError", "WaitingForServerToRegister")
+        service.states.clear()
+        service.states += listOf(notYet, notYet) + List(80) { FakeService.state("Provisioning") } + FakeService.state("Provisioned")
+        untilItEnds()
+        assertEquals(listOf("stageStarting XBOX session", "stageComplete XBOX session", "stageStarting XBOX wake", "stageComplete XBOX wake", "stageStarting XBOX connection"),
+            heard.filter { it.startsWith("stage") }.take(5))
+        assertTrue("connectionStarted" in heard)
+        assertEquals(3, service.count("session start"))
+        assertEnded()
+    }
+
+    @Test fun aSleepingConsoleThatNeverWakesIsReportedInTime() {
+        service.power = "ConnectedStandby"
+        service.states.clear()
+        service.states += FakeService.state("Failed", "WNSError", "WaitingForServerToRegister")
+        val from = clock.now()
+        assertEquals(XboxProblem.UNREACHABLE.name, untilItEnds().problem)
+        assertTrue("${clock.now() - from}", clock.now() - from <= XboxStateMachine.WAKE_LIMIT_MS + 60_000)
+        assertEquals("stageFailed XBOX wake 0 -1", heard.last())
+        assertEnded()
     }
 }

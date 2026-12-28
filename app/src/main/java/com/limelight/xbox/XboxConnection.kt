@@ -21,6 +21,7 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
 import java.util.function.IntSupplier
+import java.util.function.Supplier
 import kotlin.concurrent.thread
 
 /**
@@ -34,6 +35,8 @@ internal class XboxConnection(
     private val log: XboxLog, private val transports: XboxTransportFactory?,
     /** What the player reads about a stream of that many kbit/s at most; null on a network that is not metered. */
     private val meteredNotice: ((Int) -> String)? = null,
+    /** How many pictures the decoder gave back and how many were shown since the start. */
+    private val decodedAndShown: Supplier<IntArray>,
     /** The decoder's average time per picture, in ms. */
     private val decodeTime: IntSupplier,
 ) : ConsoleConnection {
@@ -113,7 +116,7 @@ internal class XboxConnection(
             ended(failure ?: e, stage)
         } finally {
             report.failure = failure
-            report.lines().forEach { log.line("result: $it") }
+            (report.lines() + flow.lines()).forEach { log.line("result: $it") }
         }
     }
 
@@ -137,6 +140,7 @@ internal class XboxConnection(
         if (aim.on) askForMotion()
     }
 
+    private val flow = XboxFlow()
     private var poor = false
     private var quiet = 0
 
@@ -144,7 +148,10 @@ internal class XboxConnection(
         val before = last?.let { it.packetsTotal + it.audioPacketsTotal }
         quiet = if (before == second.packetsTotal + second.audioPacketsTotal) quiet + 1 else 0
         last = second
-        run?.decodeTime(decodeTime.asInt)
+        val ms = decodeTime.asInt
+        run?.decodeTime(ms)
+        val (decoded, shown) = decodedAndShown.get()
+        flow.add(second, decoded, shown, ms)?.let(log::line)
         if (started && quiet >= POOR_SECONDS != poor) {
             poor = !poor
             listener.connectionStatusUpdate(if (poor) MoonBridge.CONN_STATUS_POOR else MoonBridge.CONN_STATUS_OKAY)
@@ -286,12 +293,12 @@ internal class XboxConnection(
 
         /** The stream activity's connection to the console [consoleId] of the signed-in account. */
         @JvmStatic
-        fun open(context: Context, consoleId: String, prefs: PreferenceConfiguration, decodeTime: IntSupplier): XboxConnection {
+        fun open(context: Context, consoleId: String, prefs: PreferenceConfiguration, decodedAndShown: Supplier<IntArray>, decodeTime: IntSupplier): XboxConnection {
             val service = XboxService.get(context)
             return XboxConnection(consoleId, prefs, XboxPrefs.prefs(context), service.http, { service.tokens }, service.store, SystemXboxClock, service.log,
                 XboxTransports.factory,
                 if (PsRoutes.metered?.invoke(context) == true) { kbps -> context.getString(R.string.ps_metered_notice, kbps / 1000,
-                    String.format(Locale.getDefault(), "%.1f", PsPrefs.gigabytesPerHour(kbps))) } else null, decodeTime)
+                    String.format(Locale.getDefault(), "%.1f", PsPrefs.gigabytesPerHour(kbps))) } else null, decodedAndShown, decodeTime)
         }
 
         /** The page of the XBOX side that explains [e]; null: the general one of a stream that failed. */

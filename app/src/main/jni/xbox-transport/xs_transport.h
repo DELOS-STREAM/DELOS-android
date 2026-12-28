@@ -47,11 +47,29 @@ typedef struct {
     xs_video_totals video;
     xs_input_totals input;
     uint32_t rumbles_total;
-    int32_t rtt_ms;          // of the data channels' association; -1 before one
+    int32_t rtt_ms;          // to the console and back; -1 while unknown
+    uint32_t rtt_source;     // xs_round_trip_source
     uint32_t bits_asked;     // the bitrate asked for in this second
     uint32_t waits_total;    // how often pictures were left out until the next keyframe
-    uint64_t pictures_total; // handed to the decoder
+    uint64_t pictures_total; // the decoder took
+    // Where pictures can wait or go missing on our side, and the pace of the sender's own clock
+    uint32_t behind_total;   // how often the queue was thrown away because the decoder was behind
+    uint32_t refused_total;  // how often the decoder asked for a keyframe
+    uint32_t queue_most;     // pictures waiting at once, in this second
+    uint32_t submit_most_ms; // the longest the decoder held a picture's submission, in this second
+    uint32_t gap_most_ms;    // the longest time between two pictures by the sender's clock, in this second
 } xs_second;
+
+// One RTP packet that is no sound, as it came; [head] is the start of its payload, valid during the call.
+typedef struct {
+    uint8_t type; // the payload type
+    bool marker;  // the last packet of a picture
+    size_t size;  // of the whole payload
+    const uint8_t *head;
+    size_t head_size; // at most XS_PROBE_HEAD
+} xs_probe_packet;
+
+#define XS_PROBE_HEAD 512
 
 // One whole picture; valid during the call.
 typedef struct {
@@ -94,7 +112,8 @@ typedef struct {
     bool automatic_bitrate;   // [bits_per_second] is the most, loss lowers it (xs_rate.h)
     bool visible_loss_only;
     bool keyframe_at_gap;     // ask for a keyframe as soon as a packet is missing, not only when it is given up
-    uint32_t video_queue;     // whole pictures that may wait for the decoder; 0: 2
+    uint32_t video_queue;     // pictures the decoder may be behind, in 1/60 s; more wait only for a moment, after a repair. 0: 2
+    void (*probe)(void *user, const xs_probe_packet *packet); // NULL, or gets every packet that is no sound, from the network thread
 } xs_config;
 
 // Creates the peer and its four data channels: message, control, input and chat, in that order. NULL when that fails.

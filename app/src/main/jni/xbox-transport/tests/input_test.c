@@ -174,12 +174,36 @@ static void test_failures(void) {
     CHECK("only once", run(&in, &p, &now, now + 1000000) == 0);
 }
 
+static void test_pairs(void) {
+    xs_input in;
+    peer p = {0};
+    int64_t now = 1000000;
+    xs_input_init(&in);
+    xs_input_present(&in, 0, true);
+    run(&in, &p, &now, now + 1000000);
+    const int alone = p.pads;
+    xs_input_pair(&in, true);
+    run(&in, &p, &now, now + 1000000);
+    CHECK("twice as many when nothing changes", p.pads - alone >= 7 && p.pads - alone <= 9 && alone <= 6);
+    // A stick in motion has company already
+    const int before = p.pads;
+    xs_pad pad = {0};
+    for (int i = 1; i <= 250; i++) {
+        pad.left_x = (int16_t)i;
+        xs_input_set(&in, 0, &pad);
+        run(&in, &p, &now, now + 4000);
+    }
+    CHECK("no more while a stick moves", p.pads - before <= 252);
+    CHECK("the newest state last", p.last[18] == 250);
+}
+
 int main(void) {
     test_bytes();
     test_feedback();
     test_timing();
     test_times();
     test_failures();
+    test_pairs();
     if (failures == 0) printf("input_test: all passed\n");
     return failures != 0;
 }
