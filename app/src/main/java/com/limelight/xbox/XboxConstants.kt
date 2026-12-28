@@ -37,6 +37,8 @@ internal object XboxConstants {
     // Relying parties (2.2): the slash is part of the first, and missing from the second
     const val STREAMING_PARTY = "http://gssv.xboxlive.com/"
     const val WEB_PARTY = "http://xboxlive.com"
+    /** The Store's, for the plan's play time (4.3). */
+    const val STORE_PARTY = "http://mp.microsoft.com/"
 
     /** The key of the first message on the control channel (8.2). */
     const val CONTROL_ACCESS_KEY = "4BDB3609-C1F1-4195-9B37-FEFF45DA8B8E"

@@ -176,6 +176,7 @@ Outbound connections:
 | `xgpuweb.gssv-play-prod.xboxlive.com`, `xgpuwebf2p.gssv-play-prod.xboxlive.com` and the region hosts they name, only under `xboxlive.com` (HTTPS), debug builds only | Cloud part of the XBOX test screen, a cloud stream, a cloud session left by a crash | Streaming token, title id, language, time zone, the declared device, the connection's offer and this device's local addresses |
 | The test servers of the cloud's regions, as the login names them (ICMP, TCP 443 and 80, UDP 3478), debug builds only | "Measure the way to the regions" on the XBOX test screen | An echo, connections without data, an empty STUN question |
 | `{region}.handler.control.monitor.azure.com` and `{region}.api.cognitive.microsoft.com` for the regions the login lists (TCP 443), debug builds only | The same button | Nothing: a connection is opened, timed and closed |
+| `contentaccess.exp.xboxservices.com/all/v1` (HTTPS), debug builds only | "The play time that is left" on the XBOX test screen | A Store token of the account, the country, a random id |
 | `catalog.gamepass.com/v3/products` (HTTPS), debug builds only | Names of titles on the XBOX test screen | Product ids, country, language, a random id; no account |
 | XBOX's cloud servers (UDP, the addresses the service gives), debug builds only | A cloud stream | As to an XBOX console |
 | `xccs.xboxlive.com/lists/devices` (HTTPS), debug builds only | When the streaming service lists no console | An Xbox Live token |

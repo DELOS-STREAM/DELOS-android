@@ -86,7 +86,11 @@ internal class XboxTokens(private val http: XboxHttp, private val clock: XboxClo
         var answer = user(accessToken(anyway))
         if (answer.code == 401 && !anyway) answer = user(accessToken(anyway = true))
         val user = readLiveToken(answer.objectOrFail("user token", log), "user token")
-        val step = if (party == XboxConstants.WEB_PARTY) "web token" else "streaming token"
+        val step = when (party) {
+            XboxConstants.WEB_PARTY -> "web token"
+            XboxConstants.STORE_PARTY -> "store token"
+            else -> "streaming token"
+        }
         return readLiveToken(http.call(XboxRequest.json(step, XboxConstants.XSTS_URL, CONTRACT, json(
             "RelyingParty" to party, "TokenType" to "JWT",
             "Properties" to json("SandboxId" to "RETAIL", "UserTokens" to listOf(user.token)))), log).objectOrFail(step, log), step)
@@ -124,6 +128,10 @@ internal class XboxTokens(private val http: XboxHttp, private val clock: XboxClo
     /** A token for Xbox's web API. */
     @Synchronized
     fun web(): XboxLiveToken = liveToken(XboxConstants.WEB_PARTY)
+
+    /** A token for the Store's services. */
+    @Synchronized
+    fun store(): XboxLiveToken = liveToken(XboxConstants.STORE_PARTY)
 
     /** The region of [offering] that plays: the chosen one, else the service's default. */
     fun region(offering: XboxOffering): XboxRegion = XboxRegions.of(streaming(offering).regions, clock.now())

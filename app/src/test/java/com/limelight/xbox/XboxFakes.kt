@@ -117,7 +117,7 @@ internal class FakeService(private val clock: FakeClock) : XboxHttp {
         "sign-in" -> if (before == 0) error(400, "authorization_pending") else tokens(Secrets.REFRESH)
         "token renewal" -> tokens(Secrets.REFRESH_2)
         "user token" -> ok(live(Secrets.USER_TOKEN))
-        "streaming token", "web token" -> ok(live(Secrets.XSTS))
+        "streaming token", "web token", "store token" -> ok(live(Secrets.XSTS))
         "streaming login", "cloud login", "free cloud login" -> ok(json("gsToken" to Secrets.GS_TOKEN + r.url.substringAfter("//").substringBefore('.').removePrefix("xhome"), "market" to "CZ", "durationInSeconds" to 14_400, "offeringSettings" to json("regions" to listOf(
             json("name" to "Second", "baseUri" to "https://second.xboxlive.com", "isDefault" to false),
             json("name" to "First", "baseUri" to "https://first.xboxlive.com/", "isDefault" to true, "networkTestHostname" to "first.test.example")))))

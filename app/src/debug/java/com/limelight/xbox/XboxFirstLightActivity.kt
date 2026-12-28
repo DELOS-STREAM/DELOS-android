@@ -271,6 +271,7 @@ class XboxFirstLightActivity : Activity() {
             button("2. Measure the way to the regions") { measure() }
             button("3. Choose the region (now: ${XboxRegions.chosen ?: "the service's default"})") { regions() }
         }
+        if (allowed.isNotEmpty()) button("4. The play time that is left") { playTime() }
         if (XboxCloud.lastRun.isNotEmpty()) button("The last cloud stream") { report("The last cloud stream", XboxCloud.lastRun) { cloudPage() } }
         button("Ask again") { cloud() }
         button("Back to the consoles") { startOver() }
@@ -280,6 +281,14 @@ class XboxFirstLightActivity : Activity() {
         show(title)
         button("Back") { back() }
         text(lines.joinToString("\n\n"), 15f).gravity = Gravity.START
+    }
+
+    private fun playTime() {
+        show("Asking for the play time.")
+        start {
+            val lines = XboxPlayTimeProbe(tokens, log).lines(market)
+            ui { report("The play time that is left", lines) { cloudPage() } }
+        }
     }
 
     /** The regions of both logins, each name once. */
