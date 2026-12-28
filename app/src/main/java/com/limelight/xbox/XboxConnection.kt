@@ -37,6 +37,8 @@ internal class XboxConnection(
     private val meteredNotice: ((Int) -> String)? = null,
     /** What the player reads about a queue of the cloud that takes that many minutes. */
     private val queueNotice: (Long) -> String,
+    /** The service did not confirm the end of the session ([XboxLeftSessions.endLater]). */
+    private val sessionLeft: () -> Unit = {},
     /** How many pictures the decoder gave back and how many were shown since the start. */
     private val decodedAndShown: Supplier<IntArray>,
     /** The decoder's average time per picture, in ms. */
@@ -99,7 +101,7 @@ internal class XboxConnection(
                 override fun rumble(rumble: XboxRumble) = rumbles.rumble(rumble)
             }
             val api = XboxApi(http, tokens(), streamSettings.identity, log, target.offering)
-            XboxSession(api, tokens(), store, clock, log, ::queued).use { session ->
+            XboxSession(api, tokens(), store, clock, log, sessionLeft, ::queued).use { session ->
                 try {
                     // The region that knows the console is the one that starts it. Starting a session wakes a sleeping console, which takes a while
                     val asleep = !target.cloud && api.consoles().any { it.id == target.id && XboxStatus.of(it.power) == XboxStatus.ASLEEP }
@@ -381,7 +383,7 @@ internal class XboxConnection(
                 XboxTransports.factory,
                 if (PsRoutes.metered?.invoke(context) == true) { kbps -> context.getString(R.string.ps_metered_notice, kbps / 1000,
                     String.format(Locale.getDefault(), "%.1f", PsPrefs.gigabytesPerHour(kbps))) } else null,
-                { minutes -> context.getString(R.string.xbox_cloud_wait, minutes) }, decodedAndShown, decodeTime)
+                { minutes -> context.getString(R.string.xbox_cloud_wait, minutes) }, { XboxLeftSessions.endLater(service) }, decodedAndShown, decodeTime)
         }
 
         /** The page of the XBOX side that explains [e]; null: the general one of a stream that failed. */

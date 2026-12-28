@@ -84,10 +84,13 @@ internal class XboxQueue(val state: String, val waitSeconds: Long?)
  * way out. Blocking, from one thread; only the keepalive has its own.
  */
 internal class XboxSession(private val api: XboxApi, private val tokens: XboxTokens, private val store: XboxStore, private val clock: XboxClock,
-                           private val log: XboxLog, private val waiting: (XboxQueue) -> Unit = {}) : AutoCloseable {
-    private val left = XboxLeftSessions(store, log, api::at)
+                           private val log: XboxLog, /** The service did not confirm the end: somebody has to try again. */
+                           private val notEnded: () -> Unit = {}, private val waiting: (XboxQueue) -> Unit = {}) : AutoCloseable {
+    private val left = XboxLeftSessions(store, log, clock, api = api::at)
     private var kept: XboxLeftSessions.Left? = null
     private var title = ""
+    /** A start of this session got no answer. */
+    private var lost = false
     val cloud: Boolean get() = api.offering.cloud
 
     /** Region host and session path; the keepalive reads it from its own thread. */
@@ -146,12 +149,15 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
     private fun play(target: XboxTarget, locale: String, timezoneOffsetMinutes: Int) {
         states += "play"
         val base = api.base ?: throw XboxException(XboxFailure.UNREADABLE, PLAY)
-        if (cloud) keep(XboxLeftSessions.UNKNOWN)
-        val answer = api.send(PLAY, "POST", "$base/v5/sessions/${api.offering.sessions}/play", playBody(target, api.identity, locale, timezoneOffsetMinutes))
+        if (cloud) left.starting()
+        val answer = try {
+            api.send(PLAY, "POST", "$base/v5/sessions/${api.offering.sessions}/play", playBody(target, api.identity, locale, timezoneOffsetMinutes))
+        } catch (e: XboxException) {
+            if (cloud) { left.unanswered(api.offering, title); lost = true }
+            throw e
+        }
         if (!answer.ok) {
             // A plain refusal: there is no session
-            kept?.let(left::drop)
-            kept = null
             val code = errorCode(answer.body)
             log.line("$PLAY: HTTP ${answer.code} ${code.orEmpty()}")
             val failure = if (code == "AgentCommandError") XboxFailure.CONSOLE_BUSY else if (answer.code == 400) XboxFailure.CANNOT_START else XboxFailure.REFUSED
@@ -164,7 +170,7 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
     }
 
     private fun keep(address: String) {
-        val now = XboxLeftSessions.Left(api.offering, address)
+        val now = left.left(api.offering, address)
         left.keep(now, before = kept)
         kept = now
     }
@@ -327,10 +333,16 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
 
     private fun delete() {
         address = null
+        if (lost) {
+            lost = false
+            left.endUnanswered()
+            notEnded()
+        }
         val mine = kept ?: return
         kept = null
-        left.end(mine)
+        val ended = left.end(mine)
         left.release(mine)
+        if (!ended) notEnded()
     }
 
     companion object {
