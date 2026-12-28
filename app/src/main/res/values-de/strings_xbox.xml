@@ -119,4 +119,18 @@
         <item quantity="one">%d Spiel</item>
         <item quantity="other">%d Spiele</item>
     </plurals>
+    <string name="xbox_button">XBOX-Taste</string>
+    <string name="stream_help_xbox_button">Drückt die XBOX-Taste der Konsole: Der Guide öffnet sich.</string>
+    <string-array name="stream_loader_lines_xbox_session">
+        <item>Öffne die XBOX-Sitzung</item>
+        <item>Begrüße %1$s per Handschlag</item>
+        <item>Bitte %1$s um das Bild</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_connection">
+        <item>Suche den kürzesten Weg zu %1$s</item>
+        <item>Spreche Bild und Ton mit %1$s ab</item>
+        <item>Übergebe den Controller an %1$s</item>
+    </string-array>
+    <string name="xbox_stream_not_started">Beim Verbinden mit der Konsole ist etwas schiefgelaufen.</string>
+    <string name="xbox_stream_lost">Die Verbindung zur Konsole wurde unerwartet beendet.</string>
 </resources>

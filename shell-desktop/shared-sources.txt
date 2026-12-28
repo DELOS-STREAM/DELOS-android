@@ -102,6 +102,8 @@ com/limelight/diag/LogScrubber.kt
 com/limelight/diag/QuitLog.kt
 com/limelight/diag/StreamSettingsSnapshot.kt
 com/limelight/ps/PsClients.kt
+com/limelight/console/ConsoleAudio.kt
+com/limelight/console/ConsoleConnection.kt
 com/limelight/ps/PsConnection.kt
 com/limelight/ps/PsConstants.kt
 com/limelight/ps/PsCrypto.kt
@@ -586,6 +588,7 @@ com/limelight/xbox/XboxHttp.kt
 com/limelight/xbox/XboxJson.kt
 com/limelight/xbox/XboxLog.kt
 com/limelight/xbox/XboxPrefs.kt
+com/limelight/xbox/XboxService.kt
 com/limelight/xbox/XboxSignIn.kt
 com/limelight/xbox/XboxStartContent.kt
 com/limelight/xbox/XboxTokenStore.kt

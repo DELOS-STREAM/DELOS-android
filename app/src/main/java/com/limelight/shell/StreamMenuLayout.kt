@@ -83,6 +83,9 @@ internal object MoreRow {
     /** A console stream's More row that presses its Create button (the dock's slot holds the Upscaler there). */
     const val CREATE = "Create"
 
+    /** An XBOX stream's More row that presses the XBOX button. */
+    const val XBOX_BUTTON = "XBOX button"
+
     /** A console stream's More row that mutes the microphone (shown while it is on, PsPrefs.MICROPHONE). */
     const val MICROPHONE = "Microphone"
 
@@ -154,7 +157,7 @@ private val PcMoreSections = listOf(
 )
 
 private val ConsoleMoreSections = listOf(
-    MoreMenuSection(MoreSection.CONSOLE, listOf(MoreRow.CREATE, MoreRow.MICROPHONE)),
+    MoreMenuSection(MoreSection.CONSOLE, listOf(MoreRow.CREATE, MoreRow.XBOX_BUTTON, MoreRow.MICROPHONE)),
     MoreMenuSection(MoreSection.DISPLAY, listOf(MoreRow.VIDEO_SCALE_MODE, MenuKey.ZOOM)),
     MoreMenuSection(MoreSection.VISUALS, MoreRow.AMBIENT_ROWS),
     MoreMenuSection(MoreSection.CONTROLLER, listOf(MoreRow.RUMBLE, MoreRow.RUMBLE_INTENSITY,
@@ -163,14 +166,14 @@ private val ConsoleMoreSections = listOf(
 )
 
 /** The same visible rows drive category visibility, rendering, entry focus and ordered navigation. */
-internal fun moreMenuSections(playStation: Boolean, visibleRows: Set<String>): List<MoreMenuSection> =
-    (if (playStation) ConsoleMoreSections else PcMoreSections).mapNotNull { group ->
+internal fun moreMenuSections(console: Boolean, visibleRows: Set<String>): List<MoreMenuSection> =
+    (if (console) ConsoleMoreSections else PcMoreSections).mapNotNull { group ->
         val rows = group.rows.filter { it in visibleRows }
         if (rows.isEmpty()) null else MoreMenuSection(group.section, rows)
     }
 
 internal fun moreMenuSections(host: StreamMenuHost): List<MoreMenuSection> =
-    moreMenuSections(host.playStation, buildSet {
+    moreMenuSections(host.console, buildSet {
         if (host.keyboardAndMouse) {
             add(MoreRow.KEYS)
             if (host.allowChangeMouseMode) add(MoreRow.MOUSE)
@@ -191,8 +194,8 @@ internal fun moreMenuSections(host: StreamMenuHost): List<MoreMenuSection> =
         if (!(host.playStation && host.sensaPad)) add(MoreRow.RUMBLE)
         add(MoreRow.RUMBLE_INTENSITY)
         if (host.zoomAvailable) add(MenuKey.ZOOM)
-        if (host.playStation) {
-            add(MoreRow.CREATE)
+        if (host.console) {
+            add(if (host.playStation) MoreRow.CREATE else MoreRow.XBOX_BUTTON)
             add(MoreRow.VIDEO_SCALE_MODE)
         } else if (host.screenBrightnessAvailable) add(MenuKey.SCREEN_BRIGHTNESS)
         if (host.microphoneAvailable) add(MoreRow.MICROPHONE)
@@ -613,12 +616,12 @@ internal class DockGeometry(
         /**
          * The tiles of this stream's row: a console's has no Keyboard; a device that cannot run the upscaler (a TV) has no Upscaler tile
          * (the Bitrate slot) and one without frame generation no Frame generation tile (the Upscaler slot). Only a
-         * touchscreen has [touch], the tile of DELOS Geranos. An [inputOnly] stream has no picture tiles and no Quit ([StreamMenuHost.inputOnly]).
+         * touchscreen has [touch], the tile of DELOS Geranos. An [inputOnly] stream has no picture tiles and no Quit ([StreamMenuHost.inputOnly]); [quit]: [StreamMenuHost.quitAvailable].
          */
-        fun items(playStation: Boolean, upscaler: Boolean = true, frameGen: Boolean = true, touch: Boolean = false, inputOnly: Boolean = false): List<BarItem> =
+        fun items(console: Boolean, upscaler: Boolean = true, frameGen: Boolean = true, touch: Boolean = false, inputOnly: Boolean = false, quit: Boolean = true): List<BarItem> =
             BarItem.entries.filter {
-                !(playStation && it == BarItem.KEYBOARD) && (upscaler || it != BarItem.BITRATE) && (frameGen || it != BarItem.UPSCALER) && (touch || it != BarItem.TOUCH) &&
-                    !(inputOnly && it in PICTURE_AND_QUIT)
+                !(console && it == BarItem.KEYBOARD) && (upscaler || it != BarItem.BITRATE) && (frameGen || it != BarItem.UPSCALER) && (touch || it != BarItem.TOUCH) &&
+                    !(inputOnly && it in PICTURE_AND_QUIT) && (quit || it != BarItem.QUIT)
             }
 
         private val PICTURE_AND_QUIT = setOf(BarItem.OVERLAY, BarItem.BRIGHTNESS, BarItem.BITRATE, BarItem.UPSCALER, BarItem.QUIT)
@@ -629,7 +632,7 @@ internal class DockGeometry(
          * Retroid Pocket 4 Pro 1504): the 1920-wide dock would hang its last tiles and its popovers off the right edge there.
          */
         fun forStage(
-            stage: com.limelight.shell.ui.StageMetrics, playStation: Boolean = false, items: List<BarItem> = items(playStation), labelLines: Int = 1,
+            stage: com.limelight.shell.ui.StageMetrics, console: Boolean = false, items: List<BarItem> = items(console), labelLines: Int = 1,
         ): DockGeometry {
             val floor = stage.textPx(0f).let { if (it > StreamMenuLayout.LABEL_SIZE) it else 0f }
             // A TV: the dock on the whole stage, so its cards may stand anywhere between the margins inside its frame; its caption keeps
@@ -993,17 +996,17 @@ internal object DockLabels {
      * app; the Bitrate slot (DELOS Pearl) reads Supersampling while the stream [supersampling].
      */
     @androidx.annotation.StringRes
-    fun labelRes(item: BarItem, playStation: Boolean, supersampling: Boolean): Int = when (item) {
+    fun labelRes(item: BarItem, console: Boolean, supersampling: Boolean): Int = when (item) {
         BarItem.RESUME -> R.string.stream_menu_tile_resume
         BarItem.KEYBOARD -> R.string.stream_menu_tile_keyboard
         BarItem.OVERLAY -> R.string.stream_menu_tile_overlay
-        BarItem.BRIGHTNESS -> if (playStation) R.string.stream_menu_tile_brightness else R.string.stream_menu_tile_bitrate
+        BarItem.BRIGHTNESS -> if (console) R.string.stream_menu_tile_brightness else R.string.stream_menu_tile_bitrate
         BarItem.BITRATE -> if (supersampling) R.string.stream_menu_tile_supersampling else R.string.stream_menu_tile_upscaler
         BarItem.UPSCALER -> R.string.stream_menu_tile_frame_gen
         BarItem.TOUCH -> R.string.stream_menu_tile_touch
         BarItem.MORE -> R.string.stream_menu_tile_more
         BarItem.DISCONNECT -> R.string.stream_menu_tile_disconnect
-        BarItem.QUIT -> if (playStation) R.string.ps_menu_rest else R.string.stream_menu_tile_quit
+        BarItem.QUIT -> if (console) R.string.ps_menu_rest else R.string.stream_menu_tile_quit
     }
 }
 
@@ -1078,11 +1081,11 @@ internal fun pageHelpKey(page: MenuPage): String = when (page) {
 }
 
 /** The help key of a tile: the upscaler's tile is called Supersampling when the stream is supersampled. */
-internal fun circleHelpKey(item: BarItem, supersampling: Boolean, playStation: Boolean = false): String = when (item) {
+internal fun circleHelpKey(item: BarItem, supersampling: Boolean, console: Boolean = false): String = when (item) {
     BarItem.RESUME -> MenuKey.RESUME
     BarItem.KEYBOARD -> MenuKey.KEYBOARD
     BarItem.OVERLAY -> MenuKey.OVERLAY
-    BarItem.BRIGHTNESS -> if (playStation) MenuKey.BRIGHTNESS else MenuKey.BITRATE
+    BarItem.BRIGHTNESS -> if (console) MenuKey.BRIGHTNESS else MenuKey.BITRATE
     BarItem.BITRATE -> if (supersampling) MenuKey.SUPERSAMPLING else MenuKey.UPSCALER
     BarItem.UPSCALER -> MoreRow.FRAME_GEN
     BarItem.TOUCH -> MenuKey.TOUCH
@@ -1146,8 +1149,8 @@ internal fun gpuFitNote(res: ShellText, key: String, host: StreamMenuHost): com.
 /** The Bitrate page's recommendation row (PyroWave): its focus key and help key; its label is the changing recommendation line. */
 internal const val RECOMMENDED_ROW = "Recommended bitrate"
 
-/** A PlayStation stream's help for the dock tiles that do something else on a console (StreamMenuHost.playStation). */
-internal val PS_HELP = mapOf(
+/** A console stream's help for what does something else on a console (StreamMenuHost.console). */
+internal val CONSOLE_HELP = mapOf(
     MoreRow.CREATE to R.string.ps_menu_help_create,
     MenuKey.DISCONNECT to R.string.ps_menu_help_disconnect,
     MenuKey.QUIT_GAME to R.string.ps_menu_help_rest,

@@ -16,7 +16,9 @@ import com.limelight.shell.ui.Symbols
 import com.limelight.shell.ui.SystemHues
 import com.limelight.shell.ui.delosColors
 import com.limelight.shell.ui.overVideo
+import com.limelight.shell.xbox.XBOX_BUILT
 import com.limelight.shell.xbox.XBOX_CLOUD_SUPPORTED
+import com.limelight.shell.xbox.XBOX_CONSOLE_EXTRA
 import com.limelight.shell.xbox.XBOX_SUPPORTED
 import com.limelight.shell.xbox.XboxBackground
 import com.limelight.shell.xbox.xboxColors
@@ -92,4 +94,15 @@ enum class PlatformSide(
 }
 
 /** The side the stream started with this intent belongs to. */
-internal fun Intent.streamSide(): PlatformSide = if (hasExtra(playStationConsoleExtra)) PlatformSide.PLAYSTATION else PlatformSide.PC
+internal fun Intent.streamSide(): PlatformSide = when {
+    hasExtra(playStationConsoleExtra) -> PlatformSide.PLAYSTATION
+    XBOX_BUILT && hasExtra(XBOX_CONSOLE_EXTRA) -> PlatformSide.XBOX
+    else -> PlatformSide.PC
+}
+
+/** The console the stream started with this intent plays; null for a PC's. */
+internal fun Intent.streamConsole(): String? = when (streamSide()) {
+    PlatformSide.PLAYSTATION -> getStringExtra(playStationConsoleExtra)
+    PlatformSide.XBOX -> getStringExtra(XBOX_CONSOLE_EXTRA)
+    PlatformSide.PC -> null
+}

@@ -17,6 +17,7 @@ import com.limelight.binding.video.GpuFit
 import com.limelight.shell.settings.GpuVerdict
 import com.limelight.shell.settings.StreamMenuSettings
 import com.limelight.shell.settings.rememberBackGameBarValue
+import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.ui.ControllerGlyphs
 import com.limelight.shell.ui.Glyph
 import com.limelight.shell.ui.HintChip
@@ -131,24 +132,29 @@ internal fun streamHint(res: ShellText, input: TutorialInput, device: TutorialDe
 
 /**
  * One step of the stream menu's tour ([StreamMenuTour]; prototype `build/stream-tour-proto`): what the tile [label] does, in a plain
- * sentence ([PlayStation][ps] streams have their own More, Disconnect and Rest mode), "Press A to try it" where the tile opens a page,
+ * sentence (the consoles' streams, [side], have their own More, Disconnect and Rest mode), "Press A to try it" where the tile opens a page,
  * DELOS Pearl's verdict from the device benchmark ([verdict]) on the Upscaler, where the tour stands ([index] of [count]) and its chips:
  * Next (Done on the last step), Back (not on the first), End tips.
  */
-internal fun tourHint(res: ShellText, step: StreamMenuTour.Step, index: Int, count: Int, label: String, ps: Boolean, verdict: GpuVerdict?): HintContent {
+internal fun tourHint(res: ShellText, step: StreamMenuTour.Step, index: Int, count: Int, label: String, side: PlatformSide, verdict: GpuVerdict?): HintContent {
+    val console = side != PlatformSide.PC
     val text = res.getString(when (step.item) {
         BarItem.RESUME -> R.string.stream_tour_resume
         BarItem.KEYBOARD -> R.string.stream_tour_keyboard
         BarItem.OVERLAY -> R.string.stream_tour_overlay
         // The Brightness slot holds the Bitrate on a PC, the brightness on a console; the Bitrate slot the Upscaler, the Upscaler slot
         // Frame generation (StreamMenuRoot's circles)
-        BarItem.BRIGHTNESS -> if (ps) R.string.stream_tour_brightness else R.string.stream_tour_bitrate
+        BarItem.BRIGHTNESS -> if (console) R.string.stream_tour_brightness else R.string.stream_tour_bitrate
         BarItem.BITRATE -> R.string.stream_tour_upscaler
         BarItem.UPSCALER -> R.string.stream_tour_frame_gen
         BarItem.TOUCH -> R.string.stream_tour_touch
-        BarItem.MORE -> if (ps) R.string.stream_tour_more_ps else R.string.stream_tour_more
-        BarItem.DISCONNECT -> if (ps) R.string.stream_tour_disconnect_ps else R.string.stream_tour_disconnect
-        BarItem.QUIT -> if (ps) R.string.stream_tour_rest else R.string.stream_tour_quit
+        BarItem.MORE -> when (side) {
+            PlatformSide.PC -> R.string.stream_tour_more
+            PlatformSide.PLAYSTATION -> R.string.stream_tour_more_ps
+            PlatformSide.XBOX -> R.string.stream_tour_more_xbox
+        }
+        BarItem.DISCONNECT -> if (console) R.string.stream_tour_disconnect_ps else R.string.stream_tour_disconnect
+        BarItem.QUIT -> if (console) R.string.stream_tour_rest else R.string.stream_tour_quit
     }, label) + if (step.kind == StreamMenuTour.Kind.TRY) " " + res.getString(R.string.stream_tour_try) else ""
     val pearl = verdict?.takeIf { step.item == UPSCALER_TILE && it.measured }?.let {
         HintRow(if (it.pearl == GpuFit.Fit.TOO_SLOW) res.getString(R.string.hint_pearl_slow) else res.getString(R.string.hint_pearl_fits, it.lines, it.fps),
@@ -227,6 +233,13 @@ internal fun playStationHint(res: ShellText, input: TutorialInput, device: Tutor
             HintContent(res.getString(R.string.hint_ps_title), rows = rows, note = note, icon = icon, card = true)
         }
     }
+}
+
+/** The first XBOX stream: the device's Back is the XBOX button there; null where nothing has such a Back (a pad's own Guide needs no hint). */
+internal fun xboxHint(res: ShellText, input: TutorialInput, device: TutorialDevice): HintContent? = when {
+    input == TutorialInput.CONTROLLER && device.pad == PadKind.HANDHELD -> HintContent(res.getString(R.string.hint_xbox_back), glyphs = listOf(listOf(BACK_KEY)), icon = Symbols.XBOX_MARK)
+    input == TutorialInput.TOUCH && device.deviceBack -> HintContent(res.getString(R.string.hint_xbox_back_touch), icon = Symbols.XBOX_MARK)
+    else -> null
 }
 
 /** The profile's settings, for the hints outside the shell (the stream window). */

@@ -336,15 +336,15 @@ fun Shell(
     }
 
     // A stream that ended on its own (it never started, the connection broke, the PC closed it): Home of
-    // that PC first (a PlayStation stream: the start screen's PlayStation tab), then a toast or the result overlay.
+    // that PC first (a console's stream: the start screen's tab of that console), then a toast or the result overlay.
     // Shown once; the activity only held it until here.
     val streamResult by results.collectAsStateWithLifecycle()
     LaunchedEffect(streamResult) {
         val r = streamResult ?: return@LaunchedEffect
         // Cleared only once it has been taken over below (the change restarts this effect)
-        val playStation = r.consoleId.isNotEmpty()
-        if (playStation) com.limelight.shell.side.ShellSide.set(com.limelight.shell.side.PlatformSide.PLAYSTATION) else if (r.pcUuid.isNotEmpty()) repo.selectPc(r.pcUuid)
-        if (profiles.all.isNotEmpty() && shell.screen !is Screen.Boot && shell.screen !is Screen.CreateProfile) shell.navigate(if (playStation) Screen.Start else Screen.Home)
+        val console = r.side != com.limelight.shell.side.PlatformSide.PC
+        if (console) com.limelight.shell.side.ShellSide.set(r.side) else if (r.pcUuid.isNotEmpty()) repo.selectPc(r.pcUuid)
+        if (profiles.all.isNotEmpty() && shell.screen !is Screen.Boot && shell.screen !is Screen.CreateProfile) shell.navigate(if (console) Screen.Start else Screen.Home)
         if (r.kind == StreamResultKind.HOST_CLOSED) {
             results.value = null
             shell.showToast(r.title, Symbols.INFO)
@@ -352,6 +352,11 @@ fun Shell(
         }
         // The launch scene that was waiting for the stream goes away when the shell resumes; the overlay follows it
         withTimeoutOrNull(3_000) { snapshotFlow { shell.launch == null }.first { it } }
+        // What an XBOX stream ended with may have a page of its own, with what to do about it
+        if (com.limelight.shell.xbox.XBOX_BUILT && com.limelight.shell.xbox.XboxHandOver.showProblem(shell, r)) {
+            results.value = null
+            return@LaunchedEffect
+        }
         feedback.play(Cue.OPEN)
         results.value = null
         shell.result = r
@@ -459,14 +464,17 @@ fun Shell(
         }
     }
     // Try again: the same game on the same PC, started the way Home starts it (the per-game settings are read again);
-    // a PlayStation stream starts the same console again
+    // a console's stream starts the same console again
     fun retryStream() {
         val r = shell.result ?: return
         shell.result = null
-        if (r.consoleId.isNotEmpty()) {
-            activity?.let { com.limelight.shell.ps.startPsStream(it, r.consoleId, r.pcName, feedback) }
-            return
+        when (r.side) {
+            com.limelight.shell.side.PlatformSide.PLAYSTATION -> activity?.let { com.limelight.shell.ps.startPsStream(it, r.consoleId, r.pcName, feedback) }
+            com.limelight.shell.side.PlatformSide.XBOX ->
+                if (com.limelight.shell.xbox.XBOX_BUILT) activity?.let { com.limelight.shell.xbox.launchXboxStream(it, r.consoleId, r.pcName, feedback) }
+            com.limelight.shell.side.PlatformSide.PC -> Unit
         }
+        if (r.side != com.limelight.shell.side.PlatformSide.PC) return
         scope.launch {
             val target = if (r.pcUuid.isEmpty()) null else repo.awaitPc(r.pcUuid, 4_000) { it.paired && it.online }
             if (target == null) {

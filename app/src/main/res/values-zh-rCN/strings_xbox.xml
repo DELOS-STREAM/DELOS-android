@@ -118,4 +118,18 @@
     <plurals name="xbox_card_games">
         <item quantity="other">%d款</item>
     </plurals>
+    <string name="xbox_button">XBOX 按钮</string>
+    <string name="stream_help_xbox_button">按下主机的 XBOX 按钮：打开指南。</string>
+    <string-array name="stream_loader_lines_xbox_session">
+        <item>正在打开 XBOX 会话</item>
+        <item>正在和 %1$s 握手</item>
+        <item>正在向 %1$s 要画面</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_connection">
+        <item>正在寻找通往 %1$s 的最短路径</item>
+        <item>正在与 %1$s 商定画面和声音</item>
+        <item>正在把手柄交给 %1$s</item>
+    </string-array>
+    <string name="xbox_stream_not_started">连接主机时出了问题。</string>
+    <string name="xbox_stream_lost">与主机的连接意外中断。</string>
 </resources>

@@ -123,4 +123,18 @@
         <item quantity="one">%d game</item>
         <item quantity="other">%d games</item>
     </plurals>
+    <string name="xbox_button">XBOX button</string>
+    <string name="stream_help_xbox_button">Presses the XBOX button on the console: its guide opens.</string>
+    <string-array name="stream_loader_lines_xbox_session">
+        <item>Opening the XBOX session</item>
+        <item>Shaking hands with %1$s</item>
+        <item>Asking %1$s for the picture</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_connection">
+        <item>Finding the shortest way to %1$s</item>
+        <item>Agreeing with %1$s on the picture and the sound</item>
+        <item>Handing the controller over to %1$s</item>
+    </string-array>
+    <string name="xbox_stream_not_started">Something went wrong while connecting to the console.</string>
+    <string name="xbox_stream_lost">The connection to the console ended unexpectedly.</string>
 </resources>

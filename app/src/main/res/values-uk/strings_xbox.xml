@@ -121,4 +121,18 @@
         <item quantity="many">%d ігор</item>
         <item quantity="other">%d гри</item>
     </plurals>
+    <string name="xbox_button">Кнопка XBOX</string>
+    <string name="stream_help_xbox_button">Натискає кнопку XBOX на консолі: відкривається посібник.</string>
+    <string-array name="stream_loader_lines_xbox_session">
+        <item>Відкриваю сеанс XBOX</item>
+        <item>Тисну руку %1$s</item>
+        <item>Прошу в %1$s зображення</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_connection">
+        <item>Шукаю найкоротший шлях до %1$s</item>
+        <item>Домовляюся з %1$s про зображення і звук</item>
+        <item>Передаю контролер на %1$s</item>
+    </string-array>
+    <string name="xbox_stream_not_started">Під час підключення до консолі сталася помилка.</string>
+    <string name="xbox_stream_lost">З’єднання з консоллю несподівано завершилося.</string>
 </resources>

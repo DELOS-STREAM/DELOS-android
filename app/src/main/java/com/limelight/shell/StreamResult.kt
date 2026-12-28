@@ -5,6 +5,7 @@ import com.limelight.R
 import com.limelight.shell.platform.Intent
 import androidx.compose.runtime.Immutable
 import com.limelight.nvstream.jni.MoonBridge
+import com.limelight.shell.side.PlatformSide
 
 /** How a stream that was not ended by the player ended (see docs/GUI.md, "Stream exits"). */
 enum class StreamResultKind {
@@ -33,8 +34,11 @@ data class StreamResult(
     val pcName: String,
     val appId: Int,
     val appName: String,
-    /** The PlayStation console of a PlayStation stream ([com.limelight.ps.PsConnection.EXTRA_CONSOLE]); empty for a PC. */
+    /** The console of a console's stream ([side]); empty for a PC. */
     val consoleId: String = "",
+    val side: PlatformSide = if (consoleId.isEmpty()) PlatformSide.PC else PlatformSide.PLAYSTATION,
+    /** The page of the XBOX side that explains the result ([com.limelight.shell.xbox.XboxProblem]); null: the result overlay. */
+    val problem: String? = null,
     /** Tells one result from the next (the shell shows each once). */
     val id: Long = System.nanoTime(),
 ) {
@@ -42,7 +46,7 @@ data class StreamResult(
     fun putInto(intent: Intent): Intent = intent
         .putExtra(KIND, kind.name).putExtra(TITLE, title).putExtra(SENTENCE, sentence).putExtra(DETAILS, details)
         .putExtra(PC_UUID, pcUuid).putExtra(PC_NAME, pcName).putExtra(APP_ID, appId).putExtra(APP_NAME, appName)
-        .putExtra(CONSOLE_ID, consoleId).putExtra(ORIGIN, origin)
+        .putExtra(CONSOLE_ID, consoleId).putExtra(SIDE, side.name).putExtra(PROBLEM, problem).putExtra(ORIGIN, origin)
 
     companion object {
         private const val KIND = "DelosResultKind"
@@ -54,6 +58,8 @@ data class StreamResult(
         private const val APP_ID = "DelosResultAppId"
         private const val APP_NAME = "DelosResultAppName"
         private const val CONSOLE_ID = "DelosResultConsoleId"
+        private const val SIDE = "DelosResultSide"
+        private const val PROBLEM = "DelosResultProblem"
         private const val ORIGIN = "DelosResultOrigin"
 
         /**
@@ -81,6 +87,8 @@ data class StreamResult(
                 intent.getIntExtra(APP_ID, -1),
                 intent.getStringExtra(APP_NAME) ?: "",
                 intent.getStringExtra(CONSOLE_ID) ?: "",
+                PlatformSide.entries.firstOrNull { it.name == intent.getStringExtra(SIDE) } ?: PlatformSide.PC,
+                intent.getStringExtra(PROBLEM),
             )
             intent.removeExtra(KIND)
             intent.removeExtra(TITLE)
@@ -91,6 +99,8 @@ data class StreamResult(
             intent.removeExtra(APP_ID)
             intent.removeExtra(APP_NAME)
             intent.removeExtra(CONSOLE_ID)
+            intent.removeExtra(SIDE)
+            intent.removeExtra(PROBLEM)
             intent.removeExtra(ORIGIN)
             return result
         }

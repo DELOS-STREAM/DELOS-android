@@ -120,4 +120,18 @@
         <item quantity="many">%d de jeux</item>
         <item quantity="other">%d jeux</item>
     </plurals>
+    <string name="xbox_button">Bouton XBOX</string>
+    <string name="stream_help_xbox_button">Appuie sur le bouton XBOX de la console : son guide s’ouvre.</string>
+    <string-array name="stream_loader_lines_xbox_session">
+        <item>J’ouvre la session XBOX</item>
+        <item>Je serre la main de %1$s</item>
+        <item>Je demande l’image à %1$s</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_connection">
+        <item>Je cherche le chemin le plus court vers %1$s</item>
+        <item>Je règle l’image et le son avec %1$s</item>
+        <item>Je passe la manette à %1$s</item>
+    </string-array>
+    <string name="xbox_stream_not_started">Un problème est survenu lors de la connexion à la console.</string>
+    <string name="xbox_stream_lost">La connexion à la console s’est terminée de façon inattendue.</string>
 </resources>

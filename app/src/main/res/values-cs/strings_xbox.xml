@@ -121,4 +121,18 @@
         <item quantity="many">%d hry</item>
         <item quantity="other">%d her</item>
     </plurals>
+    <string name="xbox_button">Tlačítko XBOX</string>
+    <string name="stream_help_xbox_button">Stiskne na konzoli tlačítko XBOX: otevře se průvodce.</string>
+    <string-array name="stream_loader_lines_xbox_session">
+        <item>Otevírám relaci XBOX</item>
+        <item>Podávám si ruku s %1$s</item>
+        <item>Prosím %1$s o obraz</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_connection">
+        <item>Hledám nejkratší cestu k %1$s</item>
+        <item>Domlouvám se s %1$s na obrazu a zvuku</item>
+        <item>Předávám ovladač do %1$s</item>
+    </string-array>
+    <string name="xbox_stream_not_started">Při připojování ke konzoli se něco pokazilo.</string>
+    <string name="xbox_stream_lost">Spojení s konzolí nečekaně skončilo.</string>
 </resources>

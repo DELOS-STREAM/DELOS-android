@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The stream menu is the in-stream menu of Delos: nine glass tiles for PC streams and eight for PlayStation streams, one more on a touchscreen,
+The stream menu is the in-stream menu of Delos: nine glass tiles for PC streams and eight for PlayStation streams (seven for an XBOX, which has nothing to quit), one more on a touchscreen,
 over the lower part of the stream with pages in a popover. This document specifies the Upscaler and Bitrate pages and
 the statistics panel, the layout, navigation and motion of the stream menu, and the two debug previews that draw the
 context menu and the stream menu without a stream.
@@ -268,6 +268,11 @@ The design is "Console tiles" (prototype B, approved):
   while the button is held: Guide goes down on the PC when the 500 ms pass and comes up with the button. `GuideTapHold`
   (pure state, the caller's clock, unit tested) decides; `ControllerHandler` keeps one per button and the hold timer. A Back
   that Android delivers as a system key instead of a controller key (`onBackPressed`) only opens the menu.
+- On an **XBOX stream** (off in releases) Back never opens the stream menu: it **is** the XBOX button, down with the press and up with the
+  release, however long it is held (owner, 2026-12-28; `ConsoleConnection.backIsGuide`). A Back without a release of its own (Android's gesture, a
+  remote) is one short press. Opening the menu and losing the focus let go of it. The menu opens with its buttons (Select + Start), the swipe
+  from the bottom edge and the five-finger tap; More → Console has an **XBOX button** too. While the menu is open Back closes it, and before the
+  first picture Back cancels the launch, as everywhere.
 - The stream menu buttons (Settings → Controls → Stream menu) default to **Select + Start on every device** (until 1.7.1 only on
   Android TV; L3 + R3 until 1.1.0). Hold both buttons together and release them all to open or close the menu. Recorded
   combinations are kept. The row's list explicitly disables the shortcut (Not set) or records new buttons; only an absent saved
@@ -648,7 +653,7 @@ hint over the Upscaler tile.
   on there; a tour has no showings limit. A menu closed while a tried page is open counts that tile as tried.
 - **Afterwards:** once the tour is done, the next return to the game shows the Guide hint once. It tells how the input
   in hand sends Guide to the PC (`guideHint`; the Deck's L4, a handheld's held Back). It is never shown on a
-  PlayStation stream, whose buttons hint names the PS button, and never when the stream is ending. Guide or its
+  PlayStation or XBOX stream, whose own hint names the PS or XBOX button, and never when the stream is ending. Guide or its
   held Back ends it.
 - **Code:** `StreamMenuTour` (steps, keys and `TourRun`), `tourHint` / `guideHint` (`FirstUseHintTexts`),
   `StreamMenuRoot` (state, keys, `FirstUseHintLayer` with `onChip`) and `StreamHints.menuClosed` on Android and the
@@ -705,6 +710,7 @@ adb shell am start -n io.github.meitoncz.delos.debug/com.limelight.shell.ShellAc
 | `preview_row` | `--ei` | Row of the page to focus | No |
 | `preview_animate` | `--ez` | `true` | No |
 | `preview_ps` | `--ez` | `true`: PlayStation dock and rows | No |
+| `preview_xbox` | `--ez` | `true`: XBOX dock and rows | No |
 
 - The menu starts already open at that page without its entrance.
 - `--ez preview_animate true` plays the entrance, so a screenshot after about 1.4 s shows the settled result.

@@ -118,4 +118,18 @@
     <plurals name="xbox_card_games">
         <item quantity="other">%d 本</item>
     </plurals>
+    <string name="xbox_button">XBOX ボタン</string>
+    <string name="stream_help_xbox_button">本体の XBOX ボタンを押します：ガイドが開きます。</string>
+    <string-array name="stream_loader_lines_xbox_session">
+        <item>XBOX のセッションを開始中</item>
+        <item>%1$s と握手中</item>
+        <item>%1$s に映像をお願いしています</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_connection">
+        <item>%1$s への最短ルートを探しています</item>
+        <item>%1$s と映像と音声を打ち合わせ中</item>
+        <item>%1$s にコントローラーを渡しています</item>
+    </string-array>
+    <string name="xbox_stream_not_started">本体への接続中に問題が発生しました。</string>
+    <string name="xbox_stream_lost">本体との接続が予期せず終了しました。</string>
 </resources>

@@ -23,6 +23,9 @@ internal val XBOX_SUPPORTED: Boolean get() = XBOX_SHIPS || BuildConfig.DEBUG && 
  */
 internal val XBOX_CLOUD_SUPPORTED: Boolean get() = BuildConfig.DEBUG && XboxDebug.cloud
 
+/** The extra of a stream's intent that makes it an XBOX stream: the console's id on the account. */
+const val XBOX_CONSOLE_EXTRA = "xbox_console"
+
 /** Debug builds: XBOX console play for this run of the app (Settings → About); a normal start turns it on, a screen preview does not. */
 internal object XboxDebug {
     var on by mutableStateOf(false)

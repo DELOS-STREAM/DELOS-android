@@ -142,9 +142,10 @@ internal object ScreenPreviews {
         PreviewFixtures.geranos = intent.getStringExtra("preview_geranos")
         // The demo of Settings → About, on every start of a debug build
         com.limelight.shell.xbox.XboxDebug.demo = { XboxFakes("ready", walk = true) }
+        com.limelight.xbox.XboxTransports.factory = com.limelight.xbox.NativeXboxTransport.FACTORY
         val name = intent.getStringExtra("preview_screen")
         if (name == null) {
-            // A normal start of a debug build has the XBOX tab, with the demo until console play works (owner, 2026-12-27)
+            // A normal start of a debug build has the XBOX tab, with the demo until an account is signed in (owner, 2026-12-27; ShellActivity)
             com.limelight.shell.xbox.XboxDebug.on = true
             com.limelight.shell.xbox.XboxWorld.preview = com.limelight.shell.xbox.XboxDebug.demo?.invoke()
             return null
@@ -581,6 +582,7 @@ internal object ScreenPreviews {
                     if (kind == com.limelight.shell.ui.HintKind.STREAM || both) streamHint(res, input, device)?.let { add(com.limelight.shell.ui.HintKind.STREAM to it) }
                     if (kind == com.limelight.shell.ui.HintKind.GUIDE) guideHint(res, input, device)?.let { add(com.limelight.shell.ui.HintKind.GUIDE to it) }
                     if (kind == com.limelight.shell.ui.HintKind.PLAYSTATION) playStationHint(res, input, device)?.let { add(com.limelight.shell.ui.HintKind.PLAYSTATION to it) }
+                    if (kind == com.limelight.shell.ui.HintKind.XBOX) xboxHint(res, input, device)?.let { add(com.limelight.shell.ui.HintKind.XBOX to it) }
                 }.toMutableStateList()
             }
             val playStation = kind == com.limelight.shell.ui.HintKind.PLAYSTATION

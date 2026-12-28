@@ -575,7 +575,7 @@ internal fun nativeSettings(
                 RowValue.Toggle(com.limelight.shell.xbox.XboxWorld.preview != null) { on ->
                     com.limelight.shell.xbox.XboxWorld.preview = if (on) demo() else null
                     if (on) com.limelight.shell.xbox.XboxDebug.on = true
-                }, "Debug builds only: invented consoles and a player in the XBOX tab, without an account. Off: the real sign-in. On at every start.", // l10n-ignore: debug build only
+                }, "Debug builds only: invented consoles and a player in the XBOX tab, without an account. Off: the real sign-in. On at every start until an account is signed in.", // l10n-ignore: debug build only
                 tab = SettingsTab.ABOUT, section = updateSection)
         }
         // The cellular indicator and the network problem pill on a device without a modem (the AYN Odin): simulated, in memory only

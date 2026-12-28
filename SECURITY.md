@@ -82,7 +82,7 @@ The paired PC or registered console sends video and audio and receives the user'
   registration whose keys derive from the console's PSN `customData1` and the account ID, and the stream keeps the
   same encryption as on the LAN.
 - XBOX console play is being developed: **only debug builds contain its screens, its sign-in and its transport library**
-  (`libxbox-transport.so`); no release does. The start screen's XBOX side shows invented data at every start and asks the network only after "XBOX demo data" is turned off in Settings → About; the test screen
+  (`libxbox-transport.so`); no release does. The start screen's XBOX side shows invented data until an account is signed in and asks the network only after "XBOX demo data" is turned off in Settings → About; the test screen
   (`XboxFirstLightActivity`) can be started by the adb shell only. The player approves the
   sign-in with a code on Microsoft's own page on any device, so DELOS never sees the password. DELOS keeps one credential, the Microsoft refresh
   token (`XboxTokenStore`): sealed with AES-GCM under a non-exportable Android Keystore key of its own without user authentication, as the

@@ -84,7 +84,7 @@ class StreamMenuLayoutTest {
 
     @Test
     fun aTouchscreensTenTilesKeepTheWidthOfNine() {
-        val g = DockGeometry(c.STAGE_WIDTH, c.POPOVER_MARGIN, compact = false, items = DockGeometry.items(playStation = false, touch = true))
+        val g = DockGeometry(c.STAGE_WIDTH, c.POPOVER_MARGIN, compact = false, items = DockGeometry.items(console = false, touch = true))
         assertEquals(10, g.items.size)
         assertEquals(109f, tileLeft(BarItem.RESUME, g), .01f)
         assertEquals(c.STAGE_WIDTH - 109f, tileLeft(BarItem.QUIT, g) + g.tile, .01f)
@@ -93,7 +93,7 @@ class StreamMenuLayoutTest {
         assertEquals(c.TILE_GAP / c.TILE, g.gap / g.tile, .001f)
         assertTrue("${g.tile}", g.tile > 130f)
         // A console's row has room for the tile at full size
-        assertEquals(1f, DockGeometry.tileScale(DockGeometry.items(playStation = true, touch = true).size), 0f)
+        assertEquals(1f, DockGeometry.tileScale(DockGeometry.items(console = true, touch = true).size), 0f)
         assertEquals(BarItem.TOUCH, pageAfterBack(MenuPage.TOUCH)?.focusCircle)
     }
 
@@ -125,7 +125,7 @@ class StreamMenuLayoutTest {
 
     @Test
     fun aPopoverSitsAboveItsOwnTileWithTheCaretPointingAtIt() {
-        val touch = DockGeometry(c.STAGE_WIDTH, c.POPOVER_MARGIN, compact = false, items = DockGeometry.items(playStation = false, touch = true))
+        val touch = DockGeometry(c.STAGE_WIDTH, c.POPOVER_MARGIN, compact = false, items = DockGeometry.items(console = false, touch = true))
         for (g in listOf(DockGeometry.Standard, touch)) for (page in MenuPage.entries.filter { it.barItem() in g.items }) {
             val placement = popoverPlacement(page, g)!!
             val tile = tileCenterX(page.barItem()!!, g)
@@ -321,7 +321,7 @@ class StreamMenuLayoutTest {
             MenuPage.INPUT to listOf(MoreRow.MOUSE, "Touch sensitivity", "On-screen controls",
                 MoreRow.OSC_OPACITY, MoreRow.ANDROID_KEYBOARD, MoreRow.KEYS),
             MenuPage.PC to listOf("Send clipboard", "Get clipboard", MoreRow.COMMANDS, "Task manager"),
-            MenuPage.CONSOLE to listOf(MoreRow.CREATE, MoreRow.MICROPHONE),
+            MenuPage.CONSOLE to listOf(MoreRow.CREATE, MoreRow.XBOX_BUTTON, MoreRow.MICROPHONE),
             // The labels of key combinations and commands come from the user and the host
             MenuPage.KEYS to listOf("Send keys", "Keys: Ctrl + Alt + Delete", "Keys: " + "K".repeat(40)),
             MenuPage.COMMANDS to listOf("Commands", "Command: Restart the game", "Command: " + "C".repeat(80)),
@@ -541,5 +541,12 @@ class StreamMenuLayoutTest {
         assertEquals(.8f, m.GEO_DAMPING, 0f)
         assertEquals(c.POPOVER_HIDDEN_SCALE, m.POP_FROM_SCALE, 0f)
         assertEquals(c.FOCUS_SCALE, 1.12f, 0f)
+    }
+
+    @Test
+    fun anXboxHasNoKeyboardAndNothingToQuit() {
+        assertEquals(listOf(BarItem.RESUME, BarItem.OVERLAY, BarItem.BRIGHTNESS, BarItem.BITRATE, BarItem.UPSCALER, BarItem.MORE, BarItem.DISCONNECT),
+            DockGeometry.items(console = true, quit = false))
+        assertEquals("a PlayStation keeps its rest mode", BarItem.QUIT, DockGeometry.items(console = true).last())
     }
 }

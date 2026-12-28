@@ -914,7 +914,7 @@ internal fun LeaveDock(modifier: Modifier, onPick: (BarItem) -> Unit) {
 private fun ScaledDock(focus: Boolean, start: BarItem = BarItem.RESUME, onPick: (BarItem) -> Unit) {
     val stage = LocalStage.current
     val items = DockGeometry.PC_ITEMS
-    val labels = items.map { stringResource(DockLabels.labelRes(it, playStation = false, supersampling = false)) }
+    val labels = items.map { stringResource(DockLabels.labelRes(it, console = false, supersampling = false)) }
     val labelLines = DockLabels.lines(rememberDockLabelFits(labels))
     val geometry = remember(stage, labelLines) {
         val tiles = DockGeometry(stage.stageWidth, 48f, false, stage.stageHeight, items).tilesWidth
@@ -922,7 +922,7 @@ private fun ScaledDock(focus: Boolean, start: BarItem = BarItem.RESUME, onPick: 
     }
     val requesters = remember { items.associateWith { FocusRequester() } }
     var focused by remember { mutableStateOf(start) }
-    val circles = items.mapIndexed { i, item -> BarCircleSpec(item, item.icon(playStation = false), labels[i]) { onPick(item) } }
+    val circles = items.mapIndexed { i, item -> BarCircleSpec(item, item.icon(console = false), labels[i]) { onPick(item) } }
     if (focus) InitialFocus(requesters.getValue(start))
     CompositionLocalProvider(LocalDockGeometry provides geometry) {
         androidx.compose.ui.layout.Layout({

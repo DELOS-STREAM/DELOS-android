@@ -62,6 +62,8 @@ import com.limelight.shell.ui.ScreenFooter
 import com.limelight.shell.ui.ScreenHeader
 import com.limelight.shell.ui.Stage
 import com.limelight.shell.ui.contentArea
+import com.limelight.console.ConsoleConnection
+import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.side.streamSide
 import com.limelight.shell.ui.overVideoColors
 import com.limelight.shell.ui.isTvDevice
@@ -102,8 +104,11 @@ internal class StreamHints(private val game: DelosStreamActivity) {
         val device = tutorialDevice(game, ProfileStore.currentSettings(game), ControllerGlyphs.family)
         val res = game.resources
         val due = buildList {
-            if (store.shows(HintKind.STREAM)) streamHint(res, input, device)?.let { add(HintKind.STREAM to it) }
+            // On an XBOX Back is the XBOX button, so the hint names the buttons that do open the menu
+            val xbox = game.intent.streamSide() == PlatformSide.XBOX
+            if (store.shows(HintKind.STREAM)) streamHint(res, input, if (xbox) device.copy(windowsBack = true) else device)?.let { add(HintKind.STREAM to it) }
             if (game.conn is com.limelight.ps.PsConnection && store.shows(HintKind.PLAYSTATION)) playStationHint(res, input, device)?.let { add(HintKind.PLAYSTATION to it) }
+            if (xbox && store.shows(HintKind.XBOX)) xboxHint(res, input, device)?.let { add(HintKind.XBOX to it) }
         }
         present(due)
     }
@@ -148,7 +153,7 @@ internal class StreamHints(private val game: DelosStreamActivity) {
      * own buttons hint names the PS button instead.
      */
     fun menuClosed() {
-        if (game.conn is com.limelight.ps.PsConnection || !store.done(HintKind.STREAM_MENU) || !store.shows(HintKind.GUIDE)) return
+        if (game.conn is ConsoleConnection || !store.done(HintKind.STREAM_MENU) || !store.shows(HintKind.GUIDE)) return
         game.lifecycleScope.launch {
             delay(GUIDE_DELAY_MS)
             if (game.isFinishing || game.isStreamMenuOpen() || shown.any { it.first == HintKind.GUIDE }) return@launch

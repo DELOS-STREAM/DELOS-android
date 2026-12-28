@@ -118,4 +118,18 @@
     <plurals name="xbox_card_games">
         <item quantity="other">%d개</item>
     </plurals>
+    <string name="xbox_button">XBOX 버튼</string>
+    <string name="stream_help_xbox_button">본체의 XBOX 버튼을 눌러요: 가이드가 열려요.</string>
+    <string-array name="stream_loader_lines_xbox_session">
+        <item>XBOX 세션을 여는 중</item>
+        <item>%1$s와(과) 악수하는 중</item>
+        <item>%1$s에게 화면을 부탁하는 중</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_connection">
+        <item>%1$s까지 가장 짧은 길을 찾는 중</item>
+        <item>%1$s와(과) 화면과 소리를 맞추는 중</item>
+        <item>%1$s에게 컨트롤러를 넘기는 중</item>
+    </string-array>
+    <string name="xbox_stream_not_started">본체에 연결하는 중 문제가 생겼어요.</string>
+    <string name="xbox_stream_lost">본체와의 연결이 예기치 않게 끊겼어요.</string>
 </resources>

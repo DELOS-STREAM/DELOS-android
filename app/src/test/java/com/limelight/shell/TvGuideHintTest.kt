@@ -58,4 +58,15 @@ class TvGuideHintTest {
         assertEquals(listOf(ps, res.getString(R.string.hint_ps_touchpad), res.getString(R.string.hint_ps_create)), xbox.rows.map { it.result })
         assertEquals(res.getString(R.string.hint_ps_note_tv), xbox.note)
     }
+
+    @Test fun onAnXboxOnlyADeviceWithABackOfItsOwnIsToldWhatItDoes() {
+        val handheld = TutorialDevice(tv = false, touchscreen = true, pad = PadKind.HANDHELD, deviceBack = true)
+        assertEquals(res.getString(R.string.hint_xbox_back), xboxHint(res, TutorialInput.CONTROLLER, handheld)!!.text)
+        assertEquals(res.getString(R.string.hint_xbox_back_touch), xboxHint(res, TutorialInput.TOUCH, handheld)!!.text)
+        assertNull(xboxHint(res, TutorialInput.CONTROLLER, xboxTv))
+        // The menu's hint names buttons, never the Back that is the XBOX button now
+        val menu = streamHint(res, TutorialInput.CONTROLLER, handheld.copy(windowsBack = true))!!
+        assertEquals(false, menu.backIsAction)
+        assertEquals(false, "{B}" in menu.text)
+    }
 }

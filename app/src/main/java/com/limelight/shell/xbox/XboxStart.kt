@@ -65,6 +65,7 @@ import com.limelight.shell.MenuItem
 import com.limelight.shell.Screen
 import com.limelight.shell.ShellState
 import com.limelight.shell.ToastAction
+import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.stringResource
 import com.limelight.shell.screens.SettingsLayout
 import com.limelight.shell.screens.StartColumn
@@ -182,6 +183,8 @@ internal fun signOutOfXbox(source: XboxSource, shell: ShellState, res: com.limel
 internal fun XboxStartContent(title: String, start: XboxStart, sides: List<StartSide>, requestFocus: Boolean) {
     val shell = LocalShell.current
     val res = textResources()
+    val context = LocalContext.current
+    val feedback = LocalFeedback.current
     val content = start.content
     XboxRefreshed(start.source)
     val first = remember { FocusRequester() }
@@ -255,7 +258,7 @@ internal fun XboxStartContent(title: String, start: XboxStart, sides: List<Start
                     if (content.cloud) Item(StartFocus.ENTRY_CLOUD, 1, Symbols.CLOUD, { shell.navigate(Screen.Xbox(XboxStep.Notice(XboxWant.CLOUD), back = Screen.Start)) })
                 } else {
                     content.consoles.forEachIndexed { i, console -> key(console.id) {
-                        Item(console.id, i, xboxIcon(console.console.type), { XboxHandOver.play(shell, console, start.account) }, console)
+                        Item(console.id, i, xboxIcon(console.console.type), { XboxHandOver.play(shell, context, feedback, console, start.account) }, console)
                     } }
                     Item(StartFocus.ADD, content.consoles.size, Symbols.ADD_DEVICE, { shell.navigate(Screen.Xbox(XboxStep.Consoles, back = Screen.Start)) })
                 }
