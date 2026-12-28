@@ -93,7 +93,7 @@ internal class XboxReport(val name: String, val settings: XboxStreamSettings) {
         add("Size: first ${last.firstPicture ?: "none"}, last ${last.picture ?: "none"}, ${last.pictureChanges} changes, H.264 profile ${last.profile} level ${last.level}")
         add("Pictures: ${last.framesTotal} whole, ${last.framesDamagedTotal} damaged, ${rounded(framesPerSecond())} per second over $counted s, ${last.keyframesTotal} keyframes")
         add("Mbit/s: ${rounded(megabits())} on average, ${rounded(most)} at most, ${settings.bitsPerSecond / 1_000_000} asked for")
-        add("Packets: ${last.packetsTotal} received, ${last.packetsLostTotal} lost, ${last.packetsRecoveredTotal} repaired, ${last.nacksTotal} asked again, ${last.packetsLateTotal} came too late, ${last.keyframeRequestsTotal} keyframe requests")
+        add("Packets: ${last.packetsTotal} received, ${last.packetsLostTotal} lost, ${last.packetsRecoveredTotal} repaired, ${last.nacksTotal} asked again, ${last.packetsLateTotal} came too late, ${last.packetsTwiceTotal} twice, ${last.keyframeRequestsTotal} keyframe requests")
         add("Sound packets: ${last.audioPacketsTotal}; unknown packets: ${last.unknownPacketsTotal}")
         val input = last.input
         add("Outlived 60 s: ${if (outlivedAMinute) "YES" else "NO"}, it ran ${length() / 1000} s${settings.seconds?.let { " of $it s" }.orEmpty()}")
@@ -148,7 +148,7 @@ internal class XboxFirstLight(
     fun run(console: XboxConsole, name: String, settings: XboxStreamSettings, locale: String, timezoneOffsetMinutes: Int, progress: XboxRun.Listener): XboxReport {
         val report = XboxReport(name, settings)
         log.line("run: test $name, identity ${settings.identity.os}, offer ${settings.offer.name}")
-        val api = XboxApi(http, tokens, settings.identity, log)
+        val api = XboxApi(http, tokens, settings.identity, log, settings.declared)
         val session = XboxSession(api, tokens, store, clock, log)
         try {
             progress.stage(XboxStage.STARTING)

@@ -50,8 +50,9 @@ class XboxCodecProbeTest {
     private var sends: (XboxOfferProfile) -> Pair<Int, String>? = { 127 to main }
     private var offered: XboxOfferProfile? = null
     private val requests = ArrayList<XboxTransportRequest>()
+    private val transports = ArrayList<FakeTransport>()
 
-    private fun probe(): XboxCodecProbe.Outcome {
+    private fun probe(variants: List<XboxCodecVariant> = XboxCodecVariant.entries.filter { !it.declared }): XboxCodecProbe.Outcome {
         val signIn = XboxSignIn(service, clock, log)
         val tokens = XboxTokens(service, clock, store, log)
         tokens.signIn(signIn.await(signIn.start()))
@@ -59,6 +60,7 @@ class XboxCodecProbeTest {
             requests += request
             offered = request.settings.offer
             FakeTransport(clock, request, media, events).also { t ->
+                transports += t
                 t.onCandidate = {
                     it.connect()
                     sends(request.settings.offer)?.let { (type, header) -> repeat(5) { n -> clock.after(500L + n) { events(XboxEvent.Packet(type, n == 4, bytes(header))) } } }
@@ -66,8 +68,8 @@ class XboxCodecProbeTest {
             }
         }
         val light = XboxFirstLight(service, tokens, store, factory, clock, log) { "00000000-0000-4000-8000-000000000000" }
-        return XboxCodecProbe(light, clock, log).run(light.consoles().single(), "cs-CZ", 60, object : XboxCodecProbe.Listener {
-            override fun variant(variant: XboxCodecVariant, seconds: Long, results: List<XboxCodecResult>) { assertEquals(variant.ordinal, results.size) }
+        return XboxCodecProbe(light, clock, log).run(light.consoles().single(), variants, "cs-CZ", 60, object : XboxCodecProbe.Listener {
+            override fun variant(variant: XboxCodecVariant, seconds: Long, results: List<XboxCodecResult>) { assertEquals(variants.indexOf(variant), results.size) }
         })
     }
 
@@ -98,6 +100,26 @@ class XboxCodecProbeTest {
         assertTrue(lines.any { "Packets by payload type: 96 H265 5" in it })
         val offer = requests.first().videoSection
         assertTrue(offer, "a=rtpmap:96 H265/90000" in offer && "a=fmtp:97 apt=96" in offer && "H264" !in offer)
+    }
+
+    /** The second round says before and with the stream what DELOS takes, where every other stream says what it always did. */
+    @Test fun theSecondRoundDeclaresHevcAndALargerDisplay() {
+        val capabilities = ArrayList<String>()
+        for (variants in listOf(XboxCodecVariant.SECOND_ROUND, listOf(XboxCodecVariant.HEVC_FIRST))) {
+            service.requests.clear()
+            transports.clear()
+            probe(variants)
+            val info = service.requests.last { it.step == "session start" }.headers.getValue("X-MS-Device-Info")
+            assertEquals(variants.first().declared, "\"widthInPixels\":3840,\"heightInPixels\":2160" in info)
+            capabilities += transports.last { t -> t.texts.any { "clientdevicecapabilities" in it.second } }.texts.map { it.second }.first { "clientdevicecapabilities" in it }
+                .let { parseObject(it)!!.text("content")!! }
+        }
+        assertEquals(listOf("{\"supportsHevc\":true}", "{}"), capabilities)
+    }
+
+    @Test fun whatTheConsoleSaysIsLoggedWithoutFreeText() {
+        val o = json("version" to 3, "on" to true, "state" to "Ready", "title" to "A game of the player", "inner" to json("list" to listOf(1, 2)))
+        assertEquals("{version 3, on true, state Ready, title (text), inner {list [2]}}", XboxLog.fields(o))
     }
 
     @Test fun theSeriesStopsAtTheFirstProblemThatIsNotAboutTheOffer() {

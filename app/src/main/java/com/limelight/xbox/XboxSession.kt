@@ -183,7 +183,7 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
             val exchange = parseObject(response) ?: throw XboxException(XboxFailure.UNREADABLE, ANSWER, 200)
             if (exchange.text("sdp").isNullOrBlank()) {
                 val code = errorCode(response)
-                log.line("$ANSWER: no description ${code.orEmpty()}")
+                log.line("$ANSWER: no description ${code.orEmpty()} ${XboxLog.fields(exchange)}")
                 throw XboxException(XboxFailure.REFUSED, ANSWER, 200, code ?: "no_sdp")
             }
             return exchange

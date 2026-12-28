@@ -229,6 +229,6 @@ internal class FakeTransport(private val clock: FakeClock, val request: XboxTran
         /** Second [n] of a steady 1080p stream: 60 pictures and 2,500,000 bytes. */
         fun second(n: Int) = XboxSecond.of(longArrayOf(n.toLong(), 1000, 60, 2_500_000, 0, 50, n * 50L, 0, 1, 0, n * 2000L, n * 2_500_000L, n * 60L, 0, 0, 0, 1,
             1920, 1080, 1920, 1080, 77, 42, 0,
-            1, n * 3L, n * 4L, 0, 0, n.toLong(), 0, 5, 20_000_000, 0, n * 60L, 1, n / 20L, 0, 2, 3, 17, 0))
+            1, n * 3L, n * 4L, 0, 0, n.toLong(), 0, 5, 20_000_000, 0, n * 60L, 1, n / 20L, 0, 2, 3, 17, 0, 0))
     }
 }

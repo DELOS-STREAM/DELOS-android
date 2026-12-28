@@ -10,14 +10,15 @@ internal class XboxConsole(val id: String, val name: String, val type: String, v
 }
 
 /** The calls to a region host (3.1) and the console lists (4.1). Blocking. */
-internal class XboxApi(private val http: XboxHttp, private val tokens: XboxTokens, val identity: XboxIdentity, private val log: XboxLog) {
+internal class XboxApi(private val http: XboxHttp, private val tokens: XboxTokens, val identity: XboxIdentity, private val log: XboxLog,
+                       private val declared: Boolean = false) {
     /** The region host in use; set by [consoles]. */
     var base: String? = null
         private set
 
     private fun request(step: String, method: String, url: String, body: JsonObject?, token: String, limitMs: Long) = XboxRequest(step, method, url, mapOf(
         "Authorization" to "Bearer $token", "Accept" to XboxRequest.JSON, "Content-Type" to XboxRequest.JSON,
-        "X-Gssv-Client" to XboxConstants.STREAMING_CLIENT, "X-MS-Device-Info" to identity.deviceInfo), body?.toString(), limitMs = limitMs)
+        "X-Gssv-Client" to XboxConstants.STREAMING_CLIENT, "X-MS-Device-Info" to if (declared) identity.deviceInfo(XboxDeclared.WIDTH, XboxDeclared.HEIGHT) else identity.deviceInfo), body?.toString(), limitMs = limitMs)
 
     /** One call to a region host; a refused token (401, 403) is renewed and the call repeated once. */
     fun send(step: String, method: String, url: String, body: JsonObject? = null, limitMs: Long = 15_000): HttpsAnswer {

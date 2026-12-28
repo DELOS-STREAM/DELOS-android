@@ -16,7 +16,10 @@ internal interface XboxChannelPort {
  * answers the server needs. Called from one thread.
  */
 internal class XboxChannels(private val port: XboxChannelPort, private val installId: String, private val uuid: () -> String,
-                            private val log: XboxLog, private val picture: XboxWantedPicture? = null) {
+                            private val log: XboxLog, private val picture: XboxWantedPicture? = null,
+                            private val declared: Boolean = false,
+                            /** Log what the console says on `message`: names, numbers and codes, never free text. */
+                            private val listen: Boolean = false) {
     private val open = HashSet<String>()
     private var handshakeSent = false
     private var acknowledged = false
@@ -56,7 +59,7 @@ internal class XboxChannels(private val port: XboxChannelPort, private val insta
             inputStarted = port.startInput()
             if (!inputStarted) return
         }
-        configuration(installId, picture).forEach { (target, content) ->
+        configuration(installId, picture, declared).forEach { (target, content) ->
             port.sendText(MESSAGE, json("type" to "Message", "id" to uuid(), "target" to target, "content" to content, "cv" to "").toString())
         }
         ready = true
@@ -94,6 +97,7 @@ internal class XboxChannels(private val port: XboxChannelPort, private val insta
         val o = parseObject(text) ?: return
         val type = o.text("type")
         val target = o.text("target").orEmpty()
+        if (listen) log.line("console: ${XboxLog.code(type) ?: "?"} $target ${o.text("content")?.let(::parseObject)?.let(XboxLog::fields).orEmpty()}")
         when (type) {
             "HandshakeAck" -> {
                 if (!acknowledged) { acknowledged = true; advance() }
@@ -121,15 +125,15 @@ internal class XboxChannels(private val port: XboxChannelPort, private val insta
         const val MAX_CONTROLLERS = 4
 
         /** The configuration messages in their order: target and content (8.1). */
-        fun configuration(installId: String, picture: XboxWantedPicture? = null): List<Pair<String, String>> {
-            val width = picture?.width ?: 1920
-            val height = picture?.height ?: 1080
+        fun configuration(installId: String, picture: XboxWantedPicture? = null, declared: Boolean = false): List<Pair<String, String>> {
+            val width = if (declared) XboxDeclared.WIDTH else picture?.width ?: 1920
+            val height = if (declared) XboxDeclared.HEIGHT else picture?.height ?: 1080
             return listOf(
             "/streaming/systemUi/configuration" to json("version" to listOf(0, 2, 0), "systemUis" to emptyList<Int>()),
             "/streaming/properties/clientappinstallidchanged" to json("clientAppInstallId" to installId),
             "/streaming/characteristics/orientationchanged" to json("orientation" to 0),
             "/streaming/characteristics/touchinputenabledchanged" to json("touchInputEnabled" to false),
-            "/streaming/characteristics/clientdevicecapabilities" to json(),
+            "/streaming/characteristics/clientdevicecapabilities" to if (declared) json(XboxDeclared.HEVC to true) else json(),
             "/streaming/characteristics/dimensionschanged" to json("horizontal" to width, "vertical" to height, "preferredWidth" to width,
                 "preferredHeight" to height, "safeAreaLeft" to 0, "safeAreaTop" to 0, "safeAreaRight" to width, "safeAreaBottom" to height,
                 "supportsCustomResolution" to true),

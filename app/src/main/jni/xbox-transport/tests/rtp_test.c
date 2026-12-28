@@ -183,6 +183,13 @@ static void test_requests(void) {
     CHECK("no keyframe wanted yet", !v.wants_keyframe);
     xs_video_tick(&v, 100);
     CHECK("keyframe wanted after a loss", v.wants_keyframe && xs_video_nacks(&v, asked, 8, 200) == 0);
+    p = packet(102, 1, false, slice, 2);
+    xs_video_packet(&v, &p, 100, 150);
+    CHECK("a given up packet is late once", v.totals.packets_late == 1 && v.totals.packets_twice == 0);
+    xs_video_packet(&v, &p, 100, 151);
+    p = packet(104, 1, true, slice, 2);
+    xs_video_packet(&v, &p, 100, 152);
+    CHECK("then, like one that was there, it came twice", v.totals.packets_late == 1 && v.totals.packets_twice == 2);
     p = packet(105, 2, true, slice, 2);
     xs_video_packet(&v, &p, 100, 200);
     CHECK("a picture that refers to a lost one does not help", v.wants_keyframe);
@@ -291,6 +298,8 @@ static void test_round_trip(void) {
     p = packet(11, 1, false, slice, 2);
     xs_video_packet(&v, &p, 100, 17);
     CHECK("is there", xs_video_repair_ms(&v, 11, 18) == -1);
+    xs_video_packet(&v, &p, 100, 19);
+    CHECK("out of order and repeated: repaired, not late", v.totals.packets_recovered == 1 && v.totals.packets_twice == 1 && v.totals.packets_late == 0);
     xs_video_nacks(&v, asked, 8, 60);
     CHECK("asked twice: which request it answers is not known", xs_video_repair_ms(&v, 12, 70) == -1);
 }

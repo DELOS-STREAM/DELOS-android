@@ -60,8 +60,8 @@ internal data class XboxSecond(
     val behindTotal: Int, val refusedTotal: Int,
     /** In this second: the most pictures waiting, the longest the decoder held one, and the longest time between two by the console's clock. */
     val queueMost: Int, val submitMostMs: Int, val gapMostMs: Int,
-    /** Packets that came after they were given up, or twice. */
-    val packetsLateTotal: Long,
+    /** Packets that came after they were given up, and those that came a second time. */
+    val packetsLateTotal: Long, val packetsTwiceTotal: Long,
 ) {
     val framesPerSecond: Double get() = frames * 1000.0 / durationMs.coerceAtLeast(1)
     val megabits: Double get() = videoBytes * 8 / 1000.0 / durationMs.coerceAtLeast(1)
@@ -72,7 +72,7 @@ internal data class XboxSecond(
             v[10], v[11], v[12], v[13], v[14], v[15], v[16], picture(v[17], v[18]), picture(v[19], v[20]), v[21].toInt(), v[22].toInt(), v[23].toInt(),
             XboxInputCounts(v[24].toInt(), v[25].toInt(), v[26].toInt(), v[27].toInt(), v[28].toInt(), v[29].toInt(), v[30].toInt()),
             v[31].toInt(), v[32], v[33].toInt(), v[34], XboxRttSource.entries.getOrElse(v[35].toInt()) { XboxRttSource.NONE },
-            v[36].toInt(), v[37].toInt(), v[38].toInt(), v[39].toInt(), v[40].toInt(), v[41])
+            v[36].toInt(), v[37].toInt(), v[38].toInt(), v[39].toInt(), v[40].toInt(), v[41], v[42])
 
         private fun picture(width: Long, height: Long) = if (width > 0) XboxPicture(width.toInt(), height.toInt()) else null
     }

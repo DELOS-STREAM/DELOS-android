@@ -25,6 +25,8 @@ internal data class XboxStreamSettings(
     val withInput: Boolean = true,
     /** The codec test: count the packets by payload type, take any codec that was offered, and do not ask a console twice that is busy. */
     val probe: Boolean = false,
+    /** The codec test's second round: DELOS says that it takes HEVC and has a display of 3840 × 2160 ([XboxDeclared]). */
+    val declared: Boolean = false,
 ) {
     companion object {
         /** What the settings file [prefs] asks for on a network that is [metered] or not. */
@@ -88,7 +90,7 @@ internal class XboxRun(
         val request = XboxTransportRequest(XboxOffer.audioSection(), XboxOffer.videoSection(settings.offer, settings.bitsPerSecond), settings)
         val opened = transports.open(request, media) { inbox.put(it) } ?: throw XboxException(XboxFailure.TRANSPORT, "transport")
         opened.use {
-            channels = XboxChannels(it, store.installId, uuid, log, settings.picture)
+            channels = XboxChannels(it, store.installId, uuid, log, settings.picture, settings.declared, settings.probe)
             if (settings.withInput) channels.controller(0, true)
             synchronized(pads) {
                 transport = it
@@ -252,7 +254,7 @@ internal class XboxRun(
         keyframeRequests = second.keyframeRequestsTotal
         if (second.number == 1 || second.number % 10 == 0) {
             log.line("second ${second.number}: ${second.picture ?: "no picture yet"}, ${second.frames} pictures, " +
-                "${XboxReport.rounded(second.megabits)} of ${XboxReport.rounded(second.bitsAsked / 1e6)} Mbit, ${second.packetsLost} lost, ${second.packetsLostTotal} since the start, ${second.nacksTotal} asked again, ${second.packetsLateTotal} came too late, " +
+                "${XboxReport.rounded(second.megabits)} of ${XboxReport.rounded(second.bitsAsked / 1e6)} Mbit, ${second.packetsLost} lost, ${second.packetsLostTotal} since the start, ${second.nacksTotal} asked again, ${second.packetsLateTotal} came too late, ${second.packetsTwiceTotal} twice, " +
                 "${second.packetsRecoveredTotal} repaired, ${second.waitsTotal} waits for a keyframe, rtt ${if (second.rttMs < 0) "unknown" else "${second.rttMs} ms by ${second.rttSource}"}, " +
                 "input ${second.input.reports} + ${second.input.heartbeats} + ${second.input.times}")
         }

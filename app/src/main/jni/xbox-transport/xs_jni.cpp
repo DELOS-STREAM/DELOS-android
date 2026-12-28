@@ -88,7 +88,7 @@ const xs_events kEvents = {
             s->input.metadata, s->input.reports, s->input.heartbeats, s->input.failures, s->input.restarts, s->input.times, s->rumbles_total,
             s->rtt_ms, s->bits_asked, s->waits_total, jlong(s->pictures_total),
             s->rtt_source, s->behind_total, s->refused_total, s->queue_most, s->submit_most_ms, s->gap_most_ms,
-            jlong(s->video.packets_late),
+            jlong(s->video.packets_late), jlong(s->video.packets_twice),
         };
         upcall([&](JNIEnv *env) {
             const jsize count = sizeof(values) / sizeof(values[0]);

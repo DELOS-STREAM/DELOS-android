@@ -1,16 +1,22 @@
 package com.limelight.xbox
 
 /** One offer of the codec test: [wanted] is what it is about, the rest of [offer] is only there to be fallen back on. */
-internal enum class XboxCodecVariant(val label: String, val offer: XboxOfferProfile, val wanted: String) {
+internal enum class XboxCodecVariant(val label: String, val offer: XboxOfferProfile, val wanted: String, val declared: Boolean = false) {
+    DECLARED_HEVC_FIRST("HEVC declared, else H.264", XboxOfferProfile.HEVC_FIRST, XboxCodecs.H265, declared = true),
+    DECLARED_HEVC_ONLY("HEVC declared, HEVC only", XboxOfferProfile.HEVC_ONLY, XboxCodecs.H265, declared = true),
     HEVC_ONLY("HEVC only", XboxOfferProfile.HEVC_ONLY, XboxCodecs.H265),
     HEVC_FIRST("HEVC, else H.264", XboxOfferProfile.HEVC_FIRST, XboxCodecs.H265),
     AV1_ONLY("AV1 only", XboxOfferProfile.AV1_ONLY, XboxCodecs.AV1),
     AV1_FIRST("AV1, else H.264", XboxOfferProfile.AV1_FIRST, XboxCodecs.AV1),
     H264_HIGH("H.264 High 10 and High, else Main", XboxOfferProfile.H264_HIGH, XboxCodecs.H264);
 
-    val settings get() = XboxStreamSettings(offer = offer, seconds = SECONDS, probe = true)
+    val settings get() = XboxStreamSettings(offer = offer, seconds = SECONDS, probe = true, declared = declared)
 
-    companion object { const val SECONDS = 10 }
+    companion object {
+        const val SECONDS = 10
+        /** The first round, on 2026-12-28: the offer alone gets nothing but H.264 Main 8 bit. The second one declares the support as well. */
+        val SECOND_ROUND = entries.filter { it.declared }
+    }
 }
 
 /** What one variant showed. A codec counts as accepted only when packets of it came: a name in the answer proves nothing. */
@@ -67,12 +73,12 @@ internal class XboxCodecProbe(private val light: XboxFirstLight, private val clo
 
     class Outcome(val results: List<XboxCodecResult>, val seconds: Long, val stopped: String?)
 
-    fun run(console: XboxConsole, locale: String, timezoneOffsetMinutes: Int, listener: Listener): Outcome {
+    fun run(console: XboxConsole, variants: List<XboxCodecVariant>, locale: String, timezoneOffsetMinutes: Int, listener: Listener): Outcome {
         val results = ArrayList<XboxCodecResult>()
         val startedAt = clock.now()
         fun seconds() = (clock.now() - startedAt) / 1000
         var stopped: String? = null
-        for (variant in XboxCodecVariant.entries) {
+        for (variant in variants) {
             try {
                 if (results.isNotEmpty()) clock.sleep(PAUSE_MS)
             } catch (e: XboxException) {
@@ -91,7 +97,7 @@ internal class XboxCodecProbe(private val light: XboxFirstLight, private val clo
             if (stopped != null) break
         }
         stopped?.let { log.line("codecs: the test stopped: $it") }
-        log.line("codecs: ${results.size} of ${XboxCodecVariant.entries.size} variants in ${seconds()} s")
+        log.line("codecs: ${results.size} of ${variants.size} variants in ${seconds()} s")
         return Outcome(results, seconds(), stopped)
     }
 

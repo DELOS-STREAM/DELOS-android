@@ -40,6 +40,17 @@ internal class XboxLog(private val sink: (String) -> Unit) {
             Regex("""(?i)(?<![0-9a-z:])[0-9a-f]{0,4}(:[0-9a-f]{0,4}){3,7}(?![0-9a-z:])"""),
         )
 
+        /** The fields of [o] for a log: numbers, booleans and codes with their values, of every text only its name. */
+        fun fields(o: com.google.gson.JsonObject): String = o.entrySet().joinToString(", ", "{", "}") { (name, value) ->
+            (code(name) ?: "?") + when {
+                value.isJsonObject -> " " + fields(value.asJsonObject)
+                value.isJsonArray -> " [${value.asJsonArray.size()}]"
+                value.isJsonNull -> " null"
+                value.asJsonPrimitive.isString -> " " + (code(value.asString) ?: "(text)")
+                else -> " ${value.asString}"
+            }
+        }
+
         /** An error code as a service gives it, when it looks like one; never free text. */
         fun code(value: String?): String? = value?.takeIf { it.length <= 64 && it.isNotEmpty() && it.all { c -> c.isLetterOrDigit() || c == '_' || c == '.' || c == '-' } }
     }

@@ -75,7 +75,8 @@ typedef struct {
     xs_sps first_sps;           // width 0 before the first parameter set
     xs_sps sps;                 // the current one
     uint32_t sps_changes;       // how often the size changed after the first
-    uint64_t packets_late;      // came after they were given up, or twice
+    uint64_t packets_late;      // came after they were given up
+    uint64_t packets_twice;     // came again although they were there: out of order, so asked for before they arrived by themselves
 } xs_video_totals;
 
 typedef struct {

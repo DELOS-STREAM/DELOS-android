@@ -181,7 +181,7 @@ void xs_source_sender_report(xs_source *s, uint32_t ntp_seconds, uint32_t ntp_fr
 
 // ---- Video frames ----
 
-enum { SLOT_FREE, SLOT_MISSING, SLOT_ARRIVED };
+enum { SLOT_FREE, SLOT_MISSING, SLOT_ARRIVED, SLOT_LOST };
 
 static xs_video_slot *slot(xs_video *v, uint32_t sequence) { return &v->slots[sequence & (XS_VIDEO_WINDOW - 1)]; }
 static uint8_t *payload_of(xs_video *v, uint32_t sequence) {
@@ -281,8 +281,9 @@ static void lose(xs_video *v, uint32_t count) {
 static void flush(xs_video *v, uint32_t end) {
     for (; v->next != end; v->next++) {
         xs_video_slot *s = slot(v, v->next);
-        if (s->state == SLOT_ARRIVED) consume(v, s, payload_of(v, v->next)); else lose(v, 1);
-        s->state = SLOT_FREE;
+        const bool arrived = s->state == SLOT_ARRIVED;
+        if (arrived) consume(v, s, payload_of(v, v->next)); else lose(v, 1);
+        s->state = arrived ? SLOT_FREE : SLOT_LOST;
     }
 }
 
@@ -297,10 +298,11 @@ void xs_video_restart(xs_video *v) {
 static void drain(xs_video *v, int64_t now_ms) {
     while (v->started && (int32_t)(v->highest - v->next) >= 0) {
         xs_video_slot *s = slot(v, v->next);
-        if (s->state == SLOT_ARRIVED) consume(v, s, payload_of(v, v->next));
+        const bool arrived = s->state == SLOT_ARRIVED;
+        if (arrived) consume(v, s, payload_of(v, v->next));
         else if (now_ms - s->missing_since_ms >= v->give_up_ms) lose(v, 1);
         else return;
-        s->state = SLOT_FREE;
+        s->state = arrived ? SLOT_FREE : SLOT_LOST;
         v->next++;
     }
 }
@@ -333,10 +335,18 @@ void xs_video_packet(xs_video *v, const xs_rtp_packet *packet, size_t wire_size,
             }
             v->highest = sequence;
         } else if ((int32_t)(sequence - v->next) < 0) {
-            v->totals.packets_late++;
+            // The slot is its own as long as nothing a whole window ahead has come
+            xs_video_slot *s = slot(v, sequence);
+            if (v->highest - sequence < XS_VIDEO_WINDOW && s->state == SLOT_LOST) {
+                v->totals.packets_late++;
+                s->state = SLOT_FREE;
+            } else {
+                v->totals.packets_twice++;
+            }
             return;
         } else if (slot(v, sequence)->state == SLOT_ARRIVED) {
-            return; // a repeated one
+            v->totals.packets_twice++;
+            return;
         } else {
             v->totals.packets_recovered++;
         }
