@@ -72,11 +72,15 @@ internal class XboxProfileCache(context: Context, private val log: XboxLog, seal
 /** A picture's file and its [version] at its address (the host's ETag), null when the host names none. */
 internal class XboxPictureFile(val bytes: ByteArray, val version: String?)
 
+/** The host answered with HTTP [code] and has no picture to give. */
+internal class XboxNoPicture(val code: Int) : IOException("HTTP $code")
+
 /**
  * The port to the player's picture: the file at an address, or null when it is still the one of [version] there; IOException without an answer. No token goes
  * there. Blocking.
  */
 internal fun interface XboxPictures {
+    /** [XboxNoPicture] when the host answered without a picture; any other failure is the connection's. */
     @Throws(IOException::class)
     fun fetch(url: String, version: String?): XboxPictureFile?
 }
@@ -87,11 +91,11 @@ internal object OkXboxPictures : XboxPictures {
     private val client get() = xboxClient
 
     override fun fetch(url: String, version: String?): XboxPictureFile? = client.newCall(Request.Builder().url(url).build()).execute().use { answer ->
-        if (!answer.isSuccessful) throw IOException("HTTP ${answer.code}")
+        if (!answer.isSuccessful) throw XboxNoPicture(answer.code)
         // The host does not know conditional requests (2026-12-28), but its answer names the version before the file: the rest is not fetched
         if (version != null && answer.header("ETag") == version) return null
         val source = answer.body.source()
-        if (source.request(LIMIT + 1)) throw IOException("too large")
+        if (source.request(LIMIT + 1)) throw XboxNoPicture(answer.code)
         XboxPictureFile(source.readByteArray(), answer.header("ETag"))
     }
 }
