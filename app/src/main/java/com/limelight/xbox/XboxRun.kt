@@ -147,10 +147,13 @@ internal class XboxRun(
 
     private fun connect(transport: XboxTransport) {
         val ipv6 = local.any { XboxAddress.routedIpv6(it.address) }
-        session.configuration()?.child("serverDetails")?.let { offerCandidates(transport, XboxCandidates.fromConfiguration(it), ipv6) }
+        val configuration = session.configuration()
+        // A console's own addresses; the cloud sends its own with the candidates
+        if (!session.cloud) configuration?.child("serverDetails")?.let { offerCandidates(transport, XboxCandidates.fromConfiguration(it), ipv6) }
         val startedAt = clock.now()
         var nextPoll = startedAt
         var complete = false
+        val seen = HashSet<String>()
         while (XboxLink.SECURED !in report.links) {
             val now = clock.now()
             pathFoundAt.let { found ->
@@ -159,9 +162,12 @@ internal class XboxRun(
             }
             if (!complete && now >= nextPoll) {
                 session.candidates()?.let { batch ->
-                    batch.candidates.filter { it.text !in tried }.forEach { report.remoteCandidates += it.kind }
-                    offerCandidates(transport, batch.candidates, ipv6)
-                    complete = batch.complete
+                    batch.candidates.filter { it.text !in tried && seen.add(it.text) }.forEach { report.remoteCandidates += if (it.placeholder) "${it.kind} (placeholder)" else it.kind }
+                    // A placeholder is only tried when nothing else comes
+                    val late = now - startedAt >= PLACEHOLDER_LIMIT_MS
+                    val real = if (session.cloud && !late) batch.candidates.filterNot { it.placeholder } else batch.candidates
+                    offerCandidates(transport, real, ipv6)
+                    complete = batch.complete && (real.size == batch.candidates.size || real.isNotEmpty())
                 }
                 nextPoll = now + CANDIDATES_EVERY_MS
             }
@@ -262,6 +268,8 @@ internal class XboxRun(
         const val COUNT_GRACE_MS = 10_000L
         const val GATHER_LIMIT_MS = 2_000L
         const val CANDIDATES_EVERY_MS = 500L
+        /** How long the cloud may send nothing but a placeholder (5.4). */
+        const val PLACEHOLDER_LIMIT_MS = 15_000L
         const val PATH_LIMIT_MS = 30_000L
         const val SECURE_LIMIT_MS = 12_000L
         /** Longer than the outages of a poor Wi-Fi that the stream survives (3.5 s was seen). */

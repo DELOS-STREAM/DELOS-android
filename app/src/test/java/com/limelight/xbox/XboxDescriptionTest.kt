@@ -139,7 +139,7 @@ class XboxDescriptionTest {
 
     @Test fun thePlayBodyAndTheDeviceInfoDeclareTheSameSystem() {
         for (identity in XboxIdentity.entries) {
-            val settings = XboxSession.playBody("id", identity, "cs-CZ", 60).child("settings")!!
+            val settings = XboxSession.playBody(XboxTarget.console("id"), identity, "cs-CZ", 60).child("settings")!!
             assertEquals(identity.os, settings.text("osName"))
             assertEquals(identity.os, parseObject(identity.deviceInfo)!!.child("dev")!!.child("os")!!.text("name"))
             assertFalse(settings.flag("useIceConnection"))

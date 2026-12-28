@@ -83,7 +83,9 @@ The paired PC or registered console sends video and audio and receives the user'
   same encryption as on the LAN.
 - XBOX console play is being developed: **only debug builds contain its screens, its sign-in and its transport library**
   (`libxbox-transport.so`); no release does. The start screen's XBOX side shows invented data until an account is signed in and asks the network only after "XBOX demo data" is turned off in Settings → About; the test screen
-  (`XboxFirstLightActivity`) can be started by the adb shell only. The player approves the
+  (`XboxFirstLightActivity`) can be started by DELOS itself (Settings → About) and the adb shell only. Its cloud part asks for the account's cloud logins and titles when
+  it is opened and starts a title only when the button for it is pressed; titles, their ids and names are shown and never logged. A session that was not ended
+  is written down (address only) and ended at the next start of the app. The player approves the
   sign-in with a code on Microsoft's own page on any device, so DELOS never sees the password. DELOS keeps one credential, the Microsoft refresh
   token (`XboxTokenStore`): sealed with AES-GCM under a non-exportable Android Keystore key of its own without user authentication, as the
   PlayStation tokens are. Microsoft replaces it on use and the new one is stored at once; its reported lifetime is about 90 days. It is deleted by
@@ -170,6 +172,10 @@ Outbound connections:
 | `login.live.com/oauth20_token.srf` (HTTPS), debug builds only | Each XBOX session, when the service asks for it | The refresh token, for a transfer token |
 | `user.auth.xboxlive.com` and `xsts.auth.xboxlive.com` (HTTPS), debug builds only | After an XBOX sign-in or renewal | Microsoft's access token, then the user token |
 | `xhome.gssv-play-prod.xboxlive.com` and the region hosts it names, only under `xboxlive.com` (HTTPS), debug builds only | XBOX streaming login, console list, session | Streaming token, console id, language, time zone, the declared device, the connection's offer and this device's local addresses |
+| `xgpuweb.gssv-play-prod.xboxlive.com`, `xgpuwebf2p.gssv-play-prod.xboxlive.com` and the region hosts they name, only under `xboxlive.com` (HTTPS), debug builds only | Cloud part of the XBOX test screen, a cloud stream, a cloud session left by a crash | Streaming token, title id, language, time zone, the declared device, the connection's offer and this device's local addresses |
+| The test servers of the cloud's regions, as the login names them (TCP 443), debug builds only | "Measure the regions" on the XBOX test screen | Nothing: a connection is opened, timed and closed |
+| `catalog.gamepass.com/v3/products` (HTTPS), debug builds only | Names of titles on the XBOX test screen | Product ids, country, language, a random id; no account |
+| XBOX's cloud servers (UDP, the addresses the service gives), debug builds only | A cloud stream | As to an XBOX console |
 | `xccs.xboxlive.com/lists/devices` (HTTPS), debug builds only | When the streaming service lists no console | An Xbox Live token |
 | `xccs.xboxlive.com/commands` (HTTPS), debug builds only | Sleep mode in the stream menu of an XBOX stream | An Xbox Live token, the console id, the command, a random id |
 | The XBOX console (UDP, the addresses the service gives), debug builds only | For the minute of a test | Connectivity checks, DTLS, reception reports, channel messages |

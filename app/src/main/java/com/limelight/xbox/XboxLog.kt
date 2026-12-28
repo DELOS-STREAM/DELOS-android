@@ -40,13 +40,16 @@ internal class XboxLog(private val sink: (String) -> Unit) {
             Regex("""(?i)(?<![0-9a-z:])[0-9a-f]{0,4}(:[0-9a-f]{0,4}){3,7}(?![0-9a-z:])"""),
         )
 
-        /** The fields of [o] for a log: numbers, booleans and codes with their values, of every text only its name. */
-        fun fields(o: com.google.gson.JsonObject): String = o.entrySet().joinToString(", ", "{", "}") { (name, value) ->
+        /**
+         * The fields of [o] for a log: numbers, booleans and codes with their values, of every other text only its name; without [codes] of every
+         * text only its name (an answer about a game, whose name may look like a code).
+         */
+        fun fields(o: com.google.gson.JsonObject, codes: Boolean = true): String = o.entrySet().joinToString(", ", "{", "}") { (name, value) ->
             (code(name) ?: "?") + when {
-                value.isJsonObject -> " " + fields(value.asJsonObject)
+                value.isJsonObject -> " " + fields(value.asJsonObject, codes)
                 value.isJsonArray -> " [${value.asJsonArray.size()}]"
                 value.isJsonNull -> " null"
-                value.asJsonPrimitive.isString -> " " + (code(value.asString) ?: "(text)")
+                value.asJsonPrimitive.isString -> " " + (code(value.asString).takeIf { codes } ?: "(text)")
                 else -> " ${value.asString}"
             }
         }

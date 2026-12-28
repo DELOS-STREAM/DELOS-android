@@ -75,6 +75,9 @@ internal interface StreamMenuHost {
      */
     val console: Boolean get() = side != PlatformSide.PC
 
+    /** Whether the last tile is there ([leave] with quit): a game from XBOX's cloud is only left. */
+    val quitAvailable: Boolean get() = true
+
     /** A PlayStation stream. */
     val playStation: Boolean get() = side == PlatformSide.PLAYSTATION
 

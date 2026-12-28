@@ -10,8 +10,9 @@ internal class XboxConsole(val id: String, val name: String, val type: String, v
 }
 
 /** The calls to a region host (3.1) and the console lists (4.1). Blocking. */
-internal class XboxApi(private val http: XboxHttp, private val tokens: XboxTokens, val identity: XboxIdentity, private val log: XboxLog) {
-    /** The region host in use; set by [consoles]. */
+internal class XboxApi(private val http: XboxHttp, private val tokens: XboxTokens, val identity: XboxIdentity, private val log: XboxLog,
+                       val offering: XboxOffering = XboxOffering.HOME) {
+    /** The region host in use; set by [consoles], of a cloud by [defaultBase]. */
     var base: String? = null
         private set
 
@@ -19,12 +20,18 @@ internal class XboxApi(private val http: XboxHttp, private val tokens: XboxToken
         "Authorization" to "Bearer $token", "Accept" to XboxRequest.JSON, "Content-Type" to XboxRequest.JSON,
         "X-Gssv-Client" to XboxConstants.STREAMING_CLIENT, "X-MS-Device-Info" to identity.deviceInfo), body?.toString(), limitMs = limitMs)
 
+    /** The same account at another offering. */
+    fun at(other: XboxOffering): XboxApi = if (other == offering) this else XboxApi(http, tokens, identity, log, other)
+
+    /** The host of the default region, else of the first one (2.4); from now on the one in use. */
+    fun defaultBase(): String = tokens.streaming(offering).regions.run { firstOrNull { it.default } ?: first() }.base.also { base = it }
+
     /** One call to a region host; a refused token (401, 403) is renewed and the call repeated once. */
     fun send(step: String, method: String, url: String, body: JsonObject? = null, limitMs: Long = 15_000): HttpsAnswer {
-        val answer = http.call(request(step, method, url, body, tokens.streaming().token, limitMs), log)
+        val answer = http.call(request(step, method, url, body, tokens.streaming(offering).token, limitMs), log)
         if (answer.code != 401 && answer.code != 403) return answer
         log.line("$step: HTTP ${answer.code}, renewing the token once")
-        return http.call(request(step, method, url, body, tokens.streaming(anyway = true).token, limitMs), log)
+        return http.call(request(step, method, url, body, tokens.streaming(offering, anyway = true).token, limitMs), log)
     }
 
     /**
@@ -32,7 +39,7 @@ internal class XboxApi(private val http: XboxHttp, private val tokens: XboxToken
      * Xbox's device list.
      */
     fun consoles(): List<XboxConsole> {
-        val regions = tokens.streaming().regions.sortedByDescending { it.default }
+        val regions = tokens.streaming(offering).regions.sortedByDescending { it.default }
         base = regions.first().base
         for ((index, region) in regions.withIndex()) {
             val step = "console list"

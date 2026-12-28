@@ -50,7 +50,7 @@ class XboxConnectionTest {
         when (method.returnType) { Boolean::class.javaPrimitiveType -> false; Int::class.javaPrimitiveType -> 0; else -> null }
     } as NvConnectionListener
 
-    private fun connection(hasTransport: Boolean = true): XboxConnection {
+    private fun connection(hasTransport: Boolean = true, target: XboxTarget = XboxTarget.console(Secrets.CONSOLE_ID)): XboxConnection {
         val signIn = XboxSignIn(service, clock, log)
         val tokens = XboxTokens(service, clock, store, log).apply { signIn(signIn.await(signIn.start())) }
         val prefs = PreferenceConfiguration.readPreferences(context, XboxPrefs.prefs(context)).also { streamPrefs = it }
@@ -60,7 +60,7 @@ class XboxConnectionTest {
                 t.onCandidate = { it.connect(); clock.after(1_000) { t.media!!.picture(XboxStreamPartsTest.key(1, 2560, 1440)) }; play(t) }
             }
         }
-        return XboxConnection(Secrets.CONSOLE_ID, prefs, XboxPrefs.prefs(context), service, { tokens }, store, clock, log, factory.takeIf { hasTransport }, decodedAndShown = { intArrayOf(++asked * 45, asked * 44) }) { 6 }
+        return XboxConnection(target, prefs, XboxPrefs.prefs(context), service, { tokens }, store, clock, log, factory.takeIf { hasTransport }, decodedAndShown = { intArrayOf(++asked * 45, asked * 44) }) { 6 }
     }
 
     /** The stream's thread waits as it does in real time, until something interrupts it. */
@@ -224,6 +224,26 @@ class XboxConnectionTest {
         val connection = untilItEnds()
         assertEquals("stageFailed video stream 0 -1", heard.last())
         assertTrue("no_smaller_picture" in connection.describeEnd(context.resources, -1).details)
+        assertEnded()
+    }
+
+    @Test fun aTitleOfTheCloudPlaysInTheSizeTheCloudChoosesAndHasNoConsoleToPutToSleep() {
+        XboxPrefs.setSize(XboxPrefs.prefs(context), "720")
+        service.states.clear()
+        service.states += listOf(FakeService.state("WaitingForResources"), FakeService.state("Provisioning"), FakeService.state("Provisioned"))
+        val connection = connection(target = XboxTarget(XboxOffering.CLOUD, Secrets.TITLE))
+        assertFalse(connection.restAvailable)
+        connection.rest { error("nothing to put to sleep") }
+        untilItEnds(connection)
+        assertEquals("the size chosen for the console is not asked for", emptyList<String>(), control())
+        assertEquals(listOf("setup 2560×1440@60"), setups())
+        assertEquals(0, service.count("console list"))
+        assertEquals("displayMessage In the queue. The service expects about 7 min in all.", heard.single { it.startsWith("displayMessage") })
+        assertEquals(0, service.count("turn off"))
+        val shown = XboxCloud.lastRun
+        assertTrue(shown.toString(), shown.any { "cloud xgpuweb, identity windows" in it } && shown.any { it.startsWith("Start: ready after 2 s, 1 s of it") } &&
+            shown.any { it.startsWith("Round trip: 5 to 5 ms") })
+        for (secret in Secrets.all) assertFalse(secret, shown.any { secret in it })
         assertEnded()
     }
 

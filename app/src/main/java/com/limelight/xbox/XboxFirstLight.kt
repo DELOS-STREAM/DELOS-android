@@ -24,6 +24,9 @@ internal enum class XboxTest(val label: String, val identity: XboxIdentity, val 
 /** Everything a stream found out, under its [name]. Holds nothing secret, so all of it may be shown and logged ([lines]). */
 internal class XboxReport(val name: String, val settings: XboxStreamSettings) {
     var states: List<String> = emptyList()
+    /** How long the service took until the session was ready, with the time in its queue. */
+    var startMs: Long? = null
+    var queueMs = 0L
     val links = ArrayList<XboxLink>()
     var answer: List<String> = emptyList()
     var channelVersions: String? = null
@@ -77,6 +80,7 @@ internal class XboxReport(val name: String, val settings: XboxStreamSettings) {
         failure?.let { add("Failed step: ${it.step}, HTTP ${it.status ?: "none"}, code ${it.code ?: "none"} (${it.failure})") }
         add("Test: $name, identity ${settings.identity.os}, offer ${settings.offer.name}")
         add("Session: ${counted(states, " → ")}")
+        startMs?.let { add("Start: ready after ${it / 1000} s, ${queueMs / 1000} s of it in the queue") }
         if (links.isNotEmpty()) add("Connection: ${links.joinToString(" → ")}")
         answer.forEach { add("Answer: $it") }
         channelVersions?.let { add("Channel versions: $it") }
@@ -91,6 +95,8 @@ internal class XboxReport(val name: String, val settings: XboxStreamSettings) {
         add("Pictures: ${last.framesTotal} whole, ${last.framesDamagedTotal} damaged, ${rounded(framesPerSecond())} per second over $counted s, ${last.keyframesTotal} keyframes")
         add("Mbit/s: ${rounded(megabits())} on average, ${rounded(most)} at most, ${settings.bitsPerSecond / 1_000_000} asked for")
         add("Packets: ${last.packetsTotal} received, ${last.packetsLostTotal} lost, ${last.packetsRecoveredTotal} repaired, ${last.nacksTotal} asked again, ${last.packetsLateTotal} came too late, ${last.packetsTwiceTotal} twice, ${last.keyframeRequestsTotal} keyframe requests")
+        val trips = seconds.map { it.rttMs }.filter { it >= 0 }
+        if (trips.isNotEmpty()) add("Round trip: ${trips.min()} to ${trips.max()} ms, ${trips.average().toInt()} on average, by ${last.rttSource}")
         add("Sound packets: ${last.audioPacketsTotal}; unknown packets: ${last.unknownPacketsTotal}")
         val input = last.input
         add("Outlived 60 s: ${if (outlivedAMinute) "YES" else "NO"}, it ran ${length() / 1000} s${settings.seconds?.let { " of $it s" }.orEmpty()}")
@@ -152,7 +158,7 @@ internal class XboxFirstLight(
             // The region that knows the console is the one that starts it
             api.consoles()
             try {
-                session.start(console.id, locale, timezoneOffsetMinutes)
+                session.start(XboxTarget.console(console.id), locale, timezoneOffsetMinutes)
             } finally {
                 report.states = session.states.toList()
             }

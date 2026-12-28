@@ -75,6 +75,9 @@ internal object Secrets {
     const val CONSOLE_ID = "F4001122334455AA"
     const val CONSOLE_NAME = "Living room box"
     const val SESSION = "11112222-3333-4444-5555-666677778888"
+    const val TITLE = "SECRETGAME"
+    const val PRODUCT = "9PRODUCTID42"
+    const val GAME = "Name of a game"
     const val OUR_UFRAG = "ourUfrag"
     const val OUR_PASSWORD = "ourPasswordOfTheConnection"
     const val OUR_ADDRESS = "192.168.7.21"
@@ -84,7 +87,7 @@ internal object Secrets {
     const val ITS_TEREDO = "2001:0:4136:e378:8000:63bf:3fff:fdd2"
     const val ITS_ADDRESS = "192.0.2.45"
 
-    val all = listOf(DEVICE_CODE, USER_CODE, "ABCD1234", ACCESS, REFRESH, REFRESH_2, USER_TOKEN, XSTS, HASH, GAMERTAG, USER_ID, GS_TOKEN, TRANSFER,
+    val all = listOf(DEVICE_CODE, USER_CODE, "ABCD1234", ACCESS, REFRESH, REFRESH_2, USER_TOKEN, XSTS, HASH, GAMERTAG, USER_ID, GS_TOKEN, TRANSFER, TITLE, PRODUCT, GAME,
         CONSOLE_ID, CONSOLE_NAME, SESSION, OUR_UFRAG, OUR_PASSWORD, OUR_ADDRESS, ITS_UFRAG, ITS_PASSWORD, FINGERPRINT, ITS_TEREDO, ITS_ADDRESS)
 }
 
@@ -114,14 +117,14 @@ internal class FakeService(private val clock: FakeClock) : XboxHttp {
         "token renewal" -> tokens(Secrets.REFRESH_2)
         "user token" -> ok(live(Secrets.USER_TOKEN))
         "streaming token", "web token" -> ok(live(Secrets.XSTS))
-        "streaming login" -> ok(json("gsToken" to Secrets.GS_TOKEN, "durationInSeconds" to 14_400, "offeringSettings" to json("regions" to listOf(
+        "streaming login", "cloud login", "free cloud login" -> ok(json("gsToken" to Secrets.GS_TOKEN + r.url.substringAfter("//").substringBefore('.').removePrefix("xhome"), "market" to "CZ", "durationInSeconds" to 14_400, "offeringSettings" to json("regions" to listOf(
             json("name" to "Second", "baseUri" to "https://second.xboxlive.com", "isDefault" to false),
-            json("name" to "First", "baseUri" to "https://first.xboxlive.com/", "isDefault" to true)))))
+            json("name" to "First", "baseUri" to "https://first.xboxlive.com/", "isDefault" to true, "networkTestHostname" to "first.test.example")))))
         "transfer token" -> ok(json("access_token" to Secrets.TRANSFER, "expires_in" to 300))
         "console list" -> ok(json("results" to listOf(json("serverId" to Secrets.CONSOLE_ID, "deviceName" to Secrets.CONSOLE_NAME,
             "consoleType" to "XboxSeriesX", "powerState" to power, "wirelessWarning" to true))))
         "device list" -> ok(json("result" to emptyList<String>()))
-        "session start" -> HttpsAnswer(202, json("sessionId" to Secrets.SESSION, "sessionPath" to "v5/sessions/home/${Secrets.SESSION}", "state" to "Provisioning").toString())
+        "session start" -> HttpsAnswer(202, json("sessionId" to Secrets.SESSION, "sessionPath" to "v5/sessions/${if ("/cloud/" in r.url) "cloud" else "home"}/${Secrets.SESSION}", "state" to "Provisioning").toString())
         "session state" -> if (states.size > 1) states.removeFirst() else states.first()
         "session connect", "candidates" -> if (r.method == "POST") HttpsAnswer(202, "") else if (before < 2) HttpsAnswer(204, "") else ok(json("exchangeResponse" to
             json("list" to listOf(
@@ -131,6 +134,8 @@ internal class FakeService(private val clock: FakeClock) : XboxHttp {
         "offer" -> HttpsAnswer(202, "")
         "answer" -> if (before == 0) HttpsAnswer(204, "") else ok(json("exchangeResponse" to json("sdp" to answerSdp(), "sdpType" to "answer",
             "control" to 3, "input" to 8, "message" to 1, "chat" to 1).toString()))
+        "active sessions" -> ok(json("totalItems" to 0, "results" to emptyList<String>()))
+        "waiting time" -> ok(json("estimatedTotalWaitTimeInSeconds" to 400, "estimatedAllocationTimeInSeconds" to 300, "titleId" to Secrets.TITLE))
         "session configuration" -> HttpsAnswer(404, "")
         "keepalive" -> ok(json("reason" to "None"))
         "session end" -> HttpsAnswer(202, "")

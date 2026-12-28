@@ -25,12 +25,12 @@ import java.util.function.Supplier
 import kotlin.concurrent.thread
 
 /**
- * A stream from an XBOX console behind DELOS's stream activity: the same decoder, upscalers, pacing, overlay, stream menu and controller
+ * A stream from an XBOX console, or of a title of XBOX's cloud, behind DELOS's stream activity: the same decoder, upscalers, pacing, overlay, stream menu and controller
  * handling as a PC or PlayStation stream. It starts a session of the account ([XboxSession]), connects ([XboxRun]) and turns the
  * transport's pictures, sound and rumble into the renderers' and the listener's calls. The session ends with [stop], whatever happened.
  */
 internal class XboxConnection(
-    private val consoleId: String, private val prefs: PreferenceConfiguration, override val settings: SharedPreferences,
+    private val target: XboxTarget, private val prefs: PreferenceConfiguration, override val settings: SharedPreferences,
     private val http: XboxHttp, private val tokens: () -> XboxTokens, private val store: XboxStore, private val clock: XboxClock,
     private val log: XboxLog, private val transports: XboxTransportFactory?,
     /** What the player reads about a stream of that many kbit/s at most; null on a network that is not metered. */
@@ -59,18 +59,26 @@ internal class XboxConnection(
 
     private fun stream(audioRenderer: AudioRenderer, videoRenderer: VideoDecoderRenderer) {
         // [prefs] may ask for less than the player's settings: what this device's decoder runs (DecoderFallback)
-        val size = XboxPrefs.sizeWithin(settings, prefs.height)
+        val chosen = XboxPrefs.size(settings)
+        var size = XboxPrefs.sizeWithin(settings, prefs.height)
+        val lowered = size != chosen
+        if (target.cloud && !lowered) {
+            // The size the player chose is for his console; what the cloud sends by itself is what is looked for
+            size = XboxPrefs.AUTO
+            prefs.width = XboxPrefs.AUTO_LINES * 16 / 9
+            prefs.height = XboxPrefs.AUTO_LINES
+        }
         val streamSettings = XboxStreamSettings.of(settings, metered = meteredNotice != null, size, framesPerSecond())
         wanted = streamSettings.picture
         meteredNotice?.let { listener.displayMessage(it(streamSettings.bitsPerSecond / 1000)) }
-        val report = XboxReport("stream", streamSettings)
+        val report = XboxReport(if (target.cloud) "cloud ${target.offering.id}" else "stream", streamSettings)
         var stage = STAGE_SESSION
         listener.stageStarting(stage)
         try {
             val factory = transports ?: throw XboxException(XboxFailure.TRANSPORT, "transport")
             val rumbles = XboxRumblePlayer(clock, ::play)
             val pictures = XboxVideo(videoRenderer, ::framesPerSecond, log, ::refused) { _, _ -> pictureStarted() }.also { video = it }
-            if (size != XboxPrefs.size(settings)) pictures.most = most()
+            if (lowered) pictures.most = most()
             val sounds = XboxSound(audioRenderer, settings, log).also { sound = it }
             val media = object : XboxMedia {
                 override fun picture(frame: XboxVideoFrame): Boolean = try {
@@ -89,17 +97,17 @@ internal class XboxConnection(
                 override fun second(second: XboxSecond) = everySecond(second)
                 override fun rumble(rumble: XboxRumble) = rumbles.rumble(rumble)
             }
-            val api = XboxApi(http, tokens(), streamSettings.identity, log)
-            XboxSession(api, tokens(), store, clock, log).use { session ->
+            val api = XboxApi(http, tokens(), streamSettings.identity, log, target.offering)
+            XboxSession(api, tokens(), store, clock, log, ::queued).use { session ->
                 try {
                     // The region that knows the console is the one that starts it. Starting a session wakes a sleeping console, which takes a while
-                    val asleep = api.consoles().any { it.id == consoleId && XboxStatus.of(it.power) == XboxStatus.ASLEEP }
+                    val asleep = !target.cloud && api.consoles().any { it.id == target.id && XboxStatus.of(it.power) == XboxStatus.ASLEEP }
                     if (asleep) {
                         listener.stageComplete(stage)
                         stage = STAGE_WAKE
                         listener.stageStarting(stage)
                     }
-                    session.start(consoleId, Locale.getDefault().toLanguageTag(), TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000, asleep)
+                    session.start(target, Locale.getDefault().toLanguageTag(), TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000, asleep)
                     listener.stageComplete(stage)
                     stage = STAGE_CONNECTION
                     listener.stageStarting(stage)
@@ -109,6 +117,8 @@ internal class XboxConnection(
                     stream.run()
                 } finally {
                     report.states = session.states.toList()
+                    report.startMs = session.startMs
+                    report.queueMs = session.queueMs
                     run = null
                     // The player's stop takes the surface away; the decoder goes before the service is told, which can take seconds
                     if (!running) pictures.close()
@@ -120,8 +130,20 @@ internal class XboxConnection(
             ended(failure ?: e, stage)
         } finally {
             report.failure = failure
-            (report.lines() + flow.lines()).forEach { log.line("result: $it") }
+            val lines = report.lines() + flow.lines()
+            lines.forEach { log.line("result: $it") }
+            if (target.cloud) XboxCloud.lastRun = lines
         }
+    }
+
+    private var toldMinutes = -1L
+
+    /** The cloud's queue: the test's words, in the loader's toasts. */
+    private fun queued(queue: XboxQueue) {
+        val minutes = queue.waitSeconds?.let { (it + 59) / 60 } ?: return
+        if (minutes == toldMinutes) return
+        toldMinutes = minutes
+        listener.displayMessage("In the queue. The service expects about $minutes min in all.") // l10n-ignore: debug build only
     }
 
     private fun ended(e: XboxException, stage: String) {
@@ -200,13 +222,16 @@ internal class XboxConnection(
     /** Set from the command to sleep until its refusal: a stream that ends meanwhile ends because of it. */
     @Volatile private var resting = false
 
+    /** The cloud has no console to put to sleep. */
+    override val restAvailable: Boolean get() = !target.cloud
+
     override fun rest(answer: (leave: Boolean) -> Unit) {
-        if (resting) return
+        if (resting || target.cloud) return
         resting = true
         // The command goes out while the session is still there; a console that will not sleep keeps playing
         thread(name = "xbox-rest", isDaemon = true) {
             val accepted = try {
-                XboxCommands(http, tokens(), log) { UUID.randomUUID().toString() }.turnOff(consoleId)
+                XboxCommands(http, tokens(), log) { UUID.randomUUID().toString() }.turnOff(target.id)
                 true
             } catch (e: XboxException) {
                 log.line("the console stays on: ${e.message}")
@@ -229,7 +254,7 @@ internal class XboxConnection(
     override val systemBackIsGuide: Boolean get() = true
 
     override val problem: String?
-        get() = failure?.let { problemOf(it, started) }?.name
+        get() = failure?.let { problemOf(it, started) }?.takeUnless { target.cloud && it == XboxProblem.UNREACHABLE }?.name
 
     override fun describeFailure(res: ShellText, stage: String, errorCode: Int, name: String, decoderFailed: Boolean): ResultText =
         withReason(describeConsoleStreamFailure(res, stage, errorCode, decoderFailed))
@@ -322,11 +347,11 @@ internal class XboxConnection(
         private const val POOR_SECONDS = 3
         private const val STOP_LIMIT_MS = XboxSession.DELETE_LIMIT_MS + 2_000
 
-        /** The stream activity's connection to the console [consoleId] of the signed-in account. */
+        /** The stream activity's connection to [target] ([XboxTarget.text]) with the signed-in account. */
         @JvmStatic
-        fun open(context: Context, consoleId: String, prefs: PreferenceConfiguration, decodedAndShown: Supplier<IntArray>, decodeTime: IntSupplier): XboxConnection {
+        fun open(context: Context, target: String, prefs: PreferenceConfiguration, decodedAndShown: Supplier<IntArray>, decodeTime: IntSupplier): XboxConnection {
             val service = XboxService.get(context)
-            return XboxConnection(consoleId, prefs, XboxPrefs.prefs(context), service.http, { service.tokens }, service.store, SystemXboxClock, service.log,
+            return XboxConnection(XboxTarget.read(target), prefs, XboxPrefs.prefs(context), service.http, { service.tokens }, service.store, SystemXboxClock, service.log,
                 XboxTransports.factory,
                 if (PsRoutes.metered?.invoke(context) == true) { kbps -> context.getString(R.string.ps_metered_notice, kbps / 1000,
                     String.format(Locale.getDefault(), "%.1f", PsPrefs.gigabytesPerHour(kbps))) } else null, decodedAndShown, decodeTime)

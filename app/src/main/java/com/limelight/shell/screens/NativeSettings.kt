@@ -620,6 +620,12 @@ internal fun nativeSettings(
                     com.limelight.shell.side.ShellSide.set(com.limelight.shell.side.PlatformSide.PC)
             }, "Debug builds only: the XBOX tab of the start screen. On at every start.", // l10n-ignore: debug build only
             tab = SettingsTab.ABOUT, section = updateSection)
+        // The test screen of the XBOX sign-in, consoles and cloud; its activity exists only in debug builds, so it is opened by name
+        if (com.limelight.shell.xbox.XBOX_SUPPORTED) row("about_xbox_test_debug", Symbols.DEBUG, "XBOX test: console and cloud", // l10n-ignore: debug build only
+            RowValue.Text("Open") { // l10n-ignore: debug build only
+                context.startActivity(com.limelight.shell.platform.Intent().setClassName(context, "com.limelight.xbox.XboxFirstLightActivity"))
+            }, "Debug builds only: what the account may play from the cloud, its titles, and one started title.", // l10n-ignore: debug build only
+            tab = SettingsTab.ABOUT, section = updateSection)
         com.limelight.shell.xbox.XboxDebug.demo?.let { demo ->
             row("about_xbox_demo_debug", Symbols.DEBUG, "XBOX demo data", // l10n-ignore: debug build only
                 RowValue.Toggle(com.limelight.shell.xbox.XboxWorld.preview != null) { on ->

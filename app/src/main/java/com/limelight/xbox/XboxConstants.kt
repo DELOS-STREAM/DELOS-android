@@ -18,9 +18,12 @@ internal object XboxConstants {
     const val USER_TOKEN_URL = "https://user.auth.xboxlive.com/user/authenticate"
     const val XSTS_URL = "https://xsts.auth.xboxlive.com/xsts/authorize"
     const val TRANSFER_TOKEN_URL = "https://login.live.com/oauth20_token.srf"
-    const val HOME_OFFERING = "xhome"
-    const val HOME_LOGIN_URL = "https://$HOME_OFFERING.gssv-play-prod.xboxlive.com/v2/login/user"
     const val DEVICE_LIST_URL = "https://xccs.xboxlive.com/lists/devices?queryCurrentDevice=false&includeStorageDevices=true"
+
+    // The public catalogue (4.3), without an account
+    fun catalogUrl(market: String, locale: String) = "https://catalog.gamepass.com/v3/products?market=$market&language=$locale&hydration=RemoteHighSapphire0"
+    val CATALOG_HEADERS: Map<String, String> get() = mapOf("ms-cv" to "${java.util.UUID.randomUUID().toString().replace("-", "").take(22)}.0",
+        "calling-app-name" to "Xbox Cloud Gaming Web", "calling-app-version" to "26.1.97")
 
     // Commands to a console (4.2)
     const val COMMANDS_URL = "https://xccs.xboxlive.com/commands"

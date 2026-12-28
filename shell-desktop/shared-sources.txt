@@ -595,5 +595,6 @@ com/limelight/xbox/XboxPrefs.kt
 com/limelight/xbox/XboxService.kt
 com/limelight/xbox/XboxSignIn.kt
 com/limelight/xbox/XboxStartContent.kt
+com/limelight/xbox/XboxTarget.kt
 com/limelight/xbox/XboxTokenStore.kt
 com/limelight/xbox/XboxTokens.kt

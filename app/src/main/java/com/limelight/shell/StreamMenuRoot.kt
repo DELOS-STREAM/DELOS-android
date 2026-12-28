@@ -134,7 +134,7 @@ internal fun StreamMenuRoot(
     val upscaler = host.upscalerAvailable
     val frameGen = host.frameGenAvailable
     val touchControls = host.touchControlsAvailable
-    val dockItems = remember(console, upscaler, frameGen, touchControls) { DockGeometry.items(console, upscaler, frameGen, touchControls, host.inputOnly) }
+    val dockItems = remember(console, upscaler, frameGen, touchControls) { DockGeometry.items(console, upscaler, frameGen, touchControls, host.inputOnly, host.quitAvailable) }
     // The lines the tiles' labels take (two where neighbours would touch), with either name of the DELOS Pearl tile: switching to
     // Supersampling never moves the caption
     val labelLines = rememberDockLabelLines(dockItems, host.side, DockGeometry.pitch(stageMetrics, dockItems.size))

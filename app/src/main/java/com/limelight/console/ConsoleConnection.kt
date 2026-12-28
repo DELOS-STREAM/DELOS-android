@@ -34,6 +34,9 @@ interface ConsoleConnection : StreamConnection {
      */
     val systemBackIsGuide: Boolean get() = false
 
+    /** Whether there is a console that [rest] can put to sleep. */
+    val restAvailable: Boolean get() = true
+
     /**
      * Puts the console to sleep. [answer] hears, on any thread, whether the stream is to be left now: the console sleeps as it ends, or already
      * agreed to. False: it did not take the command and the stream goes on.
