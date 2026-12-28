@@ -104,6 +104,7 @@ com/limelight/diag/StreamSettingsSnapshot.kt
 com/limelight/ps/PsClients.kt
 com/limelight/console/ConsoleAudio.kt
 com/limelight/console/ConsoleConnection.kt
+com/limelight/console/GyroAim.kt
 com/limelight/ps/PsConnection.kt
 com/limelight/ps/PsConstants.kt
 com/limelight/ps/PsCrypto.kt

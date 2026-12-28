@@ -86,6 +86,7 @@ class XboxConnectionTest {
         assertTrue("the decoder's time goes to the console", transport!!.decodeTimes.all { it == 6 } && transport!!.decodeTimes.isNotEmpty())
         val stats = connection.consoleStats()
         assertEquals(20_000, stats.targetKbps)
+        assertTrue("an unasked size stays the console's choice", transport!!.texts.none { "ResolutionUpdate" in it.second })
         assertEquals(5L shl 32, connection.estimatedRttInfo)
         assertEnded()
     }
@@ -170,5 +171,41 @@ class XboxConnectionTest {
         assertNull("a lost network during play is a lost connection", of(XboxFailure.NO_NETWORK, started = true))
         assertNull(of(XboxFailure.ENDED_BY_SERVICE, "KickForBeingIdle"))
         assertNull(of(XboxFailure.DECODER))
+    }
+
+    @Test fun theChosenPictureIsAskedForAfterTheAuthorization() {
+        XboxPrefs.setSize(XboxPrefs.prefs(context), "1440")
+        untilItEnds()
+        val control = transport!!.texts.filter { it.first == "control" }.map { it.second }
+        assertEquals(listOf("authorizationRequest", "gamepadChanged", "VideoPreference", "userRequestedResolutionUpdate"), control.take(4).map { parseObject(it)!!.text("message") })
+        assertEquals("""{"message":"userRequestedResolutionUpdate","resolutionAlias":"1440"}""", control[3])
+        assertTrue(control[2], """"dimensions":{"width":2560,"height":1440},"maxFPS":60""" in control[2])
+        val size = transport!!.texts.single { "dimensionschanged" in it.second }.second
+        assertTrue(size, "2560" in size && "1920" !in size)
+        assertTrue("b=AS:30000" in transport!!.request.videoSection)
+    }
+
+    @Test fun gyroAimingMovesTheRightStickOfTheFirstController() {
+        XboxPrefs.prefs(context).edit().putString("ps_gyro_aim", "aim").commit()
+        lateinit var connection: XboxConnection
+        play = {
+            clock.after(2_000) {
+                val gyro = MoonBridge.LI_MOTION_TYPE_GYRO
+                connection.sendControllerInput(0, 1, 0, 0, 0, 0, 0, 1000, 2000)
+                connection.sendControllerMotionEvent(0, gyro, 0f, 0f, 20f)
+                connection.sendControllerInput(0, 1, 0, 0xFF.toByte(), 0, 0, 0, 0, 0)
+                connection.sendControllerMotionEvent(0, gyro, 20f, 0f, 0f)
+                connection.setGyroAimMode("off")
+            }
+        }
+        connection = connection()
+        untilItEnds(connection)
+        assertTrue("setMotionEventState 0 ${MoonBridge.LI_MOTION_TYPE_GYRO} 200" in heard)
+        val sticks = transport!!.pads.map { it.second.rightX to it.second.rightY }.distinct()
+        assertEquals("the pad's own stick first: LT is not held", 1000 to 2000, sticks[0])
+        assertTrue("turning right moves it right: $sticks", sticks[1].first > 15_000 && sticks[1].second == 0)
+        assertTrue("tilting up moves it up: $sticks", sticks[2].first == 0 && sticks[2].second > 15_000)
+        assertEquals("off lets go of it", 0 to 0, sticks[3])
+        assertEquals("off", XboxPrefs.prefs(context).getString("ps_gyro_aim", null))
     }
 }

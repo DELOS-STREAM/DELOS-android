@@ -237,7 +237,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     /** Whether the sound stays on this device when a controller with a sound card is plugged in. */
     private boolean soundOnDevice() {
         if (!isConsole()) return prefConfig == null || prefConfig.soundOnDevice;
-        return consoleSettings().getBoolean(psConsoleId != null ? PsPrefs.SOUND_ON_DEVICE : com.limelight.xbox.XboxPrefs.SOUND_ON_DEVICE, true);
+        return consoleSettings().getBoolean(PsPrefs.SOUND_ON_DEVICE, true);
     }
 
     /** Delos: a wired DualSense is DELOS's when this stream's settings ask for it (PlayStation or PC settings, #125). */

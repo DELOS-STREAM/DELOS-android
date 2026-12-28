@@ -2,6 +2,7 @@ package com.limelight.xbox
 
 import com.limelight.console.ConsoleAudio
 import com.limelight.nvstream.av.audio.AudioRenderer
+import com.limelight.ps.PsPrefs
 import com.limelight.shell.platform.SharedPreferences
 import kotlin.concurrent.thread
 
@@ -27,7 +28,7 @@ internal class XboxSound(private val renderer: AudioRenderer, private val settin
 
     private fun open(samples: Int) {
         val made = runCatching {
-            ConsoleAudio(renderer, CHANNELS, RATE, samples, XboxPrefs.audioBuffer(settings, samples * 1000 / RATE), XboxPrefs.swapChannels(settings), log::line)
+            ConsoleAudio(renderer, CHANNELS, RATE, samples, XboxPrefs.audioBuffer(settings, samples * 1000 / RATE), settings.getBoolean(PsPrefs.SWAP_CHANNELS, false), log::line)
         }.onFailure { log.line("sound: no output (${it.javaClass.simpleName})") }.getOrNull() ?: return
         log.line("sound: frames of ${samples * 1000 / RATE} ms")
         synchronized(this) {

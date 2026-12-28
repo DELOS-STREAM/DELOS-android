@@ -6,51 +6,69 @@ import com.limelight.shell.platform.SharedPreferences
 
 /**
  * The XBOX stream settings, separate from every PC profile and from the PlayStation's: their own preferences file. The classic stream keys
- * live here too, so that a stream reads them with `PreferenceConfiguration.readPreferences(context, XboxPrefs.prefs(context))`.
+ * live here too, so that a stream reads them with `PreferenceConfiguration.readPreferences(context, XboxPrefs.prefs(context))`. What both
+ * consoles have (`ps_auto_bitrate`, `ps_gyro_aim`, …) keeps [PsPrefs]' keys, so that one code reads and shows the file of either.
  */
 internal object XboxPrefs {
     const val FILE = "xbox_settings"
 
     const val RESOLUTION = "list_resolution"
+    const val FPS = "list_fps"
+    const val BITRATE = "seekbar_bitrate_kbps"
     const val FRAME_PACING = "frame_pacing"
 
     /**
-     * Boolean, default false: ask a console for 2560 × 1440 instead of 1920 × 1080. Experimental: it needs an XBOX Series X or S whose own
-     * output is set to 1440p or 4K.
+     * The picture's size asked for: "auto" (default; the console decides, 2560 × 1440 from a Series X), "720", "1080" or "1440" lines.
+     * [RESOLUTION] follows it for the code that reads the classic key.
      */
-    const val EXPERIMENTAL_1440P = "xbox_1440p"
+    const val SIZE = "xbox_resolution"
+    const val AUTO = "auto"
+    val SIZES = listOf(AUTO, "720", "1080", "1440")
 
-    const val FULL_HD = "1920x1080"
-    const val QUAD_HD = "2560x1440"
+    const val MIN_BITRATE_KBPS = PsPrefs.MIN_BITRATE_KBPS
+    const val MAX_BITRATE_KBPS = PsPrefs.MAX_BITRATE_KBPS
+    private const val DEFAULT_BITRATE_KBPS = 20_000
 
-    /** Boolean, default false: the device's microphone goes to the game. */
-    const val MICROPHONE = "xbox_microphone"
-
-    /** Boolean, default true: the sound stays on this device when a controller with a sound card is plugged in. */
-    const val SOUND_ON_DEVICE = "xbox_sound_on_device"
+    /** The most an automatic bitrate goes up to: what the service's own clients ask for at that [size]. */
+    fun autoCeilingKbps(size: String): Int = when (size) {
+        "720" -> 10_000
+        "1080" -> 20_000
+        else -> 30_000
+    }
 
     /** The pacing modes of a console stream: a console has no pacing timer of ours either. */
     val PACING_MODES = PsPrefs.FRAME_PACING
 
-    /** The settings file, with what a console streams written the first time: 1080p, 60 frames, H.264, no HDR (the classic keys' own defaults are a PC's). */
+    /** The settings file, with what a console streams written the first time (the classic keys' own defaults are a PC's). */
     fun prefs(context: Context): SharedPreferences {
         val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        if (!prefs.contains(RESOLUTION)) prefs.edit()
-            .putString(RESOLUTION, FULL_HD)
-            .putString("list_fps", "60")
+        if (!prefs.contains(SIZE)) prefs.edit()
+            .putString(SIZE, AUTO)
+            .putString(RESOLUTION, classicSize(AUTO))
+            .putString(FPS, "60")
+            .putInt(BITRATE, DEFAULT_BITRATE_KBPS)
             .putString("video_format", "neverh265")
             .putBoolean("checkbox_enable_hdr", false)
+            // As on PlayStation: a handheld whose built-in controls announce no vibrator still plays the console's rumble
+            .putBoolean("checkbox_vibrate_fallback", true)
             .apply()
         if (prefs.getString(FRAME_PACING, null)?.let { it !in PACING_MODES } == true) prefs.edit().remove(FRAME_PACING).apply()
         return prefs
     }
 
-    /** Opus frames of [frameMs] that wait before playback starts, and at most. */
-    fun audioBuffer(@Suppress("UNUSED_PARAMETER") prefs: SharedPreferences, frameMs: Int): Pair<Int, Int> = 1 to 4
+    fun size(prefs: SharedPreferences): String = prefs.getString(SIZE, null)?.takeIf { it in SIZES } ?: AUTO
 
-    fun swapChannels(@Suppress("UNUSED_PARAMETER") prefs: SharedPreferences): Boolean = false
+    fun setSize(prefs: SharedPreferences, size: String) = prefs.edit().putString(SIZE, size).putString(RESOLUTION, classicSize(size)).apply()
 
-    /** Turns [EXPERIMENTAL_1440P] [on] or off, and the size the stream reads with it. */
-    fun set1440p(prefs: SharedPreferences, on: Boolean) =
-        prefs.edit().putBoolean(EXPERIMENTAL_1440P, on).putString(RESOLUTION, if (on) QUAD_HD else FULL_HD).apply()
+    private fun classicSize(size: String) = (if (size == AUTO) 1080 else size.toInt()).let { "${it * 16 / 9}x$it" }
+
+    /**
+     * Opus frames of [frameMs] that wait before playback starts, and at most: the time [PsPrefs.audioBuffer] gives its 10 ms frames, with room
+     * for the bursts of a Wi-Fi.
+     */
+    fun audioBuffer(prefs: SharedPreferences, frameMs: Int): Pair<Int, Int> {
+        val (start, max) = PsPrefs.audioBuffer(prefs)
+        fun frames(count: Int) = ((count * 10 + frameMs - 1) / frameMs).coerceAtLeast(1)
+        return frames(start).let { it to maxOf(frames(max), it + 3) }
+    }
 }

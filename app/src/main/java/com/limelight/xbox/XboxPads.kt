@@ -21,5 +21,5 @@ internal object XboxPads {
     /** 0..255 to 0..65535, the ends on the ends. */
     private fun trigger(value: Byte) = (value.toInt() and 0xFF) * 257
 
-    private fun stick(value: Short) = value.toInt().coerceAtLeast(-32767)
+    fun stick(value: Short) = value.toInt().coerceAtLeast(-32767)
 }

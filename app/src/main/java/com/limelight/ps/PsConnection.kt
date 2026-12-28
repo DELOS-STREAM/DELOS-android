@@ -3,6 +3,7 @@ package com.limelight.ps
 import com.limelight.R
 import com.limelight.console.ConsoleAudio
 import com.limelight.console.ConsoleConnection
+import com.limelight.console.GyroAim
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.Handler
 import com.limelight.shell.platform.Looper
@@ -391,8 +392,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                 runCatching { audioSource(audioHeader, internet).also { it.start(); audioSource = it } }.onFailure { PsLog.w(TAG, "audio: ${it.message}") }
             }
             if (request.codec.hdr) listener.setHdrMode(true, null)
-            listener.setMotionEventState(activePad.toShort(), MoonBridge.LI_MOTION_TYPE_GYRO, MOTION_RATE_HZ)
-            listener.setMotionEventState(activePad.toShort(), MoonBridge.LI_MOTION_TYPE_ACCEL, MOTION_RATE_HZ)
+            listener.setMotionEventState(activePad.toShort(), MoonBridge.LI_MOTION_TYPE_GYRO, GyroAim.RATE_HZ)
+            listener.setMotionEventState(activePad.toShort(), MoonBridge.LI_MOTION_TYPE_ACCEL, GyroAim.RATE_HZ)
             started = true
             lastPacketMs = SystemClock.uptimeMillis()
             thread(name = "ps-watchdog", isDaemon = true) { watchdog() }
@@ -574,8 +575,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         activePad = number
         firstPadIsPlayStation = padIsPlayStation[number] ?: false
         if (started) Handler(Looper.getMainLooper()).post {
-            listener.setMotionEventState(number.toShort(), MoonBridge.LI_MOTION_TYPE_GYRO, MOTION_RATE_HZ)
-            listener.setMotionEventState(number.toShort(), MoonBridge.LI_MOTION_TYPE_ACCEL, MOTION_RATE_HZ)
+            listener.setMotionEventState(number.toShort(), MoonBridge.LI_MOTION_TYPE_GYRO, GyroAim.RATE_HZ)
+            listener.setMotionEventState(number.toShort(), MoonBridge.LI_MOTION_TYPE_ACCEL, GyroAim.RATE_HZ)
         }
     }
 
@@ -616,9 +617,9 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         var buttons = 0
         for ((flag, button) in table) if (buttonFlags and flag != 0) buttons = buttons or button.mask
         if (handheld) buttons = handheldSelect(buttonFlags and ControllerPacket.BACK_FLAG != 0, buttons)
-        baseRx = rightStickX; baseRy = flip(rightStickY); aimHeld = (leftTrigger.toInt() and 0xFF) > AIM_TRIGGER
+        aim.pad(rightStickX, flip(rightStickY), leftTrigger.toInt() and 0xFF)
         update { it.copy(buttons = buttons or selectExtra, l2 = leftTrigger.toInt() and 0xFF, r2 = rightTrigger.toInt() and 0xFF,
-            lx = leftStickX, ly = flip(leftStickY), rx = aimedX(), ry = aimedY()) }
+            lx = leftStickX, ly = flip(leftStickY), rx = aim.x, ry = aim.y) }
     }
 
     // The handheld's Select (owner, 2026-11-23): a tap is a touchpad click, held for [SELECT_HOLD_MS] it is Create until let go.
@@ -652,53 +653,19 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         return buttons
     }
 
-    // Gyro aiming (F5, owner 2026-11-23): the device's turn added to the right stick, always or while L2 is held, for any game.
-    // The right stick as the pad has it, whether L2 aims, and the current offset from the gyro (console stick units)
-    @Volatile private var baseRx: Short = 0
-    @Volatile private var baseRy: Short = 0
-    @Volatile private var aimHeld = false
-    @Volatile private var aimX = 0f
-    @Volatile private var aimY = 0f
-    @Volatile private var gyroAim = psPrefs.getString(PsPrefs.GYRO_AIM, "off") ?: "off"
-    // Stick units per deg/s past the game's dead zone at 100 %: full deflection at 40 deg/s (owner, 2026-11-23: 120 deg/s was
-    // too slow). Each axis has its own factor (PsPrefs.gyroAim), and the stream menu changes them live
-    @Volatile private var aimH = 1f
-    @Volatile private var aimV = 1f
-
-    init {
-        val (h, v) = PsPrefs.gyroAim(psPrefs)
-        aimH = h / 100f
-        aimV = v / 100f
-    }
+    private val aim = GyroAim(psPrefs)
 
     /** Whether gyro aiming is on for this stream (the stream menu then offers its two sensitivities). */
-    override val gyroAimAvailable: Boolean get() = gyroAim != "off"
+    override val gyroAimAvailable: Boolean get() = aim.on
+    override val gyroAimMode: String get() = aim.mode
 
-    /** Gyro aiming as the PlayStation setting has it: "off", "aim" (while L2 is held) or "always". */
-    override val gyroAimMode: String get() = gyroAim
-
-    /** Changes gyro aiming at once and stores it (the stream menu): the same value as the PlayStation settings' row. */
     override fun setGyroAimMode(mode: String) {
-        if (mode != "off" && mode != "aim" && mode != "always") return
-        gyroAim = mode
-        psPrefs.edit().putString(PsPrefs.GYRO_AIM, mode).apply()
         // What the gyro added to the right stick goes away when aiming no longer applies
-        if (!aiming()) update { it.copy(rx = aimedX(), ry = aimedY()) }
+        if (aim.change(mode) && !aim.aiming) update { it.copy(rx = aim.x, ry = aim.y) }
     }
 
-    /** The sensitivity in use (percent), sideways ([horizontal]) or up and down. */
-    override fun gyroAimSensitivity(horizontal: Boolean): Int = Math.round((if (horizontal) aimH else aimV) * 100f)
-
-    /** Changes one axis' sensitivity at once and stores it: the same value as the PlayStation settings' row. */
-    override fun setGyroAimSensitivity(horizontal: Boolean, percent: Int) {
-        val value = percent.coerceIn(PsPrefs.GYRO_AIM_MIN, PsPrefs.GYRO_AIM_MAX)
-        if (horizontal) aimH = value / 100f else aimV = value / 100f
-        PsPrefs.setGyroAim(psPrefs, horizontal, value)
-    }
-
-    private fun aiming() = gyroAim == "always" || (gyroAim == "aim" && aimHeld)
-    private fun aimedX(): Short = (baseRx + (if (aiming()) aimX else 0f)).coerceIn(-32768f, 32767f).toInt().toShort()
-    private fun aimedY(): Short = (baseRy + (if (aiming()) aimY else 0f)).coerceIn(-32768f, 32767f).toInt().toShort()
+    override fun gyroAimSensitivity(horizontal: Boolean): Int = aim.sensitivity(horizontal)
+    override fun setGyroAimSensitivity(horizontal: Boolean, percent: Int) = aim.setSensitivity(horizontal, percent)
 
     /** Gyro in deg/s and accel in m/s² from the controller handler, as rad/s and g with an orientation integrated from the gyro. */
     override fun sendControllerMotionEvent(controllerNumber: Byte, motionType: Byte, x: Float, y: Float, z: Float): Int {
@@ -713,24 +680,9 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                     integrate(gx, gy, gz, dt)
                     it.copy(gyroX = gx, gyroY = gy, gyroZ = gz, orientX = orientation[0], orientY = orientation[1], orientZ = orientation[2], orientW = orientation[3])
                 }
-                if (gyroAim != "off") {
-                    // Axes as the controller handler sends a handheld's sensor: x is up tilt, z is negative turning left (yaw
-                    // about the device's own vertical axis), y is positive rolling left; turning and rolling both aim sideways.
-                    // The stick's x is right, its y (console) down. Below 1.5 deg/s (sensor noise) nothing moves; past it the
-                    // stick starts at the games' usual dead zone, so a slow turn already aims.
-                    val turn = z - y
-                    val tilt = -x
-                    if (kotlin.math.hypot(turn, tilt) < AIM_NOISE) { aimX = 0f; aimY = 0f } else {
-                        // Each axis by its own sensitivity (the vertical default is higher: tilting up and down is a smaller
-                        // wrist movement than turning, and sideways also takes the roll; owner, 2026-11-23)
-                        val vx = turn * aimH
-                        val vy = tilt * aimV
-                        val speed = kotlin.math.hypot(vx, vy).coerceAtLeast(1e-3f)
-                        val stick = (AIM_DEAD_ZONE + (speed - AIM_NOISE).coerceAtLeast(0f) * AIM_SCALE).coerceAtMost(32767f)
-                        aimX = vx / speed * stick
-                        aimY = vy / speed * stick
-                    }
-                    if (aiming()) update { it.copy(rx = aimedX(), ry = aimedY()) }
+                if (aim.on) {
+                    aim.turn(x, y, z)
+                    if (aim.aiming) update { it.copy(rx = aim.x, ry = aim.y) }
                 }
             }
             MoonBridge.LI_MOTION_TYPE_ACCEL -> update { it.copy(accelX = x / G, accelY = y / G, accelZ = z / G) }
@@ -1072,7 +1024,6 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         fun resumableConsole(interactive: Boolean, locked: Boolean): String? = PsSessionPark.offerResume(PARK_QUIET_MS, interactive, locked)
         /** Senkusha's result per console id, for this process. */
         private val NETWORK = HashMap<String, PsNetwork>()
-        private const val MOTION_RATE_HZ: Short = 200
 
         /** Consoles the start screen found ([prefetch]): the address and when (uptime ms). */
         private val FOUND = HashMap<String, Pair<InetAddress, Long>>()
@@ -1112,15 +1063,9 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             }
             return found.address
         }
-        /** L2 past this (of 255) is aiming, for gyro aiming while L2 is held. */
-        private const val AIM_TRIGGER = 64
         /** How far another controller's trigger or stick must move to take over from the one that plays. */
         private const val TAKE_OVER_TRIGGER = 32
         private const val TAKE_OVER_STICK = 9_000
-        /** Gyro aiming: turn rates below this (deg/s) are sensor noise; past it the stick starts at this dead zone (of 32767). */
-        private const val AIM_NOISE = 1.5f
-        private const val AIM_DEAD_ZONE = 6000f
-        private const val AIM_SCALE = 32767f / 40f
         private const val G = 9.80665f
         private const val TOUCH_WIDTH = 1920
         private const val TOUCH_HEIGHT_DUALSENSE = 1079

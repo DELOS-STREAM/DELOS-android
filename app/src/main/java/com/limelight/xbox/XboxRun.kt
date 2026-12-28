@@ -1,5 +1,7 @@
 package com.limelight.xbox
 
+import com.limelight.ps.PsPrefs
+import com.limelight.shell.platform.SharedPreferences
 import java.util.concurrent.LinkedBlockingQueue
 
 /** What one stream asks the console and the transport for. */
@@ -15,11 +17,41 @@ internal data class XboxStreamSettings(
     val keyframeAtGap: Boolean = false,
     /** Whole pictures that may wait for the decoder before they are dropped. */
     val videoQueue: Int = 2,
+    /** The picture asked for; null: whatever the console sends by itself. */
+    val picture: XboxWantedPicture? = null,
     /** How long to stream; null: until the player leaves. */
     val seconds: Int? = null,
     /** Whether the console is told of a controller. */
     val withInput: Boolean = true,
-)
+) {
+    companion object {
+        /** What the settings file [prefs] asks for on a network that is [metered] or not. */
+        fun of(prefs: SharedPreferences, metered: Boolean): XboxStreamSettings {
+            val size = XboxPrefs.size(prefs)
+            val auto = PsPrefs.autoBitrate(prefs, metered)
+            val chosen = if (auto) XboxPrefs.autoCeilingKbps(size)
+                else prefs.getInt(XboxPrefs.BITRATE, 0).coerceIn(XboxPrefs.MIN_BITRATE_KBPS, XboxPrefs.MAX_BITRATE_KBPS)
+            return XboxStreamSettings(
+                bitsPerSecond = PsPrefs.sessionBitrateKbps(chosen, metered, PsPrefs.meteredBitrateKbps(prefs)) * 1000, automaticBitrate = auto,
+                visibleLossOnly = prefs.getBoolean(PsPrefs.VISIBLE_LOSS, true), keyframeAtGap = prefs.getBoolean(PsPrefs.KEYFRAME_ON_LOSS, false),
+                videoQueue = PsPrefs.videoQueue(prefs), picture = XboxWantedPicture.of(size, prefs.getString(XboxPrefs.FPS, null)?.toIntOrNull() ?: 60),
+            )
+        }
+    }
+}
+
+/** A size and rate asked of the console (8.1, 8.2). */
+internal data class XboxWantedPicture(val width: Int, val height: Int, val framesPerSecond: Int, val alias: String) {
+    companion object {
+        /** Null when nothing differs from what the console sends unasked. */
+        fun of(size: String, framesPerSecond: Int): XboxWantedPicture? {
+            if (size == XboxPrefs.AUTO && framesPerSecond >= 60) return null
+            // Without a wish for the size, only the rate is limited
+            val lines = size.toIntOrNull() ?: 1440
+            return XboxWantedPicture(lines * 16 / 9, lines, framesPerSecond, if (size == XboxPrefs.AUTO) "Auto" else size)
+        }
+    }
+}
 
 /**
  * One connected stream of a started [session]: the offer and the answer, the way to the console, the channels, and then the events until
@@ -54,7 +86,7 @@ internal class XboxRun(
         val request = XboxTransportRequest(XboxOffer.audioSection(), XboxOffer.videoSection(settings.offer, settings.bitsPerSecond), settings)
         val opened = transports.open(request, media) { inbox.put(it) } ?: throw XboxException(XboxFailure.TRANSPORT, "transport")
         opened.use {
-            channels = XboxChannels(it, store.installId, uuid, log)
+            channels = XboxChannels(it, store.installId, uuid, log, settings.picture)
             if (settings.withInput) channels.controller(0, true)
             synchronized(pads) {
                 transport = it

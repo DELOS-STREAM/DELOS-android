@@ -2,11 +2,14 @@ package com.limelight.xbox
 
 import com.limelight.R
 import com.limelight.console.ConsoleConnection
+import com.limelight.console.GyroAim
 import com.limelight.nvstream.NvConnectionListener
 import com.limelight.nvstream.av.audio.AudioRenderer
 import com.limelight.nvstream.av.video.VideoDecoderRenderer
 import com.limelight.nvstream.jni.MoonBridge
 import com.limelight.preferences.PreferenceConfiguration
+import com.limelight.ps.PsPrefs
+import com.limelight.ps.PsRoutes
 import com.limelight.shell.ConsoleStats
 import com.limelight.shell.ResultText
 import com.limelight.shell.describeStreamFailure
@@ -29,6 +32,8 @@ internal class XboxConnection(
     private val consoleId: String, private val prefs: PreferenceConfiguration, override val settings: SharedPreferences,
     private val http: XboxHttp, private val tokens: () -> XboxTokens, private val store: XboxStore, private val clock: XboxClock,
     private val log: XboxLog, private val transports: XboxTransportFactory?,
+    /** What the player reads about a stream of that many kbit/s at most; null on a network that is not metered. */
+    private val meteredNotice: ((Int) -> String)? = null,
     /** The decoder's average time per picture, in ms. */
     private val decodeTime: IntSupplier,
 ) : ConsoleConnection {
@@ -50,7 +55,8 @@ internal class XboxConnection(
     }
 
     private fun stream(audioRenderer: AudioRenderer, videoRenderer: VideoDecoderRenderer) {
-        val streamSettings = XboxStreamSettings()
+        val streamSettings = XboxStreamSettings.of(settings, metered = meteredNotice != null)
+        meteredNotice?.let { listener.displayMessage(it(streamSettings.bitsPerSecond / 1000)) }
         val report = XboxReport("stream", streamSettings)
         var stage = STAGE_SESSION
         listener.stageStarting(stage)
@@ -121,6 +127,7 @@ internal class XboxConnection(
         started = true
         listener.stageComplete(STAGE_CONNECTION)
         listener.connectionStarted()
+        if (aim.on) askForMotion()
     }
 
     private var poor = false
@@ -183,7 +190,49 @@ internal class XboxConnection(
     override fun sendControllerInput(controllerNumber: Short, activeGamepadMask: Short, buttonFlags: Int, leftTrigger: Byte, rightTrigger: Byte,
                                      leftStickX: Short, leftStickY: Short, rightStickX: Short, rightStickY: Short) {
         known(activeGamepadMask.toInt())
-        run?.controller(controllerNumber.toInt(), XboxPads.of(buttonFlags, leftTrigger, rightTrigger, leftStickX, leftStickY, rightStickX, rightStickY))
+        if (controllerNumber.toInt() != 0) {
+            run?.controller(controllerNumber.toInt(), XboxPads.of(buttonFlags, leftTrigger, rightTrigger, leftStickX, leftStickY, rightStickX, rightStickY))
+            return
+        }
+        synchronized(aim) {
+            aim.pad(rightStickX, flip(rightStickY), leftTrigger.toInt() and 0xFF)
+            first = XboxPads.of(buttonFlags, leftTrigger, rightTrigger, leftStickX, leftStickY, 0, 0)
+            sendFirst()
+        }
+    }
+
+    // Gyro aiming plays on the first controller, whose sensor (or the device's) it asks for. Guarded by [aim]
+    private val aim = GyroAim(settings)
+    private var first = XboxPad()
+
+    private fun sendFirst() {
+        run?.controller(0, first.copy(rightX = XboxPads.stick(aim.x), rightY = XboxPads.stick(flip(aim.y))))
+    }
+
+    /** Up is positive on an XBOX and in the app, down in [GyroAim]. */
+    private fun flip(value: Short): Short = (-value.toInt()).coerceIn(-32768, 32767).toShort()
+
+    private fun askForMotion() = listener.setMotionEventState(0, MoonBridge.LI_MOTION_TYPE_GYRO, GyroAim.RATE_HZ)
+
+    override val gyroAimAvailable: Boolean get() = aim.on
+    override val gyroAimMode: String get() = aim.mode
+
+    override fun setGyroAimMode(mode: String) = synchronized(aim) {
+        if (!aim.change(mode)) return
+        if (aim.on) askForMotion()
+        if (!aim.aiming) sendFirst()
+    }
+
+    override fun gyroAimSensitivity(horizontal: Boolean): Int = aim.sensitivity(horizontal)
+    override fun setGyroAimSensitivity(horizontal: Boolean, percent: Int) = aim.setSensitivity(horizontal, percent)
+
+    override fun sendControllerMotionEvent(controllerNumber: Byte, motionType: Byte, x: Float, y: Float, z: Float): Int {
+        if (motionType != MoonBridge.LI_MOTION_TYPE_GYRO || !aim.on) return MoonBridge.LI_ERR_UNSUPPORTED
+        if (controllerNumber.toInt() == 0) synchronized(aim) {
+            aim.turn(x, y, z)
+            if (aim.aiming) sendFirst()
+        }
+        return 0
     }
 
     override fun sendControllerArrivalEvent(controllerNumber: Byte, activeGamepadMask: Short, type: Byte, supportedButtonFlags: Int, capabilities: Short): Int {
@@ -219,7 +268,6 @@ internal class XboxConnection(
     override fun sendPenEvent(eventType: Byte, toolType: Byte, penButtons: Byte, x: Float, y: Float, pressureOrDistance: Float, contactAreaMajor: Float,
                               contactAreaMinor: Float, rotation: Short, tilt: Byte) = MoonBridge.LI_ERR_UNSUPPORTED
     override fun sendControllerTouchEvent(controllerNumber: Byte, eventType: Byte, pointerId: Int, x: Float, y: Float, pressure: Float) = MoonBridge.LI_ERR_UNSUPPORTED
-    override fun sendControllerMotionEvent(controllerNumber: Byte, motionType: Byte, x: Float, y: Float, z: Float) = MoonBridge.LI_ERR_UNSUPPORTED
     override fun sendControllerBatteryEvent(controllerNumber: Byte, batteryState: Byte, batteryPercentage: Byte) {}
     override fun sendUtf8Text(text: String) {}
 
@@ -236,7 +284,9 @@ internal class XboxConnection(
         fun open(context: Context, consoleId: String, prefs: PreferenceConfiguration, decodeTime: IntSupplier): XboxConnection {
             val service = XboxService.get(context)
             return XboxConnection(consoleId, prefs, XboxPrefs.prefs(context), service.http, { service.tokens }, service.store, SystemXboxClock, service.log,
-                XboxTransports.factory, decodeTime)
+                XboxTransports.factory,
+                if (PsRoutes.metered?.invoke(context) == true) { kbps -> context.getString(R.string.ps_metered_notice, kbps / 1000,
+                    String.format(Locale.getDefault(), "%.1f", PsPrefs.gigabytesPerHour(kbps))) } else null, decodeTime)
         }
 
         /** The page of the XBOX side that explains [e]; null: the general one of a stream that failed. */
