@@ -311,6 +311,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     private volatile long lastTimestampUs;
     private long baseTimestampUs;
+    // The frames' times are System.nanoTime's already (setFrameTimesAreNanoTime): nothing to normalize
+    private boolean frameTimesAreNanoTime;
     private int lastFrameNumber;
     private int refreshRate;
     private PreferenceConfiguration prefs;
@@ -3048,6 +3050,11 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     }
 
     // !!! May be called even if setup()/start() fails !!!
+    @Override
+    public void setFrameTimesAreNanoTime() {
+        frameTimesAreNanoTime = true;
+    }
+
     public void prepareForStop() {
         // Let the decoding code know to ignore codec exceptions now
         stopping = true;
@@ -3719,7 +3726,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
         // The frame timestamps use an undefined epoch, so normalize them to uptime microseconds (System.nanoTime's clock, so the
         // A/B's decode time is Moonlight's: this enqueue time until the frame leaves the codec)
-        if (baseTimestampUs == 0) {
+        if (baseTimestampUs == 0 && !frameTimesAreNanoTime) {
             baseTimestampUs = (System.nanoTime() / 1000) - enqueueTimeUs;
         }
 

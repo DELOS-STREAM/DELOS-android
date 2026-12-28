@@ -21,4 +21,11 @@ public abstract class VideoDecoderRenderer {
     public abstract int getCapabilities();
 
     public abstract void setHdrMode(boolean enabled, byte[] hdrMetadata);
+
+    /**
+     * Delos: the times given to submitDecodeUnit are System.nanoTime's, in microseconds. Without it the renderer takes the first frame as
+     * having just come, which is wrong for a renderer set up only when that frame was there: every later frame then seems to lie in the
+     * future, and neither its decode time nor the total latency can be measured. Call it before setup.
+     */
+    public void setFrameTimesAreNanoTime() {}
 }

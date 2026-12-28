@@ -24,6 +24,7 @@ internal class XboxVideo(private val renderer: VideoDecoderRenderer, private val
         if (!running) {
             if (sps == null) return false
             log.line("video: ${frame.width} × ${frame.height}, setting up the decoder")
+            renderer.setFrameTimesAreNanoTime()
             if (renderer.setup(MoonBridge.VIDEO_FORMAT_H264, frame.width, frame.height, framesPerSecond) != 0) throw XboxException(XboxFailure.DECODER, STAGE)
             renderer.start()
             running = true
@@ -31,10 +32,11 @@ internal class XboxVideo(private val renderer: VideoDecoderRenderer, private val
             height = frame.height
             started(width, height)
         } else if (sps != null && (frame.width != width || frame.height != height)) {
-            log.line("video: now ${frame.width} × ${frame.height}")
+            val from = System.nanoTime()
             width = frame.width
             height = frame.height
             renderer.changeSize(width, height)
+            log.line("video: now $width × $height, the decoder changed in ${(System.nanoTime() - from) / 1_000_000} ms")
         }
         fun submit(data: ByteArray, size: Int, kind: Int) = renderer.submitDecodeUnit(data, size, kind, frame.number, type, 0.toChar(), frame.firstUs,
             frame.completeUs) != MoonBridge.DR_NEED_IDR

@@ -172,7 +172,7 @@ internal class XboxConnection(
 
     override fun consoleStats(): ConsoleStats {
         val s = last
-        return ConsoleStats(((s?.bitsAsked ?: 0) / 1000).toInt(), s?.packetsRecoveredTotal ?: 0, s?.framesDamagedTotal ?: 0, s?.waitsTotal ?: 0)
+        return ConsoleStats(((s?.bitsAsked ?: 0) / 1000).toInt(), s?.packetsRecoveredTotal ?: 0, s?.framesDamagedTotal ?: 0, s?.waitsTotal ?: 0, roundTripNeeded = true)
     }
 
     override fun getEstimatedRttInfo(): Long = last?.rttMs?.takeIf { it >= 0 }?.let { it.toLong() shl 32 } ?: -1
