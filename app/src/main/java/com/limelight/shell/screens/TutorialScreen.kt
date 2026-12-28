@@ -198,7 +198,7 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, paired: Boolean, o
         }
     }
     var tryPill by remember(index, input) { mutableStateOf(false) }
-    val chord = remember(control) { control?.chord?.takeIf { it.isNotEmpty() }?.let { TutorialChord(it) } }
+    val chord = remember(control) { control.chord.takeIf { it.isNotEmpty() }?.let { TutorialChord(it) } }
     val keyboardCombo = remember { StreamMenuKeyboard.Combo() }
     val handle by rememberUpdatedState<(AndroidKey) -> Boolean>({ event ->
         handleKey(event, KeyContext(page, lessonId, step, state, control, chord, keyboardCombo, wayOut, skipFocus, input, device),
@@ -277,7 +277,7 @@ fun TutorialScreen(screen: Screen.Tutorial, keys: GlobalKeys, paired: Boolean, o
                             val current = at == index && shownInput == input
                             val s = if (current) state else remember { LessonState(shown.lesson == LessonId.BACK) }
                             val shownStep = text.steps[s.step.coerceIn(text.steps.indices)]
-                            val chordLabel = control?.chord?.takeIf { it.isNotEmpty() }?.let { StreamMenuSettings.label(res, it) }
+                            val chordLabel = control.chord.takeIf { it.isNotEmpty() }?.let { StreamMenuSettings.label(res, it) }
                             val arg = chordLabel ?: text.bodyArg
                             TutorialLessonPage(
                                 at, stringResource(R.string.tutorial_step, stringResource(shown.lesson.group), shown.index + 1, shown.count),
@@ -352,7 +352,7 @@ private fun ghostFor(goal: StepGoal): GhostPath? = when (goal) {
 
 /** What [handleKey] reads of the page. */
 internal class KeyContext(
-    val page: Page, val lesson: LessonId?, val step: LessonStep?, val state: LessonState, val control: StreamControl?, val chord: TutorialChord?,
+    val page: Page, val lesson: LessonId?, val step: LessonStep?, val state: LessonState, val control: StreamControl, val chord: TutorialChord?,
     val keyboard: StreamMenuKeyboard.Combo, val wayOut: WayOut, val skipFocus: Boolean, val input: TutorialInput, val device: TutorialDevice,
 )
 
@@ -389,13 +389,13 @@ internal fun handleKey(
         }
         return true
     }
-    // The stream menu buttons, held together and let go
+    // Select + Start, held together and let go
     if (c.lesson == LessonId.STREAM && c.chord != null && event.keyCode in c.chord.buttons) {
         if (!c.state.success && !event.isCanceled && c.chord.onKey(event.keyCode, event.action, event.repeatCount)) openStream()
         return true
     }
     // The lesson's own button (the Steam Deck's R4), let go
-    if (c.lesson == LessonId.STREAM && c.control?.key == event.keyCode) {
+    if (c.lesson == LessonId.STREAM && c.control.key == event.keyCode) {
         if (up && !c.state.success && !event.isCanceled) openStream()
         return true
     }
@@ -410,7 +410,7 @@ internal fun handleKey(
         ShellKeys.KEYCODE_BACK -> {
             // The system's Back (not B's): the stream lesson's control where it opens the menu (a remote, a handheld, a phone)
             if (event.flags and AndroidKey.FLAG_FALLBACK != 0) return false
-            if (c.lesson == LessonId.STREAM && c.control?.backIsAction == true) {
+            if (c.lesson == LessonId.STREAM && c.control.backIsAction) {
                 if (up && !c.state.success) openStream()
                 return true
             }

@@ -27,6 +27,7 @@
     <string name="hint_ps_ps">PS-Taste</string>
     <string name="hint_ps_touchpad">Touchpad</string>
     <string name="hint_ps_create">Erstellen</string>
+    <string name="hint_ps_press_back">Zurück drücken</string>
     <string name="hint_ps_press_ps">PS drücken</string>
     <string name="hint_ps_press_guide">Guide drücken</string>
     <string name="hint_ps_press_l4">Drücke L4</string>
@@ -36,8 +37,8 @@
     <string name="hint_ps_note_handheld">Ein Handheld hat weder Touchpad noch Erstellen-Taste, daher übernehmen diese Tasten das.</string>
     <string name="hint_ps_note_deck">Das Steam Deck hat weder PS-Taste noch Touchpad oder Erstellen-Taste, daher übernehmen diese Tasten das.</string>
     <string name="hint_ps_note_ps">Touchpad und Erstellen funktionieren wie an deiner PlayStation.</string>
-    <string name="hint_ps_note_tv">Manche TVs behalten die PS- oder Guide-Taste für sich. Halte dort stattdessen Zurück eine halbe Sekunde gedrückt.</string>
-    <string name="hint_guide_note_tv">Manche TVs behalten diese Taste für sich. Halte dort stattdessen Zurück eine halbe Sekunde gedrückt.</string>
+    <string name="hint_ps_note_tv">Manche TVs behalten die PS- oder Guide-Taste für sich. Nutze dort stattdessen Zurück am Controller.</string>
+    <string name="hint_guide_note_tv">Manche TVs behalten diese Taste für sich. Nutze dort stattdessen Zurück am Controller.</string>
     <string name="hint_ps_remote">Verbinde zum Spielen auf deiner PlayStation einen Controller.</string>
     <string name="stream_tour_next">Weiter</string>
     <string name="stream_tour_back">Zurück</string>

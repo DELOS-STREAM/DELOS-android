@@ -61,7 +61,7 @@ class StreamMenu(private val game: StreamSession) {
      * The shortcut is complete; the menu opens (or, when open, closes) once its buttons are let go (the
      * game sees them released).
      */
-    private val shortcut = ButtonShortcut(StreamMenuSettings.buttons(game)) { toggle() }
+    private val shortcut = ButtonShortcuts(StreamMenuSettings.additionalButtons(game)) { toggle() }
     private var remove: (() -> Unit)? = null
     private var menuReady = false
     private val externalActions = MutableSharedFlow<ExternalMenuAction>(

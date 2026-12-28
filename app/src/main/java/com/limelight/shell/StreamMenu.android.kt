@@ -55,7 +55,6 @@ import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalFeedback
 import com.limelight.shell.ui.LocalReducedMotion
 import com.limelight.shell.ui.Stage
-import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.side.streamSide
 import com.limelight.shell.ui.overVideoColors
 import com.limelight.shell.ui.systemAccentHue
@@ -74,7 +73,7 @@ import java.io.FileNotFoundException
  * The Delos stream menu (the prototype's `#quickmenu`, "Console tiles"): over the lower part of the stream the game's
  * name and one row of nine glass tiles (Resume, Keyboard, Overlay, Brightness, Bitrate, Upscaler, More, Disconnect,
  * Quit game) with the complete help of the focused tile under them; the pages behind the tiles open in a popover above the tile that opened them. It opens with
- * a tap of Guide/Home or Back (ControllerHandler, issue #102), the buttons the user set in Delos (none by default), a swipe up from the band above the bottom edge (unless turned off) and every
+ * Select + Start and the player's own buttons (StreamMenuSettings), a phone's Back gesture or a remote's Back, a swipe up from the band above the bottom edge (unless turned off) and every
  * way the classic menu opened. It is its own window, so the controller does not reach the game while it is
  * open. This class is that window and the bridge to the stream ([GameHost]); what is drawn is [StreamMenuRoot].
  * Created by DelosStreamActivity (a small "Delos:" hook).
@@ -91,7 +90,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
      * The shortcut is complete; the menu opens (or, when open, closes) once its buttons are let go (the
      * game sees them released).
      */
-    private val shortcut = ButtonShortcuts(StreamMenuSettings.combinations(StreamMenuSettings.buttons(game), game.intent.streamSide() == PlatformSide.XBOX)) {
+    private val shortcut = ButtonShortcuts(StreamMenuSettings.additionalButtons(game)) {
         if (!isOpen) show()
         else if (menuReady) requestClose()
     }
@@ -134,7 +133,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
             if (!isOpen) show() else if (menuReady) requestClose()
         }
         if (step != com.limelight.shell.settings.StreamMenuKeyboard.Step.PASS) return true
-        return shortcut.onKey(event.keyCode, event.action, event.repeatCount)
+        return shortcut.onKey(event.keyCode, event.action, event.repeatCount, game.controllerButton(event))
     }
 
     /**

@@ -27,6 +27,7 @@
     <string name="hint_ps_ps">Bouton PS</string>
     <string name="hint_ps_touchpad">Pavé tactile</string>
     <string name="hint_ps_create">Créer</string>
+    <string name="hint_ps_press_back">Appuie sur Retour</string>
     <string name="hint_ps_press_ps">Appuie sur PS</string>
     <string name="hint_ps_press_guide">Appuie sur Guide</string>
     <string name="hint_ps_press_l4">Appuie sur L4</string>
@@ -36,8 +37,8 @@
     <string name="hint_ps_note_handheld">Une console portable n’a ni pavé tactile ni bouton Créer : ces boutons les remplacent.</string>
     <string name="hint_ps_note_deck">Le Steam Deck n’a ni bouton PS, ni pavé tactile, ni bouton Créer : ces boutons les remplacent.</string>
     <string name="hint_ps_note_ps">Le pavé tactile et Créer fonctionnent comme sur ta PlayStation.</string>
-    <string name="hint_ps_note_tv">Quelques TV gardent le bouton PS ou Guide pour elles. Dans ce cas, maintiens Retour une demi-seconde.</string>
-    <string name="hint_guide_note_tv">Quelques TV gardent ce bouton pour elles. Dans ce cas, maintiens Retour une demi-seconde.</string>
+    <string name="hint_ps_note_tv">Quelques TV gardent le bouton PS ou Guide pour elles. Dans ce cas, utilise Retour sur la manette.</string>
+    <string name="hint_guide_note_tv">Quelques TV gardent ce bouton pour elles. Dans ce cas, utilise Retour sur la manette.</string>
     <string name="hint_ps_remote">Pour jouer sur ta PlayStation, connecte une manette.</string>
     <string name="stream_tour_next">Suivant</string>
     <string name="stream_tour_back">Retour</string>

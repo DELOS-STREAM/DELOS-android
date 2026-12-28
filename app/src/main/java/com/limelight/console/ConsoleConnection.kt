@@ -28,10 +28,10 @@ interface ConsoleConnection : StreamConnection {
     val problem: String? get() = null
 
     /**
-     * The device's Back button is this console's own system button for as long as it is held, and never opens the stream menu, which has its
-     * buttons, the swipe and the five-finger tap.
+     * Whether the system's Back, which has no release of its own (a phone's gesture, a TV remote), presses the console's own button too instead of
+     * opening the stream menu. The Back key of a controller or a handheld always is that button, for as long as it is held (ControllerHandler).
      */
-    val backIsGuide: Boolean get() = false
+    val systemBackIsGuide: Boolean get() = false
 
     /** Set when the stream goes to the background without the player leaving it: a console that can keep its session does. */
     var parkOnStop: Boolean

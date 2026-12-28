@@ -172,7 +172,7 @@ internal class XboxConnection(
         video?.close()
     }
 
-    override val backIsGuide: Boolean get() = true
+    override val systemBackIsGuide: Boolean get() = true
 
     override val problem: String?
         get() = failure?.let { problemOf(it, started) }?.name

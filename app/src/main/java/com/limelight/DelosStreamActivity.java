@@ -1384,7 +1384,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         else {
             // Keys lifted from now on never reach us: release what is down on the host
             keyHandler.releaseHeldKeys();
-            if (controllerHandler != null) controllerHandler.releaseBackGuide();
+            if (controllerHandler != null) controllerHandler.releaseGuide();
         }
 
         // With Android native pointer capture, capture is lost when focus is lost,
@@ -2343,7 +2343,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
             return;
         }
         // On an XBOX it is the XBOX button. This Back (the system's gesture, a remote's) has no release of its own: one short press
-        if (conn instanceof ConsoleConnection && ((ConsoleConnection) conn).getBackIsGuide()) {
+        if (conn instanceof ConsoleConnection && ((ConsoleConnection) conn).getSystemBackIsGuide()) {
             if (connected) controllerHandler.tapGuide();
             return;
         }
@@ -2571,7 +2571,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     public void releaseHeldInput() {
         keyHandler.releaseHeldKeys();
         pointerHandler.releaseHeldMouseButtons();
-        if (controllerHandler != null) controllerHandler.releaseBackGuide();
+        if (controllerHandler != null) controllerHandler.releaseGuide();
     }
 
     public void showStreamMenu() {
@@ -2607,6 +2607,11 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         if (streamMenu != null) {
             streamMenu.show();
         }
+    }
+
+    /** What the key means on the controller it comes from (ControllerHandler.button). */
+    public int controllerButton(KeyEvent event) {
+        return controllerHandler == null ? event.getKeyCode() : controllerHandler.button(event);
     }
 
     @Override

@@ -70,8 +70,8 @@ internal fun tutorialDevice(context: com.limelight.shell.platform.Context, prefs
         pad = padKind(family, deck, hasBuiltInPad(context)),
         // A system Back the player can press: a phone's gesture, a handheld's key (not a computer's, not a Deck's)
         deviceBack = !tv && com.limelight.shell.platform.SYSTEM_BACK && !deck,
-        windowsBack = prefs.getBoolean(com.limelight.preferences.PreferenceConfiguration.BACK_GAME_BAR_PREF_STRING, false),
-        menuButtons = StreamMenuSettings.buttons(prefs),
+        windowsBack = prefs.getBoolean(com.limelight.preferences.PreferenceConfiguration.BACK_GAME_BAR_PREF_STRING,
+            com.limelight.preferences.PreferenceConfiguration.DEFAULT_BACK_GAME_BAR),
     )
 }
 
@@ -124,9 +124,9 @@ internal fun gameInfoHint(): HintContent {
     )
 }
 
-/** The first stream (prototype "First stream"): how [input] opens the stream menu on [device]; null where it cannot. */
-internal fun streamHint(res: ShellText, input: TutorialInput, device: TutorialDevice): HintContent? {
-    val control = TutorialPlan.streamControl(input, device) ?: return null
+/** The first stream (prototype "First stream"): how [input] opens the stream menu on [device]. */
+internal fun streamHint(res: ShellText, input: TutorialInput, device: TutorialDevice): HintContent {
+    val control = TutorialPlan.streamControl(input, device)
     return HintContent(res.streamHintText(control), glyphs = control.glyphs, backIsAction = control.backIsAction)
 }
 
@@ -170,32 +170,31 @@ internal fun tourHint(res: ShellText, step: StreamMenuTour.Step, index: Int, cou
 
 /**
  * Back in the game after the stream menu's tour (owner, 2026-12-22: the stream menu taught Guide while Guide did nothing in it): how the
- * input in hand sends Guide to the PC (Guide itself, DELOS-android#320; a handheld's held Back too, with the Windows Back line; the Deck's
- * L4; on a TV the line that a few TVs keep Guide, where a held Back sends it); null for any other input.
+ * input in hand sends Guide to the PC (Guide itself, DELOS-android#320; a handheld's Back too, a tap or, with the Windows Back preference
+ * off, a hold; the Deck's L4; on a TV the line that a few TVs keep Guide, where a controller's Back sends it); null for any other input.
  */
 internal fun guideHint(res: ShellText, input: TutorialInput, device: TutorialDevice): HintContent? {
     if (input != TutorialInput.CONTROLLER) return null
     val (glyphs, text) = when (device.pad) {
         PadKind.DECK -> listOf(listOf(GUIDE)) to R.string.hint_guide_deck
-        PadKind.HANDHELD -> if (device.windowsBack) listOf(listOf(GUIDE)) to R.string.hint_guide_pc else listOf(listOf(GUIDE), listOf(PAD_BACK)) to R.string.hint_guide_handheld
+        PadKind.HANDHELD -> listOf(listOf(GUIDE), listOf(PAD_BACK)) to if (device.windowsBack) R.string.hint_guide_back else R.string.hint_guide_handheld
         PadKind.PLAYSTATION, PadKind.OTHER, PadKind.XBOX -> listOf(listOf(GUIDE)) to R.string.hint_guide_pc
     }
     val note = when {
-        device.windowsBack -> null
-        device.pad == PadKind.HANDHELD -> R.string.hint_windows_back
+        device.pad == PadKind.HANDHELD -> R.string.hint_windows_back.takeIf { !device.windowsBack }
         device.tv -> R.string.hint_guide_note_tv
         else -> null
     }
-    // A handheld's held Back is one of the ways it teaches: Back reaches the stream then and ends the hint (FirstUseHints.key)
+    // A handheld's Back is one of the ways it teaches: Back reaches the stream then and ends the hint (FirstUseHints.key)
     return HintContent(res.getString(R.string.hint_guide_title), rows = listOf(HintRow(res.getString(text), glyphs = glyphs)),
-        note = note?.let(res::getString), card = true, backIsAction = device.pad == PadKind.HANDHELD && !device.windowsBack)
+        note = note?.let(res::getString), card = true, backIsAction = device.pad == PadKind.HANDHELD)
 }
 
 /**
  * The first PlayStation stream (prototype "First PlayStation stream"): the PS button, the touchpad and Create on the input in hand
- * (owner's device facts, 2026-12-16): a handheld's Select (tap: touchpad, hold: Create) and held Back (PS); the Deck's View (tap, hold)
+ * (owner's device facts, 2026-12-16): a handheld's Select (tap: touchpad, hold: Create) and Back (PS); the Deck's View (tap, hold)
  * and L4 (PS); another pad's View and held Guide; a DualSense's own buttons, only its held PS named; on a TV the same, with the line that a
- * few TVs keep the PS or Guide button, where a held Back sends PS (DELOS-android#320: most TVs pass it to the app); touch: the screen is
+ * few TVs keep the PS or Guide button, where a controller's Back is PS (DELOS-android#320: most TVs pass it to the app); touch: the screen is
  * the touchpad; a remote: connect a controller. Null for the keyboard (nothing to show).
  */
 internal fun playStationHint(res: ShellText, input: TutorialInput, device: TutorialDevice): HintContent? {
@@ -212,7 +211,7 @@ internal fun playStationHint(res: ShellText, input: TutorialInput, device: Tutor
             val rows = when {
                 device.pad == PadKind.PLAYSTATION -> listOf(HintRow(res.getString(R.string.hint_ps_press_ps), listOf(listOf(GUIDE)), result = ps))
                 device.pad == PadKind.HANDHELD -> listOf(
-                    HintRow(res.getString(R.string.tutorial_ps_back_hold), listOf(listOf(BACK_KEY)), result = ps),
+                    HintRow(res.getString(R.string.hint_ps_press_back), listOf(listOf(BACK_KEY)), result = ps),
                     HintRow(res.getString(R.string.tutorial_ps_select_tap), view, result = touchpad),
                     HintRow(res.getString(R.string.tutorial_ps_select_hold), view, result = create),
                 )

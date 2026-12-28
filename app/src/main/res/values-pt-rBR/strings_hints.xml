@@ -27,6 +27,7 @@
     <string name="hint_ps_ps">Botão PS</string>
     <string name="hint_ps_touchpad">Touchpad</string>
     <string name="hint_ps_create">Criar</string>
+    <string name="hint_ps_press_back">Pressione Voltar</string>
     <string name="hint_ps_press_ps">Pressione PS</string>
     <string name="hint_ps_press_guide">Pressione Guide</string>
     <string name="hint_ps_press_l4">Pressione L4</string>
@@ -36,8 +37,8 @@
     <string name="hint_ps_note_handheld">Um portátil não tem touchpad nem botão Criar, então estes fazem esse papel.</string>
     <string name="hint_ps_note_deck">O Steam Deck não tem botão PS, touchpad nem botão Criar, então estes fazem esse papel.</string>
     <string name="hint_ps_note_ps">O touchpad e Criar funcionam como no seu PlayStation.</string>
-    <string name="hint_ps_note_tv">Algumas TVs reservam o botão PS ou Guide para si. Nelas, segure Voltar por meio segundo.</string>
-    <string name="hint_guide_note_tv">Algumas TVs reservam este botão para si. Nelas, segure Voltar por meio segundo.</string>
+    <string name="hint_ps_note_tv">Algumas TVs reservam o botão PS ou Guide para si. Nelas, use Voltar no controle do jogo.</string>
+    <string name="hint_guide_note_tv">Algumas TVs reservam este botão para si. Nelas, use Voltar no controle do jogo.</string>
     <string name="hint_ps_remote">Para jogar no seu PlayStation, conecte um controle.</string>
     <string name="stream_tour_next">Próximo</string>
     <string name="stream_tour_back">Voltar</string>

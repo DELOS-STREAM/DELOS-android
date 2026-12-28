@@ -27,6 +27,7 @@
     <string name="hint_ps_ps">Tlačítko PS</string>
     <string name="hint_ps_touchpad">Touchpad</string>
     <string name="hint_ps_create">Vytvořit</string>
+    <string name="hint_ps_press_back">Stiskni Zpět</string>
     <string name="hint_ps_press_ps">Stiskni PS</string>
     <string name="hint_ps_press_guide">Stiskni Guide</string>
     <string name="hint_ps_press_l4">Stiskni L4</string>
@@ -36,8 +37,8 @@
     <string name="hint_ps_note_handheld">Handheld nemá touchpad ani tlačítko Vytvořit, tak je zastoupí tato tlačítka.</string>
     <string name="hint_ps_note_deck">Steam Deck nemá tlačítko PS, touchpad ani tlačítko Vytvořit, tak je zastoupí tato tlačítka.</string>
     <string name="hint_ps_note_ps">Touchpad a Vytvořit fungují jako na PlayStation.</string>
-    <string name="hint_ps_note_tv">Některé televize si tlačítko PS nebo Guide nechávají pro sebe. Tam místo toho podrž Zpět půl sekundy.</string>
-    <string name="hint_guide_note_tv">Některé televize si toto tlačítko nechávají pro sebe. Tam místo toho podrž Zpět půl sekundy.</string>
+    <string name="hint_ps_note_tv">Některé televize si tlačítko PS nebo Guide nechávají pro sebe. Tam místo něj použij Zpět na gamepadu.</string>
+    <string name="hint_guide_note_tv">Některé televize si toto tlačítko nechávají pro sebe. Tam místo něj použij Zpět na gamepadu.</string>
     <string name="hint_ps_remote">Ke hraní na PlayStation připoj gamepad.</string>
     <string name="stream_tour_next">Další</string>
     <string name="stream_tour_back">Zpět</string>

@@ -263,21 +263,23 @@ The design is "Console tiles" (prototype B, approved):
   PlayStation stream PS), and never opens the stream menu (owner, 2026-12-20,
   [#320](https://github.com/DELOS-STREAM/DELOS-android/issues/320); until 1.7.1 a tap opened the menu and a hold sent Guide).
   `GuideTapHold.pressGuide`.
-- Back (issue [#102](https://github.com/DELOS-STREAM/DELOS-android/issues/102)): a **tap** of the device's built-in Back
-  button opens the stream menu and sends nothing to the PC; a **hold** of 500 ms sends Guide to the PC. The hold is decided
-  while the button is held: Guide goes down on the PC when the 500 ms pass and comes up with the button. `GuideTapHold`
-  (pure state, the caller's clock, unit tested) decides; `ControllerHandler` keeps one per button and the hold timer. A Back
-  that Android delivers as a system key instead of a controller key (`onBackPressed`) only opens the menu.
-- On an **XBOX stream** (off in releases) Back never opens the stream menu: it **is** the XBOX button, down with the press and up with the
-  release, however long it is held (owner, 2026-12-28; `ConsoleConnection.backIsGuide`). A Back without a release of its own (Android's gesture, a
-  remote) is one short press. Opening the menu and losing the focus let go of it. The menu opens with its buttons (Select + Start
-  always does there, beside a recorded combination and also with Not set, because Back cannot), the swipe
-  from the bottom edge and the five-finger tap; More → Console has an **XBOX button** too. While the menu is open Back closes it, and before the
-  first picture Back cancels the launch, as everywhere.
-- The stream menu buttons (Settings → Controls → Stream menu) default to **Select + Start on every device** (until 1.7.1 only on
-  Android TV; L3 + R3 until 1.1.0). Hold both buttons together and release them all to open or close the menu. Recorded
-  combinations are kept. The row's list explicitly disables the shortcut (Not set) or records new buttons; only an absent saved
-  choice uses the default.
+- **Select + Start** pressed together always open the stream menu, on every stream and every controller (owner, 2026-12-28): press
+  both in any order and let go of both; the same closes the menu. The player's own button or combination (Settings → Controls →
+  **Extra stream menu button**, `ui_stream_menu_buttons`) works beside it; absent, empty (Not set) or Select + Start itself mean none
+  (`StreamMenuSettings.additionalButtons`). `ButtonShortcuts` counts a press that completes both once and keeps the completing button from
+  the host; the ones pressed before it get their release (test `ButtonShortcutTest`). A controller DELOS drives over USB reaches it through
+  `ControllerHandler.menuShortcut`, also over the Full keyboard. `ControllerHandler.button` reads a Select or Start that arrives as another key.
+- **Back is the stream's own button** (owner, 2026-12-28; before that a tap opened the menu, issue
+  [#102](https://github.com/DELOS-STREAM/DELOS-android/issues/102)). It concerns the Back **key** of a handheld or a controller:
+  - PC: a tap is a short Guide pulse, a hold Task View (`checkbox_back_game_bar`, on by default; off: a tap opens the menu, a hold is Guide).
+    `GuideTapHold` decides, `ControllerHandler` keeps one per button and the hold timer.
+  - PlayStation and XBOX (off in releases): the PS or XBOX button itself, down with the press and up with the release.
+  - A handheld whose Back is an input device of its own counts too (`ControllerHandler.isHandheldBack`); a TV's internal Back does not.
+  - The Back that Android delivers as a system key (`onBackPressed`: a phone's gesture or navigation bar, a TV remote) opens the menu on PC and
+    PlayStation streams; on an XBOX stream it is one short press (`ConsoleConnection.systemBackIsGuide`).
+  - While the menu, a hint or the Full keyboard is open Back closes it and sends nothing; before the first picture it cancels the launch.
+  - Opening the menu, the Full keyboard and losing the focus let go of Guide and of a Back that is not decided yet
+    (`ControllerHandler.releaseGuide`; test `BackIsGuideTest`).
 - The keyboard's **Ctrl+Shift+M** opens the menu, or closes it when open, on every platform (owner, 2026-12-16;
   `settings/StreamMenuKeyboard.kt · StreamMenuKeyboard.Combo`, test `StreamMenuKeyboardTest`): the M's press, repeats and
   release never reach the PC; Ctrl and Shift, pressed before it, are released to the PC as usual. Not Ctrl+Alt: on Czech
@@ -285,7 +287,6 @@ The design is "Console tiles" (prototype B, approved):
   named anywhere. Every text that names the shortcut takes it from `StreamMenuKeyboard.label` and its caps from
   `StreamMenuKeyboard.caps`, both from the one key-name table `ui/KeyNames.kt · KeyNames` (a Mac: Control ⌃, Option ⌥,
   Shift ⇧, Command ⌘, the label "Control-Shift-M (⌃⇧M)"; Android, Windows, Linux: Ctrl, Alt, Shift, Win, "Ctrl+Shift+M").
-- The 1.1.0 setting Hold Back for Guide is removed: a hold of Back is always Guide now.
 - There is no classic dialog fallback.
 - `GameMenu` remains only as the special-key action helper and storage constants used by the stream menu and keyboard
   layouts; it does not create a menu window.
@@ -556,7 +557,7 @@ rotation re-lays out the overlays.
 | B | Dock | Resumes the stream. |
 
 - The focus cannot leave the popover with the D-pad.
-- The open and close buttons (a tap of Guide/Home or Back, the user's own buttons, the swipe up from the band above the edge) and the external display's input
+- The open and close buttons (Select + Start, the player's own buttons, the swipe up from the band above the edge) and the external display's input
   routing are unchanged by the menu.
 
 **Touch**:
@@ -653,9 +654,9 @@ hint over the Upscaler tile.
 - **Pausing:** a menu closed during the tour pauses it at its step (`FirstUseHintStore.pause`). The next opening goes
   on there; a tour has no showings limit. A menu closed while a tried page is open counts that tile as tried.
 - **Afterwards:** once the tour is done, the next return to the game shows the Guide hint once. It tells how the input
-  in hand sends Guide to the PC (`guideHint`; the Deck's L4, a handheld's held Back). It is never shown on a
-  PlayStation or XBOX stream, whose own hint names the PS or XBOX button, and never when the stream is ending. Guide or its
-  held Back ends it.
+  in hand sends Guide to the PC (`guideHint`; the Deck's L4, a handheld's Back). It is never shown on a
+  PlayStation or XBOX stream, whose own hint names the PS or XBOX button, and never when the stream is ending. Guide or a handheld's
+  Back ends it.
 - **Code:** `StreamMenuTour` (steps, keys and `TourRun`), `tourHint` / `guideHint` (`FirstUseHintTexts`),
   `StreamMenuRoot` (state, keys, `FirstUseHintLayer` with `onChip`) and `StreamHints.menuClosed` on Android and the
   desktop.

@@ -579,7 +579,7 @@ internal object ScreenPreviews {
             com.limelight.shell.screens.TutorialGameScreen(Modifier.fillMaxSize(), "")
             val shown = remember(res, input, device, kind, both) {
                 buildList {
-                    if (kind == com.limelight.shell.ui.HintKind.STREAM || both) streamHint(res, input, device)?.let { add(com.limelight.shell.ui.HintKind.STREAM to it) }
+                    if (kind == com.limelight.shell.ui.HintKind.STREAM || both) add(com.limelight.shell.ui.HintKind.STREAM to streamHint(res, input, device))
                     if (kind == com.limelight.shell.ui.HintKind.GUIDE) guideHint(res, input, device)?.let { add(com.limelight.shell.ui.HintKind.GUIDE to it) }
                     if (kind == com.limelight.shell.ui.HintKind.PLAYSTATION) playStationHint(res, input, device)?.let { add(com.limelight.shell.ui.HintKind.PLAYSTATION to it) }
                     if (kind == com.limelight.shell.ui.HintKind.XBOX) xboxHint(res, input, device)?.let { add(com.limelight.shell.ui.HintKind.XBOX to it) }

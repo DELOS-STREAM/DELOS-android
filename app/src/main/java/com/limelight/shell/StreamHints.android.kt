@@ -43,7 +43,6 @@ import com.limelight.shell.platform.KeyEvent
 import com.limelight.shell.platform.ShellKeys
 import com.limelight.shell.settings.AppearanceStore
 import com.limelight.shell.settings.FirstUseHintStore
-import com.limelight.shell.settings.StreamMenuSettings
 import com.limelight.shell.ui.ControllerGlyphs
 import com.limelight.shell.ui.FirstUseHintCard
 import com.limelight.shell.ui.FirstUseHintLayer
@@ -105,10 +104,11 @@ internal class StreamHints(private val game: DelosStreamActivity) {
         val device = tutorialDevice(game, ProfileStore.currentSettings(game), ControllerGlyphs.family)
         val res = game.resources
         val due = buildList {
-            // On an XBOX Back is the XBOX button, so the hint names the buttons that do open the menu
-            val xbox = game.intent.streamSide() == PlatformSide.XBOX
-            if (store.shows(HintKind.STREAM)) streamHint(res, input, if (xbox) device.copy(windowsBack = true,
-                menuButtons = StreamMenuSettings.combinations(device.menuButtons, true).first()) else device)?.let { add(HintKind.STREAM to it) }
+            // On a console Back is the console's own button, on an XBOX the phone's gesture too, so the hint does not name it for the menu
+            val side = game.intent.streamSide()
+            val xbox = side == PlatformSide.XBOX
+            val shown = if (side == PlatformSide.PC) device else device.copy(windowsBack = true, deviceBack = device.deviceBack && !xbox)
+            if (store.shows(HintKind.STREAM)) add(HintKind.STREAM to streamHint(res, input, shown))
             if (game.conn is com.limelight.ps.PsConnection && store.shows(HintKind.PLAYSTATION)) playStationHint(res, input, device)?.let { add(HintKind.PLAYSTATION to it) }
             if (xbox && store.shows(HintKind.XBOX)) xboxHint(res, input, device)?.let { add(HintKind.XBOX to it) }
         }

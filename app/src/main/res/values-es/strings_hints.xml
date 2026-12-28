@@ -27,6 +27,7 @@
     <string name="hint_ps_ps">Botón PS</string>
     <string name="hint_ps_touchpad">Panel táctil</string>
     <string name="hint_ps_create">Crear</string>
+    <string name="hint_ps_press_back">Pulsa Atrás</string>
     <string name="hint_ps_press_ps">Pulsa PS</string>
     <string name="hint_ps_press_guide">Pulsa Guide</string>
     <string name="hint_ps_press_l4">Pulsa L4</string>
@@ -36,8 +37,8 @@
     <string name="hint_ps_note_handheld">Una consola portátil no tiene panel táctil ni botón Crear, así que estos los sustituyen.</string>
     <string name="hint_ps_note_deck">El Steam Deck no tiene botón PS, panel táctil ni botón Crear, así que estos los sustituyen.</string>
     <string name="hint_ps_note_ps">El panel táctil y Crear funcionan como en tu PlayStation.</string>
-    <string name="hint_ps_note_tv">Algunas TV se reservan el botón PS o Guide. En ellas, mantén pulsado Atrás medio segundo.</string>
-    <string name="hint_guide_note_tv">Algunas TV se reservan este botón. En ellas, mantén pulsado Atrás medio segundo.</string>
+    <string name="hint_ps_note_tv">Algunas TV se reservan el botón PS o Guide. En ellas, usa Atrás en el mando de juego.</string>
+    <string name="hint_guide_note_tv">Algunas TV se reservan este botón. En ellas, usa Atrás en el mando de juego.</string>
     <string name="hint_ps_remote">Para jugar en tu PlayStation, conecta un mando.</string>
     <string name="stream_tour_next">Siguiente</string>
     <string name="stream_tour_back">Atrás</string>

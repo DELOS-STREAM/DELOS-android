@@ -353,8 +353,8 @@ internal fun nativeSettings(
     row(PreferenceConfiguration.BACK_GAME_BAR_PREF_STRING, Symbols.DESKTOP_WINDOWS,
         res.getString(R.string.settings_back_game_bar_title), backGameBar,
         res.getString(R.string.settings_back_game_bar_description), tab = SettingsTab.CONTROLS, section = streamMenuSection)
-    // Select + Start by default; an explicit Not set choice disables the shortcut.
-    val menuButtons = StreamMenuSettings.buttons(settings)
+    // Beside Select + Start, which always opens the menu
+    val menuButtons = StreamMenuSettings.additionalButtons(settings)
     val recordMenuButtons = { shell.buttonCapture = { buttons -> StreamMenuSettings.setButtons(settings, buttons) } }
     row("ui_stream_menu_buttons", Symbols.STREAM_MENU_BUTTONS, res.getString(R.string.settings_native_menu_buttons_title),
         RowValue.Choice(if (menuButtons.isEmpty()) res.getString(R.string.row_not_set) else StreamMenuSettings.label(res, menuButtons), { recordMenuButtons() },

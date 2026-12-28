@@ -27,6 +27,7 @@
     <string name="hint_ps_ps">PS 键</string>
     <string name="hint_ps_touchpad">触摸板</string>
     <string name="hint_ps_create">创建</string>
+    <string name="hint_ps_press_back">按返回键</string>
     <string name="hint_ps_press_ps">按 PS</string>
     <string name="hint_ps_press_guide">按 Guide</string>
     <string name="hint_ps_press_l4">按 L4</string>
@@ -36,8 +37,8 @@
     <string name="hint_ps_note_handheld">掌机没有触摸板或创建键，由这些按键代替。</string>
     <string name="hint_ps_note_deck">Steam Deck 没有 PS 键、触摸板或创建键，由这些按键代替。</string>
     <string name="hint_ps_note_ps">触摸板和创建键的用法与 PlayStation 上相同。</string>
-    <string name="hint_ps_note_tv">部分电视会占用 PS 或 Guide 键。此时请改为长按返回键半秒。</string>
-    <string name="hint_guide_note_tv">部分电视会占用此按键。此时请改为长按返回键半秒。</string>
+    <string name="hint_ps_note_tv">部分电视会占用 PS 或 Guide 键。此时请改用手柄上的返回键。</string>
+    <string name="hint_guide_note_tv">部分电视会占用此按键。此时请改用手柄上的返回键。</string>
     <string name="hint_ps_remote">要在 PlayStation 上游玩，请连接手柄。</string>
     <string name="stream_tour_next">下一步</string>
     <string name="stream_tour_back">上一步</string>

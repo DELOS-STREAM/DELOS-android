@@ -27,6 +27,7 @@
     <string name="hint_ps_ps">PS 버튼</string>
     <string name="hint_ps_touchpad">터치패드</string>
     <string name="hint_ps_create">만들기</string>
+    <string name="hint_ps_press_back">뒤로 누르기</string>
     <string name="hint_ps_press_ps">PS 누르기</string>
     <string name="hint_ps_press_guide">Guide 누르기</string>
     <string name="hint_ps_press_l4">L4 누르기</string>
@@ -36,8 +37,8 @@
     <string name="hint_ps_note_handheld">휴대용 게임기에는 터치패드나 만들기 버튼이 없어서 이 버튼들이 대신해요.</string>
     <string name="hint_ps_note_deck">Steam Deck에는 PS 버튼, 터치패드, 만들기 버튼이 없어서 이 버튼들이 대신해요.</string>
     <string name="hint_ps_note_ps">터치패드와 만들기는 PlayStation에서처럼 작동해요.</string>
-    <string name="hint_ps_note_tv">일부 TV는 PS 또는 Guide 버튼을 직접 사용해요. 그럴 땐 대신 뒤로를 0.5초간 누르세요.</string>
-    <string name="hint_guide_note_tv">일부 TV는 이 버튼을 직접 사용해요. 그럴 땐 대신 뒤로를 0.5초간 누르세요.</string>
+    <string name="hint_ps_note_tv">일부 TV는 PS 또는 Guide 버튼을 직접 사용해요. 그럴 땐 대신 컨트롤러의 뒤로를 사용하세요.</string>
+    <string name="hint_guide_note_tv">일부 TV는 이 버튼을 직접 사용해요. 그럴 땐 대신 컨트롤러의 뒤로를 사용하세요.</string>
     <string name="hint_ps_remote">PlayStation에서 플레이하려면 컨트롤러를 연결하세요.</string>
     <string name="stream_tour_next">다음</string>
     <string name="stream_tour_back">이전</string>
