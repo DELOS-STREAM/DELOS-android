@@ -147,6 +147,7 @@ com/limelight/binding/audio/RumbleVoiceCoils.kt
 com/limelight/binding/audio/AudioCatchUp.kt
 com/limelight/shell/ButtonShortcut.kt
 com/limelight/shell/GlobalKeys.kt
+com/limelight/shell/TriggerPulls.kt
 com/limelight/shell/LoaderCancel.kt
 com/limelight/shell/RemoteHold.kt
 com/limelight/shell/data/GameDetails.kt
@@ -567,17 +568,15 @@ com/limelight/shell/ui/GlyphText.kt
 com/limelight/shell/ui/WheelSpring.kt
 com/limelight/shell/ui/WheelScroll.kt
 com/limelight/shell/ui/SideMenuStyle.kt
-com/limelight/shell/ui/OnBackdrop.kt
 com/limelight/shell/screens/ConsoleSettings.kt
 com/limelight/shell/companion/CompanionXboxPages.kt
-com/limelight/shell/xbox/GamePassCard.kt
-com/limelight/shell/xbox/GamePassCardFit.kt
+com/limelight/shell/xbox/XboxAccountCircle.kt
 com/limelight/shell/xbox/XboxHandOver.kt
 com/limelight/shell/xbox/XboxPages.kt
 com/limelight/shell/xbox/XboxSettingsScreen.kt
 com/limelight/shell/xbox/XboxSideMenu.kt
 com/limelight/shell/xbox/XboxStart.kt
-com/limelight/shell/xbox/XboxLineFit.kt
+com/limelight/shell/xbox/XboxHalves.kt
 com/limelight/shell/xbox/XboxWorld.kt
 com/limelight/xbox/XboxAccount.kt
 com/limelight/xbox/XboxApi.kt

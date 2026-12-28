@@ -85,8 +85,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * - `pair_ps --es preview_state searching|none|found|sign_in|internet|pin|pin_typed|done`: the PlayStation pairing's steps with fake consoles
  *   (Find while it searches, with none and with three found; Sign in; internet play's sign-in; the PIN, empty or with five digits typed; Done).
  * - `ps_settings --es preview_tab stream|picture|network|controller|audio|appearance` (`--ez preview_ps4 true` for a PS4): the PlayStation settings.
- * - `start --ez preview_xbox true --es preview_state ready|one|four|many|no_console|trouble|expired_account|loading|setup|no_picture|no_recent|no_hours|no_plan|bare|menu`:
- *   the start screen's XBOX side with invented consoles and player ([XboxFakes]); `--ez preview_cloud false`: without the cloud; `--es preview_focus game_pass`.
+ * - `start --ez preview_xbox true --es preview_state ready|one|four|many|no_console|trouble|expired_account|loading|setup|no_picture|no_score|no_hours|no_plan|plan_unknown|bare|menu`:
+ *   the start screen's XBOX side with invented consoles and player ([XboxFakes]); `--ez preview_cloud false`: without the cloud; `--ez preview_cloud_half true`: its cloud half.
  * - `xbox_sign_in --es preview_state code|asking|expired|refused|no_network` (none: the notice before it), `xbox_consoles --es preview_state searching|found|none`,
  *   `xbox_problem --es preview_state off|unreachable|service|sign_in|other_device|cloud|idle|playtime`, `xbox_settings --es preview_tab stream|picture|network|controls|audio|appearance|account`,
  *   `xbox_settings_search`, `loader_xbox`: its other screens.
@@ -372,6 +372,7 @@ internal object ScreenPreviews {
 
     /**
      * The XBOX side with the fixtures of [state] ([XboxFakes]); `--ez preview_cloud false`: as a build without the cloud shows it;
+     * `--ez preview_cloud_half true`: its cloud half;
      * `--es preview_focus <key>` (a console's id, `add`, `game_pass`, `settings`) puts the focus there.
      */
     private fun xbox(state: String?, intent: Intent): (PreviewWorld) -> Unit = {
@@ -379,6 +380,8 @@ internal object ScreenPreviews {
         com.limelight.shell.xbox.XboxDebug.cloud = intent.getBooleanExtra("preview_cloud", true)
         com.limelight.shell.xbox.XboxWorld.preview = XboxFakes(state)
         com.limelight.shell.screens.StartFocus.xbox = intent.getStringExtra("preview_focus")
+        com.limelight.shell.xbox.XboxHalves.reset()
+        com.limelight.shell.xbox.XboxHalves.cloud = intent.getBooleanExtra("preview_cloud_half", false)
         com.limelight.shell.side.ShellSide.set(com.limelight.shell.side.PlatformSide.XBOX)
     }
 

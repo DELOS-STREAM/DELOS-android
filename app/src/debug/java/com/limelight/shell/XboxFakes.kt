@@ -12,8 +12,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import com.limelight.shell.ui.GameArt
-import com.limelight.shell.ui.Symbols
 import com.limelight.shell.xbox.XboxPlayer
 import com.limelight.shell.xbox.XboxPlaytime
 import com.limelight.shell.xbox.XboxSource
@@ -97,16 +95,14 @@ internal class XboxFakes(state: String?, private val walk: Boolean = false) : Xb
             else -> XboxAccountState(signedIn = true, listed = CONSOLES + MORE)
         }
 
-        private fun art(id: String, hue: Float, hue2: Float, icon: String) = GameArt(id, hue, hue2, icon)
-        private val COVERS = listOf(art("demo-1", 210f, 172f, Symbols.IMAGE), art("demo-2", 22f, 45f, Symbols.SPORTS_ESPORTS), art("demo-3", 200f, 255f, Symbols.PUBLIC))
-
         private fun playerOf(state: String?): XboxPlayer {
-            val player = XboxPlayer("NocniMeiton", picture(), 48_250, "Game Pass Premium", subscribed = true, playtime = XboxPlaytime(680, 900), games = 10, covers = COVERS)
+            val player = XboxPlayer("NocniMeiton", picture(), 48_250, "Game Pass Premium", subscribed = true, playtime = XboxPlaytime(680, 900))
             return when (state) {
                 "no_picture" -> player.copy(picture = null)
-                "no_recent" -> player.copy(covers = COVERS.reversed(), played = false)
                 "no_hours" -> player.copy(playtime = null)
-                "no_plan" -> player.copy(subscribed = false, plan = null)
+                "no_plan" -> player.copy(subscribed = false, plan = null, playtime = null)
+                "plan_unknown" -> player.copy(subscribed = null, plan = null, playtime = null)
+                "no_score" -> player.copy(gamerscore = null)
                 "bare" -> XboxPlayer("NocniMeiton")
                 else -> player
             }

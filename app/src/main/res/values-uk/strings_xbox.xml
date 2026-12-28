@@ -3,12 +3,9 @@
     <string name="xbox_notice">Неофіційний застосунок спільноти. Не пов’язаний із Microsoft і не схвалений нею. «XBOX» і «Game Pass» є торговельними марками групи компаній Microsoft.</string>
     <string name="xbox_notice_console">Неофіційний застосунок спільноти. Не пов’язаний із Microsoft і не схвалений нею. «XBOX» є торговельною маркою групи компаній Microsoft.</string>
     <string name="xbox_start_setup_note">Потрібні обліковий запис Microsoft та інтернет, навіть якщо граєш удома.</string>
-    <string name="xbox_start_loading">Завантажую твої консолі та ігри…</string>
     <string name="xbox_start_loading_consoles">Завантажую твої консолі…</string>
     <string name="xbox_start_choose">Вибери консоль, на якій хочеш грати.</string>
-    <string name="xbox_start_choose_cloud">Вибери консоль або грай із хмари.</string>
     <string name="xbox_start_add">Додай консоль зі свого облікового запису Microsoft.</string>
-    <string name="xbox_start_add_cloud">Додай консоль або грай із хмари.</string>
     <string name="xbox_entry_console">Грати з моєї консолі</string>
     <string name="xbox_entry_console_text">Зображення йде з твоєї консолі XBOX. Достатньо облікового запису Microsoft, у який на ній виконано вхід.</string>
     <string name="xbox_entry_cloud">Game Pass із хмари</string>
@@ -27,10 +24,11 @@
     <string name="xbox_warning_wifi">Через Wi-Fi</string>
     <string name="xbox_warning_away">Не вдома</string>
     <string name="xbox_settings_title">Налаштування XBOX</string>
-    <string name="xbox_card_open">Відкрити бібліотеку</string>
-    <string name="xbox_card_choose">Вибрати першу гру</string>
-    <string name="xbox_card_no_plan">Немає підписки Game Pass</string>
-    <string name="xbox_card_label">Game Pass, відкрити бібліотеку</string>
+    <string name="xbox_side_consoles">Консолі</string>
+    <string name="xbox_plan_none">Немає активного Game Pass</string>
+    <string name="xbox_plan_none_note">Для Cloud gaming потрібна підписка Game Pass.</string>
+    <string name="xbox_plan_unknown">Підписку ще не перевірено</string>
+    <string name="xbox_plan_unknown_note">Після перевірки тут буде видно, чи можна грати з хмари.</string>
     <string name="xbox_time">%1$d год %2$d хв</string>
     <string name="xbox_sign_in_title">Увійди через обліковий запис Microsoft</string>
     <string name="xbox_sign_in_note_console">За обліковим записом DELOS знаходить твої консолі. Інтернет потрібен, навіть якщо граєш удома.</string>
@@ -114,12 +112,6 @@
     <string name="xbox_settings_who">Поточний обліковий запис</string>
     <string name="xbox_settings_who_help">Вхід зберігається лише на цьому пристрої, у зашифрованому вигляді. DELOS не знає пароля.</string>
     <string name="xbox_settings_sign_out_help">Видаляє вхід із цього пристрою. Консолі зникнуть з початкового екрана, в обліковому записі та на консолях нічого не зміниться.</string>
-    <plurals name="xbox_card_games">
-        <item quantity="one">%d гра</item>
-        <item quantity="few">%d гри</item>
-        <item quantity="many">%d ігор</item>
-        <item quantity="other">%d гри</item>
-    </plurals>
     <string name="xbox_button">Кнопка XBOX</string>
     <string name="stream_help_xbox_button">Натискає кнопку XBOX на консолі: відкривається посібник.</string>
     <string-array name="stream_loader_lines_xbox_session">

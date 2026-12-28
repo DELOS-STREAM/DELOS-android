@@ -3,12 +3,9 @@
     <string name="xbox_notice">Inoffizielle Community-App. Weder mit Microsoft verbunden noch von Microsoft unterstützt. „XBOX“ und „Game Pass“ sind Marken der Microsoft-Unternehmensgruppe.</string>
     <string name="xbox_notice_console">Inoffizielle Community-App. Weder mit Microsoft verbunden noch von Microsoft unterstützt. „XBOX“ ist eine Marke der Microsoft-Unternehmensgruppe.</string>
     <string name="xbox_start_setup_note">Du brauchst ein Microsoft-Konto und Internet, auch wenn du zu Hause spielst.</string>
-    <string name="xbox_start_loading">Deine Konsolen und Spiele werden geladen…</string>
     <string name="xbox_start_loading_consoles">Deine Konsolen werden geladen…</string>
     <string name="xbox_start_choose">Wähle die Konsole, auf der du spielen willst.</string>
-    <string name="xbox_start_choose_cloud">Wähle eine Konsole oder spiele aus der Cloud.</string>
     <string name="xbox_start_add">Füge eine Konsole aus deinem Microsoft-Konto hinzu.</string>
-    <string name="xbox_start_add_cloud">Füge eine Konsole hinzu oder spiele aus der Cloud.</string>
     <string name="xbox_entry_console">Von meiner Konsole spielen</string>
     <string name="xbox_entry_console_text">Das Bild kommt von deiner XBOX-Konsole. Es reicht das Microsoft-Konto, mit dem sie angemeldet ist.</string>
     <string name="xbox_entry_cloud">Game Pass aus der Cloud</string>
@@ -27,10 +24,11 @@
     <string name="xbox_warning_wifi">Im WLAN</string>
     <string name="xbox_warning_away">Nicht zu Hause</string>
     <string name="xbox_settings_title">XBOX-Einstellungen</string>
-    <string name="xbox_card_open">Bibliothek öffnen</string>
-    <string name="xbox_card_choose">Erstes Spiel wählen</string>
-    <string name="xbox_card_no_plan">Kein Game Pass-Abo</string>
-    <string name="xbox_card_label">Game Pass, Bibliothek öffnen</string>
+    <string name="xbox_side_consoles">Konsolen</string>
+    <string name="xbox_plan_none">Kein aktiver Game Pass</string>
+    <string name="xbox_plan_none_note">Für Cloud gaming brauchst du ein Game Pass-Abo.</string>
+    <string name="xbox_plan_unknown">Abo noch nicht geprüft</string>
+    <string name="xbox_plan_unknown_note">Nach der Prüfung siehst du hier, ob du aus der Cloud spielen kannst.</string>
     <string name="xbox_time">%1$d Std. %2$d Min.</string>
     <string name="xbox_sign_in_title">Melde dich mit deinem Microsoft-Konto an</string>
     <string name="xbox_sign_in_note_console">Über das Konto findet DELOS deine Konsolen. Internet ist auch nötig, wenn du zu Hause spielst.</string>
@@ -114,10 +112,6 @@
     <string name="xbox_settings_who">Angemeldetes Konto</string>
     <string name="xbox_settings_who_help">Die Anmeldung ist nur auf diesem Gerät gespeichert, verschlüsselt. DELOS kennt das Passwort nicht.</string>
     <string name="xbox_settings_sign_out_help">Löscht die Anmeldung von diesem Gerät. Die Konsolen verschwinden vom Startbildschirm, am Konto und an den Konsolen ändert sich nichts.</string>
-    <plurals name="xbox_card_games">
-        <item quantity="one">%d Spiel</item>
-        <item quantity="other">%d Spiele</item>
-    </plurals>
     <string name="xbox_button">XBOX-Taste</string>
     <string name="stream_help_xbox_button">Drückt die XBOX-Taste der Konsole: Der Guide öffnet sich.</string>
     <string-array name="stream_loader_lines_xbox_session">

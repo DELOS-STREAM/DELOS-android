@@ -139,7 +139,7 @@ internal fun ResultColumn(
             if (face > 0f) FaceBadge(id, page.face, reducedMotion, face)
             BasicText(
                 page.title,
-                style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (compact) 42 else 52).tpx, textAlign = TextAlign.Center, shadow = colors.backdropInk()),
+                style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (compact) 42 else 52).tpx, textAlign = TextAlign.Center),
                 modifier = Modifier.padding(top = 8.px),
             )
             BasicText(

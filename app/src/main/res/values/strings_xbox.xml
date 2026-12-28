@@ -7,12 +7,9 @@
     <string name="xbox_notice">Unofficial community app. Not affiliated with, or endorsed by, Microsoft. “XBOX” and “Game Pass” are trademarks of the Microsoft group of companies.</string>
     <string name="xbox_notice_console">Unofficial community app. Not affiliated with, or endorsed by, Microsoft. “XBOX” is a trademark of the Microsoft group of companies.</string>
     <string name="xbox_start_setup_note">You need a Microsoft account and internet, even when you play at home.</string>
-    <string name="xbox_start_loading">Loading your consoles and games…</string>
     <string name="xbox_start_loading_consoles">Loading your consoles…</string>
     <string name="xbox_start_choose">Choose the console you want to play on.</string>
-    <string name="xbox_start_choose_cloud">Choose a console, or play from the cloud.</string>
     <string name="xbox_start_add">Add a console from your Microsoft account.</string>
-    <string name="xbox_start_add_cloud">Add a console, or play from the cloud.</string>
     <string name="xbox_entry_console">Play from my console</string>
     <string name="xbox_entry_console_text">The picture comes from your XBOX console. All it takes is the Microsoft account it is signed in with.</string>
     <string name="xbox_entry_cloud">Game Pass from the cloud</string>
@@ -31,10 +28,12 @@
     <string name="xbox_warning_wifi">On Wi-Fi</string>
     <string name="xbox_warning_away">Away from home</string>
     <string name="xbox_settings_title">XBOX settings</string>
-    <string name="xbox_card_open">Open library</string>
-    <string name="xbox_card_choose">Choose the first game</string>
-    <string name="xbox_card_no_plan">No Game Pass subscription</string>
-    <string name="xbox_card_label">Game Pass, open library</string>
+    <string name="xbox_side_cloud" translatable="false">Cloud gaming</string>
+    <string name="xbox_side_consoles">Consoles</string>
+    <string name="xbox_plan_none">No active Game Pass</string>
+    <string name="xbox_plan_none_note">Cloud gaming needs a Game Pass subscription.</string>
+    <string name="xbox_plan_unknown">Subscription not checked yet</string>
+    <string name="xbox_plan_unknown_note">Once it is checked, you will see here whether you can play from the cloud.</string>
     <string name="xbox_time">%1$d h %2$d min</string>
     <string name="xbox_sign_in_title">Sign in with your Microsoft account</string>
     <string name="xbox_sign_in_note_console">DELOS finds your consoles by the account. It needs internet even when you play at home.</string>
@@ -118,10 +117,6 @@
     <string name="xbox_settings_who">Signed-in account</string>
     <string name="xbox_settings_who_help">The sign-in is stored on this device only, encrypted. DELOS does not know the password.</string>
     <string name="xbox_settings_sign_out_help">Deletes the sign-in from this device. The consoles leave the start screen; nothing changes on the account or on the consoles.</string>
-    <plurals name="xbox_card_games">
-        <item quantity="one">%d game</item>
-        <item quantity="other">%d games</item>
-    </plurals>
     <string name="xbox_button">XBOX button</string>
     <string name="stream_help_xbox_button">Presses the XBOX button on the console: its guide opens.</string>
     <string-array name="stream_loader_lines_xbox_session">

@@ -287,24 +287,33 @@ The start screen is shown on every launch.
 ### 4.1 The XBOX side
 
 Behind `XBOX_SUPPORTED` (no release has it; every normal start of a debug build shows it with invented consoles and a player; Settings → About
-turns off "XBOX demo data", for the real account, and "XBOX", for the whole tab). Prototype `build/xbox-proto`, approved 2026-12-27.
-The start side itself follows the owner's later layout: level with PC and PlayStation, the consoles and the Game Pass tile on one line.
-Layouts and components: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Start screen layouts, XBOX side" and "Game Pass tile".
+turns off "XBOX demo data", for the real account, and "XBOX", for the whole tab). Prototype `build/xbox-row-proto`, variant B (owner, 2026-12-28).
+Layouts and components: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Start screen layouts, XBOX side", "Account circle", "Segmented switch".
 
 | State | What it shows |
 |---|---|
-| No account | Two circles: "Add console" and, with the cloud, "Game Pass"; both go through the notice (password only at Microsoft, own risk) and the code page |
-| Loading | The places of two circles; the focus waits on the settings pill |
-| Consoles | The consoles put here (the first is the default), "Add console", and the Game Pass tile on the same line at the right |
-| Without the cloud (`XBOX_CLOUD_SUPPORTED`) or a subscription | The same without the tile |
-| Microsoft ended the sign-in | The consoles stay, each saying "Sign in again" |
+| No account | Two circles: "Add console" and, with the cloud, "Cloud gaming"; both go through the notice (password only at Microsoft, own risk) and the code page. No switch; the note under the greeting says that an account and internet are needed |
+| Signed in, consoles' half | The consoles put here (the first is the default) and "Add console"; while the list loads the places of two circles, the focus waiting on the settings pill |
+| Signed in, cloud's half | The player: picture, name, plan, Gamerscore, hours left this month; only what the service gave |
+| Cloud's half without a Game Pass | "No active Game Pass" and what it takes, only after the service said so |
+| Cloud's half, subscription not known (loading, no connection, a failed query) | "Subscription not checked yet"; never that there is none |
+| Without the cloud (`XBOX_CLOUD_SUPPORTED`) | The consoles alone, the note under the greeting instead of the switch |
+| Microsoft ended the sign-in | The consoles stay with "Sign in again"; no switch until then |
 
-1. A console's line says what the service warned about (over Wi-Fi, not at home), else its state: on, asleep, off, unreachable.
-2. Pressing a console calls `XboxHandOver.play`, the one place where the connection will begin. A console that cannot start opens its
-   problem page. The tile calls `XboxHandOver.openLibrary`, which does nothing yet (owner).
-3. Options of a console: a new list; take it off the start screen (with Undo).
-4. Right from the last circle goes to the tile, Left from it to the circle left last. Down goes to the pill from both; Up returns to where it came from.
-5. The side menu over this side has the player, the hours left and three rows: refresh, XBOX settings, sign out (with Undo).
+1. **L2 / R2** turn the halves, one step per pull, on release (`shell.onTrigger`). A pad may send its triggers as keys, as axes or as
+   both: `TriggerPulls` counts one step per pull. L1 / R1 turn the tabs. A tap on a side of the switch or a swipe along it turns it too;
+   any other sideways swipe turns the tabs, except on a row of consoles that scrolls.
+2. A TV's remote has no L2 / R2: Up from the row focuses the switch, Left / Right choose, Down goes back.
+3. Only the row changes, with the directional fade-through (reduced motion and a TV: the fade alone). A focus in the row goes to the
+   account, or back to the console left last; on the settings pill or the switch it stays. The switch has the tab's cue, and the focus
+   that goes along is silent; every move of the player's own is announced.
+4. Down goes to the settings pill, Up comes back to where it came from.
+5. The half and the last console are kept while the app runs (`XboxHalves`); signing out forgets them.
+6. Pressing the account does nothing until the library exists, and no hint promises it.
+7. A console's line says what the service warned about (over Wi-Fi, not at home), else its state: on, asleep, off, unreachable.
+8. Pressing a console calls `XboxHandOver.play`. A console that cannot start opens its problem page (`XboxProblem`).
+9. Options of a console: a new list; take it off the start screen (with Undo).
+10. The side menu over this side has the player, the hours left and three rows: refresh, XBOX settings, sign out (with Undo).
 
 ## 5. Home
 
@@ -704,7 +713,8 @@ automatically"** picker and the switch to skip the start screen.
 | Path or class | Role |
 |---|---|
 | `shell/xbox/XboxWorld.kt` | What the XBOX side reads: the account, the consoles, the player (`XboxSource`) |
-| `shell/xbox/XboxStart.kt`, `XboxLineFit.kt`, `GamePassCard.kt`, `GamePassCardFit.kt` | The XBOX side, its Game Pass tile and their layouts |
+| `shell/xbox/XboxStart.kt`, `XboxHalves.kt`, `XboxAccountCircle.kt` | The XBOX side, the switch between its halves, the consoles' row and the account |
+| `shell/TriggerPulls.kt` | One step per pull of a trigger, sent as a key, an axis or both |
 | `shell/xbox/XboxPages.kt`, `XboxHandOver.kt` | Sign-in, consoles, problems; where play and the library begin |
 | `LogoMark` | The Delos ring and orbiting moon that the launcher icon repeats |
 | `tools/icon/generate_launcher.py` | Rebuilds the launcher vectors, the legacy PNGs and the previews |
