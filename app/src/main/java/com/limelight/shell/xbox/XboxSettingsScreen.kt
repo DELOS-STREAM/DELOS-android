@@ -79,7 +79,7 @@ internal enum class XboxSettingsTab(@StringRes override val label: Int, override
     companion object {
         /** An XBOX: 30 or 60 pictures of H.264 without HDR, and no fact about where its bitrate ends. */
         val KIND = ConsoleSettingsKind(
-            hidden = LEFT_OUT,
+            hidden = LEFT_OUT, codecs = setOf(com.limelight.shell.settings.VideoCodec.H264),
             allowed = mapOf(XboxPrefs.FPS to setOf("30", "60"), XboxPrefs.FRAME_PACING to XboxPrefs.PACING_MODES),
             help = mapOf(XboxPrefs.FPS to R.string.ps_help_list_fps, XboxPrefs.BITRATE to R.string.xbox_settings_bitrate_help),
             texts = mapOf(PsPrefs.METERED_BITRATE to R.string.xbox_settings_metered_bitrate_help, PsPrefs.GYRO_AIM to R.string.xbox_settings_gyro_aim_help),
