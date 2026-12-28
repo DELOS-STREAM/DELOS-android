@@ -10,7 +10,7 @@ internal class XboxCandidate(val text: String, val mid: String = "0") {
     val type: String get() = parts.getOrNull(7)?.takeIf { parts[6] == "typ" }.orEmpty()
     val valid: Boolean get() = text.startsWith("candidate:") && address.isNotEmpty() && port in 1..65535 && type.isNotEmpty()
 
-    /** The cloud's first candidate may be one that carries no media (5.4, step 3). */
+    /** The cloud's first candidate may be one that carries no media (5.4, step 3): then another one follows. */
     val placeholder: Boolean get() = priority <= 1000 && XboxAddress.ipv4(address)?.let { (a, b) -> a == 13 && b in 104..107 } == true
 
     /** What may be logged: the type and the kind of address, without the address. */

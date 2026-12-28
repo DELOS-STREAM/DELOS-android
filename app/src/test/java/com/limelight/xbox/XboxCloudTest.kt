@@ -228,10 +228,11 @@ class XboxCloudTest {
 
     // ---- The way to the cloud ----
 
-    private fun run(vararg candidates: String): Pair<FakeTransport, XboxReport> {
+    private fun run(vararg candidates: String, configuration: com.google.gson.JsonObject = json()): Pair<FakeTransport, XboxReport> {
         states("Provisioned")
         val list = (candidates.map { json("candidate" to it) } + json("candidate" to "a=end-of-candidates"))
-        answer("candidates" to { r -> if (r.method == "POST") HttpsAnswer(202, "") else FakeService.ok(json("exchangeResponse" to json("l" to list).get("l").toString())) })
+        answer("candidates" to { r -> if (r.method == "POST") HttpsAnswer(202, "") else FakeService.ok(json("exchangeResponse" to json("l" to list).get("l").toString())) },
+            "session configuration" to { FakeService.ok(configuration) })
         val settings = XboxStreamSettings(seconds = 5)
         val report = XboxReport("cloud", settings)
         lateinit var transport: FakeTransport
@@ -245,18 +246,17 @@ class XboxCloudTest {
         return transport to report
     }
 
-    @Test fun aPlaceholderIsLeftOutWhileThereIsARealAddress() {
-        val (transport, report) = run("a=candidate:1 1 UDP 100 13.105.1.2 1000 typ host", "a=candidate:2 1 UDP 2130706431 192.0.2.45 1001 typ host")
-        assertEquals(listOf("192.0.2.45"), transport.candidates.map { it.address })
+    @Test fun everyAddressOfTheCloudIsTriedAtOnce() {
+        // As the service answered on 2026-12-28: a placeholder and an IPv6 address, which a device without IPv6 cannot reach
+        val (transport, report) = run("a=candidate:1 1 UDP 100 13.105.1.2 1000 typ host", "a=candidate:2 1 UDP 2130706431 2603:1::45 9002 typ host")
+        val tried = transport.candidates.map { it.address }
+        assertTrue(tried.toString(), tried.containsAll(listOf("13.105.1.2", "2603:1::45")))
         assertTrue(report.remoteCandidates.toString(), report.remoteCandidates.any { it.endsWith("(placeholder)") })
     }
 
-    @Test fun aPlaceholderAloneIsTriedAfterAWhile() {
-        val from = clock.now()
-        val (transport, report) = run("a=candidate:1 1 UDP 100 13.105.1.2 1000 typ host")
-        assertEquals(listOf("13.105.1.2"), transport.candidates.map { it.address })
-        assertTrue(clock.now() - from >= XboxRun.PLACEHOLDER_LIMIT_MS)
-        assertEquals("told once, however often it came", 1, report.remoteCandidates.size)
+    @Test fun theServersOwnAddressIsTriedToo() {
+        val (transport, _) = run("a=candidate:1 1 UDP 100 13.105.1.2 1000 typ host", configuration = json("serverDetails" to json("ipV4Address" to "192.0.2.77", "ipV4Port" to 1061)))
+        assertTrue(transport.candidates.any { it.address == "192.0.2.77" && it.port == 1061 })
     }
 
     @Test fun aTargetSurvivesTheIntentAndAConsoleIsItsIdAlone() {

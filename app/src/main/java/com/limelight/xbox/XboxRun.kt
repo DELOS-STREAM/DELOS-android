@@ -148,8 +148,8 @@ internal class XboxRun(
     private fun connect(transport: XboxTransport) {
         val ipv6 = local.any { XboxAddress.routedIpv6(it.address) }
         val configuration = session.configuration()
-        // A console's own addresses; the cloud sends its own with the candidates
-        if (!session.cloud) configuration?.child("serverDetails")?.let { offerCandidates(transport, XboxCandidates.fromConfiguration(it), ipv6) }
+        // The console's or the cloud server's own addresses; a device without IPv6 may get no other that it can reach
+        configuration?.child("serverDetails")?.let { offerCandidates(transport, XboxCandidates.fromConfiguration(it), ipv6) }
         val startedAt = clock.now()
         var nextPoll = startedAt
         var complete = false
@@ -163,18 +163,17 @@ internal class XboxRun(
             if (!complete && now >= nextPoll) {
                 session.candidates()?.let { batch ->
                     batch.candidates.filter { it.text !in tried && seen.add(it.text) }.forEach { report.remoteCandidates += if (it.placeholder) "${it.kind} (placeholder)" else it.kind }
-                    // A placeholder is only tried when nothing else comes
-                    val late = now - startedAt >= PLACEHOLDER_LIMIT_MS
-                    val real = if (session.cloud && !late) batch.candidates.filterNot { it.placeholder } else batch.candidates
-                    offerCandidates(transport, real, ipv6)
-                    complete = batch.complete && (real.size == batch.candidates.size || real.isNotEmpty())
+                    // All are tried at once, a placeholder too: the checks find the one that answers. A real one may still follow a placeholder
+                    offerCandidates(transport, batch.candidates, ipv6)
+                    complete = batch.complete && (batch.candidates.any { !it.placeholder } || now - startedAt >= PLACEHOLDER_LIMIT_MS)
                 }
                 nextPoll = now + CANDIDATES_EVERY_MS
             }
             next(now + CANDIDATES_EVERY_MS)
         }
-        report.path = transport.selectedPath()?.let { (ours, theirs) -> "${ours.kind} → ${theirs.kind}" }
-        log.line("connected: ${report.path ?: "path unknown"}")
+        val path = transport.selectedPath()
+        report.path = path?.let { (ours, theirs) -> "${ours.kind} → ${theirs.kind}" }
+        log.line("connected: ${report.path ?: "path unknown"}${path?.let { (_, theirs) -> ", port ${theirs.port}" }.orEmpty()}")
     }
 
     private fun offerCandidates(transport: XboxTransport, remote: List<XboxCandidate>, ipv6: Boolean) {
@@ -268,7 +267,7 @@ internal class XboxRun(
         const val COUNT_GRACE_MS = 10_000L
         const val GATHER_LIMIT_MS = 2_000L
         const val CANDIDATES_EVERY_MS = 500L
-        /** How long the cloud may send nothing but a placeholder (5.4). */
+        /** How long the cloud is asked for more while it sent nothing but a placeholder (5.4). */
         const val PLACEHOLDER_LIMIT_MS = 15_000L
         const val PATH_LIMIT_MS = 30_000L
         const val SECURE_LIMIT_MS = 12_000L
