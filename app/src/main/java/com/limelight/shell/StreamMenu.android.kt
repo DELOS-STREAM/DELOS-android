@@ -55,7 +55,6 @@ import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalFeedback
 import com.limelight.shell.ui.LocalReducedMotion
 import com.limelight.shell.ui.Stage
-import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.side.streamSide
 import com.limelight.shell.ui.overVideoColors
 import com.limelight.shell.ui.systemAccentHue
@@ -659,7 +658,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
         }
         override val controllerRumbleIntensity get() = prefs.controllerRumbleIntensity
         override fun setControllerRumbleIntensity(percent: Int) {
-            game.setControllerRumbleIntensity(RumblePreferences.saveIntensity(if (side == PlatformSide.XBOX) rumbleSettings else savedIn(RumblePreferences.INTENSITY), percent))
+            game.setControllerRumbleIntensity(RumblePreferences.saveIntensity(savedIn(RumblePreferences.INTENSITY), percent))
         }
         override val videoScaleMode get() = prefs.videoScaleMode
         override fun setVideoScaleMode(mode: com.limelight.preferences.PreferenceConfiguration.ScaleMode) {

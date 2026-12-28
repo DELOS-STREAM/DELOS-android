@@ -1,5 +1,6 @@
 package com.limelight.shell
 
+import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.ui.CardCaret
 import com.limelight.shell.platform.ShellText
 import com.limelight.R
@@ -1148,6 +1149,10 @@ internal fun gpuFitNote(res: ShellText, key: String, host: StreamMenuHost): com.
 
 /** The Bitrate page's recommendation row (PyroWave): its focus key and help key; its label is the changing recommendation line. */
 internal const val RECOMMENDED_ROW = "Recommended bitrate"
+
+/** What gyro aiming "while the left trigger is held" is called: by the console's own name of the trigger. */
+@androidx.annotation.StringRes
+internal fun gyroAimHeldLabel(side: PlatformSide): Int = if (side == PlatformSide.XBOX) R.string.xbox_settings_gyro_aim_lt else R.string.ps_settings_gyro_aim_l2
 
 /** A console stream's help for what does something else on a console (StreamMenuHost.console). */
 internal val CONSOLE_HELP = mapOf(

@@ -866,7 +866,7 @@ private fun PageRows(
                                     }, entry(row))
                                 MoreRow.GYRO_AIM -> {
                                     val modes = listOf("off", "aim", "always")
-                                    val labels = listOf(R.string.ps_settings_gyro_aim_off, R.string.ps_settings_gyro_aim_l2, R.string.ps_settings_gyro_aim_always).map { res.getString(it) }
+                                    val labels = listOf(R.string.ps_settings_gyro_aim_off, gyroAimHeldLabel(host.side), R.string.ps_settings_gyro_aim_always).map { res.getString(it) }
                                     val at = modes.indexOf(host.gyroAimMode).coerceAtLeast(0)
                                     KeyedRow(Symbols.GYRO_AIM, R.string.ps_settings_gyro_aim_title, row, RowValue.Choice(labels[at], { direction ->
                                         host.setGyroAimMode(modes[Math.floorMod(at + direction, modes.size)])

@@ -154,6 +154,10 @@ xbox-problem   | --es preview_screen xbox_problem --es preview_state unreachable
 xbox-problem-playtime | --es preview_screen xbox_problem --es preview_state playtime | 4
 xbox-settings  | --es preview_screen xbox_settings                  | 5
 xbox-settings-controls | --es preview_screen xbox_settings --es preview_tab controls | 5
+xbox-settings-picture | --es preview_screen xbox_settings --es preview_tab picture | 5
+xbox-settings-network | --es preview_screen xbox_settings --es preview_tab network | 5
+xbox-settings-audio | --es preview_screen xbox_settings --es preview_tab audio | 5
+xbox-settings-appearance | --es preview_screen xbox_settings --es preview_tab appearance | 5
 xbox-settings-account | --es preview_screen xbox_settings --es preview_tab account | 5
 xbox-search    | --es preview_screen xbox_settings_search           | 5
 

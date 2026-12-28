@@ -484,15 +484,20 @@ Storage and console-specific rows: [PS_REMOTE_PLAY.md](../PS_REMOTE_PLAY.md).
 
 ### XBOX settings tabs
 
-`shell/xbox/XboxSettingsScreen.kt`, on the same screen; the status bar's badge says "XBOX settings". Values are kept in the console's own file (`XboxPrefs`).
+`shell/xbox/XboxSettingsScreen.kt`, on the same screen; the status bar's badge says "XBOX settings". The rows are the PlayStation's (owner,
+2026-12-28): `consoleRows` builds both, `ConsoleSettingsKind` holds what differs, and `XboxPrefsTest` fails when a PlayStation row is
+missing without being listed in `LEFT_OUT`. The values are the console's own (`XboxPrefs`); the keys both consoles have keep their `ps_` name.
 
 | Tab | Rows |
 |---|---|
-| Stream | Resolution (information), 1440p experimental, frame rate (30, 60), format (information), frame pacing (balanced, latency, smoothness) |
-| Picture | Video scaling (fit, fill), performance statistics |
-| Controls | Rumble, swapped face buttons, stick dead zone |
-| Audio | Microphone |
-| Account | With the cloud: plan and hours left; the signed-in account; sign in or out |
+| Stream | Resolution (Automatic, 720p, 1080p, 1440p), frame rate (30, 60), bitrate, automatic bitrate, format (information: H.264, SDR), the two rows for metered networks, frame pacing |
+| Picture, Network, Appearance | As on PlayStation, without internet play |
+| Controls | As on PlayStation, without the USB DualSense and the touchscreen as a touchpad; gyro aiming names LT |
+| Audio | Sound on this device, audio buffer, swap left and right |
+| Account | With the cloud: plan and hours left; the signed-in account; sign in or out. Always the last tab |
+
+Left out: codec and HDR (an XBOX sends one format), the bitrate lock (the slider reaches 50 Mbit/s without one), the microphone (the service
+wants a second offer for it, which DELOS does not make yet).
 
 ### 9.1 Tabs are touch only
 
