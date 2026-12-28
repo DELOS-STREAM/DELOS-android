@@ -229,7 +229,13 @@ internal object ScreenPreviews {
                 val problem = com.limelight.shell.xbox.XboxProblem.entries.first { it.name.equals(state ?: "off", ignoreCase = true) }
                 Screen.Xbox(com.limelight.shell.xbox.XboxStep.Problem(problem, "Ložnice", "session start · CONSOLE_OFFLINE · HTTP 404"), back = Screen.Start)
             })
-            "xbox_settings" -> shellPreview(ShellRoute(after = xbox(state ?: "ready", intent)) { Screen.XboxSettings(intent.getStringExtra("preview_tab")?.uppercase(), intent.getStringExtra("preview_row")) })
+            "xbox_settings" -> shellPreview(ShellRoute(after = { world ->
+                xbox(state ?: "ready", intent)(world)
+                val library = com.limelight.xbox.XboxLibraryFake(world.context, "ready")
+                // One kept cover, so the row that deletes them shows
+                library.state.value.games.firstNotNullOf { it.cover }.let { kotlinx.coroutines.runBlocking { library.picture(it, com.limelight.xbox.CloudPicture.COVER) } }
+                com.limelight.shell.xbox.XboxWorld.previewLibrary = library
+            }) { Screen.XboxSettings(intent.getStringExtra("preview_tab")?.uppercase(), intent.getStringExtra("preview_row")) })
             "xbox_settings_search" -> shellPreview(ShellRoute(after = xbox("ready", intent)) { Screen.XboxSettingsSearch() })
             "phone_key" -> shellPreview(ShellRoute(after = { it.shell.settingsTab = SettingsTab.COVERS }) { Screen.PhoneKey })
             "report_code" -> shellPreview(ShellRoute {

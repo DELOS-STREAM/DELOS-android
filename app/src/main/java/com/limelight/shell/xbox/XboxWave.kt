@@ -279,7 +279,7 @@ internal class XboxWavePicture(
     private val dark = greens.dark
     private val time = clock + XboxWave.START
     private val rim = 1.1f * max(finest, 1f)
-    private val thinnest = .8f * max(finest, 1f) * max(finest, 1f)
+    private val thinnest = .8f * max(finest, 1f)
     private val place = XboxWave.SHAPE.getValue("uPlace")
     private val bends = XboxWave.SHAPE.getValue("uBend")
     private val phase = XboxWave.SHAPE.getValue("uPhase")
