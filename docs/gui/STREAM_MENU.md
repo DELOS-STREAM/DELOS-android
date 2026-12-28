@@ -328,6 +328,9 @@ Three delayed actions use explicit main-Looper handlers:
 On a device with a touchscreen (`touchControlsAvailable`) the **Touch** tile stands before More on both kinds of stream. It has an On / Off pill and opens
 the page of the touch controls, [GERANOS.md](GERANOS.md).
 
+In a stream from XBOX's cloud (`StreamMenuHost.leavingQuits`) no console goes on, so the row ends with one tile, **Quit game** with the PC's power symbol,
+instead of Disconnect and Sleep mode. It ends the session at the service without a question; its help says to save first.
+
 A [Remote Input](START_AND_HOME.md#68-remote-input) stream has Resume, Keyboard, Touch, More and Disconnect only. An open card covers its name and hints on every stage, so they fade out while it is open.
 
 Keyboard closes the menu and toggles the [Full keyboard](FULL_KEYBOARD.md). Overlay shows its On/Off/Compact state and

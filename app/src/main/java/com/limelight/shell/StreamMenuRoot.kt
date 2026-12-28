@@ -134,10 +134,10 @@ internal fun StreamMenuRoot(
     val upscaler = host.upscalerAvailable
     val frameGen = host.frameGenAvailable
     val touchControls = host.touchControlsAvailable
-    val dockItems = remember(console, upscaler, frameGen, touchControls) { DockGeometry.items(console, upscaler, frameGen, touchControls, host.inputOnly, host.quitAvailable) }
+    val dockItems = remember(console, upscaler, frameGen, touchControls) { DockGeometry.items(console, upscaler, frameGen, touchControls, host.inputOnly, host.leavingQuits) }
     // The lines the tiles' labels take (two where neighbours would touch), with either name of the DELOS Pearl tile: switching to
     // Supersampling never moves the caption
-    val labelLines = rememberDockLabelLines(dockItems, host.side, DockGeometry.pitch(stageMetrics, dockItems.size))
+    val labelLines = rememberDockLabelLines(dockItems, host.side, host.leavingQuits, DockGeometry.pitch(stageMetrics, dockItems.size))
     val dock = remember(stageMetrics, console, dockItems, labelLines) {
         DockGeometry.forStage(stageMetrics, console, dockItems, labelLines)
     }
@@ -360,7 +360,7 @@ internal fun StreamMenuRoot(
     // Composed already visible-bound, so the dock's first tile exists when the focus is requested
     if (start.page == MenuPage.MAIN) InitialFocus(circleFocus.getValue(startFocus))
 
-    fun label(item: BarItem) = res.getString(DockLabels.labelRes(item, host.side, supersamplingMode))
+    fun label(item: BarItem) = res.getString(DockLabels.labelRes(item, host.side, supersamplingMode, host.leavingQuits))
     val circles = listOfNotNull(
         BarCircleSpec(BarItem.RESUME, BarItem.RESUME.icon(console), label(BarItem.RESUME)) { close() },
         // The Delos keyboard takes the controller, so the menu closes first. A toggle without a state word: only the accent shows it.
@@ -386,11 +386,11 @@ internal fun StreamMenuRoot(
             state = res.getString(if (host.touchControlsOn) R.string.common_on else R.string.common_off), opensPage = true) { openPage(MenuPage.TOUCH) },
         BarCircleSpec(BarItem.MORE, BarItem.MORE.icon(console), label(BarItem.MORE), opensPage = true) { openPage(MenuPage.MORE) },
         BarCircleSpec(BarItem.DISCONNECT, BarItem.DISCONNECT.icon(console), label(BarItem.DISCONNECT)) { close { host.leave(quit = false) } },
-        BarCircleSpec(BarItem.QUIT, BarItem.QUIT.icon(console), label(BarItem.QUIT)) { close { host.leave(quit = true) } },
+        BarCircleSpec(BarItem.QUIT, BarItem.QUIT.icon(console && !host.leavingQuits), label(BarItem.QUIT)) { close { host.leave(quit = true) } },
     ).filter { it.item in dock.items }
     // A rumble preset the device cannot run, or whose technique failed in the stream, says so in its help line; a console's own tiles
     // say what they do on the console
-    fun helpText(key: String): String = consoleHelp(key, host.side)?.let { helpLineText(res.getString(it)) } ?: if (key == RECOMMENDED_ROW) {
+    fun helpText(key: String): String = consoleHelp(key, host.side, host.leavingQuits)?.let { helpLineText(res.getString(it)) } ?: if (key == RECOMMENDED_ROW) {
         helpLineText(host.linkGuidance?.streamHelp(res, System.currentTimeMillis()).orEmpty())
     } else if (key == MoreRow.VIDEO_SCALE_MODE) {
         helpLineText(com.limelight.shell.settings.SettingsHelp.description(res, key, "") + "\n" +
@@ -534,7 +534,7 @@ internal fun StreamMenuRoot(
         }
     }
     val tourContent = tour?.takeIf { tourTick >= 0 && !it.ended && !it.trying }?.let { run ->
-        tourHint(res, run.step, run.index, run.steps.size, circles.firstOrNull { it.item == run.step.item }?.label.orEmpty(), host.side, host.gpuVerdict)
+        tourHint(res, run.step, run.index, run.steps.size, circles.firstOrNull { it.item == run.step.item }?.label.orEmpty(), host.side, host.gpuVerdict, host.leavingQuits)
     }
     val tourItem = tour?.takeIf { tourTick >= 0 && !it.ended }?.step?.item
     // The tour's keys while its hint shows, true when the tour took the key: Right and Left move it (and the focus), B ends it and does

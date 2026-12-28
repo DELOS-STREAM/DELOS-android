@@ -75,8 +75,8 @@ internal interface StreamMenuHost {
      */
     val console: Boolean get() = side != PlatformSide.PC
 
-    /** Whether the last tile is there ([leave] with quit): a game from XBOX's cloud is only left. */
-    val quitAvailable: Boolean get() = true
+    /** Whether leaving quits the game, as in XBOX's cloud: the one tile that leaves says so, and there is no Disconnect. */
+    val leavingQuits: Boolean get() = false
 
     /** A PlayStation stream. */
     val playStation: Boolean get() = side == PlatformSide.PLAYSTATION

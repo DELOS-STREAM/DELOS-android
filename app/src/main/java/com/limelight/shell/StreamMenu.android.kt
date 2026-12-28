@@ -343,10 +343,10 @@ class StreamMenu(private val game: DelosStreamActivity) {
         }
     }
 
-    /** Disconnect or Quit game: back into the new UI through the portal. */
-    private fun leave(quit: Boolean) {
-        val end = if (quit) Runnable { game.quitWithoutAsking() } else Runnable { game.disconnect() }
-        game.blockInput()
+    /** Disconnect or Quit game: back into the new UI through the portal. [askHost]: the game has to be quit there, the end of the stream does not. */
+    private fun leave(quit: Boolean, askHost: Boolean = quit) {
+        val end = if (askHost) Runnable { game.quitWithoutAsking() } else Runnable { game.disconnect() }
+        game.playerLeaves()
         StreamExit.play(game, quit, end)
     }
 
@@ -488,7 +488,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
             (game.conn as? com.limelight.ps.PsConnection)?.tapButton(com.limelight.ps.PsButton.SHARE)
         }
         override fun pressXboxButton() { game.tapGuide() }
-        override val quitAvailable get() = (game.conn as? ConsoleConnection)?.restAvailable != false
+        override val leavingQuits get() = (game.conn as? ConsoleConnection)?.leavingQuits == true
         override val microphoneAvailable get() = (game.conn as? ConsoleConnection)?.microphoneAvailable == true
         override val microphoneMuted get() = (game.conn as? ConsoleConnection)?.microphoneMuted != false
         override fun setMicrophoneMuted(muted: Boolean) { (game.conn as? ConsoleConnection)?.setMicrophoneMuted(muted) }
@@ -713,6 +713,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
         // Quit on a console: rest mode as the session ends (no game is quit; the console sleeps)
         override fun leave(quit: Boolean) {
             val console = game.conn as? ConsoleConnection
+            if (leavingQuits) return this@StreamMenu.leave(quit, askHost = false)
             if (console == null || !quit) return this@StreamMenu.leave(quit)
             console.rest { leave ->
                 game.runOnUiThread {

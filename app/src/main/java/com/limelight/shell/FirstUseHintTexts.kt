@@ -136,7 +136,8 @@ internal fun streamHint(res: ShellText, input: TutorialInput, device: TutorialDe
  * DELOS Pearl's verdict from the device benchmark ([verdict]) on the Upscaler, where the tour stands ([index] of [count]) and its chips:
  * Next (Done on the last step), Back (not on the first), End tips.
  */
-internal fun tourHint(res: ShellText, step: StreamMenuTour.Step, index: Int, count: Int, label: String, side: PlatformSide, verdict: GpuVerdict?): HintContent {
+internal fun tourHint(res: ShellText, step: StreamMenuTour.Step, index: Int, count: Int, label: String, side: PlatformSide, verdict: GpuVerdict?,
+                      leavingQuits: Boolean = false): HintContent {
     val console = side != PlatformSide.PC
     val text = res.getString(when (step.item) {
         BarItem.RESUME -> R.string.stream_tour_resume
@@ -154,7 +155,7 @@ internal fun tourHint(res: ShellText, step: StreamMenuTour.Step, index: Int, cou
             PlatformSide.XBOX -> R.string.stream_tour_more_xbox
         }
         BarItem.DISCONNECT -> if (console) R.string.stream_tour_disconnect_ps else R.string.stream_tour_disconnect
-        BarItem.QUIT -> if (console) R.string.stream_tour_rest else R.string.stream_tour_quit
+        BarItem.QUIT -> if (leavingQuits) R.string.xbox_tour_quit_game else if (console) R.string.stream_tour_rest else R.string.stream_tour_quit
     }, label) + if (step.kind == StreamMenuTour.Kind.TRY) " " + res.getString(R.string.stream_tour_try) else ""
     val pearl = verdict?.takeIf { step.item == UPSCALER_TILE && it.measured }?.let {
         HintRow(if (it.pearl == GpuFit.Fit.TOO_SLOW) res.getString(R.string.hint_pearl_slow) else res.getString(R.string.hint_pearl_fits, it.lines, it.fps),

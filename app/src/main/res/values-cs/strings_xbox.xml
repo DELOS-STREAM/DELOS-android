@@ -70,6 +70,9 @@
     <string name="xbox_menu_remove">Odebrat z úvodu</string>
     <string name="xbox_menu_sleep">Režim spánku</string>
     <string name="xbox_menu_help_sleep">Uspí konzoli a ukončí stream. Když má v nastavení napájení vypnutí, vypne se úplně.</string>
+    <string name="xbox_menu_quit_game">Ukončit hru</string>
+    <string name="xbox_menu_help_quit_game">Zavře hru a ukončí stream. Provede se hned, takže nejdřív ulož.</string>
+    <string name="xbox_tour_quit_game">**%1$s** zavře hru a ukončí stream. Nejdřív si ji ulož!</string>
     <string name="xbox_menu_sleep_failed">Konzole se neuspala. Stream běží dál.</string>
     <string name="xbox_side_refresh">Obnovit konzole</string>
     <string name="xbox_account">Účet Microsoft</string>

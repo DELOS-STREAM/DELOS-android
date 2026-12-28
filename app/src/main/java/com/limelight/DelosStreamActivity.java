@@ -2004,6 +2004,9 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
                     LimeLog.severe("Connection terminated: " + errorCode);
                     stopConnection();
 
+                    // The player is on his way out: what a console's stream says in that moment is no news
+                    if (playerLeaving && isConsole()) return;
+
                     // Delos: the shell shows what happened (docs/GUI.md, "Stream exits"): an unexpected
                     // termination as the result overlay, the host ending the session normally as a toast.
                     if (errorCode != MoonBridge.ML_ERROR_GRACEFUL_TERMINATION) {
@@ -2578,6 +2581,14 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
 
     public void blockInput() {
         inputBlocked = true;
+    }
+
+    // Delos: the player chose to leave; the portal plays before the stream is stopped
+    private boolean playerLeaving = false;
+
+    public void playerLeaves() {
+        playerLeaving = true;
+        blockInput();
     }
 
     // Delos: the stream menu shows which of its toggles are on

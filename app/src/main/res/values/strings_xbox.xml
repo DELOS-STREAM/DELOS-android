@@ -75,6 +75,9 @@
     <string name="xbox_menu_remove">Remove from the start screen</string>
     <string name="xbox_menu_sleep">Sleep mode</string>
     <string name="xbox_menu_help_sleep">Puts the console to sleep and stops streaming. If its power mode is Shutdown, it turns off completely.</string>
+    <string name="xbox_menu_quit_game">Quit game</string>
+    <string name="xbox_menu_help_quit_game">Closes the game and stops streaming. Works at once, so save first.</string>
+    <string name="xbox_tour_quit_game">**%1$s** closes the game and ends the stream. Save first!</string>
     <string name="xbox_menu_sleep_failed">The console did not go to sleep. The stream goes on.</string>
     <string name="xbox_side_refresh">Refresh consoles</string>
     <string name="xbox_account">Microsoft account</string>

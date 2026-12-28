@@ -110,7 +110,7 @@ private fun ControlTileButton(tile: ControlTile, model: ControlsModel, toaster: 
         ControlTile.XBOX_BUTTON -> Tile(R.string.xbox_button, Symbols.XBOX_MARK) { menu.pressXboxButton() }
         ControlTile.DISCONNECT -> Tile(R.string.stream_menu_tile_disconnect, Symbols.LOGOUT) { menu.leave(quit = false) }
         ControlTile.QUIT ->
-            Tile(quitLabel(menu.side), BarItem.QUIT.icon(menu.console)) { menu.leave(quit = true) }
+            Tile(quitLabel(menu.side, menu.leavingQuits), BarItem.QUIT.icon(menu.console && !menu.leavingQuits)) { menu.leave(quit = true) }
     }
 }
 

@@ -111,12 +111,21 @@ class XboxStreamPartsTest {
         assertEquals(listOf("0: 0 65535 32767 0 6553", "200: 0 0 0 0 0", "300: 0 65535 32767 0 6553", "500: 0 0 0 0 0"), played)
     }
 
+    @Test fun aRumbleUntilTheNextOneIsHeldWithoutStartingAnewEveryTime() {
+        rumbles.rumble(XboxRumble(0, 40, 0, 0, 0, 2550, 0, 235))
+        clock.sleep(700_000)
+        val on = played.dropLast(1)
+        assertEquals("once in 26 s, before the app's motors stop by themselves", 24, on.size)
+        assertTrue(on.toString(), on.all { it.endsWith(": 0 26214 0 0 0") } && on.zipWithNext { a, b -> b.substringBefore(':').toInt() - a.substringBefore(':').toInt() }.all { it in 2550..60_000 })
+        assertEquals("and over after all its repeats", "${2550 * 236}: 0 0 0 0 0", played.last())
+    }
+
     @Test fun aNewRumbleTakesThePlaceOfTheOldAndZeroStops() {
-        rumbles.rumble(XboxRumble(1, 100, 0, 0, 0, 1000, 0, 200))
+        rumbles.rumble(XboxRumble(1, 100, 0, 0, 0, 2550, 0, 235))
         clock.sleep(1500)
         rumbles.rumble(XboxRumble(1, 0, 0, 0, 0, 2550, 0, 235))
         clock.sleep(5_000)
-        assertEquals("a stop with a duration is still a stop", listOf("0: 1 65535 0 0 0", "1000: 1 65535 0 0 0", "1500: 1 0 0 0 0"), played)
+        assertEquals("a stop with a duration is still a stop", listOf("0: 1 65535 0 0 0", "1500: 1 0 0 0 0"), played)
         played.clear()
         rumbles.rumble(XboxRumble(9, 100, 0, 0, 0, 1000, 0, 0))
         rumbles.rumble(XboxRumble(0, 100, 0, 0, 0, 1000, 0, 0))

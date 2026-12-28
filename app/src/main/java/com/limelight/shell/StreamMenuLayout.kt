@@ -617,12 +617,12 @@ internal class DockGeometry(
         /**
          * The tiles of this stream's row: a console's has no Keyboard; a device that cannot run the upscaler (a TV) has no Upscaler tile
          * (the Bitrate slot) and one without frame generation no Frame generation tile (the Upscaler slot). Only a
-         * touchscreen has [touch], the tile of DELOS Geranos. An [inputOnly] stream has no picture tiles and no Quit ([StreamMenuHost.inputOnly]); [quit]: [StreamMenuHost.quitAvailable].
+         * touchscreen has [touch], the tile of DELOS Geranos. An [inputOnly] stream has no picture tiles and no Quit ([StreamMenuHost.inputOnly]), one with [leavingQuits] no Disconnect ([StreamMenuHost.leavingQuits]).
          */
-        fun items(console: Boolean, upscaler: Boolean = true, frameGen: Boolean = true, touch: Boolean = false, inputOnly: Boolean = false, quit: Boolean = true): List<BarItem> =
+        fun items(console: Boolean, upscaler: Boolean = true, frameGen: Boolean = true, touch: Boolean = false, inputOnly: Boolean = false, leavingQuits: Boolean = false): List<BarItem> =
             BarItem.entries.filter {
                 !(console && it == BarItem.KEYBOARD) && (upscaler || it != BarItem.BITRATE) && (frameGen || it != BarItem.UPSCALER) && (touch || it != BarItem.TOUCH) &&
-                    !(inputOnly && it in PICTURE_AND_QUIT) && (quit || it != BarItem.QUIT)
+                    !(inputOnly && it in PICTURE_AND_QUIT) && !(leavingQuits && it == BarItem.DISCONNECT)
             }
 
         private val PICTURE_AND_QUIT = setOf(BarItem.OVERLAY, BarItem.BRIGHTNESS, BarItem.BITRATE, BarItem.UPSCALER, BarItem.QUIT)
@@ -997,7 +997,7 @@ internal object DockLabels {
      * app; the Bitrate slot (DELOS Pearl) reads Supersampling while the stream [supersampling].
      */
     @androidx.annotation.StringRes
-    fun labelRes(item: BarItem, side: PlatformSide, supersampling: Boolean): Int = when (item) {
+    fun labelRes(item: BarItem, side: PlatformSide, supersampling: Boolean, leavingQuits: Boolean = false): Int = when (item) {
         BarItem.RESUME -> R.string.stream_menu_tile_resume
         BarItem.KEYBOARD -> R.string.stream_menu_tile_keyboard
         BarItem.OVERLAY -> R.string.stream_menu_tile_overlay
@@ -1007,7 +1007,7 @@ internal object DockLabels {
         BarItem.TOUCH -> R.string.stream_menu_tile_touch
         BarItem.MORE -> R.string.stream_menu_tile_more
         BarItem.DISCONNECT -> R.string.stream_menu_tile_disconnect
-        BarItem.QUIT -> quitLabel(side)
+        BarItem.QUIT -> quitLabel(side, leavingQuits)
     }
 }
 
@@ -1154,20 +1154,21 @@ internal const val RECOMMENDED_ROW = "Recommended bitrate"
 @androidx.annotation.StringRes
 internal fun gyroAimHeldLabel(side: PlatformSide): Int = if (side == PlatformSide.XBOX) R.string.xbox_settings_gyro_aim_lt else R.string.ps_settings_gyro_aim_l2
 
-/** The tile that quits the game on a PC and puts a console to sleep, which each calls by its own name. */
+/** The tile that quits the game on a PC and puts a console to sleep, which each calls by its own name; in a cloud stream ([StreamMenuHost.leavingQuits]) it leaves. */
 @androidx.annotation.StringRes
-internal fun quitLabel(side: PlatformSide): Int = when (side) {
-    PlatformSide.PC -> R.string.stream_menu_tile_quit
-    PlatformSide.PLAYSTATION -> R.string.ps_menu_rest
-    PlatformSide.XBOX -> R.string.xbox_menu_sleep
+internal fun quitLabel(side: PlatformSide, leavingQuits: Boolean = false): Int = when {
+    leavingQuits -> R.string.xbox_menu_quit_game
+    side == PlatformSide.PC -> R.string.stream_menu_tile_quit
+    side == PlatformSide.PLAYSTATION -> R.string.ps_menu_rest
+    else -> R.string.xbox_menu_sleep
 }
 
 /** The help of [key] for what does something else on a console ([side]); null: the general one. */
 @androidx.annotation.StringRes
-internal fun consoleHelp(key: String, side: PlatformSide): Int? = if (side == PlatformSide.PC) null else when (key) {
+internal fun consoleHelp(key: String, side: PlatformSide, leavingQuits: Boolean = false): Int? = if (side == PlatformSide.PC) null else when (key) {
     MoreRow.CREATE -> R.string.ps_menu_help_create
     MenuKey.DISCONNECT -> R.string.ps_menu_help_disconnect
-    MenuKey.QUIT_GAME -> if (side == PlatformSide.XBOX) R.string.xbox_menu_help_sleep else R.string.ps_menu_help_rest
+    MenuKey.QUIT_GAME -> if (leavingQuits) R.string.xbox_menu_help_quit_game else if (side == PlatformSide.XBOX) R.string.xbox_menu_help_sleep else R.string.ps_menu_help_rest
     else -> null
 }
 

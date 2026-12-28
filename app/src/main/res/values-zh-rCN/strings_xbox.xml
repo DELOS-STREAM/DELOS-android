@@ -70,6 +70,9 @@
     <string name="xbox_menu_remove">从开始屏幕移除</string>
     <string name="xbox_menu_sleep">睡眠模式</string>
     <string name="xbox_menu_help_sleep">让主机进入睡眠并停止串流。如果主机的电源模式设为关机，主机会完全关闭。</string>
+    <string name="xbox_menu_quit_game">退出游戏</string>
+    <string name="xbox_menu_help_quit_game">关闭游戏并停止串流。会立即执行，请先存档。</string>
+    <string name="xbox_tour_quit_game">**%1$s**：关闭游戏并结束串流。请先存档！</string>
     <string name="xbox_menu_sleep_failed">主机未进入睡眠。串流继续。</string>
     <string name="xbox_side_refresh">刷新主机</string>
     <string name="xbox_account">Microsoft账户</string>

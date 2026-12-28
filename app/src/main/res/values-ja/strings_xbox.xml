@@ -70,6 +70,9 @@
     <string name="xbox_menu_remove">スタート画面から削除</string>
     <string name="xbox_menu_sleep">スリープモード</string>
     <string name="xbox_menu_help_sleep">本体をスリープにしてストリーミングを終了します。電源モードがシャットダウンの場合は、完全に電源が切れます。</string>
+    <string name="xbox_menu_quit_game">ゲーム終了</string>
+    <string name="xbox_menu_help_quit_game">ゲームを閉じてストリーミングを終了します。すぐに実行されるため、先にセーブしてください。</string>
+    <string name="xbox_tour_quit_game">**%1$s**はゲームを閉じて、ストリームを終了します。先にセーブしてください！</string>
     <string name="xbox_menu_sleep_failed">本体はスリープになりませんでした。ストリームは続きます。</string>
     <string name="xbox_side_refresh">本体を更新</string>
     <string name="xbox_account">Microsoft アカウント</string>

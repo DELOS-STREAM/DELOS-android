@@ -79,7 +79,7 @@ internal class XboxConnection(
             val rumbles = XboxRumblePlayer(clock, ::play)
             val pictures = XboxVideo(videoRenderer, ::framesPerSecond, log, ::refused) { _, _ -> pictureStarted() }.also { video = it }
             if (lowered) pictures.most = most()
-            val sounds = XboxSound(audioRenderer, settings, log).also { sound = it }
+            val sounds = XboxSound(audioRenderer, settings, log, internet = target.cloud).also { sound = it }
             val media = object : XboxMedia {
                 override fun picture(frame: XboxVideoFrame): Boolean = try {
                     running && pictures.picture(frame)
@@ -129,7 +129,8 @@ internal class XboxConnection(
         } catch (e: XboxException) {
             ended(failure ?: e, stage)
         } finally {
-            report.failure = failure
+            // The player's own end is none, wherever he chose it
+            report.failure = failure?.takeUnless { it.quitByPlayer || started && it.failure == XboxFailure.CANCELLED }
             val lines = report.lines() + flow.lines()
             lines.forEach { log.line("result: $it") }
             if (target.cloud) XboxCloud.lastRun = lines
@@ -151,13 +152,13 @@ internal class XboxConnection(
         Thread.interrupted()
         failure = e
         if (!running || e.failure == XboxFailure.CANCELLED) return
-        log.line("ended: ${e.message}")
+        log.line(if (e.quitByPlayer) "ended: the game was quit in XBOX's own menu" else "ended: ${e.message}")
         when {
             // The decoder's refusal was told when it happened
             !started && refusalTold -> {}
             !started -> listener.stageFailed(if (e.failure == XboxFailure.DECODER) XboxVideo.STAGE else stage, 0, -1)
             resting -> listener.connectionTerminated(MoonBridge.ML_ERROR_GRACEFUL_TERMINATION)
-            e.failure == XboxFailure.ENDED_BY_SERVICE && e.code == "KickForStopCommand" -> listener.connectionTerminated(MoonBridge.ML_ERROR_GRACEFUL_TERMINATION)
+            e.quitByPlayer -> listener.connectionTerminated(MoonBridge.ML_ERROR_GRACEFUL_TERMINATION)
             else -> listener.connectionTerminated(-1)
         }
     }
@@ -222,8 +223,8 @@ internal class XboxConnection(
     /** Set from the command to sleep until its refusal: a stream that ends meanwhile ends because of it. */
     @Volatile private var resting = false
 
-    /** The cloud has no console to put to sleep. */
-    override val restAvailable: Boolean get() = !target.cloud
+    /** The cloud has no console that goes on, nor one to put to sleep. */
+    override val leavingQuits: Boolean get() = target.cloud
 
     override fun rest(answer: (leave: Boolean) -> Unit) {
         if (resting || target.cloud) return

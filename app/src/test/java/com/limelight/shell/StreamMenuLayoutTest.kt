@@ -550,6 +550,9 @@ class StreamMenuLayoutTest {
         val sides = com.limelight.shell.side.PlatformSide.entries
         assertEquals("each side has its own word and its own help for it", listOf(sides.size, sides.size),
             listOf(sides.map(::quitLabel).toSet().size, sides.map { consoleHelp(MenuKey.QUIT_GAME, it) }.toSet().size))
+        assertEquals("the cloud has one way out, and it quits the game", listOf(BarItem.MORE, BarItem.QUIT), DockGeometry.items(console = true, leavingQuits = true).takeLast(2))
+        assertEquals(listOf(com.limelight.R.string.xbox_menu_quit_game, com.limelight.R.string.xbox_menu_help_quit_game),
+            listOf(quitLabel(sides.last(), leavingQuits = true), consoleHelp(MenuKey.QUIT_GAME, sides.last(), leavingQuits = true)))
         assertEquals("what is the same on a console keeps the general help", null, consoleHelp(MenuKey.MORE, sides.last()))
     }
 }

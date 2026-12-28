@@ -132,6 +132,23 @@ class XboxConnectionTest {
         assertEquals(listOf("rumble 0 -1 0", "rumbleTriggers 0 13107 0", "rumble 0 0 0", "rumbleTriggers 0 0 0"), heard.filter { it.startsWith("rumble") })
     }
 
+    @Test fun aGameQuitInTheMenuOfXboxEndsCalmly() {
+        play = { t -> clock.after(5_000) { t.receive(json("type" to "TransactionStart", "id" to "7",
+            "target" to "/streaming/sessionLifetimeManagement/serverInitiatedDisconnect", "content" to json("reason" to "KickForStopCommand").toString()).toString()) } }
+        val connection = untilItEnds(connection(target = XboxTarget(XboxOffering.CLOUD, Secrets.TITLE)))
+        assertEquals("connectionTerminated ${MoonBridge.ML_ERROR_GRACEFUL_TERMINATION}", heard.single { it.startsWith("connectionTerminated") })
+        assertNull(connection.problem)
+        val shown = XboxCloud.lastRun
+        assertTrue(shown.toString(), shown.first().startsWith("It works") && shown.none { "Failed" in it } && "Ended: the game was quit in XBOX's own menu" in shown)
+        assertEnded()
+    }
+
+    @Test fun inputThatStartsOverLeavesNoMotorRunning() {
+        play = { t -> clock.after(2_000) { t.rumble(XboxRumble(0, 100, 0, 0, 0, 2550, 0, 235)); t.revive() } }
+        untilItEnds()
+        assertEquals(listOf("rumble 0 -1 0", "rumble 0 0 0"), heard.filter { it.startsWith("rumble ") })
+    }
+
     @Test fun whatEndedTheStreamNamesItsPage() {
         play = { t -> clock.after(5_000) { t.receive(json("type" to "TransactionStart", "id" to "7",
             "target" to "/streaming/sessionLifetimeManagement/serverInitiatedDisconnect", "content" to json("reason" to "KickByNewSession").toString()).toString()) } }
@@ -232,7 +249,7 @@ class XboxConnectionTest {
         service.states.clear()
         service.states += listOf(FakeService.state("WaitingForResources"), FakeService.state("Provisioning"), FakeService.state("Provisioned"))
         val connection = connection(target = XboxTarget(XboxOffering.CLOUD, Secrets.TITLE))
-        assertFalse(connection.restAvailable)
+        assertTrue(connection.leavingQuits)
         connection.rest { error("nothing to put to sleep") }
         untilItEnds(connection)
         assertEquals("the size chosen for the console is not asked for", emptyList<String>(), control())

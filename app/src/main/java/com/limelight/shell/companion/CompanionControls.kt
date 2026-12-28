@@ -29,14 +29,14 @@ internal enum class ControlTile {
     companion object {
         /**
          * The tiles of a stream: a console keeps its bitrate for the session and has the button a handheld may not have; what the stream cannot do is left out.
-         * An [inputOnly] stream has no picture tiles and no Quit ([StreamMenuHost.inputOnly]).
+         * An [inputOnly] stream has no picture tiles and no Quit ([StreamMenuHost.inputOnly]), one with [leavingQuits] no Disconnect.
          */
-        fun of(side: PlatformSide, upscaler: Boolean = true, frameGen: Boolean = true, brightness: Boolean = true, inputOnly: Boolean = false, quit: Boolean = true): List<ControlTile> = entries.filter {
+        fun of(side: PlatformSide, upscaler: Boolean = true, frameGen: Boolean = true, brightness: Boolean = true, inputOnly: Boolean = false, leavingQuits: Boolean = false): List<ControlTile> = entries.filter {
             if (inputOnly && it in PICTURE_AND_QUIT) false else when (it) {
                 BITRATE -> side == PlatformSide.PC
                 CREATE -> side == PlatformSide.PLAYSTATION
                 XBOX_BUTTON -> side == PlatformSide.XBOX
-                QUIT -> quit
+                DISCONNECT -> !leavingQuits
                 UPSCALER -> upscaler
                 FRAME_GEN -> frameGen
                 BRIGHTNESS -> brightness
@@ -233,7 +233,7 @@ internal data class ControlsState(
             val gyroEnabled = menu.gyroSmoothingEnabled
             return ControlsState(
                 playStation = menu.playStation,
-                tiles = ControlTile.of(menu.side, menu.upscalerAvailable, menu.frameGenAvailable, menu.screenBrightnessAvailable, menu.inputOnly, menu.quitAvailable),
+                tiles = ControlTile.of(menu.side, menu.upscalerAvailable, menu.frameGenAvailable, menu.screenBrightnessAvailable, menu.inputOnly, menu.leavingQuits),
                 more = MoreItem.visible(rows, menu.keyboardAndMouse, menu.touchControlsAvailable),
                 overlay = OverlayMode.of(menu.overlayOn, menu.overlayCompact),
                 overlaySize = menu.overlaySize,

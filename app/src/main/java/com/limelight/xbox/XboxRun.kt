@@ -214,7 +214,11 @@ internal class XboxRun(
             is XboxEvent.ChannelText -> channels.received(event.label, event.text)
             is XboxEvent.Second -> second(event.second)
             is XboxEvent.Rumble -> rumble(event.rumble)
-            XboxEvent.InputRevived -> channels.inputRevived()
+            XboxEvent.InputRevived -> {
+                channels.inputRevived()
+                // The console starts over with the controllers, so nothing would end what they rumble
+                for (pad in 0 until XboxChannels.MAX_CONTROLLERS) listener.rumble(XboxRumble(pad, 0, 0, 0, 0, 0, 0, 0))
+            }
             is XboxEvent.Controllers -> controllersNow(event.mask)
             is XboxEvent.Wanted -> channels.want(event.picture)
         }
@@ -257,7 +261,7 @@ internal class XboxRun(
         if (second.number == 1 || second.number % 10 == 0) {
             log.line("second ${second.number}: ${second.picture ?: "no picture yet"}, ${second.frames} pictures, " +
                 "${XboxReport.rounded(second.megabits)} of ${XboxReport.rounded(second.bitsAsked / 1e6)} Mbit, ${second.packetsLost} lost, ${second.packetsLostTotal} since the start, ${second.nacksTotal} asked again, ${second.packetsLateTotal} came too late, ${second.packetsTwiceTotal} twice, " +
-                "${second.packetsRecoveredTotal} repaired, ${second.waitsTotal} waits for a keyframe, rtt ${if (second.rttMs < 0) "unknown" else "${second.rttMs} ms by ${second.rttSource}"}, " +
+                "${second.packetsRecoveredTotal} repaired, ${second.packetsSlowTotal} of them late, ${second.waitsTotal} waits for a keyframe, rtt ${if (second.rttMs < 0) "unknown" else "${second.rttMs} ms by ${second.rttSource}"}, " +
                 "input ${second.input.reports} + ${second.input.heartbeats} + ${second.input.times}")
         }
         listener.second(second)

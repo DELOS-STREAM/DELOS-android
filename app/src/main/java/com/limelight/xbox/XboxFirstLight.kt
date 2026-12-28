@@ -89,12 +89,12 @@ internal class XboxReport(val name: String, val settings: XboxStreamSettings) {
         if (triedCandidates.isNotEmpty()) add("Tried: ${counted(triedCandidates, ", ")}")
         path?.let { add("Path in use: $it") }
         if (XboxLink.SECURED in links) add("Data channels: ${if (channelsReady) "started" else "not started"}")
-        endReason?.let { add("Ended by the service: $it") }
+        endReason?.let { add(if (it == "KickForStopCommand") "Ended: the game was quit in XBOX's own menu" else "Ended by the service: $it") }
         val last = last ?: return@buildList
         add("Size: first ${last.firstPicture ?: "none"}, last ${last.picture ?: "none"}, ${last.pictureChanges} changes, H.264 profile ${last.profile} level ${last.level}")
         add("Pictures: ${last.framesTotal} whole, ${last.framesDamagedTotal} damaged, ${rounded(framesPerSecond())} per second over $counted s, ${last.keyframesTotal} keyframes")
         add("Mbit/s: ${rounded(megabits())} on average, ${rounded(most)} at most, ${settings.bitsPerSecond / 1_000_000} asked for")
-        add("Packets: ${last.packetsTotal} received, ${last.packetsLostTotal} lost, ${last.packetsRecoveredTotal} repaired, ${last.nacksTotal} asked again, ${last.packetsLateTotal} came too late, ${last.packetsTwiceTotal} twice, ${last.keyframeRequestsTotal} keyframe requests")
+        add("Packets: ${last.packetsTotal} received, ${last.packetsLostTotal} lost, ${last.packetsRecoveredTotal} repaired, ${last.nacksTotal} asked again, ${last.packetsSlowTotal} of them late, ${last.packetsLateTotal} came too late, ${last.packetsTwiceTotal} twice, ${last.keyframeRequestsTotal} keyframe requests")
         val trips = seconds.map { it.rttMs }.filter { it >= 0 }
         if (trips.isNotEmpty()) add("Round trip: ${trips.min()} to ${trips.max()} ms, ${trips.average().toInt()} on average, by ${last.rttSource}")
         add("Sound packets: ${last.audioPacketsTotal}; unknown packets: ${last.unknownPacketsTotal}")

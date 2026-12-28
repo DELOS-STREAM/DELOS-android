@@ -34,8 +34,8 @@ interface ConsoleConnection : StreamConnection {
      */
     val systemBackIsGuide: Boolean get() = false
 
-    /** Whether there is a console that [rest] can put to sleep. */
-    val restAvailable: Boolean get() = true
+    /** Whether leaving the stream quits the game (XBOX's cloud): there is no console that goes on, and none that [rest] could put to sleep. */
+    val leavingQuits: Boolean get() = false
 
     /**
      * Puts the console to sleep. [answer] hears, on any thread, whether the stream is to be left now: the console sleeps as it ends, or already

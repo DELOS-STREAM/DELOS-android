@@ -70,6 +70,9 @@
     <string name="xbox_menu_remove">Quitar del inicio</string>
     <string name="xbox_menu_sleep">Modo de suspensión</string>
     <string name="xbox_menu_help_sleep">Suspende la consola y detiene la transmisión. Si su modo de energía es Apagado, se apaga por completo.</string>
+    <string name="xbox_menu_quit_game">Cerrar juego</string>
+    <string name="xbox_menu_help_quit_game">Cierra el juego y detiene la transmisión. Se ejecuta al instante, así que guarda antes.</string>
+    <string name="xbox_tour_quit_game">**%1$s** cierra el juego y termina el stream. ¡Guarda antes!</string>
     <string name="xbox_menu_sleep_failed">La consola no se ha suspendido. El stream continúa.</string>
     <string name="xbox_side_refresh">Actualizar consolas</string>
     <string name="xbox_account">Cuenta de Microsoft</string>

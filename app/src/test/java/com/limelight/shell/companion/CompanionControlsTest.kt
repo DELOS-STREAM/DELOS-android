@@ -46,6 +46,7 @@ class CompanionControlsTest {
     }
 
     @Test fun anInputOnlyStreamHasNoPictureTilesAndNoQuit() {
+        assertEquals("a cloud stream has one way out", "XBOX_BUTTON QUIT", ControlTile.of(PlatformSide.XBOX, leavingQuits = true).takeLast(2).joinToString(" "))
         assertEquals("BRIGHTNESS MORE DISCONNECT", ControlTile.of(PlatformSide.PC, inputOnly = true).joinToString(" "))
     }
 
