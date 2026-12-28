@@ -135,4 +135,24 @@
         <item>Домовляюся з %1$s про зображення і звук</item>
         <item>Передаю контролер на %1$s</item>
     </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_sign_in">
+        <item>Дзвоню до хмари</item>
+        <item>Показую на вході твій квиток</item>
+        <item>Виглядаю в небі потрібну хмару</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_queue">
+        <item>Стою в черзі замість тебе</item>
+        <item>Тримаю тобі місце, сходи по щось попити</item>
+        <item>Без черги не лізу, чесне слово</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_machine">
+        <item>Пробуджую XBOX, якого ти ніколи не бачив</item>
+        <item>Здуваю пил із консолі в дата-центрі</item>
+        <item>Вставляю диск, якого не існує</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_connection">
+        <item>Тягну кабель аж до хмар</item>
+        <item>Прошу хмари розступитися</item>
+        <item>Надсилаю твій контролер авіапоштою</item>
+    </string-array>
 </resources>

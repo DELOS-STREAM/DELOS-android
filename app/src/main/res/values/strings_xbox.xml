@@ -140,4 +140,24 @@
         <item>Agreeing with %1$s on the picture and the sound</item>
         <item>Handing the controller over to %1$s</item>
     </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_sign_in">
+        <item>Calling the cloud</item>
+        <item>Showing your ticket at the door</item>
+        <item>Looking for the right cloud in the sky</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_queue">
+        <item>Standing in line for you</item>
+        <item>Holding your spot, go grab a drink</item>
+        <item>Not cutting in line, promise</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_machine">
+        <item>Waking an XBOX you have never met</item>
+        <item>Blowing the dust off a console in a data center</item>
+        <item>Inserting a disc that does not exist</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_connection">
+        <item>Running a cable all the way up to the clouds</item>
+        <item>Asking the clouds to make way</item>
+        <item>Sending your controller by air mail</item>
+    </string-array>
 </resources>

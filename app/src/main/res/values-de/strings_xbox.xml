@@ -135,4 +135,24 @@
         <item>Spreche Bild und Ton mit %1$s ab</item>
         <item>Übergebe den Controller an %1$s</item>
     </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_sign_in">
+        <item>Rufe in der Cloud an</item>
+        <item>Zeige am Eingang dein Ticket vor</item>
+        <item>Halte Ausschau nach der richtigen Wolke</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_queue">
+        <item>Stehe für dich Schlange</item>
+        <item>Halte dir den Platz frei, hol dir ruhig was zu trinken</item>
+        <item>Drängle nicht vor, Ehrenwort</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_machine">
+        <item>Wecke eine XBOX, die du noch nie gesehen hast</item>
+        <item>Puste den Staub von einer Konsole im Rechenzentrum</item>
+        <item>Lege eine Disc ein, die es gar nicht gibt</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_connection">
+        <item>Ziehe ein Kabel bis in die Wolken</item>
+        <item>Bitte die Wolken, Platz zu machen</item>
+        <item>Schicke deinen Controller per Luftpost</item>
+    </string-array>
 </resources>

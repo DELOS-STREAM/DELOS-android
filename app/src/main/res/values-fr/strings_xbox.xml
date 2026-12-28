@@ -135,4 +135,24 @@
         <item>Je règle l’image et le son avec %1$s</item>
         <item>Je passe la manette à %1$s</item>
     </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_sign_in">
+        <item>J’appelle le cloud</item>
+        <item>Je montre ton billet à l’entrée</item>
+        <item>Je cherche le bon nuage dans le ciel</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_queue">
+        <item>Je fais la queue pour toi</item>
+        <item>Je garde ta place, va te chercher à boire</item>
+        <item>Je ne double personne, promis</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_machine">
+        <item>Je réveille une XBOX que tu n’as jamais vue</item>
+        <item>Je dépoussière une console dans un centre de données</item>
+        <item>J’insère un disque qui n’existe pas</item>
+    </string-array>
+    <string-array name="stream_loader_lines_xbox_cloud_connection">
+        <item>Je tire un câble jusqu’aux nuages</item>
+        <item>Je demande aux nuages de s’écarter</item>
+        <item>J’envoie ta manette par avion</item>
+    </string-array>
 </resources>
