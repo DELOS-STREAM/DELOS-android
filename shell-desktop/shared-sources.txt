@@ -591,6 +591,7 @@ com/limelight/xbox/XboxHttp.kt
 com/limelight/xbox/XboxJson.kt
 com/limelight/xbox/XboxLog.kt
 com/limelight/xbox/XboxPrefs.kt
+com/limelight/xbox/XboxProfile.kt
 com/limelight/xbox/XboxService.kt
 com/limelight/xbox/XboxSignIn.kt
 com/limelight/xbox/XboxStartContent.kt

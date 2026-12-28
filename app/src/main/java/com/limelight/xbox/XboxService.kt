@@ -9,6 +9,8 @@ internal class XboxService private constructor(context: Context) {
     val log = XboxLog { Log.i(TAG, it); DiagLog.i(TAG, it) }
     val http: XboxHttp = OkXboxHttp()
     val store = XboxTokenStore(context, log)
+    val profiles = XboxProfiles(http, OkXboxPictures, log)
+    val profileStore = XboxProfileCache(context, log)
 
     /** Opens the Keystore the first time: off the main thread. */
     val tokens by lazy { XboxTokens(http, SystemXboxClock, store, log) }

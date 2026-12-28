@@ -718,6 +718,7 @@ automatically"** picker and the switch to skip the start screen.
 
 | Path or class | Role |
 |---|---|
+| `xbox/XboxProfile.kt` | The player's name, Gamerscore and picture: asked for when the side shows, at most once a day, and kept until the sign-in ends |
 | `shell/xbox/XboxWorld.kt` | What the XBOX side reads: the account, the consoles, the player (`XboxSource`) |
 | `shell/xbox/XboxStart.kt`, `XboxHalves.kt`, `XboxAccountCircle.kt` | The XBOX side, the switch between its halves, the consoles' row and the account |
 | `shell/TriggerPulls.kt` | One step per pull of a trigger, sent as a key, an axis or both |

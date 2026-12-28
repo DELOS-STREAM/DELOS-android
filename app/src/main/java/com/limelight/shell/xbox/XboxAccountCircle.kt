@@ -1,5 +1,12 @@
 package com.limelight.shell.xbox
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Ease
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -147,9 +155,12 @@ private fun AccountText(name: String, player: XboxPlayer, beside: Boolean, width
             BasicText(player.plan ?: stringResource(player.pass.title), Modifier.widthIn(max = CircleRowLayout.META_MAX.px), style = line, maxLines = 1, overflow = TextOverflow.Ellipsis)
             return@Column
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.px)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             BasicText(name, Modifier.weight(1f, fill = false).then(label), style = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            player.gamerscore?.let { Figure(groupedNumber(it), FigureSize.LINES) { size -> ScoreMark(size) } }
+            // One that comes later opens its room beside the name; one that is there from the start just stands there
+            AnimatedVisibility(player.gamerscore != null, enter = fadeIn(tween(Motion.FADE, easing = Ease)) + expandHorizontally(tween(Motion.FADE, easing = EaseOut), expandFrom = Alignment.Start), exit = ExitTransition.None) {
+                Box(Modifier.padding(start = 18.px)) { player.gamerscore?.let { Figure(groupedNumber(it), FigureSize.LINES) { size -> ScoreMark(size) } } }
+            }
         }
         Column(horizontalAlignment = side) {
             BasicText(stringResource(player.pass.title), style = line.copy(color = colors.text, fontWeight = FontWeight.SemiBold))
@@ -206,13 +217,16 @@ internal fun PlaytimeBar(share: Float, modifier: Modifier = Modifier) {
     }
 }
 
-/** The player's picture, or a person's outline where the account has none, in a circle [side] px across. */
+/** The player's picture, or a person's outline where the account has none, in a circle [side] px across; what comes later fades over what was there. */
 @Composable
 internal fun PlayerPicture(player: XboxPlayer?, side: Float) {
     val colors = LocalDelosColors.current
-    val picture = player?.picture
     Box(Modifier.size(side.px).clip(CircleShape).background(colors.fill.copy(alpha = .4f)), contentAlignment = Alignment.Center) {
-        if (picture == null) Symbol(Symbols.PERSON, (side / 2f).tpx, colors.accentText, filled = true)
-        else Image(picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(side.px))
+        Crossfade(player?.picture, animationSpec = tween(Motion.FADE, easing = Ease), label = "player") { picture ->
+            Box(Modifier.size(side.px), contentAlignment = Alignment.Center) {
+                if (picture == null) Symbol(Symbols.PERSON, (side / 2f).tpx, colors.accentText, filled = true)
+                else Image(picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+            }
+        }
     }
 }

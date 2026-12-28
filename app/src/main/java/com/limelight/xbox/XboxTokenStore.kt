@@ -6,7 +6,7 @@ import com.limelight.online.platformSeal
 import com.limelight.shell.platform.Context
 import java.util.UUID
 
-/** What stays on the device between starts (2.5): the refresh token, sealed, and nothing else of the account. */
+/** What stays on the device between starts (2.5): the refresh token, sealed. The profile has a store of its own ([XboxProfileCache]). */
 internal interface XboxStore {
     /** The kept refresh token; null when signed out. */
     var refreshToken: String?

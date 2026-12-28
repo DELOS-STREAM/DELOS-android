@@ -12,7 +12,7 @@ internal object XboxConstants {
     const val TRANSFER_SCOPE = "service::http://Passport.NET/purpose::PURPOSE_XBOX_CLOUD_CONSOLE_TRANSFER_TOKEN"
     const val STREAMING_CLIENT = "XboxComBrowser"
 
-    // Addresses (2.2, 4.1)
+    // Addresses (2.2, 4.1, 4.4)
     const val DEVICE_CODE_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode"
     const val TOKEN_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token"
     const val USER_TOKEN_URL = "https://user.auth.xboxlive.com/user/authenticate"
@@ -21,6 +21,9 @@ internal object XboxConstants {
     const val HOME_OFFERING = "xhome"
     const val HOME_LOGIN_URL = "https://$HOME_OFFERING.gssv-play-prod.xboxlive.com/v2/login/user"
     const val DEVICE_LIST_URL = "https://xccs.xboxlive.com/lists/devices?queryCurrentDevice=false&includeStorageDevices=true"
+
+    /** The signed-in player's own profile (4.4). */
+    const val PROFILE_URL = "https://profile.xboxlive.com/users/me/profile/settings?settings=GameDisplayPicRaw,Gamerscore,Gamertag"
 
     // Relying parties (2.2): the slash is part of the first, and missing from the second
     const val STREAMING_PARTY = "http://gssv.xboxlive.com/"

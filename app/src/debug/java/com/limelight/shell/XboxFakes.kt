@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * Debug builds only: the XBOX side with invented people, consoles, codes and games, one fixed [state] per preview; nothing asks the network and
  * nothing is kept. Adding, removing and signing out work on the fixtures, so the flow can be walked through; with [walk] a new sign-in shows a code and is approved by itself after a few seconds.
  */
-internal class XboxFakes(state: String?, private val walk: Boolean = false) : XboxSource {
+internal class XboxFakes(private val state: String?, private val walk: Boolean = false) : XboxSource {
     override val account = MutableStateFlow(accountOf(state))
     override val kept = MutableStateFlow(when (state) {
         "setup", "sign_in", "code", "expired", "refused", "no_network", "searching", "found", "none", "no_console" -> emptyList()
@@ -54,6 +54,8 @@ internal class XboxFakes(state: String?, private val walk: Boolean = false) : Xb
         if (account.value.signedIn == false) account.value = accountOf("setup")
     }
     override fun refresh() = Unit
+    /** "late_profile": the name stands alone first, picture and Gamerscore come after a while. */
+    override fun shown() { if (state == "late_profile") approve.postDelayed({ player.value = playerOf("plan_unknown") }, 5_000) }
     override fun signOut(): () -> Unit {
         val before = Triple(account.value, kept.value, player.value)
         account.value = XboxAccountState(signedIn = false)
@@ -103,7 +105,7 @@ internal class XboxFakes(state: String?, private val walk: Boolean = false) : Xb
                 "no_plan" -> player.copy(subscribed = false, plan = null, playtime = null)
                 "plan_unknown" -> player.copy(subscribed = null, plan = null, playtime = null)
                 "no_score" -> player.copy(gamerscore = null)
-                "bare" -> XboxPlayer("NocniMeiton")
+                "bare", "late_profile" -> XboxPlayer("NocniMeiton")
                 else -> player
             }
         }

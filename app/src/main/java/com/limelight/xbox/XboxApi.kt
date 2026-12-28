@@ -52,7 +52,7 @@ internal class XboxApi(private val http: XboxHttp, private val tokens: XboxToken
         }
         val step = "device list"
         val answer = http.call(XboxRequest(step, "GET", XboxConstants.DEVICE_LIST_URL,
-            mapOf("Authorization" to tokens.webAuthorization(), "x-xbl-contract-version" to "2", "Accept" to XboxRequest.JSON)), log)
+            mapOf("Authorization" to tokens.web().authorization, "x-xbl-contract-version" to "2", "Accept" to XboxRequest.JSON)), log)
         return read(answer.objectOrFail(step, log), "result", "id").also { log.line("device list: ${it.size}") }.also(::note)
     }
 
