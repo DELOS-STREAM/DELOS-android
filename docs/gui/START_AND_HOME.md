@@ -718,7 +718,7 @@ automatically"** picker and the switch to skip the start screen.
 
 | Path or class | Role |
 |---|---|
-| `xbox/XboxProfile.kt` | The player's name, Gamerscore and picture: asked for when the side shows, at most once a day, and kept until the sign-in ends |
+| `xbox/XboxProfile.kt` | The player's name, Gamerscore and picture: asked for when the side shows (also back from a stream or another app) once the kept one is five minutes old, and at once on the player's own Refresh; the picture's file only comes again when its host names another version; kept until the sign-in ends |
 | `shell/xbox/XboxWorld.kt` | What the XBOX side reads: the account, the consoles, the player (`XboxSource`) |
 | `shell/xbox/XboxStart.kt`, `XboxHalves.kt`, `XboxAccountCircle.kt` | The XBOX side, the switch between its halves, the consoles' row and the account |
 | `shell/xbox/XboxStartFocus.kt`, `XboxLines.kt` | Where the focus goes on that side; what a console's line, the list of consoles and the account say |

@@ -69,7 +69,7 @@ class XboxStartFocusSceneTest {
         override val player = MutableStateFlow<XboxPlayer?>(null)
         override fun signIn() = Unit
         override fun cancelSignIn() = Unit
-        override fun refresh() = Unit
+        override fun refresh(all: Boolean) = Unit
         override fun signOut(): () -> Unit = {}
         override fun add(console: XboxConsole) = Unit
         override fun remove(id: String): () -> Unit = {}

@@ -181,7 +181,7 @@ Outbound connections:
 | XBOX's cloud servers (UDP, the addresses the service gives), debug builds only | A cloud stream | As to an XBOX console |
 | `xccs.xboxlive.com/lists/devices` (HTTPS), debug builds only | When the streaming service lists no console | An Xbox Live token |
 | `xccs.xboxlive.com/commands` (HTTPS), debug builds only | Sleep mode in the stream menu of an XBOX stream | An Xbox Live token, the console id, the command, a random id |
-| `profile.xboxlive.com/users/me/profile/settings` (HTTPS), debug builds only | While signed in, when the XBOX side shows, at most once a day and after a sign-in | An Xbox Live token |
+| `profile.xboxlive.com/users/me/profile/settings` (HTTPS), debug builds only | While signed in, when the XBOX side shows, at most every five minutes, after a sign-in and on Refresh | An Xbox Live token |
 | The picture address the profile names, only hosts under `xboxlive.com` and `s-microsoft.com`, redirects not followed (HTTPS), debug builds only | With the profile, when the player has a picture | Nothing but the address; no token |
 | The XBOX console (UDP, the addresses the service gives), debug builds only | For the minute of a test | Connectivity checks, DTLS, reception reports, channel messages |
 | `images.igdb.com` (HTTPS) | Game images are displayed | Image-ID and size requests |

@@ -71,7 +71,8 @@ internal interface XboxSource {
     val player: StateFlow<XboxPlayer?>
     fun signIn()
     fun cancelSignIn()
-    fun refresh()
+    /** Asks for the consoles again; [all]: the player wished it, so for his name and picture too. */
+    fun refresh(all: Boolean = true)
     /** The side is on the screen: the time to ask for what only it shows. */
     fun shown() = Unit
     /** Signs out; the returned function takes it back. */
@@ -96,7 +97,7 @@ private class LiveXbox(context: Context) : XboxSource {
 
     override fun signIn() = owner.signIn()
     override fun cancelSignIn() = owner.cancelSignIn()
-    override fun refresh() = owner.refresh()
+    override fun refresh(all: Boolean) = owner.refresh(all)
     override fun shown() = owner.sideShown()
     override fun signOut() = owner.signOut()
     override fun add(console: XboxConsole) = store.add(console)

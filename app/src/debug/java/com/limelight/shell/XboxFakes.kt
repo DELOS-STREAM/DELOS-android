@@ -53,7 +53,7 @@ internal class XboxFakes(private val state: String?, private val walk: Boolean =
         approve.removeCallbacksAndMessages(null)
         if (account.value.signedIn == false) account.value = accountOf("setup")
     }
-    override fun refresh() = Unit
+    override fun refresh(all: Boolean) = Unit
     /** "late_profile": the name stands alone first, picture and Gamerscore come after a while. */
     override fun shown() { if (state == "late_profile") approve.postDelayed({ player.value = playerOf("plan_unknown") }, 5_000) }
     override fun signOut(): () -> Unit {

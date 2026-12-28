@@ -38,6 +38,7 @@ class XboxAccountTest {
     private val profileStore = FakeProfiles()
     private val pictures = ArrayList<String>()
     private var picture: () -> ByteArray = { byteArrayOf(1, 2, 3) }
+    private var pictureVersion: String? = null
     private var wall = 1_800_000_000_000L
 
     private class FakeProfiles(var kept: XboxKeptProfile? = null) : XboxProfileStore {
@@ -55,11 +56,11 @@ class XboxAccountTest {
         override fun prepareToDraw() = Unit
     }
 
-    private fun profiles() = XboxProfiles(service, { url -> pictures += url; picture() }, XboxLog { lines += it }) { if (it.isEmpty()) null else FakeImage(it.size) }
+    private fun profiles(http: XboxHttp = service) = XboxProfiles(http, { url, version -> pictures += url; if (version != null && version == pictureVersion) null else XboxPictureFile(picture(), pictureVersion) }, XboxLog { lines += it }) { if (it.isEmpty()) null else FakeImage(it.size) }
 
     /** Calls run where they are made, so each function of the account has finished when it returns. */
     private fun account(io: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Unconfined, http: XboxHttp = service) =
-        XboxAccount(scope, http, clock, store, kept, profiles(), profileStore, XboxLog { lines += it }, io, { wall })
+        XboxAccount(scope, http, clock, store, kept, profiles(http), profileStore, XboxLog { lines += it }, io, { wall })
 
     @After fun nothingSecretWasLogged() {
         scope.cancel()
@@ -195,19 +196,20 @@ class XboxAccountTest {
         return account().also { it.open() }
     }
 
-    @Test fun theProfileIsAskedForWhenTheSideShowsAndOnceADay() {
+    @Test fun theProfileIsAskedForWhenTheSideShowsAndNotTwiceInFiveMinutes() {
         val account = signedIn()
         assertEquals("not before the side shows", 0, service.count("profile"))
         account.sideShown()
         val profile = status(account).profile!!
         assertEquals(48250, profile.gamerscore)
         assertEquals(3, profile.picture?.width)
-        assertEquals("over HTTPS, in the circle's size", listOf("https://images-eds.xboxlive.com/image?url=pictureOfTheOwner..&format=png&w=424&h=424"), pictures)
+        assertEquals("over HTTPS, in the circle's size", listOf("https://images-eds-ssl.xboxlive.com/image?url=pictureOfTheOwner..&format=png&w=424&h=424"), pictures)
         val request = service.requests.single { it.step == "profile" }
         assertEquals("2", request.headers["x-xbl-contract-version"])
+        wall += 4 * 60_000L
         account.sideShown()
-        account.refresh()
-        assertEquals("fresh for a day", 1, service.count("profile"))
+        account.refresh(all = false)
+        assertEquals("fresh for some minutes", 1, service.count("profile"))
         // The next run of the app has it at once, without the network
         val next = account()
         next.open()
@@ -216,12 +218,81 @@ class XboxAccountTest {
         next.sideShown()
         assertEquals(1, service.count("profile"))
         val shown = status(next).profile?.picture
-        wall += 25 * 60 * 60_000L
+        wall += 2 * 60_000L
         service.override = { r, _ -> if (r.step == "profile") FakeService.profile(score = "48300") else null }
         next.sideShown()
         assertEquals(2, service.count("profile"))
         assertEquals(48300, status(next).profile?.gamerscore)
         assertSame("the same picture is not drawn anew", shown, status(next).profile?.picture)
+    }
+
+    @Test fun aChangedPictureIsThereAfterFiveMinutesAndOnThePlayersOwnRefreshAtOnce() {
+        val account = signedIn()
+        account.sideShown()
+        // The address may stay the same for a new picture
+        picture = { ByteArray(5) }
+        account.sideShown()
+        assertEquals(3, status(account).profile?.picture?.width)
+        wall += 6 * 60_000L
+        clock.sleep(6 * 60_000L)
+        account.sideShown()
+        assertEquals(5, status(account).profile?.picture?.width)
+        picture = { ByteArray(7) }
+        account.refresh()
+        assertEquals(7, status(account).profile?.picture?.width)
+        assertEquals(7, profileStore.kept?.picture?.size)
+        assertEquals(3, service.count("profile"))
+        // A failed try does not hold up the player's wish
+        service.override = { r, _ -> if (r.step == "profile") throw IOException("offline") else null }
+        account.refresh()
+        assertEquals("the old one stays", 7, status(account).profile?.picture?.width)
+        service.override = { _, _ -> null }
+        account.refresh()
+        assertEquals(5, service.count("profile"))
+    }
+
+    @Test fun aPictureOfTheSameVersionIsNotFetchedAgain() {
+        pictureVersion = "v1"
+        val account = signedIn()
+        account.sideShown()
+        val shown = status(account).profile?.picture
+        picture = { error("fetched again") }
+        account.refresh()
+        assertSame(shown, status(account).profile?.picture)
+        assertEquals(3, profileStore.kept?.picture?.size)
+        assertEquals(wall, profileStore.kept?.at)
+        // The version belongs to its address
+        picture = { ByteArray(4) }
+        service.override = { r, _ -> if (r.step == "profile") FakeService.profile(picture = "https://images-eds-ssl.xboxlive.com/image?url=pictureOfTheOwner2") else null }
+        account.refresh()
+        assertEquals(4, status(account).profile?.picture?.width)
+    }
+
+    @Test fun aSignOutDuringTheRequestLeavesNothingBehind() {
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val asked = CountDownLatch(1)
+            val answer = CountDownLatch(1)
+            val slow = XboxHttp { request ->
+                if (request.step == "profile") { asked.countDown(); try { answer.await() } catch (e: InterruptedException) { Thread.currentThread().interrupt(); throw IOException(e) } }
+                service.send(request)
+            }
+            store.refreshToken = Secrets.REFRESH
+            val account = account(pool.asCoroutineDispatcher(), slow)
+            account.open()
+            val until = System.nanoTime() + 5_000_000_000
+            while (status(account).listed == null && System.nanoTime() < until) Thread.sleep(5)
+            account.sideShown()
+            assertTrue(asked.await(5, TimeUnit.SECONDS))
+            account.signOut()
+            while (store.refreshToken != null && System.nanoTime() < until) Thread.sleep(5)
+            answer.countDown()
+            assertNull(store.refreshToken)
+            assertNull(profileStore.kept)
+            assertNull(status(account).profile)
+        } finally {
+            pool.shutdownNow()
+        }
     }
 
     @Test fun anAccountWithoutAPictureLosesTheOldOne() {

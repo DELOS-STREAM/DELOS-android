@@ -147,21 +147,24 @@ internal class XboxAccount(
         begin { }
     }
 
-    /** Asks for the account's consoles again. */
-    fun refresh() {
+    /** Asks for the account's consoles again, and with [all], the player's own wish, for his profile, whatever its age. */
+    fun refresh(all: Boolean = true) {
         if (flow.value.signedIn == true && flow.value.signIn == XboxSignInState.Idle) begin {
             load()
-            profileTriedAt = null
-            sideShown()
+            if (all) askProfile()
         }
     }
 
-    /** The XBOX side is on the screen: asks for the profile when there is none of the last day; a failed try is repeated after a while. */
+    /** The XBOX side is on the screen: asks for the profile when the kept one, or the last try, is more than some minutes old. */
     fun sideShown() {
+        if (keptProfile.let { it != null && wall() - it.at in 0 until PROFILE_FRESH_MS }) return
+        if (profileTriedAt?.let { clock.now() - it < PROFILE_FRESH_MS } == true) return
+        askProfile()
+    }
+
+    private fun askProfile() {
         val now = flow.value
         if (now.signedIn != true || now.signIn != XboxSignInState.Idle || profileJob?.isActive == true) return
-        if (keptProfile.let { it != null && wall() - it.at in 0 until PROFILE_FRESH_MS }) return
-        if (profileTriedAt?.let { clock.now() - it < PROFILE_RETRY_MS } == true) return
         profileTriedAt = clock.now()
         profileJob = scope.launch { profile() }
     }
@@ -252,8 +255,7 @@ internal class XboxAccount(
     }
 
     private companion object {
-        const val PROFILE_FRESH_MS = 24 * 60 * 60_000L
-        const val PROFILE_RETRY_MS = 5 * 60_000L
+        const val PROFILE_FRESH_MS = 5 * 60_000L
 
         /** The steps in which XBOX looks at the account, not at a console. */
         val ACCOUNT_STEPS = setOf("user token", "streaming token", "streaming login")

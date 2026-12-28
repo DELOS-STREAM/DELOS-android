@@ -44,10 +44,10 @@ class XboxTokenStoreTest {
         val picture = java.io.File(context.cacheDir, "xbox/player")
         val prefs = context.getSharedPreferences("xbox", Context.MODE_PRIVATE)
         val cache = XboxProfileCache(context, XboxLog { }, { seal })
-        cache.write(XboxKeptProfile(Secrets.GAMERTAG, 48250, 7, byteArrayOf(1, 2)))
+        cache.write(XboxKeptProfile(Secrets.GAMERTAG, 48250, 7, byteArrayOf(1, 2), Secrets.PICTURE, "v1"))
         fun read() = XboxProfileCache(context, XboxLog { }, { seal }).read()
-        assertEquals(listOf(Secrets.GAMERTAG, 48250, 7L, 2), read()!!.let { listOf(it.gamertag, it.gamerscore, it.at, it.picture?.size) })
-        assertFalse(prefs.all.values.any { Secrets.GAMERTAG in it.toString() })
+        assertEquals(listOf(Secrets.GAMERTAG, 48250, 7L, 2, Secrets.PICTURE, "v1"), read()!!.let { listOf(it.gamertag, it.gamerscore, it.at, it.picture?.size, it.address, it.version) })
+        assertFalse(prefs.all.values.any { Secrets.GAMERTAG in it.toString() || Secrets.PICTURE in it.toString() })
         // The system emptied the cache: the rest stays and is no longer fresh
         picture.delete()
         assertEquals(0L, read()!!.at)
@@ -75,16 +75,18 @@ class XboxTokenStoreTest {
                     val path = head.first().split(' ')[1].also(asked::add)
                     val (status, size) = answers.getValue(path)
                     runCatching { socket.getOutputStream().apply {
-                        write("HTTP/1.1 $status\r\nLocation: /ok\r\nContent-Length: $size\r\nConnection: close\r\n\r\n".toByteArray())
+                        write("HTTP/1.1 $status\r\nLocation: /ok\r\nETag: \"v1\"\r\nContent-Length: $size\r\nConnection: close\r\n\r\n".toByteArray())
                         write(ByteArray(size))
                         flush()
                     } }
                 }
             }
-            fun fetch(path: String) = OkXboxPictures.fetch("http://127.0.0.1:${server.localPort}$path")
-            assertEquals(3, fetch("/ok").size)
+            fun fetch(path: String, version: String? = null) = OkXboxPictures.fetch("http://127.0.0.1:${server.localPort}$path", version)
+            assertEquals(3 to "\"v1\"", fetch("/ok")!!.run { bytes.size to version })
+            assertNull("the same version again", fetch("/ok", "\"v1\""))
+            assertEquals(3, fetch("/ok", "\"v0\"")!!.bytes.size)
             for (path in listOf("/large", "/gone", "/moved")) org.junit.Assert.assertThrows(java.io.IOException::class.java) { fetch(path) }
-            assertEquals("the redirect was not followed", 1, asked.count { it == "/ok" })
+            assertEquals("the redirect was not followed", 3, asked.count { it == "/ok" })
         }
     }
 }

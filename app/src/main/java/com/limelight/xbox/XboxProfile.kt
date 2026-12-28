@@ -16,8 +16,9 @@ import java.net.URI
 /** The player as XBOX knows him, each value null where the service gave none. Personal: shown, never logged. */
 internal data class XboxProfile(val gamertag: String?, val gamerscore: Int? = null, val picture: ImageBitmap? = null)
 
-/** A profile as it is kept: [at] is the wall clock's time of the answer, 0 when it is to be asked for again; [picture] the image file's bytes. */
-internal class XboxKeptProfile(val gamertag: String?, val gamerscore: Int?, val at: Long, val picture: ByteArray?)
+/** A profile as it is kept: [at] is the wall clock's time of the answer, 0 when it is to be asked for again; [picture] the image file's bytes,
+ *  with the address they came from and the version the host gave them there, when it gave one. */
+internal class XboxKeptProfile(val gamertag: String?, val gamerscore: Int?, val at: Long, val picture: ByteArray?, val address: String? = null, val version: String? = null)
 
 /** Where the profile stays between starts; it goes with the sign-in. */
 internal interface XboxProfileStore {
@@ -39,11 +40,12 @@ internal class XboxProfileCache(context: Context, private val log: XboxLog, seal
     @Synchronized
     override fun read(): XboxKeptProfile? = runCatching {
         val o = JsonParser.parseString(record.open() ?: return null).asJsonObject
-        log.hide(o.text("name"))
+        log.hide(o.text("name"), o.text("address"))
         val picture = file.takeIf { it.isFile }?.readBytes()
         // The system may empty the cache: then the picture is asked for again
         val whole = picture != null || !o.flag("picture")
-        XboxKeptProfile(o.text("name")?.ifEmpty { null }, o.text("score")?.toIntOrNull(), if (whole) o.long("at") ?: 0 else 0, picture)
+        XboxKeptProfile(o.text("name")?.ifEmpty { null }, o.text("score")?.toIntOrNull(), if (whole) o.long("at") ?: 0 else 0, picture,
+            o.text("address")?.ifEmpty { null }, o.text("version")?.ifEmpty { null })
     }.onFailure { log.line("the kept profile cannot be read (${it.javaClass.simpleName})"); write(null) }.getOrNull()
 
     @Synchronized
@@ -57,7 +59,8 @@ internal class XboxProfileCache(context: Context, private val log: XboxLog, seal
             }
             val edit = prefs.edit()
             if (profile == null) record.remove(edit)
-            else record.put(edit, json("name" to profile.gamertag.orEmpty(), "score" to profile.gamerscore?.toString().orEmpty(), "at" to profile.at, "picture" to (profile.picture != null)).toString())
+            else record.put(edit, json("name" to profile.gamertag.orEmpty(), "score" to profile.gamerscore?.toString().orEmpty(), "at" to profile.at, "picture" to (profile.picture != null),
+                "address" to profile.address.orEmpty(), "version" to profile.version.orEmpty()).toString())
             edit.apply()
         } catch (e: Exception) {
             log.line("the profile is not kept (${e.javaClass.simpleName})")
@@ -67,10 +70,16 @@ internal class XboxProfileCache(context: Context, private val log: XboxLog, seal
     }
 }
 
-/** The port to the player's picture: the bytes at an address, IOException without them. No token goes there. Blocking. */
+/** A picture's file and its [version] at its address (the host's ETag), null when the host names none. */
+internal class XboxPictureFile(val bytes: ByteArray, val version: String?)
+
+/**
+ * The port to the player's picture: the file at an address, or null when it is still the one of [version] there; IOException without an answer. No token goes
+ * there. Blocking.
+ */
 internal fun interface XboxPictures {
     @Throws(IOException::class)
-    fun fetch(url: String): ByteArray
+    fun fetch(url: String, version: String?): XboxPictureFile?
 }
 
 /** [XboxPictures] over the shared account client. A redirect is not followed: it could lead away from Microsoft's hosts. */
@@ -78,11 +87,13 @@ internal object OkXboxPictures : XboxPictures {
     private const val LIMIT = 2L * 1024 * 1024
     private val client by lazy { accountHttp.newBuilder().followRedirects(false).followSslRedirects(false).build() }
 
-    override fun fetch(url: String): ByteArray = client.newCall(Request.Builder().url(url).build()).execute().use { answer ->
+    override fun fetch(url: String, version: String?): XboxPictureFile? = client.newCall(Request.Builder().url(url).build()).execute().use { answer ->
         if (!answer.isSuccessful) throw IOException("HTTP ${answer.code}")
+        // The host does not know conditional requests (2026-12-28), but its answer names the version before the file: the rest is not fetched
+        if (version != null && answer.header("ETag") == version) return null
         val source = answer.body.source()
         if (source.request(LIMIT + 1)) throw IOException("too large")
-        source.readByteArray()
+        XboxPictureFile(source.readByteArray(), answer.header("ETag"))
     }
 }
 
@@ -111,24 +122,25 @@ internal class XboxProfiles(
         val url = pictureAddress(address)
         if (url == null) {
             log.line("player's picture: not at one of Microsoft's picture hosts")
-            return XboxKeptProfile(name, score, now, old?.picture)
+            return XboxKeptProfile(name, score, now, old?.picture, old?.address, old?.version)
         }
-        val picture = picture(url)
-        return XboxKeptProfile(name, score, if (picture != null) now else 0, picture ?: old?.picture)
-    }
-
-    private fun picture(url: String): ByteArray? {
+        // Whether a new picture gets a new address is not known. So the host is asked each time, and sends the file again unless it is the same version
+        val same = old?.takeIf { it.picture != null && it.address == url && it.version != null }
         val step = "player's picture"
-        val bytes = try {
-            pictures.fetch(url)
+        val file = try {
+            pictures.fetch(url, same?.version)
         } catch (e: IOException) {
             if (Thread.currentThread().isInterrupted) throw XboxException(XboxFailure.CANCELLED, step)
             log.line("$step: not loaded (${e.javaClass.simpleName})")
-            return null
+            return XboxKeptProfile(name, score, 0, old?.picture, old?.address, old?.version)
         }
-        if (decode(bytes) == null) { log.line("$step: cannot be read"); return null }
-        log.line("$step: ${bytes.size / 1024} KiB")
-        return bytes
+        if (file == null) return XboxKeptProfile(name, score, now, same?.picture, url, same?.version)
+        if (decode(file.bytes) == null) {
+            log.line("$step: cannot be read")
+            return XboxKeptProfile(name, score, 0, old?.picture, old?.address, old?.version)
+        }
+        log.line("$step: ${file.bytes.size / 1024} KiB")
+        return XboxKeptProfile(name, score, now, file.bytes, url, file.version)
     }
 
     companion object {
@@ -148,8 +160,10 @@ internal class XboxProfiles(
             val host = uri.host?.lowercase() ?: return null
             // The service still names some pictures with http://
             if (uri.scheme !in setOf("https", "http") || uri.userInfo != null || uri.port != -1 || HOSTS.none(host::endsWith)) return null
+            // This name has no certificate of its own; the same pictures are at the other (2026-12-28)
+            val safe = if (host == "images-eds.xboxlive.com") "images-eds-ssl.xboxlive.com" else host
             val kept = uri.rawQuery.orEmpty().split('&').filter { it.isNotEmpty() && it.substringBefore('=') !in SHAPE }
-            return "https://$host${uri.rawPath.orEmpty()}?" + (kept + listOf("format=png", "w=$SIDE", "h=$SIDE")).joinToString("&")
+            return "https://$safe${uri.rawPath.orEmpty()}?" + (kept + listOf("format=png", "w=$SIDE", "h=$SIDE")).joinToString("&")
         }
     }
 }

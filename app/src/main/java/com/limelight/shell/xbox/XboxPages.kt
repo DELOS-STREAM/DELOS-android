@@ -374,7 +374,7 @@ private fun ConsolesPage() {
     val res = textResources()
     val source = rememberXbox()
     val account by source.account.collectAsStateWithLifecycle()
-    LaunchedEffect(source) { if (source.account.value.listed == null || !source.account.value.loading) source.refresh() }
+    LaunchedEffect(source) { if (source.account.value.listed == null || !source.account.value.loading) source.refresh(all = false) }
     val back: () -> Unit = { shell.back() }
     when (val page = XboxListPage.of(account)) {
         XboxListPage.None -> MessagePage(Symbols.SEARCH, stringResource(R.string.xbox_consoles_none_title), stringResource(R.string.xbox_consoles_none),
@@ -439,7 +439,7 @@ private fun ProblemPage(step: XboxStep.Problem, onRetry: (() -> Unit)? = null) {
             problem == XboxProblem.SIGN_IN -> shell.navigate(Screen.Xbox(XboxStep.Code(XboxWant.CONSOLE), back = Screen.Start))
             onRetry != null -> onRetry()
             // The next answer of the service decides whether the console can be tried
-            else -> { source.refresh(); shell.navigate(Screen.Start) }
+            else -> { source.refresh(all = false); shell.navigate(Screen.Start) }
         }
     }
     val title = stringResource(problem.title)

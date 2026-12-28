@@ -31,7 +31,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.limelight.R
 import com.limelight.shell.ContextMenu
 import com.limelight.shell.LocalShell
@@ -174,7 +177,11 @@ internal fun XboxStartContent(title: String, start: XboxStart, sides: List<Start
         if (!waiting) StartFocus.xbox = key
     }
     val active = ShellSide.active.collectAsStateWithLifecycle().value == PlatformSide.XBOX
-    LaunchedEffect(start.source, active, start.account.signedIn) { if (active && start.account.signedIn == true) start.source.shown() }
+    // Also when the app comes back to the front, from another one or from a stream; behind a stream it asks nobody
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, start.source, active, start.account.signedIn) {
+        if (active && start.account.signedIn == true) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { start.source.shown() }
+    }
     com.limelight.shell.companion.PublishCompanionXbox(start, focused.takeIf { active })
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
     fun requester(key: String) = requesters.getOrPut(key) { FocusRequester() }
