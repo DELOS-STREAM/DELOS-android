@@ -8,6 +8,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <map>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -34,6 +35,8 @@ struct Client {
     struct Picture { uint32_t number; bool idr; size_t size, sps, pps; int width; };
     std::vector<Picture> pictures;
     std::vector<uint16_t> audio;
+    std::map<int, int> probed; // packets by payload type
+    int probedMarkers = 0;
     bool refuse = false; // the decoder asks for a keyframe once
     int slowMs = 0;      // how long it takes for a picture
     std::atomic<bool> gathered{false};
@@ -117,7 +120,7 @@ int main() {
         "m=audio 9 UDP/TLS/RTP/SAVPF 111\r\nc=IN IP4 0.0.0.0\r\na=mid:0\r\na=recvonly\r\na=rtcp-mux\r\na=rtpmap:111 opus/48000/2\r\n",
         "m=video 9 UDP/TLS/RTP/SAVPF 127 125\r\nc=IN IP4 0.0.0.0\r\nb=AS:20000\r\na=mid:1\r\na=recvonly\r\na=rtcp-mux\r\na=rtpmap:127 H264/90000\r\n"
         "a=rtcp-fb:127 nack\r\na=fmtp:127 packetization-mode=1;profile-level-id=4d001f\r\na=rtpmap:125 rtx/90000\r\na=fmtp:125 apt=127\r\n",
-        20000000, "127.0.0.1", nullptr, false, false, false, 0};
+        20000000, "127.0.0.1", nullptr, false, false, false, 0, nullptr};
     const xs_media media = {
         [](void *u, const xs_picture *p) {
             auto c = static_cast<Client *>(u);
@@ -136,6 +139,13 @@ int main() {
         }};
     xs_config streaming = config;
     streaming.media = &media;
+    streaming.probe = [](void *u, const xs_probe_packet *p) {
+        auto c = static_cast<Client *>(u);
+        std::lock_guard<std::mutex> l(c->mutex);
+        c->probed[p->type]++;
+        if (p->marker) c->probedMarkers++;
+        CHECK(p->head_size == std::min<size_t>(p->size, XS_PROBE_HEAD));
+    };
     Client client;
     xs_transport *transport = xs_create(&streaming, &events, &client);
     CHECK(transport != nullptr);
@@ -362,6 +372,10 @@ int main() {
     CHECK(feedback->reports >= 2);
     CHECK(feedback->bitrate == 20000000);
     CHECK(feedback->repeated >= leftOut);
+    {
+        std::lock_guard<std::mutex> lock(client.mutex);
+        CHECK(client.probed.size() == 2 && client.probed[127] > 1000 && client.probed[125] > 0 && client.probedMarkers > 300);
+    }
 
     // The console goes away; closing ends all events
     console->close();

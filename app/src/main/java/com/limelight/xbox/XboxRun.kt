@@ -23,6 +23,8 @@ internal data class XboxStreamSettings(
     val seconds: Int? = null,
     /** Whether the console is told of a controller. */
     val withInput: Boolean = true,
+    /** The codec test: count the packets by payload type, take any codec that was offered, and do not ask a console twice that is busy. */
+    val probe: Boolean = false,
 ) {
     companion object {
         /** What the settings file [prefs] asks for on a network that is [metered] or not. */
@@ -133,7 +135,7 @@ internal class XboxRun(
         answer.redacted().forEach { log.line("answer: $it") }
         report.answer = answer.media.map { it.summary() }
         report.channelVersions = XboxExchange.channelVersions(exchange)
-        answer.problem()?.let { throw XboxException(XboxFailure.REFUSED, "answer", 200, it) }
+        answer.problem(settings.offer.formats.map { it.codec }.toSet())?.let { throw XboxException(XboxFailure.REFUSED, "answer", 200, it) }
         if (!transport.setAnswer(sdp)) throw XboxException(XboxFailure.UNREADABLE, "answer", 200, "not_accepted_by_transport")
 
         val until = clock.now() + GATHER_LIMIT_MS
@@ -208,6 +210,7 @@ internal class XboxRun(
             is XboxEvent.Rumble -> rumble(event.rumble)
             XboxEvent.InputRevived -> channels.inputRevived()
             is XboxEvent.Controllers -> controllersNow(event.mask)
+            is XboxEvent.Packet -> report.packets?.add(event)
         }
         report.channelsReady = channels.ready
     }
@@ -243,7 +246,9 @@ internal class XboxRun(
 
     private fun second(second: XboxSecond) {
         report.add(second)
-        if (second.keyframeRequestsTotal > keyframeRequests) channels.requestKeyframe()
+        // A codec the transport cannot read has nobody else to ask for the picture that holds its header
+        val headless = report.packets?.let { it.codec != null && it.header == null } == true && second.number % 3 == 0
+        if (second.keyframeRequestsTotal > keyframeRequests || headless) channels.requestKeyframe()
         keyframeRequests = second.keyframeRequestsTotal
         if (second.number == 1 || second.number % 10 == 0) {
             log.line("second ${second.number}: ${second.picture ?: "no picture yet"}, ${second.frames} pictures, " +

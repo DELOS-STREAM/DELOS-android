@@ -72,10 +72,13 @@ internal class NativeXboxTransport private constructor(private val media: XboxMe
     private fun onAudio(packet: ByteArray, sequence: Int) = media!!.audio(packet, sequence)
 
     @Suppress("unused")
+    private fun onPacket(type: Int, marker: Boolean, @Suppress("UNUSED_PARAMETER") size: Int, head: ByteArray) = events(XboxEvent.Packet(type, marker, head))
+
+    @Suppress("unused")
     private fun onInputRevived() = events(XboxEvent.InputRevived)
 
     private external fun nativeCreate(audioSection: ByteArray, videoSection: ByteArray, bitsPerSecond: Int, automatic: Boolean, visibleOnly: Boolean,
-                                      keyframeAtGap: Boolean, videoQueue: Int, media: Boolean): Long
+                                      keyframeAtGap: Boolean, videoQueue: Int, media: Boolean, probe: Boolean): Long
     private external fun nativeDecodeTime(handle: Long, ms: Int)
     private external fun nativeKeepAwake(handle: Long)
     private external fun nativeOffer(handle: Long): ByteArray?
@@ -96,7 +99,7 @@ internal class NativeXboxTransport private constructor(private val media: XboxMe
             val transport = NativeXboxTransport(media, events)
             transport.handle = request.settings.let { s ->
                 transport.nativeCreate(request.audioSection.toByteArray(), request.videoSection.toByteArray(), s.bitsPerSecond, s.automaticBitrate, s.visibleLossOnly,
-                    s.keyframeAtGap, s.videoQueue, media != null)
+                    s.keyframeAtGap, s.videoQueue, media != null, s.probe)
             }
             transport.takeIf { it.handle != 0L }
         }

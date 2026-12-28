@@ -1,7 +1,7 @@
 package com.limelight.xbox
 
-/** One H.264 format of the video offer; [retransmission] is the payload type of its repeated packets (RFC 4588), when offered. */
-internal class XboxVideoFormat(val payload: Int, val parameters: String, val retransmission: Int? = null)
+/** One format of the video offer; [retransmission] is the payload type of its repeated packets (RFC 4588), when offered. */
+internal class XboxVideoFormat(val payload: Int, val parameters: String, val retransmission: Int? = null, val codec: String = XboxCodecs.H264)
 
 /** What the offer asks for (6.1): one row per variant, so that a test on the console is a change of row, not of code. */
 internal enum class XboxOfferProfile(val formats: List<XboxVideoFormat>) {
@@ -15,6 +15,26 @@ internal enum class XboxOfferProfile(val formats: List<XboxVideoFormat>) {
     SIZED(listOf(
         XboxVideoFormat(102, "level-asymmetry-allowed=0;packetization-mode=1;profile-level-id=42e01f;max-fs=8160;max-mbps=489600"),
     )),
+
+    // The codec test (XboxCodecProbe): parameters as browsers write them (RFC 7798, 7.1; AOM's RTP payload format for AV1, 7.2). Level 5.1 is 2560 × 1440 at 60
+    HEVC_ONLY(Formats.HEVC),
+    HEVC_FIRST(Formats.HEVC + BROWSER.formats),
+    AV1_ONLY(Formats.AV1),
+    AV1_FIRST(Formats.AV1 + BROWSER.formats),
+    H264_HIGH(listOf(
+        XboxVideoFormat(108, "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=6e001f", 109),
+        XboxVideoFormat(112, "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=64001f", 113),
+    ) + BROWSER.formats);
+
+    private object Formats {
+        /** Main10, then Main. */
+        val HEVC = listOf(
+            XboxVideoFormat(96, "level-id=153;profile-id=2;tier-flag=0;tx-mode=SRST", 97, XboxCodecs.H265),
+            XboxVideoFormat(98, "level-id=153;profile-id=1;tier-flag=0;tx-mode=SRST", 99, XboxCodecs.H265),
+        )
+        /** Profile 0 has 8 and 10 bits. */
+        val AV1 = listOf(XboxVideoFormat(100, "level-idx=13;profile=0;tier=0", 101, XboxCodecs.AV1))
+    }
 }
 
 /** What the transport library made for the connection and the offer needs: credentials, never logged. */
@@ -52,7 +72,7 @@ internal object XboxOffer {
     }
 
     private fun video(profile: XboxOfferProfile) = listOf("a=mid:1", "a=recvonly", "a=rtcp-mux", "a=rtcp-rsize") + profile.formats.flatMap { f ->
-        listOf("a=rtpmap:${f.payload} H264/90000", "a=rtcp-fb:${f.payload} goog-remb", "a=rtcp-fb:${f.payload} ccm fir", "a=rtcp-fb:${f.payload} nack",
+        listOf("a=rtpmap:${f.payload} ${f.codec}/90000", "a=rtcp-fb:${f.payload} goog-remb", "a=rtcp-fb:${f.payload} ccm fir", "a=rtcp-fb:${f.payload} nack",
             "a=rtcp-fb:${f.payload} nack pli", "a=fmtp:${f.payload} ${f.parameters}") +
             (f.retransmission?.let { listOf("a=rtpmap:$it rtx/90000", "a=fmtp:$it apt=${f.payload}") }.orEmpty())
     }
@@ -99,14 +119,14 @@ internal class XboxDescription private constructor(private val session: List<Str
         if (key in SAFE || line.startsWith("m=") || line.startsWith("b=")) line else "$key ${XboxLog.REMOVED}"
     }.distinct()
 
-    /** Why this answer cannot be used, or null when it can. */
-    fun problem(): String? = when {
+    /** Why this answer to an offer of [codecs] cannot be used, or null when it can. */
+    fun problem(codecs: Set<String> = setOf(XboxCodecs.H264)): String? = when {
         usernameFragment == null || password == null -> "no_ice_credentials"
         fingerprint == null -> "no_fingerprint"
         // We offered the active side
         role == "active" -> "wrong_dtls_role"
         media.none { it.kind == "video" } -> "no_video"
-        media.first { it.kind == "video" }.let { v -> v.refused || v.formats.values.none { it.startsWith("H264/", ignoreCase = true) } } -> "video_refused"
+        media.first { it.kind == "video" }.let { v -> v.refused || v.formats.values.none { it.substringBefore('/').uppercase() in codecs } } -> "video_refused"
         media.none { it.kind == "application" && !it.refused } -> "no_data_channels"
         else -> null
     }

@@ -211,7 +211,7 @@ private:
 // Counts the received media and answers it with RTCP. Every member is guarded by [mutex]; packets are built under it and sent outside.
 class Receiver final : public rtc::MediaHandler {
 public:
-    Receiver(const xs_config &config, void *user) : user(user) {
+    Receiver(const xs_config &config, void *user) : user(user), probe(config.probe) {
         xs_video_init(&video);
         xs_h264_init(&frame);
         xs_rate_init(&rate, config.bits_per_second, config.automatic_bitrate, config.visible_loss_only);
@@ -376,6 +376,11 @@ private:
             if (videoSsrc != 0) xs_video_restart(&video);
             videoSsrc = packet.ssrc;
         }
+        if (probe && !audioTypes.count(packet.payload_type) && packet.payload_size > 0 && !stopped) {
+            const xs_probe_packet seen = {packet.payload_type, packet.marker, packet.payload_size, packet.payload,
+                                          std::min<size_t>(packet.payload_size, XS_PROBE_HEAD)};
+            probe(user, &seen);
+        }
         if (auto source = sourceOf(packet.ssrc, audioTypes.count(packet.payload_type) ? 48000 : 90000)) xs_source_packet(source, &packet, now);
         if (isVideo) {
             xs_video_packet(&video, &packet, size, now);
@@ -473,6 +478,7 @@ private:
 
     std::mutex mutex;
     void *const user;
+    void (*const probe)(void *user, const xs_probe_packet *packet);
     xs_media media{};
     bool stopped = false;
     xs_rate rate;

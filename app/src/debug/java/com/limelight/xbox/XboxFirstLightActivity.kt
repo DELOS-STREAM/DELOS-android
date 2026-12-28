@@ -176,6 +176,7 @@ class XboxFirstLightActivity : Activity() {
         streaming = false
         show(if (consoles.isEmpty()) "No console found. Turn it on and allow remote features in its settings." else "Turn the console on, then tap it.")
         for (console in consoles) button("${console.name}\n${power(console.power)}") { run(console, XboxTest.WITH_INPUT) }
+        for (console in consoles) button("${console.name}: which codecs? (about 3 minutes)") { probe(console) }
         button("Look again") { startOver() }
         button("Sign out") { signOut() }
     }
@@ -226,6 +227,46 @@ class XboxFirstLightActivity : Activity() {
         for (test in XboxTest.entries) button(if (test == shown) "${test.label}: again" else test.label) { run(console, test) }
         button("Back to the consoles") { startOver() }
     }
+
+    /** The codec test (XboxCodecProbe): every variant by itself, one after another. */
+    private fun probe(console: XboxConsole) {
+        streaming = true
+        val light = XboxFirstLight(http, tokens, store, NativeXboxTransport.FACTORY, SystemXboxClock, log) { UUID.randomUUID().toString() }
+        this.light = light
+        pad = XboxPad()
+        show("One moment.")
+        start {
+            val outcome = XboxCodecProbe(light, SystemXboxClock, log).run(console, Locale.getDefault().toLanguageTag(),
+                TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000, object : XboxCodecProbe.Listener {
+                    override fun variant(variant: XboxCodecVariant, seconds: Long, results: List<XboxCodecResult>) = ui {
+                        val sentence = show("${variant.ordinal + 1} of ${XboxCodecVariant.entries.size}: ${variant.label}")
+                        // Counts on by itself until the next variant clears the screen
+                        val since = System.currentTimeMillis() - seconds * 1000
+                        val time = text("", 20f)
+                        time.post(object : Runnable {
+                            override fun run() {
+                                if (time.parent == null || isDestroyed) return
+                                time.text = time((System.currentTimeMillis() - since) / 1000)
+                                time.postDelayed(this, 1000)
+                            }
+                        })
+                        results.forEach { text(it.line(), 18f) }
+                        button("Stop") { sentence.text = XboxStage.ENDING.sentence; work?.interrupt() }
+                    }
+                })
+            ui {
+                streaming = false
+                this.light = null
+                show(outcome.stopped?.let { "The test stopped: $it" } ?: "The codec test is done.")
+                text("${outcome.results.size} of ${XboxCodecVariant.entries.size} variants in ${time(outcome.seconds)}", 20f)
+                outcome.results.forEach { text(it.line(), 20f, bold = true) }
+                button("Back to the consoles") { startOver() }
+                text(outcome.results.joinToString("\n\n") { r -> r.report.lines().drop(1).joinToString("\n") }, 14f).gravity = Gravity.START
+            }
+        }
+    }
+
+    private fun time(seconds: Long) = "%d:%02d".format(Locale.ROOT, seconds / 60, seconds % 60)
 
     // ---- The controller, for a run with input ----
 
