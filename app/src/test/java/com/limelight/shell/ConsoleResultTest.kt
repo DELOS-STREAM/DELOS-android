@@ -38,7 +38,7 @@ class ConsoleResultTest {
             put("$name, sentence", text.sentence)
             put("$name, details", text.details)
         }
-        val stages = listOf("wake", "Remote Play session", "video stream", XboxConnection.STAGE_SESSION, XboxConnection.STAGE_CONNECTION, XboxVideo.STAGE) +
+        val stages = listOf("wake", "Remote Play session", "video stream", XboxConnection.STAGE_SESSION, XboxConnection.STAGE_WAKE, XboxConnection.STAGE_CONNECTION, XboxVideo.STAGE) +
             PsRemoteStep.entries.map { it.stage }
         for (stage in stages) for (decoder in listOf(false, true)) {
             result("start at $stage", describeConsoleStreamFailure(res, stage, -1, decoder))

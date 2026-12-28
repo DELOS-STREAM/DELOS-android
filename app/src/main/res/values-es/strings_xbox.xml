@@ -126,6 +126,11 @@
         <item>Saludando a %1$s</item>
         <item>Pidiendo la imagen a %1$s</item>
     </string-array>
+    <string-array name="stream_loader_lines_xbox_wake">
+        <item>Despertando %1$s</item>
+        <item>Llamando a la puerta de %1$s</item>
+        <item>Pulsando a distancia el botón XBOX de %1$s</item>
+    </string-array>
     <string-array name="stream_loader_lines_xbox_connection">
         <item>Buscando el camino más corto a %1$s</item>
         <item>Acordando la imagen y el sonido con %1$s</item>

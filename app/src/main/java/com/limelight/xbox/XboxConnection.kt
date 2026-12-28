@@ -85,9 +85,14 @@ internal class XboxConnection(
             val api = XboxApi(http, tokens(), streamSettings.identity, log)
             XboxSession(api, tokens(), store, clock, log).use { session ->
                 try {
-                    // The region that knows the console is the one that starts it
-                    api.consoles()
-                    session.start(consoleId, Locale.getDefault().toLanguageTag(), TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000)
+                    // The region that knows the console is the one that starts it. Starting a session wakes a sleeping console, which takes a while
+                    val asleep = api.consoles().any { it.id == consoleId && XboxStatus.of(it.power) == XboxStatus.ASLEEP }
+                    if (asleep) {
+                        listener.stageComplete(stage)
+                        stage = STAGE_WAKE
+                        listener.stageStarting(stage)
+                    }
+                    session.start(consoleId, Locale.getDefault().toLanguageTag(), TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000, asleep)
                     listener.stageComplete(stage)
                     stage = STAGE_CONNECTION
                     listener.stageStarting(stage)
@@ -273,6 +278,7 @@ internal class XboxConnection(
     companion object {
         // The stage names the loader tells a line for (StreamLoader.STAGE_LINES)
         const val STAGE_SESSION = "XBOX session"
+        const val STAGE_WAKE = "XBOX wake"
         const val STAGE_CONNECTION = "XBOX connection"
         /** Seconds without a packet that show the poor-connection notice. */
         private const val POOR_SECONDS = 3

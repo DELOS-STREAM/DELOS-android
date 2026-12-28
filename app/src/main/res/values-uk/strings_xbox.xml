@@ -127,6 +127,11 @@
         <item>Тисну руку %1$s</item>
         <item>Прошу в %1$s зображення</item>
     </string-array>
+    <string-array name="stream_loader_lines_xbox_wake">
+        <item>Пробуджую %1$s</item>
+        <item>Стукаю до %1$s</item>
+        <item>Натискаю кнопку XBOX на %1$s здалеку</item>
+    </string-array>
     <string-array name="stream_loader_lines_xbox_connection">
         <item>Шукаю найкоротший шлях до %1$s</item>
         <item>Домовляюся з %1$s про зображення і звук</item>

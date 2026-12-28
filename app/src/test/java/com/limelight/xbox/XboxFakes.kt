@@ -95,6 +95,7 @@ internal object Secrets {
 internal class FakeService(private val clock: FakeClock) : XboxHttp {
     val requests = ArrayList<XboxRequest>()
     val states = ArrayDeque(listOf(state("Provisioning"), state("ReadyToConnect"), state("Provisioned")))
+    var power = "On"
     var override: (XboxRequest, Int) -> HttpsAnswer? = { _, _ -> null }
 
     fun steps() = requests.map { "${it.method} ${it.step}" }
@@ -118,7 +119,7 @@ internal class FakeService(private val clock: FakeClock) : XboxHttp {
             json("name" to "First", "baseUri" to "https://first.xboxlive.com/", "isDefault" to true)))))
         "transfer token" -> ok(json("access_token" to Secrets.TRANSFER, "expires_in" to 300))
         "console list" -> ok(json("results" to listOf(json("serverId" to Secrets.CONSOLE_ID, "deviceName" to Secrets.CONSOLE_NAME,
-            "consoleType" to "XboxSeriesX", "powerState" to "On", "wirelessWarning" to true))))
+            "consoleType" to "XboxSeriesX", "powerState" to power, "wirelessWarning" to true))))
         "device list" -> ok(json("result" to emptyList<String>()))
         "session start" -> HttpsAnswer(202, json("sessionId" to Secrets.SESSION, "sessionPath" to "v5/sessions/home/${Secrets.SESSION}", "state" to "Provisioning").toString())
         "session state" -> if (states.size > 1) states.removeFirst() else states.first()

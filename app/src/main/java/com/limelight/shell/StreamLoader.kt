@@ -193,6 +193,7 @@ class StreamLoader private constructor(
             "remote play session" to R.array.stream_loader_lines_ps_session,
             // XBOX streams (XboxConnection's stage names)
             "xbox session" to R.array.stream_loader_lines_xbox_session,
+            "xbox wake" to R.array.stream_loader_lines_xbox_wake,
             "xbox connection" to R.array.stream_loader_lines_xbox_connection,
             // Internet play (PsRemoteStep.stage): one set per step, both holes share theirs
             "ps internet sign-in" to R.array.stream_loader_lines_ps_internet_sign_in,

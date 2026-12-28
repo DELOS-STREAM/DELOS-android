@@ -129,6 +129,11 @@
         <item>Shaking hands with %1$s</item>
         <item>Asking %1$s for the picture</item>
     </string-array>
+    <string-array name="stream_loader_lines_xbox_wake">
+        <item>Waking %1$s</item>
+        <item>Knocking on %1$s’s door</item>
+        <item>Pressing the XBOX button on %1$s from afar</item>
+    </string-array>
     <string-array name="stream_loader_lines_xbox_connection">
         <item>Finding the shortest way to %1$s</item>
         <item>Agreeing with %1$s on the picture and the sound</item>

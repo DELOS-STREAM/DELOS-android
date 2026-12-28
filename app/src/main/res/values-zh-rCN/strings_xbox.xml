@@ -124,6 +124,11 @@
         <item>正在和 %1$s 握手</item>
         <item>正在向 %1$s 要画面</item>
     </string-array>
+    <string-array name="stream_loader_lines_xbox_wake">
+        <item>正在唤醒 %1$s</item>
+        <item>正在敲 %1$s 的门</item>
+        <item>正在远程按下 %1$s 的 XBOX 按钮</item>
+    </string-array>
     <string-array name="stream_loader_lines_xbox_connection">
         <item>正在寻找通往 %1$s 的最短路径</item>
         <item>正在与 %1$s 商定画面和声音</item>

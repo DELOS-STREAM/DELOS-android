@@ -124,6 +124,11 @@
         <item>%1$s と握手中</item>
         <item>%1$s に映像をお願いしています</item>
     </string-array>
+    <string-array name="stream_loader_lines_xbox_wake">
+        <item>%1$s を起動中</item>
+        <item>%1$s をノック中</item>
+        <item>%1$s の XBOX ボタンを遠くから押しています</item>
+    </string-array>
     <string-array name="stream_loader_lines_xbox_connection">
         <item>%1$s への最短ルートを探しています</item>
         <item>%1$s と映像と音声を打ち合わせ中</item>

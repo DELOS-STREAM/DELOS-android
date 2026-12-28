@@ -127,6 +127,11 @@
         <item>Podávám si ruku s %1$s</item>
         <item>Prosím %1$s o obraz</item>
     </string-array>
+    <string-array name="stream_loader_lines_xbox_wake">
+        <item>Budím %1$s</item>
+        <item>Klepu na %1$s</item>
+        <item>Mačkám tlačítko XBOX na %1$s na dálku</item>
+    </string-array>
     <string-array name="stream_loader_lines_xbox_connection">
         <item>Hledám nejkratší cestu k %1$s</item>
         <item>Domlouvám se s %1$s na obrazu a zvuku</item>
