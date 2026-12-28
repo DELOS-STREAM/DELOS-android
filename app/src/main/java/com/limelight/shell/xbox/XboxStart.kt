@@ -53,11 +53,9 @@ import com.limelight.shell.ui.*
 import com.limelight.utils.ToastKind
 import com.limelight.xbox.XboxAccountState
 import com.limelight.xbox.XboxEntry
-import com.limelight.xbox.XboxFailure
 import com.limelight.xbox.XboxStartContent
 import com.limelight.xbox.XboxStartContent.Phase
 import com.limelight.xbox.XboxStatus
-import com.limelight.xbox.XboxWarning
 
 /** What the XBOX side of the start screen shows now: its [content], the account behind it and the [side]'s texts for the shared column. */
 internal class XboxStart(val source: XboxSource, val content: XboxStartContent, val account: XboxAccountState, val player: XboxPlayer?, val side: StartSide) {
@@ -88,24 +86,12 @@ internal fun rememberXboxStart(): XboxStart {
     return XboxStart(source, content, account, player, StartSide(sub, items, stringResource(R.string.xbox_settings_title), startNotice(PlatformSide.XBOX)))
 }
 
-/** A console's line: what the service warns about first (it changes how a stream will be), else its state. */
+/** A console's line ([XboxLine]) as its circle shows it. */
 @Composable
 internal fun consoleStatus(console: XboxEntry, account: XboxAccountState): CircleStatus {
-    val warn = StatusColors.warnText(LocalDelosColors.current.dark)
-    val playable = console.status == XboxStatus.ON || console.status == XboxStatus.ASLEEP
-    if (playable && XboxWarning.AWAY in console.warnings) return CircleStatus(stringResource(R.string.xbox_warning_away), Symbols.HOME, color = warn)
-    if (playable && XboxWarning.WIRELESS in console.warnings) return CircleStatus(stringResource(R.string.xbox_warning_wifi), Symbols.WIFI, color = warn)
-    return when (console.status) {
-        XboxStatus.ON -> CircleStatus(stringResource(R.string.xbox_status_on), dot = OnlineGreen)
-        XboxStatus.ASLEEP -> CircleStatus(stringResource(R.string.xbox_status_asleep), Symbols.DARK_MODE, filled = true)
-        XboxStatus.OFF -> CircleStatus(stringResource(R.string.xbox_status_off), Symbols.POWER_SETTINGS_NEW)
-        XboxStatus.UNREACHABLE -> CircleStatus(stringResource(R.string.xbox_status_unreachable), Symbols.WIFI_OFF)
-        XboxStatus.UNKNOWN -> when {
-            account.failure == XboxFailure.SIGNED_OUT -> CircleStatus(stringResource(R.string.xbox_status_signed_out), Symbols.WARNING, color = warn)
-            account.loading || account.failure == null -> CircleStatus(stringResource(R.string.xbox_status_checking))
-            else -> CircleStatus(stringResource(R.string.xbox_status_unknown))
-        }
-    }
+    val line = XboxLine.of(console, account)
+    return CircleStatus(stringResource(line.text), line.icon, filled = line == XboxLine.ASLEEP, dot = if (line.online) OnlineGreen else null,
+        color = if (line.warns) StatusColors.warnText(LocalDelosColors.current.dark) else null)
 }
 
 /** How strong a console's glyph is: one that sleeps or is off differs from one that is on. */
@@ -166,35 +152,24 @@ internal fun XboxStartContent(title: String, start: XboxStart, sides: List<Start
     val loading = content.phase == Phase.LOADING
     val setup = content.phase == Phase.SETUP
     val cloud = start.halves && XboxHalves.cloud
-    val circles = when {
-        loading -> emptyList()
-        setup -> listOfNotNull(StartFocus.ENTRY, StartFocus.ENTRY_CLOUD.takeIf { content.cloud })
-        else -> content.consoles.map { it.id } + StartFocus.ADD
-    }
     val tv = remember(context) { isTvDevice(context) }
-    val switch = if (start.halves && tv) listOf(StartFocus.HALF_CONSOLES, StartFocus.HALF_CLOUD) else emptyList()
-    // What the half on show has to focus, in the line's order
-    val line = if (cloud) listOf(StartFocus.CARD) else circles
-    val always = switch + StartFocus.SETTINGS
-    // Where the focus goes in the line: the account, or the console left last
-    fun landing(cloud: Boolean) = if (cloud) StartFocus.CARD else XboxHalves.console?.takeIf(circles::contains) ?: circles.firstOrNull() ?: StartFocus.SETTINGS
+    val focus = XboxStartFocus(content, start.halves, cloud, tv)
     // The first element, or back where the player was
-    val focusKey = StartFocus.xbox?.takeIf { it in line || it in always } ?: landing(cloud)
+    val focusKey = focus.first(StartFocus.xbox, XboxHalves.console)
     var focused by remember { mutableStateOf<String?>(null) }
     if (requestFocus) {
         // Again only where the focused element is gone from both halves, never for the player's own moves: the first focus silences the focus sounds for a while
-        InitialFocus(first, content.phase to focused?.takeUnless { it in circles || it in always || it == StartFocus.CARD && start.halves })
+        InitialFocus(first, content.phase to focus.gone(focused))
         RestoresScreenFocus(first)
     }
     // The element of the line left last: Up from the settings goes back there
     var lastInLine by remember { mutableStateOf<String?>(null) }
-    // While the list loads the focus waits on the settings, which is no choice of the player's
-    val waiting by rememberUpdatedState(loading && !cloud)
+    val waiting by rememberUpdatedState(focus.waiting)
     DisposableEffect(Unit) { onDispose { if (!waiting) focused?.let { StartFocus.xbox = it } } }
     fun onFocus(key: String) {
         focused = key
-        if (key in circles) XboxHalves.console = key
-        if (key !in always) lastInLine = key
+        if (key in focus.circles) XboxHalves.console = key
+        if (key !in focus.always) lastInLine = key
         shell.startFocus = if (key == StartFocus.ADD) StartFocus.XBOX_ADD else key
         if (!waiting) StartFocus.xbox = key
     }
@@ -205,10 +180,9 @@ internal fun XboxStartContent(title: String, start: XboxStart, sides: List<Start
     fun target(key: String): Modifier = Modifier.focusRequester(requester(key)).then(if (key == focusKey) Modifier.focusRequester(first) else Modifier)
     // The line's order is said outright: a circle that is scrolled out lies where the geometry would not find it
     fun inLine(key: String): Modifier = Modifier.focusProperties {
-        val i = line.indexOf(key)
-        line.getOrNull(i - 1)?.let { left = requester(it) }
-        line.getOrNull(i + 1)?.let { right = requester(it) }
-        switch.getOrNull(if (cloud) 1 else 0)?.let { up = requester(it) }
+        focus.beside(key, -1)?.let { left = requester(it) }
+        focus.beside(key, 1)?.let { right = requester(it) }
+        focus.over?.let { up = requester(it) }
         down = requester(StartFocus.SETTINGS)
     }.then(target(key))
 
@@ -217,9 +191,9 @@ internal fun XboxStartContent(title: String, start: XboxStart, sides: List<Start
     fun pick(to: Boolean) {
         if (!start.halves || to == XboxHalves.cloud) return
         XboxHalves.cloud = to
-        if (focused != null && focused !in always) turned++
+        if (focused != null && focused !in focus.always) turned++
     }
-    val land by rememberUpdatedState { requester(landing(cloud)) }
+    val land by rememberUpdatedState { requester(focus.landing(cloud, XboxHalves.console)) }
     LaunchedEffect(turned) {
         // Silent, the switch has its own cue, and only this one move: the next is announced however soon it comes
         if (turned > 0) repeat(60) {
@@ -245,8 +219,8 @@ internal fun XboxStartContent(title: String, start: XboxStart, sides: List<Start
         heading = { plan ->
             XboxHeading(title, start.side.sub, plan, if (!start.halves) null else ({ segment ->
                 XboxHalfSwitch(cloud, segment, { i ->
-                    val key = switch[i]
-                    Modifier.focusProperties { down = requester(landing(cloud)) }.then(target(key)).onFocusChanged { if (it.isFocused) onFocus(key) }
+                    val key = focus.switch[i]
+                    Modifier.focusProperties { down = requester(focus.landing(cloud, XboxHalves.console)) }.then(target(key)).onFocusChanged { if (it.isFocused) onFocus(key) }
                 }, ::pick)
             }))
         },
@@ -275,7 +249,7 @@ internal fun XboxStartContent(title: String, start: XboxStart, sides: List<Start
         pill = { plan ->
             StartPill(start.side.notice, plan, follows = sides.first().notice) {
                 PillButton(start.side.pill, Symbols.SETTINGS, { shell.navigate(Screen.XboxSettings()) },
-                    Modifier.popEntrance().focusProperties { (lastInLine?.takeIf(line::contains) ?: landing(cloud)).takeIf { it != StartFocus.SETTINGS }?.let { up = requester(it) } }
+                    Modifier.popEntrance().focusProperties { focus.fromSettings(lastInLine, XboxHalves.console)?.let { up = requester(it) } }
                         .then(target(StartFocus.SETTINGS)).onFocusChanged { if (it.isFocused) onFocus(StartFocus.SETTINGS) })
             }
         })

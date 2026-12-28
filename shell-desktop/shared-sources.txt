@@ -574,10 +574,12 @@ com/limelight/shell/screens/ConsoleSettings.kt
 com/limelight/shell/companion/CompanionXboxPages.kt
 com/limelight/shell/xbox/XboxAccountCircle.kt
 com/limelight/shell/xbox/XboxHandOver.kt
+com/limelight/shell/xbox/XboxLines.kt
 com/limelight/shell/xbox/XboxPages.kt
 com/limelight/shell/xbox/XboxSettingsScreen.kt
 com/limelight/shell/xbox/XboxSideMenu.kt
 com/limelight/shell/xbox/XboxStart.kt
+com/limelight/shell/xbox/XboxStartFocus.kt
 com/limelight/shell/xbox/XboxHalves.kt
 com/limelight/shell/xbox/XboxWorld.kt
 com/limelight/xbox/XboxAccount.kt

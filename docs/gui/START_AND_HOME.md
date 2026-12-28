@@ -311,7 +311,7 @@ Layouts and components: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Start screen l
 5. The half and the last console are kept while the app runs (`XboxHalves`); signing out forgets them.
 6. Pressing the account does nothing until the library exists, and no hint promises it.
 7. A console's line says what the service warned about (over Wi-Fi, not at home), else its state: on, asleep, off, unreachable.
-8. Pressing a console calls `XboxHandOver.play`. A console that cannot start opens its problem page (`XboxProblem`).
+8. Pressing a console calls `XboxHandOver.play`, which starts the stream; the demo's invented consoles have none and say so. A console that cannot start opens its problem page (`XboxProblem`).
 9. Options of a console: a new list; take it off the start screen (with Undo).
 10. The side menu over this side has the player, the hours left and three rows: refresh, XBOX settings, sign out (with Undo).
 
@@ -714,6 +714,7 @@ automatically"** picker and the switch to skip the start screen.
 |---|---|
 | `shell/xbox/XboxWorld.kt` | What the XBOX side reads: the account, the consoles, the player (`XboxSource`) |
 | `shell/xbox/XboxStart.kt`, `XboxHalves.kt`, `XboxAccountCircle.kt` | The XBOX side, the switch between its halves, the consoles' row and the account |
+| `shell/xbox/XboxStartFocus.kt`, `XboxLines.kt` | Where the focus goes on that side; what a console's line, the list of consoles and the account say |
 | `shell/TriggerPulls.kt` | One step per pull of a trigger, sent as a key, an axis or both |
 | `shell/xbox/XboxPages.kt`, `XboxHandOver.kt` | Sign-in, consoles, problems; where play and the library begin |
 | `LogoMark` | The Delos ring and orbiting moon that the launcher icon repeats |

@@ -59,7 +59,6 @@ import com.limelight.utils.ToastKind
 import com.limelight.xbox.SystemXboxClock
 import com.limelight.xbox.XboxConsole
 import com.limelight.xbox.XboxEntry
-import com.limelight.xbox.XboxFailure
 import com.limelight.xbox.XboxKept
 import com.limelight.xbox.XboxSignInState
 import com.limelight.xbox.XboxStatus
@@ -337,14 +336,14 @@ private fun CodeSteps(waiting: XboxSignInState.Waiting?, width: Float, low: Bool
                 BasicText(text, style = style)
             }
         }
-        val code = waiting?.code?.userCode?.filter(Char::isLetterOrDigit)
+        val code = waiting?.code?.userCode?.let(::codeHalves)
         val letters = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (low || width < PageSize.STEPS) PageSize.CODE_SMALL else PageSize.CODE).tpx,
             letterSpacing = .08.em, lineHeight = 1.1.em)
         // Read out letter by letter
-        Row(Modifier.padding(start = (if (width < PageSize.STEPS_INDENT) 0 else 64).px).semantics(mergeDescendants = true) { if (code != null) contentDescription = code.toList().joinToString(" ") },
+        Row(Modifier.padding(start = (if (width < PageSize.STEPS_INDENT) 0 else 64).px).semantics(mergeDescendants = true) { if (code != null) contentDescription = code.joinToString("").toList().joinToString(" ") },
             horizontalArrangement = Arrangement.spacedBy(36.px)) {
             if (code == null) BasicText(" ", style = letters)
-            else code.chunked((code.length + 1) / 2).forEach { BasicText(it, style = letters, maxLines = 1, softWrap = false) }
+            else code.forEach { BasicText(it, style = letters, maxLines = 1, softWrap = false) }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.px)) {
             Spinner(30f)
@@ -365,7 +364,7 @@ private fun TimeLeft(waiting: XboxSignInState.Waiting, style: TextStyle) {
             seconds = waiting.secondsLeft(SystemXboxClock.now())
         }
     }
-    BasicText(stringResource(R.string.xbox_code_valid, "%d:%02d".format(java.util.Locale.ROOT, seconds / 60, seconds % 60)), style = style, maxLines = 1, softWrap = false)
+    BasicText(stringResource(R.string.xbox_code_valid, codeTime(seconds)), style = style, maxLines = 1, softWrap = false)
 }
 
 /** The account's consoles, all or the ones that are not on the start screen yet; choosing one puts it there. */
@@ -377,18 +376,17 @@ private fun ConsolesPage() {
     val account by source.account.collectAsStateWithLifecycle()
     LaunchedEffect(source) { if (source.account.value.listed == null || !source.account.value.loading) source.refresh() }
     val back: () -> Unit = { shell.back() }
-    val listed = account.listed
-    when {
-        listed != null && listed.isEmpty() && !account.loading -> MessagePage(Symbols.SEARCH, stringResource(R.string.xbox_consoles_none_title), stringResource(R.string.xbox_consoles_none),
+    when (val page = XboxListPage.of(account)) {
+        XboxListPage.None -> MessagePage(Symbols.SEARCH, stringResource(R.string.xbox_consoles_none_title), stringResource(R.string.xbox_consoles_none),
             stringResource(R.string.xbox_consoles_again), Symbols.REFRESH, { source.refresh() }, back)
-        listed != null && listed.isNotEmpty() -> ConsoleList(listed) { console ->
+        is XboxListPage.Consoles -> ConsoleList(page.consoles) { console ->
             source.add(console)
             StartFocus.xbox = console.id
             shell.navigate(Screen.Start)
             shell.showToast(res.getString(R.string.xbox_added, console.name), Symbols.CHECK_CIRCLE, kind = ToastKind.SUCCESS)
         }
-        account.failure != null -> ProblemPage(XboxStep.Problem(if (account.failure == XboxFailure.SIGNED_OUT) XboxProblem.SIGN_IN else XboxProblem.SERVICE, ""), onRetry = { source.refresh() })
-        else -> ConsoleList(null) {}
+        is XboxListPage.Failed -> ProblemPage(XboxStep.Problem(page.problem, ""), onRetry = { source.refresh() })
+        XboxListPage.Searching -> ConsoleList(null) {}
     }
 }
 

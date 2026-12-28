@@ -173,12 +173,13 @@ private fun accountRows(): List<ConsoleRow> {
     if (account.signedIn != true) return listOf(row(SIGN_IN, Symbols.ACCOUNT_CIRCLE, R.string.xbox_step_sign_in, R.string.xbox_start_setup_note,
         RowValue.Action { shell.navigate(Screen.Xbox(XboxStep.Notice(XboxWant.CONSOLE), back = Screen.XboxSettings(XboxSettingsTab.ACCOUNT.name, SIGN_IN))) }))
     val shown = player
-    val plan = if (shown?.subscribed == false) res.getString(R.string.xbox_plan_none) else shown?.plan
-    val time = shown?.playtime?.takeIf { shown.subscribed != false }
+    val facts = XboxAccountFacts(shown, XBOX_CLOUD_SUPPORTED)
+    val plan = if (facts.withoutPlan) res.getString(R.string.xbox_plan_none) else facts.plan
+    val time = facts.playtime
     val left = time?.let { res.getString(R.string.xbox_settings_hours_value, xboxTime(it.left), it.total / 60) }
     return listOfNotNull(
-        if (XBOX_CLOUD_SUPPORTED && plan != null) row(PLAN, Symbols.PLAN, R.string.xbox_settings_plan, R.string.xbox_settings_plan_help, RowValue.Info(plan)) else null,
-        if (XBOX_CLOUD_SUPPORTED && left != null) row(HOURS, Symbols.TIMER, R.string.xbox_settings_hours, R.string.xbox_settings_hours_help, RowValue.Info(left, time.share)) else null,
+        if (plan != null) row(PLAN, Symbols.PLAN, R.string.xbox_settings_plan, R.string.xbox_settings_plan_help, RowValue.Info(plan)) else null,
+        if (left != null) row(HOURS, Symbols.TIMER, R.string.xbox_settings_hours, R.string.xbox_settings_hours_help, RowValue.Info(left, time.share)) else null,
         row(WHO, Symbols.ACCOUNT_CIRCLE, R.string.xbox_settings_who, R.string.xbox_settings_who_help, RowValue.Info(shown?.gamertag ?: res.getString(R.string.xbox_account))),
         row(SIGN_OUT, Symbols.LOGOUT, R.string.xbox_sign_out, R.string.xbox_settings_sign_out_help, RowValue.Action {
             signOutOfXbox(source, shell, res)
