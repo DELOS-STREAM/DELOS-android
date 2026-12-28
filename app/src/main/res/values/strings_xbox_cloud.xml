@@ -19,6 +19,7 @@
     <string name="xbox_cloud_hours_free_short">Unlimited</string>
     <string name="xbox_cloud_hours_month">this month</string>
     <string name="xbox_cloud_hours_renew">renews every month</string>
+    <string name="xbox_cloud_hours_renew_short">renews monthly</string>
     <string name="xbox_cloud_filter_scope">What to show</string>
     <string name="xbox_cloud_scope_mine">I can play</string>
     <string name="xbox_cloud_scope_all">Whole catalogue</string>

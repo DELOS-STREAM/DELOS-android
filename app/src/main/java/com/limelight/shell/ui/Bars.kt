@@ -215,7 +215,8 @@ private fun FittedStatusBar(
         val width = constraints.maxWidth
         // The back button and the brand: the whole left cluster, measured as it is (the navigation's place follows it as the button comes and goes)
         val lefts = arrayOfNulls<Placeable>(2)
-        fun left(word: Boolean): Placeable? = lefts[if (word) 1 else 0] ?: subcompose(if (word) "left" else "leftMark") {
+        var named = section != null
+        fun left(word: Boolean): Placeable? = lefts[if (word) 1 else 0] ?: subcompose(listOf("left", word, named)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 WindowControlsAtStart()
                 StatusBarBack(onBack)
@@ -224,7 +225,7 @@ private fun FittedStatusBar(
                     if (word) BasicText("DELOS", style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 26.tpx, letterSpacing = .14.em))
                     if (pcName != null) if (compact) PcDot(pcName, pcOnline) else PcPill(pcName, pcOnline)
                     if (badge != null) BadgePill(badge)
-                    if (section != null) SectionName(section)
+                    if (section != null && named) SectionName(section)
                 }
             }
         }.firstOrNull()?.measure(open).also { lefts[if (word) 1 else 0] = it }
@@ -237,6 +238,11 @@ private fun FittedStatusBar(
                 cell = cell,
             )
         }.first().measure(open).also { rights[step.ordinal] = it }
+        // The part's name goes where the navigation would touch it
+        if (section != null && navWidth.toPx() + 2 * minGap.toPx() + (left(wordmark)?.width ?: 0) + right(StatusBarStep.FULL).width > width - sideLeft.toPx() - sideRight.toPx()) {
+            named = false
+            lefts.fill(null)
+        }
         // A screen's own tabs on this line: what gives way for them, step by step ([HeaderStep])
         val whole = left(wordmark)
         val between = width - sideLeft.toPx() - sideRight.toPx()

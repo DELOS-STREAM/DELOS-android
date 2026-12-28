@@ -34,19 +34,31 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
     /** Where the covers end, above the hint bar's glyphs. */
     val bottom = minOf(stage.stageHeight - ScreenInsets.footerContent(ScreenFooter.HINT_BAR, stage.safe.bottom) - 10f, if (keyboard > 0f) stage.stageHeight - keyboard - 14f else Float.MAX_VALUE)
 
-    val stripHeight = if (flat) 84f else if (narrow) 100f else 112f
     val gap = if (flat) 16f else if (narrow) 18f else 24f
 
     // The box: half a card always looks out at its end, so it reads as a row that goes on
     val boxPad = if (tight) 34f else 40f
     private val boxAir = if (tight) 22f else 28f
-    private val cardsShown = if (narrow) 2.5f else if (flat) 5.5f else if (compact) 3.5f else 4.5f
-    val cardWidth = (width - boxPad - floor(cardsShown) * CARD_GAP) / cardsShown
-    val cardHeight = (cardWidth * 9f / 16f).roundToInt().toFloat()
     val boxTitleHeight = if (tight) 34f else 38f
     val boxTitleY = boxAir - 8f
     val cardY = boxTitleY + boxTitleHeight + 32f
-    val boxY = stripHeight + gap
+
+    /** How the head gives way on a stage too short for it: smaller cards first, then no strip; a part of the first covers always shows. */
+    private val head: Pair<Float, Float> = run {
+        val cards = if (narrow) 2.5f else if (flat) 5.5f else if (compact) 3.5f else 4.5f
+        val strip = if (flat) 84f else if (narrow) 100f else 112f
+        listOf(cards to strip, cards + 1f to strip, cards + 1f to 0f).run {
+            firstOrNull { (cards, strip) ->
+                val box = if (hasRecent) cardY + cardWidth(cards) * 9f / 16f + 10f + boxAir + gap else 0f
+                top + (if (strip > 0f) strip + gap else 0f) + box + TABS_HEIGHT + 30f + LEAST_COVERS <= bottom
+            } ?: last()
+        }
+    }
+    /** 0: there is no strip. */
+    val stripHeight = head.second
+    val cardWidth = cardWidth(head.first)
+    val cardHeight = (cardWidth * 9f / 16f).roundToInt().toFloat()
+    val boxY = if (stripHeight > 0f) stripHeight + gap else 0f
     val boxHeight = if (hasRecent) cardY + cardHeight + 10f + boxAir else 0f
 
     /** The tabs' top while nothing is scrolled; scrolled they stand at [top]. */
@@ -72,6 +84,8 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
     val gapX = ((width - this.columns * coverWidth) / (this.columns - 1)).let { if (searching) min(it, 46f) else it }
     val gapY = ceil(2 * reach(coverHeight) + 8f)
     val pitch = coverHeight + gapY
+
+    private fun cardWidth(shown: Float) = (width - boxPad - floor(shown) * CARD_GAP) / shown
 
     /** The cover's width and the room between two of them (two rings and air) for [n] a row. */
     private fun fitted(n: Int): Pair<Float, Float> {
@@ -112,6 +126,7 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
         /** The covers' fade under the standing tabs. */
         const val FADE = 104f
         private const val SMALLEST = 158f
+        private const val LEAST_COVERS = 60f
         private const val FLAT_HEIGHT = 960f
 
         /** The kind of a stage: the player's own number of covers belongs to it. */

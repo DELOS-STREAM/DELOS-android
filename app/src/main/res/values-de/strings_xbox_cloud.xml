@@ -19,6 +19,7 @@
     <string name="xbox_cloud_hours_free_short">Unbegrenzt</string>
     <string name="xbox_cloud_hours_month">diesen Monat</string>
     <string name="xbox_cloud_hours_renew">erneuert sich jeden Monat</string>
+    <string name="xbox_cloud_hours_renew_short">monatlich neu</string>
     <string name="xbox_cloud_filter_scope">Was gezeigt wird</string>
     <string name="xbox_cloud_scope_mine">Kann ich spielen</string>
     <string name="xbox_cloud_scope_all">Ganzer Katalog</string>

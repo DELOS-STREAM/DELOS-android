@@ -75,7 +75,7 @@ internal fun CloudPlayerStrip(player: XboxPlayer, library: CloudLibrary, playabl
                 layout.narrow -> xboxTime(time.leftMinutes)
                 else -> stringResource(R.string.xbox_cloud_hours_left, xboxTime(time.leftMinutes))
             }
-            Part(small, first = false, title, { PartNote(stringResource(if (time.unlimited) R.string.xbox_cloud_hours_month else R.string.xbox_cloud_hours_renew), small) }, if (low) StatusColors.warnText(colors.dark) else colors.text) {
+            Part(small, first = false, title, { PartNote(stringResource(if (time.unlimited) R.string.xbox_cloud_hours_month else if (layout.narrow) R.string.xbox_cloud_hours_renew_short else R.string.xbox_cloud_hours_renew), small) }, if (low) StatusColors.warnText(colors.dark) else colors.text) {
                 if (time.unlimited) Disc(Symbols.CLOUD, disc) else TimeRing(time, disc, low)
             }
         }

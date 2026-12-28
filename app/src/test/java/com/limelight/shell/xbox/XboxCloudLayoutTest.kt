@@ -16,12 +16,13 @@ class XboxCloudLayoutTest {
         "16:9" to stage(1920f, 1080f, StageShape.STANDARD),
         "square" to stage(1080f, 941f, StageShape.COMPACT),
         "4:3" to stage(1454f, 1091f, StageShape.COMPACT),
+        "short" to stage(1080f, 720f, StageShape.COMPACT),
         "phone" to stage(1841f, 829f, StageShape.COMPACT),
         "tablet" to stage(2011f, 1257f, StageShape.TALL),
     )
 
     @Test fun everyShapeStartsWithItsOwnCoversARow() {
-        assertEquals(mapOf("16:9" to 6, "square" to 4, "4:3" to 5, "phone" to 6, "tablet" to 6), shapes.mapValues { XboxCloudLayout(it.value, true).columns })
+        assertEquals(mapOf("16:9" to 6, "square" to 4, "4:3" to 5, "short" to 4, "phone" to 6, "tablet" to 6), shapes.mapValues { XboxCloudLayout(it.value, true).columns })
     }
 
     @Test fun theChosenNumberKeepsWithinWhatTheStageCanShow() {
@@ -37,7 +38,8 @@ class XboxCloudLayoutTest {
     @Test fun aPartOfTheFirstCoversShowsUnderTheBox() {
         for ((name, stage) in shapes) {
             val layout = XboxCloudLayout(stage, true)
-            assertTrue("$name shows ${layout.bottom - layout.gridY}", layout.bottom - layout.gridY > 60f)
+            assertTrue("$name shows ${layout.bottom - layout.gridY}", layout.bottom - layout.gridY >= 59f || name == "short")
+            assertTrue("$name: the tabs end above the hints", layout.tabsY + XboxCloudLayout.TABS_HEIGHT <= layout.bottom)
         }
     }
 

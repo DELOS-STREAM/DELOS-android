@@ -741,6 +741,9 @@ automatically"** picker and the switch to skip the start screen.
 | `xbox/XboxCatalog.kt`, `XboxPlayTime.kt`, `XboxLibraryStore.kt` | Microsoft's public catalogue; the hours of the plan; the library's files on the device, per language |
 | `shell/xbox/XboxWorld.kt` | What the XBOX side reads: the account, the consoles, the player (`XboxSource`) |
 | `shell/xbox/XboxStart.kt`, `XboxHalves.kt`, `XboxAccountCircle.kt` | The XBOX side, the switch between its halves, the consoles' row and the account |
+| `shell/xbox/XboxCloudScreen.kt` | The cloud's page (`Screen.XboxCloud`): the player's strip, the box with the games played last, the tabs and the grid; what B, X, Y, L1 / R1 and L2 / R2 do there, and what the shell's bars say (`XboxCloudBar`) |
+| `shell/xbox/XboxCloudState.kt`, `XboxCloudCatalog.kt`, `XboxCloudLayout.kt` | The page's filter, list and focus, kept while the app runs, and what waits until the player is at the top; what a filter and the search leave; where everything stands and where the page rests |
+| `shell/xbox/XboxCloudCovers.kt`, `XboxCloudHead.kt`, `XboxCloudSheets.kt`, `XboxCloudOpening.kt`, `XboxCloudInfo.kt`, `XboxCloudPictures.kt` | Covers and wide cards with "X Game info"; the strip, the box and the tools; the filter and the start card (`Layer.XboxCloud`); the first opening; a game's own page from Game info's parts; the decoded pictures |
 | `shell/xbox/XboxStartFocus.kt`, `XboxLines.kt` | Where the focus goes on that side; what a console's line, the list of consoles and the account say |
 | `shell/TriggerPulls.kt` | One step per pull of a trigger, sent as a key, an axis or both |
 | `shell/xbox/XboxPages.kt`, `XboxHandOver.kt` | Sign-in, consoles, problems; where play and the library begin |

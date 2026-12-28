@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.limelight.R
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.LocalContext
+import com.limelight.xbox.CloudAccess
+import com.limelight.xbox.CloudLibrary
 import com.limelight.xbox.SystemXboxClock
 import com.limelight.xbox.XboxAccount
 import com.limelight.xbox.XboxAccountState
@@ -23,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -64,6 +67,17 @@ internal enum class XboxPass(val title: Int, val note: Int) {
 /** The account's player; the plan and the hours come with the cloud's calls, until then the subscription is not known. */
 internal fun XboxAccountState.player() = XboxPlayer(profile?.gamertag, profile?.picture, profile?.gamerscore)
 
+/** This player with what the cloud's library knows of his plan; what it does not know stays as it is. */
+internal fun XboxPlayer.with(library: CloudLibrary) = copy(
+    plan = library.plan ?: plan,
+    subscribed = when (library.access) {
+        CloudAccess.ALLOWED -> true
+        CloudAccess.NO_PLAN -> false
+        else -> subscribed
+    },
+    playtime = library.time?.let { time -> time.totalMinutes?.let { XboxPlaytime(time.leftMinutes, it) } } ?: playtime,
+)
+
 /** What the XBOX side shows and does with the account. [LiveXbox] is the real one, the screen previews bring their own. */
 internal interface XboxSource {
     val account: StateFlow<XboxAccountState>
@@ -98,7 +112,8 @@ private class LiveXbox(context: Context) : XboxSource {
     override val account get() = owner.state
     override val kept get() = store.consoles
 
-    override val player = owner.state.map { state -> if (state.loading && state.profile == null) null else state.player() }
+    override val player = (if (XBOX_CLOUD_SUPPORTED) owner.state.combine(service.library.state) { state, library -> state to library } else owner.state.map { it to null })
+        .map { (state, library) -> if (state.loading && state.profile == null) null else state.player().let { if (library == null) it else it.with(library) } }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
     override fun signIn() = owner.signIn()
@@ -120,8 +135,8 @@ internal object XboxWorld {
     private var live: XboxSource? = null
 
     /** The account's cloud library; null where this app has none. */
-    @Suppress("UNUSED_PARAMETER")
-    fun library(context: Context): XboxLibrary? = previewLibrary
+    fun library(context: Context): XboxLibrary? =
+        if (preview != null) previewLibrary ?: XboxDebug.demoLibrary?.invoke(context.applicationContext)?.also { previewLibrary = it } else if (XBOX_CLOUD_SUPPORTED) XboxService.get(context).library else null
 
     fun source(context: Context): XboxSource = preview ?: live ?: LiveXbox(context.applicationContext).also { live = it }
 }
@@ -136,5 +151,5 @@ internal fun rememberXbox(): XboxSource {
 @Composable
 internal fun rememberXboxLibrary(): XboxLibrary {
     val context = LocalContext.current
-    return remember(XboxWorld.previewLibrary) { checkNotNull(XboxWorld.library(context)) }
+    return remember(XboxWorld.preview, XboxWorld.previewLibrary) { checkNotNull(XboxWorld.library(context)) }
 }

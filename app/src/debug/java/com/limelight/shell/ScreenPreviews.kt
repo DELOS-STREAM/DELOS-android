@@ -151,6 +151,7 @@ internal object ScreenPreviews {
         PreviewFixtures.geranos = intent.getStringExtra("preview_geranos")
         // The demo of Settings → About, on every start of a debug build
         com.limelight.shell.xbox.XboxDebug.demo = { XboxFakes("ready", walk = true) }
+        com.limelight.shell.xbox.XboxDebug.demoLibrary = { com.limelight.xbox.XboxLibraryFake(it, "ready") }
         com.limelight.xbox.XboxTransports.factory = com.limelight.xbox.NativeXboxTransport.FACTORY
         val name = intent.getStringExtra("preview_screen")
         if (name == null) {
