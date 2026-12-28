@@ -95,7 +95,7 @@ static void run(const char *name, int loss, int rtt, bool repairs, int gap_from,
     if (!payloads) payloads = malloc((size_t)XS_VIDEO_WINDOW * XS_VIDEO_PAYLOAD);
     memset(r, 0, sizeof(*r));
     xs_video_init(v);
-    xs_video_round_trip(v, rtt);
+    xs_video_round_trip(v, rtt, 0);
     v->sink = (xs_video_sink){on_payload, on_frame, r, payloads};
     memset(due, 0, sizeof(due));
     int64_t now = 1000;
@@ -197,8 +197,172 @@ static void test_rate(void) {
     CHECK("a ceiling under the least", xs_rate_second(&r, 100, 100, 0) == 1000000);
 }
 
+// ---- A way that turns long and loses packets, after the cloud stream of 2026-12-28 ----
+
+enum { SIM_MS = 30000, SIM_PACKETS = 60000, SIM_FRAMES = SIM_MS * 60 / 1000 + 60 };
+
+typedef struct {
+    int fps, rtt, bad_rtt;     // the way, and what it grows to between [bad_from] and [bad_to]
+    int jitter;                // up to this much more on the way to us
+    int bad_from, bad_to;
+    int burst_every, burst;    // so many packets gone in a row, every so many ms of the bad time
+} way;
+
+typedef struct { uint32_t timestamp; bool idr, marker; int64_t arrives, repeated; } sim_packet;
+
+typedef struct {
+    int decoded, decoded_bad, asked, waits, longest_gap, most_delay;
+    uint64_t lost, repaired, nacks;
+    bool wrong;
+} outcome;
+
+typedef struct {
+    const way *w;
+    outcome *out;
+    int64_t now, last_decoded;
+    int64_t whole_at[SIM_FRAMES]; // when the last packet of the picture came first
+    int last_frame, frame_from_keyframe;
+    bool waiting, idr;
+    xs_video *v;
+} sim_receiver;
+
+static void sim_payload(void *user, const uint8_t *payload, size_t size, bool first) {
+    sim_receiver *r = user;
+    if (first) r->idr = false;
+    if (size > 1 && payload[0] == 0x65) r->idr = true;
+}
+
+// As the receiver of xs_transport_ldc.cpp: after a broken picture nothing until a whole keyframe
+static void sim_frame(void *user, bool complete, uint32_t number, uint32_t timestamp, int64_t first, int64_t last) {
+    sim_receiver *r = user;
+    (void)number; (void)first; (void)last;
+    const int frame = (int)(timestamp / (90000 / (uint32_t)r->w->fps));
+    if (complete && r->idr) r->waiting = false;
+    if (!complete || r->waiting) {
+        if (!r->waiting) r->out->waits++;
+        r->waiting = true;
+        r->v->wants_keyframe = true;
+        return;
+    }
+    // Every picture needs the one before it, but for a keyframe
+    if (!r->idr && frame != r->last_frame + 1) r->out->wrong = true;
+    r->last_frame = frame;
+    r->out->decoded++;
+    if (r->now >= r->w->bad_from && r->now < r->w->bad_to) r->out->decoded_bad++;
+    if (r->last_decoded && r->now - r->last_decoded > r->out->longest_gap) r->out->longest_gap = (int)(r->now - r->last_decoded);
+    r->last_decoded = r->now;
+    if (r->now - r->whole_at[frame] > r->out->most_delay) r->out->most_delay = (int)(r->now - r->whole_at[frame]);
+}
+
+static int64_t way_ms(const way *w, int64_t at) { return at >= w->bad_from && at < w->bad_to ? w->bad_rtt : w->rtt; }
+
+static outcome simulate(const char *name, const way *w) {
+    static sim_packet sent[SIM_PACKETS];
+    static xs_video v;
+    static sim_receiver r;
+    static uint8_t *payloads;
+    outcome out = {0};
+    if (!payloads) payloads = malloc((size_t)XS_VIDEO_WINDOW * XS_VIDEO_PAYLOAD);
+    r = (sim_receiver){.w = w, .out = &out, .waiting = true, .v = &v};
+    xs_video_init(&v);
+    v.sink = (xs_video_sink){sim_payload, sim_frame, &r, payloads};
+    xs_round_trip trip = {0};
+    srand(7);
+    uint8_t data[1200] = {0};
+    int total = 0, frame = 0;
+    int64_t keyframe_at = 0, newest = 0, next_burst = w->bad_from;
+#ifdef OLD_RULES
+    int64_t asked_ms = INT64_MIN / 2;
+#endif
+    for (int64_t now = 0; now < SIM_MS; now++) {
+        r.now = now;
+        // The sender: a picture of 20 packets, or a keyframe of 100 as soon as a request has reached it
+        while ((int64_t)frame * 1000 / w->fps <= now) {
+            const bool idr = keyframe_at >= 0 && now >= keyframe_at;
+            if (idr) keyframe_at = -1;
+            const int size = idr ? 100 : 20;
+            const bool burst = w->burst && now >= next_burst && now < w->bad_to;
+            const int from = burst ? rand() % size : size;
+            if (burst) next_burst = now + w->burst_every / 2 + rand() % w->burst_every;
+            for (int i = 0; i < size; i++) {
+                int64_t arrives = now + way_ms(w, now) / 2 + (w->jitter ? rand() % (w->jitter + 1) : 0);
+                if (arrives < newest) arrives = newest; // nothing overtakes
+                newest = arrives;
+                const bool gone = i >= from && i < from + w->burst;
+                sent[total++] = (sim_packet){.timestamp = (uint32_t)frame * (90000 / (uint32_t)w->fps), .idr = idr, .marker = i == size - 1, .arrives = gone ? -1 : arrives};
+            }
+            r.whole_at[frame++] = newest;
+        }
+        for (int i = total > 6000 ? total - 6000 : 0; i < total; i++) {
+            if (sent[i].arrives != now && sent[i].repeated != now) continue;
+            if (sent[i].arrives != now && now == 0) continue;
+            data[0] = sent[i].idr ? 0x65 : 0x41;
+            xs_rtp_packet p = {.marker = sent[i].marker, .sequence = (uint16_t)(65000 + i), .timestamp = sent[i].timestamp, .ssrc = 1, .payload = data, .payload_size = 1200};
+            xs_video_packet(&v, &p, 1212, now);
+        }
+        if (now % 1000 == 999) {
+            xs_round_trip_channels(&trip, (way_ms(w, now) + (w->jitter ? rand() % (w->jitter + 1) : 0)) * 1000, now * 1000);
+#ifdef OLD_RULES
+            xs_video_round_trip(&v, xs_round_trip_ms(&trip, now * 1000));
+#else
+            xs_video_round_trip(&v, xs_round_trip_ms(&trip, now * 1000), trip.spread_us / 1000);
+#endif
+        }
+        if (now % 20 == 0) xs_video_tick(&v, now);
+        uint16_t asked[128];
+        const size_t n = xs_video_nacks(&v, asked, 128, now);
+        out.nacks += n;
+        for (size_t k = 0; k < n; k++) {
+            int index = (uint16_t)(asked[k] - 65000);
+            while (index + 65536 < total) index += 65536;
+            // One in ten is gone again, and what is on its way stays so
+            if (rand() % 10 && sent[index].repeated <= now) sent[index].repeated = now + way_ms(w, now) + (w->jitter ? rand() % (w->jitter + 1) : 0);
+        }
+#ifdef OLD_RULES
+        const bool ask = v.wants_keyframe && now - asked_ms >= 1000;
+        if (ask) asked_ms = now;
+#else
+        const bool ask = xs_video_keyframe_due(&v, now);
+#endif
+        if (ask) {
+            out.asked++;
+            keyframe_at = now + way_ms(w, now) / 2;
+        }
+    }
+    out.lost = v.totals.packets_lost;
+    out.repaired = v.totals.packets_recovered;
+    const double bad = (w->bad_to - w->bad_from) / 1000.0;
+    printf("media_test: %s: %d decoded, %.1f a second in the bad time, longest gap %d ms, most delay %d ms, %d keyframes asked, %d waits, "
+           "%llu packets lost, %llu repaired, %llu requests\n", name, out.decoded, bad > 0 ? out.decoded_bad / bad : 0, out.longest_gap, out.most_delay,
+           out.asked, out.waits, (unsigned long long)out.lost, (unsigned long long)out.repaired, (unsigned long long)out.nacks);
+    CHECK(name, !out.wrong);
+    return out;
+}
+
+static void test_long_way(void) {
+    const way home = {.fps = 60, .rtt = 8, .bad_rtt = 8};
+    outcome o = simulate("home, no loss", &home);
+    CHECK("home, no loss", o.most_delay == 0 && o.decoded == 1800 && o.asked == 0);
+    const way home_loss = {.fps = 60, .rtt = 8, .bad_rtt = 8, .jitter = 3, .bad_from = 5000, .bad_to = 22000, .burst_every = 800, .burst = 6};
+    o = simulate("home, bursts of loss", &home_loss);
+    CHECK("home, bursts of loss", o.lost == 0 && o.asked == 0 && o.most_delay <= 70);
+    const way cloud = {.fps = 30, .rtt = 32, .bad_rtt = 32};
+    o = simulate("cloud, no loss", &cloud);
+    CHECK("cloud, no loss", o.most_delay == 0 && o.asked == 0);
+    const way cloud_32 = {.fps = 30, .rtt = 32, .bad_rtt = 32, .jitter = 10, .bad_from = 5000, .bad_to = 22000, .burst_every = 800, .burst = 8};
+    o = simulate("cloud, bursts at 32 ms", &cloud_32);
+    CHECK("cloud, bursts at 32 ms", o.lost == 0 && o.decoded_bad >= 17 * 29);
+    const way cloud_86 = {.fps = 30, .rtt = 32, .bad_rtt = 86, .jitter = 40, .bad_from = 5000, .bad_to = 22000, .burst_every = 800, .burst = 8};
+    o = simulate("cloud, bursts at 86 ms", &cloud_86);
+    CHECK("cloud, bursts at 86 ms", o.decoded_bad >= 17 * 28 && o.longest_gap < 500 && o.asked <= 6);
+    const way cloud_150 = {.fps = 30, .rtt = 32, .bad_rtt = 150, .jitter = 60, .bad_from = 5000, .bad_to = 22000, .burst_every = 800, .burst = 8};
+    o = simulate("cloud, bursts at 150 ms", &cloud_150);
+    CHECK("cloud, bursts at 150 ms", o.decoded_bad >= 17 * 25 && o.longest_gap < 900);
+}
+
 int main(void) {
     test_pictures();
+    test_long_way();
     test_units();
     test_rate();
     for (int i = 0; i < FRAMES; i++) free(sources[i].picture);
