@@ -2391,11 +2391,6 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
             cancelLoader();
             return;
         }
-        // On an XBOX it is the XBOX button. This Back (the system's gesture, a remote's) has no release of its own: one short press
-        if (conn instanceof ConsoleConnection && ((ConsoleConnection) conn).getSystemBackIsGuide()) {
-            if (connected) controllerHandler.tapGuide();
-            return;
-        }
         LimeLog.info("System Back: opens the stream menu");
         showGameMenu();
     }

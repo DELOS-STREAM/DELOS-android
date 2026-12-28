@@ -275,8 +275,6 @@ internal class XboxConnection(
         video?.close()
     }
 
-    override val systemBackIsGuide: Boolean get() = true
-
     override val problem: String?
         get() = failure?.let { problemOf(it, started) }?.takeUnless { target.cloud && it == XboxProblem.UNREACHABLE }?.name
 
