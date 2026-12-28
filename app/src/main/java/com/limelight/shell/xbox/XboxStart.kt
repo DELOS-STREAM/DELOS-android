@@ -195,11 +195,12 @@ internal fun XboxStartContent(title: String, start: XboxStart, sides: List<Start
     fun known(key: String) = key == StartFocus.SETTINGS || key == StartFocus.CARD && start.card || key in circles
     // The first element, or back where the player was
     val focusKey = StartFocus.xbox?.takeIf(::known) ?: circles.firstOrNull() ?: StartFocus.SETTINGS
+    var focused by remember { mutableStateOf<String?>(null) }
     if (requestFocus) {
-        InitialFocus(first, content.phase to focusKey)
+        // Again only where the focused element is gone, never for the player's own moves: the first focus silences the focus sounds for a while
+        InitialFocus(first, content.phase to focused?.takeUnless(::known))
         RestoresScreenFocus(first)
     }
-    var focused by remember { mutableStateOf<String?>(null) }
     // The circle and the element of the line left last: Left from the tile and Up from the settings go back there
     var lastCircle by remember { mutableStateOf<String?>(null) }
     var lastInLine by remember { mutableStateOf<String?>(null) }
