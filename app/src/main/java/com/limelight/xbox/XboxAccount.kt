@@ -62,6 +62,8 @@ internal class XboxAccount(
     private val scope: CoroutineScope, private val http: XboxHttp, private val clock: XboxClock, private val store: XboxStore,
     private val kept: XboxConsoleStore, private val profiles: XboxProfiles, private val profileStore: XboxProfileStore, private val log: XboxLog,
     private val io: CoroutineDispatcher = Dispatchers.IO, private val wall: () -> Long = System::currentTimeMillis,
+    /** What else is the account's and goes with it: the cloud library. */
+    private val forgetMore: suspend () -> Unit = {},
     makeTokens: () -> XboxTokens = { XboxTokens(http, clock, store, log) },
 ) {
     private val flow = MutableStateFlow(XboxAccountState())
@@ -186,6 +188,7 @@ internal class XboxAccount(
             if (e.failure == XboxFailure.SIGNED_OUT) {
                 blocking { profileStore.write(null) }
                 keptProfile = null
+                forgetMore()
                 flow.update { it.copy(signedIn = false, failure = e.failure, profile = null) }
             }
         }
@@ -194,6 +197,7 @@ internal class XboxAccount(
     /** Ends a request for the profile and removes the kept one. */
     private suspend fun forgetProfile() {
         profileJob?.cancelAndJoin()
+        forgetMore()
         blocking { profileStore.write(null) }
         keptProfile = null
         profileTriedAt = null

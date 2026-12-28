@@ -736,6 +736,9 @@ automatically"** picker and the switch to skip the start screen.
 | Path or class | Role |
 |---|---|
 | `xbox/XboxProfile.kt` | The player's name, Gamerscore and picture: asked for when the side shows (also back from a stream or another app) once the kept one is five minutes old, and at once on the player's own Refresh; the picture's file only comes again when its host names another version; kept until the sign-in ends |
+| `xbox/XboxLibrary.kt` | What the cloud's dashboard reads of the library: games, shelves, plan and hours, the first opening's steps, pictures and full records. Null or empty is "not known" |
+| `xbox/XboxLiveLibrary.kt` | The real one. Checks when the dashboard shows and the last check is ten minutes old (a failed one: one minute), names and covers of all games once a day. Fetches ahead: covers on the screen, of playable games, the rest, then the full records; rests during a stream, on a metered network and without a connection |
+| `xbox/XboxCatalog.kt`, `XboxPlayTime.kt`, `XboxLibraryStore.kt` | Microsoft's public catalogue; the hours of the plan; the library's files on the device, per language |
 | `shell/xbox/XboxWorld.kt` | What the XBOX side reads: the account, the consoles, the player (`XboxSource`) |
 | `shell/xbox/XboxStart.kt`, `XboxHalves.kt`, `XboxAccountCircle.kt` | The XBOX side, the switch between its halves, the consoles' row and the account |
 | `shell/xbox/XboxStartFocus.kt`, `XboxLines.kt` | Where the focus goes on that side; what a console's line, the list of consoles and the account say |

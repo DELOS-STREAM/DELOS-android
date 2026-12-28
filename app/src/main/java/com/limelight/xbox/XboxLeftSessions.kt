@@ -64,7 +64,7 @@ internal class XboxLeftSessions(private val store: XboxStore, private val log: X
     }
 
     private fun delete(offering: XboxOffering, address: String): Boolean {
-        val answer = api(offering).send(DELETE, "DELETE", address, limitMs = XboxSession.DELETE_LIMIT_MS)
+        val answer = api(offering).send(DELETE, "DELETE", address, limitMs = LIMIT_MS)
         log.line("$DELETE: HTTP ${answer.code}")
         val over = answer.ok || answer.code == 404 || answer.code == 410
         if (over) ended += address
@@ -75,7 +75,12 @@ internal class XboxLeftSessions(private val store: XboxStore, private val log: X
      * The addresses of the cloud sessions the service has for this account, also those of the player's other devices, without the ones that
      * were ended already: the list may lag behind.
      */
-    fun active(offering: XboxOffering): List<String> {
+    fun active(offering: XboxOffering): List<String> = activeSessions(offering).map { it.address }
+
+    /** A session of the service's list; [title]: what it plays, when the list says so. Personal: never logged. */
+    class Active(val address: String, val title: String?)
+
+    fun activeSessions(offering: XboxOffering): List<Active> {
         val api = api(offering)
         val base = api.cloudBase()
         val answer = api.send(ACTIVE, "GET", "$base/v5/sessions/${offering.sessions}/active")
@@ -85,20 +90,20 @@ internal class XboxLeftSessions(private val store: XboxStore, private val log: X
             if (answer.code == 404) return emptyList()
             throw XboxException(XboxFailure.REFUSED, ACTIVE, answer.code, errorCode(answer.body))
         }
-        val paths = LinkedHashSet<String>()
+        val paths = LinkedHashMap<String, String?>()
         fun look(element: com.google.gson.JsonElement) {
             when {
                 element.isJsonArray -> element.asJsonArray.forEach(::look)
                 element.isJsonObject -> element.asJsonObject.entrySet().forEach { (key, value) ->
                     val path = value.takeIf { it.isJsonPrimitive }?.asString?.trim('/')
-                    if (key in PATHS && path != null && SESSION_PATH.matches(path)) paths += "$base/$path" else look(value)
+                    if (key in PATHS && path != null && SESSION_PATH.matches(path)) paths["$base/$path"] = element.asJsonObject.text("titleId") else look(value)
                 }
             }
         }
         runCatching { com.google.gson.JsonParser.parseString(answer.body) }.getOrNull()?.let(::look)
-        val open = paths - synchronized(ended) { ended.toSet() }
+        val open = paths.filterKeys { it !in synchronized(ended) { ended.toSet() } }
         log.line("$ACTIVE: HTTP ${answer.code}, ${paths.size} listed, ${open.size} open")
-        return open.toList()
+        return open.map { (address, title) -> Active(address, title) }
     }
 
     companion object {
@@ -113,6 +118,8 @@ internal class XboxLeftSessions(private val store: XboxStore, private val log: X
         /** A session that was asked for and never answered. */
         const val UNKNOWN = "?"
         private const val DELETE = "session end"
+        /** How long the service may take to end a session. */
+        const val LIMIT_MS = 5_000L
         private const val ACTIVE = "active sessions"
         private val PATHS = setOf("sessionPath", "path")
         private val SESSION_PATH = Regex("""v\d+/sessions/[A-Za-z0-9_\-./]+""")
