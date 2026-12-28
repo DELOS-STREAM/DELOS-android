@@ -355,7 +355,6 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
         const val ANSWER_EVERY_MS = 500L
         const val ANSWER_LIMIT_MS = 60_000L
         const val KEEPALIVE_MS = 20_000L
-        const val DELETE_LIMIT_MS = 5_000L
         const val START_TRIES = 6
         const val RETRY_MS = 5_000L
 

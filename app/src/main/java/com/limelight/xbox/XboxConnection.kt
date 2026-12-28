@@ -259,7 +259,7 @@ internal class XboxConnection(
         running = false
         val ending = worker
         ending?.interrupt()
-        // Until the session is ended on the service, which takes XboxSession.DELETE_LIMIT_MS at most; it goes on without us after that
+        // Until the session is ended on the service, which takes XboxLeftSessions.LIMIT_MS at most; it goes on without us after that
         runCatching { ending?.join(STOP_LIMIT_MS) }
         video?.close()
     }
@@ -362,7 +362,7 @@ internal class XboxConnection(
         const val STAGE_CLOUD_CONNECTION = "XBOX cloud connection"
         /** Seconds without a packet that show the poor-connection notice. */
         private const val POOR_SECONDS = 3
-        private const val STOP_LIMIT_MS = XboxSession.DELETE_LIMIT_MS + 2_000
+        private const val STOP_LIMIT_MS = XboxLeftSessions.LIMIT_MS + 2_000
 
         /** The stream activity's connection to [target] ([XboxTarget.text]) with the signed-in account. */
         @JvmStatic

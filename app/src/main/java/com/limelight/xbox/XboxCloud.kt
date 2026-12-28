@@ -138,10 +138,12 @@ internal class XboxCloud(private val http: XboxHttp, private val tokens: XboxTok
     }
 
     /** The whole wait the service expects for [title] now, in seconds. */
-    fun wait(title: XboxTitle): Long? = wait(apis.getValue(title.offering).also { it.cloudBase() }, title.id, log)
+    fun wait(title: XboxTitle): Long? = wait(XboxTarget(title.offering, title.id))
+    fun wait(target: XboxTarget): Long? = wait(apis.getValue(target.offering).also { it.cloudBase() }, target.id, log)
 
     /** The cloud sessions of this account that DELOS did not end, on whichever device they play. */
     fun active(offering: XboxOffering): List<String> = left.active(offering)
+    fun activeSessions(offering: XboxOffering): List<XboxLeftSessions.Active> = left.activeSessions(offering)
 
     /** Ends [sessions], which the player agreed to; false when one could not be ended. */
     fun end(offering: XboxOffering, sessions: List<String>): Boolean = sessions.map { left.end(XboxLeftSessions.Left(offering, it)) }.all { it }

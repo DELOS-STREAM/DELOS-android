@@ -88,7 +88,12 @@ private class LiveXbox(context: Context) : XboxSource {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val service = XboxService.get(context)
     private val store = XboxConsoleStore(context)
-    private val owner = XboxAccount(scope, service.http, SystemXboxClock, service.store, store, service.profiles, service.profileStore, service.log, makeTokens = { service.tokens }).also { it.open() }
+    private val owner = XboxAccount(scope, service.http, SystemXboxClock, service.store, store, service.profiles, service.profileStore, service.log, forgetMore = { service.library.forget() }, makeTokens = { service.tokens }).also { it.open() }
+
+    init {
+        // What the last run of the app did not finish fetching for the cloud goes on
+        if (XBOX_CLOUD_SUPPORTED) service.library.resume()
+    }
 
     override val account get() = owner.state
     override val kept get() = store.consoles
