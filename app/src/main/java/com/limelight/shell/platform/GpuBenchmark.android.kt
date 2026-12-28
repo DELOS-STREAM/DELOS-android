@@ -4,7 +4,6 @@ import android.hardware.display.DisplayManager
 import android.view.Display
 import com.limelight.binding.video.GpuBenchmark
 import com.limelight.binding.video.GpuFit
-import com.limelight.binding.video.StreamDisplayPlanner
 import com.limelight.shell.settings.GpuDisplay
 
 /**
@@ -22,7 +21,11 @@ internal fun platformDeviceBenchmark(context: Context, sizes: List<GpuFit.Size>,
 internal fun platformGpuDisplay(context: Context): GpuDisplay? {
     val display = context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY) ?: return null
     val mode = display.mode
-    // A phone that scales its resolution down (HONOR) reports a mode that is not among the supported ones: its own rate then (#338)
-    val hz = StreamDisplayPlanner.peakRefreshRate(StreamDisplayPlanner.Mode.of(display.supportedModes), StreamDisplayPlanner.Mode.of(mode))
-    return GpuDisplay(maxOf(mode.physicalWidth, mode.physicalHeight), minOf(mode.physicalWidth, mode.physicalHeight), hz, display.isHdr)
+    val w = maxOf(mode.physicalWidth, mode.physicalHeight)
+    val h = minOf(mode.physicalWidth, mode.physicalHeight)
+    val hz = display.supportedModes
+        .filter { maxOf(it.physicalWidth, it.physicalHeight) == w && minOf(it.physicalWidth, it.physicalHeight) == h }
+        .maxOfOrNull { it.refreshRate }
+        ?: mode.refreshRate
+    return GpuDisplay(w, h, hz, display.isHdr)
 }
