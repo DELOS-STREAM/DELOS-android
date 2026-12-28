@@ -588,8 +588,14 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         wifiLocks.acquire(this);
 
         launch = StreamIntentParams.fromIntent(getIntent());
-        final PlaytimeStore playtimeStore = new PlaytimeStore(getApplicationContext());
+        final boolean xbox = XboxSupportKt.getXBOX_BUILT() && xboxConsoleId != null;
+        final PlaytimeStore playtimeStore = xbox ? com.limelight.xbox.XboxPlayed.INSTANCE.store(this) : new PlaytimeStore(getApplicationContext());
         playtime = new PlaytimeTracker(SystemClock::elapsedRealtime, playtimeStore::add);
+        if (xbox) {
+            // A game of the cloud counts from its first picture on, as an app of a PC does while it is connected
+            PlaytimeKey played = com.limelight.xbox.XboxPlayed.INSTANCE.ofStream(this, xboxConsoleId, getIntent().getStringExtra(XboxSupportKt.XBOX_PRODUCT_EXTRA));
+            if (played != null) playtime.begin(played);
+        }
         if (!isConsole()) {
             String playtimePc = getIntent().getStringExtra(EXTRA_PC_UUID);
             if (playtimePc != null && launch.hasValidApp()) {

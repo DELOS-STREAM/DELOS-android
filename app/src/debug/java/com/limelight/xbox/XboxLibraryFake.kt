@@ -30,6 +30,7 @@ import java.time.LocalDate
  * - `ahead`, `ahead_paused`: covers of the catalogue on their way, or waiting for a network that is not metered; missing covers come after a moment.
  * - `wait_short`, `wait_long`: 4 and 12 minutes of wait for every game. `other_game`: another game of the account still runs; `other_unknown`: the
  *   same, and the service does not say which.
+ * Ratings, time to beat and time played: every sixth game has no sure match, others only one value; the first eight of "recent" were played. `bare`: none.
  * - `no_pictures`: no picture ever comes. `bare`: full records with the name alone.
  */
 internal class XboxLibraryFake(context: Context, private val name: String?) : XboxLibrary {
@@ -54,7 +55,7 @@ internal class XboxLibraryFake(context: Context, private val name: String?) : Xb
     }
 
     private fun library(name: String?): CloudLibrary {
-        val full = CloudLibrary(CloudAccess.ALLOWED, "Game Pass Premium", CloudTime(580, 600, renews = LocalDate.of(2027, 1, 1)), games,
+        val full = CloudLibrary(CloudAccess.ALLOWED, "Game Pass Premium", CloudTime(580, 600, resets = CloudReset.MONTHLY), games,
             recent = listOf(0, 7, 12, 3, 21, 30, 5, 18, 40, 9, 33, 26).mapIndexed { i, n -> CloudPlayed(id(n), NOW - i * i * 11 * 3_600_000L - 3_600_000L) },
             new = listOf(3, 50, 61, 14, 72, 80, 95).map(::id), leaving = listOf(9, 55, 70).map(::id), popular = listOf(12, 0, 60, 33, 51, 7, 90, 21, 104).map(::id),
             checkedAt = NOW, ahead = CloudAhead(games.size, games.size))
@@ -71,8 +72,8 @@ internal class XboxLibraryFake(context: Context, private val name: String?) : Xb
             "not_here" -> CloudLibrary(CloudAccess.NOT_IN_COUNTRY)
             "none" -> full.copy(games = games.map { it.copy(playable = false) }, recent = emptyList())
             "few" -> full.copy(games = games.mapIndexed { i, g -> g.copy(playable = i < 3) }, recent = full.recent.take(1))
-            "hours_low" -> full.copy(time = CloudTime(42, 600, renews = LocalDate.of(2027, 1, 1)))
-            "hours_none" -> full.copy(time = CloudTime(0, 600, renews = LocalDate.of(2027, 1, 1)))
+            "hours_low" -> full.copy(time = CloudTime(42, 600, resets = CloudReset.MONTHLY))
+            "hours_none" -> full.copy(time = CloudTime(0, 600, resets = CloudReset.MONTHLY))
             "unlimited" -> full.copy(plan = "Game Pass Ultimate", time = CloudTime(0, null, unlimited = true))
             "no_hours" -> full.copy(plan = null, time = null)
             "no_shelves" -> full.copy(recent = emptyList(), new = emptyList(), leaving = emptyList(), popular = emptyList())
@@ -109,6 +110,24 @@ internal class XboxLibraryFake(context: Context, private val name: String?) : Xb
             screenshots = List(3 + n % 6) { "fake:$n:shot$it" },
             // Nothing plays behind these addresses
             trailers = List(n % 3) { CloudTrailer("${game.name}: ukázka ${it + 1}", "https://example.com/$n-$it.m3u8", "fake:$n:trailer$it") })
+    }
+
+    override suspend fun facts(id: String): CloudFacts? {
+        delay(400)
+        val n = games.indexOfFirst { it.id == id }.takeIf { it >= 0 && name != "bare" && name != "offline" } ?: return null
+        // As in life: some have no match, some only one of the three
+        return when (n % 6) {
+            4 -> null
+            5 -> CloudFacts(beatMinutes = 312)
+            3 -> CloudFacts(players = CloudScore(71, 24))
+            else -> CloudFacts(CloudScore(70 + n * 7 % 27, 12 + n % 40), CloudScore(64 + n * 5 % 33, 180 + n * 131 % 9_000), 95 + n * 347 % 5_400)
+        }
+    }
+
+    override val playedChanges = MutableStateFlow(0)
+    override fun played(id: String): CloudPlayTime? {
+        val i = state.value.recent.indexOfFirst { it.id == id }.takeIf { it in 0..7 && name != "bare" } ?: return null
+        return CloudPlayTime((9 - i) * 5_400_000L + i * 780_000L, state.value.recent[i].at!!)
     }
 
     override suspend fun wait(id: String): Int? {

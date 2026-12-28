@@ -1,5 +1,6 @@
 package com.limelight.xbox
 
+import com.limelight.shell.data.PlaytimeStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +31,7 @@ internal class XboxLiveLibrary(
     /** The language of the lists, as "cs-CZ". */
     private val locale: () -> String,
     private val streaming: () -> Boolean, private val metered: () -> Boolean,
+    private val facts: XboxGameFacts, private val playedStore: PlaytimeStore,
     private val io: CoroutineDispatcher = Dispatchers.IO, private val wall: () -> Long = System::currentTimeMillis,
     private val rest: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
 ) : XboxLibrary {
@@ -115,6 +117,7 @@ internal class XboxLiveLibrary(
             if (titles.isEmpty()) throw XboxException(XboxFailure.UNREADABLE, "titles", 200, "none")
             flow.update { it.copy(access = CloudAccess.ALLOWED) }
 
+            optional("account", Unit) { tokens().learnAccount() }
             val catalog = XboxCatalog(http, log, market, language)
             val (entries, complete) = names(catalog, titles.values.sortedByDescending { it.playable }.map { it.productId }) { done, total -> step(CloudStep.NAMES, done, total) }
             val old = flow.value
@@ -170,6 +173,7 @@ internal class XboxLiveLibrary(
         }
         ahead?.cancelAndJoin()
         blocking { files.forget() }
+        facts.forget()
         flow.value = CloudLibrary(access, checkedAt = wall())
     }
 
@@ -399,6 +403,33 @@ internal class XboxLiveLibrary(
         }
     }
 
+    override suspend fun facts(id: String): CloudFacts? {
+        val game = flow.value.byId[id] ?: return null
+        // The record names the studio and the year, which tell two games of one name apart
+        val record = details(id) ?: return null
+        // Kept facts at once; what is due is asked for behind them and shows the next time
+        facts.kept(record)?.let { kept ->
+            scope.launch { facts.of(record) { english(game) } }
+            return kept
+        }
+        return facts.of(record) { english(game) }
+    }
+
+    /** The sources know the English names; some games have another one here ("Zaklínač 3"). Blocking. */
+    private fun english(game: CloudGame): String = if (opened?.startsWith("en") != false) game.name else try {
+        XboxCatalog(http, log, market, "en-US").entries(listOf(game.id))[game.id]?.name ?: game.name
+    } catch (e: XboxException) {
+        // The search then fails for the same reason, or finds the game by the name there is
+        if (e.failure == XboxFailure.CANCELLED) throw CancellationException("stopped")
+        game.name
+    }
+
+    override fun played(id: String): CloudPlayTime? = XboxPlayed.key(store.account, id)?.let { key ->
+        playedStore.playtime(null, key.pcUuid, key.appId).takeIf { it.totalMillis > 0 }?.let { CloudPlayTime(it.totalMillis, it.lastStreamedMillis) }
+    }
+
+    override val playedChanges: StateFlow<Int> get() = playedStore.changes
+
     override suspend fun wait(id: String): Int? {
         val target = flow.value.byId[id]?.target ?: return null
         return optional("wait", null) { cloud.wait(target)?.let { (it / 60).toInt() } }
@@ -443,6 +474,7 @@ internal class XboxLiveLibrary(
     suspend fun forget() {
         for (job in listOf(opening, check, ahead)) job?.cancelAndJoin()
         blocking { files.forget() }
+        facts.forget()
         opened = null
         triedAt = null
         others = emptyList()

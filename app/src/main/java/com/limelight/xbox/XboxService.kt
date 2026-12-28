@@ -6,6 +6,8 @@ import com.limelight.shell.platform.Log
 import com.limelight.shell.platform.StreamActivity
 import com.limelight.ps.PsRoutes
 import com.limelight.shell.StreamStops
+import com.limelight.shell.data.GameMetadataStore
+import com.limelight.shell.data.HttpMetadataProviders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,7 +29,9 @@ internal class XboxService private constructor(private val context: Context) {
     val library: XboxLiveLibrary by lazy {
         XboxLiveLibrary(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), http, { tokens }, store, XboxLibraryStore(File(context.filesDir, FOLDER), log), OkXboxPictures, { XboxPlayTime(tokens, log) },
             SystemXboxClock, log, locale = { Locale.getDefault().run { if (country.isEmpty()) language else "$language-$country" } },
-            streaming = { StreamActivity.instance != null || StreamStops.busy }, metered = { PsRoutes.metered?.invoke(context) == true })
+            streaming = { StreamActivity.instance != null || StreamStops.busy }, metered = { PsRoutes.metered?.invoke(context) == true },
+            facts = XboxGameFacts(GameMetadataStore(File(context.filesDir, "$FOLDER/facts"), { context.getSharedPreferences("xbox", Context.MODE_PRIVATE) }, HttpMetadataProviders(), System::currentTimeMillis, Dispatchers.IO, Dispatchers.Main)),
+            playedStore = XboxPlayed.store(context))
     }
 
     companion object {

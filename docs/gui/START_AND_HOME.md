@@ -739,6 +739,8 @@ automatically"** picker and the switch to skip the start screen.
 | `xbox/XboxLibrary.kt` | What the cloud's dashboard reads of the library: games, shelves, plan and hours, the first opening's steps, pictures and full records. Null or empty is "not known" |
 | `xbox/XboxLiveLibrary.kt` | The real one. Checks when the dashboard shows and the last check is ten minutes old (a failed one: one minute), names and covers of all games once a day. Fetches ahead: covers on the screen, of playable games, the rest, then the full records; rests during a stream, on a metered network and without a connection |
 | `xbox/XboxCatalog.kt`, `XboxPlayTime.kt`, `XboxLibraryStore.kt` | Microsoft's public catalogue; the hours of the plan; the library's files on the device, per language |
+| `xbox/XboxGameFacts.kt` | Ratings and time to beat of a cloud game, through the PC side's `GameMetadataStore` with records of its own. An entry counts only with the same name and a studio or year that agrees; asked by the English name, for one game at a time |
+| `xbox/XboxGameFacts.kt · XboxPlayed` | The time played from the cloud: the PC side's `PlaytimeTracker` and `PlaytimeStore` in the file `xbox_playtime`, per account and product id, from the first picture until the stream ends. It is not part of the profile's streaming time |
 | `shell/xbox/XboxWorld.kt` | What the XBOX side reads: the account, the consoles, the player (`XboxSource`) |
 | `shell/xbox/XboxStart.kt`, `XboxHalves.kt`, `XboxAccountCircle.kt` | The XBOX side, the switch between its halves, the consoles' row and the account |
 | `shell/xbox/XboxStartFocus.kt`, `XboxLines.kt` | Where the focus goes on that side; what a console's line, the list of consoles and the account say |

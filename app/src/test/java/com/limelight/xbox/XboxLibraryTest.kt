@@ -18,10 +18,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import androidx.test.core.app.ApplicationProvider
+import com.limelight.shell.data.CompletionTime
+import com.limelight.shell.data.GameMetadataStore
+import com.limelight.shell.data.HdrEvidence
+import com.limelight.shell.data.MetadataCandidate
+import com.limelight.shell.data.MetadataProviders
 import java.io.IOException
 import java.time.LocalDate
 
 /** The cloud library against a scripted service, catalogue and picture host. Calls run where they are made: what a function starts is over when it returns. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
 class XboxLibraryTest {
     @get:Rule val folder = TemporaryFolder()
     private val clock = FakeClock()
@@ -76,7 +87,28 @@ class XboxLibraryTest {
 
     private val waiting = ArrayList<CompletableDeferred<Unit>>()
     private fun library() = XboxLiveLibrary(scope, service, { tokens }, store, XboxLibraryStore(folder.root, log), { url, _ -> fetched += url; XboxPictureFile(fetch(url), null) },
-        { XboxPlayTime(tokens, log) { _, _ -> time() } }, clock, log, { language }, { streaming }, { metered }, Dispatchers.Unconfined, { wall }, { CompletableDeferred<Unit>().also(waiting::add).await() })
+        { XboxPlayTime(tokens, log) { _, _ -> time() } }, clock, log, { language }, { streaming }, { metered }, facts, played, Dispatchers.Unconfined, { wall }, { CompletableDeferred<Unit>().also(waiting::add).await() })
+
+    // ---- The PC side's sources ----
+
+    private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+    private val played = XboxPlayed.store(context)
+    private var entries = listOf<MetadataCandidate>()
+    private var companies = "Someone"
+    private var sourceDown = false
+    private val looked = ArrayList<String>()
+    private val facts = XboxGameFacts(GameMetadataStore(java.io.File(folderOfFacts(), "facts"), { context.getSharedPreferences("facts", 0) }, object : MetadataProviders {
+        override val proxyAvailable = true
+        private fun <T> asked(what: String, answer: T): T { looked += what; if (sourceDown) throw IOException("offline"); return answer }
+        override fun search(query: String) = asked("search $query", entries)
+        override fun game(id: Long) = error("only for a match by hand")
+        override fun hdr(candidate: MetadataCandidate): HdrEvidence = error("not for the cloud")
+        override fun steamTags(candidate: MetadataCandidate): List<String> = error("not for the cloud")
+        override fun completion(candidate: MetadataCandidate) = asked("time", CompletionTime(1, candidate.name, 5 * 3600L + 90, "https://example.com"))
+        override fun details(id: Long) = asked("details", json("id" to id, "name" to "Any", "rating" to 81.4, "ratingCount" to 210, "criticRating" to 77.6, "criticRatingCount" to 9,
+            "companies" to listOf(json("name" to companies, "developer" to true))).toString())
+    }, { wall }, Dispatchers.Unconfined, Dispatchers.Unconfined))
+    private fun folderOfFacts() = java.nio.file.Files.createTempDirectory("facts").toFile().also { it.deleteOnExit() }
 
     /** Ends the waits of a pause. */
     private fun goOn() = waiting.toList().also { waiting.clear() }.forEach { it.complete(Unit) }
@@ -106,7 +138,7 @@ class XboxLibraryTest {
         assertNull(now.opening)
         assertEquals(CloudAccess.ALLOWED, now.access)
         assertEquals("Game Pass Starter Edition", now.plan)
-        assertEquals(CloudTime(592, 600), now.time)
+        assertEquals(CloudTime(592, 600, resets = CloudReset.MONTHLY), now.time)
         assertEquals(listOf("GAME1", "GAME3"), now.playable.map { it.id })
         val first = now.byId.getValue("GAME1")
         assertEquals(listOf("Game GAME1", "Somebody", "Bojové hry", "xgpuweb TGAME1"), listOf(first.name, first.publisher, first.categories.single(), first.target.text))
@@ -330,6 +362,78 @@ class XboxLibraryTest {
         assertNull(library.running())
     }
 
+    @Test fun ratingsAndTimeToBeatOfTheOneGameThatIsLookedAt() = runBlocking {
+        entries = listOf(MetadataCandidate(7, "GAME GAME1", 2026), MetadataCandidate(8, "Game GAME1 II", 2026))
+        val library = library()
+        library.shown()
+        assertEquals("never for the catalogue", emptyList<String>(), looked)
+        val expected = CloudFacts(CloudScore(78, 9), CloudScore(81, 210), 301)
+        assertEquals(expected, library.facts("GAME1"))
+        assertEquals(listOf("search Game GAME1", "time", "details"), looked)
+        assertEquals(expected, library.facts("GAME1"))
+        assertEquals("kept for a week", 3, looked.size)
+        wall += 8 * 24 * 60 * 60_000L
+        sourceDown = true
+        assertEquals("the old ones stay without an answer", expected, library.facts("GAME1"))
+        assertTrue(looked.size > 3)
+        assertNull("no such game", library.facts("GAME99"))
+        library.forget()
+        sourceDown = false
+        library.shown()
+        looked.clear()
+        library.facts("GAME1")
+        assertEquals("signing out forgot them", 3, looked.size)
+    }
+
+    @Test fun theSourcesAreAskedByTheEnglishName() = runBlocking {
+        special = { r -> if (r.step == "title names" && "language=en-US" in r.url) FakeService.ok(json("Products" to json("GAME1" to json("ProductTitle" to "The Wild Hunt")))) else null }
+        entries = listOf(MetadataCandidate(7, "The Wild Hunt", 2026))
+        val library = library()
+        library.shown()
+        assertNotNull(library.facts("GAME1"))
+        assertEquals("search The Wild Hunt", looked.first())
+        val asked = service.count("title names")
+        library.facts("GAME1")
+        assertEquals("and only for a search", asked, service.count("title names"))
+    }
+
+    @Test fun withoutASureMatchNothingIsSaid() = runBlocking {
+        val library = library()
+        library.shown()
+        assertNull("no entry", library.facts("GAME1"))
+        entries = listOf(MetadataCandidate(7, "Game GAME2", 1994))
+        companies = "Another House"
+        assertNull("one name, another studio and another year", library.facts("GAME2"))
+        entries = listOf(MetadataCandidate(7, "Game GAME3", 2026), MetadataCandidate(8, "Game GAME3", 2025))
+        assertNull("two of one name and about one year", library.facts("GAME3"))
+        entries = listOf(MetadataCandidate(7, "Game GAME4", 1994), MetadataCandidate(8, "Game GAME4", 2026))
+        assertNotNull("the year decides", library.facts("GAME4"))
+        assertFalse(lines.any { "GAME" in it })
+    }
+
+    @Test fun theTimePlayedIsKeptPerAccountAndGame() {
+        val library = library()
+        assertNull("nobody is known yet", library.played("GAME1"))
+        library.shown()
+        assertNotNull("learned with the library", store.account)
+        assertFalse("a hash, not the id", Secrets.USER_ID in store.account!!)
+        val console = XboxPlayed.ofStream(context, Secrets.CONSOLE_ID, "GAME1")
+        assertNull("a console's game is not known", console)
+        val before = library.playedChanges.value
+        played.add(XboxPlayed.key(store.account, "GAME1")!!, 90_000)
+        played.add(XboxPlayed.key(store.account, "GAME1")!!, 30_000)
+        assertEquals(120_000L, library.played("GAME1")!!.millis)
+        assertTrue(library.played("GAME1")!!.lastAt > 0 && library.playedChanges.value > before)
+        assertNull(library.played("GAME2"))
+        assertEquals("the PC side's sum knows nothing of it", 0L, com.limelight.shell.data.PlaytimeStore({ context.getSharedPreferences("other", 0) }).total(null).totalMillis)
+        val account = store.account
+        store.account = "somebody-else"
+        assertNull(library.played("GAME1"))
+        store.account = account
+        assertEquals("and back after signing in again", 120_000L, library.played("GAME1")!!.millis)
+        assertNull(XboxPlayed.key(account, ""))
+    }
+
     // ---- Settings, languages, signing out ----
 
     @Test fun picturesAreCountedAndDeletedAndComeAgain() = runBlocking {
@@ -384,7 +488,7 @@ class XboxLibraryTest {
 
     @Test fun everyValueSurvivesTheDevice() {
         val game = CloudGame("ABCD", XboxTarget(XboxOffering.CLOUD_FREE, "A TITLE"), "Name", false, null, listOf("A", "B"), null, true, setOf(CloudPlayers.ONLINE), null)
-        val library = CloudLibrary(CloudAccess.ALLOWED, null, CloudTime(0, null, true, LocalDate.of(2027, 1, 1)), listOf(game), listOf(CloudPlayed("ABCD", null)), listOf("ABCD"), checkedAt = 5)
+        val library = CloudLibrary(CloudAccess.ALLOWED, null, CloudTime(5, 600, false, CloudReset.WEEKLY), listOf(game), listOf(CloudPlayed("ABCD", null)), listOf("ABCD"), checkedAt = 5)
         val files = XboxLibraryStore(folder.root, log)
         files.write("cs-CZ", KeptLibrary(library, "CZ", 7))
         assertEquals(Triple(library, "CZ", 7L), files.read("cs-CZ")!!.run { Triple(this.library, market, namesAt) })
@@ -400,7 +504,10 @@ class XboxLibraryTest {
 
     @Test fun theHoursOfThePlanAsTheServiceTellsThem() {
         fun time(status: Int, body: ByteArray) = XboxPlayTime(tokens, log) { _, _ -> status to body }.time("CZ")
-        assertEquals(CloudTime(592, 600), time(200, playTime(592 * 60, 36_000)))
+        // As on the owner's account, 2026-12-28
+        assertEquals(CloudTime(592, 600, resets = CloudReset.MONTHLY), time(200, playTime(592 * 60, 36_000)))
+        assertNull("games with advertisements and bought hours are not the plan's", time(200, playTime(-1, -1, kind = XboxPlayTime.ADVERTISEMENTS)))
+        assertNull(time(200, playTime(600, 600, kind = XboxPlayTime.BOUGHT)))
         assertEquals(CloudTime(0, null, unlimited = true), time(200, playTime(-1, -1)))
         assertNull("an account without any", time(200, ByteArray(0)))
         assertEquals(XboxFailure.UNREADABLE, org.junit.Assert.assertThrows(XboxException::class.java) { time(200, byteArrayOf(0x0A, 9)) }.failure)
@@ -423,7 +530,7 @@ class XboxLibraryTest {
         fun inside(n: Int, bytes: ByteArray) = varint(n * 8L + 2) + varint(bytes.size.toLong()) + bytes
 
         /** The answer of 3.6 with the plan's time alone, in seconds. */
-        fun playTime(left: Long, most: Long) = inside(3, inside(1, Secrets.USER_ID.toByteArray()) + inside(2, inside(2, varint(16) + varint(left) + varint(32) + varint(most))))
-        fun playTime(left: Int, most: Int) = playTime(left.toLong(), most.toLong())
+        fun playTime(left: Long, most: Long, kind: Int) = inside(3, inside(1, Secrets.USER_ID.toByteArray()) + inside(2, inside(kind, varint(16) + varint(left) + varint(32) + varint(most) + varint(40) + varint(4))))
+        fun playTime(left: Int, most: Int, kind: Int = XboxPlayTime.PLAN) = playTime(left.toLong(), most.toLong(), kind)
     }
 }

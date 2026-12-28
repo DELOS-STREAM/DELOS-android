@@ -58,8 +58,22 @@ internal data class CloudDetails(
     val players: Set<CloudPlayers>? = null,
 )
 
-/** The cloud's hours of the plan. [renews]: the day they are full again, null while that is not known. */
-internal data class CloudTime(val leftMinutes: Int, val totalMinutes: Int?, val unlimited: Boolean = false, val renews: LocalDate? = null)
+/** A rating of 0 to 100 and by how many it was given. */
+internal data class CloudScore(val percent: Int, val count: Int)
+
+/**
+ * What Microsoft does not say of a game, from DELOS's own sources as for a PC game (IGDB, HowLongToBeat). Each value is null where the source has none.
+ */
+internal data class CloudFacts(val critics: CloudScore? = null, val players: CloudScore? = null, /** All styles of play together. */ val beatMinutes: Int? = null)
+
+/** DELOS's own count of a game's cloud streams on this device: the time with a picture, and when it ended last, in epoch milliseconds. */
+internal data class CloudPlayTime(val millis: Long, val lastAt: Long)
+
+/** How often the hours of the plan are full again. The service names no day (seen 2026-12-28), so neither does DELOS. */
+internal enum class CloudReset { DAILY, WEEKLY, MONTHLY }
+
+/** The cloud's hours of the plan. [resets]: null when they never are full again, or the service does not say. */
+internal data class CloudTime(val leftMinutes: Int, val totalMinutes: Int?, val unlimited: Boolean = false, val resets: CloudReset? = null)
 
 /** A cloud session of the account that still runs, on this or another device; [game] is null when the service does not say which one, or it is not in the lists. */
 internal data class CloudRunning(val game: CloudGame?)
@@ -144,6 +158,18 @@ internal interface XboxLibrary {
 
     /** The full record of game [id], from the device or the service; null when there is none or no connection. */
     suspend fun details(id: String): CloudDetails?
+
+    /**
+     * Ratings and time to beat of game [id]; null without a sure match, before the first answer came, or without a connection. Asks the sources about this
+     * one game when nothing recent is kept, so it is only for a game the player opened or rests on for a second, never for a list.
+     */
+    suspend fun facts(id: String): CloudFacts?
+
+    /** How long the signed-in account played game [id] from the cloud with DELOS here; null: never. Cheap enough for drawing. */
+    fun played(id: String): CloudPlayTime?
+
+    /** Changes whenever [played] may say something new. */
+    val playedChanges: StateFlow<Int>
 
     /** The wait the service expects for game [id] now, in whole minutes; 0: none, or less than a minute; null: not known. */
     suspend fun wait(id: String): Int?
