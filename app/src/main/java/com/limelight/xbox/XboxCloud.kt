@@ -18,6 +18,8 @@ internal class XboxCloudLogin(val offering: XboxOffering, val grant: XboxGrant?,
 internal class XboxTitle(
     val offering: XboxOffering, val id: String, val productId: String, val entitled: Boolean, val freeInStore: Boolean,
     val programs: Set<String>, val subscriptions: Set<String>, val userPrograms: Set<String>, val inputs: Set<String>, val maxSessionSeconds: Long?,
+    /** In epoch milliseconds, in the list of what was played last. */
+    val lastPlayed: Long? = null,
 ) {
     /** The title is in a program that a subscription of this account holds. */
     val inPlan: Boolean get() = programs.any(subscriptions::contains)
@@ -25,12 +27,17 @@ internal class XboxTitle(
     /** The rule of 4.3. */
     val playable: Boolean get() = entitled || inPlan || offering == XboxOffering.CLOUD_FREE
 
+    /** Plays with the fingers on the screen. */
+    val touch: Boolean get() = inputs.any { it in TOUCH }
+
     /** The account's rights, without a name: for the screen and the log. */
     fun rights(): String = "hasEntitlement ${yes(entitled)}, in the plan ${yes(inPlan)}, free in the store ${yes(freeInStore)}, " +
         "programs ${codes(programs)}, subscriptions ${codes(subscriptions)}, own programs ${codes(userPrograms)}, inputs ${codes(inputs)}, " +
         "longest session ${maxSessionSeconds?.let { "${it / 60} min" } ?: "not stated"}"
 
     companion object {
+        private val TOUCH = setOf("NativeTouch", "CustomTouchOverlay", "GenericTouch")
+
         fun yes(value: Boolean) = if (value) "yes" else "no"
         fun codes(values: Set<String>) = values.sorted().joinToString("+").ifEmpty { "none" }
 
@@ -39,7 +46,8 @@ internal class XboxTitle(
             val details = o.child("details") ?: JsonObject()
             fun set(key: String): Set<String> = (details.get(key) as? com.google.gson.JsonArray)?.mapNotNull { e -> e.takeIf { it.isJsonPrimitive }?.asString?.let(XboxLog::code) }.orEmpty().toSet()
             return XboxTitle(offering, o.text("titleId")?.ifBlank { null } ?: return null, details.text("productId").orEmpty().uppercase(), details.flag("hasEntitlement"),
-                details.flag("isFreeInStore"), set("programs"), set("userSubscriptions"), set("userPrograms"), set("supportedInputTypes"), details.long("maxSessionLengthInSeconds"))
+                details.flag("isFreeInStore"), set("programs"), set("userSubscriptions"), set("userPrograms"), set("supportedInputTypes"), details.long("maxSessionLengthInSeconds"),
+                (o.child("titleHistory") ?: details.child("titleHistory"))?.text("lastTimePlayed")?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() })
         }
     }
 }
@@ -73,10 +81,10 @@ internal class XboxCloud(private val http: XboxHttp, private val tokens: XboxTok
     private val apis = CLOUD.associateWith { XboxApi(http, tokens, XboxIdentity.WINDOWS, log, it) }
     private val left = XboxLeftSessions(store, log) { apis[it] ?: XboxApi(http, tokens, XboxIdentity.WINDOWS, log, it) }
 
-    /** Tries both logins; a refusal of one never fails the other. No network and a sign-in that is over are failures of all. */
-    fun logins(): List<XboxCloudLogin> = CLOUD.map { offering ->
+    /** Tries both logins, [anew] or with what an earlier one gave while it is good; a refusal of one never fails the other. No network and a sign-in that is over are failures of all. */
+    fun logins(anew: Boolean = true): List<XboxCloudLogin> = CLOUD.map { offering ->
         try {
-            val grant = tokens.streaming(offering, anyway = true)
+            val grant = tokens.streaming(offering, anyway = anew)
             log.line("${offering.loginStep}: ${grant.regions.size} regions, choice ${XboxTitle.yes(grant.mayChooseRegion)}, good for ${(grant.expiresAt - clock.now()) / 60_000} min")
             XboxCloudLogin(offering, grant, null)
         } catch (e: XboxException) {
@@ -110,37 +118,23 @@ internal class XboxCloud(private val http: XboxHttp, private val tokens: XboxTok
      */
     fun names(titles: List<XboxTitle>, market: String, locale: String, progress: (Int, Int) -> Unit = { _, _ -> }): Map<String, String> {
         val ids = titles.map { it.productId }.filter { it.isNotEmpty() }.distinct()
+        val catalog = XboxCatalog(http, log, market, locale)
         val names = HashMap<String, String>()
         var answered = false
         var failure: XboxException? = null
-        ids.chunked(NAMES_AT_ONCE).forEachIndexed { i, some ->
-            progress(i * NAMES_AT_ONCE, ids.size)
-            val o = try {
-                products(some, market, locale)
+        ids.chunked(XboxCatalog.AT_ONCE).forEachIndexed { i, some ->
+            progress(i * XboxCatalog.AT_ONCE, ids.size)
+            try {
+                catalog.entries(some).forEach { (id, entry) -> names[id] = entry.name }
+                answered = true
             } catch (e: XboxException) {
                 if (e.failure == XboxFailure.CANCELLED) throw e
                 failure = e
-                return@forEachIndexed
             }
-            answered = true
-            // A map by product id, or a list (4.3)
-            val products = o.child("Products")?.entrySet()?.mapNotNull { (id, value) -> (value as? JsonObject)?.let { id to it } }
-                ?: o.children("Products").mapNotNull { p -> p.text("StoreId")?.let { it to p } }
-            for ((id, product) in products) product.text("ProductTitle")?.let { names[id.uppercase()] = it }
         }
-        log.line("$NAMES: ${names.size} of ${ids.size} found")
+        log.line("${XboxCatalog.NAMES}: ${names.size} of ${ids.size} found")
         failure?.let { if (!answered) throw it }
         return names
-    }
-
-    /** The catalogue's answer for [ids]; asked once more when it did not come or the catalogue was overloaded, as it often is the first time. */
-    private fun products(ids: List<String>, market: String, locale: String): JsonObject {
-        fun ask() = http.call(XboxRequest(NAMES, "POST", XboxConstants.catalogUrl(market, locale), XboxConstants.CATALOG_HEADERS, json("Products" to ids).toString(), limitMs = NAMES_LIMIT_MS), log)
-            .objectOrFail(NAMES, log)
-        return try { ask() } catch (e: XboxException) {
-            if (e.failure != XboxFailure.NO_NETWORK && e.failure != XboxFailure.SERVICE_DOWN) throw e
-            ask()
-        }
     }
 
     /** The whole wait the service expects for [title] now, in seconds. */
@@ -154,10 +148,6 @@ internal class XboxCloud(private val http: XboxHttp, private val tokens: XboxTok
 
     companion object {
         val CLOUD = listOf(XboxOffering.CLOUD, XboxOffering.CLOUD_FREE)
-        private const val NAMES = "title names"
-        /** The catalogue takes 100 at most. */
-        const val NAMES_AT_ONCE = 50
-        private const val NAMES_LIMIT_MS = 25_000L
         /** The whole catalogue is an answer of some megabytes. */
         private const val LIST_LIMIT_MS = 40_000L
         private val FOR_ALL = setOf(XboxFailure.NO_NETWORK, XboxFailure.SIGNED_OUT, XboxFailure.CANCELLED)

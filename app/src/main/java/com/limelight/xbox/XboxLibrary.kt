@@ -54,10 +54,15 @@ internal data class CloudDetails(
     val wide: String? = null,
     val screenshots: List<String> = emptyList(),
     val trailers: List<CloudTrailer> = emptyList(),
+    /** As [CloudGame.players]. */
+    val players: Set<CloudPlayers>? = null,
 )
 
 /** The cloud's hours of the plan. [renews]: the day they are full again, null while that is not known. */
 internal data class CloudTime(val leftMinutes: Int, val totalMinutes: Int?, val unlimited: Boolean = false, val renews: LocalDate? = null)
+
+/** A cloud session of the account that still runs, on this or another device; [game] is null when the service does not say which one, or it is not in the lists. */
+internal data class CloudRunning(val game: CloudGame?)
 
 /** What the account may do in the cloud. [UNKNOWN]: not answered yet, or no connection; it never reads as a missing plan. */
 internal enum class CloudAccess { UNKNOWN, ALLOWED, NO_PLAN, NOT_IN_COUNTRY }
@@ -139,6 +144,15 @@ internal interface XboxLibrary {
 
     /** The full record of game [id], from the device or the service; null when there is none or no connection. */
     suspend fun details(id: String): CloudDetails?
+
+    /** The wait the service expects for game [id] now, in whole minutes; 0: none, or less than a minute; null: not known. */
+    suspend fun wait(id: String): Int?
+
+    /** The session that a start would end; null when there is none or that is not known. */
+    suspend fun running(): CloudRunning?
+
+    /** Ends the sessions [running] told of, which the player agreed to; a start is refused while one runs. False when one could not be ended. */
+    suspend fun endRunning(): Boolean
 
     /** The size of all kept pictures in bytes, for the settings. */
     suspend fun picturesSize(): Long

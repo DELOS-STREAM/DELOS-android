@@ -36,10 +36,10 @@ class XboxPlayTimeProbeTest {
         val clock = FakeClock()
         val tokens = XboxTokens(FakeService(clock), clock, FakeStore().apply { refreshToken = Secrets.REFRESH }, log)
         val asked = ArrayList<String>()
-        val shown = XboxPlayTimeProbe(tokens, log) { url, _ ->
+        val shown = XboxPlayTimeProbe(XboxPlayTime(tokens, log) { url, _ ->
             asked += url.substringAfter('?')
             if (asked.size == 1) 400 to "{\"code\":\"BadMarket\"}".toByteArray() else 200 to answer.copyOf(answer.size - 1)
-        }.lines("CZ")
+        }, log).lines("CZ")
         assertEquals(listOf("market=CZ&offering=xgpuweb", "market=US&offering=xgpuweb"), asked)
         assertEquals(listOf("HTTP 400, code BadMarket", "HTTP 200, ${answer.size - 1} bytes", "the answer is no protocol buffer"), shown)
         for (secret in Secrets.all) assertFalse(lines.any { secret in it })

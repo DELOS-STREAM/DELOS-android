@@ -22,7 +22,7 @@ internal object XboxConstants {
 
     // The public catalogue (4.3), without an account: names, publisher and two pictures. The full set (RemoteHighSapphire0) takes 10 to 20 s
     // for 100 products or is given up, this one about 1 s (measured 2026-12-28)
-    fun catalogUrl(market: String, locale: String) = "https://catalog.gamepass.com/v3/products?market=$market&language=$locale&hydration=RemoteLowJade0"
+    fun catalogUrl(market: String, locale: String, hydration: String) = "https://catalog.gamepass.com/v3/products?market=$market&language=$locale&hydration=$hydration"
     val CATALOG_HEADERS: Map<String, String> get() = mapOf("ms-cv" to "${java.util.UUID.randomUUID().toString().replace("-", "").take(22)}.0",
         "calling-app-name" to "Xbox Cloud Gaming Web", "calling-app-version" to "26.1.97")
 

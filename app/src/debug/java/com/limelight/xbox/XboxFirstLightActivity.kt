@@ -300,7 +300,7 @@ class XboxFirstLightActivity : Activity() {
     private fun playTime() {
         show("Asking for the play time.")
         start {
-            val lines = XboxPlayTimeProbe(tokens, log).lines(market)
+            val lines = XboxPlayTimeProbe(XboxPlayTime(tokens, log), log).lines(market)
             ui { report("The play time that is left", lines) { cloudPage() } }
         }
     }

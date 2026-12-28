@@ -28,6 +28,8 @@ import java.time.LocalDate
  * - `no_plan`, `not_here`: the account may not play; `none`: it may, but has no game.
  * - `hours_low`, `hours_none`, `unlimited`, `no_hours`: the time left. `no_shelves`: the service gave no shelf and nothing was played.
  * - `ahead`, `ahead_paused`: covers of the catalogue on their way, or waiting for a network that is not metered; missing covers come after a moment.
+ * - `wait_short`, `wait_long`: 4 and 12 minutes of wait for every game. `other_game`: another game of the account still runs; `other_unknown`: the
+ *   same, and the service does not say which.
  * - `no_pictures`: no picture ever comes. `bare`: full records with the name alone.
  */
 internal class XboxLibraryFake(context: Context, private val name: String?) : XboxLibrary {
@@ -107,6 +109,22 @@ internal class XboxLibraryFake(context: Context, private val name: String?) : Xb
             screenshots = List(3 + n % 6) { "fake:$n:shot$it" },
             // Nothing plays behind these addresses
             trailers = List(n % 3) { CloudTrailer("${game.name}: ukázka ${it + 1}", "https://example.com/$n-$it.m3u8", "fake:$n:trailer$it") })
+    }
+
+    override suspend fun wait(id: String): Int? {
+        delay(300)
+        return when (name) { "wait_short" -> 4; "wait_long" -> 12; "offline" -> null; else -> 0 }
+    }
+
+    private var other = name == "other_game" || name == "other_unknown"
+    override suspend fun running(): CloudRunning? {
+        delay(300)
+        return if (other) CloudRunning(games[7].takeIf { name == "other_game" }) else null
+    }
+    override suspend fun endRunning(): Boolean {
+        delay(600)
+        other = false
+        return true
     }
 
     override suspend fun picturesSize(): Long = withContext(Dispatchers.IO) { folder.listFiles().orEmpty().sumOf { it.length() } }

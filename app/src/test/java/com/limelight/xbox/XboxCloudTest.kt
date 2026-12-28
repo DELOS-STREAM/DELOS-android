@@ -77,12 +77,12 @@ class XboxCloudTest {
         answer("title names" to { r ->
             val ids = parseObject(r.body!!)!!.getAsJsonArray("Products").map { it.asString }
             // One part as a map, one as a list, and one product without a name
-            if (ids.size == XboxCloud.NAMES_AT_ONCE) HttpsAnswer(200, json("Products" to json(*ids.map { it.lowercase() to json("ProductTitle" to "Game $it") }.toTypedArray())).toString())
+            if (ids.size == XboxCatalog.AT_ONCE) HttpsAnswer(200, json("Products" to json(*ids.map { it.lowercase() to json("ProductTitle" to "Game $it") }.toTypedArray())).toString())
             else FakeService.ok(json("Products" to listOf(json("StoreId" to ids[0], "ProductTitle" to Secrets.GAME), json("StoreId" to ids[1]))))
         })
-        val names = cloud.names(titles(XboxCloud.NAMES_AT_ONCE + 2), "CZ", "cs-CZ")
-        assertEquals(XboxCloud.NAMES_AT_ONCE + 1, names.size)
-        assertEquals("Game 9PRODUCT7" to Secrets.GAME, names["9PRODUCT7"] to names["9PRODUCT${XboxCloud.NAMES_AT_ONCE + 1}"])
+        val names = cloud.names(titles(XboxCatalog.AT_ONCE + 2), "CZ", "cs-CZ")
+        assertEquals(XboxCatalog.AT_ONCE + 1, names.size)
+        assertEquals("Game 9PRODUCT7" to Secrets.GAME, names["9PRODUCT7"] to names["9PRODUCT${XboxCatalog.AT_ONCE + 1}"])
         assertEquals(2, service.count("title names"))
         assertTrue(service.requests.none { it.step == "title names" && ("Authorization" in it.headers || "market=CZ&language=cs-CZ" !in it.url) })
         assertSilent()
@@ -94,7 +94,7 @@ class XboxCloudTest {
         val named = { r: XboxRequest -> HttpsAnswer(200, json("Products" to parseObject(r.body!!)!!.getAsJsonArray("Products").map { json("StoreId" to it.asString, "ProductTitle" to "Game") }).toString()) }
         // The first part comes at the second try, the second part never
         answer("title names" to { r -> if (++asked == 2) named(r) else HttpsAnswer(504, "") })
-        assertEquals(XboxCloud.NAMES_AT_ONCE, cloud.names(titles(XboxCloud.NAMES_AT_ONCE + 2), "CZ", "cs-CZ").size)
+        assertEquals(XboxCatalog.AT_ONCE, cloud.names(titles(XboxCatalog.AT_ONCE + 2), "CZ", "cs-CZ").size)
         assertEquals(4, asked)
         answer("title names" to { _ -> HttpsAnswer(504, "") })
         assertEquals(XboxFailure.SERVICE_DOWN, assertThrows(XboxException::class.java) { cloud.names(titles(2), "CZ", "cs-CZ") }.failure)
