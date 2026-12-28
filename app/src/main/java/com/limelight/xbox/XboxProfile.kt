@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.google.gson.JsonParser
 import com.limelight.online.SealedRecord
 import com.limelight.online.TokenSeal
-import com.limelight.online.accountHttp
 import com.limelight.online.platformSeal
 import com.limelight.shell.data.decodeImageBytes
 import com.limelight.shell.platform.Context
@@ -85,7 +84,7 @@ internal fun interface XboxPictures {
 /** [XboxPictures] over the shared account client. A redirect is not followed: it could lead away from Microsoft's hosts. */
 internal object OkXboxPictures : XboxPictures {
     private const val LIMIT = 2L * 1024 * 1024
-    private val client by lazy { accountHttp.newBuilder().followRedirects(false).followSslRedirects(false).build() }
+    private val client get() = xboxClient
 
     override fun fetch(url: String, version: String?): XboxPictureFile? = client.newCall(Request.Builder().url(url).build()).execute().use { answer ->
         if (!answer.isSuccessful) throw IOException("HTTP ${answer.code}")

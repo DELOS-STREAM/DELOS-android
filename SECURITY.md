@@ -118,7 +118,7 @@ For PC streams, Delos shows whether video, audio and control are encrypted.
 | PlayStation Takion DATA and DATA_ACK chunks | Authenticated with GMAC after session keys exist, but not encrypted |
 | PlayStation Senkusha network test (UDP 9297) | No encryption |
 | PlayStation discovery and wake (UDP 9302/987) | No encryption |
-| XBOX sign-in and session calls (debug builds only) | Always: HTTPS |
+| XBOX sign-in and session calls (debug builds only) | Always: HTTPS; a redirect is not followed |
 | XBOX console stream (debug builds only) | Always: DTLS, with SRTP for media; the console's certificate is checked against the fingerprint the streaming service gave over HTTPS |
 
 **Encryption of PC video and audio is the host's choice.** A host may leave them in clear on a local network. Delos
