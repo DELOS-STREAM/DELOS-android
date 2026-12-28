@@ -1,5 +1,6 @@
 package com.limelight.shell
 
+import kotlinx.coroutines.launch
 import android.content.Intent
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -90,6 +91,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * - `xbox_sign_in --es preview_state code|asking|expired|refused|no_network` (none: the notice before it), `xbox_consoles --es preview_state searching|found|none`,
  *   `xbox_problem --es preview_state off|unreachable|service|sign_in|other_device|cloud|idle|playtime`, `xbox_settings --es preview_tab stream|picture|network|controls|audio|appearance|account`,
  *   `xbox_settings_search`, `loader_xbox`: its other screens.
+ * - `xbox_cloud --es preview_state <name>` ([com.limelight.xbox.XboxLibraryFake]): the cloud's games, invented, in one of the library's states;
+ *   `--es preview_open filter|start|info|search` with one of its layers or pages, on the game `--ei preview_game <n>` of the list;
+ *   `--ez preview_all true`: the whole catalogue; `--es preview_shelf new|leaving|popular|recent`; `--es preview_text <words>`: what is looked for;
+ *   `--ez preview_empty true`: a filter nothing matches; `--ei preview_columns <3-6>`: covers a row; `--ez preview_grid true`: the focus in the grid.
  * - `tunnel --es preview_state classic|gates|honeycomb|coaster|equalizer|spiral [--es preview_side pc|playstation|xbox] [--ef preview_time <s>] [--ef preview_progress <0-1>]
  *   [--ef preview_opening <0-1>]`: a launch tunnel standing at one moment, over a grey ground ([TunnelPreview]); `--ez preview_run true`: a whole start from it to the opening,
  *   with `--ez preview_handover true` going on in a second window after two seconds, as the stream's does.
@@ -265,6 +270,7 @@ internal object ScreenPreviews {
             "loader_ps" -> { { ConsoleLoaderPreview(com.limelight.shell.side.PlatformSide.PLAYSTATION) } }
             "tunnel" -> { { TunnelPreview(intent) } }
             "tunnel_benchmark" -> { { TunnelBenchmark(intent.getIntExtra("preview_seconds", 10)) } }
+            "xbox_cloud" -> xboxCloud(state, intent)
             "loader_xbox" -> { { ConsoleLoaderPreview(com.limelight.shell.side.PlatformSide.XBOX) } }
             "result" -> {
                 val lost = state == "lost"
@@ -353,6 +359,7 @@ internal object ScreenPreviews {
         FirstUseHintPreview.kind = null
         com.limelight.shell.ps.PsPairPreview.search = null
         com.limelight.shell.xbox.XboxWorld.preview = null
+        com.limelight.shell.xbox.XboxWorld.previewLibrary = null
         com.limelight.shell.xbox.XboxDebug.cloud = true
         com.limelight.shell.screens.StartFocus.xbox = null
     }
@@ -389,6 +396,37 @@ internal object ScreenPreviews {
         com.limelight.shell.xbox.XboxHalves.reset()
         com.limelight.shell.xbox.XboxHalves.cloud = intent.getBooleanExtra("preview_cloud_half", false)
         com.limelight.shell.side.ShellSide.set(com.limelight.shell.side.PlatformSide.XBOX)
+    }
+
+    /** The cloud's page with an invented library ([com.limelight.xbox.XboxLibraryFake]). */
+    private fun xboxCloud(state: String?, intent: Intent): @Composable () -> Unit {
+        val open = intent.getStringExtra("preview_open")
+        var game: com.limelight.xbox.CloudGame? = null
+        return shellPreviewOf(ShellRoute(after = { world ->
+            xbox("ready", intent)(world)
+            val library = com.limelight.xbox.XboxLibraryFake(world.context, state)
+            com.limelight.shell.xbox.XboxWorld.previewLibrary = library
+            kotlinx.coroutines.MainScope().launch { library.run() }
+            val locale = world.context.resources.configuration.locales[0]
+            val page = com.limelight.shell.xbox.XboxCloudState.of(world.context, library, locale)
+            intent.getIntExtra("preview_columns", 0).takeIf { it > 0 }?.let { n -> listOf("wide", "compact", "narrow", "flat").forEach { page.setColumns(it, n) } }
+            page.filter { filter ->
+                filter.copy(everything = intent.getBooleanExtra("preview_all", false),
+                    shelf = intent.getStringExtra("preview_shelf")?.let { com.limelight.shell.xbox.CloudShelf.valueOf(it.uppercase()) } ?: filter.shelf,
+                    touch = intent.getBooleanExtra("preview_empty", false), genres = if (intent.getBooleanExtra("preview_empty", false)) setOf("?") else emptySet())
+            }
+            if (intent.hasExtra("preview_game") || intent.getBooleanExtra("preview_grid", false)) {
+                page.zone = com.limelight.shell.xbox.CloudZone.GRID
+                page.focused = page.page.games.getOrNull(intent.getIntExtra("preview_game", 0))?.id
+            }
+            game = page.page.games.firstOrNull { it.id == page.focused } ?: page.page.games.firstOrNull()
+            when (open) {
+                "search" -> page.search(intent.getStringExtra("preview_text").orEmpty())
+                "info" -> page.info = game
+                "filter" -> world.shell.openLayer(Layer.XboxCloud(com.limelight.shell.xbox.XboxCloudSheet.Filter), FocusTracker())
+                "start" -> game?.let { world.shell.openLayer(Layer.XboxCloud(com.limelight.shell.xbox.XboxCloudSheet.Start(it, null)), FocusTracker()) }
+            }
+        }) { Screen.XboxCloud })
     }
 
     /** The PlayStation side of the start screen (PlayStation colours), with the fake consoles paired or none. */

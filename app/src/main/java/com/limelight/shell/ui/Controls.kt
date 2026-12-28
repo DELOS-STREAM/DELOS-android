@@ -864,6 +864,8 @@ fun TextFieldPill(
     breath: FocusBreath? = null,
     /** What is typed, for the DELOS keyboard's field bar (a dialog's title); the [placeholder] without one. */
     label: String? = null,
+    /** A field its screen came for: it takes the focus and opens its keyboard by itself, once. */
+    opened: Boolean = false,
     onDone: () -> Unit = {},
 ) {
     val colors = LocalDelosColors.current
@@ -906,6 +908,14 @@ fun TextFieldPill(
         return true
     }
     if (entry != null) DisposableEffect(entry, state) { onDispose { entry.fieldGone(state) } }
+    if (opened) androidx.compose.runtime.LaunchedEffect(state) {
+        androidx.compose.runtime.withFrameNanos { }
+        runCatching { fieldFocus.requestFocus() }
+        if (!openEntry()) {
+            engaged = true
+            activated = true
+        }
+    }
     BasicTextField(
         state = state,
         modifier = modifier

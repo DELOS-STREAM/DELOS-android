@@ -114,8 +114,10 @@ fun StatusBar(
     cell: CellStatus? = null,
     /** In the PC's place: which settings these are ("PC settings", "PlayStation settings"; #179), never with [pcName]. */
     badge: String? = null,
+    /** What this part of the app is called, after a hairline beside the brand ("XBOX Cloud Gaming"). */
+    section: String? = null,
 ) {
-    FittedStatusBar(LocalStage.current.compact, nav, pcName, pcOnline, wifi, battery, clock, modifier, onBack, cell, badge)
+    FittedStatusBar(LocalStage.current.compact, nav, pcName, pcOnline, wifi, battery, clock, modifier, onBack, cell, badge, section)
 }
 
 /** The desktop window's buttons before the back button and the brand, when the system puts window buttons on the left. */
@@ -189,7 +191,7 @@ private fun StatusCluster(
 @Composable
 private fun FittedStatusBar(
     compact: Boolean, nav: List<NavButton>?, pcName: String?, pcOnline: Boolean, wifi: WifiStatus, battery: BatteryStatus?, clock: String,
-    modifier: Modifier, onBack: (() -> Unit)?, cell: CellStatus?, badge: String?,
+    modifier: Modifier, onBack: (() -> Unit)?, cell: CellStatus?, badge: String?, section: String?,
 ) {
     val colors = LocalDelosColors.current
     val stage = LocalStage.current
@@ -222,6 +224,7 @@ private fun FittedStatusBar(
                     if (word) BasicText("DELOS", style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 26.tpx, letterSpacing = .14.em))
                     if (pcName != null) if (compact) PcDot(pcName, pcOnline) else PcPill(pcName, pcOnline)
                     if (badge != null) BadgePill(badge)
+                    if (section != null) SectionName(section)
                 }
             }
         }.firstOrNull()?.measure(open).also { lefts[if (word) 1 else 0] = it }
@@ -531,6 +534,15 @@ private fun PcPill(name: String, online: Boolean) {
 
 /** Which settings a settings screen holds, in the PC pill's place and look, without its dot (#179). */
 @Composable
+private fun SectionName(text: String) {
+    val colors = LocalDelosColors.current
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.px)) {
+        Box(Modifier.padding(start = 6.px).width(1.5f.px).height(34.px).background(colors.text.copy(alpha = .22f)))
+        BasicText(text, maxLines = 1, softWrap = false, style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 22.tpx))
+    }
+}
+
+@Composable
 private fun BadgePill(text: String) {
     val colors = LocalDelosColors.current
     BasicText(text, style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 20.tpx), maxLines = 1,
@@ -762,9 +774,10 @@ data class Hint(
  * note (with its "Library" label, then alone) goes first, then hints are left out by [HintKeep]; a compact stage also shortens the labels
  * (the least important hints lose theirs first, a shorter label before none at all) before it leaves out a secondary hint. Where all of
  * it fits, the bar is the plain row: the note at the left, the hints at the right, 34 apart (28 between a compact bar's hints).
+ * [noteLook]: draws the note in a look of its own, with or without what [noteLabel] stands for.
  */
 @Composable
-fun HintBar(hints: List<Hint>, note: String?, modifier: Modifier = Modifier, noteLabel: String? = null, onTap: ((Hint) -> Unit)? = null) {
+fun HintBar(hints: List<Hint>, note: String?, modifier: Modifier = Modifier, noteLabel: String? = null, noteLook: (@Composable (label: Boolean) -> Unit)? = null, onTap: ((Hint) -> Unit)? = null) {
     val stage = LocalStage.current
     val compact = stage.compact
     val safe = stage.safe
@@ -781,7 +794,7 @@ fun HintBar(hints: List<Hint>, note: String?, modifier: Modifier = Modifier, not
     ) { constraints ->
         val open = Constraints()
         val notes = noteVariants.mapIndexed { i, withLabel ->
-            subcompose("note$i") { HintNote(note!!, if (withLabel) noteLabel else null) }.map { it.measure(open) }
+            subcompose("note$i") { if (noteLook != null) noteLook(withLabel) else HintNote(note!!, if (withLabel) noteLabel else null) }.map { it.measure(open) }
         }
         fun width(placeables: List<Placeable>) = placeables.sumOf { it.width }
         fun cell(i: Int, detail: HintDetail) = subcompose("hint$i${detail.name}") { HintCell(hints[i], detail, onTap) }.map { it.measure(open) }

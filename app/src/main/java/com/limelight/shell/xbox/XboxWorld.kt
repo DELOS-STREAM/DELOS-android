@@ -16,6 +16,7 @@ import com.limelight.xbox.XboxAccountState
 import com.limelight.xbox.XboxConsole
 import com.limelight.xbox.XboxConsoleStore
 import com.limelight.xbox.XboxKept
+import com.limelight.xbox.XboxLibrary
 import com.limelight.xbox.XboxService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -108,7 +109,14 @@ internal object XboxWorld {
     /** Debug builds: fixed states instead of the account, for the screen previews and the demo ([XboxDebug.demo]). */
     var preview: XboxSource? by mutableStateOf(null)
 
+    /** Debug builds: the invented games of the screen previews and the demo. */
+    var previewLibrary: XboxLibrary? by mutableStateOf(null)
+
     private var live: XboxSource? = null
+
+    /** The account's cloud library; null where this app has none. */
+    @Suppress("UNUSED_PARAMETER")
+    fun library(context: Context): XboxLibrary? = previewLibrary
 
     fun source(context: Context): XboxSource = preview ?: live ?: LiveXbox(context.applicationContext).also { live = it }
 }
@@ -117,4 +125,11 @@ internal object XboxWorld {
 internal fun rememberXbox(): XboxSource {
     val context = LocalContext.current
     return remember(XboxWorld.preview) { XboxWorld.source(context) }
+}
+
+/** The cloud library of the page on the screen, which opens only where there is one ([XboxHandOver.openLibrary]). */
+@Composable
+internal fun rememberXboxLibrary(): XboxLibrary {
+    val context = LocalContext.current
+    return remember(XboxWorld.previewLibrary) { checkNotNull(XboxWorld.library(context)) }
 }
