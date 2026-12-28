@@ -12,8 +12,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import com.limelight.shell.settings.Appearance
@@ -66,7 +68,9 @@ internal fun XboxBackground(appearance: Appearance, modifier: Modifier = Modifie
         val wave = XboxWavePicture(stage.stageWidth, stage.stageWidth * aspect, XboxWave.STILL, appearance.dark)
         picture = withContext(Dispatchers.Default) { waveBitmap(wave.render(size.width, size.height), size.width, size.height) }
     }
-    Canvas(modifier.fillMaxSize().onSizeChanged { size = it }) {
+    // A layer of its own: a frame of the interface between two ticks, and every glass over it, takes the finished picture, not the shader
+    Canvas(modifier.fillMaxSize().onSizeChanged { size = it }
+        .graphicsLayer { compositingStrategy = if (moves) CompositingStrategy.Offscreen else CompositingStrategy.Auto }) {
         // Subscribes the drawing to the throttled clock
         if (moves) tick
         val still = picture

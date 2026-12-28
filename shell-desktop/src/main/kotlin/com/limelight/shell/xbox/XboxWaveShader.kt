@@ -22,6 +22,8 @@ internal object XboxWaveShader {
         }
     }
 
+    private val frame = XboxWave.Frame()
+
     /** Whether this device can draw it. */
     val available: Boolean get() = program != null
 
@@ -31,7 +33,7 @@ internal object XboxWaveShader {
         program.set(XboxWave.colours(dark))
         program.uniform("light", if (dark) 0f else 1f)
         program.uniform("size", width, height)
-        program.uniform("time", seconds + XboxWave.START)
+        program.set(frame.at(seconds, dark))
         scope.drawRect(ShaderBrush(program.makeShader().asComposeShader()), size = Size(width, height))
     }
 

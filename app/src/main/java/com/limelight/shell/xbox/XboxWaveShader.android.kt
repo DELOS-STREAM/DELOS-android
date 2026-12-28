@@ -33,6 +33,7 @@ internal object XboxWaveShader {
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private class Program(private val shader: RuntimeShader) {
         private val brush = ShaderBrush(shader)
+        private val frame = XboxWave.Frame()
         private var colours: Map<String, FloatArray>? = null
 
         init { set(XboxWave.SHAPE) }
@@ -47,7 +48,7 @@ internal object XboxWaveShader {
                 shader.setFloatUniform("light", if (dark) 0f else 1f)
             }
             shader.setFloatUniform("size", width, height)
-            shader.setFloatUniform("time", seconds + XboxWave.START)
+            set(frame.at(seconds, dark))
             scope.drawRect(brush, size = Size(width, height))
         }
     }
