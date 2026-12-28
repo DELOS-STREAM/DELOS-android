@@ -1,0 +1,94 @@
+// The binary `input` channel, protocol 1.0 (versions up to 8): what DELOS sends (client metadata, controller reports, picture times) and
+// reads (rumble, picture size). Plain C without the transport library, allocation, locks or a clock: the owner serialises the calls and
+// gives the time. All fields are little-endian.
+#ifndef XS_INPUT_H
+#define XS_INPUT_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define XS_INPUT_PADS 4
+#define XS_INPUT_SEND_EVERY_US 4000         // changes, at most 250 a second
+#define XS_INPUT_HEARTBEAT_US 250000        // the unchanged state again
+#define XS_INPUT_RETRY_US 100000            // after a send that failed
+#define XS_INPUT_DEAD_US 3000000            // of failed sends only: input starts again
+#define XS_INPUT_MAX_PACKET 160
+
+typedef struct {
+    uint16_t buttons; // XS_BUTTON_…
+    uint16_t left_trigger, right_trigger;
+    int16_t left_x, left_y, right_x, right_y; // up is positive
+} xs_pad;
+
+enum {
+    XS_BUTTON_XBOX = 0x0002, XS_BUTTON_MENU = 0x0004, XS_BUTTON_VIEW = 0x0008, XS_BUTTON_A = 0x0010, XS_BUTTON_B = 0x0020, XS_BUTTON_X = 0x0040,
+    XS_BUTTON_Y = 0x0080, XS_BUTTON_UP = 0x0100, XS_BUTTON_DOWN = 0x0200, XS_BUTTON_LEFT = 0x0400, XS_BUTTON_RIGHT = 0x0800,
+    XS_BUTTON_LB = 0x1000, XS_BUTTON_RB = 0x2000, XS_BUTTON_LS = 0x4000, XS_BUTTON_RS = 0x8000
+};
+
+typedef struct {
+    uint32_t metadata;   // client metadata packets
+    uint32_t reports;    // packets with a changed controller
+    uint32_t heartbeats; // packets that repeat the state
+    uint32_t failures;   // sends that failed
+    uint32_t restarts;   // how often dead input was started again
+} xs_input_totals;
+
+typedef struct {
+    xs_input_totals totals;
+    uint32_t sequence;   // of the next packet; moves only when a send succeeded: one gap ends the input of a session
+    bool greeted;        // client metadata sent
+    bool restarting;
+    bool present[XS_INPUT_PADS], changed[XS_INPUT_PADS];
+    xs_pad pads[XS_INPUT_PADS];
+    int64_t sent_us;     // the last controller packet
+    int64_t retry_us;
+    int64_t failing_since_us; // 0 while sends succeed
+} xs_input;
+
+// Sends one packet on the channel; false when it could not, or when earlier ones still wait there.
+typedef bool (*xs_input_send)(void *user, const uint8_t *data, size_t size);
+
+void xs_input_init(xs_input *input);
+// A controller came or went; one that comes starts with nothing pressed.
+void xs_input_present(xs_input *input, int index, bool present);
+// The newest state of a controller; replaces one that was not sent yet.
+void xs_input_set(xs_input *input, int index, const xs_pad *pad);
+
+typedef struct {
+    int64_t next_us; // call again at this time at the latest
+    bool revived;    // the input had been dead and its metadata is sent anew: announce the controllers again
+} xs_input_step;
+
+// Sends what is due at [now_us] (a monotonic clock, above 0). Call it after every change and at the time it returned.
+xs_input_step xs_input_run(xs_input *input, int64_t now_us, xs_input_send send, void *user);
+
+// ---- Packets ----
+
+size_t xs_input_write_metadata(uint8_t *out, uint32_t sequence, double now_ms);
+// One record per controller in [mask].
+size_t xs_input_write_pads(uint8_t *out, uint32_t sequence, double now_ms, const xs_pad *pads, unsigned mask);
+
+typedef struct {
+    bool has_size;
+    uint32_t width, height;
+    bool has_rumble;
+    uint8_t pad;
+    uint8_t left, right, left_trigger, right_trigger; // 0..100
+    uint16_t duration_ms, delay_ms;
+    uint8_t repeat;
+} xs_input_feedback;
+
+// Reads a packet of the server; false when it is shorter than its flags promise or not a four-motor rumble.
+bool xs_input_read(const uint8_t *data, size_t size, xs_input_feedback *out);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

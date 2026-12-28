@@ -8,6 +8,9 @@ import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -23,8 +26,8 @@ import java.util.UUID
 import kotlin.concurrent.thread
 
 /**
- * Debug-build screen for the first contact with the owner's Xbox: sign in with a code, choose a console, count its video for a minute.
- * No picture, sound or input. Not in release builds, and nothing in the app opens it; only the adb shell may (the manifest asks for the
+ * Debug-build screen for the first contact with the owner's Xbox: sign in with a code, choose a console, count its video while the controller's
+ * state goes to it (a button of the controller does not press anything on this screen then). No picture or sound. Not in release builds, and nothing in the app opens it; only the adb shell may (the manifest asks for the
  * DUMP permission, which apps do not have):
  * `adb shell am start -n io.github.meitoncz.delos.debug/com.limelight.xbox.XboxFirstLightActivity`.
  * Everything it logs is under the tag [TAG], without tokens, codes, names, ids and addresses ([XboxLog]).
@@ -40,6 +43,10 @@ class XboxFirstLightActivity : Activity() {
     /** The work under way; what an older one still reports is ignored. */
     private var work: Thread? = null
     private var streaming = false
+
+    /** The run that gets the controller's state, and that state; main thread. */
+    private var light: XboxFirstLight? = null
+    private var pad = XboxPad()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -168,7 +175,7 @@ class XboxFirstLightActivity : Activity() {
     private fun showConsoles() {
         streaming = false
         show(if (consoles.isEmpty()) "No console found. Turn it on and allow remote features in its settings." else "Turn the console on, then tap it.")
-        for (console in consoles) button("${console.name}\n${power(console.power)}") { run(console, XboxTest.STANDARD) }
+        for (console in consoles) button("${console.name}\n${power(console.power)}") { run(console, XboxTest.WITH_INPUT) }
         button("Look again") { startOver() }
         button("Sign out") { signOut() }
     }
@@ -188,6 +195,9 @@ class XboxFirstLightActivity : Activity() {
     private fun run(console: XboxConsole, test: XboxTest) {
         show(XboxStage.STARTING.sentence)
         streaming = true
+        val light = XboxFirstLight(http, tokens, store, NativeXboxTransport.FACTORY, SystemXboxClock, log) { UUID.randomUUID().toString() }
+        this.light = light.takeIf { test.withInput }
+        pad = XboxPad()
         start {
             var numbers: TextView? = null
             val progress = object : XboxFirstLight.Progress {
@@ -198,22 +208,51 @@ class XboxFirstLightActivity : Activity() {
                 }
 
                 override fun second(second: XboxSecond) = ui {
-                    numbers?.text = "${XboxFirstLight.COUNT_SECONDS - second.number} s left\n${second.picture ?: "No picture yet"}\n" +
-                        "${second.frames} pictures per second\n${XboxReport.rounded(second.megabits)} Mbit per second\n${second.packetsLostTotal} packets lost"
+                    numbers?.text = "${test.seconds - second.number} s left\n${second.picture ?: "No picture yet"}\n" +
+                        "${second.frames} pictures per second\n${XboxReport.rounded(second.megabits)} Mbit per second\n${second.packetsLostTotal} packets lost\n${second.input.reports} controller changes sent"
                 }
             }
-            val report = XboxFirstLight(http, tokens, store, NativeXboxTransport.FACTORY, SystemXboxClock, log, { UUID.randomUUID().toString() })
-                .run(console, test, Locale.getDefault().toLanguageTag(), TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000, progress)
+            val report = light.run(console, test, Locale.getDefault().toLanguageTag(), TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000, progress)
             ui { showReport(console, report) }
         }
     }
 
     private fun showReport(console: XboxConsole, report: XboxReport) {
         streaming = false
+        light = null
         show(report.verdict())
+        if (report.seconds.isNotEmpty()) text(if (report.outlivedAMinute) "The session outlived a minute." else "The session did not outlive a minute.", 20f, bold = true)
         text(report.lines().drop(1).joinToString("\n\n"), 15f).gravity = Gravity.START
         for (test in XboxTest.entries) button(if (test == report.test) "${test.label}: again" else test.label) { run(console, test) }
         button("Back to the consoles") { startOver() }
+    }
+
+    // ---- The controller, for a run with input ----
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val button = BUTTONS[event.keyCode]
+        if (light == null || button == null || !event.isFromSource(InputDevice.SOURCE_GAMEPAD) && !event.isFromSource(InputDevice.SOURCE_DPAD)) return super.dispatchKeyEvent(event)
+        change(pad.copy(buttons = if (event.action == KeyEvent.ACTION_DOWN) pad.buttons or button else pad.buttons and button.inv()))
+        return true
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (light == null || !event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return super.dispatchGenericMotionEvent(event)
+        fun stick(axis: Int, sign: Int = 1) = (event.getAxisValue(axis) * sign * 32767).toInt().coerceIn(-32767, 32767)
+        fun trigger(vararg axes: Int) = (axes.maxOf(event::getAxisValue) * 65535).toInt().coerceIn(0, 65535)
+        val hatX = event.getAxisValue(MotionEvent.AXIS_HAT_X)
+        val hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
+        val hat = (if (hatX < -.5f) XboxButton.LEFT else 0) or (if (hatX > .5f) XboxButton.RIGHT else 0) or
+            (if (hatY < -.5f) XboxButton.UP else 0) or (if (hatY > .5f) XboxButton.DOWN else 0)
+        change(XboxPad(pad.buttons and HAT.inv() or hat, trigger(MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_BRAKE), trigger(MotionEvent.AXIS_RTRIGGER, MotionEvent.AXIS_GAS),
+            stick(MotionEvent.AXIS_X), stick(MotionEvent.AXIS_Y, -1), stick(MotionEvent.AXIS_Z), stick(MotionEvent.AXIS_RZ, -1)))
+        return true
+    }
+
+    private fun change(next: XboxPad) {
+        if (next == pad) return
+        pad = next
+        light?.controller(next)
     }
 
     // ---- Views ----
@@ -253,5 +292,12 @@ class XboxFirstLightActivity : Activity() {
 
     private companion object {
         const val TAG = "XboxFirstLight"
+        const val HAT = XboxButton.UP or XboxButton.DOWN or XboxButton.LEFT or XboxButton.RIGHT
+        val BUTTONS = mapOf(
+            KeyEvent.KEYCODE_BUTTON_A to XboxButton.A, KeyEvent.KEYCODE_BUTTON_B to XboxButton.B, KeyEvent.KEYCODE_BUTTON_X to XboxButton.X,
+            KeyEvent.KEYCODE_BUTTON_Y to XboxButton.Y, KeyEvent.KEYCODE_BUTTON_L1 to XboxButton.LB, KeyEvent.KEYCODE_BUTTON_R1 to XboxButton.RB,
+            KeyEvent.KEYCODE_BUTTON_THUMBL to XboxButton.LS, KeyEvent.KEYCODE_BUTTON_THUMBR to XboxButton.RS, KeyEvent.KEYCODE_BUTTON_START to XboxButton.MENU,
+            KeyEvent.KEYCODE_BUTTON_SELECT to XboxButton.VIEW, KeyEvent.KEYCODE_BUTTON_MODE to XboxButton.XBOX, KeyEvent.KEYCODE_DPAD_UP to XboxButton.UP,
+            KeyEvent.KEYCODE_DPAD_DOWN to XboxButton.DOWN, KeyEvent.KEYCODE_DPAD_LEFT to XboxButton.LEFT, KeyEvent.KEYCODE_DPAD_RIGHT to XboxButton.RIGHT)
     }
 }

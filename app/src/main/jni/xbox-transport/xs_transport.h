@@ -1,6 +1,5 @@
 // The secured transport of an Xbox stream (WebRTC: ICE, DTLS, SRTP, SCTP data channels), behind one header, so that the library under it
-// (libdatachannel, xs_transport_ldc.cpp, the only file that includes it) can be replaced. This build only counts what arrives: there is
-// no decoder, no audio output and no controller input.
+// (libdatachannel, xs_transport_ldc.cpp, the only file that includes it) can be replaced. Video and sound are only counted so far.
 //
 // Order of use: create, offer, answer, remote candidates, then the events tell the rest. The functions may be called from any thread;
 // events come from the transport's threads, one at a time, and must not call xs_destroy. Nothing here logs: descriptions, candidates
@@ -12,6 +11,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "xs_input.h"
 #include "xs_rtp.h"
 
 #ifdef __cplusplus
@@ -43,6 +43,8 @@ typedef struct {
     uint32_t keyframe_requests_total;
     uint32_t nacks_total;    // packets asked for again
     xs_video_totals video;
+    xs_input_totals input;
+    uint32_t rumbles_total;
 } xs_second;
 
 typedef struct {
@@ -52,6 +54,9 @@ typedef struct {
     void (*channel_open)(void *user, const char *label);
     void (*channel_text)(void *user, const char *label, const char *text, size_t size);
     void (*second)(void *user, const xs_second *second);
+    void (*rumble)(void *user, const xs_input_feedback *rumble);
+    // The input had been dead and runs again: take the controllers away on `control` and announce them anew.
+    void (*input_revived)(void *user);
 } xs_events;
 
 typedef struct {
@@ -73,6 +78,13 @@ bool xs_add_remote_candidate(xs_transport *transport, const char *candidate, con
 
 // Sends on an open data channel; false when it is not open or the send failed.
 bool xs_send(xs_transport *transport, const char *label, const void *data, size_t size, bool text);
+
+// Starts the input: client metadata, then the controllers' states from a thread of its own (xs_input.h). Call it once `input` is open and
+// the authorization is sent; false when the channel is not open. The controllers and their states may be set before.
+bool xs_start_input(xs_transport *transport);
+void xs_set_controller_present(xs_transport *transport, int index, bool present);
+// The newest state of a controller; sent at once, or 4 ms after the last packet.
+void xs_set_controller(xs_transport *transport, int index, const xs_pad *pad);
 
 // The candidates of the path in use, as candidate texts; false before there is one.
 bool xs_selected_path(xs_transport *transport, char *local, size_t local_size, char *remote, size_t remote_size);

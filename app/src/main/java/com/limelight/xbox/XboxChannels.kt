@@ -1,25 +1,28 @@
 package com.limelight.xbox
 
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-
-/** Sends on a data channel; false when it could not. */
+/** The data channels as [XboxChannels] uses them; the sending functions return false when they could not. */
 internal interface XboxChannelPort {
     fun sendText(label: String, text: String): Boolean
-    fun sendBytes(label: String, bytes: ByteArray): Boolean
+
+    /** Starts the binary `input` channel: the client metadata, then the states of the controllers that are there (9). */
+    fun startInput(): Boolean
+
+    /** A controller came ([present]) or went; its reports start or stop. */
+    fun setController(index: Int, present: Boolean)
 }
 
 /**
- * The JSON channels `message` and `control` and the first packet of `input` (7, 8): the start order, the configuration, and the answers
- * the server needs. Called from one thread. No controller is announced: there is no input in this slice.
+ * The JSON channels `message` and `control` and the start of `input` (7, 8): the start order, the controllers, the configuration, and the
+ * answers the server needs. Called from one thread.
  */
 internal class XboxChannels(private val port: XboxChannelPort, private val installId: String, private val uuid: () -> String,
-                            private val now: () -> Long, private val log: XboxLog) {
+                            private val log: XboxLog) {
     private val open = HashSet<String>()
     private var handshakeSent = false
     private var acknowledged = false
     private var authorized = false
     private var inputStarted = false
+    private val controllers = sortedSetOf<Int>()
 
     /** Whether the whole start order went through. */
     var ready = false
@@ -45,17 +48,34 @@ internal class XboxChannels(private val port: XboxChannelPort, private val insta
             if (CONTROL !in open) return
             authorized = port.sendText(CONTROL, json("message" to "authorizationRequest", "accessKey" to XboxConstants.CONTROL_ACCESS_KEY).toString())
             if (!authorized) return
+            controllers.forEach { announce(it, true) }
         }
         if (!inputStarted) {
             if (INPUT !in open) return
-            inputStarted = port.sendBytes(INPUT, clientMetadata(now()))
+            inputStarted = port.startInput()
             if (!inputStarted) return
         }
         configuration(installId).forEach { (target, content) ->
             port.sendText(MESSAGE, json("type" to "Message", "id" to uuid(), "target" to target, "content" to content, "cv" to "").toString())
         }
         ready = true
-        log.line("channels: handshake acknowledged, authorization, client data and configuration sent")
+        log.line("channels: handshake acknowledged, authorization, ${controllers.size} controllers, input and configuration sent")
+    }
+
+    /** Controller [index] (0..3) came or went: the console and the reports learn it, now or as soon as the channels run (8.2). */
+    fun controller(index: Int, present: Boolean) {
+        if (index !in 0 until MAX_CONTROLLERS || !(if (present) controllers.add(index) else controllers.remove(index))) return
+        port.setController(index, present)
+        if (authorized) announce(index, present)
+    }
+
+    private fun announce(index: Int, added: Boolean) =
+        port.sendText(CONTROL, json("message" to "gamepadChanged", "gamepadIndex" to index, "wasAdded" to added).toString())
+
+    /** The input was dead and started again: the console gets every controller anew (9.7). */
+    fun inputRevived() {
+        log.line("channels: input started again")
+        controllers.forEach { announce(it, false); announce(it, true) }
     }
 
     /** A text of the server on [label]; nothing received on `control` means anything (8.2). */
@@ -88,10 +108,7 @@ internal class XboxChannels(private val port: XboxChannelPort, private val insta
         const val MESSAGE = "message"
         const val CONTROL = "control"
         const val INPUT = "input"
-
-        /** The first input packet (9.1, 9.2): flag 8, sequence 0, the time, one touch point at most. */
-        fun clientMetadata(nowMs: Long): ByteArray =
-            ByteBuffer.allocate(15).order(ByteOrder.LITTLE_ENDIAN).putShort(8).putInt(0).putDouble(nowMs.toDouble()).put(1).array()
+        const val MAX_CONTROLLERS = 4
 
         /** The configuration messages in their order: target and content (8.1). */
         fun configuration(installId: String): List<Pair<String, String>> = listOf(

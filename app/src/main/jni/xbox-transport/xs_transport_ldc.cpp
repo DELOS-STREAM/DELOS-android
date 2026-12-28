@@ -5,9 +5,11 @@
 #include <rtc/rtc.hpp>
 
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstring>
+#include <functional>
 #include <map>
 #include <mutex>
 #include <set>
@@ -18,6 +20,11 @@
 namespace {
 
 using Lock = std::lock_guard<std::mutex>;
+
+int64_t nowUs() {
+    using namespace std::chrono;
+    return duration_cast<microseconds>(steady_clock::now().time_since_epoch()).count();
+}
 
 int64_t nowMs() {
     using namespace std::chrono;
@@ -230,6 +237,77 @@ private:
     xs_video_totals lastTotals{};
 };
 
+// Runs the input of xs_input.h on a thread of its own: at once after a change, otherwise when the next packet is due
+class InputLoop {
+public:
+    using Send = std::function<bool(const uint8_t *, size_t)>;
+
+    InputLoop(Send send, std::function<void()> revived) : send(std::move(send)), revived(std::move(revived)) { xs_input_init(&input); }
+    ~InputLoop() { stop(); }
+
+    void start() {
+        Lock lock(mutex);
+        if (!thread.joinable() && !stopped) thread = std::thread([this] { run(); });
+    }
+
+    // Not from the loop's own thread
+    void stop() {
+        {
+            Lock lock(mutex);
+            stopped = true;
+        }
+        wake.notify_all();
+        if (thread.joinable()) thread.join();
+    }
+
+    void present(int index, bool value) {
+        {
+            Lock lock(mutex);
+            xs_input_present(&input, index, value);
+        }
+        wake.notify_all();
+    }
+
+    void set(int index, const xs_pad &pad) {
+        {
+            Lock lock(mutex);
+            xs_input_set(&input, index, &pad);
+        }
+        wake.notify_all();
+    }
+
+    xs_input_totals totals() {
+        Lock lock(mutex);
+        return input.totals;
+    }
+
+private:
+    void run() {
+        using namespace std::chrono;
+        std::unique_lock<std::mutex> lock(mutex);
+        while (!stopped) {
+            const auto step = xs_input_run(&input, nowUs(), [](void *user, const uint8_t *data, size_t size) {
+                return static_cast<InputLoop *>(user)->send(data, size);
+            }, this);
+            if (step.revived) {
+                lock.unlock();
+                revived();
+                lock.lock();
+                continue;
+            }
+            wake.wait_until(lock, steady_clock::time_point(duration_cast<steady_clock::duration>(microseconds(step.next_us))));
+        }
+    }
+
+    const Send send;
+    const std::function<void()> revived;
+    std::mutex mutex;
+    std::condition_variable wake;
+    bool stopped = false;
+    xs_input input;
+    std::thread thread;
+};
+
 // Hands events to the owner one at a time, and none after [stop]
 class Events {
 public:
@@ -260,6 +338,8 @@ struct xs_transport {
     std::shared_ptr<rtc::PeerConnection> peer;
     std::shared_ptr<rtc::Track> audio, video;
     std::map<std::string, std::shared_ptr<rtc::DataChannel>> channels;
+    std::unique_ptr<InputLoop> input;
+    std::atomic<uint32_t> rumbles{0};
 
     std::mutex timerMutex;
     std::condition_variable timerWake;
@@ -277,6 +357,8 @@ struct xs_transport {
                     next += std::chrono::seconds(1);
                     xs_second second;
                     receiver->second(second);
+                    second.input = input->totals();
+                    second.rumbles_total = rumbles;
                     events->with([&](const xs_events &e, void *user) { e.second(user, &second); });
                 }
             } else {
@@ -294,6 +376,7 @@ struct xs_transport {
         }
         timerWake.notify_all();
         if (timer.joinable()) timer.join();
+        if (input) input->stop();
         receiver->setSender(nullptr);
         for (auto &[label, channel] : channels) channel->resetCallbacks();
         if (video) video->resetCallbacks();
@@ -335,7 +418,12 @@ static void connectEvents(xs_transport &t) {
         channel->onOpen([events, label = label] {
             events->with([&](const xs_events &e, void *user) { e.channel_open(user, label.c_str()); });
         });
-        channel->onMessage([](rtc::binary) {}, [events, label = label](std::string text) {
+        channel->onMessage([&t, events, isInput = label == "input"](rtc::binary data) {
+            xs_input_feedback feedback;
+            if (!isInput || !xs_input_read(reinterpret_cast<const uint8_t *>(data.data()), data.size(), &feedback) || !feedback.has_rumble) return;
+            t.rumbles++;
+            events->with([&](const xs_events &e, void *user) { e.rumble(user, &feedback); });
+        }, [events, label = label](std::string text) {
             events->with([&](const xs_events &e, void *user) { e.channel_text(user, label.c_str(), text.data(), text.size()); });
         });
     }
@@ -359,6 +447,16 @@ xs_transport *xs_create(const xs_config *config, const xs_events *events, void *
         init.protocol = kind.protocol;
         t->channels[kind.label] = t->peer->createDataChannel(kind.label, init);
     }
+    t->input = std::make_unique<InputLoop>([channel = t->channels["input"]](const uint8_t *data, size_t size) {
+        // What still waits in the library's queue would only make this state older
+        try {
+            if (!channel->isOpen() || channel->bufferedAmount() > 0) return false;
+            channel->send(reinterpret_cast<const std::byte *>(data), size);
+            return true;
+        } catch (const std::exception &) {
+            return false;
+        }
+    }, [events = t->events] { events->with([](const xs_events &e, void *user) { e.input_revived(user); }); });
     connectEvents(*t);
     t->timer = std::thread([raw = t.get()] { raw->runTimer(); });
     return t.release();
@@ -403,6 +501,16 @@ bool xs_send(xs_transport *t, const char *label, const void *data, size_t size, 
 } catch (const std::exception &) {
     return false;
 }
+
+bool xs_start_input(xs_transport *t) {
+    if (!t->channels["input"]->isOpen()) return false;
+    t->input->start();
+    return true;
+}
+
+void xs_set_controller_present(xs_transport *t, int index, bool present) { t->input->present(index, present); }
+
+void xs_set_controller(xs_transport *t, int index, const xs_pad *pad) { t->input->set(index, *pad); }
 
 bool xs_selected_path(xs_transport *t, char *local, size_t localSize, char *remote, size_t remoteSize) try {
     rtc::Candidate ours, theirs;

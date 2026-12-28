@@ -8,13 +8,14 @@ internal enum class XboxStage(val sentence: String) {
     STARTING("Asking the console to start."),
     NEGOTIATING("Agreeing on the video with the console."),
     CONNECTING("Looking for the way to the console."),
-    COUNTING("Connected. Counting the video for one minute."),
+    COUNTING("Connected. Counting the video."),
     ENDING("Ending the session."),
 }
 
-/** One variant of the run; [label] is its button. */
-internal enum class XboxTest(val label: String, val identity: XboxIdentity, val offer: XboxOfferProfile) {
-    STANDARD("Test 1 (start here)", XboxIdentity.WINDOWS, XboxOfferProfile.BROWSER),
+/** One variant of the run; [label] is its button, [seconds] its length. Only one [withInput] tells the console of a controller. */
+internal enum class XboxTest(val label: String, val identity: XboxIdentity, val offer: XboxOfferProfile, val seconds: Int = 60, val withInput: Boolean = false) {
+    WITH_INPUT("Test with controller, 3 minutes (start here)", XboxIdentity.WINDOWS, XboxOfferProfile.BROWSER, seconds = 180, withInput = true),
+    STANDARD("Test 1", XboxIdentity.WINDOWS, XboxOfferProfile.BROWSER),
     SIZED_OFFER("Test 2", XboxIdentity.WINDOWS, XboxOfferProfile.SIZED),
     ANDROID_IDENTITY("Test 3", XboxIdentity.ANDROID, XboxOfferProfile.BROWSER),
 }
@@ -33,6 +34,13 @@ internal class XboxReport(val test: XboxTest) {
     val seconds = ArrayList<XboxSecond>()
     var endReason: String? = null
     var failure: XboxException? = null
+
+    /** Changes of the controller's state that reached the run. */
+    var controllerChanges = 0
+    var firstRumble: XboxRumble? = null
+
+    /** Whether the session lived longer than a client without input is allowed to (KickForNoClientConnection after 55 to 60 s). */
+    val outlivedAMinute: Boolean get() = length() > MINUTE_LIMIT_MS
 
     /** Whether video came, and how well, in one sentence. */
     fun verdict(): String {
@@ -69,10 +77,18 @@ internal class XboxReport(val test: XboxTest) {
         add("Mbit/s: ${rounded(megabits())} on average, ${rounded(seconds.maxOf { it.megabits })} at most, ${test.identity.bitsPerSecond / 1_000_000} asked for")
         add("Packets: ${last.packetsTotal} received, ${last.packetsLostTotal} lost, ${last.packetsRecoveredTotal} repaired, ${last.nacksTotal} asked again, ${last.keyframeRequestsTotal} keyframe requests")
         add("Sound packets: ${last.audioPacketsTotal}; unknown packets: ${last.unknownPacketsTotal}")
+        val input = last.input
+        add("Outlived 60 s: ${if (outlivedAMinute) "YES" else "NO"}, it ran ${length() / 1000} s of ${test.seconds} s")
+        add("Input sent: ${input.metadata} client metadata, ${input.reports} changes, ${input.heartbeats} heartbeats; ${input.failures} failed, ${input.restarts} restarts")
+        if (test.withInput) add("Controller: $controllerChanges changes of your controller seen")
+        add("Rumble received: ${input.rumbles}${firstRumble?.let { ", first $it" }.orEmpty()}")
         add("Per second (pictures/Mbit): " + seconds.joinToString(" ") { "${it.frames}/${rounded(it.megabits)}" })
     }
 
     companion object {
+        /** The service ended sessions without input 58 s after the connection (first live test). */
+        const val MINUTE_LIMIT_MS = 62_000L
+
         fun rounded(value: Double): String = String.format(Locale.ROOT, "%.1f", value)
 
         /** Neighbouring equal items as one with their number. */
@@ -88,7 +104,7 @@ internal class XboxReport(val test: XboxTest) {
 }
 
 /**
- * The first light on a console: starts a session, connects, counts the incoming video for a minute and ends the session, whatever happens
+ * The first light on a console: starts a session, connects, counts the incoming video for the test's length and ends the session, whatever happens
  * on the way. Blocking; an interrupt of the thread stops it (the session is still ended).
  */
 internal class XboxFirstLight(
@@ -99,6 +115,11 @@ internal class XboxFirstLight(
         fun stage(stage: XboxStage)
         fun second(second: XboxSecond)
     }
+
+    /** The newest state of the player's controller; from any thread. Runs without input ignore it. */
+    fun controller(pad: XboxPad) { onController?.invoke(pad) }
+
+    @Volatile private var onController: ((XboxPad) -> Unit)? = null
 
     fun consoles(): List<XboxConsole> = XboxApi(http, tokens, XboxIdentity.WINDOWS, log).consoles()
 
@@ -120,6 +141,7 @@ internal class XboxFirstLight(
         } catch (e: XboxException) {
             report.failure = e
         } finally {
+            onController = null
             progress.stage(XboxStage.ENDING)
             session.close()
         }
@@ -145,7 +167,11 @@ internal class XboxFirstLight(
                 ?: throw XboxException(XboxFailure.TRANSPORT, "transport")
             opened.use {
                 transport = it
-                channels = XboxChannels(it, store.installId, uuid, clock::now, log)
+                channels = XboxChannels(it, store.installId, uuid, log)
+                if (report.test.withInput) {
+                    channels.controller(0, true)
+                    onController = { pad -> it.controller(0, pad); report.controllerChanges++ }
+                }
                 negotiate(bitrate)
                 progress.stage(XboxStage.CONNECTING)
                 connect()
@@ -215,8 +241,8 @@ internal class XboxFirstLight(
         }
 
         private fun count() {
-            val until = clock.now() + COUNT_SECONDS * 1000L + COUNT_GRACE_MS
-            while (report.seconds.size < COUNT_SECONDS && clock.now() < until) {
+            val until = clock.now() + report.test.seconds * 1000L + COUNT_GRACE_MS
+            while (report.seconds.size < report.test.seconds && clock.now() < until) {
                 next(until)
                 (channels.endReason ?: session.ended)?.let { reason ->
                     report.endReason = reason
@@ -235,6 +261,8 @@ internal class XboxFirstLight(
                 is XboxEvent.ChannelOpen -> { log.line("channel open: ${event.label}"); channels.opened(event.label) }
                 is XboxEvent.ChannelText -> channels.received(event.label, event.text)
                 is XboxEvent.Second -> second(event.second)
+                is XboxEvent.Rumble -> if (report.firstRumble == null) { report.firstRumble = event.rumble; log.line("first rumble: ${event.rumble}") }
+                XboxEvent.InputRevived -> channels.inputRevived()
             }
             report.channelsReady = channels.ready
         }
@@ -260,14 +288,13 @@ internal class XboxFirstLight(
             keyframeRequests = second.keyframeRequestsTotal
             if (second.number == 1 || second.number % 10 == 0) {
                 log.line("second ${second.number}: ${second.picture ?: "no picture yet"}, ${second.frames} pictures, " +
-                    "${XboxReport.rounded(second.megabits)} Mbit, ${second.packetsLost} lost")
+                    "${XboxReport.rounded(second.megabits)} Mbit, ${second.packetsLost} lost, input ${second.input.reports} + ${second.input.heartbeats}")
             }
             progress.second(second)
         }
     }
 
     companion object {
-        const val COUNT_SECONDS = 60
         const val COUNT_GRACE_MS = 10_000L
         const val GATHER_LIMIT_MS = 2_000L
         const val CANDIDATES_EVERY_MS = 500L

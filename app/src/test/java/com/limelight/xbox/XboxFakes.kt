@@ -155,9 +155,13 @@ internal class FakeService(private val clock: FakeClock) : XboxHttp {
 /** A transport that connects when the first candidate comes and then reports [secondsToSend] seconds of video. */
 internal class FakeTransport(private val clock: FakeClock, private val events: (XboxEvent) -> Unit) : XboxTransport {
     val texts = ArrayList<Pair<String, String>>()
-    val bytes = ArrayList<Pair<String, ByteArray>>()
+    /** What was asked of the input, in order with [texts]: "start", "+0", "-0". */
+    val input = ArrayList<String>()
+    val pads = ArrayList<Pair<Int, XboxPad>>()
+    /** How many of [texts] had been sent when the input started. */
+    var textsBeforeInput = -1
     val candidates = ArrayList<XboxCandidate>()
-    var secondsToSend = 60
+    var secondsToSend = 180
     var closed = false
     var onCandidate: (FakeTransport) -> Unit = { it.connect() }
 
@@ -178,6 +182,8 @@ internal class FakeTransport(private val clock: FakeClock, private val events: (
         for (n in 1..secondsToSend) clock.after(200 + n * 1000L) { events(XboxEvent.Second(second(n))) }
     }
 
+    fun revive() = events(XboxEvent.InputRevived)
+
     fun receive(text: String) = events(XboxEvent.ChannelText("message", text))
 
     override fun setAnswer(sdp: String) = true
@@ -197,13 +203,18 @@ internal class FakeTransport(private val clock: FakeClock, private val events: (
         return true
     }
 
-    override fun sendBytes(label: String, bytes: ByteArray): Boolean { this.bytes += label to bytes; return true }
+    override fun startInput(): Boolean { input += "start"; textsBeforeInput = texts.size; return true }
+
+    override fun setController(index: Int, present: Boolean) { input += (if (present) "+" else "-") + index }
+
+    override fun controller(index: Int, pad: XboxPad) { pads += index to pad }
 
     override fun close() { closed = true }
 
     companion object {
         /** Second [n] of a steady 1080p stream: 60 pictures and 2,500,000 bytes. */
         fun second(n: Int) = XboxSecond.of(longArrayOf(n.toLong(), 1000, 60, 2_500_000, 0, 50, n * 50L, 0, 1, 0, n * 2000L, n * 2_500_000L, n * 60L, 0, 0, 0, 1,
-            1920, 1080, 1920, 1080, 77, 42, 0))
+            1920, 1080, 1920, 1080, 77, 42, 0,
+            1, n * 3L, n * 4L, 0, 0, 0))
     }
 }

@@ -1,6 +1,5 @@
 package com.limelight.xbox
 
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -97,11 +96,6 @@ class XboxDescriptionTest {
         val found = XboxCandidates.fromConfiguration(json("ipV4Address" to "192.168.1.9", "ipV4Port" to 50500, "ipV6Address" to "fd00::1", "ipV6Port" to 50501))
         assertEquals(listOf("192.168.1.9 50500", "192.168.1.9 9002", "fd00::1 50501"), found.map { "${it.address} ${it.port}" })
         assertTrue(XboxCandidates.fromConfiguration(json("ipV4Address" to "not an address", "ipV4Port" to 5)).isEmpty())
-    }
-
-    @Test fun theFirstInputPacketIsTheClientMetadata() {
-        // Flag 8, sequence 0, 1.0 as a little-endian double, one touch point
-        assertArrayEquals(byteArrayOf(8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xF0.toByte(), 0x3F, 1), XboxChannels.clientMetadata(1))
     }
 
     @Test fun thePlayBodyAndTheDeviceInfoDeclareTheSameSystem() {

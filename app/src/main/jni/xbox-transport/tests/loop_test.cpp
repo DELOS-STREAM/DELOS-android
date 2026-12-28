@@ -30,6 +30,7 @@ struct Client {
     std::vector<std::string> candidates, open, texts;
     std::vector<int> states;
     std::vector<xs_second> seconds;
+    std::vector<xs_input_feedback> rumbles;
     std::atomic<bool> gathered{false};
     bool has(int state) { std::lock_guard<std::mutex> lock(mutex); for (int s : states) if (s == state) return true; return false; }
 };
@@ -92,6 +93,8 @@ int main() {
         [](void *u, const char *label, const char *text, size_t size) {
             auto c = static_cast<Client *>(u); std::lock_guard<std::mutex> l(c->mutex); c->texts.push_back(std::string(label) + ":" + std::string(text, size)); },
         [](void *u, const xs_second *s) { auto c = static_cast<Client *>(u); std::lock_guard<std::mutex> l(c->mutex); c->seconds.push_back(*s); },
+        [](void *u, const xs_input_feedback *r) { auto c = static_cast<Client *>(u); std::lock_guard<std::mutex> l(c->mutex); c->rumbles.push_back(*r); },
+        [](void *) { CHECK(!"the input never died"); },
     };
     const xs_config config = {
         "m=audio 9 UDP/TLS/RTP/SAVPF 111\r\nc=IN IP4 0.0.0.0\r\na=mid:0\r\na=recvonly\r\na=rtcp-mux\r\na=rtpmap:111 opus/48000/2\r\n",
@@ -120,11 +123,12 @@ int main() {
     std::mutex consoleMutex;
     std::vector<std::shared_ptr<rtc::DataChannel>> channels;
     std::vector<std::string> received;
+    std::vector<rtc::binary> input;
     console->onDataChannel([&](std::shared_ptr<rtc::DataChannel> channel) {
         std::lock_guard<std::mutex> lock(consoleMutex);
         channels.push_back(channel);
         auto raw = channel.get();
-        channel->onMessage([&, raw](rtc::binary data) { std::lock_guard<std::mutex> l(consoleMutex); received.push_back(raw->label() + ":bytes " + std::to_string(data.size())); },
+        channel->onMessage([&, raw](rtc::binary data) { std::lock_guard<std::mutex> l(consoleMutex); if (raw->label() == "input") input.push_back(data); },
             [&, raw](std::string data) {
                 { std::lock_guard<std::mutex> l(consoleMutex); received.push_back(raw->label() + ":" + data); }
                 if (data == "handshake") raw->send(std::string("ack \xC5\x99"));
@@ -162,7 +166,8 @@ int main() {
     char ours[512], theirs[512];
     CHECK(xs_selected_path(transport, ours, sizeof(ours), theirs, sizeof(theirs)) && std::string(theirs).find("127.0.0.1") != std::string::npos);
     CHECK(xs_send(transport, "message", "handshake", 9, true));
-    CHECK(xs_send(transport, "input", "\x08\0\0", 3, false));
+    xs_set_controller_present(transport, 0, true);
+    CHECK(xs_start_input(transport));
     CHECK(until([&] { std::lock_guard<std::mutex> l(client.mutex); return client.texts.size() == 1 && client.texts[0] == "message:ack \xC5\x99"; }, 3000ms));
     {
         std::lock_guard<std::mutex> lock(consoleMutex);
@@ -174,7 +179,29 @@ int main() {
             CHECK(stream % 2 == 0 && stream < 8 && channel->label() == labels[stream / 2] && channel->protocol() == protocols[stream / 2]);
         }
     }
-    CHECK(until([&] { std::lock_guard<std::mutex> l(consoleMutex); return received.size() == 2; }, 3000ms));
+    CHECK(until([&] { std::lock_guard<std::mutex> l(consoleMutex); return received.size() == 1 && input.size() >= 2; }, 3000ms));
+
+    // Input while the channel is fast: every packet arrives in order without a gap, the last one with the newest state; then a rumble back
+    for (int i = 1; i <= 500; i++) {
+        const xs_pad pad = {0, 0, 0, int16_t(i), 0, 0, 0};
+        xs_set_controller(transport, 0, &pad);
+        std::this_thread::sleep_for(500us);
+    }
+    std::this_thread::sleep_for(100ms);
+    {
+        std::lock_guard<std::mutex> lock(consoleMutex);
+        printf("loop_test: %zu input packets for 500 changes\n", input.size());
+        CHECK(input.size() > 20 && input.size() < 250);
+        for (size_t i = 0; i < input.size(); i++) {
+            auto p = reinterpret_cast<const uint8_t *>(input[i].data());
+            CHECK(input[i].size() == (i == 0 ? 15u : 38u) && p[0] == (i == 0 ? 8 : 2) && (p[2] | p[3] << 8) == int(i));
+        }
+        auto last = reinterpret_cast<const uint8_t *>(input.back().data());
+        CHECK((last[18] | last[19] << 8) == 500);
+        const uint8_t rumble[] = {0x80, 0, 0, 0, 80, 40, 20, 10, 100, 0, 0, 0, 0};
+        for (const auto &channel : channels) if (channel->label() == "input") channel->send(reinterpret_cast<const std::byte *>(rumble), sizeof(rumble));
+    }
+    CHECK(until([&] { std::lock_guard<std::mutex> l(client.mutex); return client.rumbles.size() == 1 && client.rumbles[0].left == 80 && client.rumbles[0].right_trigger == 10; }, 3000ms));
 
     // Four packets a frame, 300 frames at 125 a second; every 50th packet is left out, which only a retransmission repairs
     const std::vector<uint8_t> sps = {0x67, 0x64, 0x00, 0x28, 0xac, 0xd9, 0x40, 0x78, 0x02, 0x27, 0xe5, 0xc0, 0x44, 0x00, 0x00, 0x03, 0x00, 0x04, 0x00, 0x00, 0x03, 0x00, 0xf0, 0x3c, 0x60, 0xc6, 0x58};
@@ -199,6 +226,7 @@ int main() {
         CHECK(last.video.sps.width == 1920 && last.video.sps.height == 1080 && last.video.keyframes == 1);
         uint64_t frames = 0, bytes = 0;
         for (const auto &second : client.seconds) { frames += second.frames; bytes += second.video_bytes; }
+        CHECK(last.input.metadata == 1 && last.input.heartbeats >= 8 && last.input.failures == 0 && last.rumbles_total == 1);
         CHECK(frames == last.video.frames && bytes == last.video.bytes);
     }
     CHECK(feedback->reports >= 2);
