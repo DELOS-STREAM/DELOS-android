@@ -220,9 +220,14 @@ internal class FakeTransport(private val clock: FakeClock, val request: XboxTran
     override fun selectedPath() = XboxCandidate("candidate:1 1 UDP 1 ${Secrets.OUR_ADDRESS} 50000 typ host") to
         XboxCandidate("candidate:2 1 UDP 1 ${Secrets.ITS_ADDRESS} 40000 typ host")
 
+    /** Whether the handshake is answered. */
+    var acknowledges = true
+    /** So many sends of the authorization fail. */
+    var refusals = 0
     override fun sendText(label: String, text: String): Boolean {
+        if ("authorizationRequest" in text && refusals-- > 0) return false
         texts += label to text
-        if ("\"Handshake\"" in text) clock.after(10) { receive(json("type" to "HandshakeAck", "id" to "x").toString()) }
+        if (acknowledges && "\"Handshake\"" in text) clock.after(10) { receive(json("type" to "HandshakeAck", "id" to "x").toString()) }
         return true
     }
 
