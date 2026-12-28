@@ -118,7 +118,7 @@ int main() {
         "m=audio 9 UDP/TLS/RTP/SAVPF 111\r\nc=IN IP4 0.0.0.0\r\na=mid:0\r\na=recvonly\r\na=rtcp-mux\r\na=rtpmap:111 opus/48000/2\r\n",
         "m=video 9 UDP/TLS/RTP/SAVPF 127 125\r\nc=IN IP4 0.0.0.0\r\nb=AS:20000\r\na=mid:1\r\na=recvonly\r\na=rtcp-mux\r\na=rtpmap:127 H264/90000\r\n"
         "a=rtcp-fb:127 nack\r\na=fmtp:127 packetization-mode=1;profile-level-id=4d001f\r\na=rtpmap:125 rtx/90000\r\na=fmtp:125 apt=127\r\n",
-        20000000, "127.0.0.1", nullptr, false, false, false, 0, nullptr};
+        20000000, "127.0.0.1", nullptr, false, false, false, 0};
     const xs_media media = {
         [](void *u, const xs_picture *p) {
             auto c = static_cast<Client *>(u);
