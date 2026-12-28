@@ -20,11 +20,11 @@ internal fun HyperspaceTunnel(
     progress: () -> Float,
     opening: () -> Float,
     clock: () -> Float,
+    colours: TunnelColours,
     modifier: Modifier = Modifier,
     /** A PlayStation stream: the four face-button shapes fly through the tunnel with the streaks. */
     symbols: Boolean = false,
 ) {
-    val colors = LocalDelosColors.current
     // Composition-scoped ownership: no global shader/brush cache survives overlay disposal.
     // Deliberately let AGSL compilation errors surface instead of hiding a broken port.
     val shader = remember { TunnelShader(HYPERSPACE_SHADER) }
@@ -60,13 +60,11 @@ internal fun HyperspaceTunnel(
             shader.setFloatUniform("uProgress", run.speedProgress)
             shader.setFloatUniform("uOpening", o)
             shader.setFloatUniform("uSymbols", if (symbols) 1f else 0f)
-            shader.setFloatUniform("uBg", colors.bg.red, colors.bg.green, colors.bg.blue)
-            val g1 = HyperspaceConfig.ACCENT_GAIN
-            val g2 = HyperspaceConfig.ACCENT2_GAIN
-            val g3 = HyperspaceConfig.ACCENT3_GAIN
-            shader.setFloatUniform("uGold", colors.accent.red * g1, colors.accent.green * g1, colors.accent.blue * g1)
-            shader.setFloatUniform("uCyan", colors.accent2.red * g2, colors.accent2.green * g2, colors.accent2.blue * g2)
-            shader.setFloatUniform("uIndigo", colors.accent3.red * g3, colors.accent3.green * g3, colors.accent3.blue * g3)
+            shader.setFloatUniform("uGround", colours.ground.red, colours.ground.green, colours.ground.blue)
+            shader.setFloatUniform("uDeep", *colours.deepLight)
+            shader.setFloatUniform("uBody", *colours.bodyLight)
+            shader.setFloatUniform("uAccent", *colours.accentLight)
+            shader.setFloatUniform("uLine", *colours.lineLight)
             drawRect(shader.brush())
         }
     }
@@ -81,7 +79,7 @@ private class TunnelRun(var travel: Float, var speedProgress: Float) {
 private val HYPERSPACE_SHADER = """
 uniform float2 uResolution;
 uniform float uTime, uProgress, uOpening, uTravel, uSymbols;
-uniform float3 uBg, uGold, uCyan, uIndigo;
+uniform float3 uGround, uDeep, uBody, uAccent, uLine;
 
 const float2 uCenter = float2(${HyperspaceConfig.CENTER_X}, ${HyperspaceConfig.CENTER_Y});
 const float uDepth = ${HyperspaceConfig.DEPTH};
@@ -170,11 +168,11 @@ half4 main(float2 fragCoord) {
     float wave = .5 + .5 * cos(depth * uBandFrequency + travel * 3.4);
     float bands = pow(max(wave, 0.), 12.);
     float glow = .035 + .14 * groove + .28 * bands;
-    float3 tint = mix(uIndigo, uCyan, .5 + .5 * cos(theta * 2.));
-    float3 color = uBg * .16 + tint * wall * glow * uWallGain;
-    color += uCyan * wall * ribs * (.065 + .19 * uProgress);
-    color += uGold * wall * pow(max(.5 + .5 * cos(depth * uBandFrequency + travel * 3.4 + .24), 0.), 28.) * .12;
-    color += uIndigo * exp(-r * 4.) * .08;
+    float3 tint = mix(uDeep, uBody, .5 + .5 * cos(theta * 2.));
+    float3 color = uGround * .16 + tint * wall * glow * uWallGain;
+    color += uBody * wall * ribs * (.065 + .19 * uProgress);
+    color += uAccent * wall * pow(max(.5 + .5 * cos(depth * uBandFrequency + travel * 3.4 + .24), 0.), 28.) * .12;
+    color += uDeep * exp(-r * 4.) * .08;
 
     float2 mirrored = float2(abs(q.x), q.y);
     for (int i = 0; i < ${HyperspaceConfig.STREAK_COUNT}; i++) {
@@ -191,7 +189,8 @@ half4 main(float2 fragCoord) {
         float bloom = exp(-d * 125.) * .07;
         // The prototype's fine streak accent, not RGB separation of the stream.
         float split = exp(-pow(segment(mirrored + float2(uAberration * radius, 0.), a, b) / (width * .8), 2.));
-        float3 streak = mod(fi, 6.) < 1. ? uGold : (mod(fi, 6.) > 4. ? uIndigo : uCyan);
+        float kind = mod(fi, 6.);
+        float3 streak = kind < 1. ? uAccent : (kind > 4. ? uDeep : (kind > .5 && mod(kind, 2.) < .5 ? uLine : uBody));
         float gain = smoothstep(.04, .16, radius) * (1. - smoothstep(1.8, 4., radius)) * (.45 + .8 * uProgress);
         color += (streak * (core + bloom) + float3(.08, .015, .16) * split) * gain;
     }
@@ -219,7 +218,7 @@ half4 main(float2 fragCoord) {
             float line = exp(-d * d / .0049);
             float halo = exp(-d * 6.) * .22;
             float envelope = smoothstep(.02, .2, z) * (1. - smoothstep(.72, 1., z));
-            float3 ink = kind < 1. ? uCyan : (kind < 2. ? uGold : (kind < 3. ? uIndigo : uCyan));
+            float3 ink = kind < 1. ? uBody : (kind < 2. ? uAccent : (kind < 3. ? uDeep : uBody));
             color += ink * (line + halo) * envelope * (.6 + .7 * uProgress) * ${HyperspaceConfig.SYMBOL_GAIN};
         }
     }
@@ -230,7 +229,7 @@ half4 main(float2 fragCoord) {
     float edgeAngle = atan(framePoint.y, framePoint.x);
     float sweep = pow(.5 + .5 * sin(edgeAngle * 2. - t * .72), 6.);
     float counter = pow(.5 + .5 * cos(edgeAngle * 3. + t * .43 + 1.2), 8.);
-    color += (uCyan * sweep + uIndigo * counter + uGold * counter * .18) * edge * ${HyperspaceConfig.EDGE_BLOOM};
+    color += (uBody * sweep + uDeep * counter + uAccent * counter * .18) * edge * ${HyperspaceConfig.EDGE_BLOOM};
 
     for (int j = 0; j < ${HyperspaceConfig.CLOUD_COUNT}; j++) {
         // Independent seeds, one jittered angular stratum per puff; deliberately not mirrored.
@@ -253,11 +252,11 @@ half4 main(float2 fragCoord) {
         float pulse = pow(max(0., sin(t * (1.35 + seed * .55) + seed * 31.)), 5.);
         float envelope = pow(max(0., sin(z * 3.14159265)), 1.5);
         float density = body * billow * envelope;
-        float3 shadow = mix(uBg * .075, uIndigo * .012, seed);
+        float3 shadow = mix(uGround * .075, uDeep * .012, seed);
         float veil = clamp(density * uCloudDensity * (1.35 + pulse * ${HyperspaceConfig.CLOUD_FLASH_GAIN}), 0., .91);
         color = mix(color, shadow, veil);
         float rim = exp(-pow((body - .32) * 7., 2.)) * billow * envelope;
-        color += mix(uIndigo, uCyan, seed) * rim * ${HyperspaceConfig.CLOUD_RIM} * (.5 + .5 * pulse);
+        color += mix(uDeep, uBody, seed) * rim * ${HyperspaceConfig.CLOUD_RIM} * (.5 + .5 * pulse);
     }
 
     float throat = 1. - smoothstep(.015, .075, r);

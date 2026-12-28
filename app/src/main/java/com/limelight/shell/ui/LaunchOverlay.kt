@@ -172,8 +172,9 @@ fun LaunchScene(
         )
         return
     }
-    val calm = remember(colors) {
-        Brush.radialGradient(listOf(colors.accent3.copy(alpha = .16f), colors.bg))
+    val tunnel = remember(colors, card.side) { card.side.tunnelColours(colors) }
+    val calm = remember(tunnel) {
+        Brush.radialGradient(listOf(tunnel.calm.copy(alpha = .16f), tunnel.ground))
     }
     // The scene is the blur source of the Cancel pill's glass
     val scene = remember { HazeState() }
@@ -181,12 +182,12 @@ fun LaunchScene(
         Box(Modifier.fillMaxSize().hazeSource(scene)) {
             when {
                 clock == null -> Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - opening().coerceIn(0f, 1f) }) {
-                    drawRect(colors.bg)
+                    drawRect(tunnel.ground)
                     drawRect(calm)
                 }
                 supportsHyperspaceTunnel() ->
-                    HyperspaceTunnel(progress, opening, clock, Modifier.fillMaxSize(), symbols = card.side.tunnelShapes)
-                else -> LegacyLaunchScene(card, stage, progress, opening, clock)
+                    HyperspaceTunnel(progress, opening, clock, tunnel, Modifier.fillMaxSize(), symbols = card.side.tunnelShapes)
+                else -> LegacyLaunchScene(card, tunnel, progress, opening, clock)
             }
         }
         LaunchInformation(card, stage, progress, opening, Modifier.align(Alignment.BottomCenter))
@@ -302,7 +303,7 @@ private const val COVER_RADIUS = 124f
  * with it. Everything is read while drawing, so the animations recompose nothing.
  */
 @Composable
-private fun LegacyLaunchScene(card: LaunchCard, stage: String?, progress: () -> Float, opening: () -> Float, clock: (() -> Float)?, modifier: Modifier = Modifier) {
+private fun LegacyLaunchScene(card: LaunchCard, tunnel: TunnelColours, progress: () -> Float, opening: () -> Float, clock: (() -> Float)?, modifier: Modifier = Modifier) {
     val colors = LocalDelosColors.current
     val metrics = LocalStage.current
     val heroLayer = rememberGraphicsLayer()
@@ -332,7 +333,7 @@ private fun LegacyLaunchScene(card: LaunchCard, stage: String?, progress: () -> 
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val k = metrics.dpPerPx * density
-            drawRect(colors.bg)
+            drawRect(tunnel.ground)
             card.background?.let { bg ->
                 // The hero area of the home screen (HeroArea: 2100×1260 stage pixels around a 16:9 screen), in the pose the
                 // live hero had when the launch began (the same overscan and tilt, held), so the hand-off does not snap.
@@ -358,7 +359,7 @@ private fun LegacyLaunchScene(card: LaunchCard, stage: String?, progress: () -> 
             val fade = (1f - ((o - .35f) / .65f).coerceIn(0f, 1f)).let { it * it }
             val time = clock?.invoke()
             // The cover is drawn above all of this (after the opening is cut)
-            if (time != null) drawPulses(center, k, ring / (RING_RADIUS * k), fade, time, colors)
+            if (time != null) drawPulses(center, k, ring / (RING_RADIUS * k), fade, time, tunnel, colors.glow)
             drawCircle(colors.line.copy(alpha = colors.line.alpha * fade), radius = ring, center = center, style = Stroke(10f * k))
             val sweep = 360f * progress()
             val box = Size(ring * 2f, ring * 2f)
@@ -370,7 +371,7 @@ private fun LegacyLaunchScene(card: LaunchCard, stage: String?, progress: () -> 
                 val end = Math.toRadians((sweep - 90f).toDouble())
                 drawCircle(colors.accent3, radius = 8f * k, center = center + Offset(cos(end).toFloat() * ring, sin(end).toFloat() * ring), alpha = fade)
             }
-            if (time != null) drawMoon(center, ring + 30f * k, k, fade, time, colors)
+            if (time != null) drawMoon(center, ring + 30f * k, k, fade, time, tunnel)
         }
     }
 }
@@ -403,7 +404,7 @@ private const val ORBIT_PERIOD = 2.6f
  * `@keyframes pulse`): each grows by about half the ring's size while it fades out. [grow] is how much
  * the ring has grown while opening.
  */
-private fun DrawScope.drawPulses(center: Offset, k: Float, grow: Float, fade: Float, time: Float, colors: DelosColors) {
+private fun DrawScope.drawPulses(center: Offset, k: Float, grow: Float, fade: Float, time: Float, tunnel: TunnelColours, glow: Color) {
     for (i in 0 until PULSES) {
         val local = time - i * PULSE_PERIOD / PULSES
         if (local < 0f) continue
@@ -417,24 +418,24 @@ private fun DrawScope.drawPulses(center: Offset, k: Float, grow: Float, fade: Fl
         drawCircle(
             Brush.radialGradient(
                 *blockSafeStops(0f to Color.Transparent, ((radius - halo) / outer).coerceAtLeast(0f) to Color.Transparent,
-                    radius / outer to colors.glow, 1f to Color.Transparent),
+                    radius / outer to glow, 1f to Color.Transparent),
                 center = center, radius = outer,
             ),
             radius = outer, center = center, alpha = alpha,
         )
-        drawCircle(if (i % 2 == 0) colors.accent else colors.accent2, radius = radius, center = center, style = Stroke(3f * k), alpha = alpha)
+        drawCircle(if (i % 2 == 0) tunnel.accent else tunnel.body, radius = radius, center = center, style = Stroke(3f * k), alpha = alpha)
     }
 }
 
 /** The moon of the Delos logo (`.boot-logo .orbit`) circling the ring at [orbit], from the top right. */
-private fun DrawScope.drawMoon(center: Offset, orbit: Float, k: Float, fade: Float, time: Float, colors: DelosColors) {
+private fun DrawScope.drawMoon(center: Offset, orbit: Float, k: Float, fade: Float, time: Float, tunnel: TunnelColours) {
     if (fade <= 0f) return
     // Clockwise on the screen (y points down), starting at the top right like in the logo
     val angle = time / ORBIT_PERIOD * 2f * PI.toFloat() - PI.toFloat() / 4f
     val moon = center + Offset(cos(angle) * orbit, sin(angle) * orbit)
     val halo = 34f * k
-    drawCircle(Brush.radialGradient(listOf(colors.accent2.copy(alpha = .5f), Color.Transparent), center = moon, radius = halo), radius = halo, center = moon, alpha = fade)
-    drawCircle(colors.accent2, radius = 12f * k, center = moon, alpha = fade)
+    drawCircle(Brush.radialGradient(listOf(tunnel.body.copy(alpha = .5f), Color.Transparent), center = moon, radius = halo), radius = halo, center = moon, alpha = fade)
+    drawCircle(tunnel.body, radius = 12f * k, center = moon, alpha = fade)
 }
 
 /** The game's cover in the ring (center-cropped), or its placeholder colors. */

@@ -356,6 +356,11 @@ The specification of the effect is [LAUNCH_TRANSITION.md](../LAUNCH_TRANSITION.m
 6. The effect was designed as a separate HTML prototype that is not part of this repository. The launch-loader drawing
    in `docs/prototype/delos-gui.html` is older and does not show it.
 7. The native constants and shader are in `shell/ui/HyperspaceConfig.kt` and `HyperspaceTunnel.kt`.
+8. The colours are given by role (`TunnelColours`: ground, deep, body, accent, line). A PC's and a PlayStation's are their theme's. An XBOX
+   flies through its wave's own (`XboxWave.tunnel`; owner, 2026-12-28): the deepest ribbon in the walls, the throat and the clouds, XBOX
+   green in the ribs, the lime ribbon in the bands' lit edge, and the ribbons' white line in a third of the streaks. The calm scene of
+   reduced motion and the renderer below Android 13 take the same colours; the progress line and the texts stay the theme's.
+9. A console's loader and exit are dark in the light theme too (`PlatformSide.passageColors`).
 
 ### 6.2 The information block
 
@@ -409,6 +414,7 @@ Launch-parameter inspection is strictly read-only:
 | Streaks | 24 | `HyperspaceConfig.STREAK_COUNT` |
 | Dark clouds | 24 | `HyperspaceConfig.CLOUD_COUNT` |
 | Weight of the palette accents in the tunnel | `accent` **×1.5**, `accent2` **×1.3**, `accent3` **×0.5** | `HyperspaceConfig.ACCENT_GAIN`, `ACCENT2_GAIN`, `ACCENT3_GAIN` |
+| Weight of the wave's colours in the XBOX tunnel | lime **×4**, XBOX green **×1.8**, deep green **×1.4**, white line **×1.5** | `XboxWave.tunnel` |
 | Visible dwell of a connection line | **1200 ms** | `HyperspaceConfig.LINE_MS` |
 | Wait for a presented video frame | **3 s** bound | `FRAME_WAIT_MS` in `StreamLoader.kt` |
 | Exit duration | **2200 ms** | `HyperspaceConfig.OPENING_MS` |
