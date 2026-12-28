@@ -83,9 +83,13 @@ object StreamOutcome {
             DualScreen.placeOnMain(activity, ActivityOptions.makeScaleUpAnimation(root, 0, 0, root.width, root.height))
         }
 
+    /** For the diagnostic log. The title of an XBOX stream's end may name the console or the game, which the scrubber of the log does not know. */
+    internal fun endedLine(result: StreamResult): String =
+        "Stream ended: ${result.kind}${if (result.side == PlatformSide.XBOX) "" else " \"${result.title}\""}${result.details?.let { " ($it)" }.orEmpty()}" // l10n-ignore
+
     /** Brings the shell to the front with [result] and ends [activity]. */
     private fun show(activity: Activity, result: StreamResult) {
-        val summary = "Stream ended: ${result.kind} \"${result.title}\"${result.details?.let { " ($it)" }.orEmpty()}" // l10n-ignore
+        val summary = endedLine(result)
         if (result.kind == StreamResultKind.HOST_CLOSED) DiagLog.i("Stream", summary) else DiagLog.e("Stream", summary)
         val home = homeIntent(activity)
         result.putInto(home)
