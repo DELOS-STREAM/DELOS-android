@@ -134,10 +134,10 @@ internal fun StreamMenuRoot(
     val upscaler = host.upscalerAvailable
     val frameGen = host.frameGenAvailable
     val touchControls = host.touchControlsAvailable
-    val dockItems = remember(console, upscaler, frameGen, touchControls) { DockGeometry.items(console, upscaler, frameGen, touchControls, host.inputOnly, host.quitAvailable) }
+    val dockItems = remember(console, upscaler, frameGen, touchControls) { DockGeometry.items(console, upscaler, frameGen, touchControls, host.inputOnly) }
     // The lines the tiles' labels take (two where neighbours would touch), with either name of the DELOS Pearl tile: switching to
     // Supersampling never moves the caption
-    val labelLines = rememberDockLabelLines(dockItems, console, DockGeometry.pitch(stageMetrics, dockItems.size))
+    val labelLines = rememberDockLabelLines(dockItems, host.side, DockGeometry.pitch(stageMetrics, dockItems.size))
     val dock = remember(stageMetrics, console, dockItems, labelLines) {
         DockGeometry.forStage(stageMetrics, console, dockItems, labelLines)
     }
@@ -360,7 +360,7 @@ internal fun StreamMenuRoot(
     // Composed already visible-bound, so the dock's first tile exists when the focus is requested
     if (start.page == MenuPage.MAIN) InitialFocus(circleFocus.getValue(startFocus))
 
-    fun label(item: BarItem) = res.getString(DockLabels.labelRes(item, console, supersamplingMode))
+    fun label(item: BarItem) = res.getString(DockLabels.labelRes(item, host.side, supersamplingMode))
     val circles = listOfNotNull(
         BarCircleSpec(BarItem.RESUME, BarItem.RESUME.icon(console), label(BarItem.RESUME)) { close() },
         // The Delos keyboard takes the controller, so the menu closes first. A toggle without a state word: only the accent shows it.
@@ -390,15 +390,13 @@ internal fun StreamMenuRoot(
     ).filter { it.item in dock.items }
     // A rumble preset the device cannot run, or whose technique failed in the stream, says so in its help line; a console's own tiles
     // say what they do on the console
-    fun helpText(key: String): String = if (key == RECOMMENDED_ROW) {
+    fun helpText(key: String): String = consoleHelp(key, host.side)?.let { helpLineText(res.getString(it)) } ?: if (key == RECOMMENDED_ROW) {
         helpLineText(host.linkGuidance?.streamHelp(res, System.currentTimeMillis()).orEmpty())
     } else if (key == MoreRow.VIDEO_SCALE_MODE) {
         helpLineText(com.limelight.shell.settings.SettingsHelp.description(res, key, "") + "\n" +
             com.limelight.shell.settings.SettingsHelp.choice(res, key, host.videoScaleMode.name.lowercase(java.util.Locale.ROOT)))
     } else if (key in GeranosPrefs.KEYS) {
         helpLineText(touchControlHelp(res, key, host.touchControlValues[key]))
-    } else if (host.console && key in CONSOLE_HELP) {
-        helpLineText(res.getString(CONSOLE_HELP.getValue(key)))
     } else if (key == MenuKey.MORE && !host.touchscreen) {
         // A device without a touchscreen has no zoom, touch or on-screen control rows in More (moreMenuSections)
         helpLineText(res.getString(R.string.stream_help_more_no_touch))

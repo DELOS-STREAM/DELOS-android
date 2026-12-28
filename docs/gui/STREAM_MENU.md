@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The stream menu is the in-stream menu of Delos: nine glass tiles for PC streams and eight for PlayStation streams (seven for an XBOX, which has nothing to quit), one more on a touchscreen,
+The stream menu is the in-stream menu of Delos: nine glass tiles for PC streams and eight for console streams, one more on a touchscreen,
 over the lower part of the stream with pages in a popover. This document specifies the Upscaler and Bitrate pages and
 the statistics panel, the layout, navigation and motion of the stream menu, and the two debug previews that draw the
 context menu and the stream menu without a stream.
@@ -313,7 +313,7 @@ Three delayed actions use explicit main-Looper handlers:
 
 `StreamMenuRoot` builds these tiles in order. `BarItem` retains legacy slot names, not the visible labels.
 
-| Position | PC | PlayStation |
+| Position | PC | PlayStation, XBOX |
 |---|---|---|
 | 1 | Resume | Resume |
 | 2 | Keyboard | Overlay |
@@ -322,7 +322,7 @@ Three delayed actions use explicit main-Looper handlers:
 | 5 | Upscaler (Supersampling) | Frame generation |
 | 6 | Frame generation | More |
 | 7 | More | Disconnect |
-| 8 | Disconnect | Rest mode |
+| 8 | Disconnect | Rest mode, on an XBOX Sleep mode |
 | 9 | Quit app | — |
 
 On a device with a touchscreen (`touchControlsAvailable`) the **Touch** tile stands before More on both kinds of stream. It has an On / Off pill and opens
@@ -333,6 +333,10 @@ A [Remote Input](START_AND_HOME.md#68-remote-input) stream has Resume, Keyboard,
 Keyboard closes the menu and toggles the [Full keyboard](FULL_KEYBOARD.md). Overlay shows its On/Off/Compact state and
 opens the Statistics page (1.4). Brightness, Bitrate, Upscaler, Frame generation and More open pages. Upscaler shows its status; Frame generation shows
 Off or the multiplier. Resume closes the menu. Console exits: [PS_REMOTE_PLAY.md](../PS_REMOTE_PLAY.md).
+
+The last tile ends a console's stream without a question (`ConsoleConnection.rest`). A PlayStation gets the command as the stream ends. An XBOX
+(off in releases) gets it over the internet first (`XboxCommands`): the stream is left once the service accepted it, and goes on with a toast when it did
+not. "Turn off" means sleep there only while the console's power mode is Sleep; the tile's help says so.
 
 | Element | Value |
 |---|---|

@@ -914,7 +914,7 @@ internal fun LeaveDock(modifier: Modifier, onPick: (BarItem) -> Unit) {
 private fun ScaledDock(focus: Boolean, start: BarItem = BarItem.RESUME, onPick: (BarItem) -> Unit) {
     val stage = LocalStage.current
     val items = DockGeometry.PC_ITEMS
-    val labels = items.map { stringResource(DockLabels.labelRes(it, console = false, supersampling = false)) }
+    val labels = items.map { stringResource(DockLabels.labelRes(it, com.limelight.shell.side.PlatformSide.PC, supersampling = false)) }
     val labelLines = DockLabels.lines(rememberDockLabelFits(labels))
     val geometry = remember(stage, labelLines) {
         val tiles = DockGeometry(stage.stageWidth, 48f, false, stage.stageHeight, items).tilesWidth

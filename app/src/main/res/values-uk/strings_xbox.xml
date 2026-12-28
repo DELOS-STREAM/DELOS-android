@@ -68,6 +68,9 @@
     <string name="xbox_refreshed">Список консолей актуальний</string>
     <string name="xbox_menu_refresh">Оновити список</string>
     <string name="xbox_menu_remove">Вилучити з початкового екрана</string>
+    <string name="xbox_menu_sleep">Режим сну</string>
+    <string name="xbox_menu_help_sleep">Присипляє консоль і зупиняє трансляцію. Якщо в її режимі живлення вибрано вимкнення, вона вимкнеться повністю.</string>
+    <string name="xbox_menu_sleep_failed">Консоль не заснула. Стрім триває.</string>
     <string name="xbox_side_refresh">Оновити консолі</string>
     <string name="xbox_account">Обліковий запис Microsoft</string>
     <string name="xbox_account_none">Немає входу в Microsoft</string>

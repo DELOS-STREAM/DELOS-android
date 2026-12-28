@@ -73,6 +73,9 @@
     <string name="xbox_refreshed">The console list is up to date</string>
     <string name="xbox_menu_refresh">Refresh the list</string>
     <string name="xbox_menu_remove">Remove from the start screen</string>
+    <string name="xbox_menu_sleep">Sleep mode</string>
+    <string name="xbox_menu_help_sleep">Puts the console to sleep and stops streaming. If its power mode is Shutdown, it turns off completely.</string>
+    <string name="xbox_menu_sleep_failed">The console did not go to sleep. The stream goes on.</string>
     <string name="xbox_side_refresh">Refresh consoles</string>
     <string name="xbox_account">Microsoft account</string>
     <string name="xbox_account_none">No Microsoft account signed in</string>

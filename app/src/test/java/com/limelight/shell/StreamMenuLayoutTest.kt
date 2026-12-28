@@ -544,9 +544,12 @@ class StreamMenuLayoutTest {
     }
 
     @Test
-    fun anXboxHasNoKeyboardAndNothingToQuit() {
-        assertEquals(listOf(BarItem.RESUME, BarItem.OVERLAY, BarItem.BRIGHTNESS, BarItem.BITRATE, BarItem.UPSCALER, BarItem.MORE, BarItem.DISCONNECT),
-            DockGeometry.items(console = true, quit = false))
-        assertEquals("a PlayStation keeps its rest mode", BarItem.QUIT, DockGeometry.items(console = true).last())
+    fun aConsoleHasNoKeyboardAndSleepsWhereAPcQuits() {
+        assertEquals(listOf(BarItem.RESUME, BarItem.OVERLAY, BarItem.BRIGHTNESS, BarItem.BITRATE, BarItem.UPSCALER, BarItem.MORE, BarItem.DISCONNECT, BarItem.QUIT),
+            DockGeometry.items(console = true))
+        val sides = com.limelight.shell.side.PlatformSide.entries
+        assertEquals("each side has its own word and its own help for it", listOf(sides.size, sides.size),
+            listOf(sides.map(::quitLabel).toSet().size, sides.map { consoleHelp(MenuKey.QUIT_GAME, it) }.toSet().size))
+        assertEquals("what is the same on a console keeps the general help", null, consoleHelp(MenuKey.MORE, sides.last()))
     }
 }

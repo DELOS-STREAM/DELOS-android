@@ -68,6 +68,9 @@
     <string name="xbox_refreshed">Seznam konzolí je aktuální</string>
     <string name="xbox_menu_refresh">Obnovit seznam</string>
     <string name="xbox_menu_remove">Odebrat z úvodu</string>
+    <string name="xbox_menu_sleep">Režim spánku</string>
+    <string name="xbox_menu_help_sleep">Uspí konzoli a ukončí stream. Když má v nastavení napájení vypnutí, vypne se úplně.</string>
+    <string name="xbox_menu_sleep_failed">Konzole se neuspala. Stream běží dál.</string>
     <string name="xbox_side_refresh">Obnovit konzole</string>
     <string name="xbox_account">Účet Microsoft</string>
     <string name="xbox_account_none">Nepřihlášený účet Microsoft</string>

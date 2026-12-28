@@ -106,6 +106,7 @@ import com.limelight.shell.ui.px
 import com.limelight.shell.ui.smoothWheelScrolling
 import com.limelight.shell.ui.tpx
 import kotlin.math.roundToInt
+import com.limelight.shell.side.PlatformSide
 
 /** Called with the help key of the popover row that gets the focus; the popover's help text shows its text. */
 internal val LocalStreamHelp = staticCompositionLocalOf<(String) -> Unit> { {} }
@@ -172,10 +173,10 @@ internal fun rememberDockLabelFits(labels: List<String>, pitch: Float = DockLabe
 
 /** The lines the labels of a row of [items] take with either name of the DELOS Pearl tile (Upscaler or Supersampling). */
 @Composable
-internal fun rememberDockLabelLines(items: List<BarItem>, console: Boolean, pitch: Float): Int {
+internal fun rememberDockLabelLines(items: List<BarItem>, side: PlatformSide, pitch: Float): Int {
     val res = com.limelight.shell.ui.textResources()
-    val upscaler = rememberDockLabelFits(items.map { res.getString(DockLabels.labelRes(it, console, supersampling = false)) }, pitch)
-    val supersampling = rememberDockLabelFits(items.map { res.getString(DockLabels.labelRes(it, console, supersampling = true)) }, pitch)
+    val upscaler = rememberDockLabelFits(items.map { res.getString(DockLabels.labelRes(it, side, supersampling = false)) }, pitch)
+    val supersampling = rememberDockLabelFits(items.map { res.getString(DockLabels.labelRes(it, side, supersampling = true)) }, pitch)
     return maxOf(DockLabels.lines(upscaler), DockLabels.lines(supersampling))
 }
 

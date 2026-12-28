@@ -12,6 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.limelight.shell.BarItem
+import com.limelight.shell.icon
+import com.limelight.shell.quitLabel
 import com.limelight.R
 import com.limelight.shell.StreamMenuHost
 import com.limelight.shell.StreamStats
@@ -107,8 +110,7 @@ private fun ControlTileButton(tile: ControlTile, model: ControlsModel, toaster: 
         ControlTile.XBOX_BUTTON -> Tile(R.string.xbox_button, Symbols.XBOX_MARK) { menu.pressXboxButton() }
         ControlTile.DISCONNECT -> Tile(R.string.stream_menu_tile_disconnect, Symbols.LOGOUT) { menu.leave(quit = false) }
         ControlTile.QUIT ->
-            if (s.playStation) Tile(R.string.ps_menu_rest, Symbols.DARK_MODE) { menu.leave(quit = true) }
-            else Tile(R.string.stream_menu_tile_quit, Symbols.POWER_SETTINGS_NEW) { menu.leave(quit = true) }
+            Tile(quitLabel(menu.side), BarItem.QUIT.icon(menu.console)) { menu.leave(quit = true) }
     }
 }
 

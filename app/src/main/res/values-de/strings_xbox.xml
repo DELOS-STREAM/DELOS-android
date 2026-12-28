@@ -68,6 +68,9 @@
     <string name="xbox_refreshed">Die Konsolenliste ist aktuell</string>
     <string name="xbox_menu_refresh">Liste aktualisieren</string>
     <string name="xbox_menu_remove">Vom Startbildschirm entfernen</string>
+    <string name="xbox_menu_sleep">Energie sparen</string>
+    <string name="xbox_menu_help_sleep">Versetzt die Konsole in den Energiesparmodus und beendet das Streaming. Ist an ihr Herunterfahren eingestellt, schaltet sie sich ganz aus.</string>
+    <string name="xbox_menu_sleep_failed">Die Konsole ist nicht in den Energiesparmodus gegangen. Der Stream läuft weiter.</string>
     <string name="xbox_side_refresh">Konsolen aktualisieren</string>
     <string name="xbox_account">Microsoft-Konto</string>
     <string name="xbox_account_none">Kein Microsoft-Konto angemeldet</string>

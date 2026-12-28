@@ -68,6 +68,9 @@
     <string name="xbox_refreshed">콘솔 목록이 최신이에요</string>
     <string name="xbox_menu_refresh">목록 새로고침</string>
     <string name="xbox_menu_remove">시작 화면에서 제거</string>
+    <string name="xbox_menu_sleep">절전 모드</string>
+    <string name="xbox_menu_help_sleep">본체를 절전 모드로 바꾸고 스트리밍을 끝내요. 본체의 전원 모드가 종료로 되어 있으면 완전히 꺼져요.</string>
+    <string name="xbox_menu_sleep_failed">본체가 절전 모드로 바뀌지 않았어요. 스트림은 계속돼요.</string>
     <string name="xbox_side_refresh">콘솔 새로고침</string>
     <string name="xbox_account">Microsoft 계정</string>
     <string name="xbox_account_none">Microsoft 계정에 로그인하지 않음</string>

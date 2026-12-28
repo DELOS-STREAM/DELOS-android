@@ -68,6 +68,9 @@
     <string name="xbox_refreshed">A lista de consoles está atualizada</string>
     <string name="xbox_menu_refresh">Atualizar a lista</string>
     <string name="xbox_menu_remove">Remover do início</string>
+    <string name="xbox_menu_sleep">Modo de suspensão</string>
+    <string name="xbox_menu_help_sleep">Suspende o console e para a transmissão. Se o modo de energia dele for Desligamento, ele desliga por completo.</string>
+    <string name="xbox_menu_sleep_failed">O console não entrou em suspensão. O stream continua.</string>
     <string name="xbox_side_refresh">Atualizar consoles</string>
     <string name="xbox_account">Conta Microsoft</string>
     <string name="xbox_account_none">Nenhuma conta Microsoft conectada</string>

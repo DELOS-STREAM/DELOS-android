@@ -617,12 +617,12 @@ internal class DockGeometry(
         /**
          * The tiles of this stream's row: a console's has no Keyboard; a device that cannot run the upscaler (a TV) has no Upscaler tile
          * (the Bitrate slot) and one without frame generation no Frame generation tile (the Upscaler slot). Only a
-         * touchscreen has [touch], the tile of DELOS Geranos. An [inputOnly] stream has no picture tiles and no Quit ([StreamMenuHost.inputOnly]); [quit]: [StreamMenuHost.quitAvailable].
+         * touchscreen has [touch], the tile of DELOS Geranos. An [inputOnly] stream has no picture tiles and no Quit ([StreamMenuHost.inputOnly]).
          */
-        fun items(console: Boolean, upscaler: Boolean = true, frameGen: Boolean = true, touch: Boolean = false, inputOnly: Boolean = false, quit: Boolean = true): List<BarItem> =
+        fun items(console: Boolean, upscaler: Boolean = true, frameGen: Boolean = true, touch: Boolean = false, inputOnly: Boolean = false): List<BarItem> =
             BarItem.entries.filter {
                 !(console && it == BarItem.KEYBOARD) && (upscaler || it != BarItem.BITRATE) && (frameGen || it != BarItem.UPSCALER) && (touch || it != BarItem.TOUCH) &&
-                    !(inputOnly && it in PICTURE_AND_QUIT) && (quit || it != BarItem.QUIT)
+                    !(inputOnly && it in PICTURE_AND_QUIT)
             }
 
         private val PICTURE_AND_QUIT = setOf(BarItem.OVERLAY, BarItem.BRIGHTNESS, BarItem.BITRATE, BarItem.UPSCALER, BarItem.QUIT)
@@ -993,21 +993,21 @@ internal object DockLabels {
     fun lines(fits: List<DockLabelFit>): Int = fits.maxOfOrNull { it.lines } ?: 1
 
     /**
-     * The label of [item]'s tile: a console's row has Brightness in the Brightness slot and Rest mode for Quit, a PC's Bitrate and Quit
+     * The label of [item]'s tile: a console's row has Brightness in the Brightness slot and its sleep for Quit, a PC's Bitrate and Quit
      * app; the Bitrate slot (DELOS Pearl) reads Supersampling while the stream [supersampling].
      */
     @androidx.annotation.StringRes
-    fun labelRes(item: BarItem, console: Boolean, supersampling: Boolean): Int = when (item) {
+    fun labelRes(item: BarItem, side: PlatformSide, supersampling: Boolean): Int = when (item) {
         BarItem.RESUME -> R.string.stream_menu_tile_resume
         BarItem.KEYBOARD -> R.string.stream_menu_tile_keyboard
         BarItem.OVERLAY -> R.string.stream_menu_tile_overlay
-        BarItem.BRIGHTNESS -> if (console) R.string.stream_menu_tile_brightness else R.string.stream_menu_tile_bitrate
+        BarItem.BRIGHTNESS -> if (side != PlatformSide.PC) R.string.stream_menu_tile_brightness else R.string.stream_menu_tile_bitrate
         BarItem.BITRATE -> if (supersampling) R.string.stream_menu_tile_supersampling else R.string.stream_menu_tile_upscaler
         BarItem.UPSCALER -> R.string.stream_menu_tile_frame_gen
         BarItem.TOUCH -> R.string.stream_menu_tile_touch
         BarItem.MORE -> R.string.stream_menu_tile_more
         BarItem.DISCONNECT -> R.string.stream_menu_tile_disconnect
-        BarItem.QUIT -> if (console) R.string.ps_menu_rest else R.string.stream_menu_tile_quit
+        BarItem.QUIT -> quitLabel(side)
     }
 }
 
@@ -1154,12 +1154,22 @@ internal const val RECOMMENDED_ROW = "Recommended bitrate"
 @androidx.annotation.StringRes
 internal fun gyroAimHeldLabel(side: PlatformSide): Int = if (side == PlatformSide.XBOX) R.string.xbox_settings_gyro_aim_lt else R.string.ps_settings_gyro_aim_l2
 
-/** A console stream's help for what does something else on a console (StreamMenuHost.console). */
-internal val CONSOLE_HELP = mapOf(
-    MoreRow.CREATE to R.string.ps_menu_help_create,
-    MenuKey.DISCONNECT to R.string.ps_menu_help_disconnect,
-    MenuKey.QUIT_GAME to R.string.ps_menu_help_rest,
-)
+/** The tile that quits the game on a PC and puts a console to sleep, which each calls by its own name. */
+@androidx.annotation.StringRes
+internal fun quitLabel(side: PlatformSide): Int = when (side) {
+    PlatformSide.PC -> R.string.stream_menu_tile_quit
+    PlatformSide.PLAYSTATION -> R.string.ps_menu_rest
+    PlatformSide.XBOX -> R.string.xbox_menu_sleep
+}
+
+/** The help of [key] for what does something else on a console ([side]); null: the general one. */
+@androidx.annotation.StringRes
+internal fun consoleHelp(key: String, side: PlatformSide): Int? = if (side == PlatformSide.PC) null else when (key) {
+    MoreRow.CREATE -> R.string.ps_menu_help_create
+    MenuKey.DISCONNECT -> R.string.ps_menu_help_disconnect
+    MenuKey.QUIT_GAME -> if (side == PlatformSide.XBOX) R.string.xbox_menu_help_sleep else R.string.ps_menu_help_rest
+    else -> null
+}
 
 /** What the Apply row of the Bitrate page says on its right: null before anything was applied. */
 internal fun bitrateStatusText(res: ShellText, busy: Boolean, result: BitrateResult?): String? = when {

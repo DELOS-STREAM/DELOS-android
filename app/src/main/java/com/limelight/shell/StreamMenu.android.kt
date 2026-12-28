@@ -711,10 +711,15 @@ class StreamMenu(private val game: DelosStreamActivity) {
 
         // Quit on a console: rest mode as the session ends (no game is quit; the console sleeps)
         override fun leave(quit: Boolean) {
-            if (game.conn is ConsoleConnection) {
-                if (quit) (game.conn as? com.limelight.ps.PsConnection)?.restOnStop = true
-                this@StreamMenu.leave(false)
-            } else this@StreamMenu.leave(quit)
+            val console = game.conn as? ConsoleConnection
+            if (console == null || !quit) return this@StreamMenu.leave(quit)
+            console.rest { leave ->
+                game.runOnUiThread {
+                    if (game.isFinishing) return@runOnUiThread
+                    if (leave) this@StreamMenu.leave(false)
+                    else com.limelight.utils.DelosToast.show(game, com.limelight.R.string.xbox_menu_sleep_failed, com.limelight.utils.DelosToast.LONG, com.limelight.utils.ToastKind.ERROR)
+                }
+            }
         }
     }
 

@@ -75,11 +75,8 @@ internal interface StreamMenuHost {
      */
     val console: Boolean get() = side != PlatformSide.PC
 
-    /** A PlayStation stream: Quit puts the console in rest mode instead of quitting a game ([leave] with quit). */
+    /** A PlayStation stream. */
     val playStation: Boolean get() = side == PlatformSide.PLAYSTATION
-
-    /** Whether the dock has a Quit tile: an XBOX is only left. */
-    val quitAvailable: Boolean get() = side != PlatformSide.XBOX
 
     /**
      * An input-only stream ([com.limelight.nvstream.http.NvApp.isInputOnly]): nothing about a picture is offered, and no Quit, which would

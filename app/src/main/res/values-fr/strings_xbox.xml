@@ -68,6 +68,9 @@
     <string name="xbox_refreshed">La liste des consoles est à jour</string>
     <string name="xbox_menu_refresh">Actualiser la liste</string>
     <string name="xbox_menu_remove">Retirer de l’accueil</string>
+    <string name="xbox_menu_sleep">Mode veille</string>
+    <string name="xbox_menu_help_sleep">Met la console en veille et arrête le streaming. Si son mode d’alimentation est Arrêt, elle s’éteint complètement.</string>
+    <string name="xbox_menu_sleep_failed">La console ne s’est pas mise en veille. Le stream continue.</string>
     <string name="xbox_side_refresh">Actualiser les consoles</string>
     <string name="xbox_account">Compte Microsoft</string>
     <string name="xbox_account_none">Aucun compte Microsoft connecté</string>

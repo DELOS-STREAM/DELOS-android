@@ -36,7 +36,6 @@ internal enum class ControlTile {
                 BITRATE -> side == PlatformSide.PC
                 CREATE -> side == PlatformSide.PLAYSTATION
                 XBOX_BUTTON -> side == PlatformSide.XBOX
-                QUIT -> side != PlatformSide.XBOX
                 UPSCALER -> upscaler
                 FRAME_GEN -> frameGen
                 BRIGHTNESS -> brightness

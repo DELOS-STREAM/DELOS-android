@@ -26,7 +26,6 @@ class CompanionControlsTest {
             method.name.startsWith("set") -> { calls += "${method.name} ${args.joinToString()}"; null }
             method.name == "getSide" -> side
             method.name == "getConsole" -> side != PlatformSide.PC
-            method.name == "getQuitAvailable" -> side != PlatformSide.XBOX
             method.name == "getPlayStation" || method.name == "getMicrophoneAvailable" || method.name == "getGyroAimAvailable" -> side == PlatformSide.PLAYSTATION
             method.name == "getKeyboardAndMouse" -> side == PlatformSide.PC
             method.name == "getGyroAimMode" -> if (side != PlatformSide.PC) "aim" else null
@@ -43,7 +42,7 @@ class CompanionControlsTest {
     @Test fun aPcAndAConsoleHaveTheirNineTilesInTheApprovedOrder() {
         assertEquals("OVERLAY BITRATE UPSCALER FRAME_GEN BRIGHTNESS SCREENSHOT MORE DISCONNECT QUIT", ControlTile.of(PlatformSide.PC).joinToString(" "))
         assertEquals("OVERLAY UPSCALER FRAME_GEN BRIGHTNESS SCREENSHOT MORE CREATE DISCONNECT QUIT", ControlTile.of(PlatformSide.PLAYSTATION).joinToString(" "))
-        assertEquals("OVERLAY UPSCALER FRAME_GEN BRIGHTNESS SCREENSHOT MORE XBOX_BUTTON DISCONNECT", ControlTile.of(PlatformSide.XBOX).joinToString(" "))
+        assertEquals("OVERLAY UPSCALER FRAME_GEN BRIGHTNESS SCREENSHOT MORE XBOX_BUTTON DISCONNECT QUIT", ControlTile.of(PlatformSide.XBOX).joinToString(" "))
     }
 
     @Test fun anInputOnlyStreamHasNoPictureTilesAndNoQuit() {
