@@ -27,7 +27,7 @@ class XboxStreamPartsTest {
         @Volatile var hanging: java.util.concurrent.CountDownLatch? = null
         /** Set: what the decoder throws from now on. */
         @Volatile var broken: RuntimeException? = null
-        override fun prepareForStop() { hanging?.countDown() }
+        override fun prepareForStop() { super.prepareForStop(); hanging?.countDown() }
         override fun submitDecodeUnit(data: ByteArray, length: Int, type: Int, number: Int, frameType: Int, latency: Char, firstUs: Long, completeUs: Long): Int {
             val kind = when (type) { MoonBridge.BUFFER_TYPE_SPS -> "sps"; MoonBridge.BUFFER_TYPE_PPS -> "pps"; else -> "data" }
             broken?.let { throw it }
