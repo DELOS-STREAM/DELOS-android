@@ -129,6 +129,4 @@
         <item>%1$s와(과) 화면과 소리를 맞추는 중</item>
         <item>%1$s에게 컨트롤러를 넘기는 중</item>
     </string-array>
-    <string name="xbox_stream_not_started">본체에 연결하는 중 문제가 생겼어요.</string>
-    <string name="xbox_stream_lost">본체와의 연결이 예기치 않게 끊겼어요.</string>
 </resources>

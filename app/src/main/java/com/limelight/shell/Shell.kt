@@ -1318,7 +1318,10 @@ private fun hints(res: ShellText, shell: ShellState, adjustable: Boolean, option
     val adjust = if (adjustable) listOf(hint(Glyph.ADJUST, R.string.shell_hint_adjust)) else emptyList()
     if (shell.textEntry.isOpen) return textKeyboardHints(res, shell.textEntry)
     shell.portal?.let { return if (it.cancellable) listOf(hint(Glyph.B, R.string.shell_hint_cancel)) else emptyList() }
-    if (shell.result != null) return listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back_to_library, R.string.shell_hint_back))
+    shell.result?.let { result ->
+        val back = if (result.side == com.limelight.shell.side.PlatformSide.PC) R.string.shell_hint_back_to_library else R.string.ps_back_to_start
+        return listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, back, R.string.shell_hint_back))
+    }
     shell.picker?.let { request ->
         return when (request.popup) {
             is RowPopup.Options -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_close))

@@ -1,7 +1,6 @@
 package com.limelight.shell
 
 import android.app.ActivityOptions
-import com.limelight.R
 import com.limelight.shell.platform.Activity
 import com.limelight.shell.platform.Intent
 import android.os.Build
@@ -23,14 +22,14 @@ object StreamOutcome {
     @JvmOverloads
     fun failed(activity: Activity, kind: StreamResultKind, text: ResultText, pcUuid: String?, pcName: String?, appId: Int, appName: String?, consoleId: String? = null,
                side: PlatformSide = if (consoleId.isNullOrEmpty()) PlatformSide.PC else PlatformSide.PLAYSTATION, problem: String? = null) {
-        show(activity, StreamResult(kind, text.title, text.sentence, text.details, pcUuid ?: "", pcName ?: activity.getString(R.string.stream_result_default_pc), appId, appName ?: "", consoleId ?: "", side, problem))
+        show(activity, StreamResult(kind, text.title, text.sentence, text.details, pcUuid ?: "", pcName ?: activity.getString(defaultHostName(side)), appId, appName ?: "", consoleId ?: "", side, problem))
     }
 
     /** The PC or console ended the session normally. */
     @JvmStatic
     fun hostClosed(game: DelosStreamActivity) {
         val intent = game.intent
-        val hostName = intent.getStringExtra(DelosStreamActivity.EXTRA_PC_NAME) ?: game.getString(R.string.stream_result_default_pc)
+        val hostName = intent.getStringExtra(DelosStreamActivity.EXTRA_PC_NAME) ?: game.getString(defaultHostName(intent.streamSide()))
         show(
             game,
             StreamResult(

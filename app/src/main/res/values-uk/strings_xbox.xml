@@ -132,6 +132,4 @@
         <item>Домовляюся з %1$s про зображення і звук</item>
         <item>Передаю контролер на %1$s</item>
     </string-array>
-    <string name="xbox_stream_not_started">Під час підключення до консолі сталася помилка.</string>
-    <string name="xbox_stream_lost">З’єднання з консоллю несподівано завершилося.</string>
 </resources>

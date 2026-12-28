@@ -3,6 +3,7 @@ package com.limelight.console
 import com.limelight.nvstream.StreamConnection
 import com.limelight.shell.ConsoleStats
 import com.limelight.shell.ResultText
+import com.limelight.shell.describeConsoleStreamFailure
 import com.limelight.shell.platform.SharedPreferences
 import com.limelight.shell.platform.ShellText
 
@@ -20,8 +21,8 @@ interface ConsoleConnection : StreamConnection {
     /** What the player reads when the start failed at [stage]; [name]: the console's. */
     fun describeFailure(res: ShellText, stage: String, errorCode: Int, name: String, decoderFailed: Boolean): ResultText
 
-    /** What the player reads when the running stream was lost; null: the general text. */
-    fun describeEnd(res: ShellText, errorCode: Int): ResultText? = null
+    /** What the player reads when the running stream was lost. */
+    fun describeEnd(res: ShellText, errorCode: Int): ResultText = describeConsoleStreamFailure(res, null, errorCode)
 
     /** The name of the page that explains why the stream ended, for a console that has its own (XboxProblem); null: the general result. */
     val problem: String? get() = null

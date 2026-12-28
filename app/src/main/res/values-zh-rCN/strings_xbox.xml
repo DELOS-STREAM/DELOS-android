@@ -129,6 +129,4 @@
         <item>正在与 %1$s 商定画面和声音</item>
         <item>正在把手柄交给 %1$s</item>
     </string-array>
-    <string name="xbox_stream_not_started">连接主机时出了问题。</string>
-    <string name="xbox_stream_lost">与主机的连接意外中断。</string>
 </resources>

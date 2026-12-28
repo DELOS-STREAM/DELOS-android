@@ -1971,10 +1971,10 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
                     if (errorCode != MoonBridge.ML_ERROR_GRACEFUL_TERMINATION) {
                         String ports = portFlags != 0 ? MoonBridge.stringifyPortFlags(portFlags, "\n") : null;
                         boolean portsBlocked = portTestResult != MoonBridge.ML_TEST_RESULT_INCONCLUSIVE && portTestResult != 0;
-                        com.limelight.shell.ResultText end = conn instanceof ConsoleConnection
-                                ? ((ConsoleConnection) conn).describeEnd(getResources(), errorCode) : null;
-                        StreamOutcome.failed(DelosStreamActivity.this, StreamResultKind.CONNECTION_LOST, end != null ? end
-                                : StreamResultKt.describeStreamFailure(getResources(), null, errorCode, ports, portsBlocked, false));
+                        StreamOutcome.failed(DelosStreamActivity.this, StreamResultKind.CONNECTION_LOST,
+                                conn instanceof ConsoleConnection
+                                        ? ((ConsoleConnection) conn).describeEnd(getResources(), errorCode)
+                                        : StreamResultKt.describeStreamFailure(getResources(), null, errorCode, ports, portsBlocked, false));
                     }
                     else {
                         StreamOutcome.hostClosed(DelosStreamActivity.this);
@@ -1997,10 +1997,10 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
 
                 if (connectionStatus == MoonBridge.CONN_STATUS_POOR) {
                     if (prefConfig.bitrate > 5000) {
-                        notificationOverlayView.setText(getResources().getString(R.string.slow_connection_msg));
+                        notificationOverlayView.setText(getResources().getString(isConsole() ? R.string.slow_connection_console_msg : R.string.slow_connection_msg));
                     }
                     else {
-                        notificationOverlayView.setText(getResources().getString(R.string.poor_connection_msg));
+                        notificationOverlayView.setText(getResources().getString(isConsole() ? R.string.poor_connection_console_msg : R.string.poor_connection_msg));
                     }
 
                     windowController.requestNotificationOverlayVisibility(View.VISIBLE);

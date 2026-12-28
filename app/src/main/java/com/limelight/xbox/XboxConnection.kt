@@ -12,7 +12,7 @@ import com.limelight.ps.PsPrefs
 import com.limelight.ps.PsRoutes
 import com.limelight.shell.ConsoleStats
 import com.limelight.shell.ResultText
-import com.limelight.shell.describeStreamFailure
+import com.limelight.shell.describeConsoleStreamFailure
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.SharedPreferences
 import com.limelight.shell.platform.ShellText
@@ -163,13 +163,10 @@ internal class XboxConnection(
     override val problem: String?
         get() = failure?.let { problemOf(it, started) }?.name
 
-    override fun describeFailure(res: ShellText, stage: String, errorCode: Int, name: String, decoderFailed: Boolean): ResultText {
-        val text = describeStreamFailure(res, stage, errorCode, null, false, decoderFailed)
-        return withReason(if (decoderFailed) text else text.copy(sentence = res.getString(R.string.xbox_stream_not_started)))
-    }
+    override fun describeFailure(res: ShellText, stage: String, errorCode: Int, name: String, decoderFailed: Boolean): ResultText =
+        withReason(describeConsoleStreamFailure(res, stage, errorCode, decoderFailed))
 
-    override fun describeEnd(res: ShellText, errorCode: Int): ResultText =
-        withReason(describeStreamFailure(res, null, errorCode, null, false).copy(sentence = res.getString(R.string.xbox_stream_lost)))
+    override fun describeEnd(res: ShellText, errorCode: Int): ResultText = withReason(describeConsoleStreamFailure(res, null, errorCode))
 
     private fun withReason(text: ResultText) = failure?.let { text.copy(details = "${text.details}\n${it.message}") } ?: text
 

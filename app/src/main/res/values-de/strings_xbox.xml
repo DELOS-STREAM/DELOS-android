@@ -130,6 +130,4 @@
         <item>Spreche Bild und Ton mit %1$s ab</item>
         <item>Übergebe den Controller an %1$s</item>
     </string-array>
-    <string name="xbox_stream_not_started">Beim Verbinden mit der Konsole ist etwas schiefgelaufen.</string>
-    <string name="xbox_stream_lost">Die Verbindung zur Konsole wurde unerwartet beendet.</string>
 </resources>

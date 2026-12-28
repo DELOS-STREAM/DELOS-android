@@ -134,6 +134,4 @@
         <item>Agreeing with %1$s on the picture and the sound</item>
         <item>Handing the controller over to %1$s</item>
     </string-array>
-    <string name="xbox_stream_not_started">Something went wrong while connecting to the console.</string>
-    <string name="xbox_stream_lost">The connection to the console ended unexpectedly.</string>
 </resources>

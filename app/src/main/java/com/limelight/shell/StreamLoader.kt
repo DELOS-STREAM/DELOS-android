@@ -249,7 +249,7 @@ class StreamLoader private constructor(
             // A console's stream: the console's name as the title and the theme of its side; PlayStation's shapes fly in the tunnel
             val side = intent.streamSide()
             val console = side != com.limelight.shell.side.PlatformSide.PC
-            val pcName = intent.getStringExtra(DelosStreamActivity.EXTRA_PC_NAME) ?: activity.getString(R.string.stream_result_default_pc)
+            val pcName = intent.getStringExtra(DelosStreamActivity.EXTRA_PC_NAME) ?: activity.getString(defaultHostName(side))
             val title = if (console) pcName else intent.getStringExtra(DelosStreamActivity.EXTRA_APP_NAME).orEmpty()
             val pcUuid = intent.getStringExtra(DelosStreamActivity.EXTRA_PC_UUID)
             val appId = intent.getIntExtra(DelosStreamActivity.EXTRA_APP_ID, 0)

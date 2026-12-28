@@ -131,6 +131,4 @@
         <item>Combinando a imagem e o som com o %1$s</item>
         <item>Passando o controle para o %1$s</item>
     </string-array>
-    <string name="xbox_stream_not_started">Algo deu errado ao conectar ao console.</string>
-    <string name="xbox_stream_lost">A conexão com o console terminou de forma inesperada.</string>
 </resources>

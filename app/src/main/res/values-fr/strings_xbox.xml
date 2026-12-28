@@ -131,6 +131,4 @@
         <item>Je règle l’image et le son avec %1$s</item>
         <item>Je passe la manette à %1$s</item>
     </string-array>
-    <string name="xbox_stream_not_started">Un problème est survenu lors de la connexion à la console.</string>
-    <string name="xbox_stream_lost">La connexion à la console s’est terminée de façon inattendue.</string>
 </resources>

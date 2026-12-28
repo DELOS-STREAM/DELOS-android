@@ -131,6 +131,4 @@
         <item>Acordando la imagen y el sonido con %1$s</item>
         <item>Pasando el mando a %1$s</item>
     </string-array>
-    <string name="xbox_stream_not_started">Algo salió mal al conectar con la consola.</string>
-    <string name="xbox_stream_lost">La conexión con la consola terminó de forma inesperada.</string>
 </resources>
