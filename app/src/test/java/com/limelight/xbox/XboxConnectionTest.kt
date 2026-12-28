@@ -94,10 +94,13 @@ class XboxConnectionTest {
     @Test fun leavingEndsTheSessionAtOnceAndTellsNoFailure() {
         val streaming = CountDownLatch(1)
         play = { clock.after(5_000) { streaming.countDown(); untilInterrupted() } }
+        var decoder: String? = null
+        service.override = { r, _ -> if (r.step == "session end") decoder = renderer.calls.last(); null }
         val connection = connection()
         connection.start(mock(AudioRenderer::class.java), renderer, listener)
         assertTrue(streaming.await(20, TimeUnit.SECONDS))
         connection.stop()
+        assertEquals("the surface is going: the decoder does not wait for the service", "cleanup", decoder)
         assertEnded()
         assertFalse(heard.any { it.startsWith("connectionTerminated") || it.startsWith("stageFailed") })
         assertEquals("cleanup", renderer.calls.last())

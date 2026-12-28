@@ -98,6 +98,8 @@ internal class XboxConnection(
                 } finally {
                     report.states = session.states.toList()
                     run = null
+                    // The player's stop takes the surface away; the decoder goes before the service is told, which can take seconds
+                    if (!running) pictures.close()
                     rumbles.close()
                     sounds.close()
                 }
