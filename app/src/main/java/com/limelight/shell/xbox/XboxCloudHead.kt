@@ -66,7 +66,7 @@ internal fun CloudPlayerStrip(player: XboxPlayer, library: CloudLibrary, playabl
         }) { PlayerPicture(player, disc) }
         val plan = library.plan ?: stringResource(R.string.xbox_game_pass)
         Part(small, first = false, if (layout.narrow) plan.removePrefix("Game Pass ") else plan, { // l10n-ignore
-            PartNote(pluralStringResource(R.plurals.xbox_cloud_playable, playable, groupedNumber(playable)), small)
+            PartNote(pluralStringResource(if (layout.narrow) R.plurals.xbox_cloud_games else R.plurals.xbox_cloud_playable, playable, groupedNumber(playable)), small)
         }) { Disc(Symbols.PLAN, disc) }
         library.time?.let { time ->
             val low = !time.unlimited && time.leftMinutes < LOW_MINUTES
@@ -76,19 +76,19 @@ internal fun CloudPlayerStrip(player: XboxPlayer, library: CloudLibrary, playabl
                 layout.narrow -> xboxTime(time.leftMinutes)
                 else -> stringResource(R.string.xbox_cloud_hours_left, xboxTime(time.leftMinutes))
             }
-            Part(small, first = false, title, { PartNote(stringResource(renewal(time, layout.narrow)), small) }, if (low) StatusColors.warnText(colors.dark) else colors.text) {
+            Part(small, first = false, title, { renewal(time, layout.narrow)?.let { PartNote(stringResource(it), small) } }, if (low) StatusColors.warnText(colors.dark) else colors.text) {
                 if (time.unlimited) Disc(Symbols.CLOUD, disc) else TimeRing(time, disc, low)
             }
         }
     }
 }
 
-/** How often the hours are full again, never a day: the service names none. */
-private fun renewal(time: CloudTime, narrow: Boolean): Int = when (time.resets.takeUnless { time.unlimited }) {
+/** How often the hours are full again, never a day: the service names none. Null when it does not say how often either. */
+internal fun renewal(time: CloudTime, narrow: Boolean): Int? = if (time.unlimited) R.string.xbox_cloud_hours_month else when (time.resets) {
     CloudReset.DAILY -> R.string.xbox_cloud_hours_renew_day
     CloudReset.WEEKLY -> R.string.xbox_cloud_hours_renew_week
     CloudReset.MONTHLY -> if (narrow) R.string.xbox_cloud_hours_renew_short else R.string.xbox_cloud_hours_renew
-    null -> R.string.xbox_cloud_hours_month
+    null -> null
 }
 
 @Composable

@@ -309,11 +309,33 @@ Layouts and components: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Start screen l
    that goes along is silent; every move of the player's own is announced.
 4. Down goes to the settings pill, Up comes back to where it came from.
 5. The half and the last console are kept while the app runs (`XboxHalves`); signing out forgets them.
-6. Pressing the account does nothing until the library exists, and no hint promises it.
+6. Pressing the account opens the [cloud dashboard](#42-the-cloud-dashboard); before the sign-in it leads to the notice first.
 7. A console's line says what the service warned about (over Wi-Fi, not at home), else its state: on, asleep, off, unreachable.
 8. Pressing a console calls `XboxHandOver.play`, which starts the stream; the demo's invented consoles have none and say so. A console that cannot start opens its problem page (`XboxProblem`).
 9. Options of a console: a new list; take it off the start screen (with Undo).
 10. The side menu over this side has the player, the hours left and three rows: refresh, XBOX settings, sign out (with Undo).
+
+### 4.2 The cloud dashboard
+
+The games of the cloud (`Screen.XboxCloud`), entered from the account circle. Prototype `build/gamepass-proto`, variant C (owner, 2026-12-28).
+Behind the same switches as the tab. Components: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Cloud cover and wide card", "Dashboard bar".
+
+1. From the top: the **strip** (player and Gamerscore, plan with the number of games, hours left), the **box** with the twelve games played
+   last, the **tabs** (all, new, leaving soon, popular; one without games is not offered) with the tools, and the **grid**. The strip and
+   the box scroll away, the tabs stay. A short stage leaves the strip out; without games played last there is no box.
+2. Only what the service said shows. It never names the day the hours renew, so the page says how often they do and never a date.
+3. **L1 / R1** turn the tabs, **L2 / R2** the covers a row (3 to 6, fewer on a narrow stage; kept for each kind of stage), **Y** opens the
+   filter, **X** the focused game's info, or the search from the bar. **B** goes from deep in the grid to the top, then out.
+4. A **filter**'s answers to one question add up, the questions narrow each other. Every choice carries the number of games it would leave.
+   The search looks through the whole catalogue, also at games outside the plan.
+5. What a check of the library changes never moves the page under the player's hand: the bottom line says what waits, and it settles once he
+   is at the top or turns to another list (`XboxCloudState.take`, `settle`).
+6. **A** opens the start card: the expected wait, the hours left, or why the game cannot start (outside the plan, no hours, no connection).
+   A session that still runs elsewhere is named, and ends only when the player says so.
+7. **Game info** has the parts of the PC library's: ratings and time to beat (only for the opened game), time streamed and last played,
+   the text, the facts, pictures and trailers in the same viewer. What is not known leaves its place out.
+8. The first opening shows its three steps with real numbers (the list, the names, the covers) and lets the player in once the first covers are
+   there. The rest comes ahead in the background; the settings (XBOX, Account) say how much room the covers take and delete them.
 
 ## 5. Home
 

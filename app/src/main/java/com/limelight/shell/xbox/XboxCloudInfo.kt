@@ -60,6 +60,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.em
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.limelight.R
 import com.limelight.shell.LocalFocusTracker
 import com.limelight.shell.LocalShell
@@ -187,8 +188,8 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
         ratings.animateTo(total.toFloat(), tween(total, easing = LinearEasing))
     }
     val ringColors = LocalDelosColors.current
-    val library0 = library.state.value
-    val verdict = CloudStart.of(game, library0, null, null)
+    val now = library.state.collectAsStateWithLifecycle()
+    val verdict by remember(game) { derivedStateOf { CloudStart.of(game, now.value, null, null) } }
     val answer by rememberCloudAnswer(state, game)
 
     val starts = focus.focused == "play" && verdict.starts
@@ -281,7 +282,7 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
 }
 
 /** The header's measures: Game info's own, on a compact stage its variant C (the ratings and the times under the cover). */
-private fun cloudInfoFit(stage: StageMetrics, layout: XboxCloudLayout): OverviewHeaderFit {
+internal fun cloudInfoFit(stage: StageMetrics, layout: XboxCloudLayout): OverviewHeaderFit {
     val compact = layout.compact && !layout.flat
     val cover = if (compact) if (layout.narrow) 250f else 270f else if (layout.flat) 290f else 340f
     return OverviewHeaderFit(if (compact) OverviewHeaderLayout.C else OverviewHeaderLayout.TODAY, if (compact) OverviewSize.COMPACT_SIDE else OverviewSize.SIDE, cover, cover * 1.5f,
@@ -417,7 +418,7 @@ private fun Times(game: CloudGame, known: CloudFacts?, modifier: Modifier) {
     val played = state.lastPlayed(game.id, time)?.let { LastStreamed.format(res, it) }
     val beat = known?.beatMinutes?.let { completionText(res, it * 60L) }
     if (time == null && played == null && beat == null) return
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(48.px)) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(48.px), verticalArrangement = Arrangement.spacedBy(16.px)) {
         @Composable fun Time(label: String, value: String) = Column(verticalArrangement = Arrangement.spacedBy(2.px)) {
             OverviewEyebrow(label, colors.text2, size = 22)
             BasicText(value, maxLines = 1, style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 28.tpx, fontFeatureSettings = "tnum"))
@@ -451,7 +452,7 @@ private fun About(game: CloudGame, details: CloudDetails?, layout: XboxCloudLayo
     )
     Column(Modifier.padding(horizontal = fit.side.px).overviewSection(section.name)) {
         SectionHeading(Symbols.OVERVIEW_ABOUT, stringResource(R.string.overview_section_about))
-        AboutRow(stacked = layout.narrow) {
+        AboutRow(stacked = layout.narrow || layout.upright) {
             if (text != null) BasicText(text, Modifier.part("summary", section, parts, onFocused, onHover, onClick = {}, ring = RingStyle(14f, 18f), corner = 18f), maxLines = 10, overflow = TextOverflow.Ellipsis,
                 style = TextStyle(color = colors.text, fontFamily = Figtree, fontSize = 28.tpx, lineHeight = 1.5.em))
             WholeRows(Modifier.part("facts", section, parts, onFocused, onHover, onClick = {}, ring = RingStyle(8f, 34f), corner = 34f).overviewGlass(null, 34f).padding(FactTile.CARD_PAD.px), FactTile.GAP) {

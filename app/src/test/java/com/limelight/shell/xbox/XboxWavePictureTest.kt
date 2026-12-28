@@ -64,4 +64,20 @@ class XboxWavePictureTest {
             assertEquals("a grey cover keeps the greens", own.uniforms.getValue("cMid").toList(), own.over(1f, null).uniforms.getValue("cMid").toList())
         }
     }
+
+    @Test fun theProgramGetsTheSameRibbonsAsThePicture() {
+        val greens = XboxWave.greens(true)
+        val frame = XboxWave.Frame()
+        frame.at(3f, greens)
+        // The arrays are written over with every frame: nothing of the one before stays
+        val now = frame.at(40f, greens)
+        for (i in 0 until XboxWave.RIBBONS) {
+            val ribbon = XboxWave.Ribbon(i, 40f + XboxWave.START, greens)
+            assertEquals(listOf(ribbon.s, ribbon.prev, ribbon.age, ribbon.ageF), now.getValue("rEdge").slice(4 * i until 4 * i + 4))
+            assertEquals(listOf(ribbon.start, ribbon.end, ribbon.glint, ribbon.k), now.getValue("rRun").slice(4 * i until 4 * i + 4))
+            assertEquals(ribbon.tint.toList() + ribbon.lineShare, now.getValue("rInk").slice(4 * i until 4 * i + 4))
+            assertEquals(ribbon.on, now.getValue("rOn")[i])
+        }
+        assertEquals(XboxWave.lift(40f + XboxWave.START), now.getValue("uLift")[0])
+    }
 }

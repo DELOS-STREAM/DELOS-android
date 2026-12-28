@@ -39,6 +39,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.limelight.R
@@ -132,7 +133,7 @@ internal fun CloudCover(
             if (mark != null) CoverPill(mark.icon, stringResource(mark.label).takeUnless { small }, if (mark.warns) Amber else Lime)
             if (!game.playable) CoverPill(Symbols.PLAN, outside.takeIf { look && !small }, Amber)
         }
-        CloudInfoHint(look && hint, layout.coverWidth, art, onInfo, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.px))
+        CloudInfoHint(look && hint, layout.coverWidth >= WORDS, art, onInfo, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.px))
     }
 }
 
@@ -150,7 +151,7 @@ private fun CoverPill(icon: String, label: String?, tint: Color) {
  * here. It comes once the focus rests, and leaves with it. A finger taps it; a cover too narrow for the words keeps the cap alone.
  */
 @Composable
-internal fun CloudInfoHint(visible: Boolean, width: Float, art: HazeState?, onOpen: () -> Unit, modifier: Modifier, height: Float = 46f) {
+internal fun CloudInfoHint(visible: Boolean, words: Boolean, art: HazeState?, onOpen: () -> Unit, modifier: Modifier, height: Float = 46f) {
     val rested = remember { mutableStateOf(false) }
     val still = LocalReducedMotion.current || TvLook.on
     LaunchedEffect(visible) {
@@ -167,10 +168,10 @@ internal fun CloudInfoHint(visible: Boolean, width: Float, art: HazeState?, onOp
     Row(modifier.graphicsLayer { alpha = shown; translationY = rise * k }
         .clip(CircleShape).glass(GlassRole.CONTROL, OnCover, RoundedCornerShape(999f), art)
         .then(if (touch) Modifier.pointerInput(onOpen) { detectTapGestures { onOpen() } } else Modifier)
-        .height(height.px).padding(start = 8.px, end = if (width < WORDS) 8.px else 18.px),
+        .height(height.px).padding(start = 8.px, end = if (words) 18.px else 8.px),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
         if (touch) Symbol(Symbols.INFO, 28.tpx, Color.White, filled = true) else CompositionLocalProvider(LocalDelosColors provides LocalDelosColors.current.copy(text = Color.White)) { GlyphButton(Glyph.X, if (height < 46f) 28 else 32) }
-        if (width >= WORDS) BasicText(label, maxLines = 1, softWrap = false, style = TextStyle(color = Color.White, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 22.tpx))
+        if (words) BasicText(label, maxLines = 1, softWrap = false, style = TextStyle(color = Color.White, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 22.tpx))
     }
 }
 
@@ -182,6 +183,15 @@ internal fun CloudRecentCard(library: XboxLibrary, game: CloudGame, played: Stri
     val wide by rememberCloudPicture(library, details?.wide, CloudPicture.WIDE, (width * stageUnit()).roundToInt())
     var look by remember { mutableStateOf(false) }
     val art = remember { HazeState() }
+    val line = TextStyle(color = Color(0xFFDFE5DC), fontFamily = Figtree, fontSize = 22.tpx)
+    // The chip says its words where they leave the day free; on a small card with a long word for the day it keeps the cap alone
+    val measurer = rememberTextMeasurer()
+    val label = stringResource(R.string.overview_game_info)
+    val k = stageUnit()
+    val words = remember(played, label, width, k, line) {
+        fun wide(text: String, style: TextStyle) = measurer.measure(text, style).size.width / k
+        20f + wide(played.orEmpty(), line) + 16f + 62f + wide(label, line.copy(fontWeight = FontWeight.SemiBold)) + 14f <= width
+    }
     Box(modifier
         .graphicsLayer { alpha = if (lent) 0f else 1f }
         .focusEffects(onClick, CORNER, focusScale = 1.03f, ring = RING, glow = GLOW, clickCue = Cue.OPEN, contextMenu = menu, onFocusChange = { if (it) onFocused() }, onLookChange = { look = it }, onTouchTap = { it })
@@ -195,17 +205,16 @@ internal fun CloudRecentCard(library: XboxLibrary, game: CloudGame, played: Stri
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(CAPTION).padding(start = 20.px, end = 20.px, top = 54.px, bottom = 13.px), verticalArrangement = Arrangement.spacedBy(10.px)) {
             BasicText(game.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = Color.White, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 24.tpx))
             // As high as the chip that comes beside it at the line's end: a clear gap stays under the name
-            Box(Modifier.height(CARD_CHIP.px), contentAlignment = Alignment.CenterStart) { 
+            Box(Modifier.height(CARD_CHIP.px), contentAlignment = Alignment.CenterStart) {
                 // The time makes way for the chip; the day stays free beside it
-                val words = TextStyle(color = Color(0xFFDFE5DC), fontFamily = Figtree, fontSize = 22.tpx)
                 val quiet by animateFloatAsState(if (look) 0f else 1f, tween(Motion.FADE, easing = Motion.Ease), label = "cardTime")
                 Row {
-                    if (played != null) BasicText(played, maxLines = 1, style = words)
-                    if (time != null) BasicText(if (played != null) " · $time" else time, Modifier.graphicsLayer { alpha = quiet }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = words)
+                    if (played != null) BasicText(played, maxLines = 1, style = line)
+                    if (time != null) BasicText(if (played != null) " · $time" else time, Modifier.graphicsLayer { alpha = quiet }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = line)
                 }
             }
         }
-        CloudInfoHint(look, width, art, onInfo, Modifier.align(Alignment.BottomEnd).padding(end = 14.px, bottom = 13.px), CARD_CHIP)
+        CloudInfoHint(look, words, art, onInfo, Modifier.align(Alignment.BottomEnd).padding(end = 14.px, bottom = 13.px), CARD_CHIP)
     }
 }
 

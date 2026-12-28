@@ -24,6 +24,9 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
     /** The app's compact layout; [narrow] is about square (the lower screen of a two-screen handheld), [flat] a phone. */
     val compact = stage.shape == StageShape.COMPACT
     val narrow = stage.stageWidth < Compact.NARROW_STAGE
+
+    /** Held upright (a tablet): what stands beside another thing has too little room. */
+    val upright = stage.stageHeight > stage.stageWidth
     val flat = !narrow && stage.stageHeight < FLAT_HEIGHT
     private val tight = compact || flat
 

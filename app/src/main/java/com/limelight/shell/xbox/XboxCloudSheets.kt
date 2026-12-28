@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +35,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -59,6 +61,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.em
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.limelight.R
 import com.limelight.shell.LocalShell
 import com.limelight.shell.Screen
@@ -130,7 +133,7 @@ internal fun Modifier.cloudFlight(from: Rect?, progress: () -> Float): Modifier 
 @Composable
 private fun Modifier.layerPanel(shape: RoundedCornerShape): Modifier {
     val colors = LocalDelosColors.current
-    return clip(shape).background(colors.surface3.compositeOver(colors.bg).copy(alpha = .95f)).border(1.px, colors.line, shape)
+    return clip(shape).background(colors.surface3.compositeOver(colors.bg)).border(1.px, colors.line, shape)
 }
 
 // ---- The filter ----
@@ -252,7 +255,9 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
     val res = textResources()
     val scope = rememberCoroutineScope()
     val game = start.game
-    val library = state.library.state.value
+    val now = state.library.state.collectAsStateWithLifecycle()
+    // Not again with every cover that comes
+    val library by remember(now) { derivedStateOf { now.value.copy(ahead = null) } }
     val layout = remember(stage) { XboxCloudLayout(stage, false) }
     val answer by rememberCloudAnswer(state, game)
     val verdict = CloudStart.of(game, library, answer?.running, answer?.wait)
@@ -298,12 +303,12 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
                     CloudStart.UNKNOWN -> null
                 }
                 // Its line stands there while the service is asked, so the buttons stay where they are
-                Row(Modifier.height(40.px).staggerEntrance(1, Motion.MENU_DELAY), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px)) {
+                Row(Modifier.heightIn(min = 40.px).staggerEntrance(1, Motion.MENU_DELAY), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px)) {
                     if (title == null) {
                         if (answer == null) Spinner(30f)
                     } else {
                         Symbol(verdict.icon, 34.tpx, if (warn) StatusColors.warnText(colors.dark) else colors.accentText)
-                        BasicText(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 28.tpx))
+                        BasicText(title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 28.tpx))
                     }
                 }
                 val note = when (verdict) {
@@ -319,7 +324,7 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
                     val low = !time.unlimited && time.leftMinutes < LOW_MINUTES
                     Row(Modifier.staggerEntrance(3, Motion.MENU_DELAY), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px)) {
                         Symbol(Symbols.TIMER, 30.tpx, if (low) StatusColors.warnText(colors.dark) else colors.text2)
-                        BasicText(if (time.unlimited) stringResource(R.string.xbox_cloud_hours_free) else stringResource(R.string.xbox_cloud_hours_left_month, xboxTime(time.leftMinutes)),
+                        BasicText(if (time.unlimited) stringResource(R.string.xbox_cloud_hours_free) else stringResource(if (time.resets == CloudReset.MONTHLY) R.string.xbox_cloud_hours_left_month else R.string.xbox_cloud_hours_left, xboxTime(time.leftMinutes)),
                             maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = if (low) StatusColors.warnText(colors.dark) else colors.text2, fontFamily = Figtree, fontSize = 24.tpx))
                     }
                 }

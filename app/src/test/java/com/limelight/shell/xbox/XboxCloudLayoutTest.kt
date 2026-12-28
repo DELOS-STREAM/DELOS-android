@@ -76,4 +76,18 @@ class XboxCloudLayoutTest {
         assertEquals(plain.left + 90f, cut.left, .01f)
         assertEquals(plain.width - 90f, cut.width, .01f)
     }
+
+    @Test fun aPhoneAndASquareKeepTheirOwnNumberOfCovers() {
+        val kinds = shapes.mapValues { XboxCloudLayout.kind(it.value) }
+        assertEquals(mapOf("16:9" to "wide", "square" to "narrow", "4:3" to "compact", "short" to "narrow", "phone" to "flat", "tablet" to "wide"), kinds)
+    }
+
+    @Test fun theInfoPagesNameHasRoomBesideTheCover() {
+        for ((name, stage) in shapes) {
+            val fit = cloudInfoFit(stage, XboxCloudLayout(stage, false))
+            val gap = stage.stageWidth - 2 * fit.side - fit.cover - fit.column
+            assertTrue("$name: $gap between cover and text", gap in 30f..90f)
+            assertTrue("$name: ${fit.column} for the text", fit.column >= 560f)
+        }
+    }
 }

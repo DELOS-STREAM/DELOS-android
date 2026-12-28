@@ -116,7 +116,7 @@ private fun Orbit(library: CloudLibrary, side: Float, failed: Boolean, still: Bo
     val k = stageUnit()
     Box(Modifier.size(side.px), contentAlignment = Alignment.Center) {
         // Counted steps fill the ring; before the first count the ring turns
-        if (opening?.total == null && !failed && !still) Spinner(side) else Canvas(Modifier.fillMaxSize()) {
+        if (opening?.total == null && !failed && !still) Spinner(side, stroke = 6f) else Canvas(Modifier.fillMaxSize()) {
             val inset = 6f * k
             val box = Size(size.width - 2 * inset, size.height - 2 * inset)
             drawArc(colors.text.copy(alpha = .14f), 0f, 360f, false, Offset(inset, inset), box, style = Stroke(6f * k))

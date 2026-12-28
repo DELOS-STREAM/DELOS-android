@@ -84,4 +84,23 @@ class XboxCloudCatalogTest {
         assertFalse(CloudChanges.sameLists(library, now))
         assertTrue(CloudChanges.sameLists(library, library.copy(checking = true)))
     }
+
+    @Test fun aCoverCarriesItsMostPressingMark() {
+        val shelves = CloudCatalog(library.copy(new = listOf("b", "c"), leaving = listOf("c")), Locale.ENGLISH)
+        val changes = CloudChanges(emptySet(), setOf("b"))
+        assertEquals("about to go comes before everything", CloudMark.GOING, CloudMark.of("b", shelves, changes))
+        assertEquals("leaving soon comes before new", CloudMark.LEAVING, CloudMark.of("c", shelves, changes))
+        assertEquals(CloudMark.NEW, CloudMark.of("b", shelves, CloudChanges(emptySet(), emptySet())))
+        assertEquals(null, CloudMark.of("z", shelves, changes))
+    }
+
+    @Test fun theRenewalIsSaidOnlyWhenItIsKnown() {
+        fun of(resets: com.limelight.xbox.CloudReset?, unlimited: Boolean = false, narrow: Boolean = false) = renewal(com.limelight.xbox.CloudTime(60, 900, unlimited, resets), narrow)
+        assertEquals(null, of(null))
+        assertEquals(com.limelight.R.string.xbox_cloud_hours_renew, of(com.limelight.xbox.CloudReset.MONTHLY))
+        assertEquals(com.limelight.R.string.xbox_cloud_hours_renew_short, of(com.limelight.xbox.CloudReset.MONTHLY, narrow = true))
+        assertEquals(com.limelight.R.string.xbox_cloud_hours_renew_week, of(com.limelight.xbox.CloudReset.WEEKLY))
+        assertEquals(com.limelight.R.string.xbox_cloud_hours_renew_day, of(com.limelight.xbox.CloudReset.DAILY))
+        assertEquals("unlimited hours have nothing to renew", com.limelight.R.string.xbox_cloud_hours_month, of(com.limelight.xbox.CloudReset.DAILY, unlimited = true))
+    }
 }
