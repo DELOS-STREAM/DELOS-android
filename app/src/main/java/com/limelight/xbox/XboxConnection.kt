@@ -35,6 +35,8 @@ internal class XboxConnection(
     private val log: XboxLog, private val transports: XboxTransportFactory?,
     /** What the player reads about a stream of that many kbit/s at most; null on a network that is not metered. */
     private val meteredNotice: ((Int) -> String)? = null,
+    /** What the player reads about a queue of the cloud that takes that many minutes. */
+    private val queueNotice: (Long) -> String,
     /** How many pictures the decoder gave back and how many were shown since the start. */
     private val decodedAndShown: Supplier<IntArray>,
     /** The decoder's average time per picture, in ms. */
@@ -72,7 +74,7 @@ internal class XboxConnection(
         wanted = streamSettings.picture
         meteredNotice?.let { listener.displayMessage(it(streamSettings.bitsPerSecond / 1000)) }
         val report = XboxReport(if (target.cloud) "cloud ${target.offering.id}" else "stream", streamSettings)
-        var stage = STAGE_SESSION
+        stage = if (target.cloud) STAGE_CLOUD_SIGN_IN else STAGE_SESSION
         listener.stageStarting(stage)
         try {
             val factory = transports ?: throw XboxException(XboxFailure.TRANSPORT, "transport")
@@ -103,14 +105,10 @@ internal class XboxConnection(
                     // The region that knows the console is the one that starts it. Starting a session wakes a sleeping console, which takes a while
                     val asleep = !target.cloud && api.consoles().any { it.id == target.id && XboxStatus.of(it.power) == XboxStatus.ASLEEP }
                     if (asleep) {
-                        listener.stageComplete(stage)
-                        stage = STAGE_WAKE
-                        listener.stageStarting(stage)
+                        next(STAGE_WAKE)
                     }
                     session.start(target, Locale.getDefault().toLanguageTag(), TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000, asleep)
-                    listener.stageComplete(stage)
-                    stage = STAGE_CONNECTION
-                    listener.stageStarting(stage)
+                    next(if (target.cloud) STAGE_CLOUD_CONNECTION else STAGE_CONNECTION)
                     val stream = XboxRun(session, streamSettings, factory, media, store, clock, log, { UUID.randomUUID().toString() }, report, progress)
                     run = stream
                     stream.controllers(controllers)
@@ -138,14 +136,29 @@ internal class XboxConnection(
         }
     }
 
+    /** Where the start is, in the names the loader tells its lines for; on the stream's thread, but for the first picture's. */
+    @Volatile private var stage = STAGE_SESSION
+
+    private fun next(stage: String) {
+        listener.stageComplete(this.stage)
+        this.stage = stage
+        listener.stageStarting(stage)
+    }
+
     private var toldMinutes = -1L
 
-    /** The cloud's queue: the test's words, in the loader's toasts. */
+    /** The cloud's start: a place in the queue, then a machine. A long queue says so again now and then, and the loader has another line. */
     private fun queued(queue: XboxQueue) {
+        val now = when (queue.state) {
+            XboxSession.QUEUE -> STAGE_CLOUD_QUEUE
+            XboxSession.MACHINE -> STAGE_CLOUD_MACHINE
+            else -> return
+        }
+        if (now != stage) next(now) else if (now == STAGE_CLOUD_QUEUE) listener.stageStarting(now)
         val minutes = queue.waitSeconds?.let { (it + 59) / 60 } ?: return
         if (minutes == toldMinutes) return
         toldMinutes = minutes
-        listener.displayMessage("In the queue. The service expects about $minutes min in all.") // l10n-ignore: debug build only
+        listener.displayMessage(queueNotice(minutes))
     }
 
     private fun ended(e: XboxException, stage: String) {
@@ -193,7 +206,7 @@ internal class XboxConnection(
 
     private fun pictureStarted() {
         started = true
-        listener.stageComplete(STAGE_CONNECTION)
+        listener.stageComplete(stage)
         listener.connectionStarted()
         if (aim.on) askForMotion()
     }
@@ -345,6 +358,10 @@ internal class XboxConnection(
         const val STAGE_SESSION = "XBOX session"
         const val STAGE_WAKE = "XBOX wake"
         const val STAGE_CONNECTION = "XBOX connection"
+        const val STAGE_CLOUD_SIGN_IN = "XBOX cloud sign-in"
+        const val STAGE_CLOUD_QUEUE = "XBOX cloud queue"
+        const val STAGE_CLOUD_MACHINE = "XBOX cloud machine"
+        const val STAGE_CLOUD_CONNECTION = "XBOX cloud connection"
         /** Seconds without a packet that show the poor-connection notice. */
         private const val POOR_SECONDS = 3
         private const val STOP_LIMIT_MS = XboxSession.DELETE_LIMIT_MS + 2_000
@@ -356,7 +373,8 @@ internal class XboxConnection(
             return XboxConnection(XboxTarget.read(target), prefs, XboxPrefs.prefs(context), service.http, { service.tokens }, service.store, SystemXboxClock, service.log,
                 XboxTransports.factory,
                 if (PsRoutes.metered?.invoke(context) == true) { kbps -> context.getString(R.string.ps_metered_notice, kbps / 1000,
-                    String.format(Locale.getDefault(), "%.1f", PsPrefs.gigabytesPerHour(kbps))) } else null, decodedAndShown, decodeTime)
+                    String.format(Locale.getDefault(), "%.1f", PsPrefs.gigabytesPerHour(kbps))) } else null,
+                { minutes -> context.getString(R.string.xbox_cloud_wait, minutes) }, decodedAndShown, decodeTime)
         }
 
         /** The page of the XBOX side that explains [e]; null: the general one of a stream that failed. */

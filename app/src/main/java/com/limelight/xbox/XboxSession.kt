@@ -345,7 +345,9 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
         private const val CONFIGURATION = "session configuration"
         private const val KEEPALIVE = "keepalive"
         private const val ACTIVE = "active sessions"
-        private const val QUEUE = "WaitingForResources"
+        /** Waiting for a machine of the cloud, and one that is being made ready. */
+        const val QUEUE = "WaitingForResources"
+        const val MACHINE = "Provisioning"
 
         /** How often the expected wait is asked for (5.2). */
         const val WAIT_EVERY_MS = 15_000L

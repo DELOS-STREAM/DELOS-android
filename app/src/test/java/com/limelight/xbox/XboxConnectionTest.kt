@@ -60,7 +60,7 @@ class XboxConnectionTest {
                 t.onCandidate = { it.connect(); clock.after(1_000) { t.media!!.picture(XboxStreamPartsTest.key(1, 2560, 1440)) }; play(t) }
             }
         }
-        return XboxConnection(target, prefs, XboxPrefs.prefs(context), service, { tokens }, store, clock, log, factory.takeIf { hasTransport }, decodedAndShown = { intArrayOf(++asked * 45, asked * 44) }) { 6 }
+        return XboxConnection(target, prefs, XboxPrefs.prefs(context), service, { tokens }, store, clock, log, factory.takeIf { hasTransport }, queueNotice = { "wait $it" }, decodedAndShown = { intArrayOf(++asked * 45, asked * 44) }) { 6 }
     }
 
     /** The stream's thread waits as it does in real time, until something interrupts it. */
@@ -130,6 +130,15 @@ class XboxConnectionTest {
         assertEquals(listOf(0 to true, 1 to true, 1 to false), t.texts.filter { "gamepadChanged" in it.second }
             .map { parseObject(it.second)!!.run { get("gamepadIndex").asInt to flag("wasAdded") } })
         assertEquals(listOf("rumble 0 -1 0", "rumbleTriggers 0 13107 0", "rumble 0 0 0", "rumbleTriggers 0 0 0"), heard.filter { it.startsWith("rumble") })
+    }
+
+    @Test fun aLongQueueSaysSoAgain() {
+        service.states.clear()
+        service.states += List(40) { FakeService.state("WaitingForResources") } + FakeService.state("Provisioned")
+        untilItEnds(connection(target = XboxTarget(XboxOffering.CLOUD, Secrets.TITLE)))
+        assertEquals("at once and every 15 s of 40", 3, heard.count { it == "stageStarting XBOX cloud queue" })
+        assertEquals(1, heard.count { it == "stageComplete XBOX cloud queue" })
+        assertEquals("the minutes once", 1, heard.count { it.startsWith("displayMessage") })
     }
 
     @Test fun aGameQuitInTheMenuOfXboxEndsCalmly() {
@@ -255,7 +264,9 @@ class XboxConnectionTest {
         assertEquals("the size chosen for the console is not asked for", emptyList<String>(), control())
         assertEquals(listOf("setup 2560×1440@60"), setups())
         assertEquals(0, service.count("console list"))
-        assertEquals("displayMessage In the queue. The service expects about 7 min in all.", heard.single { it.startsWith("displayMessage") })
+        assertEquals("displayMessage wait 7", heard.single { it.startsWith("displayMessage") })
+        assertEquals("the loader's lines follow the start", listOf("sign-in", "queue", "machine", "connection").flatMap { listOf("stageStarting XBOX cloud $it", "stageComplete XBOX cloud $it") },
+            heard.filter { it.startsWith("stage") })
         assertEquals(0, service.count("turn off"))
         val shown = XboxCloud.lastRun
         assertTrue(shown.toString(), shown.any { "cloud xgpuweb, identity windows" in it } && shown.any { it.startsWith("Start: ready after 2 s, 1 s of it") } &&
