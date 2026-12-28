@@ -127,6 +127,11 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
                 provision(limit)
                 break
             } catch (e: XboxException) {
+                if (cloud && e.failure in REGION_REFUSALS && api.refuseRegion()) {
+                    log.line("start: the chosen region refused (${e.message}), now the service's default")
+                    delete()
+                    continue
+                }
                 val waking = e.failure == XboxFailure.CONSOLE_BUSY || asleep && e.failure == XboxFailure.CONSOLE_OFFLINE && clock.now() - startedAt < limit
                 if (cloud || !waking || attempt == START_TRIES) throw e
                 log.line("start: try $attempt refused by the console, again in ${RETRY_MS / 1000} s")
@@ -329,6 +334,8 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
     }
 
     companion object {
+        /** What may only be true of a region that was chosen: the service's default gets a try. */
+        private val REGION_REFUSALS = setOf(XboxFailure.REFUSED, XboxFailure.CANNOT_START, XboxFailure.SERVICE_DOWN, XboxFailure.UNREADABLE)
         private const val PLAY = "session start"
         private const val STATE = "session state"
         private const val CONNECT = "session connect"

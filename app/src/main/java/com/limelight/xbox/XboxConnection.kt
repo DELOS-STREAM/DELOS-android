@@ -117,6 +117,7 @@ internal class XboxConnection(
                     stream.run()
                 } finally {
                     report.states = session.states.toList()
+                    report.region = api.region
                     report.startMs = session.startMs
                     report.queueMs = session.queueMs
                     run = null

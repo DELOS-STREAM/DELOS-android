@@ -12,7 +12,7 @@ internal class XboxConsole(val id: String, val name: String, val type: String, v
 /** The calls to a region host (3.1) and the console lists (4.1). Blocking. */
 internal class XboxApi(private val http: XboxHttp, private val tokens: XboxTokens, val identity: XboxIdentity, private val log: XboxLog,
                        val offering: XboxOffering = XboxOffering.HOME) {
-    /** The region host in use; set by [consoles], of a cloud by [defaultBase]. */
+    /** The region host in use; set by [consoles], of a cloud by [cloudBase]. */
     var base: String? = null
         private set
 
@@ -23,8 +23,20 @@ internal class XboxApi(private val http: XboxHttp, private val tokens: XboxToken
     /** The same account at another offering. */
     fun at(other: XboxOffering): XboxApi = if (other == offering) this else XboxApi(http, tokens, identity, log, other)
 
-    /** The host of the default region, else of the first one (2.4); from now on the one in use. */
-    fun defaultBase(): String = tokens.streaming(offering).regions.run { firstOrNull { it.default } ?: first() }.base.also { base = it }
+    /** The cloud region in use, for the report. */
+    var region: XboxRegion? = null
+        private set
+
+    /** The host of the cloud's region that plays (2.4, [XboxRegions]); from now on the one in use. */
+    fun cloudBase(): String = tokens.region(offering).also { region = it; base = it.base }.base
+
+    /** The region in use refused a start. True when the service's default is there to try instead, which is in use from now on. */
+    fun refuseRegion(): Boolean {
+        val refusing = region?.takeUnless { it.default } ?: return false
+        tokens.refuse(refusing)
+        cloudBase()
+        return region?.name != refusing.name
+    }
 
     /** One call to a region host; a refused token (401, 403) is renewed and the call repeated once. */
     fun send(step: String, method: String, url: String, body: JsonObject? = null, limitMs: Long = 15_000): HttpsAnswer {

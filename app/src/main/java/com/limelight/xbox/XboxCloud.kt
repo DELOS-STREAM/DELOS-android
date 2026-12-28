@@ -69,9 +69,7 @@ internal class XboxTitleCounts(private val titles: List<XboxTitle>) {
  * The account's cloud gaming: its two logins, the titles with their rights, their names and the wait (2.4, 4.3). Blocking. Names and ids of titles
  * are shown and never logged; the log gets numbers and codes.
  */
-internal class XboxCloud(private val http: XboxHttp, private val tokens: XboxTokens, store: XboxStore, private val clock: XboxClock, private val log: XboxLog,
-                         /** Milliseconds until a server of this name answers a connection; null when it does not. */
-                         private val reach: (host: String) -> Int?) {
+internal class XboxCloud(private val http: XboxHttp, private val tokens: XboxTokens, store: XboxStore, private val clock: XboxClock, private val log: XboxLog) {
     private val apis = CLOUD.associateWith { XboxApi(http, tokens, XboxIdentity.WINDOWS, log, it) }
     private val left = XboxLeftSessions(store, log) { apis[it] ?: XboxApi(http, tokens, XboxIdentity.WINDOWS, log, it) }
 
@@ -98,7 +96,7 @@ internal class XboxCloud(private val http: XboxHttp, private val tokens: XboxTok
 
     private fun list(offering: XboxOffering, step: String, path: String): List<XboxTitle> {
         val api = apis.getValue(offering)
-        val o = api.send(step, "GET", "${api.defaultBase()}/$path", limitMs = LIST_LIMIT_MS).objectOrFail(step, log)
+        val o = api.send(step, "GET", "${api.cloudBase()}/$path", limitMs = LIST_LIMIT_MS).objectOrFail(step, log)
         val entries = o.children("results")
         val found = entries.mapNotNull { XboxTitle.read(offering, it) }
         log.line("$step (${offering.id}): ${o.long("totalItems") ?: "no"} stated, ${entries.size} sent, more to come ${XboxTitle.yes(o.text("continuationToken") != null)}")
@@ -145,13 +143,8 @@ internal class XboxCloud(private val http: XboxHttp, private val tokens: XboxTok
         }
     }
 
-    /** The regions of [grant] with their round trip in milliseconds, the nearest first; null where the test server did not answer. */
-    fun latencies(grant: XboxGrant): List<Pair<XboxRegion, Int?>> = grant.regions.map { it to it.testHost?.let(reach) }
-        .sortedBy { it.second ?: Int.MAX_VALUE }
-        .onEach { (region, ms) -> log.line("region ${XboxLog.code(region.name) ?: "?"}${if (region.default) " (default)" else ""}: ${ms?.let { "$it ms" } ?: if (region.testHost == null) "no test server" else "no answer"}") }
-
     /** The whole wait the service expects for [title] now, in seconds. */
-    fun wait(title: XboxTitle): Long? = wait(apis.getValue(title.offering).also { it.defaultBase() }, title.id, log)
+    fun wait(title: XboxTitle): Long? = wait(apis.getValue(title.offering).also { it.cloudBase() }, title.id, log)
 
     /** The cloud sessions of this account that DELOS did not end, on whichever device they play. */
     fun active(offering: XboxOffering): List<String> = left.active(offering)
@@ -175,25 +168,10 @@ internal class XboxCloud(private val http: XboxHttp, private val tokens: XboxTok
         fun wait(api: XboxApi, titleId: String, log: XboxLog): Long? {
             val step = "waiting time"
             val id = java.net.URLEncoder.encode(titleId, "UTF-8").replace("+", "%20")
-            val answer: HttpsAnswer = api.send(step, "GET", "${api.base ?: api.defaultBase()}/v1/waittime/$id")
+            val answer: HttpsAnswer = api.send(step, "GET", "${api.base ?: api.cloudBase()}/v1/waittime/$id")
             val o = if (answer.ok) parseObject(answer.body) else null
             log.line("$step: HTTP ${answer.code} ${o?.let { XboxLog.fields(it, codes = false) } ?: errorCode(answer.body).orEmpty()}")
             return o?.long("estimatedTotalWaitTimeInSeconds")
-        }
-
-        /** The time of a connection to port 443 of a server, the best of three, without sending anything. */
-        fun reach(host: String): Int? {
-            val address = runCatching { java.net.InetAddress.getByName(host) }.getOrNull() ?: return null
-            return (1..3).mapNotNull {
-                if (Thread.currentThread().isInterrupted) throw XboxException(XboxFailure.CANCELLED, "region")
-                runCatching {
-                    java.net.Socket().use { socket ->
-                        val from = System.nanoTime()
-                        socket.connect(java.net.InetSocketAddress(address, 443), 2_000)
-                        ((System.nanoTime() - from) / 1_000_000).toInt()
-                    }
-                }.getOrNull()
-            }.minOrNull()
         }
     }
 }

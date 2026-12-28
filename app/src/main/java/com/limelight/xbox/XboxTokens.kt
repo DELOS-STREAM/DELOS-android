@@ -125,6 +125,11 @@ internal class XboxTokens(private val http: XboxHttp, private val clock: XboxClo
     @Synchronized
     fun web(): XboxLiveToken = liveToken(XboxConstants.WEB_PARTY)
 
+    /** The region of [offering] that plays: the chosen one, else the service's default. */
+    fun region(offering: XboxOffering): XboxRegion = XboxRegions.of(streaming(offering).regions, clock.now())
+
+    fun refuse(region: XboxRegion) = XboxRegions.refuse(region, clock.now())
+
     /** A transfer token for one connection (2.2, step 6); a new refresh token in the answer replaces the kept one. */
     @Synchronized
     fun transferToken(): String {

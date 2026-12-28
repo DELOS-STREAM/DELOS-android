@@ -17,7 +17,7 @@ class XboxCloudTest {
     private val log = XboxLog { lines += it }
     private val store = FakeStore()
     private val tokens by lazy { XboxSignIn(service, clock, log).let { signIn -> XboxTokens(service, clock, store, log).apply { signIn(signIn.await(signIn.start())) } } }
-    private val cloud by lazy { XboxCloud(service, tokens, store, clock, log) { host -> if (host == "first.test.example") 12 else null } }
+    private val cloud by lazy { XboxCloud(service, tokens, store, clock, log) }
 
     private fun answer(vararg answers: Pair<String, (XboxRequest) -> HttpsAnswer>) { service.override = { r, _ -> answers.firstOrNull { it.first == r.step }?.second?.invoke(r) } }
     private fun assertSilent() { for (secret in Secrets.all) assertFalse("$secret in $lines", lines.any { secret in it }) }
@@ -39,11 +39,7 @@ class XboxCloudTest {
         assertSilent()
     }
 
-    @Test fun theNearestRegionComesFirstAndOnlyNamesAreAsked() {
-        val asked = ArrayList<String>()
-        val measured = XboxCloud(service, tokens, store, clock, log) { asked += it; 12 }.latencies(cloud.logins().first().grant!!)
-        assertEquals(listOf("First" to 12, "Second" to null), measured.map { it.first.name to it.second })
-        assertEquals(listOf("first.test.example"), asked)
+    @Test fun aTestServerIsANameAndNothingElse() {
         for ((host, taken) in listOf("a.b.example" to true, "192.168.1.1" to false, "a.example:80" to false, "a.example/x" to false, "localhost" to false)) {
             val o = json("gsToken" to "t", "offeringSettings" to json("regions" to listOf(json("name" to "R", "baseUri" to "https://r.xboxlive.com", "networkTestHostname" to host))))
             assertEquals(host, taken, XboxTokens.readGrant(o, 0)!!.regions.single().testHost != null)
@@ -127,6 +123,38 @@ class XboxCloudTest {
         assertEquals("DELETE session end", service.steps().last())
         assertNull(store.pendingSession)
         assertSilent()
+    }
+
+    @org.junit.After fun noRegionChosen() { XboxRegions.chosen = null }
+
+    @Test fun everyCallOfASessionGoesToTheChosenRegion() {
+        states("ReadyToConnect", "Provisioned")
+        XboxRegions.chosen = "Second"
+        session().use { it.play() }
+        val hosts = service.requests.filter { "/v5/sessions/" in it.url }.map { it.url.substringAfter("//").substringBefore('/') }.toSet()
+        assertEquals(setOf("second.xboxlive.com"), hosts)
+        XboxRegions.chosen = "Gone"
+        assertEquals("a region the login no longer lists", "First", tokens.region(XboxOffering.CLOUD).name)
+    }
+
+    @Test fun aRegionThatRefusesGivesWayToTheDefaultForAWhile() {
+        states("ReadyToConnect", "Provisioned")
+        XboxRegions.chosen = "Second"
+        service.override = { r, _ -> if (r.step == "session start" && "second." in r.url) FakeService.error(400, "RegionNotAllowed") else null }
+        fun starts() = service.requests.filter { it.step == "session start" }.map { it.url.substringAfter("//").substringBefore('.') }
+        session().use { it.play() }
+        assertEquals(listOf("second", "first"), starts())
+        assertNull(store.pendingSession)
+        states("ReadyToConnect", "Provisioned")
+        session().use { it.play() }
+        assertEquals("not tried again at once", listOf("second", "first", "first"), starts())
+        clock.sleep(XboxRegions.REFUSED_MS)
+        assertEquals("Second", tokens.region(XboxOffering.CLOUD).name)
+        // The default's own refusal is the start's
+        XboxRegions.chosen = null
+        service.override = { r, _ -> if (r.step == "session start") FakeService.error(400, "NotEntitled") else null }
+        assertEquals("NotEntitled", assertThrows(XboxException::class.java) { session().use { it.play() } }.code)
+        assertEquals(4, starts().size)
     }
 
     private fun failed(setUp: () -> Unit): XboxException {

@@ -77,7 +77,7 @@ internal class XboxLeftSessions(private val store: XboxStore, private val log: X
      */
     fun active(offering: XboxOffering): List<String> {
         val api = api(offering)
-        val base = api.defaultBase()
+        val base = api.cloudBase()
         val answer = api.send(ACTIVE, "GET", "$base/v5/sessions/${offering.sessions}/active")
         if (!answer.ok) {
             log.line("$ACTIVE: HTTP ${answer.code} ${errorCode(answer.body).orEmpty()}")

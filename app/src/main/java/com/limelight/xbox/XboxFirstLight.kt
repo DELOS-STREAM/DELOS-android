@@ -24,6 +24,8 @@ internal enum class XboxTest(val label: String, val identity: XboxIdentity, val 
 /** Everything a stream found out, under its [name]. Holds nothing secret, so all of it may be shown and logged ([lines]). */
 internal class XboxReport(val name: String, val settings: XboxStreamSettings) {
     var states: List<String> = emptyList()
+    /** The cloud's region that played. */
+    var region: XboxRegion? = null
     /** How long the service took until the session was ready, with the time in its queue. */
     var startMs: Long? = null
     var queueMs = 0L
@@ -80,6 +82,7 @@ internal class XboxReport(val name: String, val settings: XboxStreamSettings) {
         failure?.let { add("Failed step: ${it.step}, HTTP ${it.status ?: "none"}, code ${it.code ?: "none"} (${it.failure})") }
         add("Test: $name, identity ${settings.identity.os}, offer ${settings.offer.name}")
         add("Session: ${counted(states, " → ")}")
+        region?.let { add("Region: ${XboxLog.code(it.name) ?: "?"}${if (it.default) ", the service's default" else ", chosen"}${XboxRegions.chosen?.takeIf { name -> name != it.name }?.let { ", because the chosen one refused" }.orEmpty()}") }
         startMs?.let { add("Start: ready after ${it / 1000} s, ${queueMs / 1000} s of it in the queue") }
         if (links.isNotEmpty()) add("Connection: ${links.joinToString(" → ")}")
         answer.forEach { add("Answer: $it") }

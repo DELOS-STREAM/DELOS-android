@@ -23,6 +23,7 @@ import android.widget.TextView
 import com.limelight.DelosStreamActivity
 import com.limelight.shell.data.qrCode
 import com.limelight.shell.xbox.XBOX_CONSOLE_EXTRA
+import com.limelight.diag.DiagLog
 import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
@@ -241,7 +242,7 @@ class XboxFirstLightActivity : Activity() {
     private var recent: List<XboxTitle> = emptyList()
     private var names: Map<String, String> = emptyMap()
 
-    private fun newCloud() = XboxCloud(http, tokens, store, SystemXboxClock, log, XboxCloud::reach)
+    private fun newCloud() = XboxCloud(http, tokens, store, SystemXboxClock, log)
     private val market get() = logins.firstNotNullOfOrNull { it.grant?.market } ?: "US"
 
     private fun cloud() {
@@ -267,7 +268,8 @@ class XboxFirstLightActivity : Activity() {
         }
         if (allowed.isNotEmpty()) {
             button("1. Load the titles") { loadTitles() }
-            button("2. Measure the regions") { measure() }
+            button("2. Measure the way to the regions") { measure() }
+            button("3. Choose the region (now: ${XboxRegions.chosen ?: "the service's default"})") { regions() }
         }
         if (XboxCloud.lastRun.isNotEmpty()) button("The last cloud stream") { report("The last cloud stream", XboxCloud.lastRun) { cloudPage() } }
         button("Ask again") { cloud() }
@@ -280,13 +282,27 @@ class XboxFirstLightActivity : Activity() {
         text(lines.joinToString("\n\n"), 15f).gravity = Gravity.START
     }
 
+    /** The regions of both logins, each name once. */
+    private fun allRegions() = logins.mapNotNull { it.grant }.flatMap { it.regions }.distinctBy { it.name }
+
     private fun measure() {
         show("Measuring the way to every region. This takes up to a minute.")
         start {
-            val grants = logins.mapNotNull { it.grant }.distinctBy { grant -> grant.regions.map { it.name } }
-            val lines = grants.flatMap { newCloud().latencies(it) }.map { (region, ms) -> "${region.name}${if (region.default) " (default)" else ""}: ${ms?.let { "$it ms" } ?: "no answer"}" }
-            ui { report("The regions, the nearest first", lines) { cloudPage() } }
+            val found = XboxRegionProbe.all(allRegions())
+            // Past XboxLog, which takes a long name for a token: the names are the service's, and only this says them
+            for (result in found) DiagLog.i("XBOX", "region ${result.region.name} test server: ${result.region.testHost ?: "none"}")
+            found.forEach { log.line("region $it") }
+            ui { report("The regions, the nearest first", found.map { "$it\n${it.region.testHost.orEmpty()}" }) { cloudPage() } }
         }
+    }
+
+    /** For this run of the app: whether the service lets another region than its default play shows only a real start. */
+    private fun regions() {
+        show("Where should the games run?")
+        text("Your login does not say that a region may be chosen, so this is a test. If the region refuses, the service's default plays. The last cloud stream tells which one it was.", 16f)
+        button("The service's default") { XboxRegions.chosen = null; cloudPage() }
+        for (region in allRegions().sortedBy { it.name }) button(region.name + if (region.default) " (default)" else "") { XboxRegions.chosen = region.name; cloudPage() }
+        button("Back") { cloudPage() }
     }
 
     private fun loadTitles() {
