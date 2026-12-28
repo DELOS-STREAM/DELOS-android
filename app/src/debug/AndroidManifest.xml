@@ -12,6 +12,8 @@
         android:targetPackage="${applicationId}" android:label="Delos Tide own motion checks" />
     <instrumentation android:name="com.limelight.shell.ui.IconFontInstrumentation"
         android:targetPackage="${applicationId}" android:label="Delos icon centering checks" />
+    <instrumentation android:name="com.limelight.shell.ui.TunnelTextInstrumentation"
+        android:targetPackage="${applicationId}" android:label="DELOS launch text contrast checks" />
     <application>
         <!-- PlayStation Remote Play bench (issue #25), debug builds only -->
         <activity android:name="com.limelight.ps.PsDebugActivity" android:exported="true"

@@ -1,6 +1,9 @@
 package com.limelight.shell.ui
 
 import android.content.Context
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -82,5 +85,38 @@ class LaunchTunnelTest {
             last = now
         }
         assertEquals(0f, HyperspaceTravel.exit(1f, 0f), 0f)
+    }
+
+    @Test fun theTunnelStepsBackWhereTheInformationIs() {
+        assertEquals("not measured yet", TunnelText.Usual, TunnelText.of(Rect.Zero, 1920f, 1080f))
+        val phone = TunnelText.of(Rect(328f, 260f, 628f, 370f), 956f, 440f)
+        assertEquals(0f, phone.x, 1e-4f)
+        assertEquals("as wide as the changing lines may get", .46f, phone.halfWidth, 1e-4f)
+        assertEquals(315f / 440 - .5f, phone.y, 1e-4f)
+        assertEquals(55f / 440 + .015f, phone.halfHeight, 1e-4f)
+    }
+
+    @Test fun theBrightestSceneAndItsParticlesLeaveTheDimmestLineReadable() {
+        for (side in com.limelight.shell.side.PlatformSide.entries) {
+            val ink = side.passageColors(com.limelight.shell.settings.Appearance(), null, tunnel = true).text2
+            // A white scene ends at the ceiling at most; the particles then add their share of white
+            val shown = Math.pow(TunnelText.ceiling(ink).toDouble(), 1 / 2.2) + .055
+            assertTrue("$side", (ink.luminance() + .05) / (Math.pow(shown, 2.2) + .05) >= TunnelText.CONTRAST - .01)
+        }
+        assertTrue("never quite black", TunnelText.ceiling(Color(0xFF202020)) > 0f)
+    }
+
+    /** A line that grows the block moves the place softly, never in one step, and the stream's window goes on from where the shell's was. */
+    @Test fun thePlaceFollowsTheInformationSoftly() {
+        val first = TunnelText(0f, .3f, .46f, .1f)
+        val second = TunnelText(0f, .2f, .46f, .2f)
+        val shell = TunnelRun(0f, 0f)
+        assertEquals(TunnelText.Usual, shell.step(0f, 0f, 0f).text)
+        assertEquals("the first measure counts at once", first, shell.step(.01f, 0f, 0f, first).text)
+        val next = shell.step(.01f + 1f / 60, 0f, 0f, second).text
+        assertTrue("$next", next.y < .3f && next.y > .28f)
+        assertEquals(next, TunnelRun(0f, 0f).step(1f, 0f, 0f).text)
+        for (i in 2..90) shell.step(.01f + i / 60f, 0f, 0f, second)
+        assertEquals(.2f, shell.step(1.6f, 0f, 0f, second).text.y, .001f)
     }
 }

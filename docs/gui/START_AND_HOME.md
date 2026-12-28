@@ -391,14 +391,20 @@ The specification of the effect is [LAUNCH_TRANSITION.md](../LAUNCH_TRANSITION.m
    block. DELOS for Linux has the classic tunnel as one SkSL shader (`HyperspaceTunnel`).
 5. Reduced motion uses a static dark gradient, the same information block and a **500 ms** fade. The animation clock is
    not started. A TV has its own calm loader and no tunnel.
-6. The scenes are the approved prototype's, unchanged (`TunnelScenes`). A change of a scene's speed or bends must be made in the particles'
+6. The scenes are the approved prototype's (`TunnelScenes`), but for the place behind the information (9). A change of a scene's speed or bends must be made in the particles'
    `place()` too.
 7. The colours are given by role (`TunnelColours`). A PC's come from the player's palette, a console's are its own: PlayStation blues, and for
    XBOX the greens of its wave with the wave's white. The calm scene and the renderer below Android 13 take the same colours; the progress
    line and the texts stay the theme's.
 8. The tunnels are dark in the light theme too, and so are the texts over them (`PlatformSide.passageColors`); a console's loader is dark
    without a tunnel as well.
-9. Debug builds: `--es preview_screen tunnel` holds a tunnel at one moment or flies a whole start, `tunnel_benchmark` measures all of them
+9. **Behind the information** the tunnel steps back and the text never changes: every line keeps 4.5 : 1 over the brightest pixel behind it,
+   particles included (`TunnelText`). The scene's luminance Y becomes Y / (1 + Y / ceiling) after the tone curve, so what is dim stays and what
+   is bright nears the ceiling; the ceiling is what the dimmest line (the second text) needs, less .055 of white for the particles, which keep
+   2.5 % of their light there. The place is the measured block, at least .46 of the screen's height to each side, with a soft edge of .16; it
+   follows a change of the block softly and goes with the text as the exit begins. Measured by `TunnelTextInstrumentation` (debug builds) on four
+   shapes, every side and every palette: 4.57 (coaster) to 5.13 (honeycomb).
+10. Debug builds: `--es preview_screen tunnel` holds a tunnel at one moment or flies a whole start, `tunnel_benchmark` measures all of them
    on every side beside the one-shader tunnel (`TunnelPreview.kt`).
 
 ### 6.2 The information block
