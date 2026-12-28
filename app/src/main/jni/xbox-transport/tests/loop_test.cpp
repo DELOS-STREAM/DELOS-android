@@ -31,12 +31,17 @@ struct Client {
     std::vector<int> states;
     std::vector<xs_second> seconds;
     std::vector<xs_input_feedback> rumbles;
+    struct Picture { uint32_t number; bool idr; size_t size, sps, pps; int width; };
+    std::vector<Picture> pictures;
+    std::vector<uint16_t> audio;
+    bool refuse = false; // the decoder asks for a keyframe once
     std::atomic<bool> gathered{false};
     bool has(int state) { std::lock_guard<std::mutex> lock(mutex); for (int s : states) if (s == state) return true; return false; }
 };
 
 // The console's side of the media: counts RTCP and answers retransmission requests. Packets come from the library's thread
 struct Feedback : rtc::MediaHandler {
+    std::atomic<int> hole{-1}; // this packet and the seven after it are never repeated
     std::atomic<int> reports{0}, bitrate{0}, keyframes{0}, repeated{0};
     std::shared_ptr<rtc::Track> track;
     void incoming(rtc::message_vector &messages, const rtc::message_callback &send) override;
@@ -67,6 +72,7 @@ void Feedback::incoming(rtc::message_vector &messages, const rtc::message_callba
                     for (int i = 0; i <= 16; i++) {
                         if (i > 0 && !(mask >> (i - 1) & 1)) continue;
                         const uint16_t wanted = uint16_t(first + i);
+                        if (hole >= 0 && wanted >= hole && wanted < hole + 8) continue;
                         // Packet n belongs to frame n / 4 (see main); its original number leads the payload (RFC 4588)
                         auto packet = videoPacket(rtxSequence++, uint32_t(wanted / 4) * 1500, wanted % 4 == 3,
                                                   {uint8_t(wanted >> 8), uint8_t(wanted), 0x41, 1}, 125, 43);
@@ -100,9 +106,24 @@ int main() {
         "m=audio 9 UDP/TLS/RTP/SAVPF 111\r\nc=IN IP4 0.0.0.0\r\na=mid:0\r\na=recvonly\r\na=rtcp-mux\r\na=rtpmap:111 opus/48000/2\r\n",
         "m=video 9 UDP/TLS/RTP/SAVPF 127 125\r\nc=IN IP4 0.0.0.0\r\nb=AS:20000\r\na=mid:1\r\na=recvonly\r\na=rtcp-mux\r\na=rtpmap:127 H264/90000\r\n"
         "a=rtcp-fb:127 nack\r\na=fmtp:127 packetization-mode=1;profile-level-id=4d001f\r\na=rtpmap:125 rtx/90000\r\na=fmtp:125 apt=127\r\n",
-        20000000, "127.0.0.1"};
+        20000000, "127.0.0.1", nullptr, false, false, false, 0};
+    const xs_media media = {
+        [](void *u, const xs_picture *p) {
+            auto c = static_cast<Client *>(u);
+            std::lock_guard<std::mutex> l(c->mutex);
+            if (c->refuse) { c->refuse = false; return false; }
+            c->pictures.push_back({p->number, p->idr, p->size, p->sps_size, p->pps_size, p->format.width});
+            return true;
+        },
+        [](void *u, const uint8_t *packet, size_t size, uint16_t sequence) {
+            auto c = static_cast<Client *>(u);
+            std::lock_guard<std::mutex> l(c->mutex);
+            if (size == 3 && packet[0] == 0xFC) c->audio.push_back(sequence);
+        }};
+    xs_config streaming = config;
+    streaming.media = &media;
     Client client;
-    xs_transport *transport = xs_create(&config, &events, &client);
+    xs_transport *transport = xs_create(&streaming, &events, &client);
     CHECK(transport != nullptr);
     if (!transport) return 1;
 
@@ -205,13 +226,14 @@ int main() {
 
     // Four packets a frame, 300 frames at 125 a second; every 50th packet is left out, which only a retransmission repairs
     const std::vector<uint8_t> sps = {0x67, 0x64, 0x00, 0x28, 0xac, 0xd9, 0x40, 0x78, 0x02, 0x27, 0xe5, 0xc0, 0x44, 0x00, 0x00, 0x03, 0x00, 0x04, 0x00, 0x00, 0x03, 0x00, 0xf0, 0x3c, 0x60, 0xc6, 0x58};
+    const std::vector<uint8_t> pps = {0x68, 0xce, 0x3c, 0x80};
     std::vector<uint8_t> slice(1000, 1);
     int leftOut = 0;
     CHECK(until([&] { return videoTrack->isOpen(); }, 3000ms));
     for (int n = 0; n < 1200; n++) {
         if (n % 50 == 49 && n < 1150) { leftOut++; continue; }
         slice[0] = n % 4 == 1 && n < 4 ? 0x65 : 0x41;
-        auto packet = videoPacket(uint16_t(n), uint32_t(n / 4) * 1500, n % 4 == 3, n == 0 ? sps : slice, 127, 42);
+        auto packet = videoPacket(uint16_t(n), uint32_t(n / 4) * 1500, n % 4 == 3, n == 0 ? sps : n == 2 ? pps : slice, 127, 42);
         videoTrack->send(packet);
         if (n % 4 == 3) std::this_thread::sleep_for(8ms);
     }
@@ -226,9 +248,56 @@ int main() {
         CHECK(last.video.sps.width == 1920 && last.video.sps.height == 1080 && last.video.keyframes == 1);
         uint64_t frames = 0, bytes = 0;
         for (const auto &second : client.seconds) { frames += second.frames; bytes += second.video_bytes; }
-        CHECK(last.input.metadata == 1 && last.input.heartbeats >= 8 && last.input.failures == 0 && last.rumbles_total == 1);
+        CHECK(last.input.metadata == 1 && last.input.heartbeats >= 8 && last.input.failures == 0 && last.input.times >= 1 && last.rumbles_total == 1);
         CHECK(frames == last.video.frames && bytes == last.video.bytes);
     }
+    {
+        std::lock_guard<std::mutex> lock(client.mutex);
+        CHECK(client.pictures.size() == 300 && client.pictures[0].idr && client.pictures[0].sps == sps.size() + 4 && client.pictures[0].pps == pps.size() + 4);
+        CHECK(client.pictures[0].width == 1920 && client.pictures[0].size == 2 * 1004 && client.pictures[7].size == 4 * 1004 && client.pictures[299].number == 300);
+        CHECK(client.seconds.back().pictures_total == 300 && client.seconds.back().waits_total == 0 && client.seconds.back().rtt_ms >= 0);
+        client.pictures.clear();
+    }
+
+    // Two frames are lost for good, then the decoder refuses one: nothing goes to it until the console sent the keyframe it is asked for
+    int next = 1200;
+    const auto send = [&](int frames) {
+        for (int f = 0; f < frames; f++, next += 4) {
+            const bool key = feedback->keyframes.exchange(0) > 0;
+            for (int i = 0; i < 4; i++) {
+                if (feedback->hole >= 0 && next + i >= feedback->hole && next + i < feedback->hole + 8) continue;
+                slice[0] = key ? 0x65 : 0x41;
+                videoTrack->send(videoPacket(uint16_t(next + i), uint32_t(next / 4) * 1500, i == 3, key && i == 0 ? sps : key && i == 1 ? pps : slice, 127, 42));
+            }
+            std::this_thread::sleep_for(8ms);
+        }
+    };
+    feedback->keyframes = 0;
+    feedback->hole = 1240;
+    send(200);
+    {
+        std::lock_guard<std::mutex> lock(client.mutex);
+        client.refuse = true;
+    }
+    send(200);
+    std::this_thread::sleep_for(100ms);
+    {
+        std::lock_guard<std::mutex> lock(client.mutex);
+        CHECK(client.pictures.size() > 150);
+        int waits = 0;
+        for (size_t i = 1; i < client.pictures.size(); i++) {
+            if (client.pictures[i].number == client.pictures[i - 1].number + 1) continue;
+            waits++;
+            CHECK(client.pictures[i].idr);
+        }
+        printf("loop_test: %zu of 400 pictures shown around %d waits\n", client.pictures.size(), waits);
+        CHECK(waits == 2 && client.pictures.back().number == 700);
+    }
+    // Sound passes as it comes
+    for (uint16_t n = 1; n <= 20; n++) audioTrack->send(videoPacket(n, n * 960u, false, {0xFC, 1, 2}, 111, 7));
+    CHECK(until([&] { std::lock_guard<std::mutex> l(client.mutex); return client.audio.size() == 20 && client.audio[19] == 20; }, 2000ms));
+    xs_keep_awake(transport);
+
     CHECK(feedback->reports >= 2);
     CHECK(feedback->bitrate == 20000000);
     CHECK(feedback->repeated >= leftOut);

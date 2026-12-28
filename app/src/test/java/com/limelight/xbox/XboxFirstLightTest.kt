@@ -19,9 +19,9 @@ class XboxFirstLightTest {
     private var transport: FakeTransport? = null
     private var prepare: (FakeTransport) -> Unit = {}
     private val stages = ArrayList<XboxStage>()
-    private val factory = XboxTransportFactory { _, _, _, events -> FakeTransport(clock, events).also { transport = it; prepare(it) } }
+    private val factory = XboxTransportFactory { request, media, events -> FakeTransport(clock, request, media, events).also { transport = it; prepare(it) } }
     private var onStage: (XboxStage) -> Unit = {}
-    private val progress = object : XboxFirstLight.Progress {
+    private val progress = object : XboxRun.Listener {
         override fun stage(stage: XboxStage) { stages += stage; onStage(stage) }
         override fun second(second: XboxSecond) {}
     }
@@ -189,7 +189,7 @@ class XboxFirstLightTest {
     }
 
     @Test fun stoppingEndsTheSessionAndKeepsTheStop() {
-        onStage = { if (it == XboxStage.COUNTING) throw XboxException(XboxFailure.CANCELLED, "wait").also { Thread.currentThread().interrupt() } }
+        onStage = { if (it == XboxStage.STREAMING) throw XboxException(XboxFailure.CANCELLED, "wait").also { Thread.currentThread().interrupt() } }
         val report = run()
         assertTrue("the interrupt is still set for the caller", Thread.interrupted())
         assertEquals(XboxFailure.CANCELLED, report.failure?.failure)
@@ -209,7 +209,7 @@ class XboxFirstLightTest {
     }
 
     @Test fun aDeviceWithoutTheNativeLibrarySaysSo() {
-        assertEquals(XboxFailure.TRANSPORT, run(factory = { _, _, _, _ -> null }).failure?.failure)
+        assertEquals(XboxFailure.TRANSPORT, run(factory = { _, _, _ -> null }).failure?.failure)
         assertEnded()
     }
 

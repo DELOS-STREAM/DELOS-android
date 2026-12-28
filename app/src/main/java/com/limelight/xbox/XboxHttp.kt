@@ -24,7 +24,7 @@ internal class XboxRequest(
         const val FORM = "application/x-www-form-urlencoded"
 
         fun form(step: String, url: String, vararg fields: Pair<String, String>) = XboxRequest(step, "POST", url,
-            body = fields.joinToString("&") { (key, value) -> "$key=${URLEncoder.encode(value, "UTF-8")}" }, contentType = FORM)
+            body = fields.map { (key, value) -> "$key=${URLEncoder.encode(value, "UTF-8")}" }.joinToString("&"), contentType = FORM)
 
         fun json(step: String, url: String, headers: Map<String, String>, body: JsonObject) = XboxRequest(step, "POST", url, headers, body.toString())
     }

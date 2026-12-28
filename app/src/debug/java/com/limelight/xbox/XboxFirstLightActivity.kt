@@ -200,7 +200,7 @@ class XboxFirstLightActivity : Activity() {
         pad = XboxPad()
         start {
             var numbers: TextView? = null
-            val progress = object : XboxFirstLight.Progress {
+            val progress = object : XboxRun.Listener {
                 override fun stage(stage: XboxStage) = ui {
                     val sentence = show(stage.sentence)
                     numbers = text("", 24f, bold = true)
@@ -213,17 +213,17 @@ class XboxFirstLightActivity : Activity() {
                 }
             }
             val report = light.run(console, test, Locale.getDefault().toLanguageTag(), TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000, progress)
-            ui { showReport(console, report) }
+            ui { showReport(console, test, report) }
         }
     }
 
-    private fun showReport(console: XboxConsole, report: XboxReport) {
+    private fun showReport(console: XboxConsole, shown: XboxTest, report: XboxReport) {
         streaming = false
         light = null
         show(report.verdict())
         if (report.seconds.isNotEmpty()) text(if (report.outlivedAMinute) "The session outlived a minute." else "The session did not outlive a minute.", 20f, bold = true)
         text(report.lines().drop(1).joinToString("\n\n"), 15f).gravity = Gravity.START
-        for (test in XboxTest.entries) button(if (test == report.test) "${test.label}: again" else test.label) { run(console, test) }
+        for (test in XboxTest.entries) button(if (test == shown) "${test.label}: again" else test.label) { run(console, test) }
         button("Back to the consoles") { startOver() }
     }
 

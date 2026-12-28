@@ -13,6 +13,9 @@ public abstract class VideoDecoderRenderer {
                                          int frameNumber, int frameType, char frameHostProcessingLatency,
                                          long receiveTimeUs, long enqueueTimeUs);
     
+    /** The host sends another picture size from the next keyframe on; called between two decode units, on their thread. */
+    public void changeSize(int width, int height) {}
+
     public abstract void cleanup();
 
     public abstract int getCapabilities();

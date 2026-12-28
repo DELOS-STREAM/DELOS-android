@@ -26,6 +26,9 @@ static void test_bytes(void) {
         "0200" "04030201" "000000000000f03f" "01" "00" "1280" "0100" "ff7f" "0180" "feff" "ffff" "0201" "01000000" "00000001"));
     size_t size = xs_input_write_pads(out, 7, 1.0, pads, 1 | 4);
     CHECK("two controllers", size == 15 + 2 * 23 && out[14] == 2 && out[15] == 0 && out[38] == 2 && out[39] == 4 && out[40] == 0);
+    const xs_picture_times times = {0x11223344, 10, 12, 20, 21};
+    CHECK("picture times", same(out, xs_input_write_times(out, 3, 1000.5, &times),
+        "0100" "03000000" "0000000000448f40" "01" "44332211" "0a000000" "0c000000" "14000000" "15000000" "e8030000" "e8030000"));
     CHECK("four controllers fit", xs_input_write_pads(out, 7, 1.0, pads, 15) == 15 + 4 * 23);
 }
 
@@ -48,7 +51,7 @@ static void test_feedback(void) {
 }
 
 // The peer: keeps every packet it got, refuses while [refuse]; checks that the numbers have no gap whatever happened
-typedef struct { int packets, metadata, pads; bool refuse; int attempts; uint8_t last[XS_INPUT_MAX_PACKET]; size_t last_size; } peer;
+typedef struct { int packets, metadata, pads, times; bool refuse; int attempts; uint8_t last[XS_INPUT_MAX_PACKET]; size_t last_size; } peer;
 
 static bool receive(void *user, const uint8_t *data, size_t size) {
     peer *p = user;
@@ -58,7 +61,7 @@ static bool receive(void *user, const uint8_t *data, size_t size) {
     CHECK("sequence", sequence == (uint32_t)p->packets);
     CHECK("metadata first", p->packets > 0 || data[0] == 8);
     p->packets++;
-    if (data[0] == 8) p->metadata++; else p->pads++;
+    if (data[0] == 8) p->metadata++; else if (data[0] == 1) p->times++; else p->pads++;
     memcpy(p->last, data, size);
     p->last_size = size;
     return true;
@@ -119,6 +122,23 @@ static void test_timing(void) {
     CHECK("one that left is silent", p.last[14] == 1 && p.last[15] == 2);
 }
 
+static void test_times(void) {
+    static xs_input in;
+    peer p = {0};
+    int64_t now = 1000000;
+    xs_input_init(&in);
+    xs_input_present(&in, 0, true);
+    run(&in, &p, &now, now + 500000);
+    CHECK("no picture, no times", p.times == 0);
+    for (int i = 0; i < 600; i++) { // 10 s at 60 pictures a second
+        const xs_picture_times shown = {.picture = (uint32_t)i};
+        xs_input_shown(&in, &shown);
+        run(&in, &p, &now, now + 16667);
+    }
+    CHECK("one a second", p.times >= 9 && p.times <= 11 && in.totals.times == (uint32_t)p.times);
+    CHECK("beside the heartbeats", in.totals.heartbeats >= 38);
+}
+
 static void test_failures(void) {
     static xs_input in;
     peer p = {0};
@@ -158,6 +178,7 @@ int main(void) {
     test_bytes();
     test_feedback();
     test_timing();
+    test_times();
     test_failures();
     if (failures == 0) printf("input_test: all passed\n");
     return failures != 0;

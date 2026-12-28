@@ -26,6 +26,9 @@ internal object XboxPrefs {
     /** Boolean, default false: the device's microphone goes to the game. */
     const val MICROPHONE = "xbox_microphone"
 
+    /** Boolean, default true: the sound stays on this device when a controller with a sound card is plugged in. */
+    const val SOUND_ON_DEVICE = "xbox_sound_on_device"
+
     /** The pacing modes of a console stream: a console has no pacing timer of ours either. */
     val PACING_MODES = PsPrefs.FRAME_PACING
 
@@ -41,6 +44,11 @@ internal object XboxPrefs {
         if (prefs.getString(FRAME_PACING, null)?.let { it !in PACING_MODES } == true) prefs.edit().remove(FRAME_PACING).apply()
         return prefs
     }
+
+    /** Opus frames of [frameMs] that wait before playback starts, and at most. */
+    fun audioBuffer(@Suppress("UNUSED_PARAMETER") prefs: SharedPreferences, frameMs: Int): Pair<Int, Int> = 1 to 4
+
+    fun swapChannels(@Suppress("UNUSED_PARAMETER") prefs: SharedPreferences): Boolean = false
 
     /** Turns [EXPERIMENTAL_1440P] [on] or off, and the size the stream reads with it. */
     fun set1440p(prefs: SharedPreferences, on: Boolean) =

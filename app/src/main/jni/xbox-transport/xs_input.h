@@ -17,6 +17,7 @@ extern "C" {
 #define XS_INPUT_HEARTBEAT_US 250000        // the unchanged state again
 #define XS_INPUT_RETRY_US 100000            // after a send that failed
 #define XS_INPUT_DEAD_US 3000000            // of failed sends only: input starts again
+#define XS_INPUT_TIMES_EVERY_US 1000000     // the times of one shown picture
 #define XS_INPUT_MAX_PACKET 160
 
 typedef struct {
@@ -31,12 +32,20 @@ enum {
     XS_BUTTON_LB = 0x1000, XS_BUTTON_RB = 0x2000, XS_BUTTON_LS = 0x4000, XS_BUTTON_RS = 0x8000
 };
 
+// When one picture came and was shown, in milliseconds on the clock of the packets. The service watches these: a session whose times stop,
+// or are on another clock, counts as idle.
+typedef struct {
+    uint32_t picture; // its RTP timestamp
+    uint32_t first_packet_ms, submitted_ms, decoded_ms, shown_ms;
+} xs_picture_times;
+
 typedef struct {
     uint32_t metadata;   // client metadata packets
     uint32_t reports;    // packets with a changed controller
     uint32_t heartbeats; // packets that repeat the state
     uint32_t failures;   // sends that failed
     uint32_t restarts;   // how often dead input was started again
+    uint32_t times;      // packets with a picture's times
 } xs_input_totals;
 
 typedef struct {
@@ -47,6 +56,9 @@ typedef struct {
     bool present[XS_INPUT_PADS], changed[XS_INPUT_PADS];
     xs_pad pads[XS_INPUT_PADS];
     int64_t sent_us;     // the last controller packet
+    bool has_times;
+    xs_picture_times times;
+    int64_t times_us;    // the last packet with times
     int64_t retry_us;
     int64_t failing_since_us; // 0 while sends succeed
 } xs_input;
@@ -60,6 +72,9 @@ void xs_input_present(xs_input *input, int index, bool present);
 // The newest state of a controller; replaces one that was not sent yet.
 void xs_input_set(xs_input *input, int index, const xs_pad *pad);
 
+// The newest shown picture; one goes out a second.
+void xs_input_shown(xs_input *input, const xs_picture_times *times);
+
 typedef struct {
     int64_t next_us; // call again at this time at the latest
     bool revived;    // the input had been dead and its metadata is sent anew: announce the controllers again
@@ -71,6 +86,7 @@ xs_input_step xs_input_run(xs_input *input, int64_t now_us, xs_input_send send, 
 // ---- Packets ----
 
 size_t xs_input_write_metadata(uint8_t *out, uint32_t sequence, double now_ms);
+size_t xs_input_write_times(uint8_t *out, uint32_t sequence, double now_ms, const xs_picture_times *times);
 // One record per controller in [mask].
 size_t xs_input_write_pads(uint8_t *out, uint32_t sequence, double now_ms, const xs_pad *pads, unsigned mask);
 

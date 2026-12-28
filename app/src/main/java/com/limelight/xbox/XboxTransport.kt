@@ -38,7 +38,7 @@ internal data class XboxRumble(
 )
 
 /** What went out on the `input` channel since the start (xs_input.h, xs_input_totals), and the rumbles that came back. */
-internal data class XboxInputCounts(val metadata: Int, val reports: Int, val heartbeats: Int, val failures: Int, val restarts: Int, val rumbles: Int)
+internal data class XboxInputCounts(val metadata: Int, val reports: Int, val heartbeats: Int, val failures: Int, val restarts: Int, val times: Int, val rumbles: Int)
 
 /** What the transport counted in one second, and since the start (xs_transport.h, xs_second). */
 internal data class XboxSecond(
@@ -47,6 +47,10 @@ internal data class XboxSecond(
     val packetsTotal: Long, val bytesTotal: Long, val framesTotal: Long, val framesDamagedTotal: Long,
     val packetsLostTotal: Long, val packetsRecoveredTotal: Long, val keyframesTotal: Long,
     val firstPicture: XboxPicture?, val picture: XboxPicture?, val profile: Int, val level: Int, val pictureChanges: Int, val input: XboxInputCounts,
+    /** The round trip; -1 while unknown. */
+    val rttMs: Int, val bitsAsked: Long,
+    /** How often pictures were left out until the next keyframe, and how many reached the decoder. */
+    val waitsTotal: Int, val picturesTotal: Long,
 ) {
     val framesPerSecond: Double get() = frames * 1000.0 / durationMs.coerceAtLeast(1)
     val megabits: Double get() = videoBytes * 8 / 1000.0 / durationMs.coerceAtLeast(1)
@@ -55,7 +59,8 @@ internal data class XboxSecond(
         /** From the native side's array (xs_jni.cpp, kEvents.second). */
         fun of(v: LongArray) = XboxSecond(v[0].toInt(), v[1], v[2].toInt(), v[3], v[4].toInt(), v[5].toInt(), v[6], v[7], v[8].toInt(), v[9].toInt(),
             v[10], v[11], v[12], v[13], v[14], v[15], v[16], picture(v[17], v[18]), picture(v[19], v[20]), v[21].toInt(), v[22].toInt(), v[23].toInt(),
-            XboxInputCounts(v[24].toInt(), v[25].toInt(), v[26].toInt(), v[27].toInt(), v[28].toInt(), v[29].toInt()))
+            XboxInputCounts(v[24].toInt(), v[25].toInt(), v[26].toInt(), v[27].toInt(), v[28].toInt(), v[29].toInt(), v[30].toInt()),
+            v[31].toInt(), v[32], v[33].toInt(), v[34])
 
         private fun picture(width: Long, height: Long) = if (width > 0) XboxPicture(width.toInt(), height.toInt()) else null
     }
@@ -72,7 +77,31 @@ internal sealed interface XboxEvent {
     class Rumble(val rumble: XboxRumble) : XboxEvent
     /** The input had been dead and runs again: the controllers have to be announced anew (9.7). */
     data object InputRevived : XboxEvent
+    /** The player's controllers, one bit each ([XboxRun.controllers]). */
+    class Controllers(val mask: Int) : XboxEvent
 }
+
+/** One whole H.264 picture (xs_transport.h, xs_picture). [data] is reused: it is good only during the call that brings it. */
+internal class XboxVideoFrame(
+    val data: ByteArray, val size: Int,
+    /** A keyframe's parameter sets; null for every other picture. */
+    val sps: ByteArray?, val pps: ByteArray?,
+    val width: Int, val height: Int, val number: Int, val firstUs: Long, val completeUs: Long,
+) {
+    val keyframe: Boolean get() = sps != null
+}
+
+/** Where the media of a stream goes; called from the transport's threads. */
+internal interface XboxMedia {
+    /** False when the decoder needs a keyframe before it can go on. */
+    fun picture(frame: XboxVideoFrame): Boolean
+
+    /** One Opus packet, in the order of arrival. Must not block. */
+    fun audio(packet: ByteArray, sequence: Int)
+}
+
+/** The media sections of the offer, as the transport's tracks take them, and how the stream wants its media. */
+internal class XboxTransportRequest(val audioSection: String, val videoSection: String, val settings: XboxStreamSettings)
 
 /** The secured connection to a console (ICE, DTLS, SRTP, SCTP); [close] ends it and all events. */
 internal interface XboxTransport : XboxChannelPort, AutoCloseable {
@@ -80,13 +109,22 @@ internal interface XboxTransport : XboxChannelPort, AutoCloseable {
     fun offer(): String?
     /** The newest state of a controller that [setController] said is there; the transport sends it. */
     fun controller(index: Int, pad: XboxPad)
+    /** How long the decoder takes on average, for the picture times the service watches (9.4). */
+    fun decodeTime(ms: Int)
+    /** One small packet to the console: often enough, it keeps a sleepy Wi-Fi radio awake. */
+    fun keepAwake()
     fun setAnswer(sdp: String): Boolean
     fun addCandidate(candidate: XboxCandidate): Boolean
     /** Our and the console's candidate of the path in use. */
     fun selectedPath(): Pair<XboxCandidate, XboxCandidate>?
 }
 
-/** Opens a transport for the given media sections that asks for [bitsPerSecond]; null when this device has none. */
+/** Opens a transport for a request; without [XboxMedia] it only counts. Null when this device has none. */
 internal fun interface XboxTransportFactory {
-    fun open(audioSection: String, videoSection: String, bitsPerSecond: Int, events: (XboxEvent) -> Unit): XboxTransport?
+    fun open(request: XboxTransportRequest, media: XboxMedia?, events: (XboxEvent) -> Unit): XboxTransport?
+}
+
+/** The transport of this build; null where it has none. The debug build brings its own (NativeXboxTransport). */
+internal object XboxTransports {
+    @Volatile var factory: XboxTransportFactory? = null
 }

@@ -61,12 +61,13 @@ internal data class XboxAccountState(
 internal class XboxAccount(
     private val scope: CoroutineScope, private val http: XboxHttp, private val clock: XboxClock, private val store: XboxStore,
     private val kept: XboxConsoleStore, private val log: XboxLog, private val io: CoroutineDispatcher = Dispatchers.IO,
+    makeTokens: () -> XboxTokens = { XboxTokens(http, clock, store, log) },
 ) {
     private val flow = MutableStateFlow(XboxAccountState())
     val state: StateFlow<XboxAccountState> get() = flow
 
     // Reading the kept sign-in opens the Keystore: off the main thread
-    private val tokens by lazy { XboxTokens(http, clock, store, log) }
+    private val tokens by lazy(makeTokens)
     private val api by lazy { XboxApi(http, tokens, XboxIdentity.WINDOWS, log) }
     private var job: Job? = null
 

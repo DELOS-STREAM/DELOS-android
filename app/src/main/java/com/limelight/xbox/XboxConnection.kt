@@ -1,0 +1,251 @@
+package com.limelight.xbox
+
+import com.limelight.R
+import com.limelight.console.ConsoleConnection
+import com.limelight.nvstream.NvConnectionListener
+import com.limelight.nvstream.av.audio.AudioRenderer
+import com.limelight.nvstream.av.video.VideoDecoderRenderer
+import com.limelight.nvstream.jni.MoonBridge
+import com.limelight.preferences.PreferenceConfiguration
+import com.limelight.shell.ConsoleStats
+import com.limelight.shell.ResultText
+import com.limelight.shell.describeStreamFailure
+import com.limelight.shell.platform.Context
+import com.limelight.shell.platform.SharedPreferences
+import com.limelight.shell.platform.ShellText
+import com.limelight.shell.xbox.XboxProblem
+import java.util.Locale
+import java.util.TimeZone
+import java.util.UUID
+import java.util.function.IntSupplier
+import kotlin.concurrent.thread
+
+/**
+ * A stream from an XBOX console behind DELOS's stream activity: the same decoder, upscalers, pacing, overlay, stream menu and controller
+ * handling as a PC or PlayStation stream. It starts a session of the account ([XboxSession]), connects ([XboxRun]) and turns the
+ * transport's pictures, sound and rumble into the renderers' and the listener's calls. The session ends with [stop], whatever happened.
+ */
+internal class XboxConnection(
+    private val consoleId: String, private val prefs: PreferenceConfiguration, override val settings: SharedPreferences,
+    private val http: XboxHttp, private val tokens: () -> XboxTokens, private val store: XboxStore, private val clock: XboxClock,
+    private val log: XboxLog, private val transports: XboxTransportFactory?,
+    /** The decoder's average time per picture, in ms. */
+    private val decodeTime: IntSupplier,
+) : ConsoleConnection {
+    @Volatile private var running = false
+    @Volatile private var run: XboxRun? = null
+    private var worker: Thread? = null
+    private var video: XboxVideo? = null
+    @Volatile private var sound: XboxSound? = null
+    private lateinit var listener: NvConnectionListener
+    @Volatile private var started = false
+    @Volatile private var last: XboxSecond? = null
+    @Volatile private var failure: XboxException? = null
+    @Volatile private var controllers = 1
+
+    override fun start(audioRenderer: AudioRenderer, videoDecoderRenderer: VideoDecoderRenderer, connectionListener: NvConnectionListener) {
+        listener = connectionListener
+        running = true
+        worker = thread(name = "xbox-stream") { stream(audioRenderer, videoDecoderRenderer) }
+    }
+
+    private fun stream(audioRenderer: AudioRenderer, videoRenderer: VideoDecoderRenderer) {
+        val streamSettings = XboxStreamSettings()
+        val report = XboxReport("stream", streamSettings)
+        var stage = STAGE_SESSION
+        listener.stageStarting(stage)
+        try {
+            val factory = transports ?: throw XboxException(XboxFailure.TRANSPORT, "transport")
+            val rumbles = XboxRumblePlayer(clock, ::play)
+            val pictures = XboxVideo(videoRenderer, Math.round(prefs.fps), log) { _, _ -> pictureStarted() }.also { video = it }
+            val sounds = XboxSound(audioRenderer, settings, log).also { sound = it }
+            val media = object : XboxMedia {
+                override fun picture(frame: XboxVideoFrame): Boolean = try {
+                    running && pictures.picture(frame)
+                } catch (e: XboxException) {
+                    // The video thread cannot end the stream; its own thread does
+                    failure = e
+                    worker?.interrupt()
+                    false
+                }
+
+                override fun audio(packet: ByteArray, sequence: Int) = sounds.offer(packet, sequence)
+            }
+            val progress = object : XboxRun.Listener {
+                override fun stage(stage: XboxStage) {}
+                override fun second(second: XboxSecond) = everySecond(second)
+                override fun rumble(rumble: XboxRumble) = rumbles.rumble(rumble)
+            }
+            val api = XboxApi(http, tokens(), streamSettings.identity, log)
+            XboxSession(api, tokens(), store, clock, log).use { session ->
+                try {
+                    // The region that knows the console is the one that starts it
+                    api.consoles()
+                    session.start(consoleId, Locale.getDefault().toLanguageTag(), TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000)
+                    listener.stageComplete(stage)
+                    stage = STAGE_CONNECTION
+                    listener.stageStarting(stage)
+                    val stream = XboxRun(session, streamSettings, factory, media, store, clock, log, { UUID.randomUUID().toString() }, report, progress)
+                    run = stream
+                    stream.controllers(controllers)
+                    stream.run()
+                } finally {
+                    report.states = session.states.toList()
+                    run = null
+                    rumbles.close()
+                    sounds.close()
+                }
+            }
+        } catch (e: XboxException) {
+            ended(failure ?: e, stage)
+        } finally {
+            report.failure = failure
+            report.lines().forEach { log.line("result: $it") }
+        }
+    }
+
+    private fun ended(e: XboxException, stage: String) {
+        // Clears the interrupt that brought the decoder's failure here
+        Thread.interrupted()
+        failure = e
+        if (!running || e.failure == XboxFailure.CANCELLED) return
+        log.line("ended: ${e.message}")
+        when {
+            !started -> listener.stageFailed(if (e.failure == XboxFailure.DECODER) XboxVideo.STAGE else stage, 0, -1)
+            e.failure == XboxFailure.ENDED_BY_SERVICE && e.code == "KickForStopCommand" -> listener.connectionTerminated(MoonBridge.ML_ERROR_GRACEFUL_TERMINATION)
+            else -> listener.connectionTerminated(-1)
+        }
+    }
+
+    private fun pictureStarted() {
+        started = true
+        listener.stageComplete(STAGE_CONNECTION)
+        listener.connectionStarted()
+    }
+
+    private var poor = false
+    private var quiet = 0
+
+    private fun everySecond(second: XboxSecond) {
+        val before = last?.let { it.packetsTotal + it.audioPacketsTotal }
+        quiet = if (before == second.packetsTotal + second.audioPacketsTotal) quiet + 1 else 0
+        last = second
+        run?.decodeTime(decodeTime.asInt)
+        if (started && quiet >= POOR_SECONDS != poor) {
+            poor = !poor
+            listener.connectionStatusUpdate(if (poor) MoonBridge.CONN_STATUS_POOR else MoonBridge.CONN_STATUS_OKAY)
+        }
+    }
+
+    private fun play(pad: Int, left: Int, right: Int, leftTrigger: Int, rightTrigger: Int) {
+        listener.rumble(pad.toShort(), left.toShort(), right.toShort())
+        listener.rumbleTriggers(pad.toShort(), leftTrigger.toShort(), rightTrigger.toShort())
+    }
+
+    override fun stop() {
+        running = false
+        val ending = worker
+        ending?.interrupt()
+        // Until the session is ended on the service, which takes XboxSession.DELETE_LIMIT_MS at most; it goes on without us after that
+        runCatching { ending?.join(STOP_LIMIT_MS) }
+        video?.close()
+    }
+
+    override val backIsGuide: Boolean get() = true
+
+    override val problem: String?
+        get() = failure?.let { problemOf(it, started) }?.name
+
+    override fun describeFailure(res: ShellText, stage: String, errorCode: Int, name: String, decoderFailed: Boolean): ResultText {
+        val text = describeStreamFailure(res, stage, errorCode, null, false, decoderFailed)
+        return withReason(if (decoderFailed) text else text.copy(sentence = res.getString(R.string.xbox_stream_not_started)))
+    }
+
+    override fun describeEnd(res: ShellText, errorCode: Int): ResultText =
+        withReason(describeStreamFailure(res, null, errorCode, null, false).copy(sentence = res.getString(R.string.xbox_stream_lost)))
+
+    private fun withReason(text: ResultText) = failure?.let { text.copy(details = "${text.details}\n${it.message}") } ?: text
+
+    override fun consoleStats(): ConsoleStats {
+        val s = last
+        return ConsoleStats(((s?.bitsAsked ?: 0) / 1000).toInt(), s?.packetsRecoveredTotal ?: 0, s?.framesDamagedTotal ?: 0, s?.waitsTotal ?: 0)
+    }
+
+    override fun getEstimatedRttInfo(): Long = last?.rttMs?.takeIf { it >= 0 }?.let { it.toLong() shl 32 } ?: -1
+
+    /** The jitter buffer is the point of the audio queue, not a backlog: the renderer must play every frame it hands over. */
+    override fun getPendingAudioDurationMs(): Int = 0
+
+    override fun sendKeepAlive() { run?.keepAwake() }
+
+    // ---- Controllers ----
+
+    override fun sendControllerInput(controllerNumber: Short, activeGamepadMask: Short, buttonFlags: Int, leftTrigger: Byte, rightTrigger: Byte,
+                                     leftStickX: Short, leftStickY: Short, rightStickX: Short, rightStickY: Short) {
+        known(activeGamepadMask.toInt())
+        run?.controller(controllerNumber.toInt(), XboxPads.of(buttonFlags, leftTrigger, rightTrigger, leftStickX, leftStickY, rightStickX, rightStickY))
+    }
+
+    override fun sendControllerArrivalEvent(controllerNumber: Byte, activeGamepadMask: Short, type: Byte, supportedButtonFlags: Int, capabilities: Short): Int {
+        known(activeGamepadMask.toInt() or (1 shl controllerNumber.toInt()))
+        return 0
+    }
+
+    private fun known(mask: Int) {
+        val now = mask or 1
+        if (now == controllers) return
+        controllers = now
+        run?.controllers(now)
+    }
+
+    override fun getServerAppVersion(): String? = null
+    override fun reportsMoonlightPortFailures() = false
+    override fun supportsRuntimeBitrate() = false
+    override fun setRuntimeBitrate(bitrateKbps: Int): Int = throw java.io.FileNotFoundException("XBOX streams keep their bitrate")
+    override fun supportsKeyboardAndMouse() = false
+    override fun sendExecServerCmd(cmdId: Int) {}
+    override fun sendMouseMove(deltaX: Short, deltaY: Short) {}
+    override fun sendMousePosition(x: Short, y: Short, referenceWidth: Short, referenceHeight: Short) {}
+    override fun sendMouseMoveAsMousePosition(deltaX: Short, deltaY: Short, referenceWidth: Short, referenceHeight: Short) {}
+    override fun sendMouseButtonDown(mouseButton: Byte) {}
+    override fun sendMouseButtonUp(mouseButton: Byte) {}
+    override fun sendKeyboardInput(keyMap: Short, keyDirection: Byte, modifier: Byte, flags: Byte) {}
+    override fun sendMouseScroll(scrollClicks: Byte) {}
+    override fun sendMouseHScroll(scrollClicks: Byte) {}
+    override fun sendMouseHighResScroll(scrollAmount: Short) {}
+    override fun sendMouseHighResHScroll(scrollAmount: Short) {}
+    override fun sendTouchEvent(eventType: Byte, pointerId: Int, x: Float, y: Float, pressureOrDistance: Float, contactAreaMajor: Float, contactAreaMinor: Float,
+                                rotation: Short) = MoonBridge.LI_ERR_UNSUPPORTED
+    override fun sendPenEvent(eventType: Byte, toolType: Byte, penButtons: Byte, x: Float, y: Float, pressureOrDistance: Float, contactAreaMajor: Float,
+                              contactAreaMinor: Float, rotation: Short, tilt: Byte) = MoonBridge.LI_ERR_UNSUPPORTED
+    override fun sendControllerTouchEvent(controllerNumber: Byte, eventType: Byte, pointerId: Int, x: Float, y: Float, pressure: Float) = MoonBridge.LI_ERR_UNSUPPORTED
+    override fun sendControllerMotionEvent(controllerNumber: Byte, motionType: Byte, x: Float, y: Float, z: Float) = MoonBridge.LI_ERR_UNSUPPORTED
+    override fun sendControllerBatteryEvent(controllerNumber: Byte, batteryState: Byte, batteryPercentage: Byte) {}
+    override fun sendUtf8Text(text: String) {}
+
+    companion object {
+        // The stage names the loader tells a line for (StreamLoader.STAGE_LINES)
+        const val STAGE_SESSION = "XBOX session"
+        const val STAGE_CONNECTION = "XBOX connection"
+        /** Seconds without a packet that show the poor-connection notice. */
+        private const val POOR_SECONDS = 3
+        private const val STOP_LIMIT_MS = XboxSession.DELETE_LIMIT_MS + 2_000
+
+        /** The stream activity's connection to the console [consoleId] of the signed-in account. */
+        @JvmStatic
+        fun open(context: Context, consoleId: String, prefs: PreferenceConfiguration, decodeTime: IntSupplier): XboxConnection {
+            val service = XboxService.get(context)
+            return XboxConnection(consoleId, prefs, XboxPrefs.prefs(context), service.http, { service.tokens }, service.store, SystemXboxClock, service.log,
+                XboxTransports.factory, decodeTime)
+        }
+
+        /** The page of the XBOX side that explains [e]; null: the general one of a stream that failed. */
+        internal fun problemOf(e: XboxException, started: Boolean): XboxProblem? = when (e.failure) {
+            XboxFailure.SIGNED_OUT -> XboxProblem.SIGN_IN
+            XboxFailure.CONSOLE_OFFLINE, XboxFailure.REMOTE_FEATURES_OFF, XboxFailure.CONSOLE_BUSY -> XboxProblem.UNREACHABLE
+            XboxFailure.NO_NETWORK, XboxFailure.SERVICE_DOWN -> if (started) null else XboxProblem.SERVICE
+            XboxFailure.ENDED_BY_SERVICE -> if (e.code == "KickByNewSession") XboxProblem.OTHER_DEVICE else null
+            else -> null
+        }
+    }
+}

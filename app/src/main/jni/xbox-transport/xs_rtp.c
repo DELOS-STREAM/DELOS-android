@@ -184,8 +184,23 @@ void xs_source_sender_report(xs_source *s, uint32_t ntp_seconds, uint32_t ntp_fr
 enum { SLOT_FREE, SLOT_MISSING, SLOT_ARRIVED };
 
 static xs_video_slot *slot(xs_video *v, uint32_t sequence) { return &v->slots[sequence & (XS_VIDEO_WINDOW - 1)]; }
+static uint8_t *payload_of(xs_video *v, uint32_t sequence) {
+    return v->sink.payloads ? v->sink.payloads + (size_t)(sequence & (XS_VIDEO_WINDOW - 1)) * XS_VIDEO_PAYLOAD : NULL;
+}
 
-void xs_video_init(xs_video *v) { memset(v, 0, sizeof(*v)); }
+void xs_video_init(xs_video *v) {
+    memset(v, 0, sizeof(*v));
+    v->give_up_ms = XS_VIDEO_GIVE_UP_MS;
+    v->nack_every_ms = XS_VIDEO_NACK_EVERY_MS;
+}
+
+static int64_t within(int64_t value, int64_t least, int64_t most) { return value < least ? least : value > most ? most : value; }
+
+void xs_video_round_trip(xs_video *v, int64_t rtt_ms) {
+    // Two requests fit into the wait: Wi-Fi loses packets in bursts, and a keyframe costs more than the wait
+    v->nack_every_ms = within(rtt_ms + rtt_ms / 2, 10, XS_VIDEO_NACK_EVERY_MS);
+    v->give_up_ms = within(2 * v->nack_every_ms + rtt_ms, 40, XS_VIDEO_GIVE_UP_MS);
+}
 
 static void note_sps(xs_video *v, const uint8_t *nal, size_t size) {
     xs_sps sps;
@@ -227,14 +242,23 @@ static void close_frame(xs_video *v, bool complete) {
     }
     if (!complete) v->wants_keyframe = true;
     v->frame_open = false;
+    if (v->sink.frame) v->sink.frame(v->sink.user, complete, v->frame_number, v->frame_timestamp, v->frame_first_ms, v->frame_last_ms);
 }
 
-static void consume(xs_video *v, const xs_video_slot *s) {
+static void consume(xs_video *v, const xs_video_slot *s, const uint8_t *payload) {
     if (s->empty) return; // padding only: it follows a frame, it is not part of one
     if (v->frame_open && s->timestamp != v->frame_timestamp) close_frame(v, false); // its marker never came
     if (!v->frame_open) {
+        // Whole frames can be gone with the packets in between: their time says how many
+        int32_t ticks = (int32_t)(s->timestamp - v->frame_timestamp);
+        v->frame_number++;
+        if (v->gap && v->frame_number > 1 && ticks > XS_VIDEO_FRAME_TICKS && ticks < 90000 * 60) {
+            v->frame_number += (uint32_t)(ticks + XS_VIDEO_FRAME_TICKS / 2) / XS_VIDEO_FRAME_TICKS - 1;
+        }
+        v->frame_first_ms = s->arrived_ms;
         v->frame_open = true;
         v->frame_timestamp = s->timestamp;
+        v->frame_begun = false;
         v->frame_damaged = false;
         v->frame_idr = false;
     }
@@ -242,6 +266,9 @@ static void consume(xs_video *v, const xs_video_slot *s) {
     if (v->gap) v->frame_damaged = true;
     v->gap = false;
     v->frame_idr |= s->idr;
+    if (v->frame_last_ms < s->arrived_ms) v->frame_last_ms = s->arrived_ms;
+    if (v->sink.payload) v->sink.payload(v->sink.user, payload, s->size, !v->frame_begun);
+    v->frame_begun = true;
     if (s->marker) close_frame(v, !v->frame_damaged);
 }
 
@@ -256,7 +283,7 @@ static void lose(xs_video *v, uint32_t count) {
 static void flush(xs_video *v, uint32_t end) {
     for (; v->next != end; v->next++) {
         xs_video_slot *s = slot(v, v->next);
-        if (s->state == SLOT_ARRIVED) consume(v, s); else lose(v, 1);
+        if (s->state == SLOT_ARRIVED) consume(v, s, payload_of(v, v->next)); else lose(v, 1);
         s->state = SLOT_FREE;
     }
 }
@@ -272,8 +299,8 @@ void xs_video_restart(xs_video *v) {
 static void drain(xs_video *v, int64_t now_ms) {
     while (v->started && (int32_t)(v->highest - v->next) >= 0) {
         xs_video_slot *s = slot(v, v->next);
-        if (s->state == SLOT_ARRIVED) consume(v, s);
-        else if (now_ms - s->missing_since_ms >= XS_VIDEO_GIVE_UP_MS) lose(v, 1);
+        if (s->state == SLOT_ARRIVED) consume(v, s, payload_of(v, v->next));
+        else if (now_ms - s->missing_since_ms >= v->give_up_ms) lose(v, 1);
         else return;
         s->state = SLOT_FREE;
         v->next++;
@@ -284,6 +311,7 @@ void xs_video_tick(xs_video *v, int64_t now_ms) { drain(v, now_ms); }
 
 void xs_video_packet(xs_video *v, const xs_rtp_packet *packet, size_t wire_size, int64_t now_ms) {
     v->totals.bytes += wire_size;
+    if (packet->payload_size > XS_VIDEO_PAYLOAD) return;
     uint32_t sequence;
     if (!v->started) {
         v->started = true;
@@ -301,6 +329,7 @@ void xs_video_packet(xs_video *v, const xs_rtp_packet *packet, size_t wire_size,
                 v->next = sequence;
             } else {
                 for (uint32_t missing = v->highest + 1; missing != sequence; missing++) {
+                    if (v->keyframe_at_gap) v->wants_keyframe = true;
                     *slot(v, missing) = (xs_video_slot){.state = SLOT_MISSING, .missing_since_ms = now_ms, .nacked_ms = INT64_MIN};
                 }
             }
@@ -316,7 +345,8 @@ void xs_video_packet(xs_video *v, const xs_rtp_packet *packet, size_t wire_size,
     v->totals.packets++;
     bool idr = inspect(v, packet->payload, packet->payload_size);
     *slot(v, sequence) = (xs_video_slot){.state = SLOT_ARRIVED, .timestamp = packet->timestamp, .marker = packet->marker,
-                                         .empty = packet->payload_size == 0, .idr = idr};
+                                         .empty = packet->payload_size == 0, .idr = idr, .size = (uint16_t)packet->payload_size, .arrived_ms = now_ms};
+    if (v->sink.payloads) memcpy(payload_of(v, sequence), packet->payload, packet->payload_size);
     drain(v, now_ms);
 }
 
@@ -326,7 +356,7 @@ size_t xs_video_nacks(xs_video *v, uint16_t *out, size_t capacity, int64_t now_m
     for (uint32_t sequence = v->next; (int32_t)(v->highest - sequence) > 0 && count < capacity; sequence++) {
         xs_video_slot *s = slot(v, sequence);
         if (s->state != SLOT_MISSING) continue;
-        if (s->nacked_ms != INT64_MIN && now_ms - s->nacked_ms < XS_VIDEO_NACK_EVERY_MS) continue;
+        if (s->nacked_ms != INT64_MIN && now_ms - s->nacked_ms < v->nack_every_ms) continue;
         s->nacked_ms = now_ms;
         out[count++] = (uint16_t)sequence;
     }

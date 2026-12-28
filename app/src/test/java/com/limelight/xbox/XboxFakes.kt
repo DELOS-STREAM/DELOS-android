@@ -17,6 +17,12 @@ internal class FakeClock : XboxClock {
 
     fun after(ms: Long, action: () -> Unit) { plans += Plan(time + ms, order++, action) }
 
+    override fun later(ms: Long, action: () -> Unit): AutoCloseable {
+        var open = true
+        after(ms) { if (open) action() }
+        return AutoCloseable { open = false }
+    }
+
     private fun step(until: Long): Boolean {
         val next = plans.peek()?.takeIf { it.time <= until } ?: return false
         plans.poll()
@@ -153,7 +159,7 @@ internal class FakeService(private val clock: FakeClock) : XboxHttp {
 }
 
 /** A transport that connects when the first candidate comes and then reports [secondsToSend] seconds of video. */
-internal class FakeTransport(private val clock: FakeClock, private val events: (XboxEvent) -> Unit) : XboxTransport {
+internal class FakeTransport(private val clock: FakeClock, val request: XboxTransportRequest, val media: XboxMedia?, private val events: (XboxEvent) -> Unit) : XboxTransport {
     val texts = ArrayList<Pair<String, String>>()
     /** What was asked of the input, in order with [texts]: "start", "+0", "-0". */
     val input = ArrayList<String>()
@@ -182,6 +188,8 @@ internal class FakeTransport(private val clock: FakeClock, private val events: (
         for (n in 1..secondsToSend) clock.after(200 + n * 1000L) { events(XboxEvent.Second(second(n))) }
     }
 
+    fun rumble(rumble: XboxRumble) = events(XboxEvent.Rumble(rumble))
+
     fun revive() = events(XboxEvent.InputRevived)
 
     fun receive(text: String) = events(XboxEvent.ChannelText("message", text))
@@ -209,12 +217,17 @@ internal class FakeTransport(private val clock: FakeClock, private val events: (
 
     override fun controller(index: Int, pad: XboxPad) { pads += index to pad }
 
+    val decodeTimes = ArrayList<Int>()
+    var awake = 0
+    override fun decodeTime(ms: Int) { decodeTimes += ms }
+    override fun keepAwake() { awake++ }
+
     override fun close() { closed = true }
 
     companion object {
         /** Second [n] of a steady 1080p stream: 60 pictures and 2,500,000 bytes. */
         fun second(n: Int) = XboxSecond.of(longArrayOf(n.toLong(), 1000, 60, 2_500_000, 0, 50, n * 50L, 0, 1, 0, n * 2000L, n * 2_500_000L, n * 60L, 0, 0, 0, 1,
             1920, 1080, 1920, 1080, 77, 42, 0,
-            1, n * 3L, n * 4L, 0, 0, 0))
+            1, n * 3L, n * 4L, 0, 0, n.toLong(), 0, 5, 20_000_000, 0, n * 60L))
     }
 }

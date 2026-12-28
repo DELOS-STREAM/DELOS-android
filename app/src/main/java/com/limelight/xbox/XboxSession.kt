@@ -86,12 +86,12 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
     @Volatile var ended: String? = null
         private set
 
-    /** Starts a session on [console] and returns when the service wants the offer. A console that is still waking is asked again (4.2, 5.5). */
-    fun start(console: XboxConsole, locale: String, timezoneOffsetMinutes: Int) {
+    /** Starts a session on the console [consoleId] and returns when the service wants the offer. A console that is still waking is asked again (4.2, 5.5). */
+    fun start(consoleId: String, locale: String, timezoneOffsetMinutes: Int) {
         endPending()
         for (attempt in 1..START_TRIES) {
             try {
-                play(console, locale, timezoneOffsetMinutes)
+                play(consoleId, locale, timezoneOffsetMinutes)
                 provision()
                 break
             } catch (e: XboxException) {
@@ -104,10 +104,10 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
         startKeepalive()
     }
 
-    private fun play(console: XboxConsole, locale: String, timezoneOffsetMinutes: Int) {
+    private fun play(consoleId: String, locale: String, timezoneOffsetMinutes: Int) {
         states += "play"
         val base = api.base ?: throw XboxException(XboxFailure.UNREADABLE, PLAY)
-        val answer = api.send(PLAY, "POST", "$base/v5/sessions/home/play", playBody(console.id, api.identity, locale, timezoneOffsetMinutes))
+        val answer = api.send(PLAY, "POST", "$base/v5/sessions/home/play", playBody(consoleId, api.identity, locale, timezoneOffsetMinutes))
         if (!answer.ok) {
             val code = errorCode(answer.body)
             log.line("$PLAY: HTTP ${answer.code} ${code.orEmpty()}")

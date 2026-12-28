@@ -7,19 +7,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
-import com.limelight.LimeLog
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.ui.GameArt
-import com.limelight.xbox.OkXboxHttp
 import com.limelight.xbox.SystemXboxClock
 import com.limelight.xbox.XboxAccount
 import com.limelight.xbox.XboxAccountState
 import com.limelight.xbox.XboxConsole
 import com.limelight.xbox.XboxConsoleStore
 import com.limelight.xbox.XboxKept
-import com.limelight.xbox.XboxLog
-import com.limelight.xbox.XboxTokenStore
+import com.limelight.xbox.XboxService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -74,9 +71,9 @@ internal interface XboxSource {
 /** The account of this device, read once per run of the app, on the main thread. */
 private class LiveXbox(context: Context) : XboxSource {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val log = XboxLog { LimeLog.info("XBOX: $it") } // l10n-ignore
+    private val service = XboxService.get(context)
     private val store = XboxConsoleStore(context)
-    private val owner = XboxAccount(scope, OkXboxHttp(), SystemXboxClock, XboxTokenStore(context, log), store, log).also { it.open() }
+    private val owner = XboxAccount(scope, service.http, SystemXboxClock, service.store, store, service.log, makeTokens = { service.tokens }).also { it.open() }
 
     override val account get() = owner.state
     override val kept get() = store.consoles

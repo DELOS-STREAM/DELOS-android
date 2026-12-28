@@ -1,5 +1,5 @@
-// What the first-light screen reads from RTP and says in RTCP: packet headers, H.264 parameter sets, frame counting and the feedback
-// packets. Plain C without the transport library, allocation or locks: the owner serialises the calls.
+// What an Xbox stream reads from RTP and says in RTCP: packet headers, H.264 parameter sets, the order of the video packets with its frames
+// and losses, and the feedback packets. Plain C without the transport library, allocation or locks: the owner serialises the calls.
 // RFC 3550 (RTP, RTCP), RFC 4585 (NACK, PLI), RFC 5104 (FIR), RFC 6184 (H.264 payload), ITU-T H.264 7.3.2.1 (SPS).
 #ifndef XS_RTP_H
 #define XS_RTP_H
@@ -59,8 +59,10 @@ void xs_source_sender_report(xs_source *source, uint32_t ntp_seconds, uint32_t n
 // ---- Video frames ----
 
 #define XS_VIDEO_WINDOW 2048       // packets followed at once; a power of two
-#define XS_VIDEO_GIVE_UP_MS 100    // a missing packet counts as lost after this time
+#define XS_VIDEO_GIVE_UP_MS 100    // a missing packet counts as lost after this time at the latest
 #define XS_VIDEO_NACK_EVERY_MS 50  // at most one request per packet in this time
+#define XS_VIDEO_PAYLOAD 1500      // the most one packet can hold
+#define XS_VIDEO_FRAME_TICKS 1500  // one frame of 60 a second on the 90 kHz clock
 
 typedef struct {
     uint64_t packets;           // video packets, repeated ones left out
@@ -83,7 +85,18 @@ typedef struct {
     bool marker;
     bool empty;
     bool idr;
+    uint16_t size;
+    int64_t arrived_ms;
 } xs_video_slot;
+
+// Where the video goes: the payloads in their order, then the end of their frame. Both NULL: it is only counted.
+typedef struct {
+    void (*payload)(void *user, const uint8_t *payload, size_t size, bool first);
+    // [complete]: nothing of the frame is missing. [number] counts the frames from 1, the ones that never came as well.
+    void (*frame)(void *user, bool complete, uint32_t number, uint32_t timestamp, int64_t first_ms, int64_t last_ms);
+    void *user;
+    uint8_t *payloads; // XS_VIDEO_WINDOW * XS_VIDEO_PAYLOAD bytes
+} xs_video_sink;
 
 typedef struct {
     xs_video_totals totals;
@@ -93,13 +106,21 @@ typedef struct {
     bool frame_open;
     bool frame_damaged;
     bool frame_idr;
+    bool frame_begun;
     bool gap;         // packets were lost since the last consumed one
     uint32_t frame_timestamp;
+    uint32_t frame_number;
+    int64_t frame_first_ms, frame_last_ms;
     bool wants_keyframe;
+    bool keyframe_at_gap; // a missing packet asks for a keyframe at once, not only when it is given up
+    int64_t give_up_ms, nack_every_ms;
+    xs_video_sink sink;
     xs_video_slot slots[XS_VIDEO_WINDOW];
 } xs_video;
 
 void xs_video_init(xs_video *video);
+// Fits the waiting for a missing packet and the repeated requests to the round trip; before the first one the limits above hold.
+void xs_video_round_trip(xs_video *video, int64_t rtt_ms);
 // The sender started a new sequence (another SSRC): what is pending counts as lost, the totals stay.
 void xs_video_restart(xs_video *video);
 // One packet of the video stream (a retransmission already unwrapped by xs_rtx_unwrap). [wire_size] is its size as received.

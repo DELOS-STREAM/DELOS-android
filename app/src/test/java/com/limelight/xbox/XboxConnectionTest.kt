@@ -1,0 +1,174 @@
+package com.limelight.xbox
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.limelight.nvstream.NvConnectionListener
+import com.limelight.nvstream.av.audio.AudioRenderer
+import com.limelight.nvstream.input.ControllerPacket
+import com.limelight.nvstream.jni.MoonBridge
+import com.limelight.preferences.PreferenceConfiguration
+import com.limelight.shell.xbox.XboxProblem
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.Mockito.mock
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.lang.reflect.Proxy
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/** The stream activity's view of an XBOX stream, against the scripted service and transport: what it hears, and that every end ends the session. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], shadows = [com.limelight.shadows.ShadowMoonBridge::class])
+class XboxConnectionTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val clock = FakeClock()
+    private val service = FakeService(clock)
+    private val lines = Collections.synchronizedList(ArrayList<String>())
+    private val log = XboxLog { lines += it }
+    private val store = FakeStore()
+    private val renderer = XboxStreamPartsTest.Renderer()
+    private var transport: FakeTransport? = null
+    private var play: (FakeTransport) -> Unit = {}
+    private val heard = Collections.synchronizedList(ArrayList<String>())
+    private val over = CountDownLatch(1)
+
+    private val listener = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(NvConnectionListener::class.java)) { _, method, args ->
+        heard += method.name + args.orEmpty().joinToString("") { " $it" }
+        if (method.name in setOf("connectionTerminated", "stageFailed")) over.countDown()
+        when (method.returnType) { Boolean::class.javaPrimitiveType -> false; Int::class.javaPrimitiveType -> 0; else -> null }
+    } as NvConnectionListener
+
+    private fun connection(hasTransport: Boolean = true): XboxConnection {
+        val signIn = XboxSignIn(service, clock, log)
+        val tokens = XboxTokens(service, clock, store, log).apply { signIn(signIn.await(signIn.start())) }
+        val prefs = PreferenceConfiguration.readPreferences(context, XboxPrefs.prefs(context))
+        val factory = XboxTransportFactory { request, media, events ->
+            FakeTransport(clock, request, media, events).also { t ->
+                transport = t
+                t.onCandidate = { it.connect(); clock.after(1_000) { t.media!!.picture(XboxStreamPartsTest.key(1, 2560, 1440)) }; play(t) }
+            }
+        }
+        return XboxConnection(Secrets.CONSOLE_ID, prefs, XboxPrefs.prefs(context), service, { tokens }, store, clock, log, factory.takeIf { hasTransport }) { 6 }
+    }
+
+    /** The stream's thread waits as it does in real time, until something interrupts it. */
+    private fun untilInterrupted(): Nothing = SystemXboxClock.run { sleep(60_000); error("not interrupted") }
+
+    /** Streams until the stream ends by itself, then leaves as the activity does. */
+    private fun untilItEnds(connection: XboxConnection = connection()): XboxConnection {
+        connection.start(mock(AudioRenderer::class.java), renderer, listener)
+        assertTrue("the stream ends", over.await(20, TimeUnit.SECONDS))
+        connection.stop()
+        return connection
+    }
+
+    private fun assertEnded() {
+        assertEquals("DELETE session end", service.steps().last())
+        assertNull(store.pendingSession)
+        transport?.let { assertTrue(it.closed) }
+        assertTrue(lines.any { it.startsWith("result: ") })
+        for (secret in Secrets.all) assertFalse(secret, lines.any { secret in it })
+    }
+
+    @Test fun aStreamStartsWithItsFirstPictureAndEndsWhenTheConsoleGoesSilent() {
+        val connection = untilItEnds()
+        assertEquals(listOf("stageStarting XBOX session", "stageComplete XBOX session", "stageStarting XBOX connection", "stageComplete XBOX connection", "connectionStarted",
+            "connectionStatusUpdate ${MoonBridge.CONN_STATUS_POOR}", "connectionTerminated -1").filter { "Status" !in it }, heard.filter { "Status" !in it && "umble" !in it })
+        assertEquals(listOf("setup 2560×1440@60", "start"), renderer.calls.take(2))
+        assertEquals(listOf("stop", "cleanup"), renderer.calls.takeLast(2))
+        assertNull("the result overlay tells it, with its retry", connection.problem)
+        assertTrue("the decoder's time goes to the console", transport!!.decodeTimes.all { it == 6 } && transport!!.decodeTimes.isNotEmpty())
+        val stats = connection.consoleStats()
+        assertEquals(20_000, stats.targetKbps)
+        assertEquals(5L shl 32, connection.estimatedRttInfo)
+        assertEnded()
+    }
+
+    @Test fun leavingEndsTheSessionAtOnceAndTellsNoFailure() {
+        val streaming = CountDownLatch(1)
+        play = { clock.after(5_000) { streaming.countDown(); untilInterrupted() } }
+        val connection = connection()
+        connection.start(mock(AudioRenderer::class.java), renderer, listener)
+        assertTrue(streaming.await(20, TimeUnit.SECONDS))
+        connection.stop()
+        assertEnded()
+        assertFalse(heard.any { it.startsWith("connectionTerminated") || it.startsWith("stageFailed") })
+        assertEquals("cleanup", renderer.calls.last())
+    }
+
+    @Test fun theControllersAndTheirStatesReachTheConsoleAndItsRumbleTheListener() {
+        lateinit var connection: XboxConnection
+        play = { t ->
+            clock.after(2_000) {
+                connection.sendControllerInput(0, 1, ControllerPacket.A_FLAG, 0, 0, 0, 0, 0, 0)
+                connection.sendControllerArrivalEvent(1, 1, 0, 0, 0)
+                connection.sendControllerInput(1, 3, ControllerPacket.B_FLAG, 0, 0, 0, 0, 0, 0)
+                t.rumble(XboxRumble(0, 100, 0, 20, 0, 100, 0, 0))
+            }
+            clock.after(4_000) { connection.sendControllerInput(0, 1, 0, 0, 0, 0, 0, 0, 0) }
+        }
+        connection = connection()
+        untilItEnds(connection)
+        val t = transport!!
+        assertEquals(listOf(0 to XboxButton.A, 1 to XboxButton.B, 0 to 0), t.pads.map { it.first to it.second.buttons }.distinct())
+        assertEquals(listOf(0 to true, 1 to true, 1 to false), t.texts.filter { "gamepadChanged" in it.second }
+            .map { parseObject(it.second)!!.run { get("gamepadIndex").asInt to flag("wasAdded") } })
+        assertEquals(listOf("rumble 0 -1 0", "rumbleTriggers 0 13107 0", "rumble 0 0 0", "rumbleTriggers 0 0 0"), heard.filter { it.startsWith("rumble") })
+    }
+
+    @Test fun whatEndedTheStreamNamesItsPage() {
+        play = { t -> clock.after(5_000) { t.receive(json("type" to "TransactionStart", "id" to "7",
+            "target" to "/streaming/sessionLifetimeManagement/serverInitiatedDisconnect", "content" to json("reason" to "KickByNewSession").toString()).toString()) } }
+        assertEquals(XboxProblem.OTHER_DEVICE.name, untilItEnds().problem)
+        assertTrue("connectionTerminated -1" in heard)
+        assertEnded()
+    }
+
+    @Test fun aStartThatFailsSaysWhichStageAndLeavesNoSession() {
+        service.states.clear()
+        service.states += FakeService.state("Failed", "WNSError", "WaitingForServerToRegister")
+        val connection = untilItEnds()
+        assertEquals(listOf("stageStarting XBOX session", "stageFailed XBOX session 0 -1"), heard.toList())
+        assertEquals(XboxProblem.UNREACHABLE.name, connection.problem)
+        assertEnded()
+        assertTrue(renderer.calls.isEmpty())
+    }
+
+    @Test fun aDecoderThatCannotStartIsBlamedAndNotTheConsole() {
+        val refusing = XboxStreamPartsTest.Renderer(setupResult = -1)
+        val connection = connection()
+        // The picture comes on the transport's own thread, not on the stream's
+        play = { t -> clock.after(500) { Thread { t.media!!.picture(XboxStreamPartsTest.key(1, 1280, 720)) }.start(); untilInterrupted() } }
+        connection.start(mock(AudioRenderer::class.java), refusing, listener)
+        assertTrue(over.await(20, TimeUnit.SECONDS))
+        connection.stop()
+        assertEquals("stageFailed video stream 0 -1", heard.last())
+        assertNull(connection.problem)
+        assertEnded()
+    }
+
+    @Test fun aBuildWithoutTheTransportStartsNothing() {
+        val connection = untilItEnds(connection(hasTransport = false))
+        assertEquals("stageFailed XBOX session 0 -1", heard.last())
+        assertEquals(0, service.count("session start"))
+        val text = connection.describeFailure(context.resources, "XBOX session", -1, "Living room", false)
+        assertTrue(text.details, "transport" in text.details)
+        assertEquals("Something went wrong while connecting to the console.", text.sentence)
+        assertTrue("transport" in connection.describeEnd(context.resources, -1).details)
+    }
+
+    @Test fun problemsWithAPageOfTheirOwnAndTheRest() {
+        fun of(failure: XboxFailure, code: String? = null, started: Boolean = false) = XboxConnection.problemOf(XboxException(failure, "step", code = code), started)
+        assertEquals(XboxProblem.SIGN_IN, of(XboxFailure.SIGNED_OUT))
+        assertEquals(XboxProblem.SERVICE, of(XboxFailure.NO_NETWORK))
+        assertNull("a lost network during play is a lost connection", of(XboxFailure.NO_NETWORK, started = true))
+        assertNull(of(XboxFailure.ENDED_BY_SERVICE, "KickForBeingIdle"))
+        assertNull(of(XboxFailure.DECODER))
+    }
+}

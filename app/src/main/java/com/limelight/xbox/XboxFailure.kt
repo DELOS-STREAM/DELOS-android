@@ -20,6 +20,7 @@ internal enum class XboxFailure(val sentence: String) {
     NOT_SECURED("The console was found, but the secured connection was not finished."),
     CONNECTION_LOST("The connection to the console broke."),
     ENDED_BY_SERVICE("The service ended the stream."),
+    DECODER("This device's video decoder could not be started."),
     TRANSPORT("The connection part of DELOS could not be started on this device."),
     CANCELLED("Stopped."),
 }

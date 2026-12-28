@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { FLAG_GAMEPAD = 2, FLAG_CLIENT_METADATA = 8, FLAG_SERVER_METADATA = 16, FLAG_VIBRATION = 128 };
+enum { FLAG_METADATA = 1, FLAG_GAMEPAD = 2, FLAG_CLIENT_METADATA = 8, FLAG_SERVER_METADATA = 16, FLAG_VIBRATION = 128 };
 
 static uint8_t *put16(uint8_t *p, uint16_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); return p + 2; }
 static uint8_t *put32(uint8_t *p, uint32_t v) { return put16(put16(p, (uint16_t)v), (uint16_t)(v >> 16)); }
@@ -19,6 +19,19 @@ static uint8_t *header(uint8_t *p, uint16_t flags, uint32_t sequence, double now
 size_t xs_input_write_metadata(uint8_t *out, uint32_t sequence, double now_ms) {
     uint8_t *p = header(out, FLAG_CLIENT_METADATA, sequence, now_ms);
     *p++ = 1; // touch points
+    return (size_t)(p - out);
+}
+
+size_t xs_input_write_times(uint8_t *out, uint32_t sequence, double now_ms, const xs_picture_times *times) {
+    uint8_t *p = header(out, FLAG_METADATA, sequence, now_ms);
+    *p++ = 1;
+    p = put32(p, times->picture);
+    p = put32(p, times->first_packet_ms);
+    p = put32(p, times->submitted_ms);
+    p = put32(p, times->decoded_ms);
+    p = put32(p, times->shown_ms);
+    p = put32(p, (uint32_t)now_ms);
+    p = put32(p, (uint32_t)now_ms);
     return (size_t)(p - out);
 }
 
@@ -92,6 +105,11 @@ void xs_input_set(xs_input *in, int index, const xs_pad *pad) {
     in->changed[index] = true;
 }
 
+void xs_input_shown(xs_input *in, const xs_picture_times *times) {
+    in->times = *times;
+    in->has_times = true;
+}
+
 static bool failed(xs_input *in, int64_t now) {
     in->totals.failures++;
     in->retry_us = now + XS_INPUT_RETRY_US;
@@ -130,6 +148,17 @@ xs_input_step xs_input_run(xs_input *in, int64_t now, xs_input_send send, void *
         step.revived = in->restarting;
         in->restarting = false;
         for (int i = 0; i < XS_INPUT_PADS; i++) in->changed[i] = in->present[i];
+    }
+    int64_t times_due = in->times_us == 0 ? now : in->times_us + XS_INPUT_TIMES_EVERY_US;
+    if (in->has_times && now >= times_due) {
+        size_t size = xs_input_write_times(packet, in->sequence, (double)now / 1000.0, &in->times);
+        if (!deliver(in, now, packet, size, send, user)) {
+            step.next_us = in->retry_us;
+            return step;
+        }
+        in->has_times = false;
+        in->times_us = now;
+        in->totals.times++;
     }
     unsigned present = 0, changed = 0;
     for (int i = 0; i < XS_INPUT_PADS; i++) {
