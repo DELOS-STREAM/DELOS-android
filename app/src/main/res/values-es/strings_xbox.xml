@@ -106,6 +106,7 @@
     <string name="xbox_settings_resolution_help">El tamaño de la imagen que DELOS pide a la consola. Automático lo deja en manos de la consola. 1440p necesita una XBOX Series X o Series S con la salida ajustada a 1440p o 4K.</string>
     <string name="xbox_settings_resolution_auto">Automático</string>
     <string name="xbox_settings_bitrate_help">Los datos por segundo que la consola puede enviar como máximo. Más se ve más nítido; menos conviene a una red débil. La consola puede enviar menos de lo permitido.</string>
+    <string name="xbox_settings_bitrate_note">En la nube, tu suscripción puede fijar un límite más bajo.</string>
     <string name="xbox_settings_metered_bitrate_help">Lo máximo que usa un stream de XBOX en una red de uso medido (datos móviles, punto de acceso). Los valores más bajos gastan menos datos. 5 Mbps son unos 2,3 GB por hora.</string>
     <string name="xbox_settings_gyro_aim_help">Girar el dispositivo mueve el stick derecho, para apuntar en cualquier juego. Con LT: solo mientras mantienes LT.</string>
     <string name="xbox_settings_gyro_aim_lt">Con LT</string>

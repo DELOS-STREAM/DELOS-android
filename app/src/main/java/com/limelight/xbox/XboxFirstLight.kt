@@ -18,7 +18,7 @@ internal enum class XboxTest(val label: String, val identity: XboxIdentity, val 
     SIZED_OFFER("Test 2", XboxIdentity.WINDOWS, XboxOfferProfile.SIZED),
     ANDROID_IDENTITY("Test 3", XboxIdentity.ANDROID, XboxOfferProfile.BROWSER);
 
-    val settings: XboxStreamSettings get() = XboxStreamSettings(identity, offer, seconds = seconds, withInput = withInput)
+    val settings: XboxStreamSettings get() = XboxQuality.tried(XboxStreamSettings(identity, offer, seconds = seconds, withInput = withInput))
 }
 
 /** Everything a stream found out, under its [name]. Holds nothing secret, so all of it may be shown and logged ([lines]). */
@@ -42,7 +42,11 @@ internal class XboxReport(val name: String, val settings: XboxStreamSettings) {
     var counted = 0
         private set
     val last: XboxSecond? get() = seconds.lastOrNull()
+    /** The pictures asked for, in their order; empty: whatever the console sends. */
+    val asked = ArrayList<XboxWantedPicture>().apply { settings.picture?.let(::add) }
     private var milliseconds = 0L
+    /** How many seconds had a rate of so many tenths of a Mbit. */
+    private val rates = IntArray(1000)
     private var most = 0.0
     var endReason: String? = null
     var failure: XboxException? = null
@@ -51,6 +55,7 @@ internal class XboxReport(val name: String, val settings: XboxStreamSettings) {
         counted++
         milliseconds += second.durationMs
         most = maxOf(most, second.megabits)
+        rates[(second.megabits * 10).toInt().coerceIn(rates.indices)]++
         if (seconds.size == KEPT) seconds.removeFirst()
         seconds += second
     }
@@ -77,6 +82,12 @@ internal class XboxReport(val name: String, val settings: XboxStreamSettings) {
     fun framesPerSecond() = (last?.framesTotal ?: 0) * 1000.0 / length()
     fun megabits() = (last?.bytesTotal ?: 0) * 8 / 1000.0 / length()
 
+    /** The rate that 95 of 100 seconds do not exceed, to a tenth of a Mbit: a single burst does not lift it. */
+    fun mostlyUpTo(): Double {
+        var left = (counted * 95 + 99) / 100
+        return ((rates.indices.firstOrNull { left -= rates[it]; left <= 0 } ?: 0) + 1) / 10.0
+    }
+
     fun lines(): List<String> = buildList {
         add(verdict())
         failure?.let { add("Failed step: ${it.step}, HTTP ${it.status ?: "none"}, code ${it.code ?: "none"} (${it.failure})") }
@@ -96,7 +107,10 @@ internal class XboxReport(val name: String, val settings: XboxStreamSettings) {
         val last = last ?: return@buildList
         add("Size: first ${last.firstPicture ?: "none"}, last ${last.picture ?: "none"}, ${last.pictureChanges} changes, H.264 profile ${last.profile} level ${last.level}")
         add("Pictures: ${last.framesTotal} whole, ${last.framesDamagedTotal} damaged, ${rounded(framesPerSecond())} per second over $counted s, ${last.keyframesTotal} keyframes")
-        add("Mbit/s: ${rounded(megabits())} on average, ${rounded(most)} at most, ${settings.bitsPerSecond / 1_000_000} asked for")
+        add("Quality: " + (asked.lastOrNull()?.let { XboxQuality.outcome(it, last.picture) } ?: "nothing asked for, ${last.picture ?: "no picture"} came") +
+            (if (asked.size > 1) " (before that ${asked.dropLast(1).joinToString(", ") { it.alias }})" else "") +
+            if (XboxQuality.trial != null) ", chosen on the test screen" else "")
+        add("Mbit/s: ${rounded(megabits())} on average, ${rounded(most)} in the highest second, ${rounded(mostlyUpTo())} or less in 95 % of them, ${settings.bitsPerSecond / 1_000_000} asked for")
         add("Packets: ${last.packetsTotal} received, ${last.packetsLostTotal} lost, ${last.packetsRecoveredTotal} repaired, ${last.nacksTotal} asked again, ${last.packetsSlowTotal} of them late, ${last.packetsLateTotal} came too late, ${last.packetsTwiceTotal} twice, ${last.keyframeRequestsTotal} keyframe requests")
         val trips = seconds.map { it.rttMs }.filter { it >= 0 }
         if (trips.isNotEmpty()) add("Round trip: ${trips.min()} to ${trips.max()} ms, ${trips.average().toInt()} on average, by ${last.rttSource}")

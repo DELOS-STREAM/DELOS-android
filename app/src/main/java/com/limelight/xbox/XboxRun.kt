@@ -48,7 +48,7 @@ internal data class XboxWantedPicture(val width: Int, val height: Int, val frame
             if (size == XboxPrefs.AUTO && framesPerSecond >= 60) return null
             // Without a wish for the size, only the rate is limited
             val lines = size.toIntOrNull() ?: XboxPrefs.AUTO_LINES
-            return XboxWantedPicture(lines * 16 / 9, lines, framesPerSecond, if (size == XboxPrefs.AUTO) "Auto" else size)
+            return XboxWantedPicture(lines * 16 / 9, lines, framesPerSecond, XboxQuality.tier(size))
         }
     }
 }
@@ -76,6 +76,7 @@ internal class XboxRun(
     private var pathFoundAt: Long? = null
     private var keyframeRequests = 0
     private lateinit var channels: XboxChannels
+    private val quality = XboxQualityWatch(settings.picture, log)
 
     // Guarded by [pads]: the newest state of every controller, for one the transport does not know yet
     private val pads = arrayOfNulls<XboxPad>(XboxChannels.MAX_CONTROLLERS)
@@ -220,7 +221,11 @@ internal class XboxRun(
                 for (pad in 0 until XboxChannels.MAX_CONTROLLERS) listener.rumble(XboxRumble(pad, 0, 0, 0, 0, 0, 0, 0))
             }
             is XboxEvent.Controllers -> controllersNow(event.mask)
-            is XboxEvent.Wanted -> channels.want(event.picture)
+            is XboxEvent.Wanted -> {
+                channels.want(event.picture)
+                quality.ask(event.picture)
+                report.asked += event.picture
+            }
         }
         report.channelsReady = channels.ready
     }
@@ -256,6 +261,7 @@ internal class XboxRun(
 
     private fun second(second: XboxSecond) {
         report.add(second)
+        if (channels.ready) quality.second(second.picture)
         if (second.keyframeRequestsTotal > keyframeRequests) channels.requestKeyframe()
         keyframeRequests = second.keyframeRequestsTotal
         if (second.number == 1 || second.number % 10 == 0) {

@@ -106,6 +106,7 @@
     <string name="xbox_settings_resolution_help">DELOS が本体に求める映像のサイズです。自動では本体が決めます。1440p には、出力を 1440p または 4K に設定した XBOX Series X または Series S が必要です。</string>
     <string name="xbox_settings_resolution_auto">自動</string>
     <string name="xbox_settings_bitrate_help">本体が1秒間に送れるデータの上限です。高いほど鮮明になり、低いほど弱いネットワークに向きます。本体が上限より少なく送ることもあります。</string>
+    <string name="xbox_settings_bitrate_note">クラウドでは、サブスクリプションによって上限がさらに低くなることがあります。</string>
     <string name="xbox_settings_metered_bitrate_help">従量制のネットワーク（モバイルデータ、テザリング）で XBOX のストリームが使う上限です。低いほどデータ量が減ります。5 Mbps は1時間に約 2.3 GB です。</string>
     <string name="xbox_settings_gyro_aim_help">端末を回すと右スティックが動き、どのゲームでもエイムできます。LT 時：LT を押している間だけ。</string>
     <string name="xbox_settings_gyro_aim_lt">LT 時</string>

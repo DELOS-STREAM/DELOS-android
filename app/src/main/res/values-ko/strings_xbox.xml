@@ -106,6 +106,7 @@
     <string name="xbox_settings_resolution_help">DELOS가 본체에 요청하는 화면 크기예요. 자동은 본체가 정해요. 1440p는 출력을 1440p나 4K로 설정한 XBOX Series X 또는 Series S가 필요해요.</string>
     <string name="xbox_settings_resolution_auto">자동</string>
     <string name="xbox_settings_bitrate_help">본체가 초당 보낼 수 있는 최대 데이터예요. 높으면 더 선명하고, 낮으면 약한 네트워크에 맞아요. 본체가 허용한 것보다 적게 보낼 수도 있어요.</string>
+    <string name="xbox_settings_bitrate_note">클라우드에서는 구독에 따라 상한이 더 낮을 수 있어요.</string>
     <string name="xbox_settings_metered_bitrate_help">데이터 제한 네트워크(모바일 데이터, 핫스팟)에서 XBOX 스트림이 쓰는 최대치예요. 낮을수록 데이터를 덜 써요. 5 Mbps는 시간당 약 2.3 GB예요.</string>
     <string name="xbox_settings_gyro_aim_help">기기를 돌리면 오른쪽 스틱이 움직여 어떤 게임에서도 조준할 수 있어요. LT: LT를 누르는 동안만.</string>
     <string name="xbox_settings_gyro_aim_lt">LT 누를 때</string>

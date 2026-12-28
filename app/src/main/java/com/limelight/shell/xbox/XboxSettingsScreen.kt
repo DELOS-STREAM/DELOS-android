@@ -19,6 +19,7 @@ import com.limelight.shell.platform.LocalActivity
 import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.SharedPreferences
 import com.limelight.shell.platform.stringResource
+import com.limelight.shell.ps.ConsoleBitrate
 import com.limelight.shell.ps.ConsoleSettingsKind
 import com.limelight.shell.ps.EDGE_BLUR_KEY
 import com.limelight.shell.ps.PsSettingsLogic
@@ -77,13 +78,14 @@ internal enum class XboxSettingsTab(@StringRes override val label: Int, override
     override val saves: Boolean get() = this != ACCOUNT
 
     companion object {
-        /** An XBOX: 30 or 60 pictures of H.264 without HDR, and no fact about where its bitrate ends. */
+        /** An XBOX: 30 or 60 pictures of H.264 without HDR, whose bitrate ends where its quality tier does. */
         val KIND = ConsoleSettingsKind(
             hidden = LEFT_OUT, codecs = setOf(com.limelight.shell.settings.VideoCodec.H264),
             allowed = mapOf(XboxPrefs.FPS to setOf("30", "60"), XboxPrefs.FRAME_PACING to XboxPrefs.PACING_MODES),
             help = mapOf(XboxPrefs.FPS to R.string.ps_help_list_fps, XboxPrefs.BITRATE to R.string.xbox_settings_bitrate_help),
             texts = mapOf(PsPrefs.METERED_BITRATE to R.string.xbox_settings_metered_bitrate_help, PsPrefs.GYRO_AIM to R.string.xbox_settings_gyro_aim_help),
-            bitrateZones = false, gyroAimHeld = R.string.xbox_settings_gyro_aim_lt, internetPlay = false,
+            bitrate = ConsoleBitrate({ XboxPrefs.MAX_BITRATE_KBPS }, XboxPrefs::sureKbps, XboxPrefs::reportedKbps, R.string.xbox_settings_bitrate_note),
+            gyroAimHeld = R.string.xbox_settings_gyro_aim_lt, internetPlay = false,
             settings = { tab, row -> Screen.XboxSettings(entries.firstOrNull { it.like?.name == tab }?.name, row) },
         )
 
@@ -96,7 +98,7 @@ internal enum class XboxSettingsTab(@StringRes override val label: Int, override
 
 /**
  * The PlayStation's rows an XBOX does not have: its picture has one format (the FORMAT row says which), its size row is its own, the bitrate
- * has no lock, a DualSense's motors and touchpad have nothing to play on it, and internet play is PSN's. The microphone waits for the
+ * has no lock (nothing comes above the slider's end), a DualSense's motors and touchpad have nothing to play on it, and internet play is PSN's. The microphone waits for the
  * second offer the service wants for it.
  */
 private val LEFT_OUT = setOf(XboxPrefs.RESOLUTION, "video_format", "checkbox_enable_hdr", PsPrefs.UNLOCK_BITRATE, PsPrefs.DUALSENSE_USB,

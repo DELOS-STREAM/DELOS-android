@@ -183,9 +183,22 @@ class XboxFirstLightActivity : Activity() {
         streaming = false
         show(if (consoles.isEmpty()) "No console found. Turn it on and allow remote features in its settings." else "Turn the console on, then tap it.")
         for (console in consoles) button("${console.name}\n${power(console.power)}") { run(console, XboxTest.WITH_INPUT) }
+        button(qualityLabel()) { quality(::showConsoles) }
         button("Cloud gaming") { cloud() }
         button("Look again") { startOver() }
         button("Sign out") { signOut() }
+    }
+
+    private fun qualityLabel() = "Picture quality asked for (now: ${XboxQuality.trial ?: "normal"})"
+
+    /** For this run of the app, and for every stream: the console test here, the console from the start screen, and the cloud. */
+    private fun quality(back: () -> Unit) {
+        show("Which picture quality should be asked for?")
+        text("Holds until DELOS is closed, for every XBOX stream, also one started outside this screen. 30 Mbit are then asked for, so only the quality sets the limit. " +
+            "Compare the same busy scene for a minute each; the line \"Mbit/s\" of the report tells the difference.", 16f)
+        button("Normal: what the settings say") { XboxQuality.trial = null; back() }
+        for ((tier, _) in XboxQuality.TIERS) button(tier) { XboxQuality.trial = tier; back() }
+        button("Back") { back() }
     }
 
     private fun power(state: String) = when (state) {
@@ -272,6 +285,7 @@ class XboxFirstLightActivity : Activity() {
             button("3. Choose the region (now: ${XboxRegions.chosen ?: "the service's default"})") { regions() }
         }
         if (allowed.isNotEmpty()) button("4. The play time that is left") { playTime() }
+        if (allowed.isNotEmpty()) button("5. ${qualityLabel()}") { quality(::cloudPage) }
         if (XboxCloud.lastRun.isNotEmpty()) button("The last cloud stream") { report("The last cloud stream", XboxCloud.lastRun) { cloudPage() } }
         button("Ask again") { cloud() }
         button("Back to the consoles") { startOver() }

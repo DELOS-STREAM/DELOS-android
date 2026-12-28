@@ -106,6 +106,7 @@
     <string name="xbox_settings_resolution_help">DELOS 向主机请求的画面尺寸。自动则由主机决定。1440p 需要输出设为 1440p 或 4K 的 XBOX Series X 或 Series S。</string>
     <string name="xbox_settings_resolution_auto">自动</string>
     <string name="xbox_settings_bitrate_help">主机每秒最多可发送的数据量。越高画面越清晰，越低越适合较弱的网络。主机发送的可能少于允许的量。</string>
+    <string name="xbox_settings_bitrate_note">云游戏的上限可能因订阅而更低。</string>
     <string name="xbox_settings_metered_bitrate_help">在按流量计费的网络（移动数据、热点）上，XBOX 串流最多使用的码率。数值越低，流量越少。5 Mbps 约为每小时 2.3 GB。</string>
     <string name="xbox_settings_gyro_aim_help">转动设备会移动右摇杆，可在任何游戏中瞄准。按住 LT：仅在按住 LT 时。</string>
     <string name="xbox_settings_gyro_aim_lt">按住 LT</string>

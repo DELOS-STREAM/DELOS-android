@@ -116,6 +116,11 @@ fun PsSettingsScreen(
     )
 }
 
+/** Where a console's bitrate slider and its zones end, in kbit/s: [most] with the lock open or not, [sure] and [reported] by the picture's lines. */
+internal class ConsoleBitrate(val most: (unlocked: Boolean) -> Int, val sure: (Int) -> Int, val reported: (Int) -> Int,
+                              /** What the help says besides the zones. */
+                              @param:StringRes val note: Int? = null)
+
 /** What the rows of a console's settings differ in; everything else is the same for a PlayStation and an XBOX ([consoleRows]). */
 internal class ConsoleSettingsKind(
     /** Rows this console has no use for. */
@@ -126,15 +131,15 @@ internal class ConsoleSettingsKind(
     val allowed: Map<String, Set<String>>,
     /** Its own wording of the catalog's rows ([PsSettingsLogic.details]) and of the consoles' own. */
     val help: Map<String, Int>, val texts: Map<String, Int> = emptyMap(),
-    /** Whether the bitrate has the zones measured on a PlayStation; without them the slider ends where the console's does. */
-    val bitrateZones: Boolean,
+    val bitrate: ConsoleBitrate,
     @param:StringRes val gyroAimHeld: Int,
     val internetPlay: Boolean,
     /** The settings at a tab and a row, to come back to. */
     val settings: (tab: String, row: String) -> Screen,
 ) {
     companion object {
-        fun playStation(ps5: Boolean) = ConsoleSettingsKind(if (ps5) emptySet() else PsPrefs.PS5_ONLY, PsSettingsLogic.codecs(ps5), PsSettingsLogic.allowed, PsSettingsLogic.help, bitrateZones = true,
+        fun playStation(ps5: Boolean) = ConsoleSettingsKind(if (ps5) emptySet() else PsPrefs.PS5_ONLY, PsSettingsLogic.codecs(ps5), PsSettingsLogic.allowed, PsSettingsLogic.help,
+            bitrate = ConsoleBitrate(PsSettingsLogic::maxBitrate, PsPrefs::idealBitrateKbps, PsPrefs::autoCeilingKbps),
             gyroAimHeld = R.string.ps_settings_gyro_aim_l2, internetPlay = ps5, settings = { tab, row -> Screen.PsSettings(ps5, startTab = tab, startRow = row) })
     }
 }
@@ -158,7 +163,7 @@ internal fun consoleRows(
     val ranges = com.limelight.shell.ui.LocalDelosColors.current.status
     val auto = values[PsPrefs.AUTO_BITRATE] as? Boolean ?: true
     val unlocked = values[PsPrefs.UNLOCK_BITRATE] as? Boolean ?: false
-    val maxBitrate = PsSettingsLogic.maxBitrate(unlocked)
+    val maxBitrate = kind.bitrate.most(unlocked)
     val height = (values["list_resolution"] as? String)?.substringAfter('x')?.toIntOrNull() ?: 1080
     val budget = com.limelight.shell.screens.rememberFrameBudget()
     val gpu = com.limelight.shell.screens.rememberGpuFit(values)
@@ -189,25 +194,25 @@ internal fun consoleRows(
                 }, options = choices.map { it.label }, selected = choices.indexOfFirst { it.value == current },
                     onPick = { i -> choices.getOrNull(i)?.let { stream.write(spec, it.value) } })
                 // The bitrate within what the console streams (PsPrefs.maxBitrateKbps), coloured by what this size is sure to get
-                SettingKind.SLIDER -> if (bitrate) RowValue.Slider(PsSettingsLogic.bitrate(current, unlocked),
+                SettingKind.SLIDER -> if (bitrate) RowValue.Slider(PsSettingsLogic.bitrate(current, maxBitrate),
                     PsPrefs.MIN_BITRATE_KBPS, maxBitrate,
-                    spec.step, spec.unit, spec.divisor, zones = if (!kind.bitrateZones) emptyList() else listOf(
-                        SliderZone(PsPrefs.idealBitrateKbps(height), ranges.online),
-                        SliderZone(PsPrefs.autoCeilingKbps(height), ranges.high),
-                        SliderZone(PsPrefs.UNLOCKED_MAX_BITRATE_KBPS, ranges.over),
+                    spec.step, spec.unit, spec.divisor, zones = listOf(
+                        SliderZone(kind.bitrate.sure(height), ranges.online),
+                        SliderZone(kind.bitrate.reported(height), ranges.high),
+                        SliderZone(kind.bitrate.most(true), ranges.over),
                     )) { stream.write(spec, it) }
                     else RowValue.Slider((current as? Number)?.toInt() ?: spec.min, spec.min, spec.max, spec.step, spec.unit, spec.divisor) { writer.write(spec, it) }
                 else -> RowValue.Info(current?.toString().orEmpty())
             }
             // The bitrate's help is its zones (the PC text points at the stream menu's bitrate, which a console stream lacks)
             val row = ConsoleRow(spec.key, spec.icon, spec.label, spec.description,
-                if (bitrate) res.getString(if (kind.bitrateZones) R.string.ps_settings_bitrate_zones else kind.help.getValue(BITRATE_KEY))
+                if (bitrate) listOfNotNull(R.string.ps_settings_bitrate_zones, kind.bitrate.note).joinToString("\n\n") { res.getString(it) }
                 else PsSettingsLogic.details(res, spec, values, choices, budget, caps?.decoderNote(res, spec.key, decoded, kind.codecs)), value,
                 enabled = caps != null && stream.enabled(spec, caps, gpu) && !(bitrate && auto), impact = impact(spec.key, values),
                 gpuFit = SettingsHelp.gpuFit(res, spec.key, values, gpu))
             // Automatic bitrate sits right above the bitrate it replaces, the unlock and the metered bitrate below it
             if (bitrate) listOf(autoBitrateRow(res, auto, prefs), row, unlockBitrateRow(res, unlocked, !auto, prefs),
-                meteredBitrateRow(res, spec, values, prefs, kind.texts[PsPrefs.METERED_BITRATE] ?: R.string.ps_settings_metered_bitrate_description), meteredAutoBitrateRow(res, values, prefs)) else listOf(row)
+                meteredBitrateRow(res, spec, values, prefs, kind.bitrate.most(false), kind.texts[PsPrefs.METERED_BITRATE] ?: R.string.ps_settings_metered_bitrate_description), meteredAutoBitrateRow(res, values, prefs)) else listOf(row)
         }
     // A console row the device has no use for is hidden as the classic ones (PlayStation sound on device without USB host)
     val own = ownRows(tab, kind, values, prefs).filter { it.key !in (caps?.hidden ?: emptySet()) }
@@ -218,12 +223,12 @@ internal fun consoleRows(
  * The most a stream asks for on a metered network (PsPrefs.METERED_BITRATE), as the PC streams' bitrate on metered networks; in the
  * bitrate's units ([spec]).
  */
-private fun meteredBitrateRow(res: com.limelight.shell.platform.ShellText, spec: SettingSpec, values: Map<String, *>, prefs: SharedPreferences,
+private fun meteredBitrateRow(res: com.limelight.shell.platform.ShellText, spec: SettingSpec, values: Map<String, *>, prefs: SharedPreferences, most: Int,
                              @StringRes description: Int): ConsoleRow {
     val text = res.getString(description)
-    val value = PsSettingsLogic.meteredBitrate(values[PsPrefs.METERED_BITRATE])
+    val value = PsSettingsLogic.meteredBitrate(values[PsPrefs.METERED_BITRATE], most)
     return ConsoleRow(PsPrefs.METERED_BITRATE, Symbols.METERED_NETWORK, res.getString(R.string.title_seekbar_metered_bitrate), text, text,
-        RowValue.Slider(value, PsPrefs.MIN_BITRATE_KBPS, PsPrefs.MAX_BITRATE_KBPS, PsPrefs.METERED_BITRATE_STEP_KBPS, spec.unit, spec.divisor) {
+        RowValue.Slider(value, PsPrefs.MIN_BITRATE_KBPS, most, PsPrefs.METERED_BITRATE_STEP_KBPS, spec.unit, spec.divisor) {
             prefs.edit().putInt(PsPrefs.METERED_BITRATE, it).apply()
         })
 }
@@ -458,12 +463,11 @@ internal object PsSettingsLogic {
     }
 
     fun maxBitrate(unlocked: Boolean) = if (unlocked) PsPrefs.UNLOCKED_MAX_BITRATE_KBPS else PsPrefs.MAX_BITRATE_KBPS
-    fun bitrate(current: Any?, unlocked: Boolean) =
-        ((current as? Number)?.toInt() ?: PsPrefs.MIN_BITRATE_KBPS).coerceIn(PsPrefs.MIN_BITRATE_KBPS, maxBitrate(unlocked))
+    fun bitrate(current: Any?, most: Int) = ((current as? Number)?.toInt() ?: PsPrefs.MIN_BITRATE_KBPS).coerceIn(PsPrefs.MIN_BITRATE_KBPS, most)
     fun relockedBitrate(current: Int, unlocked: Boolean) =
         if (current > maxBitrate(unlocked)) maxBitrate(unlocked) else current
-    fun meteredBitrate(current: Any?) = ((current as? Number)?.toInt() ?: PsPrefs.METERED_BITRATE_DEFAULT_KBPS)
-        .coerceIn(PsPrefs.MIN_BITRATE_KBPS, PsPrefs.MAX_BITRATE_KBPS)
+    fun meteredBitrate(current: Any?, most: Int = PsPrefs.MAX_BITRATE_KBPS) = ((current as? Number)?.toInt() ?: PsPrefs.METERED_BITRATE_DEFAULT_KBPS)
+        .coerceIn(PsPrefs.MIN_BITRATE_KBPS, most)
     fun gyro(current: Any?, default: Int) = ((current as? Int) ?: default).coerceIn(PsPrefs.GYRO_AIM_MIN, PsPrefs.GYRO_AIM_MAX)
     fun <T> choiceIndex(options: List<T>, current: T) = options.indexOf(current).coerceAtLeast(0)
     fun nextChoice(index: Int, direction: Int, size: Int) = Math.floorMod(index + direction, size)

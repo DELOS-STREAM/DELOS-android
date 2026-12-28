@@ -60,17 +60,15 @@ internal class XboxConnection(
     }
 
     private fun stream(audioRenderer: AudioRenderer, videoRenderer: VideoDecoderRenderer) {
-        // [prefs] may ask for less than the player's settings: what this device's decoder runs (DecoderFallback)
-        val chosen = XboxPrefs.size(settings)
-        var size = XboxPrefs.sizeWithin(settings, prefs.height)
-        val lowered = size != chosen
-        if (target.cloud && !lowered) {
-            // The size the player chose is for his console; what the cloud sends by itself is what is looked for
-            size = XboxPrefs.AUTO
-            prefs.width = XboxPrefs.AUTO_LINES * 16 / 9
-            prefs.height = XboxPrefs.AUTO_LINES
+        XboxQuality.trialLines?.let {
+            prefs.width = it * 16 / 9
+            prefs.height = it
         }
-        val streamSettings = XboxStreamSettings.of(settings, metered = meteredNotice != null, size, framesPerSecond())
+        // [prefs] may ask for less than the player's settings: what this device's decoder runs (DecoderFallback)
+        val size = XboxPrefs.sizeWithin(settings, prefs.height)
+        val lowered = XboxQuality.trial == null && size != XboxPrefs.size(settings)
+        val metered = meteredNotice != null
+        val streamSettings = XboxQuality.tried(XboxStreamSettings.of(settings, metered, size, framesPerSecond()), metered)
         wanted = streamSettings.picture
         meteredNotice?.let { listener.displayMessage(it(streamSettings.bitsPerSecond / 1000)) }
         val report = XboxReport(if (target.cloud) "cloud ${target.offering.id}" else "stream", streamSettings)

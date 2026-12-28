@@ -132,6 +132,14 @@ class XboxConnectionTest {
         assertEquals(listOf("rumble 0 -1 0", "rumbleTriggers 0 13107 0", "rumble 0 0 0", "rumbleTriggers 0 0 0"), heard.filter { it.startsWith("rumble") })
     }
 
+    @Test fun aSizeThatIsNotSentIsSaidPlainly() {
+        XboxPrefs.setSize(XboxPrefs.prefs(context), "1440")
+        untilItEnds()
+        assertEquals("once, ten seconds after the request", listOf("quality: asked for 1440, a smaller picture came: 1920 × 1080, 10 s after the request"), lines.filter { it.startsWith("quality:") })
+        assertTrue(lines.toString(), lines.any { "Quality: asked for 1440, a smaller picture came: 1920 × 1080" in it })
+        assertTrue(lines.toString(), lines.any { "20.0 in the highest second, 20.1 or less in 95 % of them, 30 asked for" in it })
+    }
+
     @Test fun aLongQueueSaysSoAgain() {
         service.states.clear()
         service.states += List(40) { FakeService.state("WaitingForResources") } + FakeService.state("Provisioned")
@@ -203,7 +211,7 @@ class XboxConnectionTest {
         assertEquals(listOf("stageFailed video stream 0 -1", "lowerVideoMode null", "stageComplete XBOX connection", "connectionStarted"),
             heard.dropWhile { !it.startsWith("stageFailed") }.filter { "Status" !in it }.take(4))
         assertEquals(listOf("setup 2560×1440@60", "setup 1920×1080@60"), setups())
-        assertEquals("nothing was asked before", listOf("1080"), control())
+        assertEquals("nothing was asked before", listOf("1080HQ"), control())
         assertTrue("the display's size follows", transport!!.texts.filter { "dimensionschanged" in it.second }.let { it.size == 2 && "1080" in it.last().second })
         assertEquals(1, service.count("session start"))
         assertEnded()
@@ -227,7 +235,7 @@ class XboxConnectionTest {
         untilItEnds()
         assertTrue("connectionStarted" in heard)
         assertTrue(heard.none { it.startsWith("stageFailed") || it.startsWith("lowerVideoMode") })
-        assertEquals(listOf("1080"), control())
+        assertEquals(listOf("1080HQ"), control())
     }
 
     @Test fun aSizeLoweredBeforeTheStartIsAskedForAndWaitedFor() {
@@ -238,7 +246,7 @@ class XboxConnectionTest {
         play = { t -> clock.after(2_000) { t.media!!.picture(XboxStreamPartsTest.key(2, 1920, 1080)) } }
         untilItEnds(connection)
         assertEquals("the larger first picture never reaches the decoder", listOf("setup 1920×1080@60"), setups())
-        assertEquals(listOf("1080"), control())
+        assertEquals(listOf("1080HQ"), control())
         assertTrue("b=AS:20000" in transport!!.request.videoSection)
     }
 
@@ -253,7 +261,7 @@ class XboxConnectionTest {
         assertEnded()
     }
 
-    @Test fun aTitleOfTheCloudPlaysInTheSizeTheCloudChoosesAndHasNoConsoleToPutToSleep() {
+    @Test fun aTitleOfTheCloudIsAskedForInTheChosenSizeAndHasNoConsoleToPutToSleep() {
         XboxPrefs.setSize(XboxPrefs.prefs(context), "720")
         service.states.clear()
         service.states += listOf(FakeService.state("WaitingForResources"), FakeService.state("Provisioning"), FakeService.state("Provisioned"))
@@ -261,7 +269,7 @@ class XboxConnectionTest {
         assertTrue(connection.leavingQuits)
         connection.rest { error("nothing to put to sleep") }
         untilItEnds(connection)
-        assertEquals("the size chosen for the console is not asked for", emptyList<String>(), control())
+        assertEquals("the size of the settings, alone", listOf("720HQ"), control())
         assertEquals(listOf("setup 2560×1440@60"), setups())
         assertEquals(0, service.count("console list"))
         assertEquals("displayMessage wait 7", heard.single { it.startsWith("displayMessage") })

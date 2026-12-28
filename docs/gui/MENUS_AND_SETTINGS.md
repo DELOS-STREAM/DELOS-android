@@ -500,11 +500,23 @@ missing without being listed in `LEFT_OUT`. The values are the console's own (`X
 | Audio | Sound on this device, audio buffer, swap left and right |
 | Account | With the cloud: plan and hours left; the signed-in account; sign in or out. Always the last tab |
 
+The bitrate goes from 2 to 30 Mbit/s with PlayStation's three zones (`ConsoleBitrate`; numbers `XboxPrefs.sureKbps` and `reportedKbps`). What limits an XBOX is the
+quality tier of the chosen size, and DELOS asks for the high quality one of 720p and 1080p (`XboxQuality.tier`), for a game of the cloud too:
+
+| Resolution | Green up to | Orange up to | Red | Automatic asks for |
+|---|---|---|---|---|
+| 720p | 5 | 8 | above | 10 |
+| 1080p | 12 | 18 | above | 20 |
+| 1440p, Automatic | 20 | 30 | — | 30 |
+
+Nobody has seen a console send more than 30, so there is no unlock row, and a higher value of an older file is read as 30. The help adds that a
+subscription can set a lower limit in the cloud (12 Mbit/s for every plan but Ultimate, by Microsoft's table).
+
 Automatic counts as 2560 × 1440 wherever the size matters before the picture is there: the loader's line and
 [what the video decoder runs](../DECODER_ERRATA.md#the-start-of-a-stream). A size the decoder refuses is lowered for that stream alone, with the toast.
 
 Left out: codec and HDR (the console sends H.264 Main with 8 bits and nothing else: an offer with only HEVC or only AV1 gets no answer, and one that
-prefers HEVC gets H.264, also when DELOS declares that it takes HEVC on a 3840 × 2160 display; measured on a Series X, 2026-12-28, final), the bitrate lock (the slider reaches 50 Mbit/s without one), the microphone (the service
+prefers HEVC gets H.264, also when DELOS declares that it takes HEVC on a 3840 × 2160 display; measured on a Series X, 2026-12-28, final), the bitrate lock (nothing comes above the slider's 30 Mbit/s), the microphone (the service
 wants a second offer for it, which DELOS does not make yet).
 
 ### 9.1 Tabs are touch only

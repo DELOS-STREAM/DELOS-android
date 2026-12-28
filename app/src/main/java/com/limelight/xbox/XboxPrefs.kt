@@ -27,7 +27,8 @@ internal object XboxPrefs {
     val SIZES = listOf(AUTO, "720", "1080", "1440")
 
     const val MIN_BITRATE_KBPS = PsPrefs.MIN_BITRATE_KBPS
-    const val MAX_BITRATE_KBPS = PsPrefs.MAX_BITRATE_KBPS
+    /** Nobody has seen an XBOX send more, at any size (parts/bitrate.md). A higher value of an older file is read as this. */
+    const val MAX_BITRATE_KBPS = 30_000
     private const val DEFAULT_BITRATE_KBPS = 20_000
 
     /** The most an automatic bitrate goes up to: what the service's own clients ask for at that [size]. */
@@ -36,6 +37,12 @@ internal object XboxPrefs {
         "1080" -> 20_000
         else -> 30_000
     }
+
+    /** The bitrate a picture of [height] lines is sure to get. */
+    fun sureKbps(height: Int): Int = if (height <= 720) 5_000 else if (height <= 1080) 12_000 else 20_000
+
+    /** The most a console is reported to send at [height] lines: where its quality tier ends ([XboxQuality]). */
+    fun reportedKbps(height: Int): Int = if (height <= 720) 8_000 else if (height <= 1080) 18_000 else MAX_BITRATE_KBPS
 
     /** The pacing modes of a console stream: a console has no pacing timer of ours either. */
     val PACING_MODES = PsPrefs.FRAME_PACING

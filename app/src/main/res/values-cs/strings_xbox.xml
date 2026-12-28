@@ -106,6 +106,7 @@
     <string name="xbox_settings_resolution_help">Velikost obrazu, o který DELOS konzoli žádá. Automaticky ji nechá na konzoli. 1440p potřebuje XBOX Series X nebo Series S s výstupem nastaveným na 1440p nebo 4K.</string>
     <string name="xbox_settings_resolution_auto">Automaticky</string>
     <string name="xbox_settings_bitrate_help">Kolik dat za sekundu smí konzole nejvýš posílat. Vyšší hodnota znamená ostřejší obraz, nižší se hodí pro slabou síť. Konzole může posílat i méně, než povolíš.</string>
+    <string name="xbox_settings_bitrate_note">V cloudu může mít tvoje předplatné nižší strop.</string>
     <string name="xbox_settings_metered_bitrate_help">Nejvyšší datový tok streamu z XBOX na síti označené jako měřená (mobilní data, hotspot). Nižší hodnoty spotřebují méně dat. 5 Mb/s je asi 2,3 GB za hodinu.</string>
     <string name="xbox_settings_gyro_aim_help">Natáčení zařízení pohybuje pravou páčkou, pro míření v každé hře. Při LT: jen když držíš LT.</string>
     <string name="xbox_settings_gyro_aim_lt">Při LT</string>

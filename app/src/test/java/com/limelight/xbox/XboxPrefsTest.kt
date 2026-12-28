@@ -34,14 +34,42 @@ class XboxPrefsTest {
         assertEquals("2560x1440", prefs.getString("list_resolution", null))
         assertEquals(XboxWantedPicture(2560, 1440, 60, "1440"), XboxStreamSettings.of(prefs, false).picture)
         XboxPrefs.setSize(prefs, "720")
-        prefs.edit().putString("list_fps", "30").putBoolean(PsPrefs.AUTO_BITRATE, false).putInt("seekbar_bitrate_kbps", 45_000)
+        prefs.edit().putString("list_fps", "30").putBoolean(PsPrefs.AUTO_BITRATE, false).putInt("seekbar_bitrate_kbps", 25_000)
             .putBoolean(PsPrefs.VISIBLE_LOSS, false).putBoolean(PsPrefs.KEYFRAME_ON_LOSS, true).putString(PsPrefs.VIDEO_QUEUE, "many").commit()
-        assertEquals(XboxStreamSettings(bitsPerSecond = 45_000_000, automaticBitrate = false, visibleLossOnly = false, keyframeAtGap = true, videoQueue = 8,
-            picture = XboxWantedPicture(1280, 720, 30, "720")), XboxStreamSettings.of(prefs, false))
+        assertEquals(XboxStreamSettings(bitsPerSecond = 25_000_000, automaticBitrate = false, visibleLossOnly = false, keyframeAtGap = true, videoQueue = 8,
+            picture = XboxWantedPicture(1280, 720, 30, "720HQ")), XboxStreamSettings.of(prefs, false))
         prefs.edit().putBoolean(PsPrefs.AUTO_BITRATE, true).commit()
         assertEquals("automatic goes no higher than the size needs", 10_000_000, XboxStreamSettings.of(prefs, false).bitsPerSecond)
         XboxPrefs.setSize(prefs, "auto")
         assertEquals("only the rate is limited", XboxWantedPicture(2560, 1440, 30, "Auto"), XboxStreamSettings.of(prefs, false).picture)
+    }
+
+    @Test fun theHighQualityTierIsAskedForAndTheStoredSizeStays() {
+        assertEquals(listOf("Auto", "720HQ", "1080HQ", "1440"), XboxPrefs.SIZES.map { size ->
+            XboxPrefs.setSize(prefs, size)
+            assertEquals(size, prefs.getString("xbox_resolution", null))
+            XboxQuality.tier(size)
+        })
+    }
+
+    @Test fun theBitratesZonesEndWhereTheTiersDo() {
+        val bitrate = XboxSettingsTab.KIND.bitrate
+        assertEquals(listOf(5 to 8, 12 to 18, 20 to 30), listOf(720, 1080, 1440).map { bitrate.sure(it) / 1000 to bitrate.reported(it) / 1000 })
+        assertEquals("nothing to unlock", listOf(30_000, 30_000), listOf(bitrate.most(false), bitrate.most(true)))
+        assertEquals(30_000, com.limelight.shell.ps.PsSettingsLogic.bitrate(50_000, bitrate.most(false)))
+        assertEquals("what is sure is never above what is automatic", emptyList<String>(), XboxPrefs.SIZES.drop(1).filter { bitrate.reported(it.toInt()) > XboxPrefs.autoCeilingKbps(it) })
+    }
+
+    @Test fun aTierUnderTestIsLimitedByNothingElse() {
+        XboxPrefs.setSize(prefs, "720")
+        XboxQuality.trial = "1080"
+        try {
+            val tried = XboxQuality.tried(XboxStreamSettings.of(prefs, false))
+            assertEquals(XboxWantedPicture(1920, 1080, 60, "1080") to 30_000_000, tried.picture to tried.bitsPerSecond)
+            assertFalse(tried.automaticBitrate)
+            assertEquals("a metered network keeps its limit", 5_000_000, XboxQuality.tried(XboxStreamSettings.of(prefs, true), metered = true).bitsPerSecond)
+        } finally { XboxQuality.trial = null }
+        assertEquals("720HQ", XboxQuality.tried(XboxStreamSettings.of(prefs, false)).picture!!.alias)
     }
 
     /** The classic key says what really comes, so that the decoder's limits and the loader speak of the right size. */
@@ -71,7 +99,7 @@ class XboxPrefsTest {
         assertEquals(7_000_000 to true, bitrate(true))
         prefs.edit().putBoolean(PsPrefs.METERED_AUTO_BITRATE, false).commit()
         assertEquals(7_000_000 to false, bitrate(true))
-        assertEquals(45_000_000 to false, bitrate(false))
+        assertEquals("an older file has more than any XBOX sends", 30_000_000 to false, bitrate(false))
     }
 
     @Test fun theAudioBufferKeepsItsTimeWhateverAFrameLasts() {
