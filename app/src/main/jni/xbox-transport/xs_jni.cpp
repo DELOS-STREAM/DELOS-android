@@ -28,7 +28,7 @@ JNIEnv *environment() {
 
 struct Peer {
     jobject owner = nullptr;
-    jmethodID onState, onCandidate, onChannelOpen, onChannelText, onSecond, onRumble, onInputRevived, onPicture, onAudio, onPacket;
+    jmethodID onState, onCandidate, onChannelOpen, onChannelText, onSecond, onRumble, onInputRevived, onPicture, onAudio;
     jbyteArray picture = nullptr; // of the video thread
     jsize pictureCapacity = 0;
     xs_transport *transport = nullptr;
@@ -141,14 +141,6 @@ const xs_media kMedia = {
     },
 };
 
-void probePacket(void *user, const xs_probe_packet *p) {
-    auto peer = static_cast<Peer *>(user);
-    upcall([&](JNIEnv *env) {
-        env->CallVoidMethod(peer->owner, peer->onPacket, jint(p->type), jboolean(p->marker), jint(p->size),
-                            toBytes(env, reinterpret_cast<const char *>(p->head), p->head_size));
-    });
-}
-
 Peer *from(jlong handle) { return reinterpret_cast<Peer *>(handle); }
 
 void release(JNIEnv *env, Peer *peer) {
@@ -168,7 +160,7 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *javaVm, void *) {
 
 JNIEXPORT jlong JNICALL Java_com_limelight_xbox_NativeXboxTransport_nativeCreate(JNIEnv *env, jobject self, jbyteArray audio, jbyteArray video,
                                                                                 jint bitsPerSecond, jboolean automatic, jboolean visibleOnly,
-                                                                                jboolean keyframeAtGap, jint videoQueue, jboolean media, jboolean probe) {
+                                                                                jboolean keyframeAtGap, jint videoQueue, jboolean media) {
     auto type = env->GetObjectClass(self);
     auto peer = std::make_unique<Peer>();
     peer->onState = env->GetMethodID(type, "onState", "(I)V");
@@ -180,12 +172,11 @@ JNIEXPORT jlong JNICALL Java_com_limelight_xbox_NativeXboxTransport_nativeCreate
     peer->onInputRevived = env->GetMethodID(type, "onInputRevived", "()V");
     peer->onPicture = env->GetMethodID(type, "onPicture", "([BI[B[BIIIJJ)Z");
     peer->onAudio = env->GetMethodID(type, "onAudio", "([BI)V");
-    peer->onPacket = env->GetMethodID(type, "onPacket", "(IZI[B)V");
     if (env->ExceptionCheck()) return 0;
     peer->owner = env->NewGlobalRef(self);
     const std::string audioSection = toString(env, audio), videoSection = toString(env, video);
     const xs_config config = {audioSection.c_str(), videoSection.c_str(), uint32_t(bitsPerSecond), nullptr, media ? &kMedia : nullptr,
-                              bool(automatic), bool(visibleOnly), bool(keyframeAtGap), uint32_t(videoQueue), probe ? probePacket : nullptr};
+                              bool(automatic), bool(visibleOnly), bool(keyframeAtGap), uint32_t(videoQueue)};
     peer->transport = xs_create(&config, &kEvents, peer.get());
     if (!peer->transport) {
         release(env, peer.release());

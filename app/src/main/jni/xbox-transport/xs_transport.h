@@ -60,17 +60,6 @@ typedef struct {
     uint32_t gap_most_ms;    // the longest time between two pictures by the sender's clock, in this second
 } xs_second;
 
-// One RTP packet that is no sound, as it came; [head] is the start of its payload, valid during the call.
-typedef struct {
-    uint8_t type; // the payload type
-    bool marker;  // the last packet of a picture
-    size_t size;  // of the whole payload
-    const uint8_t *head;
-    size_t head_size; // at most XS_PROBE_HEAD
-} xs_probe_packet;
-
-#define XS_PROBE_HEAD 512
-
 // One whole picture; valid during the call.
 typedef struct {
     const uint8_t *data; // Annex B, without the parameter sets
@@ -113,7 +102,6 @@ typedef struct {
     bool visible_loss_only;
     bool keyframe_at_gap;     // ask for a keyframe as soon as a packet is missing, not only when it is given up
     uint32_t video_queue;     // pictures the decoder may be behind, in 1/60 s; more wait only for a moment, after a repair. 0: 2
-    void (*probe)(void *user, const xs_probe_packet *packet); // NULL, or gets every packet that is no sound, from the network thread
 } xs_config;
 
 // Creates the peer and its four data channels: message, control, input and chat, in that order. NULL when that fails.

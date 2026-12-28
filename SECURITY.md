@@ -171,6 +171,7 @@ Outbound connections:
 | `user.auth.xboxlive.com` and `xsts.auth.xboxlive.com` (HTTPS), debug builds only | After an XBOX sign-in or renewal | Microsoft's access token, then the user token |
 | `xhome.gssv-play-prod.xboxlive.com` and the region hosts it names, only under `xboxlive.com` (HTTPS), debug builds only | XBOX streaming login, console list, session | Streaming token, console id, language, time zone, the declared device, the connection's offer and this device's local addresses |
 | `xccs.xboxlive.com/lists/devices` (HTTPS), debug builds only | When the streaming service lists no console | An Xbox Live token |
+| `xccs.xboxlive.com/commands` (HTTPS), debug builds only | Sleep mode in the stream menu of an XBOX stream | An Xbox Live token, the console id, the command, a random id |
 | The XBOX console (UDP, the addresses the service gives), debug builds only | For the minute of a test | Connectivity checks, DTLS, reception reports, channel messages |
 | `images.igdb.com` (HTTPS) | Game images are displayed | Image-ID and size requests |
 | `store.steampowered.com` (HTTPS) | The user opens a Steam store link | App-ID URL |

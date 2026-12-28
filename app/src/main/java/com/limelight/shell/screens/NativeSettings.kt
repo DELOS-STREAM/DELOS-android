@@ -188,14 +188,15 @@ internal fun rememberDecodable(caps: com.limelight.shell.settings.SettingsCapabi
 }
 
 /**
- * At start, in the background: the video modes of the current profile and of both consoles' settings are tried where nobody knows
+ * At start, in the background: the video modes of the current profile and of the consoles' settings are tried where nobody knows
  * them yet, so the first stream already starts in a mode that works. The other rows wait for Settings ([rememberDecodable]).
  */
 internal suspend fun prewarmDecoderLimits(context: com.limelight.shell.platform.Context) {
     val hdr = com.limelight.shell.platform.platformShowsHdr(context)
     fun console(ps5: Boolean) = com.limelight.shell.ps.PsSettingsLogic.decoded(context.getSharedPreferences(
         if (ps5) com.limelight.ps.PsPrefs.FILE else com.limelight.ps.PsPrefs.FILE_PS4, com.limelight.shell.platform.Context.MODE_PRIVATE).all, ps5)
-    for (values in listOf(com.limelight.shell.data.ProfileStore.currentSettings(context).all, console(true), console(false))) {
+    val xbox = if (com.limelight.shell.xbox.XBOX_SUPPORTED) com.limelight.xbox.XboxPrefs.prefs(context).all else emptyMap()
+    for (values in listOf(com.limelight.shell.data.ProfileStore.currentSettings(context).all, console(true), console(false), xbox)) {
         if (values["list_resolution"] == null) continue
         val request = com.limelight.shell.settings.VideoRequest.of(values, hdr) ?: continue
         DecoderTrials.run({ DecoderLimitsStore(context) }, request)

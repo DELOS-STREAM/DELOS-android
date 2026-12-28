@@ -16,7 +16,9 @@ class XboxStreamPartsTest {
     internal class Renderer(private val setupResult: Int = 0) : VideoDecoderRenderer() {
         val calls = ArrayList<String>()
         var answer = MoonBridge.DR_OK
-        override fun setup(format: Int, width: Int, height: Int, redrawRate: Int): Int { calls += "setup $width×$height@$redrawRate"; return setupResult }
+        /** The most lines this decoder takes. */
+        var lines = Int.MAX_VALUE
+        override fun setup(format: Int, width: Int, height: Int, redrawRate: Int): Int { calls += "setup $width×$height@$redrawRate"; return if (height > lines) -1 else setupResult }
         override fun start() { calls += "start" }
         override fun stop() { calls += "stop" }
         override fun submitDecodeUnit(data: ByteArray, length: Int, type: Int, number: Int, frameType: Int, latency: Char, firstUs: Long, completeUs: Long): Int {
@@ -33,7 +35,7 @@ class XboxStreamPartsTest {
     }
 
     private val sizes = ArrayList<Pair<Int, Int>>()
-    private fun video(renderer: Renderer) = XboxVideo(renderer, 60, XboxLog {}) { w, h -> sizes += w to h }
+    private fun video(renderer: Renderer) = XboxVideo(renderer, { 60 }, XboxLog {}) { w, h -> sizes += w to h }
 
     @Test fun theFirstKeyframeSetsTheDecoderUpAndAnotherSizeChangesItBeforeItsPicture() {
         val renderer = Renderer()
@@ -62,6 +64,26 @@ class XboxStreamPartsTest {
         val refused = video(Renderer(setupResult = -1))
         assertEquals(XboxFailure.DECODER, assertThrows(XboxException::class.java) { refused.picture(key(1, 1280, 720)) }.failure)
         assertFalse(refused.running)
+    }
+
+    @Test fun aPictureTooLargeForTheDecoderIsLetGoUntilASmallerOneComes() {
+        val renderer = Renderer().apply { lines = 1080 }
+        val asked = ArrayList<Pair<Int, Int>>()
+        val video = XboxVideo(renderer, { 60 }, XboxLog {}, { w, h -> asked += w to h; 1920L * 1080 }) { w, h -> sizes += w to h }
+        assertFalse(video.picture(key(1, 2560, 1440, 1_000_000)))
+        assertFalse(video.picture(key(2, 2560, 1440, 2_000_000)))
+        assertFalse("no decoder yet", video.picture(delta(3)))
+        assertTrue(video.picture(key(4, 1920, 1080, 3_000_000)))
+        assertEquals("asked once, and the large ones never reach the decoder", listOf(2560 to 1440), asked)
+        assertEquals(listOf("setup 2560×1440@60", "setup 1920×1080@60"), renderer.take().filter { it.startsWith("setup") })
+        assertEquals(listOf(1920 to 1080), sizes)
+        // A larger one in the middle of the stream: the pictures around it go on, and its time is counted anew
+        assertFalse(video.picture(key(5, 2560, 1440, 50_000_000)))
+        assertTrue(video.picture(key(6, 1920, 1080, 51_000_000)))
+        assertFalse(video.picture(key(7, 2560, 1440, 70_000_000)))
+        assertTrue(renderer.take().none { it.startsWith("size") })
+        val failure = assertThrows(XboxException::class.java) { video.picture(key(8, 2560, 1440, 70_000_001 + XboxVideo.SMALLER_LIMIT_US)) }
+        assertEquals(XboxFailure.DECODER to "no_smaller_picture", failure.failure to failure.code)
     }
 
     @Test fun everyButtonAndTheEndsOfEveryAxisArriveAsTheConsoleTakesThem() {
@@ -117,8 +139,8 @@ class XboxStreamPartsTest {
     }
 
     companion object {
-        internal fun key(number: Int, width: Int, height: Int) =
-            XboxVideoFrame(ByteArray(20), 9, ByteArray(4), ByteArray(2), width, height, number, 1, 2)
+        internal fun key(number: Int, width: Int, height: Int, us: Long = 2) =
+            XboxVideoFrame(ByteArray(20), 9, ByteArray(4), ByteArray(2), width, height, number, 1, us)
         internal fun delta(number: Int) = XboxVideoFrame(ByteArray(20), 9, null, null, 0, 0, number, 1, 2)
     }
 }

@@ -23,22 +23,18 @@ internal data class XboxStreamSettings(
     val seconds: Int? = null,
     /** Whether the console is told of a controller. */
     val withInput: Boolean = true,
-    /** The codec test: count the packets by payload type, take any codec that was offered, and do not ask a console twice that is busy. */
-    val probe: Boolean = false,
-    /** The codec test's second round: DELOS says that it takes HEVC and has a display of 3840 × 2160 ([XboxDeclared]). */
-    val declared: Boolean = false,
 ) {
     companion object {
-        /** What the settings file [prefs] asks for on a network that is [metered] or not. */
-        fun of(prefs: SharedPreferences, metered: Boolean): XboxStreamSettings {
-            val size = XboxPrefs.size(prefs)
+        /** What the settings file [prefs] asks for on a network that is [metered] or not; [size] and [framesPerSecond] may be lower than the player's. */
+        fun of(prefs: SharedPreferences, metered: Boolean, size: String = XboxPrefs.size(prefs),
+               framesPerSecond: Int = prefs.getString(XboxPrefs.FPS, null)?.toIntOrNull() ?: 60): XboxStreamSettings {
             val auto = PsPrefs.autoBitrate(prefs, metered)
             val chosen = if (auto) XboxPrefs.autoCeilingKbps(size)
                 else prefs.getInt(XboxPrefs.BITRATE, 0).coerceIn(XboxPrefs.MIN_BITRATE_KBPS, XboxPrefs.MAX_BITRATE_KBPS)
             return XboxStreamSettings(
                 bitsPerSecond = PsPrefs.sessionBitrateKbps(chosen, metered, PsPrefs.meteredBitrateKbps(prefs)) * 1000, automaticBitrate = auto,
                 visibleLossOnly = prefs.getBoolean(PsPrefs.VISIBLE_LOSS, true), keyframeAtGap = prefs.getBoolean(PsPrefs.KEYFRAME_ON_LOSS, false),
-                videoQueue = PsPrefs.videoQueue(prefs), picture = XboxWantedPicture.of(size, prefs.getString(XboxPrefs.FPS, null)?.toIntOrNull() ?: 60),
+                videoQueue = PsPrefs.videoQueue(prefs), picture = XboxWantedPicture.of(size, framesPerSecond),
             )
         }
     }
@@ -51,7 +47,7 @@ internal data class XboxWantedPicture(val width: Int, val height: Int, val frame
         fun of(size: String, framesPerSecond: Int): XboxWantedPicture? {
             if (size == XboxPrefs.AUTO && framesPerSecond >= 60) return null
             // Without a wish for the size, only the rate is limited
-            val lines = size.toIntOrNull() ?: 1440
+            val lines = size.toIntOrNull() ?: XboxPrefs.AUTO_LINES
             return XboxWantedPicture(lines * 16 / 9, lines, framesPerSecond, if (size == XboxPrefs.AUTO) "Auto" else size)
         }
     }
@@ -90,7 +86,7 @@ internal class XboxRun(
         val request = XboxTransportRequest(XboxOffer.audioSection(), XboxOffer.videoSection(settings.offer, settings.bitsPerSecond), settings)
         val opened = transports.open(request, media) { inbox.put(it) } ?: throw XboxException(XboxFailure.TRANSPORT, "transport")
         opened.use {
-            channels = XboxChannels(it, store.installId, uuid, log, settings.picture, settings.declared, settings.probe)
+            channels = XboxChannels(it, store.installId, uuid, log, settings.picture)
             if (settings.withInput) channels.controller(0, true)
             synchronized(pads) {
                 transport = it
@@ -119,6 +115,9 @@ internal class XboxRun(
         }
     }
 
+    /** Asks the running stream for another picture (this device's decoder refused the one that came). */
+    fun ask(picture: XboxWantedPicture) { inbox.put(XboxEvent.Wanted(picture)) }
+
     fun keepAwake() = synchronized(pads) { transport }?.keepAwake()
     fun decodeTime(ms: Int) = synchronized(pads) { transport }?.decodeTime(ms)
 
@@ -137,7 +136,7 @@ internal class XboxRun(
         answer.redacted().forEach { log.line("answer: $it") }
         report.answer = answer.media.map { it.summary() }
         report.channelVersions = XboxExchange.channelVersions(exchange)
-        answer.problem(settings.offer.formats.map { it.codec }.toSet())?.let { throw XboxException(XboxFailure.REFUSED, "answer", 200, it) }
+        answer.problem()?.let { throw XboxException(XboxFailure.REFUSED, "answer", 200, it) }
         if (!transport.setAnswer(sdp)) throw XboxException(XboxFailure.UNREADABLE, "answer", 200, "not_accepted_by_transport")
 
         val until = clock.now() + GATHER_LIMIT_MS
@@ -212,7 +211,7 @@ internal class XboxRun(
             is XboxEvent.Rumble -> rumble(event.rumble)
             XboxEvent.InputRevived -> channels.inputRevived()
             is XboxEvent.Controllers -> controllersNow(event.mask)
-            is XboxEvent.Packet -> report.packets?.add(event)
+            is XboxEvent.Wanted -> channels.want(event.picture)
         }
         report.channelsReady = channels.ready
     }
@@ -248,9 +247,7 @@ internal class XboxRun(
 
     private fun second(second: XboxSecond) {
         report.add(second)
-        // A codec the transport cannot read has nobody else to ask for the picture that holds its header
-        val headless = report.packets?.let { it.codec != null && it.header == null } == true && second.number % 3 == 0
-        if (second.keyframeRequestsTotal > keyframeRequests || headless) channels.requestKeyframe()
+        if (second.keyframeRequestsTotal > keyframeRequests) channels.requestKeyframe()
         keyframeRequests = second.keyframeRequestsTotal
         if (second.number == 1 || second.number % 10 == 0) {
             log.line("second ${second.number}: ${second.picture ?: "no picture yet"}, ${second.frames} pictures, " +

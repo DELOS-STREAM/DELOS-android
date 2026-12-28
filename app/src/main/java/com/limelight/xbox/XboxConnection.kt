@@ -58,7 +58,10 @@ internal class XboxConnection(
     }
 
     private fun stream(audioRenderer: AudioRenderer, videoRenderer: VideoDecoderRenderer) {
-        val streamSettings = XboxStreamSettings.of(settings, metered = meteredNotice != null)
+        // [prefs] may ask for less than the player's settings: what this device's decoder runs (DecoderFallback)
+        val size = XboxPrefs.sizeWithin(settings, prefs.height)
+        val streamSettings = XboxStreamSettings.of(settings, metered = meteredNotice != null, size, framesPerSecond())
+        wanted = streamSettings.picture
         meteredNotice?.let { listener.displayMessage(it(streamSettings.bitsPerSecond / 1000)) }
         val report = XboxReport("stream", streamSettings)
         var stage = STAGE_SESSION
@@ -66,7 +69,8 @@ internal class XboxConnection(
         try {
             val factory = transports ?: throw XboxException(XboxFailure.TRANSPORT, "transport")
             val rumbles = XboxRumblePlayer(clock, ::play)
-            val pictures = XboxVideo(videoRenderer, Math.round(prefs.fps), log) { _, _ -> pictureStarted() }.also { video = it }
+            val pictures = XboxVideo(videoRenderer, ::framesPerSecond, log, ::refused) { _, _ -> pictureStarted() }.also { video = it }
+            if (size != XboxPrefs.size(settings)) pictures.most = most()
             val sounds = XboxSound(audioRenderer, settings, log).also { sound = it }
             val media = object : XboxMedia {
                 override fun picture(frame: XboxVideoFrame): Boolean = try {
@@ -127,10 +131,40 @@ internal class XboxConnection(
         if (!running || e.failure == XboxFailure.CANCELLED) return
         log.line("ended: ${e.message}")
         when {
+            // The decoder's refusal was told when it happened
+            !started && refusalTold -> {}
             !started -> listener.stageFailed(if (e.failure == XboxFailure.DECODER) XboxVideo.STAGE else stage, 0, -1)
+            resting -> listener.connectionTerminated(MoonBridge.ML_ERROR_GRACEFUL_TERMINATION)
             e.failure == XboxFailure.ENDED_BY_SERVICE && e.code == "KickForStopCommand" -> listener.connectionTerminated(MoonBridge.ML_ERROR_GRACEFUL_TERMINATION)
             else -> listener.connectionTerminated(-1)
         }
+    }
+
+    // The picture asked for, null for the console's own choice
+    @Volatile private var wanted: XboxWantedPicture? = null
+    @Volatile private var refusalTold = false
+
+    private fun framesPerSecond() = Math.round(prefs.fps)
+    private fun most() = prefs.width.toLong() * prefs.height
+
+    /**
+     * The decoder refused a picture of this size, on the thread of the pictures. The console changes its size while it streams, so the same
+     * session goes on: it is asked for less, and the decoder waits for that picture. Returns the most pixels it is to get; null at the end.
+     */
+    private fun refused(width: Int, height: Int): Long? {
+        // The console starts larger than what was asked: that says nothing of the size that will come
+        if (width.toLong() * height > most()) return most()
+        prefs.width = width
+        prefs.height = height
+        listener.stageFailed(XboxVideo.STAGE, 0, -1)
+        if (!listener.lowerVideoMode(null)) {
+            refusalTold = true
+            return null
+        }
+        val picture = XboxWantedPicture.of(XboxPrefs.sizeWithin(settings, prefs.height), framesPerSecond())
+        if (picture != null && picture != wanted) run?.ask(picture)
+        wanted = picture
+        return most()
     }
 
     private fun pictureStarted() {
@@ -163,6 +197,26 @@ internal class XboxConnection(
         listener.rumbleTriggers(pad.toShort(), leftTrigger.toShort(), rightTrigger.toShort())
     }
 
+    /** Set from the command to sleep until its refusal: a stream that ends meanwhile ends because of it. */
+    @Volatile private var resting = false
+
+    override fun rest(answer: (leave: Boolean) -> Unit) {
+        if (resting) return
+        resting = true
+        // The command goes out while the session is still there; a console that will not sleep keeps playing
+        thread(name = "xbox-rest", isDaemon = true) {
+            val accepted = try {
+                XboxCommands(http, tokens(), log) { UUID.randomUUID().toString() }.turnOff(consoleId)
+                true
+            } catch (e: XboxException) {
+                log.line("the console stays on: ${e.message}")
+                false
+            }
+            resting = accepted
+            answer(accepted)
+        }
+    }
+
     override fun stop() {
         running = false
         val ending = worker
@@ -190,9 +244,6 @@ internal class XboxConnection(
     }
 
     override fun getEstimatedRttInfo(): Long = last?.rttMs?.takeIf { it >= 0 }?.let { it.toLong() shl 32 } ?: -1
-
-    /** The jitter buffer is the point of the audio queue, not a backlog: the renderer must play every frame it hands over. */
-    override fun getPendingAudioDurationMs(): Int = 0
 
     override fun sendKeepAlive() { run?.keepAwake() }
 
@@ -258,29 +309,9 @@ internal class XboxConnection(
         run?.controllers(now)
     }
 
-    override fun getServerAppVersion(): String? = null
-    override fun reportsMoonlightPortFailures() = false
-    override fun supportsRuntimeBitrate() = false
-    override fun setRuntimeBitrate(bitrateKbps: Int): Int = throw java.io.FileNotFoundException("XBOX streams keep their bitrate")
-    override fun supportsKeyboardAndMouse() = false
-    override fun sendExecServerCmd(cmdId: Int) {}
-    override fun sendMouseMove(deltaX: Short, deltaY: Short) {}
-    override fun sendMousePosition(x: Short, y: Short, referenceWidth: Short, referenceHeight: Short) {}
-    override fun sendMouseMoveAsMousePosition(deltaX: Short, deltaY: Short, referenceWidth: Short, referenceHeight: Short) {}
-    override fun sendMouseButtonDown(mouseButton: Byte) {}
-    override fun sendMouseButtonUp(mouseButton: Byte) {}
-    override fun sendKeyboardInput(keyMap: Short, keyDirection: Byte, modifier: Byte, flags: Byte) {}
-    override fun sendMouseScroll(scrollClicks: Byte) {}
-    override fun sendMouseHScroll(scrollClicks: Byte) {}
-    override fun sendMouseHighResScroll(scrollAmount: Short) {}
-    override fun sendMouseHighResHScroll(scrollAmount: Short) {}
     override fun sendTouchEvent(eventType: Byte, pointerId: Int, x: Float, y: Float, pressureOrDistance: Float, contactAreaMajor: Float, contactAreaMinor: Float,
                                 rotation: Short) = MoonBridge.LI_ERR_UNSUPPORTED
-    override fun sendPenEvent(eventType: Byte, toolType: Byte, penButtons: Byte, x: Float, y: Float, pressureOrDistance: Float, contactAreaMajor: Float,
-                              contactAreaMinor: Float, rotation: Short, tilt: Byte) = MoonBridge.LI_ERR_UNSUPPORTED
     override fun sendControllerTouchEvent(controllerNumber: Byte, eventType: Byte, pointerId: Int, x: Float, y: Float, pressure: Float) = MoonBridge.LI_ERR_UNSUPPORTED
-    override fun sendControllerBatteryEvent(controllerNumber: Byte, batteryState: Byte, batteryPercentage: Byte) {}
-    override fun sendUtf8Text(text: String) {}
 
     companion object {
         // The stage names the loader tells a line for (StreamLoader.STAGE_LINES)

@@ -89,10 +89,10 @@ internal sealed interface XboxEvent {
     class Rumble(val rumble: XboxRumble) : XboxEvent
     /** The input had been dead and runs again: the controllers have to be announced anew (9.7). */
     data object InputRevived : XboxEvent
-    /** A packet that is no sound ([XboxStreamSettings.probe]); [head] is the start of its payload. */
-    class Packet(val type: Int, val marker: Boolean, val head: ByteArray) : XboxEvent
     /** The player's controllers, one bit each ([XboxRun.controllers]). */
     class Controllers(val mask: Int) : XboxEvent
+    /** Another picture to ask for ([XboxRun.ask]). */
+    class Wanted(val picture: XboxWantedPicture) : XboxEvent
 }
 
 /** One whole H.264 picture (xs_transport.h, xs_picture). [data] is reused: it is good only during the call that brings it. */

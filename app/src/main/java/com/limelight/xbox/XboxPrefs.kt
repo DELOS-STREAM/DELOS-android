@@ -19,7 +19,8 @@ internal object XboxPrefs {
 
     /**
      * The picture's size asked for: "auto" (default; the console decides, 2560 × 1440 from a Series X), "720", "1080" or "1440" lines.
-     * [RESOLUTION] follows it for the code that reads the classic key.
+     * [RESOLUTION] follows it for the code that reads the classic key; for "auto" it is the largest picture that then comes, so that what
+     * is decided from it (the decoder's limits, the loader's line) is true of the stream.
      */
     const val SIZE = "xbox_resolution"
     const val AUTO = "auto"
@@ -52,6 +53,9 @@ internal object XboxPrefs {
             // As on PlayStation: a handheld whose built-in controls announce no vibrator still plays the console's rumble
             .putBoolean("checkbox_vibrate_fallback", true)
             .apply()
+        // An older file has another size there for "auto"
+        val classic = classicSize(size(prefs))
+        if (prefs.getString(RESOLUTION, null) != classic) prefs.edit().putString(RESOLUTION, classic).apply()
         if (prefs.getString(FRAME_PACING, null)?.let { it !in PACING_MODES } == true) prefs.edit().remove(FRAME_PACING).apply()
         return prefs
     }
@@ -60,7 +64,17 @@ internal object XboxPrefs {
 
     fun setSize(prefs: SharedPreferences, size: String) = prefs.edit().putString(SIZE, size).putString(RESOLUTION, classicSize(size)).apply()
 
-    private fun classicSize(size: String) = (if (size == AUTO) 1080 else size.toInt()).let { "${it * 16 / 9}x$it" }
+    /** The lines of the largest picture [size] brings. */
+    private fun lines(size: String): Int = size.toIntOrNull() ?: AUTO_LINES
+
+    private fun classicSize(size: String) = lines(size).let { "${it * 16 / 9}x$it" }
+
+    /** The size to ask for so that no picture has more than [height] lines: the player's own while it fits (this device's decoder may take less). */
+    fun sizeWithin(prefs: SharedPreferences, height: Int): String =
+        size(prefs).takeIf { lines(it) <= height } ?: SIZES.filter { it != AUTO }.run { lastOrNull { it.toInt() <= height } ?: first() }
+
+    /** What a Series X sends when nothing is asked of it. */
+    const val AUTO_LINES = 1440
 
     /**
      * Opus frames of [frameMs] that wait before playback starts, and at most: the time [PsPrefs.audioBuffer] gives its 10 ms frames, with room

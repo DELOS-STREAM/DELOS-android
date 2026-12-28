@@ -1,7 +1,9 @@
 package com.limelight.xbox
 
 import com.limelight.console.ConsoleAudio
+import com.limelight.console.ConsoleAudioDecoder
 import com.limelight.nvstream.av.audio.AudioRenderer
+import com.limelight.ps.PsOpus
 import com.limelight.ps.PsPrefs
 import com.limelight.shell.platform.SharedPreferences
 import kotlin.concurrent.thread
@@ -10,7 +12,8 @@ import kotlin.concurrent.thread
  * The stream's Opus packets into [renderer] through the consoles' jitter buffer. The first packet says how long a frame is; the output is
  * set up on a thread of its own, because the packets come on the network's.
  */
-internal class XboxSound(private val renderer: AudioRenderer, private val settings: SharedPreferences, private val log: XboxLog) : AutoCloseable {
+internal class XboxSound(private val renderer: AudioRenderer, private val settings: SharedPreferences, private val log: XboxLog,
+                         private val decoder: () -> ConsoleAudioDecoder = { PsOpus(RATE, CHANNELS) }) : AutoCloseable {
     private var asked = false
     private var closed = false
     private var audio: ConsoleAudio? = null
@@ -28,7 +31,7 @@ internal class XboxSound(private val renderer: AudioRenderer, private val settin
 
     private fun open(samples: Int) {
         val made = runCatching {
-            ConsoleAudio(renderer, CHANNELS, RATE, samples, XboxPrefs.audioBuffer(settings, samples * 1000 / RATE), settings.getBoolean(PsPrefs.SWAP_CHANNELS, false), log::line)
+            ConsoleAudio(renderer, CHANNELS, RATE, samples, XboxPrefs.audioBuffer(settings, samples * 1000 / RATE), settings.getBoolean(PsPrefs.SWAP_CHANNELS, false), log::line, decoder())
         }.onFailure { log.line("sound: no output (${it.javaClass.simpleName})") }.getOrNull() ?: return
         log.line("sound: frames of ${samples * 1000 / RATE} ms")
         synchronized(this) {

@@ -92,18 +92,18 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
      * Starts a session on the console [consoleId] and returns when the service wants the offer. A console that is still
      * waking is asked again (4.2, 5.5): one that slept ([asleep]) also when the service did not find it yet, for [XboxStateMachine.WAKE_LIMIT_MS] together.
      */
-    fun start(consoleId: String, locale: String, timezoneOffsetMinutes: Int, asleep: Boolean = false, tries: Int = START_TRIES) {
+    fun start(consoleId: String, locale: String, timezoneOffsetMinutes: Int, asleep: Boolean = false) {
         endPending()
         val startedAt = clock.now()
         val limit = if (asleep) XboxStateMachine.WAKE_LIMIT_MS else XboxStateMachine.START_LIMIT_MS
-        for (attempt in 1..tries) {
+        for (attempt in 1..START_TRIES) {
             try {
                 play(consoleId, locale, timezoneOffsetMinutes)
                 provision(limit)
                 break
             } catch (e: XboxException) {
                 val waking = e.failure == XboxFailure.CONSOLE_BUSY || asleep && e.failure == XboxFailure.CONSOLE_OFFLINE && clock.now() - startedAt < limit
-                if (!waking || attempt == tries) throw e
+                if (!waking || attempt == START_TRIES) throw e
                 log.line("start: try $attempt refused by the console, again in ${RETRY_MS / 1000} s")
                 delete()
                 clock.sleep(RETRY_MS)

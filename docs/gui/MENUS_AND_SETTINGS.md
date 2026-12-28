@@ -500,7 +500,11 @@ missing without being listed in `LEFT_OUT`. The values are the console's own (`X
 | Audio | Sound on this device, audio buffer, swap left and right |
 | Account | With the cloud: plan and hours left; the signed-in account; sign in or out. Always the last tab |
 
-Left out: codec and HDR (an XBOX sends one format), the bitrate lock (the slider reaches 50 Mbit/s without one), the microphone (the service
+Automatic counts as 2560 × 1440 wherever the size matters before the picture is there: the loader's line and
+[what the video decoder runs](../DECODER_ERRATA.md#the-start-of-a-stream). A size the decoder refuses is lowered for that stream alone, with the toast.
+
+Left out: codec and HDR (the console sends H.264 Main with 8 bits and nothing else: an offer with only HEVC or only AV1 gets no answer, and one that
+prefers HEVC gets H.264, also when DELOS declares that it takes HEVC on a 3840 × 2160 display; measured on a Series X, 2026-12-28, final), the bitrate lock (the slider reaches 50 Mbit/s without one), the microphone (the service
 wants a second offer for it, which DELOS does not make yet).
 
 ### 9.1 Tabs are touch only

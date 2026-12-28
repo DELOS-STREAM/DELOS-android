@@ -11,16 +11,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], shadows = [com.limelight.shadows.ShadowMoonBridge::class])
 class XboxPrefsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     private val prefs get() = XboxPrefs.prefs(context)
 
     @Test fun aNewFileHoldsWhatAConsoleStreams() {
-        assertEquals(listOf("auto", "1920x1080", "60", "neverh265"), listOf(XboxPrefs.SIZE, "list_resolution", "list_fps", "video_format").map { prefs.getString(it, null) })
+        assertEquals(listOf("auto", "2560x1440", "60", "neverh265"), listOf(XboxPrefs.SIZE, "list_resolution", "list_fps", "video_format").map { prefs.getString(it, null) })
         assertFalse(prefs.getBoolean("checkbox_enable_hdr", true))
         assertTrue(prefs.getBoolean("checkbox_vibrate_fallback", false))
         assertEquals("nothing is asked of the console, and the bitrate follows the network",
@@ -40,6 +42,27 @@ class XboxPrefsTest {
         assertEquals("automatic goes no higher than the size needs", 10_000_000, XboxStreamSettings.of(prefs, false).bitsPerSecond)
         XboxPrefs.setSize(prefs, "auto")
         assertEquals("only the rate is limited", XboxWantedPicture(2560, 1440, 30, "Auto"), XboxStreamSettings.of(prefs, false).picture)
+    }
+
+    /** The classic key says what really comes, so that the decoder's limits and the loader speak of the right size. */
+    @Test fun anOlderFileOfAnAutomaticSizeLearnsWhatTheConsoleSends() {
+        prefs.edit().putString("list_resolution", "1920x1080").commit()
+        val config = com.limelight.preferences.PreferenceConfiguration.readPreferences(context, prefs)
+        assertEquals(2560 to 1440, config.width to config.height)
+        val h264 = setOf(com.limelight.shell.settings.VideoCodec.H264)
+        val mode = com.limelight.shell.settings.VideoMode.of(h264.single(), false, 2560, 1440, 60f)
+        val decoder = com.limelight.shell.settings.VideoDecoder("c2.test.avc", h264.single(), false) { null }
+        fun store() = com.limelight.shell.settings.DecoderLimitsStore(context, listOf(decoder), "test/1") { 1_000_000L }
+        store().record(mode, started = false)
+        val toast = com.limelight.binding.video.DecoderFallback(context, config, h264, store()).atStart()
+        assertTrue(toast, "1920 × 1080" in toast!!)
+        assertEquals("the size that is then asked for", "1080", XboxPrefs.sizeWithin(prefs, config.height))
+    }
+
+    @Test fun theSizeAskedForNeverGoesOverTheDecodersAndKeepsThePlayers() {
+        fun within(size: String, height: Int): String { XboxPrefs.setSize(prefs, size); return XboxPrefs.sizeWithin(prefs, height) }
+        assertEquals(listOf("auto", "1080", "720", "720"), listOf(1440, 1080, 900, 360).map { within("auto", it) })
+        assertEquals(listOf("1080", "1080", "720"), listOf(1440, 1080, 720).map { within("1080", it) })
     }
 
     @Test fun aMeteredNetworkHasItsOwnBitrate() {

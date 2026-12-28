@@ -22,6 +22,11 @@ internal object XboxConstants {
     const val HOME_LOGIN_URL = "https://$HOME_OFFERING.gssv-play-prod.xboxlive.com/v2/login/user"
     const val DEVICE_LIST_URL = "https://xccs.xboxlive.com/lists/devices?queryCurrentDevice=false&includeStorageDevices=true"
 
+    // Commands to a console (4.2)
+    const val COMMANDS_URL = "https://xccs.xboxlive.com/commands"
+    val COMMAND_HEADERS = mapOf("x-xbl-contract-version" to "4", "skillplatform" to "RemoteManagement", "x-xbl-client-name" to "XboxApp",
+        "x-xbl-client-type" to "UWA", "x-xbl-client-version" to "39.39.22001.0")
+
     // Relying parties (2.2): the slash is part of the first, and missing from the second
     const val STREAMING_PARTY = "http://gssv.xboxlive.com/"
     const val WEB_PARTY = "http://xboxlive.com"
@@ -39,10 +44,7 @@ internal enum class XboxIdentity(val os: String, val bitsPerSecond: Int) {
     ANDROID("android", 10_000_000);
 
     /** The value of the `X-MS-Device-Info` header (3.2). */
-    val deviceInfo: String = deviceInfo(1920, 1080)
-
-    /** With a display of [width] × [height]. */
-    fun deviceInfo(width: Int, height: Int): String = json(
+    val deviceInfo: String = json(
         "appInfo" to json("env" to json(
             "clientAppId" to "www.xbox.com", "clientAppType" to "browser", "clientAppVersion" to "26.1.97", "clientSdkVersion" to "10.3.7",
             "httpEnvironment" to "prod", "sdkInstallId" to "")),
@@ -50,18 +52,8 @@ internal enum class XboxIdentity(val os: String, val bitsPerSecond: Int) {
             "hw" to json("make" to "Microsoft", "model" to "unknown", "sdktype" to "web"),
             "os" to json("name" to os, "ver" to "22631.2715", "platform" to "desktop"),
             "displayInfo" to json(
-                "dimensions" to json("widthInPixels" to width, "heightInPixels" to height),
+                "dimensions" to json("widthInPixels" to 1920, "heightInPixels" to 1080),
                 "pixelDensity" to json("dpiX" to 1, "dpiY" to 1)),
             "browser" to json("browserName" to "chrome", "browserVersion" to "143.0.0.0")),
     ).toString()
-}
-
-/**
- * What the codec test's second round declares beyond what every stream does, in the fields the protocol already has: a display of
- * 3840 × 2160 (3.2, 8.1) and HEVC among the client's capabilities, which are empty otherwise (8.1). No field for HDR is known.
- */
-internal object XboxDeclared {
-    const val WIDTH = 3840
-    const val HEIGHT = 2160
-    const val HEVC = "supportsHevc"
 }

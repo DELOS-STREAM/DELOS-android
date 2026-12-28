@@ -22,10 +22,11 @@ internal object XboxAddress {
         if (':' !in bare) return null
         val halves = bare.split("::")
         if (halves.size > 2) return null
-        fun read(half: String): List<Int>? {
+        // An IPv4 address may only be the end of the whole
+        fun read(half: String, last: Boolean): List<Int>? {
             if (half.isEmpty()) return emptyList()
             return half.split(':').flatMapIndexed { i, group ->
-                val v4 = if ('.' in group && i == half.count { it == ':' }) ipv4(group) else null
+                val v4 = if (last && '.' in group && i == half.count { it == ':' }) ipv4(group) else null
                 when {
                     v4 != null -> listOf(v4[0] shl 8 or v4[1], v4[2] shl 8 or v4[3])
                     group.length in 1..4 && group.all { it.isDigit() || it in 'a'..'f' } -> listOf(group.toInt(16))
@@ -33,9 +34,9 @@ internal object XboxAddress {
                 }
             }
         }
-        val head = read(halves[0]) ?: return null
+        val head = read(halves[0], last = halves.size == 1) ?: return null
         if (halves.size == 1) return head.takeIf { it.size == 8 }
-        val tail = read(halves[1]) ?: return null
+        val tail = read(halves[1], last = true) ?: return null
         val gap = 8 - head.size - tail.size
         return if (gap < 1) null else head + List(gap) { 0 } + tail
     }

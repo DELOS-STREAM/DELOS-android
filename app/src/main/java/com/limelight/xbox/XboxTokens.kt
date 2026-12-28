@@ -75,13 +75,13 @@ internal class XboxTokens(private val http: XboxHttp, private val clock: XboxClo
 
     private fun kept(step: String) = refresh ?: throw XboxException(XboxFailure.SIGNED_OUT, step)
 
-    private fun liveToken(party: String): XboxLiveToken {
+    private fun liveToken(party: String, anyway: Boolean = false): XboxLiveToken {
         fun user(ticket: String) = http.call(XboxRequest.json("user token", XboxConstants.USER_TOKEN_URL, CONTRACT, json(
             "RelyingParty" to "http://auth.xboxlive.com", "TokenType" to "JWT",
             "Properties" to json("AuthMethod" to "RPS", "SiteName" to "user.auth.xboxlive.com", "RpsTicket" to "d=$ticket"))), log)
 
-        var answer = user(accessToken())
-        if (answer.code == 401) answer = user(accessToken(anyway = true))
+        var answer = user(accessToken(anyway))
+        if (answer.code == 401 && !anyway) answer = user(accessToken(anyway = true))
         val user = readLiveToken(answer.objectOrFail("user token", log), "user token")
         val step = if (party == XboxConstants.WEB_PARTY) "web token" else "streaming token"
         return readLiveToken(http.call(XboxRequest.json(step, XboxConstants.XSTS_URL, CONTRACT, json(
@@ -110,9 +110,9 @@ internal class XboxTokens(private val http: XboxHttp, private val clock: XboxClo
         return fresh.also { grant = it }
     }
 
-    /** The `Authorization` value of Xbox's web API. */
+    /** The `Authorization` value of Xbox's web API; [anyway]: from a renewed sign-in, after the API refused the one before. */
     @Synchronized
-    fun webAuthorization(): String = liveToken(XboxConstants.WEB_PARTY).let { "XBL3.0 x=${it.userHash};${it.token}" }
+    fun webAuthorization(anyway: Boolean = false): String = liveToken(XboxConstants.WEB_PARTY, anyway).let { "XBL3.0 x=${it.userHash};${it.token}" }
 
     /** The account's name on XBOX, which the web party's token states; null when it does not. */
     @Synchronized

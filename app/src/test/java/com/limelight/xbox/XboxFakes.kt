@@ -169,6 +169,8 @@ internal class FakeTransport(private val clock: FakeClock, val request: XboxTran
     var textsBeforeInput = -1
     val candidates = ArrayList<XboxCandidate>()
     var secondsToSend = 180
+    /** The seconds in which nothing comes. */
+    var silent = IntRange.EMPTY
     var closed = false
     var onCandidate: (FakeTransport) -> Unit = { it.connect() }
 
@@ -186,7 +188,7 @@ internal class FakeTransport(private val clock: FakeClock, val request: XboxTran
         clock.after(100) { link(XboxLink.PATH_FOUND) }
         clock.after(200) { link(XboxLink.SECURED) }
         clock.after(250) { link(XboxLink.CONNECTED); listOf("input", "message", "control", "chat").forEach { events(XboxEvent.ChannelOpen(it)) } }
-        for (n in 1..secondsToSend) clock.after(200 + n * 1000L) { events(XboxEvent.Second(second(n))) }
+        for (n in 1..secondsToSend) clock.after(200 + n * 1000L) { events(XboxEvent.Second(second(if (n in silent) silent.first - 1 else n))) }
     }
 
     fun rumble(rumble: XboxRumble) = events(XboxEvent.Rumble(rumble))

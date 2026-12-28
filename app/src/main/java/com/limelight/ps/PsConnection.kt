@@ -492,6 +492,11 @@ class PsConnection(context: Context, private val consoleId: String, private val 
     /** Set by the stream menu's rest-mode tile: [stop] puts the console in rest mode (ctrl GOTO_BED, 4.5) before it disconnects. */
     @Volatile var restOnStop = false
 
+    override fun rest(answer: (leave: Boolean) -> Unit) {
+        restOnStop = true
+        answer(true)
+    }
+
     // The DualSense's voice coils (#125): opened on the first haptics unit, looked for again at most every [HAPTICS_RETRY_MS]
     // while none is plugged in, closed with the stream
     private val hapticsLock = Any()
@@ -539,28 +544,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
 
     override fun getEstimatedRttInfo(): Long = rttInfo.get()
 
-    /** The jitter buffer is the point of the audio queue, not a backlog: the renderer must play every frame it hands over. */
-    override fun getPendingAudioDurationMs(): Int = 0
-
     override fun sendKeepAlive() { stream?.ping() }
 
-    override fun getServerAppVersion(): String? = null
-    override fun reportsMoonlightPortFailures() = false
-    override fun supportsRuntimeBitrate() = false
-    override fun setRuntimeBitrate(bitrateKbps: Int): Int = throw java.io.FileNotFoundException("PlayStation streams keep their bitrate")
-    override fun supportsKeyboardAndMouse() = false
-
-    override fun sendExecServerCmd(cmdId: Int) {}
-    override fun sendMouseMove(deltaX: Short, deltaY: Short) {}
-    override fun sendMousePosition(x: Short, y: Short, referenceWidth: Short, referenceHeight: Short) {}
-    override fun sendMouseMoveAsMousePosition(deltaX: Short, deltaY: Short, referenceWidth: Short, referenceHeight: Short) {}
-    override fun sendMouseButtonDown(mouseButton: Byte) {}
-    override fun sendMouseButtonUp(mouseButton: Byte) {}
-    override fun sendKeyboardInput(keyMap: Short, keyDirection: Byte, modifier: Byte, flags: Byte) {}
-    override fun sendMouseScroll(scrollClicks: Byte) {}
-    override fun sendMouseHScroll(scrollClicks: Byte) {}
-    override fun sendMouseHighResScroll(scrollAmount: Short) {}
-    override fun sendMouseHighResHScroll(scrollAmount: Short) {}
     /**
      * The screen as the DualSense touchpad (F4, owner 2026-11-23: gestures, not a click): fingers on the stream move as touches on
      * the console's touchpad, so swipes reach the game; pressing the pad is the touchpad button (Select on the Odin).
@@ -569,8 +554,6 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         if (eventType == MoonBridge.LI_TOUCH_EVENT_HOVER || eventType == MoonBridge.LI_TOUCH_EVENT_HOVER_LEAVE) return 0
         return sendControllerTouchEvent(activePad.toByte(), eventType, pointerId, x.coerceIn(0f, 1f), y.coerceIn(0f, 1f), pressureOrDistance)
     }
-    override fun sendPenEvent(eventType: Byte, toolType: Byte, penButtons: Byte, x: Float, y: Float, pressureOrDistance: Float, contactAreaMajor: Float, contactAreaMinor: Float, rotation: Short, tilt: Byte) = MoonBridge.LI_ERR_UNSUPPORTED
-    override fun sendUtf8Text(text: String) {}
     override fun sendControllerArrivalEvent(controllerNumber: Byte, activeGamepadMask: Short, type: Byte, supportedButtonFlags: Int, capabilities: Short): Int {
         padIsPlayStation[controllerNumber.toInt()] = type == MoonBridge.LI_CTYPE_PS
         if (controllerNumber.toInt() == activePad) usePad(controllerNumber.toInt())
@@ -596,7 +579,6 @@ class PsConnection(context: Context, private val consoleId: String, private val 
 
     // Whether the controller that plays is a PlayStation pad (it has its own Create button and touchpad)
     @Volatile private var firstPadIsPlayStation = false
-    override fun sendControllerBatteryEvent(controllerNumber: Byte, batteryState: Byte, batteryPercentage: Byte) {}
 
     // --- Controller --------------------------------------------------------------------------------------------------------------
 

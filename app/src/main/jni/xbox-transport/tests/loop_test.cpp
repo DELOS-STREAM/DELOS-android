@@ -35,8 +35,6 @@ struct Client {
     struct Picture { uint32_t number; bool idr; size_t size, sps, pps; int width; };
     std::vector<Picture> pictures;
     std::vector<uint16_t> audio;
-    std::map<int, int> probed; // packets by payload type
-    int probedMarkers = 0;
     bool refuse = false; // the decoder asks for a keyframe once
     int slowMs = 0;      // how long it takes for a picture
     std::atomic<bool> gathered{false};
@@ -139,13 +137,6 @@ int main() {
         }};
     xs_config streaming = config;
     streaming.media = &media;
-    streaming.probe = [](void *u, const xs_probe_packet *p) {
-        auto c = static_cast<Client *>(u);
-        std::lock_guard<std::mutex> l(c->mutex);
-        c->probed[p->type]++;
-        if (p->marker) c->probedMarkers++;
-        CHECK(p->head_size == std::min<size_t>(p->size, XS_PROBE_HEAD));
-    };
     Client client;
     xs_transport *transport = xs_create(&streaming, &events, &client);
     CHECK(transport != nullptr);
@@ -372,10 +363,6 @@ int main() {
     CHECK(feedback->reports >= 2);
     CHECK(feedback->bitrate == 20000000);
     CHECK(feedback->repeated >= leftOut);
-    {
-        std::lock_guard<std::mutex> lock(client.mutex);
-        CHECK(client.probed.size() == 2 && client.probed[127] > 1000 && client.probed[125] > 0 && client.probedMarkers > 300);
-    }
 
     // The console goes away; closing ends all events
     console->close();

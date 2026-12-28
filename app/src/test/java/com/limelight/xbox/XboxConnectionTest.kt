@@ -6,6 +6,7 @@ import com.limelight.nvstream.NvConnectionListener
 import com.limelight.nvstream.av.audio.AudioRenderer
 import com.limelight.nvstream.input.ControllerPacket
 import com.limelight.nvstream.jni.MoonBridge
+import com.limelight.online.HttpsAnswer
 import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.shell.xbox.XboxProblem
 import org.junit.Assert.assertEquals
@@ -38,17 +39,21 @@ class XboxConnectionTest {
     private val heard = Collections.synchronizedList(ArrayList<String>())
     private val over = CountDownLatch(1)
     private var asked = 0
+    private lateinit var streamPrefs: PreferenceConfiguration
+    /** The activity's answer to a refusing decoder: lowers the stream's mode, or returns false when nothing is left. */
+    private var lower: ((PreferenceConfiguration) -> Boolean)? = null
 
     private val listener = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(NvConnectionListener::class.java)) { _, method, args ->
         heard += method.name + args.orEmpty().joinToString("") { " $it" }
-        if (method.name in setOf("connectionTerminated", "stageFailed")) over.countDown()
+        if (method.name == "connectionTerminated" || method.name == "stageFailed" && lower == null) over.countDown()
+        if (method.name == "lowerVideoMode") lower?.invoke(streamPrefs)?.let { return@newProxyInstance it }
         when (method.returnType) { Boolean::class.javaPrimitiveType -> false; Int::class.javaPrimitiveType -> 0; else -> null }
     } as NvConnectionListener
 
     private fun connection(hasTransport: Boolean = true): XboxConnection {
         val signIn = XboxSignIn(service, clock, log)
         val tokens = XboxTokens(service, clock, store, log).apply { signIn(signIn.await(signIn.start())) }
-        val prefs = PreferenceConfiguration.readPreferences(context, XboxPrefs.prefs(context))
+        val prefs = PreferenceConfiguration.readPreferences(context, XboxPrefs.prefs(context)).also { streamPrefs = it }
         val factory = XboxTransportFactory { request, media, events ->
             FakeTransport(clock, request, media, events).also { t ->
                 transport = t
@@ -153,9 +158,120 @@ class XboxConnectionTest {
         connection.start(mock(AudioRenderer::class.java), refusing, listener)
         assertTrue(over.await(20, TimeUnit.SECONDS))
         connection.stop()
-        assertEquals("stageFailed video stream 0 -1", heard.last())
+        assertEquals("told once, with no lower mode left", listOf("stageFailed video stream 0 -1", "lowerVideoMode null"), heard.dropWhile { !it.startsWith("stageFailed") })
         assertNull(connection.problem)
         assertEnded()
+    }
+
+    private fun control() = transport!!.texts.filter { it.first == "control" }.mapNotNull { parseObject(it.second)!!.text("resolutionAlias") }
+    private fun setups() = renderer.calls.filter { it.startsWith("setup") }
+
+    @Test fun aRefusingDecoderGetsASmallerPictureInTheSameSession() {
+        renderer.lines = 1080
+        lower = { it.width = 1920; it.height = 1080; true }
+        play = { t ->
+            clock.after(2_000) { assertFalse(t.media!!.picture(XboxStreamPartsTest.key(2, 2560, 1440))) }
+            clock.after(3_000) { assertTrue(t.media!!.picture(XboxStreamPartsTest.key(3, 1920, 1080))) }
+        }
+        untilItEnds()
+        assertEquals(listOf("stageFailed video stream 0 -1", "lowerVideoMode null", "stageComplete XBOX connection", "connectionStarted"),
+            heard.dropWhile { !it.startsWith("stageFailed") }.filter { "Status" !in it }.take(4))
+        assertEquals(listOf("setup 2560×1440@60", "setup 1920×1080@60"), setups())
+        assertEquals("nothing was asked before", listOf("1080"), control())
+        assertTrue("the display's size follows", transport!!.texts.filter { "dimensionschanged" in it.second }.let { it.size == 2 && "1080" in it.last().second })
+        assertEquals(1, service.count("session start"))
+        assertEnded()
+    }
+
+    @Test fun aLowerRateIsAskedForAsWell() {
+        renderer.lines = 720
+        lower = { prefs -> renderer.lines = 1440; prefs.fps = 30f; true }
+        play = { t -> clock.after(2_000) { t.media!!.picture(XboxStreamPartsTest.key(2, 2560, 1440)) } }
+        untilItEnds()
+        assertEquals(listOf("setup 2560×1440@60", "setup 2560×1440@30"), setups())
+        assertEquals(listOf("Auto"), control())
+        assertTrue(transport!!.texts.any { "\"maxFPS\":30" in it.second })
+    }
+
+    /** A console starts with its own size and only then takes the one asked for: a refusal of the first says nothing of the second. */
+    @Test fun theConsolesFirstPictureIsNoRefusalOfTheSizeThatWasChosen() {
+        XboxPrefs.setSize(XboxPrefs.prefs(context), "1080")
+        renderer.lines = 1080
+        play = { t -> clock.after(2_000) { t.media!!.picture(XboxStreamPartsTest.key(2, 1920, 1080)) } }
+        untilItEnds()
+        assertTrue("connectionStarted" in heard)
+        assertTrue(heard.none { it.startsWith("stageFailed") || it.startsWith("lowerVideoMode") })
+        assertEquals(listOf("1080"), control())
+    }
+
+    @Test fun aSizeLoweredBeforeTheStartIsAskedForAndWaitedFor() {
+        val connection = connection()
+        // What DecoderFallback.atStart does with a decoder known to refuse 1440 lines
+        streamPrefs.width = 1920
+        streamPrefs.height = 1080
+        play = { t -> clock.after(2_000) { t.media!!.picture(XboxStreamPartsTest.key(2, 1920, 1080)) } }
+        untilItEnds(connection)
+        assertEquals("the larger first picture never reaches the decoder", listOf("setup 1920×1080@60"), setups())
+        assertEquals(listOf("1080"), control())
+        assertTrue("b=AS:20000" in transport!!.request.videoSection)
+    }
+
+    @Test fun aConsoleThatNeverSendsASmallerPictureEndsTheStart() {
+        renderer.lines = 1080
+        lower = { it.width = 1920; it.height = 1080; true }
+        play = { t -> clock.after(2_000) { t.media!!.picture(XboxStreamPartsTest.key(2, 2560, 1440, 5_000_000)) }
+            clock.after(20_000) { lower = null; Thread { t.media!!.picture(XboxStreamPartsTest.key(3, 2560, 1440, 23_000_000)) }.start(); untilInterrupted() } }
+        val connection = untilItEnds()
+        assertEquals("stageFailed video stream 0 -1", heard.last())
+        assertTrue("no_smaller_picture" in connection.describeEnd(context.resources, -1).details)
+        assertEnded()
+    }
+
+    @Test fun whatOnlyAPcHasReachesNoConsole() {
+        val connection = connection()
+        assertFalse(connection.supportsKeyboardAndMouse() || connection.supportsRuntimeBitrate() || connection.reportsMoonlightPortFailures())
+        assertNull(connection.serverAppVersion)
+        org.junit.Assert.assertThrows(java.io.FileNotFoundException::class.java) { connection.setRuntimeBitrate(5_000) }
+        assertEquals("the finger on the screen stays the app's", MoonBridge.LI_ERR_UNSUPPORTED, connection.sendTouchEvent(0, 0, 0f, 0f, 0f, 0f, 0f, 0))
+        assertEquals(MoonBridge.LI_ERR_UNSUPPORTED, connection.sendControllerTouchEvent(0, 0, 0, 0f, 0f, 0f))
+        assertEquals("no round trip is known yet", -1L, connection.estimatedRttInfo)
+        assertEquals(0, connection.consoleStats().targetKbps)
+        assertEquals(MoonBridge.LI_ERR_UNSUPPORTED, connection.sendControllerMotionEvent(0, MoonBridge.LI_MOTION_TYPE_GYRO, 1f, 1f, 1f))
+    }
+
+    @Test fun aPoorConnectionIsToldAndTakenBack() {
+        play = { t -> t.silent = 10..15 }
+        untilItEnds()
+        assertEquals(listOf(MoonBridge.CONN_STATUS_POOR, MoonBridge.CONN_STATUS_OKAY).map { "connectionStatusUpdate $it" }, heard.filter { "Status" in it }.take(2))
+    }
+
+    /** Asks for sleep five seconds into the stream, on whose thread the answer is waited for. */
+    private fun rest(then: (FakeTransport, Boolean?) -> Unit = { _, _ -> }): Boolean? {
+        lateinit var connection: XboxConnection
+        var left: Boolean? = null
+        play = { t -> clock.after(5_000) {
+            val answered = CountDownLatch(1)
+            connection.rest { left = it; answered.countDown() }
+            assertTrue(answered.await(20, TimeUnit.SECONDS))
+            then(t, left)
+        } }
+        connection = connection()
+        untilItEnds(connection)
+        assertEnded()
+        return left
+    }
+
+    @Test fun aConsoleThatTakesTheCommandToSleepEndsTheStreamWithoutAnError() {
+        service.override = { r, _ -> if (r.step == "turn off") HttpsAnswer(200, "{}") else null }
+        assertEquals(true, rest { t, _ -> assertEquals("the session is still there", 0, service.count("session end")); t.link(XboxLink.DISCONNECTED) })
+        assertEquals("connectionTerminated ${MoonBridge.ML_ERROR_GRACEFUL_TERMINATION}", heard.last())
+    }
+
+    @Test fun aConsoleThatRefusesToSleepKeepsPlaying() {
+        service.override = { r, _ -> if (r.step == "turn off") FakeService.error(403, "RemoteManagementDisabled") else null }
+        assertEquals(false, rest())
+        assertEquals("a later end is an ordinary one", "connectionTerminated -1", heard.last())
+        assertTrue(lines.any { "HTTP 403 RemoteManagementDisabled" in it })
     }
 
     @Test fun aBuildWithoutTheTransportStartsNothing() {

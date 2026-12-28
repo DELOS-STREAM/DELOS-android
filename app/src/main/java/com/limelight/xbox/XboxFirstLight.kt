@@ -39,8 +39,6 @@ internal class XboxReport(val name: String, val settings: XboxStreamSettings) {
     val last: XboxSecond? get() = seconds.lastOrNull()
     private var milliseconds = 0L
     private var most = 0.0
-    /** What came by payload type; only a codec test has it. */
-    val packets: XboxPacketCounts? = if (settings.probe) XboxPacketCounts(settings.offer) else null
     var endReason: String? = null
     var failure: XboxException? = null
 
@@ -88,7 +86,6 @@ internal class XboxReport(val name: String, val settings: XboxStreamSettings) {
         path?.let { add("Path in use: $it") }
         if (XboxLink.SECURED in links) add("Data channels: ${if (channelsReady) "started" else "not started"}")
         endReason?.let { add("Ended by the service: $it") }
-        packets?.let { add(it.line()) }
         val last = last ?: return@buildList
         add("Size: first ${last.firstPicture ?: "none"}, last ${last.picture ?: "none"}, ${last.pictureChanges} changes, H.264 profile ${last.profile} level ${last.level}")
         add("Pictures: ${last.framesTotal} whole, ${last.framesDamagedTotal} damaged, ${rounded(framesPerSecond())} per second over $counted s, ${last.keyframesTotal} keyframes")
@@ -148,14 +145,14 @@ internal class XboxFirstLight(
     fun run(console: XboxConsole, name: String, settings: XboxStreamSettings, locale: String, timezoneOffsetMinutes: Int, progress: XboxRun.Listener): XboxReport {
         val report = XboxReport(name, settings)
         log.line("run: test $name, identity ${settings.identity.os}, offer ${settings.offer.name}")
-        val api = XboxApi(http, tokens, settings.identity, log, settings.declared)
+        val api = XboxApi(http, tokens, settings.identity, log)
         val session = XboxSession(api, tokens, store, clock, log)
         try {
             progress.stage(XboxStage.STARTING)
             // The region that knows the console is the one that starts it
             api.consoles()
             try {
-                session.start(console.id, locale, timezoneOffsetMinutes, tries = if (settings.probe) 1 else XboxSession.START_TRIES)
+                session.start(console.id, locale, timezoneOffsetMinutes)
             } finally {
                 report.states = session.states.toList()
             }

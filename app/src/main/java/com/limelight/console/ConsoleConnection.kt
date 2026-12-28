@@ -1,6 +1,7 @@
 package com.limelight.console
 
 import com.limelight.nvstream.StreamConnection
+import com.limelight.nvstream.jni.MoonBridge
 import com.limelight.shell.ConsoleStats
 import com.limelight.shell.ResultText
 import com.limelight.shell.describeConsoleStreamFailure
@@ -33,6 +34,12 @@ interface ConsoleConnection : StreamConnection {
      */
     val systemBackIsGuide: Boolean get() = false
 
+    /**
+     * Puts the console to sleep. [answer] hears, on any thread, whether the stream is to be left now: the console sleeps as it ends, or already
+     * agreed to. False: it did not take the command and the stream goes on.
+     */
+    fun rest(answer: (leave: Boolean) -> Unit)
+
     /** Set when the stream goes to the background without the player leaving it: a console that can keep its session does. */
     var parkOnStop: Boolean
         get() = false
@@ -50,4 +57,30 @@ interface ConsoleConnection : StreamConnection {
     /** The sensitivity in use (percent), sideways ([horizontal]) or up and down. */
     fun gyroAimSensitivity(horizontal: Boolean): Int = 100
     fun setGyroAimSensitivity(horizontal: Boolean, percent: Int) {}
+
+    // ---- What only a PC has: a console takes none of it ----
+
+    /** The jitter buffer is the point of a console's audio queue, not a backlog: the renderer must play every frame it hands over. */
+    override fun getPendingAudioDurationMs(): Int = 0
+
+    override fun getServerAppVersion(): String? = null
+    override fun reportsMoonlightPortFailures(): Boolean = false
+    override fun supportsRuntimeBitrate(): Boolean = false
+    override fun setRuntimeBitrate(bitrateKbps: Int): Int = throw java.io.FileNotFoundException("Console streams keep their bitrate")
+    override fun supportsKeyboardAndMouse(): Boolean = false
+    override fun sendExecServerCmd(cmdId: Int) {}
+    override fun sendMouseMove(deltaX: Short, deltaY: Short) {}
+    override fun sendMousePosition(x: Short, y: Short, referenceWidth: Short, referenceHeight: Short) {}
+    override fun sendMouseMoveAsMousePosition(deltaX: Short, deltaY: Short, referenceWidth: Short, referenceHeight: Short) {}
+    override fun sendMouseButtonDown(mouseButton: Byte) {}
+    override fun sendMouseButtonUp(mouseButton: Byte) {}
+    override fun sendKeyboardInput(keyMap: Short, keyDirection: Byte, modifier: Byte, flags: Byte) {}
+    override fun sendMouseScroll(scrollClicks: Byte) {}
+    override fun sendMouseHScroll(scrollClicks: Byte) {}
+    override fun sendMouseHighResScroll(scrollAmount: Short) {}
+    override fun sendMouseHighResHScroll(scrollAmount: Short) {}
+    override fun sendPenEvent(eventType: Byte, toolType: Byte, penButtons: Byte, x: Float, y: Float, pressureOrDistance: Float, contactAreaMajor: Float,
+                              contactAreaMinor: Float, rotation: Short, tilt: Byte): Int = MoonBridge.LI_ERR_UNSUPPORTED
+    override fun sendUtf8Text(text: String) {}
+    override fun sendControllerBatteryEvent(controllerNumber: Byte, batteryState: Byte, batteryPercentage: Byte) {}
 }
