@@ -255,6 +255,7 @@ com/limelight/binding/video/WorkHintMath.java
 com/limelight/diag/StreamEncryption.kt
 com/limelight/diag/StreamEvents.kt
 com/limelight/nvstream/ConnectionGate.java
+com/limelight/nvstream/HostRoute.java
 com/limelight/nvstream/NvConnectionListener.java
 com/limelight/nvstream/StreamConfiguration.java
 com/limelight/nvstream/StreamConnection.java
@@ -621,3 +622,19 @@ com/limelight/xbox/XboxStartContent.kt
 com/limelight/xbox/XboxTarget.kt
 com/limelight/xbox/XboxTokenStore.kt
 com/limelight/xbox/XboxTokens.kt
+com/limelight/xbox/XboxCandidates.kt
+com/limelight/xbox/XboxChannels.kt
+com/limelight/xbox/XboxCommands.kt
+com/limelight/xbox/XboxConnection.kt
+com/limelight/xbox/XboxFlow.kt
+com/limelight/xbox/XboxPads.kt
+com/limelight/xbox/XboxQuality.kt
+com/limelight/xbox/XboxRumblePlayer.kt
+com/limelight/xbox/XboxRun.kt
+com/limelight/xbox/XboxSdp.kt
+com/limelight/xbox/XboxSession.kt
+com/limelight/xbox/XboxSound.kt
+com/limelight/xbox/XboxTransport.kt
+com/limelight/xbox/XboxVideo.kt
+com/limelight/xbox/XboxFirstLight.kt
+com/limelight/shell/ui/TunnelScenes.android.kt

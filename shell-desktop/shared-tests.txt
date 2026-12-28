@@ -1,4 +1,5 @@
 # Android JVM tests that run on the desktop too, relative to app/src/test/java.
+com/limelight/nvstream/HostRouteTest.java
 com/limelight/binding/video/PhaseLockDriverTest.java
 com/limelight/binding/video/PhaseLockPacerTest.java
 com/limelight/binding/video/PearlQualityTest.java
@@ -114,3 +115,19 @@ com/limelight/shell/companion/CompanionPageTurnTest.kt
 com/limelight/shell/side/PlatformSideTest.kt
 com/limelight/shell/side/SideFadesTest.kt
 com/limelight/shell/xbox/XboxWavePictureTest.kt
+com/limelight/shell/xbox/XboxHalvesFitTest.kt
+com/limelight/shell/xbox/XboxLinesTest.kt
+com/limelight/shell/xbox/XboxStartFocusTest.kt
+com/limelight/xbox/XboxCloudTest.kt
+com/limelight/xbox/XboxCommandsTest.kt
+com/limelight/xbox/XboxDescriptionTest.kt
+com/limelight/xbox/XboxFakes.kt
+com/limelight/xbox/XboxFirstLightTest.kt
+com/limelight/xbox/XboxGameFactsTest.kt
+com/limelight/diag/ReportServer.kt
+com/limelight/xbox/XboxHttpTest.kt
+com/limelight/xbox/XboxSignInTest.kt
+com/limelight/xbox/XboxStreamPartsTest.kt
+com/limelight/shell/ui/TunnelScenesTest.kt
+com/limelight/shell/xbox/XboxCloudCatalogTest.kt
+com/limelight/shell/xbox/XboxCloudLayoutTest.kt
