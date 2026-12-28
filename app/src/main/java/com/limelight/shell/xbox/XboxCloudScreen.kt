@@ -166,7 +166,8 @@ internal fun XboxCloudScreen(appearance: Appearance) {
     val waited = remember { arrayOf(now) }
     if (!ready) waited[0] = now
     FadeThrough(ready, Modifier.fillMaxSize(), travel = { _, _ -> 0 }, contentKey = { it }, label = "cloudReady") { shown ->
-        if (shown) CloudDashboard(state, appearance) else XboxCloudOpening(waited[0], onRetry = library::refresh, onBack = { shell.back() })
+        if (shown) CloudDashboard(state, appearance) else XboxCloudOpening(waited[0], onRetry = library::refresh,
+            onSignIn = { shell.navigate(Screen.Xbox(XboxStep.Notice(XboxWant.CLOUD), back = Screen.Start)) }, onBack = { shell.back() })
     }
 }
 

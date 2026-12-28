@@ -28,7 +28,7 @@ import java.time.LocalDate
  * - `no_plan`, `not_here`: the account may not play; `none`: it may, but has no game.
  * - `hours_low`, `hours_none`, `unlimited`, `no_hours`: the time left. `no_shelves`: the service gave no shelf and nothing was played.
  * - `ahead`, `ahead_paused`: covers of the catalogue on their way, or waiting for a network that is not metered; missing covers come after a moment.
- * - `wait_short`, `wait_long`: 4 and 12 minutes of wait for every game. `other_game`: another game of the account still runs; `other_unknown`: the
+ * - `wait_short`, `wait_long`: 4 and 12 minutes of wait for every game. `other_game`: another game of the account still runs; `other_several`: two of them; `signed_out`: the sign-in has expired; `other_unknown`: the
  *   same, and the service does not say which.
  * Ratings, time to beat and time played: every sixth game has no sure match, others only one value; the first eight of "recent" were played. `bare`: none.
  * - `no_pictures`: no picture ever comes. `bare`: full records with the name alone.
@@ -66,6 +66,7 @@ internal class XboxLibraryFake(context: Context, private val name: String?) : Xb
             "covers" -> opening(CloudStep.COVERS, 41, 69)
             "opening" -> CloudLibrary(opening = CloudOpening(CloudStep.TITLES))
             "failed" -> CloudLibrary(failure = XboxFailure.NO_NETWORK)
+            "signed_out" -> CloudLibrary(failure = XboxFailure.SIGNED_OUT)
             "offline" -> full.copy(failure = XboxFailure.NO_NETWORK)
             "checking" -> full.copy(checking = true)
             "no_plan" -> CloudLibrary(CloudAccess.NO_PLAN)
@@ -135,10 +136,10 @@ internal class XboxLibraryFake(context: Context, private val name: String?) : Xb
         return when (name) { "wait_short" -> 4; "wait_long" -> 12; "offline" -> null; else -> 0 }
     }
 
-    private var other = name == "other_game" || name == "other_unknown"
+    private var other = name == "other_game" || name == "other_unknown" || name == "other_several"
     override suspend fun running(): CloudRunning? {
         delay(300)
-        return if (other) CloudRunning(games[7].takeIf { name == "other_game" }) else null
+        return if (other) CloudRunning(games[7].takeIf { name == "other_game" }, if (name == "other_several") 2 else 1) else null
     }
     override suspend fun endRunning(): Boolean {
         delay(600)

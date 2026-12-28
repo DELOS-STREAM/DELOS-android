@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -23,11 +24,14 @@ internal fun HyperspaceTunnel(
     clock: () -> Float,
     colours: TunnelColours,
     modifier: Modifier = Modifier,
+    ink: Color = Color.White,
+    text: () -> TunnelText? = { null },
 ) {
     // Composition-scoped ownership: no global shader/brush cache survives overlay disposal.
     // Deliberately let AGSL compilation errors surface instead of hiding a broken port.
     val shader = remember { TunnelShader(HYPERSPACE_SHADER) }
     // Draw-phase state (not Compose state): the travel integral and the smoothed progress, taken over from the other window
+    val ceiling = remember(ink) { TunnelText.ceiling(ink) }
     val run = remember { TunnelRun(LaunchHandoff.travel, LaunchHandoff.speedProgress) }
     Box(modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
         Canvas(
@@ -46,11 +50,13 @@ internal fun HyperspaceTunnel(
             if (o >= 1f || size.width <= 0f || size.height <= 0f) return@Canvas
             // State reads and every uniform mutation belong to drawing, not composition/layout.
             shader.setFloatUniform("uResolution", size.width, size.height)
-            val frame = run.step(clock(), progress(), o)
+            val frame = run.step(clock(), progress(), o, text())
             shader.setFloatUniform("uTime", frame.time)
             shader.setFloatUniform("uTravel", frame.travel)
             shader.setFloatUniform("uProgress", frame.progress)
             shader.setFloatUniform("uOpening", o)
+            shader.setFloatUniform("uText", frame.text.x, frame.text.y, frame.text.halfWidth, frame.text.halfHeight)
+            shader.setFloatUniform("uCeiling", ceiling)
             shader.setFloatUniform("uGround", colours.ground.red, colours.ground.green, colours.ground.blue)
             shader.setFloatUniform("uDeep", *colours.deepLight)
             shader.setFloatUniform("uBody", *colours.bodyLight)
@@ -65,7 +71,8 @@ internal fun HyperspaceTunnel(
 // Immutable CONFIG values become shader constants, not redundant per-frame uniform updates.
 private val HYPERSPACE_SHADER = """
 uniform float2 uResolution;
-uniform float uTime, uProgress, uOpening, uTravel;
+uniform float uTime, uProgress, uOpening, uTravel, uCeiling;
+uniform float4 uText;
 uniform float3 uGround, uDeep, uBody, uAccent, uLine;
 
 const float2 uCenter = float2(${HyperspaceConfig.CENTER_X}, ${HyperspaceConfig.CENTER_Y});
@@ -199,6 +206,11 @@ half4 main(float2 fragCoord) {
     float2 grainCoord = float2(fragCoord.x, uResolution.y - fragCoord.y);
     color += float3((hash(dot(grainCoord, float2(1., 31.))) - .5) * .002);
     color = pow(max(float3(0.), 1. - exp(-color * ${HyperspaceConfig.EXPOSURE})), float3(${HyperspaceConfig.CONTRAST}));
+    // The tunnel steps back behind the information, never the text (TunnelText, TunnelScenes)
+    float2 raw = (uv - .5) * float2(aspect, 1.);
+    float behind = (1. - smoothstep(0., .16, length(max(abs(raw - uText.xy) - uText.zw, float2(0.))))) * (1. - smoothstep(0., .34, o));
+    float light = dot(pow(color, float3(2.2)), float3(.2126, .7152, .0722));
+    color *= pow(mix(1., 1. / (1. + light / uCeiling), behind), 1. / 2.2);
     return half4(half3(color * opacity), half(opacity));
 }
 """

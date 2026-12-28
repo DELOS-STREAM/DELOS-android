@@ -69,6 +69,8 @@
     <string name="xbox_cloud_other">Você ainda está jogando %1$s</string>
     <string name="xbox_cloud_other_unknown">Outro jogo ainda está em execução</string>
     <string name="xbox_cloud_other_text">Ele será encerrado, e o que não foi salvo se perde.</string>
+    <string name="xbox_cloud_other_several">Vários jogos ainda estão em execução</string>
+    <string name="xbox_cloud_other_several_text">Eles serão encerrados, e o que não foi salvo se perde.</string>
     <string name="xbox_cloud_other_go">Encerrar e iniciar</string>
     <string name="xbox_cloud_other_failed">Não foi possível encerrar o outro jogo. Tente daqui a pouco.</string>
     <string name="xbox_cloud_step_titles">Vendo o que você pode jogar</string>

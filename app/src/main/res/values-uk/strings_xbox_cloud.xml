@@ -69,6 +69,8 @@
     <string name="xbox_cloud_other">Ти ще граєш у %1$s</string>
     <string name="xbox_cloud_other_unknown">Ще працює інша гра</string>
     <string name="xbox_cloud_other_text">Її буде закрито, а незбережене зникне.</string>
+    <string name="xbox_cloud_other_several">Ще працює кілька ігор</string>
+    <string name="xbox_cloud_other_several_text">Їх буде закрито, а незбережене втратиться.</string>
     <string name="xbox_cloud_other_go">Закрити й запустити</string>
     <string name="xbox_cloud_other_failed">Іншу гру не вдалося закрити. Спробуй за мить.</string>
     <string name="xbox_cloud_step_titles">Дізнаюся, у що можна грати</string>

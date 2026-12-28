@@ -69,6 +69,8 @@
     <string name="xbox_cloud_other">Du spielst noch %1$s</string>
     <string name="xbox_cloud_other_unknown">Ein anderes Spiel läuft noch</string>
     <string name="xbox_cloud_other_text">Es wird beendet, und was nicht gespeichert ist, geht verloren.</string>
+    <string name="xbox_cloud_other_several">Es laufen noch mehrere Spiele</string>
+    <string name="xbox_cloud_other_several_text">Sie werden beendet, und was nicht gespeichert ist, geht verloren.</string>
     <string name="xbox_cloud_other_go">Beenden und starten</string>
     <string name="xbox_cloud_other_failed">Das andere Spiel ließ sich nicht beenden. Versuch es gleich noch einmal.</string>
     <string name="xbox_cloud_step_titles">Prüfe, was du spielen kannst</string>

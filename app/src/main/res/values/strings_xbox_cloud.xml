@@ -69,6 +69,8 @@
     <string name="xbox_cloud_other">You are still playing %1$s</string>
     <string name="xbox_cloud_other_unknown">Another game is still running</string>
     <string name="xbox_cloud_other_text">It will be closed, and what is not saved in it is lost.</string>
+    <string name="xbox_cloud_other_several">Several games are still running</string>
+    <string name="xbox_cloud_other_several_text">They will be closed, and what is not saved in them is lost.</string>
     <string name="xbox_cloud_other_go">Close it and play</string>
     <string name="xbox_cloud_other_failed">The other game could not be closed. Try again in a moment.</string>
     <string name="xbox_cloud_step_titles">Finding out what you can play</string>

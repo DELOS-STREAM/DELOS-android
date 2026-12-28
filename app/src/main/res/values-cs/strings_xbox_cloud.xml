@@ -69,6 +69,8 @@
     <string name="xbox_cloud_other">Hraješ ještě %1$s</string>
     <string name="xbox_cloud_other_unknown">Ještě běží jiná hra</string>
     <string name="xbox_cloud_other_text">Ukončí se a co v ní není uložené, přijde vniveč.</string>
+    <string name="xbox_cloud_other_several">Ještě běží víc her</string>
+    <string name="xbox_cloud_other_several_text">Ukončí se a co v nich není uložené, přijde vniveč.</string>
     <string name="xbox_cloud_other_go">Ukončit a spustit</string>
     <string name="xbox_cloud_other_failed">Druhou hru se nepodařilo ukončit. Zkus to za chvíli.</string>
     <string name="xbox_cloud_step_titles">Zjišťuju, co můžeš hrát</string>

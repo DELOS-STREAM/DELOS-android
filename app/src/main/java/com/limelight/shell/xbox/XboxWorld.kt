@@ -17,6 +17,7 @@ import com.limelight.xbox.XboxAccount
 import com.limelight.xbox.XboxAccountState
 import com.limelight.xbox.XboxConsole
 import com.limelight.xbox.XboxConsoleStore
+import com.limelight.xbox.XboxFailure
 import com.limelight.xbox.XboxKept
 import com.limelight.xbox.XboxLibrary
 import com.limelight.xbox.XboxService
@@ -90,6 +91,8 @@ internal interface XboxSource {
     fun refresh(all: Boolean = true)
     /** The side is on the screen: the time to ask for what only it shows. */
     fun shown() = Unit
+    /** A start did not reach the console [id]: it is not on after all. */
+    fun unreached(id: String) = Unit
     /** Signs out; the returned function takes it back. */
     fun signOut(): () -> Unit
     fun add(console: XboxConsole)
@@ -120,6 +123,7 @@ private class LiveXbox(context: Context) : XboxSource {
     override fun cancelSignIn() = owner.cancelSignIn()
     override fun refresh(all: Boolean) = owner.refresh(all)
     override fun shown() = owner.sideShown()
+    override fun unreached(id: String) = owner.startFailed(id, XboxFailure.CONSOLE_OFFLINE)
     override fun signOut() = owner.signOut()
     override fun add(console: XboxConsole) = store.add(console)
     override fun remove(id: String) = store.remove(id)

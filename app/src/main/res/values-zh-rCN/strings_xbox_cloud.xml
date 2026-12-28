@@ -69,6 +69,8 @@
     <string name="xbox_cloud_other">你还在玩 %1$s</string>
     <string name="xbox_cloud_other_unknown">另一款游戏仍在运行</string>
     <string name="xbox_cloud_other_text">它会被关闭，未保存的内容将丢失。</string>
+    <string name="xbox_cloud_other_several">仍有多款游戏在运行</string>
+    <string name="xbox_cloud_other_several_text">它们将被关闭，未保存的内容会丢失。</string>
     <string name="xbox_cloud_other_go">关闭并启动</string>
     <string name="xbox_cloud_other_failed">无法关闭另一款游戏。请稍后再试。</string>
     <string name="xbox_cloud_step_titles">正在确认你能玩什么</string>

@@ -69,6 +69,8 @@
     <string name="xbox_cloud_other">%1$sをまだプレイ中です</string>
     <string name="xbox_cloud_other_unknown">別のゲームが実行中です</string>
     <string name="xbox_cloud_other_text">終了し、保存していない内容は失われます。</string>
+    <string name="xbox_cloud_other_several">複数のゲームがまだ実行中です</string>
+    <string name="xbox_cloud_other_several_text">終了すると、保存していない内容は失われます。</string>
     <string name="xbox_cloud_other_go">終了して開始</string>
     <string name="xbox_cloud_other_failed">別のゲームを終了できませんでした。少し待ってからお試しください。</string>
     <string name="xbox_cloud_step_titles">遊べるゲームを確認中</string>

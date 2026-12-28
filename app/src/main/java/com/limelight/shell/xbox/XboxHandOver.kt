@@ -29,9 +29,10 @@ internal object XboxHandOver {
         }
     }
 
-    /** Shows [result] on the XBOX side's own page when it has one; false: the result overlay shows it. */
-    fun showProblem(shell: ShellState, result: StreamResult): Boolean {
+    /** Shows [result] on the XBOX side's own page when it has one; false: the result overlay shows it. A console that was not reached shows as such in [source]. */
+    fun showProblem(shell: ShellState, result: StreamResult, source: () -> XboxSource): Boolean {
         val problem = XboxProblem.entries.firstOrNull { it.name == result.problem } ?: return false
+        if (problem == XboxProblem.UNREACHABLE) source().unreached(result.consoleId)
         shell.navigate(Screen.Xbox(XboxStep.Problem(problem, result.pcName, result.details), back = Screen.Start))
         return true
     }

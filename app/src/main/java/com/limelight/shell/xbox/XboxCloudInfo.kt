@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -188,6 +189,8 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
         ratings.animateTo(total.toFloat(), tween(total, easing = LinearEasing))
     }
     val ringColors = LocalDelosColors.current
+    // Where Play is on the page: ratings that come later push it down, and the ring is drawn again
+    var playAt by remember { mutableFloatStateOf(0f) }
     val now = library.state.collectAsStateWithLifecycle()
     val verdict by remember(game) { derivedStateOf { CloudStart.of(game, now.value, null, null) } }
     val answer by rememberCloudAnswer(state, game)
@@ -245,7 +248,7 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
                         val head = legibleHeader(LocalDelosColors.current, if (appearance.heroBackground) appearance.heroOpacity / 100f else 0f)
                         CompositionLocalProvider(LocalDelosColors provides head.copy(text2 = head.text, text3 = head.text2)) {
                             Header(library, state, game, details, known, fit, layout, area.top, { open.value }, from, play, verdict, answer, ratings::value, still || tv, media.isNotEmpty(),
-                                active = !leaving && viewer == null && shell.layer == null, settled = settled(), register = { parts[it] = PartFocus(HEAD) }, onFocused, { hovered = true }) { onStart(game) }
+                                active = !leaving && viewer == null && shell.layer == null, settled = settled(), onPlaced = { playAt = it }, register = { parts[it] = PartFocus(HEAD) }, onFocused, { hovered = true }) { onStart(game) }
                         }
                         Column(Modifier.graphicsLayer { alpha = ((open.value - .5f) * 2f).coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }) {
                             if (fit.compact) Glance(game, details, known, ratings::value, still || tv, fit)
@@ -260,6 +263,7 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
                     }
                     Spacer(Modifier.matchParentSize().graphicsLayer().drawBehind {
                         track.firstVisibleItemScrollOffset
+                        playAt
                         with(focus) { drawRing(ringColors, k, shown = if (leaving) 0f else 1f) }
                     })
                 }
@@ -315,12 +319,13 @@ private fun rememberCloudMedia(library: XboxLibrary, game: CloudGame, details: C
 private fun Header(
     library: XboxLibrary, state: XboxCloudState, game: CloudGame, details: CloudDetails?, known: CloudFacts?, fit: OverviewHeaderFit, layout: XboxCloudLayout, top: Float,
     open: () -> Float, from: androidx.compose.ui.geometry.Rect?, play: FocusRequester, verdict: CloudStart, answer: CloudAnswer?, ratings: () -> Float, reduced: Boolean, media: Boolean, active: Boolean,
-    settled: Boolean, register: (String) -> Unit, onFocused: (String) -> Unit, onHover: () -> Unit, onStart: () -> Unit,
+    settled: Boolean, onPlaced: (Float) -> Unit, register: (String) -> Unit, onFocused: (String) -> Unit, onHover: () -> Unit, onStart: () -> Unit,
 ) {
     val stage = LocalStage.current
     val colors = LocalDelosColors.current
     val res = textResources()
     val shape = RoundedCornerShape(30.px)
+    val focus = LocalOverviewFocus.current
     Box(Modifier.fillMaxWidth().then(if (fit.compact) Modifier else Modifier.heightIn(min = (stage.stageHeight - OverviewSize.HEADER_ROOM).px)).overviewSection(HEAD)) {
         Row(Modifier.padding(start = (fit.side + stage.frame.left).px, end = (fit.side + stage.frame.right).px, top = top.px, bottom = 70.px)) {
             Box(Modifier.cloudFlight(from.takeUnless { reduced }, open).size(fit.cover.px, fit.coverHeight.px).clip(shape)) {
@@ -338,7 +343,7 @@ private fun Header(
                     style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.Bold, fontSize = titleSize(game.name, fit).tpx, lineHeight = 1.12.em, letterSpacing = (-.01).em))
                 Tags(game, details, Modifier.staggerEntrance(2))
                 if (!fit.compact) Ratings(details, known, ratings, reduced, Modifier.staggerEntrance(3))
-                Row(Modifier.padding(vertical = 14.px).staggerEntrance(4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(46.px)) {
+                Row(Modifier.onGloballyPositioned { row -> focus?.host?.takeIf { it.isAttached }?.let { onPlaced(it.localPositionOf(row).y) } }.padding(vertical = 14.px).staggerEntrance(4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(46.px)) {
                     OverviewButton("play", if (verdict.starts) Symbols.PLAY_ARROW else Symbols.INFO, stringResource(if (verdict.starts) R.string.xbox_cloud_start else R.string.xbox_cloud_why_not), primary = true, play, onStart,
                         register, onFocused, onHover, effectActive = active, effectRunning = settled)
                     val wait = answer?.wait

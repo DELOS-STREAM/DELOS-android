@@ -357,7 +357,7 @@ fun Shell(
         // The launch scene that was waiting for the stream goes away when the shell resumes; the overlay follows it
         withTimeoutOrNull(3_000) { snapshotFlow { shell.launch == null }.first { it } }
         // What an XBOX stream ended with may have a page of its own, with what to do about it
-        if (com.limelight.shell.xbox.XBOX_BUILT && com.limelight.shell.xbox.XboxHandOver.showProblem(shell, r)) {
+        if (com.limelight.shell.xbox.XBOX_BUILT && com.limelight.shell.xbox.XboxHandOver.showProblem(shell, r) { com.limelight.shell.xbox.XboxWorld.source(appContext) }) {
             results.value = null
             return@LaunchedEffect
         }

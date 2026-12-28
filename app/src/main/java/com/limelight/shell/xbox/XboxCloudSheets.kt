@@ -293,11 +293,12 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
                 BasicText(game.name, Modifier.staggerEntrance(0, Motion.MENU_DELAY), maxLines = 3, overflow = TextOverflow.Ellipsis,
                     style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (game.name.length > 40 || layout.narrow) 32 else 42).tpx, lineHeight = 1.18.em))
                 val warn = verdict < CloudStart.WAIT
+                val several = (answer?.running?.sessions ?: 0) > 1
                 val title = when (verdict) {
                     CloudStart.OUTSIDE -> stringResource(R.string.xbox_cloud_outside_title)
                     CloudStart.NO_HOURS -> stringResource(R.string.xbox_problem_playtime_title)
                     CloudStart.OFFLINE -> stringResource(R.string.xbox_cloud_offline)
-                    CloudStart.OTHER -> answer?.running?.game?.name?.let { stringResource(R.string.xbox_cloud_other, it) } ?: stringResource(R.string.xbox_cloud_other_unknown)
+                    CloudStart.OTHER -> if (several) stringResource(R.string.xbox_cloud_other_several) else answer?.running?.game?.name?.let { stringResource(R.string.xbox_cloud_other, it) } ?: stringResource(R.string.xbox_cloud_other_unknown)
                     CloudStart.WAIT -> answer?.wait?.let { stringResource(R.string.xbox_cloud_queue, it) }
                     CloudStart.NOW -> stringResource(R.string.xbox_cloud_no_wait)
                     CloudStart.UNKNOWN -> null
@@ -315,7 +316,7 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
                     CloudStart.OUTSIDE -> stringResource(R.string.xbox_cloud_outside_text)
                     CloudStart.NO_HOURS -> stringResource(if (library.time?.resets == CloudReset.MONTHLY) R.string.xbox_cloud_none_text else R.string.xbox_cloud_none_text_unknown)
                     CloudStart.OFFLINE -> stringResource(R.string.xbox_cloud_offline_text)
-                    CloudStart.OTHER -> stringResource(R.string.xbox_cloud_other_text)
+                    CloudStart.OTHER -> stringResource(if (several) R.string.xbox_cloud_other_several_text else R.string.xbox_cloud_other_text)
                     CloudStart.WAIT -> if ((answer?.wait ?: 0) > BUSY_FROM) stringResource(R.string.xbox_cloud_wait_text) else null
                     else -> null
                 }

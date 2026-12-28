@@ -22,6 +22,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -51,16 +52,17 @@ private const val WAITING_FRAME_NS = 30_000_000L
 /**
  * [tunnel] over the whole scene, drawn by [TunnelRenderer]. Its first frame is asked for at once, before its view is in the window, so that
  * the stream's window opens with the tunnel the shell's one showed. Until a tunnel is ready, or where it cannot be drawn, the scene is the
- * calm one of reduced motion ([ground]).
+ * calm one of reduced motion ([ground]). [text]: where the information stands, whose dimmest line is [ink]; the tunnel steps back there.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
-internal fun LaunchTunnelScene(tunnel: LaunchTunnel, progress: () -> Float, opening: () -> Float, clock: () -> Float, colours: TunnelColours, ground: Brush, modifier: Modifier = Modifier) {
+internal fun LaunchTunnelScene(tunnel: LaunchTunnel, progress: () -> Float, opening: () -> Float, clock: () -> Float, colours: TunnelColours, ground: Brush, modifier: Modifier = Modifier,
+                               ink: Color = Color.White, text: () -> TunnelText? = { null }) {
     val context = LocalContext.current
     val run = remember { TunnelRun(LaunchHandoff.travel, LaunchHandoff.speedProgress) }
-    val output = remember(tunnel, colours) {
+    val output = remember(tunnel, colours, ink) {
         val window = context.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds
-        TunnelRenderer.open(tunnel, colours, window.width(), window.height()).also { it.draw(run.step(clock(), progress(), opening())) }
+        TunnelRenderer.open(tunnel, colours, window.width(), window.height(), TunnelText.ceiling(ink)).also { it.draw(run.step(clock(), progress(), opening(), text())) }
     }
     var ready by remember(output) { mutableStateOf(false) }
     // Its last picture would lie over the stream
@@ -81,7 +83,7 @@ internal fun LaunchTunnelScene(tunnel: LaunchTunnel, progress: () -> Float, open
             if (from == 0L) from = now
             if (now - from > WAITING_NS && opening() <= 0f && now - last < WAITING_FRAME_NS) return@withFrameNanos
             last = now
-            output.draw(run.step(clock(), progress(), opening()))
+            output.draw(run.step(clock(), progress(), opening(), text()))
         }
     }
     LaunchedEffect(output) {

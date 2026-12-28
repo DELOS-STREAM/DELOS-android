@@ -38,6 +38,7 @@ import com.limelight.shell.ui.*
 import com.limelight.xbox.CloudAccess
 import com.limelight.xbox.CloudLibrary
 import com.limelight.xbox.CloudStep
+import com.limelight.xbox.XboxFailure
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -52,12 +53,13 @@ private val CloudStep.label: Int get() = when (this) {
  * without a count has none. Also what the page says when the account has nothing to play from the cloud.
  */
 @Composable
-internal fun XboxCloudOpening(library: CloudLibrary, onRetry: () -> Unit, onBack: () -> Unit) {
+internal fun XboxCloudOpening(library: CloudLibrary, onRetry: () -> Unit, onSignIn: () -> Unit, onBack: () -> Unit) {
     val stage = LocalStage.current
     val colors = LocalDelosColors.current
     val res = textResources()
     val layout = remember(stage) { XboxCloudLayout(stage, false) }
     val opening = library.opening
+    val signedOut = library.failure == XboxFailure.SIGNED_OUT
     val refused = library.access == CloudAccess.NO_PLAN || library.access == CloudAccess.NOT_IN_COUNTRY
     val failed = !refused && library.failure != null
     val empty = !refused && !failed && opening == null && library.access == CloudAccess.ALLOWED
@@ -72,11 +74,12 @@ internal fun XboxCloudOpening(library: CloudLibrary, onRetry: () -> Unit, onBack
     val side = if (layout.flat) 250f else 330f
     Column(Modifier.fillMaxSize().contentAreaPadding(), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy((if (layout.flat) 12 else if (layout.narrow) 18 else 30).px, Alignment.CenterVertically)) {
-        Orbit(library, side, failed, refused || empty)
+        Orbit(library, side, if (signedOut) Symbols.ACCOUNT_CIRCLE else if (failed) Symbols.WIFI_OFF else if (refused || empty) Symbols.PLAN else null)
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.px)) {
             val title = when {
                 library.access == CloudAccess.NO_PLAN -> stringResource(R.string.xbox_plan_none)
                 library.access == CloudAccess.NOT_IN_COUNTRY -> stringResource(R.string.xbox_cloud_not_here)
+                signedOut -> stringResource(R.string.xbox_problem_sign_in_title)
                 failed -> stringResource(R.string.xbox_cloud_failed)
                 empty -> stringResource(R.string.xbox_cloud_no_games)
                 else -> stringResource(step.label)
@@ -86,6 +89,7 @@ internal fun XboxCloudOpening(library: CloudLibrary, onRetry: () -> Unit, onBack
             val note = when {
                 library.access == CloudAccess.NO_PLAN -> stringResource(R.string.xbox_plan_none_note)
                 library.access == CloudAccess.NOT_IN_COUNTRY -> stringResource(R.string.xbox_cloud_not_here_note)
+                signedOut -> stringResource(R.string.xbox_problem_sign_in)
                 failed && total != null && opening.done > 0 -> stringResource(R.string.xbox_cloud_failed_kept, groupedNumber(opening.done), groupedNumber(total))
                 failed -> stringResource(R.string.xbox_sign_in_failed)
                 empty -> stringResource(R.string.xbox_cloud_no_games_note)
@@ -97,17 +101,18 @@ internal fun XboxCloudOpening(library: CloudLibrary, onRetry: () -> Unit, onBack
                 BasicText(note ?: " ", style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 26.tpx, textAlign = TextAlign.Center))
             }
         }
-        if (!refused && !empty) Steps(step, failed, layout.narrow)
+        if (!refused && !empty && !signedOut) Steps(step, failed, layout.narrow)
         if (choice) FocusRow(FocusSpacing.PILL, 24f) {
-            PillButton(stringResource(R.string.stream_result_try_again), Symbols.REFRESH, onRetry, Modifier.focusRequester(first), primary = true)
+            if (signedOut) PillButton(stringResource(R.string.xbox_problem_sign_in_action), Symbols.ACCOUNT_CIRCLE, onSignIn, Modifier.focusRequester(first), primary = true)
+            else PillButton(stringResource(R.string.stream_result_try_again), Symbols.REFRESH, onRetry, Modifier.focusRequester(first), primary = true)
             PillButton(stringResource(R.string.shell_hint_back), Symbols.ARROW_BACK, onBack, clickCue = Cue.BACK)
         }
     }
 }
 
-/** The ring of the step's own count with the loader's moon on it, the count inside. */
+/** The ring of the step's own count with the loader's moon on it, the count inside. [ended]: the icon of why it goes no further. */
 @Composable
-private fun Orbit(library: CloudLibrary, side: Float, failed: Boolean, still: Boolean) {
+private fun Orbit(library: CloudLibrary, side: Float, ended: String?) {
     val colors = LocalDelosColors.current
     val opening = library.opening
     val total = opening?.total
@@ -116,7 +121,7 @@ private fun Orbit(library: CloudLibrary, side: Float, failed: Boolean, still: Bo
     val k = stageUnit()
     Box(Modifier.size(side.px), contentAlignment = Alignment.Center) {
         // Counted steps fill the ring; before the first count the ring turns
-        if (opening?.total == null && !failed && !still) Spinner(side, stroke = 6f) else Canvas(Modifier.fillMaxSize()) {
+        if (opening?.total == null && ended == null) Spinner(side, stroke = 6f) else Canvas(Modifier.fillMaxSize()) {
             val inset = 6f * k
             val box = Size(size.width - 2 * inset, size.height - 2 * inset)
             drawArc(colors.text.copy(alpha = .14f), 0f, 360f, false, Offset(inset, inset), box, style = Stroke(6f * k))
@@ -130,7 +135,7 @@ private fun Orbit(library: CloudLibrary, side: Float, failed: Boolean, still: Bo
         }
         Box(Modifier.size((side - 52f).px).clip(CircleShape).background(Brush.radialGradient(listOf(colors.fill.copy(alpha = .6f), colors.fill.copy(alpha = 0f))))
             .glass(GlassRole.BADGE, colors.surface2, androidx.compose.foundation.shape.RoundedCornerShape(999f)), contentAlignment = Alignment.Center) {
-            if (failed || still || total == null) Symbol(if (failed) Symbols.WIFI_OFF else if (still) Symbols.PLAN else Symbols.CLOUD, 120.tpx, colors.accentText, filled = !failed)
+            if (ended != null || total == null) Symbol(ended ?: Symbols.CLOUD, 120.tpx, colors.accentText, filled = ended != Symbols.WIFI_OFF)
             else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 BasicText(groupedNumber(opening.done), maxLines = 1, style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.Bold,
                     fontSize = (if (opening.done >= 1000) side * .19f else side * .29f).tpx, fontFeatureSettings = "tnum"))

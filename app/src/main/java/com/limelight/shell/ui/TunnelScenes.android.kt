@@ -18,10 +18,10 @@ internal object TunnelScenes {
         "void main() { outColor = texture(uPicture, gl_FragCoord.xy / uSize); }"
 
     val DUST_VERTEX: String get() = HEAD + DUST_PLACE
-    val DUST_FRAGMENT: String get() = HEAD + DUST_LIGHT
+    val DUST_FRAGMENT: String get() = HEAD + BEHIND_TEXT + DUST_LIGHT
 
     /** The fragment shader of [tunnel]. */
-    fun fragment(tunnel: LaunchTunnel): String = HEAD + COMMON + HELPERS + VIGNETTE + when (tunnel) {
+    fun fragment(tunnel: LaunchTunnel): String = HEAD + COMMON + HELPERS + VIGNETTE + BEHIND_TEXT + STEP_BACK + when (tunnel) {
         LaunchTunnel.CLASSIC -> CLASSIC
         LaunchTunnel.GATES -> KIT + GATES + FRAME
         LaunchTunnel.HONEYCOMB -> KIT + HONEYCOMB + FRAME
@@ -35,6 +35,21 @@ internal object TunnelScenes {
 uniform vec2 uResolution; uniform float uTime,uProgress,uOpening,uTravel;
 uniform vec3 uGround,uAccent,uBody,uDeep; uniform vec3 P0,P1,P2,P3,PW;
 layout(location=0) out vec4 outColor;layout(location=1) out vec4 outDepth;
+"""
+
+    /**
+     * How far the tunnel steps back behind the information ([TunnelText]) at `raw`, in heights of the screen from its middle: wholly under
+     * the block, not at all .16 beyond it, and gone with the text as the exit begins.
+     */
+    private const val BEHIND_TEXT = """
+uniform vec4 uText;
+float behindText(vec2 raw,vec4 block,float opening){float t=length(max(abs(raw-block.xy)-block.zw,0.));return (1.-smoothstep(0.,.16,t))*(1.-smoothstep(0.,.34,clamp(opening,0.,1.)));}
+"""
+
+    /** The tunnel makes room, never the text: what is dim stays, what is bright nears the ceiling and never passes it. After the tone curve. */
+    private const val STEP_BACK = """
+uniform float uCeiling;
+vec3 stepBack(vec3 c,vec2 raw,float o){float light=dot(pow(c,vec3(2.2)),vec3(.2126,.7152,.0722));return c*pow(mix(1.,1./(1.+light/uCeiling),behindText(raw,uText,o)),1./2.2);}
 """
 
     /** The classic tunnel's constants and hash. */
@@ -106,10 +121,8 @@ void main(){
  float edge=smoothstep(.28,.93,length(raw)),ea=atan(raw.y,raw.x);
  c+=(P1*pow(.5+.5*sin(ea*2.-uTime*.72),6.)+P3*.5*pow(.5+.5*cos(ea*3.+uTime*.43+1.2),8.))*edge*.13*(1.-smoothstep(.25,.7,o));
  c*=vignette(raw,aspect);
- /* The background steps back behind the title and the stage, never the text */
- vec2 tx=vec2(raw.x/.46,(raw.y-.33)/.15);c*=1.-.5*exp(-dot(tx,tx)*dot(tx,tx))*(1.-smoothstep(0.,.34,o));
  c+=vec3((hash(dot(fc,vec2(1.,31.)))-.5)*.002);
- c=pow(max(vec3(0.),1.-exp(-c*1.55)),vec3(1.12));
+ c=stepBack(pow(max(vec3(0.),1.-exp(-c*1.55)),vec3(1.12)),raw,o);
  outColor=vec4(c*opacity,opacity);outDepth=vec4(min(gD/26.,1.));}
 """
 
@@ -220,11 +233,10 @@ vec4 today(vec2 fragCoord) {
 
     color *= blackEnd(screen, vec2(0.), o); color *= vignette((uv - uCenter) * vec2(aspect, 1.), aspect); float throat = 0.;
     color *= 1. - throat * .94;
-    vec2 tx = vec2((uv.x - .5) * aspect / .46, (uv.y - .83) / .15); color *= 1. - .5 * exp(-dot(tx, tx) * dot(tx, tx)) * (1. - smoothstep(0., .34, o));
     // WebGL gl_FragCoord was bottom-up; preserve its grain seed without flipping the tunnel.
     vec2 grainCoord = vec2(fragCoord.x, uResolution.y - fragCoord.y);
     color += vec3((hash(dot(grainCoord, vec2(1., 31.))) - .5) * .002);
-    color = pow(max(vec3(0.), 1. - exp(-color * 1.55)), vec3(1.12));
+    color = stepBack(pow(max(vec3(0.), 1. - exp(-color * 1.55)), vec3(1.12)), (uv - uCenter) * vec2(aspect, 1.), o);
     return vec4(vec3(color * opacity), opacity);
 }
 void main() { outColor = today(vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y)); outDepth = vec4(1.); }
@@ -409,14 +421,13 @@ void main(){float i=float(gl_InstanceID);vec2 corner=vec2(gl_VertexID&1,gl_Verte
  float R0=length(a/zoom-end);light*=mix(1.,smoothstep(.03,.24,R0),calm());
  float gz=smoothstep(.2,.85,o),rs=length(a/zoom-end*calm());light*=smoothstep(.05+.10*gz,.16+.15*gz,rs)*smoothstep(0.,.10,z)*(1.-smoothstep(.985,1.,z));
  float e=length(raw/vec2(asp*.5,.5)),vg=smoothstep(.55,1.4,e);light*=1.-.94*vg*(.45+.55*vg);
- vec2 tx=vec2(raw.x/.46,(raw.y-.33)/.15);light*=1.-.55*exp(-dot(tx,tx)*dot(tx,tx))*(1.-smoothstep(0.,.34,o));
  float iris=clamp((o-.66)/.28,0.,1.);iris=iris*iris*iris*(iris*(iris*6.-15.)+10.);float ap=mix(-.161,length(vec2(asp,1.))*.5+.165,iris);light*=smoothstep(ap-.16,ap+.16,length(raw));
  col=vec4(c,light);if(n<.06||light<.004)p=vec2(9e5);gl_Position=vec4(p/uSize*2.*vec2(1.,-1.),0.,1.);}
 """
 
     /** A particle's light: a disc, a streak at speed, a glint or a sliver; the larger, the softer. */
     private const val DUST_LIGHT = """
-in vec2 q;in vec4 col;flat in float kind;flat in vec2 box;flat in float core,soft;out vec4 outColor;
+in vec2 q;in vec4 col;flat in float kind;flat in vec2 box;flat in float core,soft;out vec4 outColor;uniform vec2 uSize;uniform float uOpening,uKeep;
 void main(){float dx=max(abs(q.x)-box.x,0.),d=length(vec2(dx,q.y)),a;
  if(kind==4.){a=smoothstep(core+.5,core-.5,max(dx,abs(q.y)));}
  else if(kind==3.){a=smoothstep(core*.55+.6,core*.55-.4,abs(q.y)*(1.)+0.*dx)*smoothstep(1.2,0.,dx);}
@@ -424,6 +435,8 @@ void main(){float dx=max(abs(q.x)-box.x,0.),d=length(vec2(dx,q.y)),a;
  /* A streak is brightest at its head */
  if(kind<1.5&&box.x>1.)a*=mix(.25,1.25,clamp(q.x/box.x*.5+.5,0.,1.));
  if(kind==2.){float l=core*9.*box.y+.001;a+=box.y*(exp(-abs(q.y)*1.9)*smoothstep(l,0.,abs(q.x))+exp(-abs(q.x)*1.9)*smoothstep(l,0.,abs(q.y)));}
- vec3 c=1.-exp(-1.35*col.rgb*col.a*a);outColor=vec4(c*mix(1.,.36,soft),0.);}
+ vec3 c=1.-exp(-1.35*col.rgb*col.a*a);vec2 raw=(gl_FragCoord.xy-uSize*.5)*vec2(1.,-1.)/uSize.y;
+ /* Behind the information a particle is a hint: its light adds to the scene's ceiling */
+ outColor=vec4(c*mix(1.,.36,soft)*mix(1.,uKeep,behindText(raw,uText,uOpening)),0.);}
 """
 }

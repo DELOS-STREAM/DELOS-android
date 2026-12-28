@@ -101,22 +101,26 @@ internal object HyperspaceTravel {
 }
 
 /** One moment of a tunnel: the scene's clock and travel, the smoothed progress of its speed and the exit's opening. */
-internal class TunnelFrame(val time: Float, val travel: Float, val progress: Float, val opening: Float)
+internal class TunnelFrame(val time: Float, val travel: Float, val progress: Float, val opening: Float, val text: TunnelText = TunnelText.Usual)
 
 /** A window's flight: goes on from the [travel] and speed the other window left in [LaunchHandoff], and leaves its own there. */
 internal class TunnelRun(private var travel: Float, private var speedProgress: Float) {
     private var lastTime = -1f
+    private var place = LaunchHandoff.text
 
-    /** The next frame, at [now] on the scene's clock. */
-    fun step(now: Float, progress: Float, opening: Float): TunnelFrame {
+    /** The next frame, at [now] on the scene's clock; [text]: where the information stands, null while it is not measured. */
+    fun step(now: Float, progress: Float, opening: Float, text: TunnelText? = null): TunnelFrame {
         val dt = if (lastTime < 0f) 0f else now - lastTime
         lastTime = now
         speedProgress = HyperspaceTravel.follow(speedProgress, progress.coerceIn(0f, 1f), dt)
         // Frozen once the exit starts: the exit's own integral takes over ([HyperspaceTravel.exit])
         if (opening <= 0f) travel = HyperspaceTravel.advance(travel, speedProgress, dt)
+        // It follows a line or a logo that changes the block softly
+        if (text != null) place = place?.towards(text, TunnelText.follow(dt)) ?: text
+        LaunchHandoff.text = place
         LaunchHandoff.travel = travel
         LaunchHandoff.speedProgress = speedProgress
-        return TunnelFrame(now, travel, speedProgress, opening.coerceIn(0f, 1f))
+        return TunnelFrame(now, travel, speedProgress, opening.coerceIn(0f, 1f), place ?: TunnelText.Usual)
     }
 }
 

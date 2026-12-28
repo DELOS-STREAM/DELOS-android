@@ -40,7 +40,7 @@ internal object TunnelRenderer {
     private const val REST_MS = 5_000L
 
     /** A window's picture of one start: a queue of frames that a TextureView shows. */
-    class Output internal constructor(val tunnel: LaunchTunnel, val colours: TunnelColours, width: Int, height: Int) {
+    class Output internal constructor(val tunnel: LaunchTunnel, val colours: TunnelColours, width: Int, height: Int, internal val ceiling: Float) {
         val texture = SurfaceTexture(false).apply { setDefaultBufferSize(width, height) }
         internal val surface = Surface(texture)
         internal var egl: EGLSurface = EGL14.EGL_NO_SURFACE
@@ -193,7 +193,8 @@ internal object TunnelRenderer {
         handler.postDelayed(end, REST_MS)
     }
 
-    fun open(tunnel: LaunchTunnel, colours: TunnelColours, width: Int, height: Int): Output = Output(tunnel, colours, max(1, width), max(1, height))
+    /** [ceiling]: the brightest the scene may be behind the information ([TunnelText.ceiling]). */
+    fun open(tunnel: LaunchTunnel, colours: TunnelColours, width: Int, height: Int, ceiling: Float): Output = Output(tunnel, colours, max(1, width), max(1, height), ceiling)
 
     private fun since(start: Long) = (System.nanoTime() - start) / 1_000_000
 
@@ -295,6 +296,8 @@ internal object TunnelRenderer {
             set("uAccent", colours.accentLight)
             set("uBody", colours.bodyLight)
             set("uDeep", colours.deepLight)
+            set("uCeiling", output.ceiling)
+            text(frame.text)
             shades(colours)
         }
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
@@ -331,6 +334,8 @@ internal object TunnelRenderer {
             set("uR", dust.from, dust.to, 1f)
             set("uMode", dust.mode)
             set("uK", dust.bend)
+            set("uKeep", TunnelText.DUST)
+            text(frame.text)
             shades(colours)
         }
         GLES30.glEnable(GLES30.GL_BLEND)
@@ -340,6 +345,8 @@ internal object TunnelRenderer {
         val error = GLES30.glGetError()
         check(error == GLES30.GL_NO_ERROR) { "GL $error" }
     }
+
+    private fun Program.text(place: TunnelText) = set("uText", place.x, place.y, place.halfWidth, place.halfHeight)
 
     private fun Program.shades(colours: TunnelColours) = colours.shades.run {
         set("P0", deep)
