@@ -430,6 +430,7 @@ Launch-parameter inspection is strictly read-only:
 | Tunnel render scale | **0.6** (1152×648 at 1920×1080) | `HyperspaceConfig.RENDER_SCALE` |
 | The next tunnel is made ready | **2 s** after the shell is up or back | `TUNNEL_AHEAD_MS` in `Shell.kt` |
 | The renderer goes | **5 s** after its last use | `TunnelRenderer` |
+| A start that waits longer than 60 s (the queue of XBOX's cloud) | about **30** pictures a second until it opens | `WAITING_FRAME_NS` in `LaunchTunnelScene` |
 | Particles | 3250 to 4250 | `TunnelRenderer.dust` |
 | Weight of the accents in the classic tunnel | `accent` **×1.5**, `accent2` **×1.3**, `accent3` **×0.5** | `HyperspaceConfig.ACCENT_GAIN`, `ACCENT2_GAIN`, `ACCENT3_GAIN` |
 | Visible dwell of a connection line | **1200 ms** | `HyperspaceConfig.LINE_MS` |
