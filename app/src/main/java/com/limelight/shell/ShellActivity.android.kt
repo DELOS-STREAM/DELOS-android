@@ -419,7 +419,11 @@ class ShellActivity : ComponentActivity() {
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         ControllerGlyphs.motion(event)
         shellState?.overviewViewerInput?.invoke()
-        return moveInField(event) || super.dispatchGenericMotionEvent(event)
+        if (moveInField(event)) return true
+        if (event.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK) && event.action == MotionEvent.ACTION_MOVE) keys.triggers(event.deviceId,
+            maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE)),
+            maxOf(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS)))
+        return super.dispatchGenericMotionEvent(event)
     }
 
     /** Follows the current profile's settings for the Language row: it shows the app language, and choosing there sets it. */

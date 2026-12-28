@@ -3,12 +3,9 @@
     <string name="xbox_notice">Application communautaire non officielle. Elle n’est ni affiliée à Microsoft ni approuvée par Microsoft. « XBOX » et « Game Pass » sont des marques du groupe Microsoft.</string>
     <string name="xbox_notice_console">Application communautaire non officielle. Elle n’est ni affiliée à Microsoft ni approuvée par Microsoft. « XBOX » est une marque du groupe Microsoft.</string>
     <string name="xbox_start_setup_note">Il te faut un compte Microsoft et internet, même si tu joues chez toi.</string>
-    <string name="xbox_start_loading">Chargement de tes consoles et de tes jeux…</string>
     <string name="xbox_start_loading_consoles">Chargement de tes consoles…</string>
     <string name="xbox_start_choose">Choisis la console sur laquelle tu veux jouer.</string>
-    <string name="xbox_start_choose_cloud">Choisis une console ou joue depuis le cloud.</string>
     <string name="xbox_start_add">Ajoute une console de ton compte Microsoft.</string>
-    <string name="xbox_start_add_cloud">Ajoute une console ou joue depuis le cloud.</string>
     <string name="xbox_entry_console">Jouer depuis ma console</string>
     <string name="xbox_entry_console_text">L’image vient de ta console XBOX. Il suffit du compte Microsoft auquel elle est connectée.</string>
     <string name="xbox_entry_cloud">Game Pass depuis le cloud</string>
@@ -27,10 +24,11 @@
     <string name="xbox_warning_wifi">En Wi-Fi</string>
     <string name="xbox_warning_away">Hors de chez toi</string>
     <string name="xbox_settings_title">Réglages XBOX</string>
-    <string name="xbox_card_open">Ouvrir la bibliothèque</string>
-    <string name="xbox_card_choose">Choisir le premier jeu</string>
-    <string name="xbox_card_no_plan">Pas d’abonnement Game Pass</string>
-    <string name="xbox_card_label">Game Pass, ouvrir la bibliothèque</string>
+    <string name="xbox_side_consoles">Consoles</string>
+    <string name="xbox_plan_none">Pas de Game Pass actif</string>
+    <string name="xbox_plan_none_note">Cloud gaming nécessite un abonnement Game Pass.</string>
+    <string name="xbox_plan_unknown">Abonnement pas encore vérifié</string>
+    <string name="xbox_plan_unknown_note">Après la vérification, tu verras ici si tu peux jouer depuis le cloud.</string>
     <string name="xbox_time">%1$d h %2$d min</string>
     <string name="xbox_sign_in_title">Connecte-toi avec ton compte Microsoft</string>
     <string name="xbox_sign_in_note_console">Grâce au compte, DELOS trouve tes consoles. Internet est nécessaire même si tu joues chez toi.</string>
@@ -114,11 +112,6 @@
     <string name="xbox_settings_who">Compte connecté</string>
     <string name="xbox_settings_who_help">La connexion est stockée uniquement sur cet appareil, chiffrée. DELOS ne connaît pas le mot de passe.</string>
     <string name="xbox_settings_sign_out_help">Supprime la connexion de cet appareil. Les consoles quittent l’accueil, rien ne change sur le compte ni sur les consoles.</string>
-    <plurals name="xbox_card_games">
-        <item quantity="one">%d jeu</item>
-        <item quantity="many">%d de jeux</item>
-        <item quantity="other">%d jeux</item>
-    </plurals>
     <string name="xbox_button">Bouton XBOX</string>
     <string name="stream_help_xbox_button">Appuie sur le bouton XBOX de la console : son guide s’ouvre.</string>
     <string-array name="stream_loader_lines_xbox_session">

@@ -3,12 +3,9 @@
     <string name="xbox_notice">非公式のコミュニティアプリです。Microsoft とは提携しておらず、承認も受けていません。「XBOX」と「Game Pass」は Microsoft グループの商標です。</string>
     <string name="xbox_notice_console">非公式のコミュニティアプリです。Microsoft とは提携しておらず、承認も受けていません。「XBOX」は Microsoft グループの商標です。</string>
     <string name="xbox_start_setup_note">自宅で遊ぶ場合も、Microsoft アカウントとインターネットが必要です。</string>
-    <string name="xbox_start_loading">本体とゲームを読み込んでいます…</string>
     <string name="xbox_start_loading_consoles">本体を読み込んでいます…</string>
     <string name="xbox_start_choose">遊びたい本体を選んでください。</string>
-    <string name="xbox_start_choose_cloud">本体を選ぶか、クラウドから遊んでください。</string>
     <string name="xbox_start_add">Microsoft アカウントの本体を追加してください。</string>
-    <string name="xbox_start_add_cloud">本体を追加するか、クラウドから遊んでください。</string>
     <string name="xbox_entry_console">自分の本体から遊ぶ</string>
     <string name="xbox_entry_console_text">映像は自分の XBOX 本体から届きます。本体でサインインしている Microsoft アカウントだけで遊べます。</string>
     <string name="xbox_entry_cloud">クラウドから Game Pass</string>
@@ -27,10 +24,11 @@
     <string name="xbox_warning_wifi">Wi-Fi 接続</string>
     <string name="xbox_warning_away">自宅の外</string>
     <string name="xbox_settings_title">XBOX の設定</string>
-    <string name="xbox_card_open">ライブラリを開く</string>
-    <string name="xbox_card_choose">最初のゲームを選ぶ</string>
-    <string name="xbox_card_no_plan">Game Pass 未加入</string>
-    <string name="xbox_card_label">Game Pass、ライブラリを開く</string>
+    <string name="xbox_side_consoles">本体</string>
+    <string name="xbox_plan_none">有効な Game Pass なし</string>
+    <string name="xbox_plan_none_note">Cloud gaming には Game Pass のサブスクリプションが必要です。</string>
+    <string name="xbox_plan_unknown">サブスクリプション未確認</string>
+    <string name="xbox_plan_unknown_note">確認が済むと、クラウドで遊べるかどうかがここに表示されます。</string>
     <string name="xbox_time">%1$d 時間 %2$d 分</string>
     <string name="xbox_sign_in_title">Microsoft アカウントでサインイン</string>
     <string name="xbox_sign_in_note_console">DELOS はアカウントから本体を見つけます。自宅で遊ぶ場合もインターネットが必要です。</string>
@@ -114,9 +112,6 @@
     <string name="xbox_settings_who">サインイン中のアカウント</string>
     <string name="xbox_settings_who_help">サインイン情報はこのデバイスだけに暗号化して保存されます。DELOS はパスワードを知りません。</string>
     <string name="xbox_settings_sign_out_help">このデバイスからサインイン情報を削除します。本体はスタート画面から消えますが、アカウントや本体には変更がありません。</string>
-    <plurals name="xbox_card_games">
-        <item quantity="other">%d 本</item>
-    </plurals>
     <string name="xbox_button">XBOX ボタン</string>
     <string name="stream_help_xbox_button">本体の XBOX ボタンを押します：ガイドが開きます。</string>
     <string-array name="stream_loader_lines_xbox_session">

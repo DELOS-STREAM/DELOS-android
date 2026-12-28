@@ -44,8 +44,6 @@ private val LIGHT = DelosColors(
     onAccent = Color.White,
     glow = hsl(212f, 100f, 50f, .34f),
     scrim = hsl(213f, 58f, 34f, .3f),
-    // The moving veil under dark letters: a light edge, and the second text in place of the third
-    backdropShadow = Color(0xFFEEF5FD).copy(alpha = .69f), backdropText3 = hsl(216f, 36f, 29f),
     status = StatusInks(
         online = hsl(150f, 78f, 29f), ok = hsl(150f, 78f, 29f), warn = Color(0xFF8A5200), bad = hsl(3f, 80f, 34f),
         high = Color(0xFF8A5200), over = hsl(3f, 80f, 34f),

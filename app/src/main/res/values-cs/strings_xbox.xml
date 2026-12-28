@@ -3,12 +3,9 @@
     <string name="xbox_notice">Neoficiální komunitní aplikace. Není spojena se společností Microsoft ani jí není schválena. „XBOX“ a „Game Pass“ jsou ochranné známky skupiny společností Microsoft.</string>
     <string name="xbox_notice_console">Neoficiální komunitní aplikace. Není spojena se společností Microsoft ani jí není schválena. „XBOX“ je ochranná známka skupiny společností Microsoft.</string>
     <string name="xbox_start_setup_note">Potřebuješ účet Microsoft a internet, i když hraješ doma.</string>
-    <string name="xbox_start_loading">Načítám tvoje konzole a hry…</string>
     <string name="xbox_start_loading_consoles">Načítám tvoje konzole…</string>
     <string name="xbox_start_choose">Vyber konzoli, na které chceš hrát.</string>
-    <string name="xbox_start_choose_cloud">Vyber konzoli, nebo hraj z cloudu.</string>
     <string name="xbox_start_add">Přidej konzoli z účtu Microsoft.</string>
-    <string name="xbox_start_add_cloud">Přidej konzoli, nebo hraj z cloudu.</string>
     <string name="xbox_entry_console">Hrát z mé konzole</string>
     <string name="xbox_entry_console_text">Obraz jde z tvé konzole XBOX. Stačí účet Microsoft, na kterém je přihlášená.</string>
     <string name="xbox_entry_cloud">Game Pass z cloudu</string>
@@ -27,10 +24,11 @@
     <string name="xbox_warning_wifi">Na Wi-Fi</string>
     <string name="xbox_warning_away">Mimo domov</string>
     <string name="xbox_settings_title">Nastavení XBOX</string>
-    <string name="xbox_card_open">Otevřít knihovnu</string>
-    <string name="xbox_card_choose">Vybrat první hru</string>
-    <string name="xbox_card_no_plan">Bez předplatného Game Pass</string>
-    <string name="xbox_card_label">Game Pass, otevřít knihovnu</string>
+    <string name="xbox_side_consoles">Konzole</string>
+    <string name="xbox_plan_none">Bez aktivního Game Passu</string>
+    <string name="xbox_plan_none_note">Pro Cloud gaming potřebuješ předplatné Game Pass.</string>
+    <string name="xbox_plan_unknown">Předplatné zatím není ověřené</string>
+    <string name="xbox_plan_unknown_note">Po ověření tu uvidíš, jestli můžeš hrát z cloudu.</string>
     <string name="xbox_time">%1$d h %2$d min</string>
     <string name="xbox_sign_in_title">Přihlas se účtem Microsoft</string>
     <string name="xbox_sign_in_note_console">Podle účtu najde DELOS tvoje konzole. Internet je potřeba, i když hraješ doma.</string>
@@ -114,12 +112,6 @@
     <string name="xbox_settings_who">Přihlášený účet</string>
     <string name="xbox_settings_who_help">Přihlášení je uložené jen v tomto zařízení, šifrovaně. Heslo DELOS nezná.</string>
     <string name="xbox_settings_sign_out_help">Smaže přihlášení z tohoto zařízení. Z úvodní obrazovky zmizí konzole, na účtu a na konzolích se nezmění nic.</string>
-    <plurals name="xbox_card_games">
-        <item quantity="one">%d hra</item>
-        <item quantity="few">%d hry</item>
-        <item quantity="many">%d hry</item>
-        <item quantity="other">%d her</item>
-    </plurals>
     <string name="xbox_button">Tlačítko XBOX</string>
     <string name="stream_help_xbox_button">Stiskne na konzoli tlačítko XBOX: otevře se průvodce.</string>
     <string-array name="stream_loader_lines_xbox_session">

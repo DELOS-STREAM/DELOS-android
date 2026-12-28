@@ -3,12 +3,9 @@
     <string name="xbox_notice">非官方社区应用，与Microsoft没有关联，也未获其认可。“XBOX”和“Game Pass”是Microsoft集团公司的商标。</string>
     <string name="xbox_notice_console">非官方社区应用，与Microsoft没有关联，也未获其认可。“XBOX”是Microsoft集团公司的商标。</string>
     <string name="xbox_start_setup_note">即使在家玩，也需要Microsoft账户和互联网。</string>
-    <string name="xbox_start_loading">正在加载你的主机和游戏…</string>
     <string name="xbox_start_loading_consoles">正在加载你的主机…</string>
     <string name="xbox_start_choose">选择要使用的主机。</string>
-    <string name="xbox_start_choose_cloud">选择主机，或从云端玩。</string>
     <string name="xbox_start_add">从你的Microsoft账户添加主机。</string>
-    <string name="xbox_start_add_cloud">添加主机，或从云端玩。</string>
     <string name="xbox_entry_console">从我的主机玩</string>
     <string name="xbox_entry_console_text">画面来自你的XBOX主机，只需要主机上登录的Microsoft账户。</string>
     <string name="xbox_entry_cloud">云端Game Pass</string>
@@ -27,10 +24,11 @@
     <string name="xbox_warning_wifi">使用Wi-Fi</string>
     <string name="xbox_warning_away">不在家中</string>
     <string name="xbox_settings_title">XBOX设置</string>
-    <string name="xbox_card_open">打开游戏库</string>
-    <string name="xbox_card_choose">选择第一款游戏</string>
-    <string name="xbox_card_no_plan">没有Game Pass订阅</string>
-    <string name="xbox_card_label">Game Pass，打开游戏库</string>
+    <string name="xbox_side_consoles">主机</string>
+    <string name="xbox_plan_none">没有有效的Game Pass</string>
+    <string name="xbox_plan_none_note">Cloud gaming需要Game Pass订阅。</string>
+    <string name="xbox_plan_unknown">订阅尚未确认</string>
+    <string name="xbox_plan_unknown_note">确认后，这里会显示你能否从云端游玩。</string>
     <string name="xbox_time">%1$d小时%2$d分钟</string>
     <string name="xbox_sign_in_title">使用Microsoft账户登录</string>
     <string name="xbox_sign_in_note_console">DELOS通过账户查找你的主机。即使在家玩也需要互联网。</string>
@@ -114,9 +112,6 @@
     <string name="xbox_settings_who">已登录账户</string>
     <string name="xbox_settings_who_help">登录信息仅加密保存在本设备上。DELOS不知道密码。</string>
     <string name="xbox_settings_sign_out_help">从本设备删除登录信息。主机会从开始屏幕消失，账户和主机不会有任何更改。</string>
-    <plurals name="xbox_card_games">
-        <item quantity="other">%d款</item>
-    </plurals>
     <string name="xbox_button">XBOX 按钮</string>
     <string name="stream_help_xbox_button">按下主机的 XBOX 按钮：打开指南。</string>
     <string-array name="stream_loader_lines_xbox_session">

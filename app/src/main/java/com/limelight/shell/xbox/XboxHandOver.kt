@@ -35,7 +35,7 @@ internal object XboxHandOver {
         return true
     }
 
-    /** Opens the Game Pass library. Pressing the card does nothing until the library exists (owner, 2026-12-27): no message, no loader. */
+    /** Opens the Game Pass library. Pressing the account does nothing until the library exists (owner, 2026-12-28): no message, no loader. */
     @Suppress("UNUSED_PARAMETER")
     fun openLibrary(shell: ShellState) = Unit
 

@@ -173,7 +173,7 @@ private fun accountRows(): List<ConsoleRow> {
     if (account.signedIn != true) return listOf(row(SIGN_IN, Symbols.ACCOUNT_CIRCLE, R.string.xbox_step_sign_in, R.string.xbox_start_setup_note,
         RowValue.Action { shell.navigate(Screen.Xbox(XboxStep.Notice(XboxWant.CONSOLE), back = Screen.XboxSettings(XboxSettingsTab.ACCOUNT.name, SIGN_IN))) }))
     val shown = player
-    val plan = if (shown?.subscribed == false) res.getString(R.string.xbox_card_no_plan) else shown?.plan
+    val plan = if (shown?.subscribed == false) res.getString(R.string.xbox_plan_none) else shown?.plan
     val time = shown?.playtime?.takeIf { shown.subscribed != false }
     val left = time?.let { res.getString(R.string.xbox_settings_hours_value, xboxTime(it.left), it.total / 60) }
     return listOfNotNull(

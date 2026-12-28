@@ -3,12 +3,9 @@
     <string name="xbox_notice">App não oficial da comunidade. Sem vínculo com a Microsoft nem aprovação dela. “XBOX” e “Game Pass” são marcas do grupo de empresas Microsoft.</string>
     <string name="xbox_notice_console">App não oficial da comunidade. Sem vínculo com a Microsoft nem aprovação dela. “XBOX” é uma marca do grupo de empresas Microsoft.</string>
     <string name="xbox_start_setup_note">Você precisa de uma conta Microsoft e de internet, mesmo jogando em casa.</string>
-    <string name="xbox_start_loading">Carregando seus consoles e jogos…</string>
     <string name="xbox_start_loading_consoles">Carregando seus consoles…</string>
     <string name="xbox_start_choose">Escolha o console em que você quer jogar.</string>
-    <string name="xbox_start_choose_cloud">Escolha um console ou jogue pela nuvem.</string>
     <string name="xbox_start_add">Adicione um console da sua conta Microsoft.</string>
-    <string name="xbox_start_add_cloud">Adicione um console ou jogue pela nuvem.</string>
     <string name="xbox_entry_console">Jogar pelo meu console</string>
     <string name="xbox_entry_console_text">A imagem vem do seu console XBOX. Basta a conta Microsoft conectada nele.</string>
     <string name="xbox_entry_cloud">Game Pass pela nuvem</string>
@@ -27,10 +24,11 @@
     <string name="xbox_warning_wifi">No Wi-Fi</string>
     <string name="xbox_warning_away">Fora de casa</string>
     <string name="xbox_settings_title">Configurações do XBOX</string>
-    <string name="xbox_card_open">Abrir biblioteca</string>
-    <string name="xbox_card_choose">Escolher o primeiro jogo</string>
-    <string name="xbox_card_no_plan">Sem assinatura do Game Pass</string>
-    <string name="xbox_card_label">Game Pass, abrir biblioteca</string>
+    <string name="xbox_side_consoles">Consoles</string>
+    <string name="xbox_plan_none">Sem Game Pass ativo</string>
+    <string name="xbox_plan_none_note">Para o Cloud gaming, você precisa de uma assinatura do Game Pass.</string>
+    <string name="xbox_plan_unknown">Assinatura ainda não verificada</string>
+    <string name="xbox_plan_unknown_note">Depois da verificação, você verá aqui se pode jogar pela nuvem.</string>
     <string name="xbox_time">%1$d h %2$d min</string>
     <string name="xbox_sign_in_title">Entre com sua conta Microsoft</string>
     <string name="xbox_sign_in_note_console">Pela conta, o app DELOS encontra seus consoles. É preciso internet mesmo jogando em casa.</string>
@@ -114,11 +112,6 @@
     <string name="xbox_settings_who">Conta conectada</string>
     <string name="xbox_settings_who_help">O acesso fica salvo só neste dispositivo, criptografado. O app DELOS não conhece a senha.</string>
     <string name="xbox_settings_sign_out_help">Apaga o acesso deste dispositivo. Os consoles saem da tela inicial; nada muda na conta nem nos consoles.</string>
-    <plurals name="xbox_card_games">
-        <item quantity="one">%d jogo</item>
-        <item quantity="many">%d de jogos</item>
-        <item quantity="other">%d jogos</item>
-    </plurals>
     <string name="xbox_button">Botão XBOX</string>
     <string name="stream_help_xbox_button">Aperta o botão XBOX do console: o guia se abre.</string>
     <string-array name="stream_loader_lines_xbox_session">
