@@ -17,7 +17,10 @@ internal enum class XboxOffering(val id: String, val loginStep: String, val sess
 }
 
 /** What a session plays: a console of the account ([id]: its id) or a title of the cloud ([id]: its title id). Personal: never logged. */
-internal class XboxTarget(val offering: XboxOffering, val id: String) {
+internal data class XboxTarget(val offering: XboxOffering, val id: String) {
+    /** Without the id: it is personal. */
+    override fun toString() = offering.id
+
     val cloud: Boolean get() = offering.cloud
 
     /** As the stream's intent carries it: a console is its id alone. */
