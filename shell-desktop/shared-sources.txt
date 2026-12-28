@@ -173,6 +173,7 @@ com/limelight/update/UpdateStore.kt
 com/limelight/diag/DiagLog.kt
 com/limelight/diag/ReportUploader.kt
 com/limelight/shell/data/ArtDecode.kt
+com/limelight/shell/data/SmallPictures.kt
 com/limelight/shell/data/IgdbImageCache.kt
 com/limelight/shell/data/PhoneKeyPage.kt
 com/limelight/shell/data/QrCode.kt
