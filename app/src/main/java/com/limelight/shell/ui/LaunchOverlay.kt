@@ -101,6 +101,15 @@ object LaunchHandoff {
     @Volatile var travel: Float = 0f
     @Volatile var speedProgress: Float = 0f
 
+    /** The tunnel of this start, chosen once by whoever shows it first; the stream window goes on in the same one. */
+    @Volatile var tunnel: LaunchTunnel? = null
+
+    /** The tunnel of the start under way, drawn now if there is none yet. */
+    @Synchronized fun tunnel(context: com.limelight.shell.platform.Context): LaunchTunnel = tunnel ?: LaunchTunnels.take(context).also { tunnel = it }
+
+    /** A new start begins: it gets a tunnel of its own. */
+    @Synchronized fun drawTunnel(context: com.limelight.shell.platform.Context): LaunchTunnel { tunnel = null; return tunnel(context) }
+
     /** Shared scene origin in System.nanoTime units; never restart it during window handoff. */
     @Volatile var startedAt: Long = 0L
 
@@ -127,6 +136,7 @@ object LaunchHandoff {
         progress = 0f
         travel = 0f
         speedProgress = 0f
+        tunnel = null
         startedAt = 0L
         line = null
         lineAt = 0L
@@ -154,7 +164,7 @@ data class LaunchCard(
     val background: ImageBitmap?,
     val logo: ImageBitmap?,
     val streamParameters: String,
-    /** Whose stream it is: its mark on a TV's loader and what flies through the tunnel. */
+    /** Whose stream it is: its mark on a TV's loader and the tunnel's colours. */
     val side: PlatformSide = PlatformSide.PC,
 )
 
@@ -187,8 +197,11 @@ fun LaunchScene(
                     drawRect(tunnel.ground)
                     drawRect(calm)
                 }
-                supportsHyperspaceTunnel() ->
-                    HyperspaceTunnel(progress, opening, clock, tunnel, Modifier.fillMaxSize(), symbols = card.side.tunnelShapes)
+                supportsHyperspaceTunnel() -> {
+                    val context = com.limelight.shell.platform.LocalContext.current
+                    val which = remember(card.id) { LaunchHandoff.tunnel(context) }
+                    LaunchTunnelScene(which, progress, opening, clock, tunnel, calm, Modifier.fillMaxSize())
+                }
                 else -> LegacyLaunchScene(card, tunnel, progress, opening, clock)
             }
         }
@@ -488,6 +501,9 @@ fun LaunchOverlay(card: LaunchCard?, reducedMotion: Boolean, instantExit: Boolea
             LaunchHandoff.streamParameters = c.streamParameters
         }
         val start = remember(c.id) { System.nanoTime().also { LaunchHandoff.startedAt = it } }
+        val context = com.limelight.shell.platform.LocalContext.current
+        // Here and not in the scene: a start that was cancelled left its tunnel behind
+        remember(c.id) { if (!reducedMotion && supportsHyperspaceTunnel()) LaunchHandoff.drawTunnel(context) else null }
         val clock = if (reducedMotion) null else rememberLaunchClock(start)
         val drawnProgress = remember(c.id) { { progress.value.also { LaunchHandoff.progress = it } } }
         // Holds the focus while a game starts, so nothing underneath reacts; only B (cancel) passes through

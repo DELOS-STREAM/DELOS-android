@@ -117,17 +117,13 @@ internal class XboxTokens(private val http: XboxHttp, private val clock: XboxClo
         return fresh.also { grants[offering] = it }
     }
 
-    /** The `Authorization` value of Xbox's web API; [anyway]: from a renewed sign-in, after the API refused the one before. */
-    @Synchronized
-    fun webAuthorization(anyway: Boolean = false): String = liveToken(XboxConstants.WEB_PARTY, anyway).authorization
-
     /** The account's name on XBOX, which the web party's token states; null when it does not. */
     @Synchronized
     fun gamertag(): String? = liveToken(XboxConstants.WEB_PARTY).gamertag
 
-    /** A token for Xbox's web API. */
+    /** A token for Xbox's web API; [anyway]: from a renewed sign-in, after the API refused the one before. */
     @Synchronized
-    fun web(): XboxLiveToken = liveToken(XboxConstants.WEB_PARTY)
+    fun web(anyway: Boolean = false): XboxLiveToken = liveToken(XboxConstants.WEB_PARTY, anyway)
 
     /** A token for the Store's services. */
     @Synchronized

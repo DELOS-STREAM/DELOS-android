@@ -516,6 +516,7 @@ com/limelight/shell/ui/HintFit.kt
 com/limelight/shell/ui/HintKinds.kt
 com/limelight/shell/ui/HyperspaceTunnel.kt
 com/limelight/shell/ui/TunnelColours.kt
+com/limelight/shell/ui/LaunchTunnel.kt
 com/limelight/shell/ui/ImeAvoidance.kt
 com/limelight/shell/ui/ImpactChips.kt
 com/limelight/shell/ui/InsetGroup.kt

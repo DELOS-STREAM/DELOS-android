@@ -11,7 +11,7 @@ internal class XboxCommands(private val http: XboxHttp, private val tokens: Xbox
         val body = json("destination" to "Xbox", "type" to "Power", "command" to "TurnOff", "sessionId" to uuid(), "sourceId" to "com.microsoft.smartglass",
             "parameters" to emptyList<String>(), "linkedXboxId" to id)
         fun ask(anyway: Boolean) = http.call(XboxRequest.json(STEP, XboxConstants.COMMANDS_URL, XboxConstants.COMMAND_HEADERS + mapOf(
-            "Authorization" to tokens.webAuthorization(anyway), "Accept" to XboxRequest.JSON), body), log)
+            "Authorization" to tokens.web(anyway).authorization, "Accept" to XboxRequest.JSON), body), log)
 
         var answer = ask(anyway = false)
         if (answer.code == 401) {

@@ -90,6 +90,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * - `xbox_sign_in --es preview_state code|asking|expired|refused|no_network` (none: the notice before it), `xbox_consoles --es preview_state searching|found|none`,
  *   `xbox_problem --es preview_state off|unreachable|service|sign_in|other_device|cloud|idle|playtime`, `xbox_settings --es preview_tab stream|picture|network|controls|audio|appearance|account`,
  *   `xbox_settings_search`, `loader_xbox`: its other screens.
+ * - `tunnel --es preview_state classic|gates|honeycomb|coaster|equalizer|spiral [--es preview_side pc|playstation|xbox] [--ef preview_time <s>] [--ef preview_progress <0-1>]
+ *   [--ef preview_opening <0-1>]`: a launch tunnel standing at one moment, over a grey ground ([TunnelPreview]); `--ez preview_run true`: a whole start from it to the opening,
+ *   with `--ez preview_handover true` going on in a second window after two seconds, as the stream's does.
+ * - `tunnel_benchmark [--ei preview_seconds <n>]`: every tunnel at full speed on every side, one line each in the log (`adb logcat -s TunnelBenchmark`).
  * - `phone_key`: the SteamGridDB key from a phone (its QR code, a local page on this device). `osc_preview`: the on-screen controls preview.
  * - `filter`: the filter modal open over Home, with the genres and themes of the fake library.
  * - `dialog`: a dialog layer (title, message, Pair and Cancel) over Home; `--es preview_state field|password|alternative|search`: the rename
@@ -259,6 +263,8 @@ internal object ScreenPreviews {
             "pair_pc" -> shellPreview(ShellRoute { Screen.PairPc(back = Screen.Start) })
             "loader" -> loaderPreview
             "loader_ps" -> { { ConsoleLoaderPreview(com.limelight.shell.side.PlatformSide.PLAYSTATION) } }
+            "tunnel" -> { { TunnelPreview(intent) } }
+            "tunnel_benchmark" -> { { TunnelBenchmark(intent.getIntExtra("preview_seconds", 10)) } }
             "loader_xbox" -> { { ConsoleLoaderPreview(com.limelight.shell.side.PlatformSide.XBOX) } }
             "result" -> {
                 val lost = state == "lost"

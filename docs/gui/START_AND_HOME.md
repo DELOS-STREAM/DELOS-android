@@ -344,23 +344,40 @@ The specification of the effect is [LAUNCH_TRANSITION.md](../LAUNCH_TRANSITION.m
 
 ### 6.1 The tunnel
 
-1. Android 13+ launch uses the approved **hyperspace tunnel**: fixed-center symmetric lens curvature, traveling
-   ribs/bands, **24 streaks + 24 independently distributed dark clouds**, moving peripheral bloom and a high-contrast
-   palette-aware gradient.
-2. `HyperspaceConfig.RENDER_SCALE` is **0.6** (1152×648 at 1920×1080).
-3. The shader and brush belong only to the active overlay and animate in drawing, not composition.
+1. On Android 13 and newer a stream starts through one of **six tunnels** (owner, 2026-12-28): the classic one, brighter; divided gates of
+   light; a honeycomb; a roller coaster; an equalizer; a neon spiral. All of them fly at the same pace through the same timeline, have one
+   vignette, a black far end and 3250 to 4250 particles that are fixed points of the tunnel: they move, bend and streak with it, are
+   hidden by what stands in front and take the light around them.
+2. The tunnel is **drawn at random for every start**, on every side alike, never the same twice in a row, also not after a restart of the
+   app (`LaunchTunnels`). There is no setting. The choice is made once, where the start begins, and handed to the stream's window
+   (`LaunchHandoff.tunnel`), with the clock, the travel and the progress: it never changes or jumps on the way.
+3. They are drawn with **OpenGL ES 3** (`TunnelRenderer`) on a thread and in a context of their own, which the shell's window and the
+   stream's share; each window shows its frames in a TextureView. The scene is drawn at `HyperspaceConfig.RENDER_SCALE` **0.6** of the
+   resolution into a picture and a depth, then that picture and the particles over it at the full one.
+   - **Why not AGSL**, as before: the particles read the tunnel's picture and depth, and AGSL has neither a second target nor textures in
+     the vertex stage. Working their light out on the CPU, as the PlayStation background's dust does, would mean the scenes' maths a
+     second time in Kotlin for thousands of points in every frame.
+   - **The opening** stays transparent: the frames are premultiplied, and the particles add light without covering anything, so the video
+     under the window shows through the aperture as before.
+   - **The hand-over**: what the shell's window compiled is ready for the stream's, and that window asks for its first frame before its
+     view is on the screen.
+   - **Compiling** never happens in a window's frame. The next tunnel is known ahead, so it is made ready two seconds after the shell is
+     up or back (`prepareLaunchTunnel`), on the renderer's thread at background priority. A start that comes earlier shows the calm scene
+     of reduced motion until its tunnel is ready and then fades it in; it never waits. The same scene stands in where the tunnel cannot be drawn.
+   - The context goes 5 s after its last use, so nothing of it stays during a stream.
 4. Android versions below 13 retain the previous ring/cover renderer as the visual fallback, with the same information
-   block.
+   block. DELOS for Linux has the classic tunnel as one SkSL shader (`HyperspaceTunnel`).
 5. Reduced motion uses a static dark gradient, the same information block and a **500 ms** fade. The animation clock is
-   not started.
-6. The effect was designed as a separate HTML prototype that is not part of this repository. The launch-loader drawing
-   in `docs/prototype/delos-gui.html` is older and does not show it.
-7. The native constants and shader are in `shell/ui/HyperspaceConfig.kt` and `HyperspaceTunnel.kt`.
-8. The colours are given by role (`TunnelColours`: ground, deep, body, accent, line). A PC's and a PlayStation's are their theme's. An XBOX
-   flies through its wave's own (`XboxWave.tunnel`; owner, 2026-12-28): the deepest ribbon in the walls, the throat and the clouds, XBOX
-   green in the ribs, the lime ribbon in the bands' lit edge, and the ribbons' white line in a third of the streaks. The calm scene of
-   reduced motion and the renderer below Android 13 take the same colours; the progress line and the texts stay the theme's.
-9. A console's loader and exit are dark in the light theme too (`PlatformSide.passageColors`).
+   not started. A TV has its own calm loader and no tunnel.
+6. The scenes are the approved prototype's, unchanged (`TunnelScenes`). A change of a scene's speed or bends must be made in the particles'
+   `place()` too.
+7. The colours are given by role (`TunnelColours`). A PC's come from the player's palette, a console's are its own: PlayStation blues, and for
+   XBOX the greens of its wave with the wave's white. The calm scene and the renderer below Android 13 take the same colours; the progress
+   line and the texts stay the theme's.
+8. The tunnels are dark in the light theme too, and so are the texts over them (`PlatformSide.passageColors`); a console's loader is dark
+   without a tunnel as well.
+9. Debug builds: `--es preview_screen tunnel` holds a tunnel at one moment or flies a whole start, `tunnel_benchmark` measures all of them
+   on every side beside the one-shader tunnel (`TunnelPreview.kt`).
 
 ### 6.2 The information block
 
@@ -411,15 +428,15 @@ Launch-parameter inspection is strictly read-only:
 | Element | Value | Constant |
 |---|---|---|
 | Tunnel render scale | **0.6** (1152×648 at 1920×1080) | `HyperspaceConfig.RENDER_SCALE` |
-| Streaks | 24 | `HyperspaceConfig.STREAK_COUNT` |
-| Dark clouds | 24 | `HyperspaceConfig.CLOUD_COUNT` |
-| Weight of the palette accents in the tunnel | `accent` **×1.5**, `accent2` **×1.3**, `accent3` **×0.5** | `HyperspaceConfig.ACCENT_GAIN`, `ACCENT2_GAIN`, `ACCENT3_GAIN` |
-| Weight of the wave's colours in the XBOX tunnel | lime **×4**, XBOX green **×1.8**, deep green **×1.4**, white line **×1.5** | `XboxWave.tunnel` |
+| The next tunnel is made ready | **2 s** after the shell is up or back | `TUNNEL_AHEAD_MS` in `Shell.kt` |
+| The renderer goes | **5 s** after its last use | `TunnelRenderer` |
+| Particles | 3250 to 4250 | `TunnelRenderer.dust` |
+| Weight of the accents in the classic tunnel | `accent` **×1.5**, `accent2` **×1.3**, `accent3` **×0.5** | `HyperspaceConfig.ACCENT_GAIN`, `ACCENT2_GAIN`, `ACCENT3_GAIN` |
 | Visible dwell of a connection line | **1200 ms** | `HyperspaceConfig.LINE_MS` |
 | Wait for a presented video frame | **3 s** bound | `FRAME_WAIT_MS` in `StreamLoader.kt` |
 | Exit duration | **2200 ms** | `HyperspaceConfig.OPENING_MS` |
 | Fade of the information block | The first **34%** of the exit | `HyperspaceConfig.INFO_FADE_END` |
-| Soft central aperture | **68–88%** of the exit | `HyperspaceConfig.IRIS_START`, `IRIS_END` |
+| Soft central aperture | **66–94%** of the exit, its edge 0.16 of the height wide; Linux **68–88%** | `TunnelScenes`; Linux `HyperspaceConfig.IRIS_START`, `IRIS_END` |
 | Reduced-motion fade | **500 ms** | `HyperspaceConfig.REDUCED_OPENING_MS` |
 | Zoom of the arriving stream image | **118%**, settling to exactly **100%** | `HyperspaceConfig.STREAM_INITIAL_ZOOM` |
 | Start of output takeover | **55%** of the exit | `LaunchArrival.ACTIVATE_AT` |
@@ -735,7 +752,10 @@ automatically"** picker and the switch to skip the start screen.
 | `HeroBitmap.dominantHues` | Dominant-hue detection shared with the cover colors of the game tiles |
 | `LogoRow` | A row of the avatar picker, lined up with the status bar |
 | `shell/ui/HyperspaceConfig.kt` | Native constants of the hyperspace tunnel |
-| `HyperspaceTunnel.kt` | The tunnel and its shader |
+| `LaunchTunnel.kt` | The six tunnels and which one comes next |
+| `TunnelRenderer.android.kt`, `TunnelScenes.android.kt` | The tunnels in OpenGL ES 3 and their shaders |
+| `LaunchTunnelScene.android.kt` | A tunnel in a window; the desktop's twin shows the classic one |
+| `HyperspaceTunnel.kt` | The classic tunnel as one AGSL/SkSL shader: Linux, and the benchmark's measure on Android |
 | `docs/prototype/delos-gui.html` | Holds an older launch-loader drawing that does not show the tunnel |
 | `DelosStreamActivity` | Calls `PlaytimeTracker` at the stream's state changes |
 | `PlaytimeTracker` | Pure logic of the streaming time, with an injected monotonic clock |
