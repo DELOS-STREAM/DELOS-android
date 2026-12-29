@@ -69,6 +69,7 @@
     <string name="xbox_cloud_other_text">終了し、保存していない内容は失われます。</string>
     <string name="xbox_cloud_other_several">複数のゲームがまだ実行中です</string>
     <string name="xbox_cloud_other_several_text">終了すると、保存していない内容は失われます。</string>
+    <string name="xbox_cloud_up_to">最大%s</string>
     <string name="xbox_cloud_same">このゲームは別のデバイスで実行中です</string>
     <string name="xbox_cloud_same_text">そちらで終了し、保存していない内容は失われます。</string>
     <string name="xbox_cloud_running_title">クラウドのゲームがまだ実行中です</string>

@@ -69,6 +69,7 @@
     <string name="xbox_cloud_other_text">Її буде закрито, а незбережене зникне.</string>
     <string name="xbox_cloud_other_several">Ще працює кілька ігор</string>
     <string name="xbox_cloud_other_several_text">Їх буде закрито, а незбережене втратиться.</string>
+    <string name="xbox_cloud_up_to">до %s</string>
     <string name="xbox_cloud_same">Ця гра вже працює на іншому пристрої</string>
     <string name="xbox_cloud_same_text">Її буде закрито там, а незбережене втратиться.</string>
     <string name="xbox_cloud_running_title">З хмари ще працює гра</string>

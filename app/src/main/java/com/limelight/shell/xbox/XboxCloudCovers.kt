@@ -199,7 +199,11 @@ internal fun CloudRecentCard(library: XboxLibrary, game: CloudGame, played: Stri
     val measurer = rememberTextMeasurer()
     val label = stringResource(R.string.overview_game_info)
     val k = stageUnit()
-    val words = remember(played, label, width, k, line) {
+    val name = TextStyle(color = Color.White, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 24.tpx)
+    // A card too low for two lines says its name alone, with the cap at its end
+    val over = remember(height, k, name) { height - FocusSpacing.AIR - CARD_CHIP - CAPTION_GAP - measurer.measure(label, name).size.height / k }
+    val low = over < FocusSpacing.AIR / 2
+    val words = !low && remember(played, label, width, k, line) {
         fun wide(text: String, style: TextStyle) = measurer.measure(text, style).size.width / k
         2 * FocusSpacing.AIR + wide(played.orEmpty(), line) + 16f + CHIP_EXTRA + wide(label, line.copy(fontWeight = FontWeight.SemiBold)) <= width
     }
@@ -216,10 +220,10 @@ internal fun CloudRecentCard(library: XboxLibrary, game: CloudGame, played: Stri
             if (picture != null) Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else cloudHue(game.id).let { PlaceholderArt(it, (it + 40f) % 360f, Symbols.CLOUD, Modifier.fillMaxSize(), glyphSize = height) }
         }
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(CAPTION).padding(start = FocusSpacing.AIR.px, end = FocusSpacing.AIR.px, top = 46.px, bottom = FocusSpacing.AIR.px), verticalArrangement = Arrangement.spacedBy(10.px)) {
-            BasicText(game.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = Color.White, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 24.tpx))
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(CAPTION).padding(start = FocusSpacing.AIR.px, end = FocusSpacing.AIR.px, top = (if (low) height - FocusSpacing.AIR - CARD_CHIP else over).coerceIn(0f, 46f).px, bottom = FocusSpacing.AIR.px), verticalArrangement = Arrangement.spacedBy(CAPTION_GAP.px)) {
+            Box(if (low) Modifier.height(CARD_CHIP.px).padding(end = if (look) (CARD_CHIP + 24f).px else 0.px) else Modifier, contentAlignment = Alignment.CenterStart) { BasicText(game.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = name) }
             // As high as the chip that comes beside it at the line's end: a clear gap stays under the name
-            Box(Modifier.height(CARD_CHIP.px), contentAlignment = Alignment.CenterStart) {
+            if (!low) Box(Modifier.height(CARD_CHIP.px), contentAlignment = Alignment.CenterStart) {
                 // The time makes way for the chip; the day stays free beside it
                 val quiet by animateFloatAsState(if (look) 0f else 1f, tween(Motion.FADE, easing = Motion.Ease), label = "cardTime")
                 Row {
@@ -248,3 +252,4 @@ private const val HINT_RESTS = 240L
 
 /** The chip on a wide card, in the line under the name. */
 private const val CARD_CHIP = 36f
+private const val CAPTION_GAP = 10f

@@ -69,6 +69,7 @@
     <string name="xbox_cloud_other_text">Es wird beendet, und was nicht gespeichert ist, geht verloren.</string>
     <string name="xbox_cloud_other_several">Es laufen noch mehrere Spiele</string>
     <string name="xbox_cloud_other_several_text">Sie werden beendet, und was nicht gespeichert ist, geht verloren.</string>
+    <string name="xbox_cloud_up_to">bis %s</string>
     <string name="xbox_cloud_same">Dieses Spiel läuft auf einem anderen Gerät</string>
     <string name="xbox_cloud_same_text">Es wird dort beendet, und was nicht gespeichert ist, geht verloren.</string>
     <string name="xbox_cloud_running_title">Es läuft noch ein Spiel aus der Cloud</string>

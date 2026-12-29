@@ -629,6 +629,7 @@ com/limelight/xbox/XboxCommands.kt
 com/limelight/xbox/XboxConnection.kt
 com/limelight/xbox/XboxFlow.kt
 com/limelight/xbox/XboxPads.kt
+com/limelight/xbox/XboxPlanPicture.kt
 com/limelight/xbox/XboxQuality.kt
 com/limelight/xbox/XboxRumblePlayer.kt
 com/limelight/xbox/XboxRun.kt

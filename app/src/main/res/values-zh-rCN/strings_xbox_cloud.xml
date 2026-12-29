@@ -69,6 +69,7 @@
     <string name="xbox_cloud_other_text">它会被关闭，未保存的内容将丢失。</string>
     <string name="xbox_cloud_other_several">仍有多款游戏在运行</string>
     <string name="xbox_cloud_other_several_text">它们将被关闭，未保存的内容会丢失。</string>
+    <string name="xbox_cloud_up_to">最高 %s</string>
     <string name="xbox_cloud_same">这款游戏正在另一台设备上运行</string>
     <string name="xbox_cloud_same_text">它将在那台设备上关闭，未保存的内容会丢失。</string>
     <string name="xbox_cloud_running_title">仍有云端游戏在运行</string>

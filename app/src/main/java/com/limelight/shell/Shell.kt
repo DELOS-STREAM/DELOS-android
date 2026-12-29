@@ -1063,7 +1063,7 @@ fun Shell(
                                 is Screen.XboxSettings, is Screen.XboxSettingsSearch -> res.getString(R.string.xbox_settings_title)
                                 else -> null
                             },
-                            section = if (shell.screen == Screen.XboxCloud) "XBOX Cloud Gaming" else null, // l10n-ignore
+                            section = if (shell.screen == Screen.XboxCloud) "XBOX Game Pass" else null, // l10n-ignore
                         )
                         // Under the bar, over the start screen only (its PC and PlayStation tabs; owner, 2026-11-27): it names a
                         // network problem and is gone while there is none

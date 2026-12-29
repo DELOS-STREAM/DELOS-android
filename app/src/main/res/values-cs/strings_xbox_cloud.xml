@@ -69,6 +69,7 @@
     <string name="xbox_cloud_other_text">Ukončí se a co v ní není uložené, přijde vniveč.</string>
     <string name="xbox_cloud_other_several">Ještě běží víc her</string>
     <string name="xbox_cloud_other_several_text">Ukončí se a co v nich není uložené, přijde vniveč.</string>
+    <string name="xbox_cloud_up_to">až %s</string>
     <string name="xbox_cloud_same">Tahle hra ti běží na jiném zařízení</string>
     <string name="xbox_cloud_same_text">Ukončí se tam a co v ní není uložené, přijde vniveč.</string>
     <string name="xbox_cloud_running_title">Z cloudu ještě běží hra</string>
