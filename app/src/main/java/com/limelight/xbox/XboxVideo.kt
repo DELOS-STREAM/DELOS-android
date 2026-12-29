@@ -48,6 +48,7 @@ internal class XboxVideo(private val renderer: VideoDecoderRenderer, private val
             if (sps == null) return false
             log.line("video: ${frame.width} × ${frame.height}, setting up the decoder")
             renderer.setFrameTimesAreNanoTime()
+            renderer.followArrivalRate()
             if (renderer.setup(MoonBridge.VIDEO_FORMAT_H264, frame.width, frame.height, framesPerSecond()) != 0) {
                 most = refused(frame.width, frame.height) ?: throw XboxException(XboxFailure.DECODER, STAGE)
                 return false

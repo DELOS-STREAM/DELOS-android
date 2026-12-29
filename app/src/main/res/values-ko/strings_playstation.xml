@@ -111,6 +111,7 @@
     <string name="ps_help_list_fps">콘솔이 초당 보내는 프레임 수를 30 또는 60으로 설정해요.</string>
     <string name="ps_help_video_format">콘솔이 화면을 인코딩할 코덱을 HEVC 또는 H.264로 설정해요.</string>
     <string name="ps_help_checkbox_enable_hdr">콘솔에 HDR을 요청해요. HEVC 코덱, HDR을 지원하는 게임, HDR을 표시할 수 있는 화면이 필요해요. 그렇지 않으면 화면은 SDR로 유지돼요.</string>
+    <string name="ps_help_frame_pacing">디코딩된 프레임이 화면에 표시되는 시점을 조절해요. 대기가 짧을수록 반응이 빨라지고, 버퍼링하면 움직임이 더 안정적일 수 있어요. 기본값은 최저 지연이에요.</string>
     <string name="ps_help_list_resolution_640x360">콘솔이 보내는 가장 작은 화면이에요. Wi-Fi 신호가 약하거나 혼잡할 때 선택하세요. 선명도는 낮지만 스트림이 안정적으로 유지돼요.</string>
     <string name="ps_help_list_resolution_1280x720">균형 잡힌 크기예요. 휴대용 화면에서는 선명하고 네트워크 부담도 적어요. 대부분의 Wi-Fi 연결에 적합해요.</string>
     <string name="ps_help_list_resolution_1920x1080">콘솔이 보낼 수 있는 가장 선명한 화면이에요. 빠른 홈 네트워크나 큰 화면에서 선택하세요. 대역폭이 가장 많이 필요해요.</string>
@@ -118,4 +119,5 @@
     <string name="ps_help_list_fps_60">움직임이 부드럽고 지연이 적어요. 네트워크가 감당할 수 있다면 언제든 선택하세요. 대부분의 게임은 60에 맞춰 만들어져요.</string>
     <string name="ps_help_video_format_neverh265">H.264는 모든 디코더에서 작동해요. 이 기기에서 HEVC가 끊기거나 오류가 나면 선택하세요. 대역폭이 더 많이 필요하고 HDR은 지원하지 않아요.</string>
     <string name="ps_help_video_format_forceh265">HEVC는 같은 대역폭에서 더 좋은 화질을 제공하며, HDR에 필요해요. 이 기기가 HEVC를 잘 디코딩한다면 가장 좋은 선택이에요.</string>
+    <string name="ps_help_frame_pacing_fast_vsync">스트림 FPS와 디스플레이 주사율 중 낮은 쪽에 화면 표시를 동기화해요. ‘가장 부드럽게’의 버퍼링 없이 규칙적인 타이밍을 원할 때 사용해 보세요.</string>
 </resources>

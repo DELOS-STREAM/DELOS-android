@@ -385,8 +385,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
                 : PreferenceConfiguration.readPreferences(this);
         // Debug builds: the A/B measurement may stream with another frame pacing mode, without touching the stored settings
         if (StreamAb.getFramePacing() >= 0) prefConfig.framePacing = StreamAb.getFramePacing();
-        // A console has no host-side frame timing for Phase lock: an A/B Phase lock streams with the default (PsPrefs.prefs
-        // already reset a stored one)
+        // An A/B mode a console does not offer streams as the one it stands for (PsPrefs.prefs already replaced a stored one)
         if (isConsole()) prefConfig.framePacing = PsPrefs.INSTANCE.framePacing(prefConfig.framePacing);
         // DELOS Pearl or DELOS Tide that Settings shows greyed out for this device's GPU does not run (GpuFitStore)
         new com.limelight.shell.settings.GpuFitStore(this).applyTo(prefConfig);

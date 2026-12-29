@@ -90,7 +90,7 @@ class XboxConnectionTest {
         val connection = untilItEnds()
         assertEquals(listOf("stageStarting XBOX session", "stageComplete XBOX session", "stageStarting XBOX connection", "stageComplete XBOX connection", "connectionStarted",
             "connectionStatusUpdate ${MoonBridge.CONN_STATUS_POOR}", "connectionTerminated -1").filter { "Status" !in it }, heard.filter { "Status" !in it && "umble" !in it })
-        assertEquals(listOf("nanoTime", "setup 2560×1440@60", "start"), renderer.calls.take(3))
+        assertEquals(listOf("nanoTime", "arrivalRate", "setup 2560×1440@60", "start"), renderer.calls.take(4))
         assertEquals(listOf("stop", "cleanup"), renderer.calls.takeLast(2))
         assertNull("the result overlay tells it, with its retry", connection.problem)
         assertTrue("the decoder's time goes to the console", transport!!.decodeTimes.all { it == 6 } && transport!!.decodeTimes.isNotEmpty())

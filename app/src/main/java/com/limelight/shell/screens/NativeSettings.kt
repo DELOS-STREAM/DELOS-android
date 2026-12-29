@@ -275,9 +275,12 @@ internal fun com.limelight.shell.settings.GpuFitState.tone(): com.limelight.shel
     com.limelight.shell.settings.GpuFitState.TESTING -> com.limelight.shell.ui.StatusTone.BUSY
 }
 
-/** The choice names and the alias words (English and localized, see [SearchAliases]) a setting can be found by, besides its own texts. */
-internal fun settingSearchTerms(res: ShellText, spec: SettingSpec): String =
-    (spec.choices.map { "${it.label} ${SettingsHelp.choice(res, spec.key, it.value)}" } + listOfNotNull(SearchAliases.terms(res, spec.key).ifEmpty { null }))
+/**
+ * The choice names and the alias words (English and localized, see [SearchAliases]) a setting can be found by, besides its own texts;
+ * [help] is what a choice's help says.
+ */
+internal fun settingSearchTerms(res: ShellText, spec: SettingSpec, help: (value: String) -> String = { SettingsHelp.choice(res, spec.key, it) }): String =
+    (spec.choices.map { "${it.label} ${help(it.value)}" } + listOfNotNull(SearchAliases.terms(res, spec.key).ifEmpty { null }))
         .joinToString(" ")
 
 /**

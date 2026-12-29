@@ -31,4 +31,10 @@ public abstract class VideoDecoderRenderer {
      * future, and neither its decode time nor the total latency can be measured. Call it before setup.
      */
     public void setFrameTimesAreNanoTime() {}
+
+    /**
+     * Delos: the host may send fewer frames than setup's rate (a console's 30 fps game under a setting of 60), so the frame pacing follows
+     * the rate that arrives. A PC sends what it was asked for and never needs it. Call it before setup.
+     */
+    public void followArrivalRate() {}
 }

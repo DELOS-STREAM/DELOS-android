@@ -111,6 +111,7 @@
     <string name="ps_help_list_fps">Legt fest, wie viele Bilder pro Sekunde die Konsole sendet: 30 oder 60.</string>
     <string name="ps_help_video_format">Legt fest, mit welchem Codec die Konsole das Bild codiert: HEVC oder H.264.</string>
     <string name="ps_help_checkbox_enable_hdr">Fordert HDR von der Konsole an. Erfordert den HEVC-Codec, ein Spiel mit HDR und einen HDR-fähigen Bildschirm; andernfalls bleibt das Bild SDR.</string>
+    <string name="ps_help_frame_pacing">Steuert, wann decodierte Bilder den Bildschirm erreichen: weniger Warten sorgt für schnellere Reaktion, Puffern kann Bewegungen ruhiger machen. Standard ist „Niedrigste Latenz“.</string>
     <string name="ps_help_list_resolution_640x360">Das kleinste Bild, das die Konsole sendet. Wähle es bei schwachem oder ausgelastetem Wi-Fi: Die Details sind gering, aber der Stream bleibt stabil.</string>
     <string name="ps_help_list_resolution_1280x720">Eine ausgewogene Größe: scharf auf einem Handheld-Bildschirm und schonend für das Netzwerk. Eine gute Wahl für die meisten Wi-Fi-Verbindungen.</string>
     <string name="ps_help_list_resolution_1920x1080">Das schärfste Bild, das die Konsole senden kann. Wähle es bei einem schnellen Heimnetzwerk oder einem großen Bildschirm; es braucht die meiste Bandbreite.</string>
@@ -118,4 +119,5 @@
     <string name="ps_help_list_fps_60">Flüssige Bewegungen und weniger Verzögerung. Wähle diese Option, wann immer dein Netzwerk mithält; die meisten Spiele sind für 60 ausgelegt.</string>
     <string name="ps_help_video_format_neverh265">H.264 funktioniert mit jedem Decoder. Wähle es, wenn HEVC auf diesem Gerät ruckelt oder Fehler zeigt; es braucht mehr Bandbreite und unterstützt kein HDR.</string>
     <string name="ps_help_video_format_forceh265">HEVC liefert bei gleicher Bandbreite ein besseres Bild und ist für HDR erforderlich. Die beste Wahl, wenn dieses Gerät HEVC gut decodiert.</string>
+    <string name="ps_help_frame_pacing_fast_vsync">Synchronisiert die Ausgabe mit dem niedrigeren Wert aus Stream-FPS und Bildwiederholrate des Displays. Probier es für regelmäßiges Timing ohne die Pufferung von „Flüssigstes Video“.</string>
 </resources>

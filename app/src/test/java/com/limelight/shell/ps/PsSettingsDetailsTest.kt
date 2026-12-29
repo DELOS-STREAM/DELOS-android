@@ -5,7 +5,12 @@ import com.limelight.shell.settings.SettingChoice
 import com.limelight.shell.settings.SettingKind
 import com.limelight.shell.settings.SettingSpec
 import com.limelight.shell.settings.SettingsTab
+import com.limelight.ps.PsPrefs
+import com.limelight.shell.settings.SettingsCatalog
+import com.limelight.shell.xbox.XboxSettingsTab
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,6 +32,29 @@ class PsSettingsDetailsTest {
     fun theSelectedChoiceCarriesItsConsoleText() {
         val text = PsSettingsLogic.details(res, spec("list_fps", "30", fps), mapOf("list_fps" to "60"), fps)
         assertEquals("60 FPS\n" + res.getString(R.string.ps_help_list_fps_60), text)
+    }
+
+    /** Every text of the pacing row on a console, in every language: nothing of what only a PC has. */
+    @Test
+    fun theFramePacingTextsOfAConsoleSpeakOfNothingAPcHas() {
+        for (language in listOf("en", "cs", "es", "pt-BR", "fr", "de", "ja", "ko", "zh-CN", "uk")) {
+            val app = RuntimeEnvironment.getApplication()
+            val local = app.createConfigurationContext(android.content.res.Configuration(app.resources.configuration).apply {
+                setLocale(java.util.Locale.forLanguageTag(language))
+            })
+            val pc = SettingsCatalog(local).all.first { it.key == "frame_pacing" }
+            for ((console, allowed, help) in listOf(Triple("PS", PsSettingsLogic.allowed, PsSettingsLogic.help),
+                Triple("XBOX", XboxSettingsTab.KIND.allowed, XboxSettingsTab.KIND.help))) {
+                val row = pc.copy(description = local.getString(help.getValue("frame_pacing")))
+                val offered = row.choices.filter { it.value in allowed.getValue("frame_pacing") }
+                assertEquals("$console $language", PsPrefs.FRAME_PACING, offered.map { it.value }.toSet())
+                val texts = offered.map { PsSettingsLogic.details(local.resources, row, mapOf("frame_pacing" to it.value), offered) }
+                texts.forEachIndexed { i, text -> assertTrue("$console $language: $text", text.startsWith(offered[i].label + "\n") && row.description !in text) }
+                for (text in texts + row.description + PsSettingsLogic.searchTerms(local.resources, pc, allowed)) for (word in listOf("Warp", "PC", "ПК", "电脑", "PyroWave")) {
+                    assertFalse("$console $language says $word: $text", word in text)
+                }
+            }
+        }
     }
 
     @Test

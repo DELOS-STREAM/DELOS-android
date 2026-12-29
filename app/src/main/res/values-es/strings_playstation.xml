@@ -111,6 +111,7 @@
     <string name="ps_help_list_fps">Define cuántos fotogramas por segundo envía la consola: 30 o 60.</string>
     <string name="ps_help_video_format">Define el códec con el que la consola codifica la imagen: HEVC o H.264.</string>
     <string name="ps_help_checkbox_enable_hdr">Pide HDR a la consola. Necesita el códec HEVC, un juego con HDR y una pantalla que muestre HDR; si no, la imagen se queda en SDR.</string>
+    <string name="ps_help_frame_pacing">Controla cuándo llegan a la pantalla los fotogramas decodificados: esperar menos ofrece una respuesta más rápida, mientras que el búfer puede hacer el movimiento más estable. Latencia mínima es la opción predeterminada.</string>
     <string name="ps_help_list_resolution_640x360">La imagen más pequeña que envía la consola. Elígela con una red Wi-Fi débil o saturada: el detalle es bajo, pero el stream se mantiene estable.</string>
     <string name="ps_help_list_resolution_1280x720">Un tamaño equilibrado: nítido en una pantalla portátil y ligero para la red. Una buena opción para la mayoría de las conexiones Wi-Fi.</string>
     <string name="ps_help_list_resolution_1920x1080">La imagen más nítida que puede enviar la consola. Elígela con una red doméstica rápida o en una pantalla grande; es la que más ancho de banda necesita.</string>
@@ -118,4 +119,5 @@
     <string name="ps_help_list_fps_60">Movimiento fluido y menos retraso. Elígelo siempre que tu red lo aguante; la mayoría de los juegos están pensados para 60.</string>
     <string name="ps_help_video_format_neverh265">H.264 funciona con cualquier decodificador. Elígelo si HEVC da tirones o muestra errores en este dispositivo; necesita más ancho de banda y no admite HDR.</string>
     <string name="ps_help_video_format_forceh265">HEVC ofrece mejor imagen con el mismo ancho de banda y es necesario para HDR. La mejor opción si este dispositivo decodifica bien HEVC.</string>
+    <string name="ps_help_frame_pacing_fast_vsync">Sincroniza la presentación con el menor valor entre los FPS del stream y la frecuencia de la pantalla. Pruébalo para una sincronización regular sin el búfer de Vídeo más fluido.</string>
 </resources>

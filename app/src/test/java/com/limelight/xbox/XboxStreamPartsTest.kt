@@ -36,6 +36,7 @@ class XboxStreamPartsTest {
             return answer
         }
         override fun setFrameTimesAreNanoTime() { calls += "nanoTime" }
+        override fun followArrivalRate() { calls += "arrivalRate" }
         override fun changeSize(width: Int, height: Int) { calls += "size $width×$height" }
         override fun cleanup() { calls += "cleanup" }
         override fun getCapabilities() = 0
@@ -52,7 +53,7 @@ class XboxStreamPartsTest {
         assertFalse("without a keyframe there is nothing to start with", video.picture(delta(1)))
         assertEquals(emptyList<String>(), renderer.take())
         assertTrue(video.picture(key(2, 1920, 1080)))
-        assertEquals(listOf("nanoTime", "setup 1920×1080@60", "start", "sps 2 key 4", "pps 2 key 2", "data 2 key 9"), renderer.take())
+        assertEquals(listOf("nanoTime", "arrivalRate", "setup 1920×1080@60", "start", "sps 2 key 4", "pps 2 key 2", "data 2 key 9"), renderer.take())
         assertTrue(video.picture(delta(3)))
         assertTrue("a keyframe of the same size is only a picture", video.picture(key(4, 1920, 1080)))
         assertEquals(listOf("data 3 delta 9", "sps 4 key 4", "pps 4 key 2", "data 4 key 9"), renderer.take())
