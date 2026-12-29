@@ -104,6 +104,7 @@ The PlayStation side has a second colour beside its blue (owner, 2026-12-29, pro
 | L1 / R1 badges | Flat | 1 px edge at .6 |
 | Tick of the console used last | Flat disc, on the circle's edge | 3 px ring inside the disc, nothing on the circle |
 | Help panel's disc | Flat, inside the panel | `bg2` with 16 % gold, a gold symbol, a 3 px ring 5 outside it |
+| Measured value in a row or in a self-sorting list | On its row; the list is glass | The number, no edge; the mark of the chosen row and the focus stay blue |
 | Chosen tab | Flat blue fill | 34 × 4 line at its foot, which travels with the fill |
 | Switch that is on; slider's knob | Flat | 3 px ring round the knob; the knob's rim. A bitrate slider with zones keeps its zones' colours |
 | TV loader's circle, result page's disc | Flat | 3 px ring 9 outside; the edge |

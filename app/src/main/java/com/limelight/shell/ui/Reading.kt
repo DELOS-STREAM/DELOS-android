@@ -77,7 +77,7 @@ fun ReadingView(reading: Reading, style: TextStyle, modifier: Modifier = Modifie
     val calm = LocalReducedMotion.current || TvLook.on
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val figures = style.copy(fontFeatureSettings = "tnum")
+    val figures = style.copy(color = colors.shownIn(style.color), fontFeatureSettings = "tnum")
     val em = with(density) { style.fontSize.toPx() }
     val rooms = remember(reading.widest, figures, density) { reading.widest.map { measurer.measure(it, figures, maxLines = 1, softWrap = false) } }
     val width = maxOf(ceil(Orbit.SIZE * em).toInt(), rooms.maxOf { it.size.width })
