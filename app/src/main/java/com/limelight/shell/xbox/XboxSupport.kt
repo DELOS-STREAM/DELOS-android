@@ -18,7 +18,7 @@ internal val XBOX_BUILT: Boolean get() = XBOX_SHIPS || BuildConfig.DEBUG
 internal val XBOX_SUPPORTED: Boolean get() = XBOX_SHIPS || BuildConfig.DEBUG && XboxDebug.on
 
 /**
- * Whether the XBOX side has its Game Pass card. The cloud is not released yet, so only debug builds have it (owner, 2026-12-27): while this is false nothing mentions the cloud and its slot takes no room.
+ * Whether the XBOX side has its Game Pass card. Only debug builds have it so far (owner, 2026-12-27); while this is false nothing mentions the cloud and its slot takes no room.
  */
 internal val XBOX_CLOUD_SUPPORTED: Boolean get() = BuildConfig.DEBUG && XboxDebug.cloud
 
