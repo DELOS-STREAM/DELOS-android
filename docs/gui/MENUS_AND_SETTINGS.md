@@ -521,16 +521,22 @@ subscription can set a lower limit in the cloud (12 Mbit/s for every plan but Ul
 
 1. The way to all of them is measured while the XBOX settings are open, any tab, once the screen has come in: the server in use first, then the likely
    nearest, eight at once, five seconds at most for each. Leaving the settings or a stream's start cancels it, and the numbers go with the settings.
+   The page does the measuring, also what an opened list asks for, so closing the list cuts nothing off. A fault of one of the two logins (the plan's
+   and the free games') leaves the other's servers in the list.
 2. The list opens with the numbers there are, Automatic on top with the server Microsoft gives now; a missing number has the loading circle in its place ([Reading](../DESIGN_SYSTEM.md)), a server
    without an answer says so. The list is put in the order of the numbers once all are in, and moves with the focused entry. Numbers older than a
    minute are measured again when the list opens and change in their places; the new order comes with the next opening.
 3. The number is the shortest of three connections to Azure in the same region, there and back; the service's own test servers do not answer. No colour
    rates it.
 4. The choice is kept for each account. A server that is not offered any more stands under Automatic as unavailable, still checked, and one that refused a start rests for 30
-   minutes: Automatic plays, the row's help says why, and a refusal is told in the stream too.
-5. With a chosen server DELOS looks for a game that runs elsewhere there and on Microsoft's own server. One that another device started on a
+   minutes: Automatic plays, the row's help says why, and a refusal is told in the stream too. It rests, and the player is told, only once Automatic
+   started the same game: a refusal of both is the game's or the account's. A refusal of the look at the running sessions counts like one of the start.
+   What refused one account is forgotten when it signs out.
+5. The saved server is shown, checked and focused from the start. Until the login has told the servers, and without a network, it stands in the list
+   alone under Automatic.
+6. With a chosen server DELOS looks for a game that runs elsewhere there and on Microsoft's own server. One that another device started on a
    third server may stay unseen; what the service does with the two then is not known.
-6. The login says that no region may be chosen, but a chosen one plays: with Virginia the stream's round trip was 116 to 120 ms, with Western Europe 33
+7. The login says that no region may be chosen, but a chosen one plays: with Virginia the stream's round trip was 116 to 120 ms, with Western Europe 33
    (the owner's Odin, 2026-12-29). Nothing depends on that word of the login. The number in the list is Azure's way and can differ from the stream's
    (Sweden: 55 against 38), because the two go through the net differently.
 

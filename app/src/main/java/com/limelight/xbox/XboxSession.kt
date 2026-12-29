@@ -126,23 +126,28 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
         if (cloud) {
             title = target.id
             log.hide(title)
-            // A second one would end what plays on another device of the account: the player decides that before (XboxCloud)
-            if (left.active(api.offering).isNotEmpty()) throw XboxException(XboxFailure.REFUSED, ACTIVE, 200, "other_session")
         }
         val startedAt = clock.now()
         val limit = if (cloud) XboxStateMachine.CLOUD_LIMIT_MS else if (asleep) XboxStateMachine.WAKE_LIMIT_MS else XboxStateMachine.START_LIMIT_MS
         var attempt = 0
+        var looked = !cloud
+        var refused: XboxRegion? = null
         while (true) {
             attempt++
             try {
+                if (!looked) {
+                    // A second one would end what plays on another device of the account: the player decides that before (XboxCloud)
+                    if (left.active(api.offering).isNotEmpty()) throw XboxException(XboxFailure.REFUSED, ACTIVE, 200, OTHER_SESSION)
+                    looked = true
+                }
                 play(target, locale, timezoneOffsetMinutes)
                 provision(limit)
                 break
             } catch (e: XboxException) {
-                val refusing = api.region
-                if (cloud && e.failure in REGION_REFUSALS && api.refuseRegion()) {
+                val refusing = if (cloud && e.failure in REGION_REFUSALS && e.code != OTHER_SESSION) api.leaveRegion() else null
+                if (refusing != null) {
                     log.line("start: the chosen region refused (${e.message}), now the service's default")
-                    refusing?.let { serverRefused(it.name) }
+                    refused = refusing
                     delete()
                     continue
                 }
@@ -153,6 +158,11 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
                 delete()
                 clock.sleep(RETRY_MS)
             }
+        }
+        // Only now it is known that it was the region, not the account or the game: it rests, and the player is told
+        refused?.let {
+            tokens.refuse(it)
+            serverRefused(it.name)
         }
         startMs = clock.now() - startedAt
         startKeepalive(KEEPALIVE_MS)
@@ -429,6 +439,8 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
         private const val CONFIGURATION = "session configuration"
         private const val KEEPALIVE = "keepalive"
         private const val ACTIVE = "active sessions"
+        /** Our own code: another device of the account plays. */
+        private const val OTHER_SESSION = "other_session"
         /** Waiting for a machine of the cloud, and one that is being made ready. */
         const val QUEUE = "WaitingForResources"
         const val MACHINE = "Provisioning"
