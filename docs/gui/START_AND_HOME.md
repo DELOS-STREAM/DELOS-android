@@ -488,7 +488,13 @@ Launch-parameter inspection is strictly read-only:
 10. Ten-bit/HDR keeps FP16/P010/PQ metadata without SDR conversion.
 11. Normal low-latency presentation and the accepted shell/exit/snapshot handover resume after cleanup.
 12. Reduced motion does not activate stream effects.
-13. See [native paths, bounds, verification and device limits](../LAUNCH_TRANSITION.md).
+13. **The game is heard only when its picture is seen** (owner, 2026-12-29). While the loader covers the stream its sound is silent; it rises
+    from the point of the exit where the picture begins to open (`HyperspaceConfig.OPENS_AT`; scenes without a tunnel: from the start of their
+    fade) to full at the end, evenly to the ear: half way it is half as loud, 10 dB below (`LaunchSound.rise`). A loader without an opening
+    lets it in over 50 ms. Only the volume changes, on the samples and so for every output; decoding, buffers and clock run as ever, and the
+    player's volume, a mute, DELOS's own sounds and the rumble are untouched. `LaunchSound` alone owns that gain: every end of the loader gives
+    the full sound, at the latest 25 s after the connection, and only a stream that ends stays silent. The `Start:` log line has its moment.
+14. See [native paths, bounds, verification and device limits](../LAUNCH_TRANSITION.md).
 
 ### 6.5 Timings and bounds
 
@@ -505,7 +511,7 @@ Launch-parameter inspection is strictly read-only:
 | The progress line is full | At **24%** of the exit | `HyperspaceConfig.LINE_FULL_AT` |
 | Exit duration | **2200 ms** | `HyperspaceConfig.OPENING_MS` |
 | Fade of the information block | The first **34%** of the exit | `HyperspaceConfig.INFO_FADE_END` |
-| Soft central aperture | **66–94%** of the exit, its edge 0.16 of the height wide; Linux's classic SkSL tunnel **68–88%** | `TunnelScenes`; `HyperspaceConfig.IRIS_START`, `IRIS_END` |
+| Soft central aperture, and the game's sound with it | **66–94%** of the exit, its edge 0.16 of the height wide; Linux's classic SkSL tunnel **68–88%** | `HyperspaceConfig.OPENS_AT`, `TunnelScenes`; `HyperspaceConfig.IRIS_START`, `IRIS_END` |
 | Reduced-motion fade | **500 ms** | `HyperspaceConfig.REDUCED_OPENING_MS` |
 | Zoom of the arriving stream image | **118%**, settling to exactly **100%** | `HyperspaceConfig.STREAM_INITIAL_ZOOM` |
 | The effect is ready | Before the exit, with a **500 ms** bound once the stream runs | `LaunchArrival.READY_WAIT_MS` |

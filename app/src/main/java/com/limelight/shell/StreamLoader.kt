@@ -28,6 +28,7 @@ import com.limelight.shell.data.decodeImageFile
 import com.limelight.shell.data.logoSize
 import com.limelight.shell.data.imageBounds
 import com.limelight.shell.platform.StreamActivity
+import com.limelight.binding.audio.LaunchSound
 import com.limelight.diag.DiagLog
 import com.limelight.nvstream.jni.MoonBridge
 import com.limelight.preferences.PreferenceConfiguration
@@ -40,6 +41,7 @@ import com.limelight.shell.ui.HyperspaceConfig
 import com.limelight.shell.ui.HyperspaceTimeline
 import com.limelight.shell.ui.LaunchCard
 import com.limelight.shell.ui.LaunchHandoff
+import com.limelight.shell.ui.launchPictureFrom
 import com.limelight.shell.ui.LaunchScene
 import com.limelight.shell.ui.LaunchStageQueue
 import com.limelight.shell.ui.LocalDelosColors
@@ -86,6 +88,8 @@ class StreamLoader private constructor(
     private val parameters = mutableStateOf(initialParameters)
     private val origin = LaunchHandoff.startedAt
     private var removed = false
+    /** The game is not heard before it is seen. */
+    private val sound = LaunchSound.hold()
     private val cancel = LoaderCancel()
     /** Takes the loader's view off the stream; set once it is shown. */
     private var detach: () -> Unit = {}
@@ -114,6 +118,7 @@ class StreamLoader private constructor(
 
     /** The connection stands; whether pictures run is another question ([LaunchOpening]). */
     override fun dismiss() {
+        sound.connected(System.nanoTime())
         activity.runOnUiThread {
             if (!removed) {
                 cancel.streaming()
@@ -127,6 +132,7 @@ class StreamLoader private constructor(
         if (removed) return
         removed = true
         cancel.gone()
+        if (activity.isFinishing) sound.ends(System.nanoTime()) else sound.full()
         // The companion screen leaves its loader page for the stream tiles
         activity.onStreamLoaderGone()
         changes.close()
@@ -338,7 +344,7 @@ class StreamLoader private constructor(
                         val ms = if (reducedMotion) HyperspaceConfig.REDUCED_OPENING_MS else HyperspaceConfig.OPENING_MS
                         opening.animateTo(1f, tween(ms, easing = LinearEasing)) { step(value) }
                     }
-                }, effect = !reducedMotion)
+                }, effect = !reducedMotion, loader.sound, launchPictureFrom(tunnel = clock != null))
                 try {
                     if (!last.run(loader.inputOnly) { if (!loader.inputOnly) loader.parameters.value = loader.activity.launchStreamParameters }) return@LaunchedEffect
                 } finally {

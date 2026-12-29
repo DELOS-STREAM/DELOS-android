@@ -1,5 +1,6 @@
 package com.limelight.shell
 
+import com.limelight.binding.audio.LaunchSound
 import com.limelight.binding.video.LaunchArrival
 import com.limelight.binding.video.LaunchSource
 import com.limelight.binding.video.LaunchVideo
@@ -28,6 +29,9 @@ class LaunchOpeningTest {
         val steps = ArrayList<Pair<Long, Float>>()
         val arrivals = ArrayList<Float>()
         private var inside = false
+        val sound = LaunchSound.hold()
+        val heard = ArrayList<Pair<Float, Float>>()
+        fun gain() = LaunchSound.gain(time * 1_000_000)
         override fun now() = time
         override val finishing get() = time >= end
         override fun video() = pictures(time).let { LaunchVideo(it > 0, it, source) }
@@ -46,13 +50,15 @@ class LaunchOpeningTest {
                 val value = ((time - from).toFloat() / HyperspaceConfig.OPENING_MS).coerceAtMost(1f)
                 steps += time to value
                 step(value)
+                heard += value to gain()
             }
             inside = false
         }
     }
 
-    private fun Door.run(effect: Boolean = true, inputOnly: Boolean = false): String {
-        val opening = LaunchOpening(this, effect)
+    private fun Door.run(effect: Boolean = true, inputOnly: Boolean = false, from: Float = HyperspaceConfig.OPENS_AT): String {
+        assertEquals("silent behind the loader", 0f, gain())
+        val opening = LaunchOpening(this, effect, sound, from)
         runBlocking { opening.run(inputOnly) {} }
         return opening.line(4000)
     }
@@ -67,7 +73,7 @@ class LaunchOpeningTest {
         assertEquals(HyperspaceConfig.OPENING_MS / 16 + 1, door.steps.size)
         door.steps.zipWithNext { a, b -> assertEquals(16L, b.first - a.first); assertTrue(b.second > a.second) }
         assertNull(door.failed)
-        assertEquals("Start: connected after 4000 ms, first picture +0, running +40, effect ready +64, opened +64, done +2272", line)
+        assertEquals("Start: connected after 4000 ms, first picture +0, running +40, effect ready +64, opened +64, done +2272, full sound +2272", line)
     }
 
     @Test fun picturesThatStopInsideDoNotStopIt() {
@@ -101,7 +107,7 @@ class LaunchOpeningTest {
 
     @Test fun aStreamThatEndsOrHasNoPictureNeverOpens() {
         val none = Door({ 0 }, end = 10_000)
-        assertEquals("Start: connected after 4000 ms, first picture never, running never, effect ready never, opened never, done never", none.run())
+        assertEquals("Start: connected after 4000 ms, first picture never, running never, effect ready never, opened never, done never, full sound never", none.run())
         assertNull(none.openedAt)
         val cancelled = Door(at60(9_000), end = 500).also { it.run() }
         assertNull(cancelled.openedAt)
@@ -113,6 +119,32 @@ class LaunchOpeningTest {
         assertNull(back.openedAt)
         assertTrue(back.time in 200L..208L)
         assertEquals(0L, Door({ error("looked for a picture") }).also { it.run(effect = false, inputOnly = true) }.openedAt)
+    }
+
+    @Test fun theGameIsHeardFromWhereItsPictureIsSeen() {
+        val door = Door(at60(0)).also { it.run() }
+        door.heard.forEach { (opening, gain) -> assertEquals("$opening", opening > HyperspaceConfig.OPENS_AT, gain > 0f) }
+        door.heard.zipWithNext { a, b -> assertTrue(b.second >= a.second) }
+        assertEquals(1f, door.gain())
+    }
+
+    @Test fun everyEndOfTheLoaderGivesTheFullSound() {
+        fun full(name: String, door: Door, effect: Boolean = true, inputOnly: Boolean = false, from: Float = HyperspaceConfig.OPENS_AT) {
+            door.run(effect, inputOnly, from)
+            assertEquals(name, 1f, door.gain())
+        }
+        full("the pass is late", Door(at60(0), warm = 5000))
+        full("the effect fails", Door(at60(0), error = "gpu"))
+        full("input only", Door({ 0 }), effect = false, inputOnly = true)
+        full("reduced motion, a TV's loader", Door(at60(0)), effect = false, from = 0f)
+        full("the pictures stop inside", Door(at60(0, to = 300)))
+        full("one picture and no more, 10 s", Door(at60(0, to = 1), source = LaunchSource.CONSOLE))
+        full("a quiet return", Door(at60(200), quiet = true), effect = false)
+    }
+
+    @Test fun aStreamThatEndsIsNotHeardAnyMore() {
+        val door = Door(at60(9_000), end = 500).also { it.run() }
+        assertEquals(0f, door.gain())
     }
 
     @Test fun theLineFillsWithTheOpeningAndTheFlightNeverJumps() {
