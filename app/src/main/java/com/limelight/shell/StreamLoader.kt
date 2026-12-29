@@ -344,7 +344,7 @@ class StreamLoader private constructor(
                         val ms = if (reducedMotion) HyperspaceConfig.REDUCED_OPENING_MS else HyperspaceConfig.OPENING_MS
                         opening.animateTo(1f, tween(ms, easing = LinearEasing)) { step(value) }
                     }
-                }, effect = !reducedMotion, loader.sound, launchPictureFrom(tunnel = clock != null))
+                }, effect = !reducedMotion, loader.sound, { launchPictureFrom(tunnel = clock != null) })
                 try {
                     if (!last.run(loader.inputOnly) { if (!loader.inputOnly) loader.parameters.value = loader.activity.launchStreamParameters }) return@LaunchedEffect
                 } finally {

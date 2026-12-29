@@ -46,7 +46,7 @@ internal object TunnelHash {
  * Two things must move together: a scene's speed and bends, and `place()` in [DUST_VERTEX], which puts a particle through the same mapping.
  */
 internal object TunnelScenes {
-    /** How many particles a tunnel has where the device keeps up ([DustBudget]), and the shares of motes, glints and slivers; the rest are fine points. */
+    /** How many particles a tunnel has where the device keeps up ([TunnelBudget]), and the shares of motes, glints and slivers; the rest are fine points. */
     const val DUST = 11000
     const val MOTES = .1f
     const val GLINTS = .025f

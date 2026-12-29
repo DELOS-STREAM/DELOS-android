@@ -38,9 +38,9 @@ internal interface LaunchDoor {
 internal class LaunchOpening(
     private val door: LaunchDoor,
     private val effect: Boolean,
-    /** The game's sound, which rises with the opening from [pictureFrom] on, where the picture is first seen. */
+    /** The game's sound, which rises with the opening from [pictureFrom] on, where the picture is first seen; asked at each step, as a tunnel may have given way to the calm scene. */
     private val sound: LaunchSound.Hold,
-    private val pictureFrom: Float,
+    private val pictureFrom: () -> Float,
 ) {
     private val flow = LaunchFlow()
     private val connectedAt = door.now()
@@ -70,7 +70,7 @@ internal class LaunchOpening(
         opening()
         openedAt = door.now()
         door.open {
-            sound.opening(it, pictureFrom)
+            sound.opening(it, pictureFrom())
             if (effect) door.arrival(it)
         }
         doneAt = door.now()

@@ -97,7 +97,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
  *   `--es preview_keys 20,20,99`: a pad's keys pressed once it stands; `--ez preview_empty true`: a filter nothing matches; `--ei preview_columns <3-6>`: covers a row; `--ez preview_grid true`: the focus in the grid.
  * - `tunnel --es preview_state classic|gates|honeycomb|coaster|equalizer|spiral [--es preview_side pc|playstation|xbox] [--ef preview_time <s>] [--ef preview_progress <0-1>]
  *   [--ef preview_opening <0-1>]`: a launch tunnel standing at one moment, over a grey ground ([TunnelPreview]); `--ez preview_run true`: a whole start from it to the opening,
- *   with `--ez preview_handover true` going on in a second window after two seconds, as the stream's does.
+ *   with `--ez preview_handover true` going on in a second window after two seconds, as the stream's does, and `--ei preview_slow <ms>` as on a GPU
+ *   that takes so long for a frame: down to the calm scene, which the device then keeps until the next `preview_run` or installation.
  * - `tunnel_benchmark [--ei preview_seconds <n>]`: every tunnel at full speed on every side, one line each in the log (`adb logcat -s TunnelBenchmark`).
  * - `phone_key`: the SteamGridDB key from a phone (its QR code, a local page on this device). `osc_preview`: the on-screen controls preview.
  * - `filter`: the filter modal open over Home, with the genres and themes of the fake library.

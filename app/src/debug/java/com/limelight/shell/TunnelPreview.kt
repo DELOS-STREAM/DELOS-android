@@ -25,9 +25,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import com.limelight.shell.settings.Appearance
 import com.limelight.shell.side.PlatformSide
+import com.limelight.shell.ui.CalmTunnel
 import com.limelight.shell.ui.GameArt
 import com.limelight.shell.ui.HyperspaceConfig
 import com.limelight.shell.ui.HyperspaceTravel
@@ -73,8 +75,20 @@ internal fun TunnelPreview(intent: Intent) {
                 CompositionLocalProvider(LocalDelosColors provides colors) { LaunchScene(card, stage = null, progress = { at }, opening = { opening }, clock = { time }) }
                 return@Box
             }
-            LaunchTunnelScene(tunnel, { at }, { opening }, { time }, colours, remember { SolidColor(Color.Transparent) })
+            LaunchTunnelScene(tunnel, { at }, { opening }, { time }, colours, remember { SolidColor(Color.Transparent) }, judged = false)
             return@Box
+        }
+        // `--ei preview_slow <ms>`: as on a device whose GPU takes that long for a frame, down to the calm scene
+        val slow = intent.getIntExtra("preview_slow", 0)
+        val context = LocalContext.current
+        remember { CalmTunnel.forget(context) }
+        if (slow > 0) DisposableEffect(Unit) {
+            TunnelRenderer.probe = object : TunnelProbe {
+                override fun begin() = Thread.sleep(slow.toLong())
+                override fun end() = Unit
+                override fun presented() = Unit
+            }
+            onDispose { TunnelRenderer.probe = null }
         }
         val start = remember { LaunchHandoff.reset(); LaunchHandoff.tunnel = tunnel; System.nanoTime() }
         val clock = rememberLaunchClock(start)
@@ -143,7 +157,7 @@ internal fun TunnelBenchmark(seconds: Int) {
             Log.i(TAG, "${side.name.lowercase()} ${tunnel?.name?.lowercase() ?: "app"} ${view.width}x${view.height}: ${frames.line()}${if (tunnel != null) ", ${TunnelRenderer.dust} particles" else ""}")
             index++
         }
-        if (tunnel != null) LaunchTunnelScene(tunnel, { 1f }, { 0f }, { time.floatValue }, colours, remember { Brush.verticalGradient(listOf(Color.Black, Color.Black)) })
+        if (tunnel != null) LaunchTunnelScene(tunnel, { 1f }, { 0f }, { time.floatValue }, colours, remember { Brush.verticalGradient(listOf(Color.Black, Color.Black)) }, judged = false)
         else HyperspaceTunnel({ 1f }, { 0f }, { time.floatValue }, colours)
     }
 }

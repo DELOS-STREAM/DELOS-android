@@ -58,7 +58,7 @@ class LaunchOpeningTest {
 
     private fun Door.run(effect: Boolean = true, inputOnly: Boolean = false, from: Float = HyperspaceConfig.OPENS_AT): String {
         assertEquals("silent behind the loader", 0f, gain())
-        val opening = LaunchOpening(this, effect, sound, from)
+        val opening = LaunchOpening(this, effect, sound, { from })
         runBlocking { opening.run(inputOnly) {} }
         return opening.line(4000)
     }

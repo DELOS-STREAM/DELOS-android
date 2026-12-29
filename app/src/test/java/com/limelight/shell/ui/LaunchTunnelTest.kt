@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -14,6 +15,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 import kotlin.random.Random
 
 /** Which tunnel a start gets, and that both of its windows fly through the same one without a jump. */
@@ -39,6 +42,26 @@ class LaunchTunnelTest {
             assertEquals(next, LaunchTunnels.take(context))
             assertNotEquals(next, LaunchTunnels.next(context))
         }
+    }
+
+    @Test fun aDeviceTooSlowForTunnelsIsAskedAgainAfterAnUpdate() {
+        val installed = shadowOf(context.packageManager).getInternalMutablePackageInfo(context.packageName).apply { lastUpdateTime = 1_000L }
+        assertFalse(CalmTunnel.kept(context))
+        CalmTunnel.keep(context)
+        assertTrue(CalmTunnel.kept(context))
+        installed.lastUpdateTime = 2_000L
+        assertFalse(CalmTunnel.kept(context))
+    }
+
+    @Config(sdk = [33])
+    @Test fun aStartInTheCalmSceneShowsAndSoundsFromTheOpeningsStart() {
+        LaunchHandoff.drawTunnel(context)
+        assertEquals(HyperspaceConfig.OPENS_AT, launchPictureFrom(tunnel = true), 0f)
+        LaunchHandoff.calm = true
+        LaunchHandoff.tunnel(context)
+        assertEquals("also in the stream's window", 0f, launchPictureFrom(tunnel = true), 0f)
+        LaunchHandoff.drawTunnel(context)
+        assertEquals("the next start is judged anew", HyperspaceConfig.OPENS_AT, launchPictureFrom(tunnel = true), 0f)
     }
 
     @Test fun anUnknownNameOfAnotherVersionIsNoTunnel() {

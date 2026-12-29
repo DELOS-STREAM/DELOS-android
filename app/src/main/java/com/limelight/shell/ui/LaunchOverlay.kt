@@ -110,11 +110,14 @@ object LaunchHandoff {
     /** The tunnel of this start, chosen once by whoever shows it first; the stream window goes on in the same one. */
     @Volatile var tunnel: LaunchTunnel? = null
 
+    /** This start shows the calm scene in the tunnel's place: the device cannot hold one. */
+    @Volatile var calm: Boolean = false
+
     /** The tunnel of the start under way, drawn now if there is none yet. */
     @Synchronized fun tunnel(context: com.limelight.shell.platform.Context): LaunchTunnel = tunnel ?: LaunchTunnels.take(context).also { tunnel = it }
 
     /** A new start begins: it gets a tunnel of its own. */
-    @Synchronized fun drawTunnel(context: com.limelight.shell.platform.Context): LaunchTunnel { tunnel = null; return tunnel(context) }
+    @Synchronized fun drawTunnel(context: com.limelight.shell.platform.Context): LaunchTunnel { tunnel = null; calm = false; return tunnel(context) }
 
     /** A console's start begins: the stream window shows its loader alone, so nothing of a launch before it (one cancelled halfway) may be left. */
     fun startAlone(context: com.limelight.shell.platform.Context) {
@@ -150,6 +153,7 @@ object LaunchHandoff {
         speedProgress = 0f
         text = null
         tunnel = null
+        calm = false
         startedAt = 0L
         line = null
         lineAt = 0L
@@ -182,7 +186,7 @@ data class LaunchCard(
 )
 
 /** Of the opening, where the stream's picture is first seen: a tunnel ends in the dark before it; every other scene gives way from the start. */
-internal fun launchPictureFrom(tunnel: Boolean): Float = if (tunnel && supportsHyperspaceTunnel()) HyperspaceConfig.OPENS_AT else 0f
+internal fun launchPictureFrom(tunnel: Boolean): Float = if (tunnel && !LaunchHandoff.calm && supportsHyperspaceTunnel()) HyperspaceConfig.OPENS_AT else 0f
 
 /** One information layout above either the native tunnel, reduced-motion scene, or legacy renderer. */
 @Composable

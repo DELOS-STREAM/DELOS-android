@@ -40,7 +40,7 @@ internal object TunnelRenderer {
     private const val REST_MS = 5_000L
 
     /** A window's picture of one start: a queue of frames that a TextureView shows. */
-    class Output internal constructor(val tunnel: LaunchTunnel, val colours: TunnelColours, width: Int, height: Int, internal val ceiling: Float) {
+    class Output internal constructor(val tunnel: LaunchTunnel, val colours: TunnelColours, width: Int, height: Int, internal val ceiling: Float, internal val judged: Boolean) {
         val texture = SurfaceTexture(false).apply { setDefaultBufferSize(width, height) }
         internal val surface = Surface(texture)
         internal var egl: EGLSurface = EGL14.EGL_NO_SURFACE
@@ -58,6 +58,10 @@ internal object TunnelRenderer {
 
         /** No frame comes any more; on the main thread. */
         @Volatile var onFailed: (() -> Unit)? = null
+
+        /** This device cannot hold a tunnel ([TunnelBudget.calm]); once, on the main thread. Frames still come. */
+        @Volatile var onCalm: (() -> Unit)? = null
+        internal var calm = false
 
         /** Shows [frame] as soon as the thread gets to it; one it did not get to in time is left out. */
         fun draw(frame: TunnelFrame) {
@@ -79,7 +83,9 @@ internal object TunnelRenderer {
             if (!released.compareAndSet(false, true)) return
             onReady = null
             onFailed = null
+            onCalm = null
             handler.post {
+                if (drawn) Log.i(TAG, "${tunnel.name.lowercase()}: ended with ${if (calm) "the calm scene" else if (budget.count < TunnelScenes.DUST) "fewer particles, ${budget.count}" else "all particles"}")
                 close(this)
                 surface.release()
                 texture.release()
@@ -156,7 +162,7 @@ internal object TunnelRenderer {
     private val broken = HashSet<LaunchTunnel>()
 
     /** How many particles this device keeps up with; kept while the app runs. */
-    private val budget = DustBudget()
+    private val budget = TunnelBudget()
     val dust get() = budget.count
 
     /** Set by the debug tools: every particle, however long a frame takes. */
@@ -185,8 +191,9 @@ internal object TunnelRenderer {
         handler.postDelayed(end, REST_MS)
     }
 
-    /** [ceiling]: the brightest the scene may be behind the information ([TunnelText.ceiling]). */
-    fun open(tunnel: LaunchTunnel, colours: TunnelColours, width: Int, height: Int, ceiling: Float): Output = Output(tunnel, colours, max(1, width), max(1, height), ceiling)
+    /** [ceiling]: the brightest the scene may be behind the information ([TunnelText.ceiling]); [judged]: whether a device that is too slow is told ([Output.onCalm]). */
+    fun open(tunnel: LaunchTunnel, colours: TunnelColours, width: Int, height: Int, ceiling: Float, judged: Boolean = false): Output =
+        Output(tunnel, colours, max(1, width), max(1, height), ceiling, judged)
 
     private fun since(start: Long) = (System.nanoTime() - start) / 1_000_000
 
@@ -262,7 +269,11 @@ internal object TunnelRenderer {
         val size = IntArray(2)
         EGL14.eglQuerySurface(w.display, output.egl, EGL14.EGL_WIDTH, size, 0)
         EGL14.eglQuerySurface(w.display, output.egl, EGL14.EGL_HEIGHT, size, 1)
-        budget.frame(output.missed.getAndSet(false))
+        budget.frame(System.nanoTime(), output.missed.getAndSet(false), frame.opening > 0f)
+        if (budget.calm && output.judged && !output.calm) {
+            output.calm = true
+            main.post { output.onCalm?.invoke() }
+        }
         val probe = probe
         probe?.begin()
         draw(w, output, frame, size[0], size[1])

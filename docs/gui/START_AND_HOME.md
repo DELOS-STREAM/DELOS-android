@@ -399,9 +399,15 @@ The specification of the effect is [LAUNCH_TRANSITION.md](../LAUNCH_TRANSITION.m
      second time in Kotlin for thousands of points in every frame.
    - **The opening** stays transparent: the frames are premultiplied, and the particles add light without covering anything, so the video
      under the window shows through the aperture as before. Only a glint covers what lies under it, or gold over blue would be green.
-   - **A device that does not keep up** draws fewer particles (`DustBudget`), measured on the tunnel's own frames and never by a list of
+   - **A device that does not keep up** draws fewer particles (`TunnelBudget`), measured on the tunnel's own frames and never by a list of
      devices: where frames have to be left out before a fifth of 45 drawn ones, a third of the particles goes, a few in each frame, down
      to a quarter of them at the least. The next start tries one step more again. The walls stay as they are.
+   - **A device that cannot hold about 30 frames a second** even so gets the calm scene of reduced motion (owner, 2026-12-29). Two looks of
+     about a second in a row must say it, each with frames over 36 ms on average that kept others waiting: a cold shader, one long frame, a
+     busy moment, a slow display or a busy interface do not. Over 80 ms the particles are not tried first. The tunnel then fades out within
+     half a second, never once the opening has begun, and every later start is calm at once until the app is updated (`CalmTunnel`). The
+     calm scene has the tunnel's timeline and dark colours, but gives way evenly from the opening's start, and the game's sound rises
+     from there too (`launchPictureFrom`). The log says how each flight ended.
    - **The hand-over**: what the shell's window compiled is ready for the stream's, and that window asks for its first frame before its
      view is on the screen.
    - **Compiling** never happens in a window's frame. The next tunnel is known ahead, so it is made ready two seconds after the shell is
@@ -436,7 +442,7 @@ The specification of the effect is [LAUNCH_TRANSITION.md](../LAUNCH_TRANSITION.m
    (`TunnelText.shade`). Measured by `TunnelTextInstrumentation` (debug builds) on five shapes, every side and every palette: 4.80 (coaster) to
    5.23 (spiral), and the drawn walls are within .003 of the curve in every tunnel.
 10. Debug builds: `--es preview_screen tunnel` holds a tunnel at one moment (`--es preview_text <name>` with the information over it) or flies
-   a whole start, `tunnel_benchmark` measures all of them on every side beside the one-shader tunnel (`TunnelPreview.kt`).
+   a whole start (`--ei preview_slow <ms>`: as on a GPU that needs so long for a frame), `tunnel_benchmark` measures all of them on every side beside the one-shader tunnel (`TunnelPreview.kt`).
 
 ### 6.2 The information block
 
@@ -511,7 +517,8 @@ Launch-parameter inspection is strictly read-only:
 | The next tunnel is made ready | **2 s** after the shell is up or back | `TUNNEL_AHEAD_MS` in `Shell.kt` |
 | The renderer goes | **5 s** after its last use | `TunnelRenderer` |
 | A start that waits longer than 60 s (the queue of XBOX's cloud) | about **30** pictures a second until it opens | `TunnelPace` |
-| Particles | **11 000**, at the least a quarter of them | `TunnelScenes.DUST`, `DustBudget` |
+| Particles | **11 000**, at the least a quarter of them | `TunnelScenes.DUST`, `TunnelBudget` |
+| Too slow for a tunnel | two looks of about **1 s** over **36 ms** a frame; the fade to the calm scene **500 ms** | `TunnelBudget`, `CALM_MS` |
 | Light of a side's tunnel | PC **×1**, PlayStation **×1.28**, XBOX **×1.12** | `TunnelColours.gain` |
 | Speed and zoom of the exit | the flight's speed + **8** × opening², zoom e^(**2.65** × opening²) | `HyperspaceConfig.EXIT_SURGE`, `EXIT_ZOOM` |
 | Visible dwell of a connection line | **1200 ms** | `HyperspaceConfig.LINE_MS` |

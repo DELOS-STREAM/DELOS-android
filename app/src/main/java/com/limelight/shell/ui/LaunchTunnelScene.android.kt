@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.limelight.shell.platform.Context
+import com.limelight.shell.platform.Log
 import com.limelight.shell.platform.StreamActivity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -34,7 +36,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Makes the tunnel of the next start ready while nothing else happens ([TunnelRenderer.prepare]). */
 internal fun prepareLaunchTunnel(context: Context) {
     // Not beside a stream that plays in a small window
-    if (supportsHyperspaceTunnel() && StreamActivity.instance == null) TunnelRenderer.prepare(LaunchTunnels.next(context))
+    if (supportsHyperspaceTunnel() && StreamActivity.instance == null && !CalmTunnel.kept(context)) TunnelRenderer.prepare(LaunchTunnels.next(context))
 }
 
 /** The shell left the screen: a tunnel made ready and not used need not stay. */
@@ -42,23 +44,45 @@ internal fun restLaunchTunnel() {
     if (supportsHyperspaceTunnel()) TunnelRenderer.rest()
 }
 
+/** That this device cannot hold a tunnel ([TunnelBudget.calm]), kept until the app is updated: a new version may draw them faster. */
+internal object CalmTunnel {
+    private const val KEY = "too_slow_since"
+
+    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("launch_tunnel", Context.MODE_PRIVATE)
+    private fun installed(context: Context) = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+
+    fun kept(context: Context): Boolean = prefs(context).run { contains(KEY) && getLong(KEY, 0L) == installed(context) }
+    fun keep(context: Context) = prefs(context).edit().putLong(KEY, installed(context)).apply()
+
+    /** For the debug tools: the device is measured again. */
+    fun forget(context: Context) = prefs(context).edit().remove(KEY).apply()
+}
+
+/** The tunnel gives way to the calm scene in this time. */
+private const val CALM_MS = 500
+
 /** A tunnel that comes this long after its scene was not ready: it fades in over the ground instead of appearing. */
 private const val LATE_MS = 120L
 
 /**
  * [tunnel] over the whole scene, drawn by [TunnelRenderer]. Its first frame is asked for at once, before its view is in the window, so that
  * the stream's window opens with the tunnel the shell's one showed. Until a tunnel is ready, or where it cannot be drawn, the scene is the
- * calm one of reduced motion ([ground]). [text]: where the information stands, whose dimmest line is [ink]; the tunnel steps back there.
+ * calm one of reduced motion ([ground]); a device that cannot hold a tunnel ([TunnelBudget]) fades to it and has it from the next start on.
+ * [judged]: false for the debug tools, which look at the tunnel however slow it is. [text]: where the information stands, whose dimmest line is [ink]; the tunnel steps back there.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
 internal fun LaunchTunnelScene(tunnel: LaunchTunnel, progress: () -> Float, opening: () -> Float, clock: () -> Float, colours: TunnelColours, ground: Brush, modifier: Modifier = Modifier,
-                               ink: Color = Color.White, text: () -> TunnelText? = { null }) {
+                               ink: Color = Color.White, judged: Boolean = true, text: () -> TunnelText? = { null }) {
     val context = LocalContext.current
+    // Decided once for the whole start: its second window shows what the first one ended with
+    val calm = remember { judged && (LaunchHandoff.calm || CalmTunnel.kept(context)).also { LaunchHandoff.calm = it } }
+    if (calm) remember { Log.i("LaunchTunnel", "the calm scene: this device does not keep up with a tunnel") }
+    if (calm) return CalmScene(colours, ground, opening, modifier)
     val run = remember { TunnelRun(LaunchHandoff.travel, LaunchHandoff.speedProgress) }
     val output = remember(tunnel, colours, ink) {
         val window = context.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds
-        TunnelRenderer.open(tunnel, colours, window.width(), window.height(), TunnelText.ceiling(ink)).also { it.draw(run.step(clock(), progress(), opening(), text())) }
+        TunnelRenderer.open(tunnel, colours, window.width(), window.height(), TunnelText.ceiling(ink), judged).also { it.draw(run.step(clock(), progress(), opening(), text())) }
     }
     var ready by remember(output) { mutableStateOf(false) }
     // Its last picture would lie over the stream
@@ -67,14 +91,25 @@ internal fun LaunchTunnelScene(tunnel: LaunchTunnel, progress: () -> Float, open
     // is taken back, so that it can fade in
     var late by remember(output) { mutableStateOf(false) }
     val fade = remember(output) { Animatable(0f) }
+    // Too slow: it goes, 1 to 0
+    var leaving by remember(output) { mutableStateOf(false) }
+    val leave = remember(output) { Animatable(1f) }
     DisposableEffect(output) {
         output.onReady = { ready = true }
         output.onFailed = { failed = true }
+        output.onCalm = {
+            CalmTunnel.keep(context)
+            // Once the stream opens out of it, the tunnel flies to its end
+            if (opening() <= 0f) {
+                LaunchHandoff.calm = true
+                leaving = true
+            }
+        }
         onDispose { output.release() }
     }
     LaunchedEffect(output) {
         val pace = TunnelPace()
-        while (true) withFrameNanos { now -> if (pace.due(now, opening())) output.draw(run.step(clock(), progress(), opening(), text())) }
+        while (true) withFrameNanos { now -> if (leave.value > 0f && pace.due(now, opening())) output.draw(run.step(clock(), progress(), opening(), text())) }
     }
     LaunchedEffect(output) {
         withTimeoutOrNull(LATE_MS) { snapshotFlow { ready }.first { it } }
@@ -85,12 +120,11 @@ internal fun LaunchTunnelScene(tunnel: LaunchTunnel, progress: () -> Float, open
         if (opening() > 0f) return@LaunchedEffect
         fade.animateTo(1f, tween(Motion.FADE))
     }
+    if (leaving) LaunchedEffect(output) { leave.animateTo(0f, tween(CALM_MS)) }
+    val gone by remember(output) { derivedStateOf { leave.value <= 0f } }
     Box(modifier.fillMaxSize()) {
-        if (!ready || failed || late && fade.value < 1f) Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - opening().coerceIn(0f, 1f) }) {
-            drawRect(colours.ground)
-            drawRect(ground)
-        }
-        key(output) {
+        if (!ready || failed || leaving || late && fade.value < 1f) CalmScene(colours, ground, opening)
+        if (!gone) key(output) {
             AndroidView(
                 factory = {
                     TextureView(it).apply {
@@ -99,9 +133,18 @@ internal fun LaunchTunnelScene(tunnel: LaunchTunnel, progress: () -> Float, open
                         surfaceTextureListener = KeepTexture
                     }
                 },
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (failed) 0f else if (late) fade.value else 1f },
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = if (failed) 0f else (if (late) fade.value else 1f) * leave.value },
             )
         }
+    }
+}
+
+/** The scene of reduced motion: it gives way evenly from the opening's start. */
+@Composable
+private fun CalmScene(colours: TunnelColours, ground: Brush, opening: () -> Float, modifier: Modifier = Modifier) {
+    Canvas(modifier.fillMaxSize().graphicsLayer { alpha = 1f - opening().coerceIn(0f, 1f) }) {
+        drawRect(colours.ground)
+        drawRect(ground)
     }
 }
 
