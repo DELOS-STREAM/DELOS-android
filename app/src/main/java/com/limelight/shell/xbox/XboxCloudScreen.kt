@@ -34,6 +34,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -289,11 +290,10 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
 
     // The game under the focus, for the background, X and the note
     // Each reads it by itself: a move of the focus composes them and its two covers, not the page
-    fun current(): CloudGame? = when (zone) {
-        CloudZone.BOX -> recents.getOrNull(state.recent)
-        else -> games.firstOrNull { it.id == state.focused } ?: games.firstOrNull()
+    val current = remember(state, zone, recents, games) {
+        derivedStateOf { if (zone == CloudZone.BOX) recents.getOrNull(state.recent) else games.firstOrNull { it.id == state.focused } ?: games.firstOrNull() }
     }
-    CloudHero(library, { state.info ?: current() }, appearance)
+    CloudHero(library, state, current, appearance)
 
     fun open(game: CloudGame) = shell.openLayer(Layer.XboxCloud(XboxCloudSheet.Start(game, tracker.bounds())), tracker)
     fun info(game: CloudGame) { feedback.play(Cue.OPEN); state.info = game }
@@ -365,7 +365,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
             }
         }
         val x by rememberUpdatedState {
-            val game = if (zone == CloudZone.GRID && games.isNotEmpty() || zone == CloudZone.BOX) current() else null
+            val game = if (zone == CloudZone.GRID && games.isNotEmpty() || zone == CloudZone.BOX) current.value else null
             if (game != null) info(game) else if (!searching) openSearch()
         }
         val y by rememberUpdatedState { if (!searching) { feedback.play(Cue.OPEN); openFilter() } }
@@ -411,6 +411,10 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
         Box(Modifier.fillMaxSize().then(if (tv) Modifier.graphicsLayer { alpha = if (state.info == null) 1f else 0f } else Modifier)) {
             FocusTransferTarget(transfer)
             CloudHeadShade(appearance)
+            // The first opening composes the strip, the tabs, the box and the covers in a frame each: together they took 60 to 110 ms on the Odin,
+            // and they enter one after the other anyway. Come back to, the page is there at once
+            var parts by remember { mutableIntStateOf(if (state.zone == null) 1 else PARTS) }
+            LaunchedEffect(Unit) { while (parts < PARTS) { withFrameNanos { }; parts++ } }
             val vertical = Modifier.scrollable(grid, Orientation.Vertical, reverseDirection = true)
             FadeThrough(page, Modifier.fillMaxSize().then(swiped), travel = { _, to -> if (reduced || tv) 0 else to.travel }, contentKey = { it.number }, label = "cloudGrid") { shown ->
                 val current = shown.number == state.page.number
@@ -428,10 +432,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
                     val shows = edgeShows(back, { if (state0.canScrollForward) layout.end(shown.games.size) * k - scrolled(state0) else 0f })
                     Modifier.fadeMask(stage, vertical = true, startClear = 0f, startSolid = layout.fadeTop, endSolid = layout.fadeEnd, endClear = 0f, startShow = shows.start, endShow = shows.end)
                 }
-                // The first opening composes the head, and two frames later the covers, which rise in after it anyway; back in the grid they are there at once
-                var comes by remember { mutableStateOf(shown.number > 0 || state.zone != null || recents.isEmpty()) }
-                LaunchedEffect(Unit) { if (!comes) { withFrameNanos { }; withFrameNanos { }; comes = true } }
-                if (comes) EntranceScope {
+                if (parts >= PARTS) EntranceScope {
                     LazyVerticalGrid(
                         GridCells.Fixed(layout.columns), state = state0,
                         modifier = Modifier.offset(y = from.px).height((until - from).px).width(stage.stageWidth.px).smoothWheelScrolling(state0).then(fades).rowNavGrid(),
@@ -462,7 +463,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
                 fun leaving(y: Float, height: Float): Float = 1f - ((scrolled() / k - y) / (height * .7f)).coerceIn(0f, 1f)
                 Box(Modifier.offset { IntOffset(0, (layout.top * k - scrolled()).roundToInt()) }.then(vertical)) {
                     if (layout.stripHeight > 0f) CloudPlayerStrip(player, now, catalog.library.playable.size, layout, Modifier.offset(x = layout.left.px).staggerEntrance(0).graphicsLayer { alpha = leaving(0f, layout.stripHeight) })
-                    if (recents.isNotEmpty()) {
+                    if (recents.isNotEmpty() && parts >= 3) {
                         CloudRecentBox(layout, row, recents.map { it.id }, Modifier.offset(layout.left.px, layout.boxY.px).staggerEntrance(1).graphicsLayer { alpha = leaving(layout.boxY, layout.boxHeight) }) { i ->
                             val game = recents[i]
                             val time = rememberPlayed(library, game.id)
@@ -478,7 +479,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
                         }
                     }
                 }
-                CloudTabs(state, layout, Modifier.offset { IntOffset(0, (max(layout.top, layout.tabsY - scrolled() / k) * k).roundToInt()) }.then(vertical), bar, box.takeIf { recents.isNotEmpty() }, under = { fromEnd -> under(layout.columns - 1 - fromEnd) },
+                if (parts >= 2) CloudTabs(state, layout, Modifier.offset { IntOffset(0, (max(layout.top, layout.tabsY - scrolled() / k) * k).roundToInt()) }.then(vertical), bar, box.takeIf { recents.isNotEmpty() }, under = { fromEnd -> under(layout.columns - 1 - fromEnd) },
                     onFocused = { if (zone != CloudZone.BAR) { state.zone = CloudZone.BAR; if (ControllerGlyphs.kind == InputKind.CONTROLLER || ControllerGlyphs.kind == InputKind.KEYBOARD) rest(0f) } }, onShelf = ::shelf, onScope = { state.filter { it.copy(everything = !it.everything) } },
                     onSearch = ::openSearch, onFilter = openFilter)
             } else CloudSearchField(state, layout, onDone = { if (games.isNotEmpty()) runCatching { enter.requestFocus() } }, onFocused = { state.zone = CloudZone.SEARCH })
@@ -502,13 +503,13 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
         if (zone == CloudZone.GRID && at >= 0) jump(layout.rest(at / layout.columns, scrolled() / k, games.size))
     }
 
-    if (state.info == null) CloudBarTexts(state, zone, ::current, inRows)
+    if (state.info == null) CloudBarTexts(state, zone, current, inRows)
 }
 
 /** The background follows the focus once it rests, a TV's too; only then the picture is fetched and decoded. */
 @Composable
-private fun CloudHero(library: XboxLibrary, focused: () -> CloudGame?, appearance: Appearance) {
-    val game = focused()
+private fun CloudHero(library: XboxLibrary, state: XboxCloudState, focused: State<CloudGame?>, appearance: Appearance) {
+    val game = state.info ?: focused.value
     val shell = LocalShell.current
     val width = (LocalStage.current.stageWidth * stageUnit()).roundToInt()
     LaunchedEffect(library, game?.id, appearance.heroBackground) {
@@ -667,13 +668,12 @@ private fun CloudSearchField(state: XboxCloudState, layout: XboxCloudLayout, onD
 
 /** Writes the hint bar's buttons and its note ([XboxCloudBar]). */
 @Composable
-private fun CloudBarTexts(state: XboxCloudState, zone: CloudZone, current: () -> CloudGame?, inRows: Boolean) {
+private fun CloudBarTexts(state: XboxCloudState, zone: CloudZone, current: State<CloudGame?>, inRows: Boolean) {
     val res = textResources()
     // One frame after the move: the bar's texts are laid out anew while the covers already run
-    val latest by rememberUpdatedState(current)
-    var game by remember { mutableStateOf(current()) }
-    LaunchedEffect(Unit) {
-        snapshotFlow { latest() }.collectLatest {
+    var game by remember { mutableStateOf(current.value) }
+    LaunchedEffect(current) {
+        snapshotFlow { current.value }.collectLatest {
             if (it != game) withFrameNanos { }
             game = it
         }
@@ -713,6 +713,9 @@ private fun CloudBarTexts(state: XboxCloudState, zone: CloudZone, current: () ->
 
 /** After a failed check the page asks again this often; the library itself holds it to once a minute. */
 private const val TRIES_AGAIN = 30_000L
+
+/** How many parts the page is composed in when it opens for the first time. */
+private const val PARTS = 4
 
 /** The focus rests this long before the background follows it. */
 private const val HERO_RESTS = 260L
