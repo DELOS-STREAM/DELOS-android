@@ -517,6 +517,7 @@ com/limelight/shell/ui/HeroMotion.kt
 com/limelight/shell/ui/HintFit.kt
 com/limelight/shell/ui/HintKinds.kt
 com/limelight/shell/ui/HyperspaceTunnel.kt
+com/limelight/shell/ui/DustBudget.kt
 com/limelight/shell/ui/TunnelColours.kt
 com/limelight/shell/ui/TunnelText.kt
 com/limelight/shell/ui/LaunchTunnel.kt

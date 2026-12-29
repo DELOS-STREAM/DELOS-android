@@ -75,19 +75,12 @@ class PlatformSideTest {
         }
     }
 
-    /** The tunnel of a PC and of a PlayStation is their theme with the weights it was approved with, whatever another side paints its own with. */
-    @Test fun theTunnelWearsTheThemeWhereASideHasNoColoursOfItsOwn() {
-        fun weighed(c: Color, gain: Float) = floatArrayOf(c.red * gain, c.green * gain, c.blue * gain)
+    /** The calm scene of reduced motion and the renderer before Android 13 wear the theme where a side has no colours of its own. */
+    @Test fun theCalmScenesWearTheThemeWhereASideHasNoColoursOfItsOwn() {
         for (side in listOf(PC, PLAYSTATION)) for (palette in Palette.entries) for (dark in listOf(true, false)) {
             val c = side.passageColors(Appearance(dark = dark, palette = palette), null)
             val tunnel = side.tunnelColours(c)
-            assertEquals(c.bg, tunnel.ground)
-            assertArrayEquals(weighed(c.accent, 1.5f), tunnel.accentLight, 0f)
-            assertArrayEquals(weighed(c.accent2, 1.3f), tunnel.bodyLight, 0f)
-            assertArrayEquals(weighed(c.accent3, .5f), tunnel.deepLight, 0f)
-            // Without a line of its own no streak differs from the others
-            assertArrayEquals(tunnel.bodyLight, tunnel.lineLight, 0f)
-            assertEquals(c.accent3, tunnel.calm)
+            assertEquals(listOf(c.bg, c.accent2, c.accent, c.accent3), listOf(tunnel.ground, tunnel.body, tunnel.accent, tunnel.calm))
         }
     }
 
@@ -97,6 +90,9 @@ class PlatformSideTest {
         shades(PC).run { assertEquals(listOf(hsl(222f, 62f, 24f), hsl(190f, 85f, 58f), hsl(40f, 95f, 60f), hsl(335f, 80f, 62f)), listOf(deep, main, accent, third)) }
         shades(PLAYSTATION).run { assertEquals(listOf(hsl(220f, 90f, 24f), hsl(212f, 100f, 59f), hsl(200f, 100f, 70f), hsl(238f, 90f, 68f)), listOf(deep, main, accent, third)) }
         shades(XBOX).run { assertEquals(listOf(0xFF0A4F0A, 0xFF1A9A1A, 0xFFA6DC12, 0xFF5DB015).map(::Color), listOf(deep, main, accent, third)) }
+        // Gold is PlayStation's alone; elsewhere a glint is the accent
+        assertEquals(Color(0xFFF7CF78), shades(PLAYSTATION).glint)
+        for (side in listOf(PC, XBOX)) assertEquals(shades(side).accent, shades(side).glint)
         val seafoam = Palette.entries.first { it != Palette.DELOS }
         assertNotEquals("a PC's tunnel follows the palette", shades(PC).main, PC.tunnelColours(PC.passageColors(Appearance(palette = seafoam), null, tunnel = true)).shades.main)
     }

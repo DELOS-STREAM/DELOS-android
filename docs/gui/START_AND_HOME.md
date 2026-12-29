@@ -383,10 +383,11 @@ The specification of the effect is [LAUNCH_TRANSITION.md](../LAUNCH_TRANSITION.m
 
 ### 6.1 The tunnel
 
-1. On Android 13 and newer a stream starts through one of **six tunnels** (owner, 2026-12-28): the classic one, brighter; divided gates of
-   light; a honeycomb; a roller coaster; an equalizer; a neon spiral. All of them fly at the same pace through the same timeline, have one
-   vignette, a black far end and 3250 to 4250 particles that are fixed points of the tunnel: they move, bend and streak with it, are
-   hidden by what stands in front and take the light around them.
+1. On Android 13 and newer a stream starts through one of **six tunnels** (owner, 2026-12-28): the classic one; divided gates of
+   light; a honeycomb; a roller coaster; an equalizer; a spiral of ribbons. They are one set (owner, 2026-12-29; prototype `build/tunely-1`):
+   the same speed of the walls, the same order of colours, one curve for the light with a soft knee, one vignette, a black far end and one way
+   into the stream. In each fly 11 000 particles, most of them about a pixel large: they move, bend and streak with the tunnel, are hidden by
+   what stands in front and take the light around them, and each also lives by itself, drifting, swerving and flickering like a spark.
 2. The tunnel is **drawn at random for every start**, on every side alike, never the same twice in a row, also not after a restart of the
    app (`LaunchTunnels`). There is no setting. The choice is made once, where the start begins, and handed to the stream's window
    (`LaunchHandoff.tunnel`), with the clock, the travel and the progress: it never changes or jumps on the way.
@@ -397,7 +398,10 @@ The specification of the effect is [LAUNCH_TRANSITION.md](../LAUNCH_TRANSITION.m
      the vertex stage. Working their light out on the CPU, as the PlayStation background's dust does, would mean the scenes' maths a
      second time in Kotlin for thousands of points in every frame.
    - **The opening** stays transparent: the frames are premultiplied, and the particles add light without covering anything, so the video
-     under the window shows through the aperture as before.
+     under the window shows through the aperture as before. Only a glint covers what lies under it, or gold over blue would be green.
+   - **A device that does not keep up** draws fewer particles (`DustBudget`), measured on the tunnel's own frames and never by a list of
+     devices: where frames have to be left out before a fifth of 45 drawn ones, a third of the particles goes, a few in each frame, down
+     to a quarter of them at the least. The next start tries one step more again. The walls stay as they are.
    - **The hand-over**: what the shell's window compiled is ready for the stream's, and that window asks for its first frame before its
      view is on the screen.
    - **Compiling** never happens in a window's frame. The next tunnel is known ahead, so it is made ready two seconds after the shell is
@@ -406,14 +410,16 @@ The specification of the effect is [LAUNCH_TRANSITION.md](../LAUNCH_TRANSITION.m
    - The context goes 5 s after its last use, so nothing of it stays during a stream.
 4. Android versions below 13 retain the previous ring/cover renderer as the visual fallback, with the same information
    block. DELOS for Linux draws the same six in its window's OpenGL (`LinuxTunnelRenderer`). An HDR stream's window has no OpenGL, so while HDR is on in the
-   PC or PlayStation settings and the display can show it, every start there has the classic tunnel as one SkSL shader (`HyperspaceTunnel`).
+   PC or PlayStation settings and the display can show it, every start there has the classic tunnel as one SkSL shader (`HyperspaceTunnel`): the
+   same source as Android's (`TunnelScenes.single`), with its light, colours and way into the stream, but without the particles.
 5. Reduced motion uses a static dark gradient, the same information block and a **500 ms** fade. The animation clock is
    not started. A TV has its own calm loader and no tunnel.
 6. The scenes are the approved prototype's (`TunnelScenes`), but for the place behind the information (9). A change of a scene's speed or bends must be made in the particles'
    `place()` too.
 7. The colours are given by role (`TunnelColours`). A PC's come from the player's palette, a console's are its own: PlayStation blues, and for
-   XBOX the greens of its wave with the wave's white. The calm scene and the renderer below Android 13 take the same colours; the progress
-   line and the texts stay the theme's.
+   XBOX the greens of its wave with the wave's white. A **glint** is a role of its own for the finest dust, a rare flash and one thin line:
+   PlayStation's is a pale warm gold, `#F7CF78` (owner, 2026-12-29), elsewhere it is the accent. The calm scene and the renderer below
+   Android 13 take the side's colours too; the progress line and the texts stay the theme's.
 8. The tunnels are dark in the light theme too, and so are the texts over them (`PlatformSide.passageColors`); a console's loader is dark
    without a tunnel as well.
 9. **Behind the information** the tunnel steps back and the text never changes: every line keeps 4.5 : 1 over the brightest pixel behind it,
@@ -475,7 +481,8 @@ Launch-parameter inspection is strictly read-only:
    XBOX. A stream without any picture never opens; it ends with its result after 10 s (`NO_FRAME_MS`).
    Before the exit begins, the arrival's effect has shown a picture too, or is left out after 500 ms. **Nothing waits inside the exit**: once
    begun it runs through in one go, also when the pictures stop, and the progress line fills with it.
-2. The exit expands the tunnel and opens a soft central aperture. The information block fades at its start.
+2. The exit is the same in all six tunnels: the flight and the zoom only ever get faster, the bends straighten, the black far end comes
+   nearer, and the stream opens out of it from the middle while the walls still rush by at the edges. The information block fades at its start.
 3. The revealed image is the actual underlying video surface, not a screenshot.
 4. The **real stream image** arrives at **118% zoom with blur**, elastic spatial warp/skew and temporary RGB separation,
    then settles to exactly **100%, sharp, without residual effects**.
@@ -504,18 +511,19 @@ Launch-parameter inspection is strictly read-only:
 | The next tunnel is made ready | **2 s** after the shell is up or back | `TUNNEL_AHEAD_MS` in `Shell.kt` |
 | The renderer goes | **5 s** after its last use | `TunnelRenderer` |
 | A start that waits longer than 60 s (the queue of XBOX's cloud) | about **30** pictures a second until it opens | `TunnelPace` |
-| Particles | 3250 to 4250 | `TunnelRenderer.dust` |
-| Weight of the accents in the classic tunnel | `accent` **×1.5**, `accent2` **×1.3**, `accent3` **×0.5** | `HyperspaceConfig.ACCENT_GAIN`, `ACCENT2_GAIN`, `ACCENT3_GAIN` |
+| Particles | **11 000**, at the least a quarter of them | `TunnelScenes.DUST`, `DustBudget` |
+| Light of a side's tunnel | PC **×1**, PlayStation **×1.28**, XBOX **×1.12** | `TunnelColours.gain` |
+| Speed and zoom of the exit | the flight's speed + **8** × opening², zoom e^(**2.65** × opening²) | `HyperspaceConfig.EXIT_SURGE`, `EXIT_ZOOM` |
 | Visible dwell of a connection line | **1200 ms** | `HyperspaceConfig.LINE_MS` |
 | When a stream runs, and the bounds | see 6.4 | `LaunchFlow` |
 | The progress line is full | At **24%** of the exit | `HyperspaceConfig.LINE_FULL_AT` |
 | Exit duration | **2200 ms** | `HyperspaceConfig.OPENING_MS` |
 | Fade of the information block | The first **34%** of the exit | `HyperspaceConfig.INFO_FADE_END` |
-| Soft central aperture, and the game's sound with it | **66–94%** of the exit, its edge 0.16 of the height wide; Linux's classic SkSL tunnel **68–88%** | `HyperspaceConfig.OPENS_AT`, `TunnelScenes`; `HyperspaceConfig.IRIS_START`, `IRIS_END` |
+| Soft central aperture, and the game's sound with it | from **36%** to the end of the exit, its edge 0.16 of the height to each side | `HyperspaceConfig.OPENS_AT`, `OPENS_POWER`, `OPENING_EDGE` |
 | Reduced-motion fade | **500 ms** | `HyperspaceConfig.REDUCED_OPENING_MS` |
 | Zoom of the arriving stream image | **118%**, settling to exactly **100%** | `HyperspaceConfig.STREAM_INITIAL_ZOOM` |
 | The effect is ready | Before the exit, with a **500 ms** bound once the stream runs | `LaunchArrival.READY_WAIT_MS` |
-| The effect draws every frame | From **55%** of the exit | `LaunchArrival.DRAWN_FROM` |
+| The effect draws every frame | From **30%** of the exit | `LaunchArrival.DRAWN_FROM` |
 | Completion | **1 s** bound | `LaunchArrival.COMPLETE_WAIT_MS` |
 
 ### 6.6 Game-window readiness

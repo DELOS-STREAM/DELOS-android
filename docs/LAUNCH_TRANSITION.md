@@ -49,15 +49,15 @@ Each live image refreshes its RGB mip source when needed. The final RGB-separati
 
 ## Timeline, activation and bounded waits
 
-The normal exit clock is 2200 ms; pose values match the approved reference: initial 118% zoom and blur 20 source-pixel units; settle starts at opening 0.68; spring damping 3.8, frequency 15, squish 0.10, spring zoom 0.025, spatial warp 70 source pixels, and RGB split peak control 9. The endpoint is exactly identity scale with zero skew, warp, blur and split.
+The normal exit clock is 2200 ms; pose values match the approved reference: initial 118% zoom and blur 20 source-pixel units; settle starts at opening 0.36, where the picture begins to show; spring damping 3.8, frequency 15, squish 0.10, spring zoom 0.025, spatial warp 70 source pixels, and RGB split peak control 9. The endpoint is exactly identity scale with zero skew, warp, blur and split.
 
 | Event | Exit phase / budget |
 | --- | --- |
 | Resource preparation | Requested early during renderer setup; warm-only, no output takeover or continuous hidden full effect pass. |
 | Actual output takeover/activation | Before the exit, at progress 0: with the first picture that will stay (PC, PlayStation), once the stream runs (XBOX, whose video starts again). |
 | Readiness | An actual effected output frame before the exit begins; at most 500 ms after the stream runs, then the exit goes without the effect. |
-| Rest | Once it has shown that frame the pass draws nothing on its own until opening 0.55 (`LaunchArrival.DRAWN_FROM`, `ARRIVAL_DRAWN_FROM` in the PyroWave renderer): the tunnel in front is opaque and needs the GPU. PyroWave still draws the stream's own frames. |
-| Soft center aperture | Opening 0.66–0.94 (`shell/ui/TunnelScenes.android.kt`); the classic tunnel 0.68–0.88. |
+| Rest | Once it has shown that frame the pass draws nothing on its own until opening 0.30 (`LaunchArrival.DRAWN_FROM`, `ARRIVAL_DRAWN_FROM` in the PyroWave renderer): the tunnel in front is opaque and needs the GPU. PyroWave still draws the stream's own frames. |
+| Soft center aperture | Opening 0.36 to the end, the same in every tunnel (`shell/ui/HyperspaceConfig.kt`). |
 | Identity request | Opening 1.0. |
 | Loader completion wait | At most 1000 ms; then log and cancel the effect rather than retain the loader indefinitely. |
 | Direct identity presentation policy | At most 400 ms before exceptional restoration proceeds. |

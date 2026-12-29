@@ -37,7 +37,7 @@ private val DARK = DelosColors(
 
 /** The launch tunnel: the theme's blues, and the shades of the scenes (owner, 2026-12-28; prototype `build/loader-proto`). */
 internal val PLAYSTATION_TUNNEL = TunnelColours.of(DARK, TunnelColours.Shades(deep = hsl(220f, 90f, 24f), main = hsl(212f, 100f, 59f), accent = hsl(200f, 100f, 70f),
-    third = hsl(238f, 90f, 68f), white = Color(.90f, .96f, 1f)))
+    third = hsl(238f, 90f, 68f), white = Color(.90f, .96f, 1f), glint = Color(0xFFF7CF78)), gain = 1.28f, glints = .46f)
 
 private val LIGHT = DelosColors(
     dark = false, materialYou = false, baseHue = 212f, accentHue = 212f, accent2Hue = 203f, accent3Hue = 192f,
