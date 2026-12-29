@@ -111,11 +111,8 @@ private fun PartNote(text: String, small: Boolean) = BasicText(text, maxLines = 
 
 @Composable
 private fun ScoreLine(score: Int, small: Boolean) {
-    val colors = LocalDelosColors.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px)) {
-        Box(Modifier.size(26.px).clip(CircleShape).background(colors.text2), contentAlignment = Alignment.Center) {
-            BasicText("G", style = TextStyle(color = colors.bg, fontFamily = Figtree, fontWeight = FontWeight.ExtraBold, fontSize = 17.tpx)) // l10n-ignore
-        }
+        ScoreMark(26f)
         PartNote(groupedNumber(score), small)
     }
 }
