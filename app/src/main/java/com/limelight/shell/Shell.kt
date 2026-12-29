@@ -1384,7 +1384,7 @@ private fun hints(res: ShellText, shell: ShellState, adjustable: Boolean, option
         ) else listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.X, R.string.shell_hint_reset), hint(Glyph.Y, R.string.shell_hint_apply), hint(Glyph.B, R.string.shell_hint_close))
         is Layer.XboxCloud -> if ((shell.layer as Layer.XboxCloud).sheet == com.limelight.shell.xbox.XboxCloudSheet.Filter)
             listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.X, R.string.shell_hint_reset), hint(Glyph.Y, R.string.shell_hint_done), hint(Glyph.B, R.string.shell_hint_close))
-        else listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back))
+        else listOf(hint(Glyph.A, com.limelight.shell.xbox.XboxCloudBar.way ?: R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back))
         is Layer.Dialog, Layer.PsModel -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_cancel))
         null -> when (val screen = shell.screen) {
             Screen.Home -> {

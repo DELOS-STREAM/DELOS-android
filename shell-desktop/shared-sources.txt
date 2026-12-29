@@ -594,6 +594,7 @@ com/limelight/shell/xbox/XboxCloudScreen.kt
 com/limelight/shell/xbox/XboxCloudSheets.kt
 com/limelight/shell/xbox/XboxCloudState.kt
 com/limelight/shell/xbox/XboxCloudTint.kt
+com/limelight/shell/xbox/XboxCloudWays.kt
 com/limelight/shell/xbox/XboxHalves.kt
 com/limelight/shell/xbox/XboxStreamHours.kt
 com/limelight/shell/xbox/XboxWorld.kt

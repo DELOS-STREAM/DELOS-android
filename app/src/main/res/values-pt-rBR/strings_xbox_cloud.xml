@@ -55,6 +55,13 @@
     <string name="xbox_cloud_hint_up">Ao topo</string>
     <string name="xbox_cloud_columns_tip">%1$d por linha</string>
     <string name="xbox_cloud_start">Jogar pela nuvem</string>
+    <string name="xbox_way_console">Jogar pelo console</string>
+    <string name="xbox_way_get">Baixar no console</string>
+    <string name="xbox_way_confirm">Você confirma nele</string>
+    <string name="xbox_way_hint_get">Baixar</string>
+    <string name="xbox_way_ends">Fecha %1$s, em andamento</string>
+    <string name="xbox_way_ends_unknown">Fecha o jogo em andamento</string>
+    <string name="xbox_way_lost">O que não foi salvo se perde</string>
     <string name="xbox_cloud_similar">Jogos parecidos</string>
     <string name="xbox_cloud_similar_mine">Parecidos que posso jogar</string>
     <string name="xbox_cloud_no_wait">Sem espera</string>

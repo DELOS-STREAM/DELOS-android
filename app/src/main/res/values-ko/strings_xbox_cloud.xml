@@ -55,6 +55,13 @@
     <string name="xbox_cloud_hint_up">맨 위로</string>
     <string name="xbox_cloud_columns_tip">한 줄에 %1$d개</string>
     <string name="xbox_cloud_start">클라우드로 플레이</string>
+    <string name="xbox_way_console">콘솔에서 플레이</string>
+    <string name="xbox_way_get">콘솔에 다운로드</string>
+    <string name="xbox_way_confirm">콘솔에서 확인합니다</string>
+    <string name="xbox_way_hint_get">다운로드</string>
+    <string name="xbox_way_ends">실행 중인 %1$s 종료</string>
+    <string name="xbox_way_ends_unknown">실행 중인 게임 종료</string>
+    <string name="xbox_way_lost">저장하지 않은 내용은 사라집니다</string>
     <string name="xbox_cloud_similar">비슷한 게임</string>
     <string name="xbox_cloud_similar_mine">플레이 가능한 비슷한 게임</string>
     <string name="xbox_cloud_no_wait">대기 없음</string>

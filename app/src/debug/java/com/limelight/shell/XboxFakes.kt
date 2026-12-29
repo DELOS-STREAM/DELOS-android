@@ -77,6 +77,32 @@ internal class XboxFakes(private val state: String?, private val walk: Boolean =
             XboxConsole("demo-den", "Herna", "XboxSeriesS", "On", awayWarning = true, wirelessWarning = false),
         )
 
+        /** The consoles a game can be played on: `none`, `one`, `asleep`, `off`, `two` or `five`. */
+        fun ways(name: String) = XboxFakes("ready").apply {
+            kept.value = when (name) {
+                "none" -> emptyList()
+                "asleep" -> CONSOLES.subList(1, 2)
+                "off" -> CONSOLES.subList(2, 3)
+                "two" -> CONSOLES.take(2)
+                "five" -> CONSOLES + MORE.takeLast(2)
+                else -> CONSOLES.take(1)
+            }.map(::keep)
+        }
+
+        /** What they have: `yes` every game, `no` none, `some` only the first console, `later` none after three seconds, else no answer. */
+        fun games(of: XboxFakes, name: String) = object : com.limelight.xbox.XboxConsoleGames {
+            private val every = (0..200).mapTo(HashSet()) { "FAKE%08d".format(it) }
+            private val ids = of.kept.value.map { it.id }
+            private val without = ids.associateWith { emptySet<String>() }
+            override val state = MutableStateFlow<Map<String, Set<String>>>(when (name) {
+                "yes" -> ids.associateWith { every }
+                "no" -> without
+                "some" -> ids.withIndex().associate { (i, id) -> id to if (i == 0) every else emptySet() }
+                else -> emptyMap()
+            })
+            override fun look(consoles: Collection<String>) { if (name == "later") Handler(Looper.getMainLooper()).postDelayed({ state.value = without }, 3_000) }
+        }
+
         /** A code as Microsoft gives one, but none of theirs. */
         private val CODE = XboxDeviceCode("demo", "UKAZKA24", "https://microsoft.com/link", "https://example.com/demo?otc=UKAZKA24", expiresAt = 872_000, intervalMs = 5_000)
 
