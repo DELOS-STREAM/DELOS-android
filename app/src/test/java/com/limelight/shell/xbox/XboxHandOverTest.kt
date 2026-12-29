@@ -129,6 +129,22 @@ class XboxHandOverTest {
         assertEquals(Screen.Start to false, shell.screen to XboxHalves.cloud)
     }
 
+    @Test fun theStartCardOfAProblemGivesTheFocusToThePageBehindIt() {
+        val library = com.limelight.xbox.XboxLibraryFake(app, null)
+        XboxWorld.preview = source()
+        XboxWorld.previewLibrary = library
+        try {
+            val game = library.state.value.games.first()
+            XboxHandOver.again(shell, Robolectric.buildActivity(Activity::class.java).get(), null, XboxStep.Problem(XboxProblem.RUNNING, "Lantern", target = cloud, product = game.id), source())
+            assertEquals(com.limelight.shell.Layer.XboxCloud(XboxCloudSheet.Start(game, null)), shell.layer)
+            shell.closeLayer()
+            assertTrue("somebody takes the focus", shell.takeReturnFocus() != null)
+        } finally {
+            XboxWorld.preview = null
+            XboxWorld.previewLibrary = null
+        }
+    }
+
     @Test fun backFromTheCloudsSettingsLeadsToTheCloudAndItsPictureNeverToAPc() {
         shell.navigate(Screen.XboxCloud)
         shell.hero = com.limelight.shell.ui.GameArt(cloudKey("P1"), 0f, 0f, "")

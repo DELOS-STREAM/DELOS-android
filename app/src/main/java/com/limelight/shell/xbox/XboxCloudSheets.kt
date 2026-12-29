@@ -81,6 +81,7 @@ import com.limelight.xbox.CloudPlayers
 import com.limelight.xbox.CloudReset
 import com.limelight.xbox.CloudRunning
 import com.limelight.xbox.XboxFailure
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -298,8 +299,15 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
         if (lends) state.lent = game.id
         onDispose { state.lent = null }
     }
+    // A press meant for "Play" must not end the other device's game when the answer comes under the thumb
+    var settled by remember { mutableStateOf(false) }
+    LaunchedEffect(verdict) {
+        settled = verdict != CloudStart.OTHER
+        delay(BUTTON_SETTLES)
+        settled = true
+    }
     fun play() {
-        if (busy) return
+        if (busy || !settled && verdict == CloudStart.OTHER) return
         busy = true
         scope.launch {
             val ended = verdict == CloudStart.OTHER
@@ -410,3 +418,6 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
 
 /** A wait longer than this many minutes is said to come from many players. */
 private const val BUSY_FROM = 9
+
+/** So long the button takes no press after it changed to ending another device's game. */
+private const val BUTTON_SETTLES = 700L

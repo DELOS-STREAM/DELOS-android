@@ -141,8 +141,12 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
 
     fun rows(count: Int): Int = (count + columns - 1) / columns
 
-    /** The furthest the page of [count] games scrolls: the last row stands whole above the hints, its focus included. */
-    fun end(count: Int): Float = max(0f, gridY + rows(count) * pitch - gapY + COVER.reach(coverHeight) - bottom)
+    /** The furthest the page of [count] games scrolls: the last row stands whole above the hints, its focus included. A page that has to scroll at all scrolls until the tabs stand. */
+    fun end(count: Int): Float = whole(count).let { if (it > opening && it < fold) fold else it }
+
+    /** The room under the last row that lets a short list scroll that far. */
+    fun tail(count: Int): Float = end(count) - whole(count)
+    private fun whole(count: Int) = max(0f, gridY + rows(count) * pitch - gapY + COVER.reach(coverHeight) - bottom)
 
     /**
      * Where the page rests with the focus in [row], coming from [y] of a grid with [count] games: the shortest way to a place where the row

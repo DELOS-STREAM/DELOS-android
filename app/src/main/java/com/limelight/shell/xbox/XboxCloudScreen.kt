@@ -452,7 +452,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
                         GridCells.Fixed(layout.columns), state = state0,
                         modifier = Modifier.offset(y = from.px).height((until - from).px).width(stage.stageWidth.px).smoothWheelScrolling(state0).then(fades).rowNavGrid(),
                         contentPadding = PaddingValues(start = layout.left.px, end = (stage.stageWidth - layout.left - layout.width).px, top = (layout.gridY - from).px,
-                            bottom = reach.px),
+                            bottom = (reach + layout.tail(shown.games.size)).px),
                         horizontalArrangement = Arrangement.spacedBy(layout.gapX.px), verticalArrangement = Arrangement.spacedBy(layout.gapY.px),
                     ) {
                         itemsIndexed(shown.games, key = { _, game -> game.id }) { i, game ->
