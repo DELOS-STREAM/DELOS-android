@@ -1,5 +1,6 @@
 package com.limelight.shell
 
+import com.limelight.binding.audio.LaunchSound
 import com.limelight.binding.video.LaunchArrival
 import com.limelight.binding.video.LaunchFlow
 import com.limelight.binding.video.LaunchVideo
@@ -34,7 +35,13 @@ internal interface LaunchDoor {
  * The end of a start: waits until the stream really runs ([LaunchFlow]) and the arrival's effect has shown a picture, all of it while the
  * tunnel flies on, and then opens in one go. Nothing waits inside the opening: what is not ready when it begins is left out.
  */
-internal class LaunchOpening(private val door: LaunchDoor, private val effect: Boolean) {
+internal class LaunchOpening(
+    private val door: LaunchDoor,
+    private val effect: Boolean,
+    /** The game's sound, which rises with the opening from [pictureFrom] on, where the picture is first seen. */
+    private val sound: LaunchSound.Hold,
+    private val pictureFrom: Float,
+) {
     private val flow = LaunchFlow()
     private val connectedAt = door.now()
     private var firstAt = -1L
@@ -42,15 +49,32 @@ internal class LaunchOpening(private val door: LaunchDoor, private val effect: B
     private var readyAt = -1L
     private var openedAt = -1L
     private var doneAt = -1L
+    private var fullAt = -1L
 
     /** [opening]: called once, right before the scene opens. False when the stream ended first. */
-    suspend fun run(inputOnly: Boolean, opening: () -> Unit): Boolean {
+    suspend fun run(inputOnly: Boolean, opening: () -> Unit): Boolean = try {
+        open(inputOnly, opening)
+    } finally {
+        // Whatever happened: only a stream that ends may stay silent
+        if (!door.finishing) full()
+    }
+
+    private fun full() {
+        sound.full()
+        if (fullAt < 0) fullAt = door.now()
+    }
+
+    private suspend fun open(inputOnly: Boolean, opening: () -> Unit): Boolean {
         val effect = !inputOnly && awaitStream() ?: return false
         if (door.quiet) return true
         opening()
         openedAt = door.now()
-        door.open { if (effect) door.arrival(it) }
+        door.open {
+            sound.opening(it, pictureFrom)
+            if (effect) door.arrival(it)
+        }
         doneAt = door.now()
+        full()
         if (effect) handOver()
         return true
     }
@@ -102,5 +126,6 @@ internal class LaunchOpening(private val door: LaunchDoor, private val effect: B
         if (effect) step("effect ready", readyAt) // l10n-ignore
         step("opened", openedAt) // l10n-ignore
         step("done", doneAt) // l10n-ignore
+        step("full sound", fullAt) // l10n-ignore
     }
 }

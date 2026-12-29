@@ -14,7 +14,7 @@ public final class LaunchArrival {
     public static final int DURATION_MS = HyperspaceConfig.OPENING_MS;
     public static final float SETTLE_START = HyperspaceConfig.STREAM_SETTLE_START;
     /** From here on the pass draws in every frame; before, once it has shown a picture, it rests behind the opaque tunnel. */
-    public static final float DRAWN_FROM = .55f;
+    public static final float DRAWN_FROM = .30f;
     /** The longest a running stream waits for the pass before it opens without it. */
     public static final long READY_WAIT_MS = 500L;
     public static final long COMPLETE_WAIT_MS = 1000L;

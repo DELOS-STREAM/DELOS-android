@@ -47,6 +47,8 @@ internal object TunnelRenderer {
         internal var failed = false
         private val latest = AtomicReference<TunnelFrame?>()
         private val posted = AtomicBoolean()
+        /** A frame was left out: the thread did not get to it before the next one was due. */
+        internal val missed = AtomicBoolean()
         private val released = AtomicBoolean()
         private var drawn = false
         private val opened = System.nanoTime()
@@ -61,7 +63,7 @@ internal object TunnelRenderer {
         fun draw(frame: TunnelFrame) {
             if (released.get()) return
             latest.set(frame)
-            if (posted.compareAndSet(false, true)) handler.post {
+            if (!posted.compareAndSet(false, true)) missed.set(true) else handler.post {
                 posted.set(false)
                 val now = latest.getAndSet(null)
                 if (now != null && !released.get() && !failed && guarded(this) { drawInto(this, now) } && !drawn) {
@@ -112,23 +114,6 @@ internal object TunnelRenderer {
         fun texture(name: String, unit: Int) = GLES30.glUniform1i(place(name), unit)
     }
 
-    /**
-     * The dust of a tunnel: how many particles, in how many streams (0: everywhere) of which [spread] and [helix] per depth, how far from the
-     * middle they fly ([from] to [to] of the wall), the shares of motes, glints, slivers and squares (the rest: fine points), and the
-     * mapping of `place()` they go through ([mode], [bend]).
-     */
-    private class Dust(val count: Int, val streams: Float, val spread: Float, val helix: Float, val from: Float, val to: Float,
-                       val mote: Float, val glint: Float, val sliver: Float, val square: Float, val mode: Float, val bend: Float = 0f)
-
-    private fun dust(tunnel: LaunchTunnel) = when (tunnel) {
-        LaunchTunnel.CLASSIC -> Dust(4250, 0f, .55f, 0f, .40f, .99f, .30f, .05f, .03f, 0f, 5f)
-        LaunchTunnel.GATES -> Dust(3750, 3f, .9f, .10f, .45f, 1.35f, .34f, .07f, .04f, 0f, 1f)
-        LaunchTunnel.HONEYCOMB -> Dust(3750, 0f, 1f, 0f, .45f, 1f, .34f, .05f, .06f, 0f, 0f, bend = .15f)
-        LaunchTunnel.COASTER -> Dust(4250, 0f, .6f, 0f, .20f, .85f, .28f, .05f, 0f, 0f, 4f)
-        LaunchTunnel.EQUALIZER -> Dust(3250, 0f, 1f, 0f, .30f, 1.15f, .22f, .04f, 0f, .34f, 3f)
-        LaunchTunnel.SPIRAL -> Dust(4250, 0f, 1f, 0f, .55f, 1f, .34f, .07f, .03f, 0f, 7f, bend = .17f)
-    }
-
     /** All that lives in the context. */
     private class World(val display: EGLDisplay, val context: EGLContext, val config: EGLConfig, val rest: EGLSurface) {
         val scenes = HashMap<LaunchTunnel, Program>()
@@ -169,6 +154,13 @@ internal object TunnelRenderer {
     private val outputs = HashSet<Output>()
     /** What this device could not make ready: tried again only by a start itself, not whenever the shell comes back. */
     private val broken = HashSet<LaunchTunnel>()
+
+    /** How many particles this device keeps up with; kept while the app runs. */
+    private val budget = DustBudget()
+    val dust get() = budget.count
+
+    /** Set by the debug tools: every particle, however long a frame takes. */
+    @Volatile var wholeDust = false
 
     /** Set by the debug benchmark. */
     @Volatile var probe: TunnelProbe? = null
@@ -262,6 +254,7 @@ internal object TunnelRenderer {
             output.egl = EGL14.eglCreateWindowSurface(w.display, w.config, output.surface, intArrayOf(EGL14.EGL_NONE), 0)
             check(output.egl != EGL14.EGL_NO_SURFACE) { "no surface, EGL ${EGL14.eglGetError()}" }
             outputs += output
+            budget.begin()
         }
         check(EGL14.eglMakeCurrent(w.display, output.egl, output.egl, w.context)) { "not current, EGL ${EGL14.eglGetError()}" }
         // The windows' own frames set the pace: waiting here would hold up the other one
@@ -269,6 +262,7 @@ internal object TunnelRenderer {
         val size = IntArray(2)
         EGL14.eglQuerySurface(w.display, output.egl, EGL14.EGL_WIDTH, size, 0)
         EGL14.eglQuerySurface(w.display, output.egl, EGL14.EGL_HEIGHT, size, 1)
+        budget.frame(output.missed.getAndSet(false))
         val probe = probe
         probe?.begin()
         draw(w, output, frame, size[0], size[1])
@@ -282,6 +276,7 @@ internal object TunnelRenderer {
         val sceneWidth = max(480, (width * HyperspaceConfig.RENDER_SCALE).roundToInt())
         w.size(sceneWidth, (sceneWidth.toFloat() * height / width).roundToInt())
         val colours = output.colours
+        val recipe = TunnelScenes.recipe(output.tunnel)
         GLES30.glDisable(GLES30.GL_BLEND)
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, w.target[0])
         GLES30.glViewport(0, 0, w.width, w.height)
@@ -292,10 +287,8 @@ internal object TunnelRenderer {
             set("uTravel", frame.travel)
             set("uProgress", frame.progress)
             set("uOpening", frame.opening)
-            set("uGround", colours.ground)
-            set("uAccent", colours.accentLight)
-            set("uBody", colours.bodyLight)
-            set("uDeep", colours.deepLight)
+            set("uPace", recipe.pace)
+            set("uGain", recipe.gain * colours.gain)
             set("uCeiling", output.ceiling)
             text(frame.text)
             shades(colours)
@@ -318,30 +311,30 @@ internal object TunnelRenderer {
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
         if (frame.opening >= 1f) return
 
-        val dust = dust(output.tunnel)
         w.dust.apply {
             use()
             texture("uScene", 0)
             texture("uDepth", 1)
             set("uSize", width.toFloat(), height.toFloat())
             set("uTime", frame.time)
-            set("uTravel", frame.travel + HyperspaceTravel.exit(frame.progress, frame.opening))
+            set("uTravel", (frame.travel + HyperspaceTravel.exit(frame.progress, frame.opening)) * recipe.pace)
+            set("uPace", recipe.pace)
+            set("uGlint", colours.glints)
             set("uProgress", frame.progress)
             set("uOpening", frame.opening)
             set("uPx", height / 1080f)
-            set("uStream", dust.streams, dust.spread, dust.helix, 0f)
-            set("uKinds", dust.mote, dust.glint, dust.sliver, dust.square)
-            set("uR", dust.from, dust.to, 1f)
-            set("uMode", dust.mode)
-            set("uK", dust.bend)
-            set("uKeep", TunnelText.DUST)
+            set("uStream", recipe.streams, recipe.spread, recipe.helix, 0f)
+            set("uKinds", TunnelScenes.MOTES, TunnelScenes.GLINTS, TunnelScenes.SLIVERS, 0f)
+            set("uR", recipe.from, recipe.to, 1f)
+            set("uMode", recipe.mode)
+            set("uK", recipe.bend)
             text(frame.text)
             shades(colours)
         }
         GLES30.glEnable(GLES30.GL_BLEND)
-        // Light alone: it adds up and covers nothing, also over the opening
-        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE)
-        GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, dust.count)
+        // Light adds up and covers nothing, also over the opening (its alpha is 0); only a glint covers what lies under it
+        GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, if (wholeDust) TunnelScenes.DUST else budget.count)
         val error = GLES30.glGetError()
         check(error == GLES30.GL_NO_ERROR) { "GL $error" }
     }
@@ -354,5 +347,6 @@ internal object TunnelRenderer {
         set("P2", accent)
         set("P3", third)
         set("PW", white)
+        set("PG", glint)
     }
 }

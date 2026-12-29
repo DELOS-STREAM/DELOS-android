@@ -49,15 +49,15 @@ Each live image refreshes its RGB mip source when needed. The final RGB-separati
 
 ## Timeline, activation and bounded waits
 
-The normal exit clock is 2200 ms; pose values match the approved reference: initial 118% zoom and blur 20 source-pixel units; settle starts at opening 0.68; spring damping 3.8, frequency 15, squish 0.10, spring zoom 0.025, spatial warp 70 source pixels, and RGB split peak control 9. The endpoint is exactly identity scale with zero skew, warp, blur and split.
+The normal exit clock is 2200 ms; pose values match the approved reference: initial 118% zoom and blur 20 source-pixel units; settle starts at opening 0.36, where the picture begins to show; spring damping 3.8, frequency 15, squish 0.10, spring zoom 0.025, spatial warp 70 source pixels, and RGB split peak control 9. The endpoint is exactly identity scale with zero skew, warp, blur and split.
 
 | Event | Exit phase / budget |
 | --- | --- |
 | Resource preparation | Requested early during renderer setup; warm-only, no output takeover or continuous hidden full effect pass. |
 | Actual output takeover/activation | Before the exit, at progress 0: with the first picture that will stay (PC, PlayStation), once the stream runs (XBOX, whose video starts again). |
 | Readiness | An actual effected output frame before the exit begins; at most 500 ms after the stream runs, then the exit goes without the effect. |
-| Rest | Once it has shown that frame the pass draws nothing on its own until opening 0.55 (`LaunchArrival.DRAWN_FROM`, `ARRIVAL_DRAWN_FROM` in the PyroWave renderer): the tunnel in front is opaque and needs the GPU. PyroWave still draws the stream's own frames. |
-| Soft center aperture | Opening 0.66–0.94 (`shell/ui/TunnelScenes.android.kt`); the classic tunnel 0.68–0.88. |
+| Rest | Once it has shown that frame the pass draws nothing on its own until opening 0.30 (`LaunchArrival.DRAWN_FROM`, `ARRIVAL_DRAWN_FROM` in the PyroWave renderer): the tunnel in front is opaque and needs the GPU. PyroWave still draws the stream's own frames. |
+| Soft center aperture | Opening 0.36 to the end, the same in every tunnel (`shell/ui/HyperspaceConfig.kt`). |
 | Identity request | Opening 1.0. |
 | Loader completion wait | At most 1000 ms; then log and cancel the effect rather than retain the loader indefinitely. |
 | Direct identity presentation policy | At most 400 ms before exceptional restoration proceeds. |
@@ -65,7 +65,7 @@ The normal exit clock is 2200 ms; pose values match the approved reference: init
 
 The exit is one linear run of 2200 ms. It had a checkpoint at 0.60 until 2026-12-29: an XBOX stream that started its video again held it there for 1.5 s, and the tunnel stood. Pictures that stop during the exit do not hold it; it lands on the last one. Neither connection nor decoder initialization waits for an animation timer.
 
-The log has one line for each start, in ms after the connection: `Start: connected after 4210 ms, first picture +0, running +40, effect ready +64, opened +64, done +2272`.
+The log has one line for each start, in ms after the connection: `Start: connected after 4210 ms, first picture +0, running +40, effect ready +64, opened +64, done +2272, full sound +2272`.
 
 On preparation/identity/direct timeout or graphics capability failure, `StreamSurfaceController.reportLaunchArrivalError()` logs the reason and requests cancellation; it does not show a long cosmetic toast or kill the live game. The native/controller paths recover direct presentation. This is an explicit failure path, not a claim that an unsupported effect combination rendered successfully. HDR is never quietly converted to SDR to make the transition work.
 

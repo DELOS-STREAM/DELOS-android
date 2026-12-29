@@ -2812,7 +2812,7 @@ namespace {
         std::atomic<bool> arrivalTickActive{false};
         std::atomic<bool> arrivalResting{false};
         // LaunchArrival.DRAWN_FROM
-        static constexpr float ARRIVAL_DRAWN_FROM = .55f;
+        static constexpr float ARRIVAL_DRAWN_FROM = .30f;
         float arrivalMaxBlurSourcePixels = 0;
 
         std::mutex arrivalLock;
