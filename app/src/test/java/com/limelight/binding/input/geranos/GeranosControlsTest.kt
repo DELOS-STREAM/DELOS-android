@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.limelight.binding.input.ControllerHandler
 import com.limelight.nvstream.input.ControllerPacket
 import com.limelight.shadows.ShadowMoonBridge
+import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.ui.panelMmPerDp
 import java.time.Duration
 import kotlin.math.abs
@@ -55,7 +56,7 @@ class GeranosControlsTest {
     }
 
     private fun controls(settings: GeranosSettings, playStation: Boolean = false) =
-        GeranosControls(pad, frame, context, settings, true, playStation, 60) { dx, dy -> moves += dx.toInt() to dy.toInt() }.also {
+        GeranosControls(pad, frame, context, settings, true, if (playStation) PlatformSide.PLAYSTATION else PlatformSide.PC, 60) { dx, dy -> moves += dx.toInt() to dy.toInt() }.also {
             it.show()
             layOut()
         }

@@ -17,6 +17,7 @@ import com.limelight.binding.input.ControllerHandler
 import com.limelight.binding.input.OnScreenControls
 import com.limelight.binding.input.virtual_controller.OscStyle
 import com.limelight.nvstream.input.ControllerPacket
+import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.ui.Symbols
 import com.limelight.shell.ui.panelMmPerDp
 import kotlin.math.abs
@@ -30,12 +31,13 @@ fun interface GeranosPlaces { fun changed(places: List<RectF>) }
 
 /**
  * DELOS Geranos over a stream (docs/gui/GERANOS.md): one view that owns every finger ([GeranosTouch]) and draws the controls in the
- * on-screen controls' style. [pad] null draws and reacts without sending anything (a preview).
+ * on-screen controls' style, in the colours and with the names of the stream's [side]. [pad] null draws and reacts without sending anything (a preview).
  */
 class GeranosControls(
     private val pad: ControllerHandler?, private val frame: FrameLayout, context: Context,
-    settings: GeranosSettings, private var haptics: Boolean, private val playStation: Boolean, opacity: Int, private val mouse: GeranosMouse?,
+    settings: GeranosSettings, private var haptics: Boolean, side: PlatformSide, opacity: Int, private val mouse: GeranosMouse?,
 ) : OnScreenControls {
+    private val playStation = side == PlatformSide.PLAYSTATION
     // PlayStation has no mouse and a touchpad to click
     private var settings = here(settings)
     private val view = GeranosView(context)
@@ -49,7 +51,7 @@ class GeranosControls(
         view.findPlaces(anew = true)
     }
 
-    init { OscStyle.refresh(context) }
+    init { OscStyle.refresh(context, side) }
 
     private fun here(settings: GeranosSettings) = if (playStation) settings.copy(camera = GeranosCamera.STICK, touchpad = true) else settings
 

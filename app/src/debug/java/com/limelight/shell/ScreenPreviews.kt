@@ -321,7 +321,7 @@ internal object ScreenPreviews {
     /** What is drawn over the video, in the colours a stream of the preview's appearance gives it. */
     @Composable
     internal fun OverVideo(content: @Composable (DelosColors) -> Unit) {
-        val colors = remember { com.limelight.shell.ui.overVideoColors(PreviewFixtures.look, null) }
+        val colors = remember { com.limelight.shell.ui.overVideoColors(PreviewFixtures.look, null, com.limelight.shell.side.PlatformSide.PC) }
         CompositionLocalProvider(LocalDelosColors provides colors) { content(colors) }
     }
 

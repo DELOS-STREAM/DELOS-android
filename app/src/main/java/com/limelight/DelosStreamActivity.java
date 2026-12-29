@@ -61,6 +61,8 @@ import com.limelight.utils.ExternalDisplayControlActivity;
 import com.limelight.utils.PanZoomHandler;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
+import com.limelight.shell.side.PlatformSide;
+import com.limelight.shell.side.PlatformSideKt;
 import com.limelight.shell.ui.LaunchHandoff;
 import com.limelight.shell.LoaderKey;
 import com.limelight.shell.LoaderKeys;
@@ -356,7 +358,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         ControllerGlyphs.INSTANCE.start(this);
-        com.limelight.shell.DelosToastOverlay.attach(this);
+        com.limelight.shell.DelosToastOverlay.attach(this, PlatformSideKt.streamSide(getIntent()));
         volumeHud = com.limelight.shell.VolumeHud.attach(this, this::soundOnDevice);
 
         // External-display DelosStreamActivity runs as a separate task. Android otherwise applies its default
@@ -918,7 +920,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
 
 
     private void initKeyboardController(){
-        keyBoardController = new KeyBoardController(conn,(FrameLayout)rootView, this);
+        keyBoardController = new KeyBoardController(conn,(FrameLayout)rootView, this, PlatformSideKt.streamSide(getIntent()));
         keyBoardController.refreshLayout();
         keyBoardController.show();
     }
@@ -928,11 +930,11 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     }
 
     private void initVirtualController(){
-        boolean playStation = psConsoleId != null;
+        PlatformSide side = PlatformSideKt.streamSide(getIntent());
         virtualController = prefConfig.geranos
                 ? new GeranosControls(controllerHandler, (FrameLayout)rootView, this,
-                        prefConfig.geranosSettings, prefConfig.geranosHaptics, playStation, prefConfig.oscOpacity, conn::sendMouseMove)
-                : new VirtualController(controllerHandler, (FrameLayout)rootView, this, playStation);
+                        prefConfig.geranosSettings, prefConfig.geranosHaptics, side, prefConfig.oscOpacity, conn::sendMouseMove)
+                : new VirtualController(controllerHandler, (FrameLayout)rootView, this, side);
         // The statistics keep clear of the controls, which never move for them
         if (statsPanel != null && virtualController instanceof GeranosControls) ((GeranosControls) virtualController).watch(statsPanel::setControls);
         virtualController.refreshLayout();
@@ -953,7 +955,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     }
 
     private void initkeyBoardLayoutController(){
-        keyBoardLayoutController = new KeyBoardLayoutController((FrameLayout)rootView, this, prefConfig);
+        keyBoardLayoutController = new KeyBoardLayoutController((FrameLayout)rootView, this, PlatformSideKt.streamSide(getIntent()), prefConfig);
         keyBoardLayoutController.setViewCallbacks(visible -> onFullKeyboardVisibilityChanged());
         keyBoardLayoutController.refreshLayout();
         keyBoardLayoutController.show();

@@ -259,7 +259,7 @@ fun delosColors(appearance: Appearance, systemHue: SystemHues?): DelosColors {
  * the app, so what lies on it cannot follow the app's light theme: dark text on it was lost over any picture (a player, 2026-12-24).
  * A console's stream wears its [side]'s theme. The one place that decides it: every host of such a layer takes its colours here.
  */
-fun overVideoColors(appearance: Appearance, systemHue: SystemHues?, side: PlatformSide = PlatformSide.PC): DelosColors =
+fun overVideoColors(appearance: Appearance, systemHue: SystemHues?, side: PlatformSide): DelosColors =
     side.videoColors(appearance, systemHue)
 
 /** These dark colours with text that also reads on [OVER_VIDEO_PLATE] of the background over a white picture ([legible]). */

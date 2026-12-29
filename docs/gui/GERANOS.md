@@ -72,6 +72,11 @@ everything go. The stream menu's edge swipe is taken before the overlay sees it.
 `GeranosControls.watch` tells where the visible controls stand, only when that changes (another layout or size, the drawer, a held extra button, shown or
 hidden), never for a touch alone.
 
+### Colours (`OscStyle`)
+
+Whatever is pressed or held wears the main colour of the stream's platform: the profile's palette for a PC, PlayStation's blue, XBOX's green (a console and the
+cloud). The free layout and its keys do the same.
+
 ### In the stream menu (`MenuPage.TOUCH`)
 
 The **Touch** tile (touchscreens only) opens the same rows as Settings (`GeranosPrefs.rows` and `SettingsCatalog`), applied to the running controls at once and
@@ -92,6 +97,7 @@ game. The controls are hidden while a gamepad is connected; the stream menu show
 | Which rows show | `GeranosPrefsTest` |
 | The statistics beside the controls: every layout, size and corner on seven screens | `StatsPlaceTest`; `GeranosControlsTest` for what the controls tell |
 | The same on an emulator, with the real overlay | `StatsBenchActivity` with `--es overlay full\|compact --es geranos clean\|action\|gamepad` (its comment lists the rest) |
+| A pressed control wears the stream's platform: PC with its palette, PlayStation, XBOX, one after another | `OscStyleTest` |
 | The look | Previews `osc_preview` and `settings` with `--es preview_geranos clean\|action\|gamepad` |
 
 ### Not verified

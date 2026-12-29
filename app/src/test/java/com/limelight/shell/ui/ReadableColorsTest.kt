@@ -91,8 +91,8 @@ class ReadableColorsTest {
     @Test fun overTheVideoTheThemeIsAlwaysDark() {
         val hues = SystemHues(268f, 30f)
         for (p in Palette.entries) for (my in listOf(false, true)) {
-            val dark = overVideoColors(Appearance(dark = true, palette = p, materialYou = my), hues)
-            assertEquals("$p", dark, overVideoColors(Appearance(dark = false, palette = p, materialYou = my), hues))
+            val dark = overVideoColors(Appearance(dark = true, palette = p, materialYou = my), hues, PlatformSide.PC)
+            assertEquals("$p", dark, overVideoColors(Appearance(dark = false, palette = p, materialYou = my), hues, PlatformSide.PC))
             assertTrue("$p", dark.dark && dark.accent == delosColors(Appearance(dark = true, palette = p, materialYou = my), hues).accent)
         }
         assertEquals(overVideoColors(Appearance(), null, PlatformSide.PLAYSTATION), overVideoColors(Appearance(dark = false, palette = Palette.IRIS), hues, PlatformSide.PLAYSTATION))
@@ -100,8 +100,8 @@ class ReadableColorsTest {
 
     /** The brightest and the darkest picture under the statistics' plate and the stream menu's gradient. */
     @Test fun textOverTheVideoReadsOnAnyPicture() {
-        val overVideo = Palette.entries.associate { it.name to overVideoColors(Appearance(dark = false, palette = it), null) } +
-            (0 until 360 step 5).associate { "Material You $it" to overVideoColors(Appearance(dark = false, materialYou = true), SystemHues(it.toFloat(), 30f)) } +
+        val overVideo = Palette.entries.associate { it.name to overVideoColors(Appearance(dark = false, palette = it), null, PlatformSide.PC) } +
+            (0 until 360 step 5).associate { "Material You $it" to overVideoColors(Appearance(dark = false, materialYou = true), SystemHues(it.toFloat(), 30f), PlatformSide.PC) } +
             mapOf("PlayStation" to overVideoColors(Appearance(), null, PlatformSide.PLAYSTATION), "PlayStation statistics" to playStationStatsColors(), "XBOX" to PlatformSide.XBOX.statsColors(Appearance(dark = false), null))
         for ((name, c) in overVideo) for (picture in listOf(Color.White, Color.Black)) {
             val under = c.bg.copy(alpha = OVER_VIDEO_PLATE).compositeOver(picture)

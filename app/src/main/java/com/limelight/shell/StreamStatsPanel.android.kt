@@ -21,7 +21,6 @@ import com.limelight.shell.ui.DelosColors
 import com.limelight.shell.ui.LocalReducedMotion
 import com.limelight.shell.ui.StageInsets
 import com.limelight.shell.ui.delosColors
-import com.limelight.shell.ui.overVideoColors
 import com.limelight.shell.ui.systemAccentHue
 import com.limelight.shell.ui.zoomed
 import androidx.compose.runtime.Composable
