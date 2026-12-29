@@ -468,7 +468,8 @@ private fun BatteryIndicator(battery: BatteryStatus) {
     // a ring pulses out from the outline, like the one around the focused cover. The phase is read while drawing only, so
     // the animation redraws the icon without recomposing it every frame.
     val phase: State<Float>? = if (battery.charging) {
-        rememberEffectLoop(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing)))
+        // Over the cloud's page with its frames: alone at 60 a second it had the whole page drawn twice as often while the device charged
+        rememberEffectLoop(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing)), slow = com.limelight.shell.xbox.XboxCloudBackdrop.shown)
     } else null
     val fill = if (battery.low) LowRed else OnlineGreen
     val well = batteryWell(colors.text)

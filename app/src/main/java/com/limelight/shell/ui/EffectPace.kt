@@ -110,12 +110,12 @@ internal class EffectFrames(private val display: MonotonicFrameClock, private va
 internal suspend fun <T> inEffectFrames(pace: ((frameNanos: Long, own: Long) -> Boolean?)? = null, block: suspend CoroutineScope.() -> T): T =
     withContext(EffectFrames(checkNotNull(currentCoroutineContext()[MonotonicFrameClock]), pace), block)
 
-/** An effect's endless animation from [from] to [to], in the frames effects draw in ([EffectPace]). */
+/** An effect's endless animation from [from] to [to], in the frames effects draw in ([EffectPace]); [slow]: with the page's slow ones ([EffectPace.slowAtRest]). */
 @Composable
-internal fun rememberEffectLoop(from: Float, to: Float, spec: InfiniteRepeatableSpec<Float>): State<Float> {
+internal fun rememberEffectLoop(from: Float, to: Float, spec: InfiniteRepeatableSpec<Float>, slow: Boolean = false): State<Float> {
     val shown = remember { mutableFloatStateOf(from) }
-    LaunchedEffect(Unit) {
-        inEffectFrames { animate(from, to, animationSpec = spec) { value, _ -> shown.floatValue = value } }
+    LaunchedEffect(slow) {
+        inEffectFrames(if (slow) { now, own -> EffectPace.slowAtRest(now, own) } else null) { animate(from, to, animationSpec = spec) { value, _ -> shown.floatValue = value } }
     }
     return shown
 }

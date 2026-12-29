@@ -1,5 +1,8 @@
 package com.limelight.shell.ui
 
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -67,6 +70,21 @@ class EffectPaceTest {
         assertEquals(wave, EffectPace.slowAtRest(now, Long.MIN_VALUE, moving = false))
         assertEquals(false, EffectPace.slowAtRest(now + 16_000_000L, now, moving = false))
         assertEquals(null, EffectPace.slowAtRest(now + 16_000_000L, now, moving = true))
+    }
+
+    /** As the cloud's page has them at rest: the wave, and the game background under it, which began a frame later. */
+    @Test fun atRestTheWaveAndTheGameBackgroundDrawInOneFrame() = kotlinx.coroutines.runBlocking {
+        val display = androidx.compose.runtime.BroadcastFrameClock()
+        val drawn = List(2) { mutableListOf<Long>() }
+        val effects = listOf(EffectPace.slow::draws, { now: Long, own: Long -> EffectPace.slowAtRest(now, own) })
+        val jobs = effects.mapIndexed { i, pace ->
+            launch(display + Dispatchers.Unconfined) { inEffectFrames(pace) { while (true) withFrameNanos { drawn[i] += it } } }
+        }
+        val from = start + 90_000_000_000L
+        for (i in 0 until 120) display.sendFrame(from + i * 8_333_333L)
+        jobs.forEach { it.cancel() }
+        assertEquals(30, drawn[0].size)
+        assertEquals(drawn[0], drawn[1])
     }
 
     @Test fun theMotionEndsASecondAfterTheLastInputAndAClockThatGoesBackStopsNothing() {
