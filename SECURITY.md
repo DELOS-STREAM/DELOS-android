@@ -285,7 +285,9 @@ The log is cleaned twice: by the app's scrubber on the device, and by the Worker
 (addresses, e-mail addresses, URL queries, ids, keys and tokens) before it stores the text. Anyone who has the link can
 read the log until it expires, and the link in a public issue is public. The Worker holds no credentials, calls no other
 service, keeps no address or account, logs no body, and limits uploads per client and per day. It has no endpoint that
-lists or deletes reports. Cloudflare, which runs it, sees the sender's IP address like any web host. The upload is
+lists or deletes reports. Cloudflare, which runs it, sees the sender's IP address like any web host. The link opens on the DELOS site
+(`https://delos-stream.com/log/<id>`), which reads the log from the Worker for each visit and stores nothing; its host sees the reader's IP
+address and may keep the visited address in its server log. The upload is
 started by the user for each report. The service was exercised on Cloudflare with `curl` only (not from the app): [tools/report-worker/README.md](tools/report-worker/README.md).
 
 ### Known limits
