@@ -32,5 +32,7 @@ class OrbitTest {
         assertEquals("one went up past three", setOf(0, 1, 2, 4), steadyRows(listOf(0, 3, 1, 2, 4)))
         assertEquals(1, steadyRows(listOf(3, 2, 1, 0)).size)
         assertEquals(emptySet<Int>(), steadyRows(emptyList()))
+        assertEquals("the focused one went up past three: they fade, it stands", setOf(0, 4), steadyRows(listOf(0, 4, 1, 2, 3), focused = 1))
+        assertEquals(setOf(0, 1, 2, 4), steadyRows(listOf(0, 3, 1, 2, 4), focused = 2))
     }
 }

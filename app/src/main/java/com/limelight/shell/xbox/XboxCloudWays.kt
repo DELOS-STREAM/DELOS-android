@@ -229,7 +229,7 @@ private fun WayRow(way: CloudWay, text: WayText, asking: Boolean, busy: Boolean,
     Row(modifier.fillMaxWidth()
         .then(if (way.open) Modifier else Modifier.focusProperties { canFocus = false })
         .onFocusChanged { if (it.isFocused) onFocused() }
-        .focusEffects({ if (way.open) onClick() }, corner, focusScale = 1f, ring = null, glow = null, clickCue = if (way.open) null else Cue.ERROR, focusRequester = requester, onLookChange = { look = it }, onTouchTap = { it })
+        .focusEffects({ if (way.open) onClick() }, corner, focusScale = 1f, ring = null, glow = null, clickCue = if (way.open) null else Cue.ERROR, focusRequester = requester, onLookChange = { look = it })
         .drawBehind {
             val round = CornerRadius(corner * k)
             drawRoundRect(colors.text.copy(alpha = .05f), cornerRadius = round)

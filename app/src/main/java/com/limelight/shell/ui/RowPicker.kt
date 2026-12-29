@@ -17,6 +17,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -26,6 +28,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,6 +50,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -290,6 +294,18 @@ private fun CardTitle(text: String) {
     }
 }
 
+/** The scrolling list of a card: the focused entry comes into view with its ring and the gap to the next one, and to the list's own end at its first and last. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PickerList(height: Float, scroll: ScrollState, entries: @Composable ColumnScope.() -> Unit) {
+    val k = stageUnit()
+    val intoView = rememberMarginBringIntoView(scroll, before = P.OPTIONS.gap * k, after = P.OPTIONS.gap * k, stagePx = k, toEnds = true)
+    CompositionLocalProvider(LocalBringIntoViewSpec provides intoView) {
+        Column(Modifier.fillMaxWidth().height(height.px).smoothWheelScrolling(scroll).verticalScroll(scroll).padding(horizontal = P.LIST_SIDE.px, vertical = P.LIST_ROOM.px),
+            verticalArrangement = Arrangement.spacedBy(P.OPTIONS.gap.px), content = entries)
+    }
+}
+
 /** The options of a choice, the current one checked and focused; a long list scrolls. A tap picks, which also closes the card. */
 @Composable
 private fun OptionsCard(popup: RowPopup.Options, list: Float, active: Boolean, onClose: () -> Unit) {
@@ -304,7 +320,7 @@ private fun OptionsCard(popup: RowPopup.Options, list: Float, active: Boolean, o
     }
     Column(Modifier.fillMaxSize().focusTrap(active).padding(vertical = P.PAD.px), verticalArrangement = Arrangement.spacedBy(P.GAP.px)) {
         CardTitle(popup.title)
-        Column(Modifier.fillMaxWidth().height(list.px).smoothWheelScrolling(scroll).verticalScroll(scroll).padding(horizontal = P.LIST_SIDE.px, vertical = P.LIST_ROOM.px), verticalArrangement = Arrangement.spacedBy(P.OPTIONS.gap.px)) {
+        PickerList(list, scroll) {
             popup.options.forEachIndexed { i, label ->
                 OptionRow(label, current = i == popup.selected, requester = if (i == popup.selected.coerceAtLeast(0)) first else null) {
                     popup.onPick(i)
@@ -324,8 +340,12 @@ private fun OptionsCard(popup: RowPopup.Options, list: Float, active: Boolean, o
 /** How the rows of a [LiveCard] take another order: [from] px off its new place, a row that is out of the others' order ([steady] false) out of sight on its way. */
 internal class RowMove(val from: Float, val steady: Boolean)
 
-/** The rows whose order among themselves is right already: the longest rising run of [was] (each new place's old one). */
-internal fun steadyRows(was: List<Int>): Set<Int> {
+/**
+ * The rows whose order among themselves is right already: the longest rising run of [was] (each new place's old one) that has the row at the new place
+ * [focused] in it, so that none glides across the one that stands still; negative: any.
+ */
+internal fun steadyRows(was: List<Int>, focused: Int = -1): Set<Int> {
+    if (focused >= 0) return steadyRows(was.filterIndexed { i, old -> i == focused || (old < was[focused]) == (i < focused) })
     val best = IntArray(was.size) { 1 }
     val before = IntArray(was.size) { -1 }
     var end = 0
@@ -375,8 +395,8 @@ private fun LiveCard(popup: RowPopup.Live, list: Float, active: Boolean, onClose
         scroll.dispatchRawDelta(to - y)
         if (!same || calm) return@SideEffect
         val places = shown.map(was::indexOf)
-        val steady = steadyRows(places)
-        moves = shown.withIndex().associate { (i, id) -> id to RowMove((places[i] - i) * pitch + to - y, id == focused || places[i] in steady) }
+        val steady = steadyRows(places, shown.indexOf(focused))
+        moves = shown.withIndex().associate { (i, id) -> id to RowMove((places[i] - i) * pitch + to - y, places[i] in steady) }
         progress.floatValue = 0f
     }
     LaunchedEffect(wanted) {
@@ -401,7 +421,7 @@ private fun LiveCard(popup: RowPopup.Live, list: Float, active: Boolean, onClose
     val byId = entries.associateBy { it.id }
     Column(Modifier.fillMaxSize().focusTrap(active).padding(vertical = P.PAD.px), verticalArrangement = Arrangement.spacedBy(P.GAP.px)) {
         CardTitle(popup.title)
-        Column(Modifier.fillMaxWidth().height(list.px).smoothWheelScrolling(scroll).verticalScroll(scroll).padding(horizontal = P.LIST_SIDE.px, vertical = P.LIST_ROOM.px), verticalArrangement = Arrangement.spacedBy(P.OPTIONS.gap.px)) {
+        PickerList(list, scroll) {
             for (id in shown) key(id) {
                 val entry = byId.getValue(id)
                 Box(Modifier.graphicsLayer {

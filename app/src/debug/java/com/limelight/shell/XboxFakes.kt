@@ -103,7 +103,7 @@ internal class XboxFakes(private val state: String?, private val walk: Boolean =
             override fun look(consoles: Collection<String>) { if (name == "later") Handler(Looper.getMainLooper()).postDelayed({ state.value = without }, 3_000) }
         }
 
-        /** Invented numbers for the real names. `later`: they come in one by one, the last after five seconds; `gone`, `refused`: what became of the chosen one. */
+        /** Invented numbers for the real names. `later`: they come in one by one, the last after 13 seconds; `gone`, `refused`: what became of the chosen one. */
         fun servers(name: String) = object : com.limelight.xbox.XboxServers {
             private val all = mapOf("WESTEUROPE" to 18, "UKSOUTH" to 31, "SWEDENCENTRAL" to 39, "EASTUS" to 97, "EASTUS2" to 101, "NORTHCENTRALUS" to 116, "SOUTHCENTRALUS" to 131, "WESTUS3" to 152, "WESTUS" to 163,
                 "WESTUS2" to 168, "MEXICOCENTRAL" to 160, "CENTRALINDIA" to 142, "SOUTHINDIA" to 158, "BRAZILSOUTH" to 211, "CHILECENTRAL" to 224, "JAPANEAST" to 243, "KOREACENTRAL" to 252, "AUSTRALIAEAST" to 281, "AUSTRALIASOUTHEAST" to -1)
@@ -113,7 +113,7 @@ internal class XboxFakes(private val state: String?, private val walk: Boolean =
             override val state = MutableStateFlow(if (name == "later") start else start.copy(servers = order, ms = all))
             override suspend fun measure() {
                 if (name != "later" || state.value.ms.isNotEmpty()) return
-                for (server in start.servers) { kotlinx.coroutines.delay(400); state.value = state.value.run { copy(ms = ms + (server to all.getValue(server))) } }
+                for (server in start.servers) { kotlinx.coroutines.delay(700); state.value = state.value.run { copy(ms = ms + (server to all.getValue(server))) } }
                 kotlinx.coroutines.delay(520)
                 state.value = state.value.copy(servers = order)
             }

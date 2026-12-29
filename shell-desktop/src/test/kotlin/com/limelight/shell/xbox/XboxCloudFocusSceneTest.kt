@@ -20,6 +20,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
@@ -300,6 +301,26 @@ class XboxCloudFocusSceneTest {
         }
         Games.answer.value = CloudAnswer(null, null)
         held("offline")
+    }
+
+    /** A row says all it does: a finger needs one tap, as on a button, also on a row without the focus. */
+    @Test
+    fun `one tap on a way to play takes it`() {
+        consoles("a")
+        card = XboxCloudSheet.Start(state.page.games.first { it.id == state.focused }, null)
+        frames(60)
+        focus.moveFocus(FocusDirection.Down)
+        frames()
+        val console = tracker.bounds()!!.center
+        focus.moveFocus(FocusDirection.Up)
+        frames()
+        check(tracker.bounds()!!.center != console) { "the cloud's row has the focus" }
+        for (type in listOf(PointerEventType.Press, PointerEventType.Release)) {
+            scene.sendPointerEvent(type, console, timeMillis = time, type = PointerType.Touch)
+            frames(3)
+        }
+        frames(40)
+        assertEquals(null, card)
     }
 
     @Test
