@@ -224,7 +224,11 @@ installs it, used once and compiled (`speed-profile`), two runs each, p95 / fram
 | opening | 19, 19 ms / 4, 5 | 24, 22 ms / 2, 3 |
 | game info, opening | 18, 17 ms / 5, 5 | 21, 18 ms / 3, 4 |
 
-At rest the page costs the GPU 49 MHz of work, the start side 40. In the opening and in game info the late frames wait for the GPU, which draws two
+With the library's own background (the start tab's wave and one small bitmap over it; dissolve on, compiled, two runs): down fast 17 ms / 0 in
+all four passes, up fast 16 ms / 0, L2 / R2 at the top 18 ms / 0 and deep 17, 18 ms / 3, 3, opening 29, 27 ms / 3, 2 (15 and 18 frames over 17 ms
+instead of 39 and 42), game info 17 ms / 1, 0. At rest it costs the GPU 43 MHz of work.
+
+With the background before that the page cost the GPU 49 MHz at rest, the start side 40. In the opening and in game info the late frames wait for the GPU, which draws two
 whole pages over each other while they fade; composing takes 13 ms at most.
 
 In the first table, the glass is most of what is left: without it the same scroll had p95 15 ms and no frame over 33 ms. Tried and not kept: the edge fade as two
