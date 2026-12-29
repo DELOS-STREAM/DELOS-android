@@ -122,6 +122,9 @@ internal object XboxCloudBar {
     var hints by mutableStateOf<List<Hint>>(emptyList())
     var note by mutableStateOf<CloudNote?>(null)
 
+    /** What A does on the start card's focused way to play; null: the card has no ways. */
+    var way by mutableStateOf<Int?>(null)
+
     /** A game's own page is open: the bar has no buttons over it. */
     val info: Boolean get() = XBOX_BUILT && XboxCloudState.current?.info != null
 
@@ -537,7 +540,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
     // After a card: what is open now takes the focus, never the page under a game's info. A search without a result leaves it to its field
     val own by rememberUpdatedState(first.takeUnless { searching && games.isEmpty() })
     DisposableEffect(shell, state) {
-        val restore = { runCatching { (if (state.info != null) state.infoPlay else own)?.requestFocus() }.getOrNull() == true }
+        val restore = { runCatching { if (state.info != null) state.infoFocus?.invoke() else own?.requestFocus() }.getOrNull() == true }
         shell.restoreScreenFocus = restore
         onDispose { if (shell.restoreScreenFocus === restore) shell.restoreScreenFocus = null }
     }

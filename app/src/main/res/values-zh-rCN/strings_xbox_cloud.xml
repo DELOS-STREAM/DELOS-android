@@ -55,6 +55,13 @@
     <string name="xbox_cloud_hint_up">回到顶部</string>
     <string name="xbox_cloud_columns_tip">每行 %1$d 个</string>
     <string name="xbox_cloud_start">从云端开始</string>
+    <string name="xbox_way_console">从主机游玩</string>
+    <string name="xbox_way_get">下载到主机</string>
+    <string name="xbox_way_confirm">需在主机上确认</string>
+    <string name="xbox_way_hint_get">下载</string>
+    <string name="xbox_way_ends">将关闭正在运行的 %1$s</string>
+    <string name="xbox_way_ends_unknown">将关闭正在运行的游戏</string>
+    <string name="xbox_way_lost">未保存的内容会丢失</string>
     <string name="xbox_cloud_similar">类似游戏</string>
     <string name="xbox_cloud_similar_mine">我能玩的类似游戏</string>
     <string name="xbox_cloud_no_wait">无需等待</string>

@@ -55,6 +55,13 @@
     <string name="xbox_cloud_hint_up">To the top</string>
     <string name="xbox_cloud_columns_tip">%1$d per row</string>
     <string name="xbox_cloud_start">Play from the cloud</string>
+    <string name="xbox_way_console">Play from the console</string>
+    <string name="xbox_way_get">Download to the console</string>
+    <string name="xbox_way_confirm">You confirm it on the console</string>
+    <string name="xbox_way_hint_get">Download</string>
+    <string name="xbox_way_ends">Closes %1$s, still running</string>
+    <string name="xbox_way_ends_unknown">Closes the game still running</string>
+    <string name="xbox_way_lost">What is not saved is lost</string>
     <string name="xbox_cloud_similar">Similar games</string>
     <string name="xbox_cloud_similar_mine">Similar ones I can play</string>
     <string name="xbox_cloud_no_wait">No wait</string>

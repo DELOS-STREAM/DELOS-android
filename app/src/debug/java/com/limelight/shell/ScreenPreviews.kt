@@ -410,7 +410,11 @@ internal object ScreenPreviews {
         val open = intent.getStringExtra("preview_open")
         var game: com.limelight.xbox.CloudGame? = null
         return shellPreviewOf(ShellRoute(after = { world ->
+            // `--es preview_consoles none|one|asleep|off|two|five`, `--es preview_installed yes|no|unknown|some`: the ways to play a game
+            val consoles = XboxFakes.ways(intent.getStringExtra("preview_consoles") ?: "one")
             xbox("ready", intent)(world)
+            com.limelight.shell.xbox.XboxWorld.preview = consoles
+            com.limelight.shell.xbox.XboxWorld.previewGames = XboxFakes.games(consoles, intent.getStringExtra("preview_installed") ?: "yes")
             val library = com.limelight.xbox.XboxLibraryFake(world.context, state)
             com.limelight.shell.xbox.XboxWorld.previewLibrary = library
             kotlinx.coroutines.MainScope().launch { library.run() }

@@ -55,6 +55,13 @@
     <string name="xbox_cloud_hint_up">Nahoru</string>
     <string name="xbox_cloud_columns_tip">%1$d na řadě</string>
     <string name="xbox_cloud_start">Spustit z cloudu</string>
+    <string name="xbox_way_console">Spustit z konzole</string>
+    <string name="xbox_way_get">Stáhnout do konzole</string>
+    <string name="xbox_way_confirm">Instalaci potvrdíš na ní</string>
+    <string name="xbox_way_hint_get">Stáhnout</string>
+    <string name="xbox_way_ends">Ukončí rozehraný %1$s</string>
+    <string name="xbox_way_ends_unknown">Ukončí rozehranou hru</string>
+    <string name="xbox_way_lost">Neuložené přijde vniveč</string>
     <string name="xbox_cloud_similar">Podobné hry</string>
     <string name="xbox_cloud_similar_mine">Podobné, které můžu hrát</string>
     <string name="xbox_cloud_no_wait">Bez čekání</string>

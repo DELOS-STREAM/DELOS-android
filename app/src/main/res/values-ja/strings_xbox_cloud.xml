@@ -55,6 +55,13 @@
     <string name="xbox_cloud_hint_up">一番上へ</string>
     <string name="xbox_cloud_columns_tip">1行に%1$d</string>
     <string name="xbox_cloud_start">クラウドでプレイ</string>
+    <string name="xbox_way_console">本体からプレイ</string>
+    <string name="xbox_way_get">本体にダウンロード</string>
+    <string name="xbox_way_confirm">本体側で確認します</string>
+    <string name="xbox_way_hint_get">ダウンロード</string>
+    <string name="xbox_way_ends">プレイ中の%1$sを終了</string>
+    <string name="xbox_way_ends_unknown">プレイ中のゲームを終了</string>
+    <string name="xbox_way_lost">未保存の内容は失われます</string>
     <string name="xbox_cloud_similar">似たゲーム</string>
     <string name="xbox_cloud_similar_mine">プレイできる似たゲーム</string>
     <string name="xbox_cloud_no_wait">待ち時間なし</string>

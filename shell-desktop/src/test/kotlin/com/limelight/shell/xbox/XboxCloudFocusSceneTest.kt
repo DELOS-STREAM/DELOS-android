@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -27,6 +28,7 @@ import com.limelight.shell.FocusTracker
 import com.limelight.shell.Layer
 import com.limelight.shell.LocalFocusTracker
 import com.limelight.shell.LocalShell
+import com.limelight.shell.SceneMain
 import com.limelight.shell.Screen
 import com.limelight.shell.ShellState
 import com.limelight.shell.platform.BackDispatcher
@@ -55,18 +57,15 @@ import com.limelight.xbox.CloudRunning
 import com.limelight.xbox.CloudTime
 import com.limelight.xbox.XboxAccountState
 import com.limelight.xbox.XboxConsole
+import com.limelight.xbox.XboxConsoleGames
 import com.limelight.xbox.XboxKept
 import com.limelight.xbox.XboxLibrary
 import com.limelight.xbox.XboxOffering
 import com.limelight.xbox.XboxTarget
-import java.util.concurrent.ConcurrentLinkedQueue
-import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -99,7 +98,7 @@ class XboxCloudFocusSceneTest {
 
     private object NoSource : XboxSource {
         override val account = MutableStateFlow(XboxAccountState(signedIn = true))
-        override val kept = MutableStateFlow(emptyList<XboxKept>())
+        override val kept: MutableStateFlow<List<XboxKept>> = MutableStateFlow(emptyList())
         override val player = MutableStateFlow<XboxPlayer?>(null)
         override fun signIn() = Unit
         override fun cancelSignIn() = Unit
@@ -109,20 +108,21 @@ class XboxCloudFocusSceneTest {
         override fun remove(id: String): () -> Unit = {}
     }
 
-    private object NoLifecycle : LifecycleOwner {
-        override val lifecycle = object : Lifecycle() {
-            override val currentState = State.DESTROYED
-            override fun addObserver(observer: LifecycleObserver) = Unit
-            override fun removeObserver(observer: LifecycleObserver) = Unit
-        }
+    /** What the consoles answer. */
+    private object Installed : XboxConsoleGames {
+        override val state = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
+        override fun look(consoles: Collection<String>) = Unit
     }
 
-    /** What the page starts runs between the frames, as on a main thread; a delay ends in real time. */
-    private object Between : CoroutineDispatcher() {
-        private val waiting = ConcurrentLinkedQueue<Runnable>()
-        override fun dispatch(context: CoroutineContext, block: Runnable) { waiting += block }
-        fun run() { while (true) (waiting.poll() ?: return).run() }
-        fun clear() = waiting.clear()
+    /** The page is in front: what it collects goes on. */
+    private object InFront : LifecycleOwner {
+        override val lifecycle = object : Lifecycle() {
+            override val currentState = State.RESUMED
+            override fun addObserver(observer: LifecycleObserver) {
+                for (event in listOf(Event.ON_CREATE, Event.ON_START, Event.ON_RESUME)) (observer as? LifecycleEventObserver)?.onStateChanged(InFront, event)
+            }
+            override fun removeObserver(observer: LifecycleObserver) = Unit
+        }
     }
 
     private val shell = ShellState(Screen.XboxCloud)
@@ -141,14 +141,15 @@ class XboxCloudFocusSceneTest {
 
     @BeforeTest
     fun open() {
+        SceneMain.open()
         XboxWorld.previewLibrary = Games
         XboxWorld.preview = NoSource
         state.zone = CloudZone.GRID
         state.focused = "g240"
-        scene = ImageComposeScene(1920, 1080, Density(1f), Between) {
+        scene = ImageComposeScene(1920, 1080, Density(1f), SceneMain) {
             CompositionLocalProvider(
                 LocalContext provides context, LocalDelosColors provides delosColors(Appearance(), null), LocalShell provides shell, LocalFocusTracker provides tracker, LocalBackDispatcher provides back,
-                LocalLifecycleOwner provides NoLifecycle, LocalWindowInfo provides object : WindowInfo { override val isWindowFocused = true },
+                LocalLifecycleOwner provides InFront, LocalWindowInfo provides object : WindowInfo { override val isWindowFocused = true },
                 LocalFeedback provides Feedback().apply { soundsEnabled = false }, LocalStage provides StageMetrics(dpPerPx = 1f), LocalReducedMotion provides true,
             ) {
                 focus = LocalFocusManager.current
@@ -165,20 +166,25 @@ class XboxCloudFocusSceneTest {
 
     @AfterTest
     fun close() {
+        state.info = null
+        state.search(null)
         state.filter { CloudFilter() }
         state.setColumns(XboxCloudLayout.kind(StageMetrics(dpPerPx = 1f)), 6)
         scene.close()
-        Between.clear()
+        SceneMain.close()
         Games.answer.value = null
         Games.state.value = Games.whole
         XboxWorld.previewLibrary = null
         XboxWorld.preview = null
+        XboxWorld.previewGames = null
+        NoSource.kept.value = emptyList()
+        Installed.state.value = emptyMap()
         home.deleteRecursively()
     }
 
     private fun frames(count: Int = 30) = repeat(count) {
         time += 16
-        Between.run()
+        SceneMain.run()
         scene.render(time * 1_000_000)
         // Delays run in real time, beside the frames
         Thread.sleep(8)
@@ -243,6 +249,56 @@ class XboxCloudFocusSceneTest {
     }
 
     /** What a stream brought waits while a game's info is open: its new order must not take the focus into the covers behind. */
+    private fun consoles(vararg ids: String) {
+        XboxWorld.previewGames = Installed
+        NoSource.kept.value = ids.map { XboxKept(it, "Console $it", "XboxSeriesX") }
+    }
+
+    /** The cloud and the consoles answer in any order while the card is open: its rows change, the focus stays in it. */
+    @Test
+    fun `the rows for cloud and consoles keep the focus through every answer`() {
+        consoles("a", "b")
+        val before = state.focused
+        card = XboxCloudSheet.Start(state.page.games.first { it.id == before }, null)
+        fun held(what: String) {
+            frames(12)
+            assertEquals(true, inCard, "$what: the card has the focus")
+            for (way in listOf(FocusDirection.Down, FocusDirection.Down, FocusDirection.Down, FocusDirection.Right, FocusDirection.Up, FocusDirection.Up, FocusDirection.Up, FocusDirection.Left)) { focus.moveFocus(way); frames(2) }
+            assertEquals(true, inCard, "$what: the arrows stay in it")
+            assertEquals(before, state.focused, "$what: the page behind did not move")
+        }
+        held("nothing is known")
+        for (installed in listOf(mapOf("a" to emptySet()), mapOf("a" to emptySet(), "b" to setOf("G240")), emptyMap())) {
+            Installed.state.value = installed
+            held("$installed")
+        }
+        for (minutes in listOf(90, 0, 90, 0)) {
+            // From the cloud's row, which closes when the hours are gone
+            repeat(3) { focus.moveFocus(FocusDirection.Up); frames(2) }
+            Games.state.value = Games.whole.copy(time = CloudTime(minutes, 600))
+            held("$minutes minutes left")
+        }
+        Games.answer.value = CloudAnswer(null, null)
+        held("offline")
+    }
+
+    @Test
+    fun `the buttons for cloud and consoles keep the focus in the info`() {
+        consoles("a")
+        state.info = state.page.games.first { it.id == "g240" }
+        frames(60)
+        fun starts() = XboxCloudBar.hints.first().label
+        val start = starts()
+        Games.state.value = Games.whole.copy(time = CloudTime(0, 600))
+        frames()
+        assertEquals(start, starts(), "the console's button took the focus from the cloud's")
+        assertEquals("g240", state.focused)
+        Installed.state.value = mapOf("a" to emptySet())
+        frames()
+        check(starts() != start) { "it says now that it downloads" }
+        assertEquals(true, shell.restoreScreenFocus?.invoke(), "after a card the info's open way takes the focus")
+    }
+
     @Test
     fun `a list that waited stays out of an open info`() {
         val before = state.page.number

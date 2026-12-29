@@ -341,6 +341,20 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
             XboxHandOver.start(shell, context, feedback, game)
         }
     }
+    val ways = rememberCloudWays(game, verdict)
+    if (ways != null) {
+        WaysCard(state, start, ways, verdict, answer, library.time, busy, layout, flight, stage, open, first) { way ->
+            when {
+                way.console != null -> {
+                    onDismiss()
+                    XboxHandOver.startOnConsole(shell, context, feedback, way.console, game)
+                }
+                verdict == CloudStart.OFFLINE -> tries++
+                settled -> play()
+            }
+        }
+        return
+    }
     val card = minOf(if (layout.narrow) 940f else 1040f, layout.width)
     Box(Modifier.width(card.px).focusTrap(open)) {
         Box(Modifier.matchParentSize().layerPanel(shape))
@@ -448,4 +462,63 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
 private const val BUSY_FROM = 9
 
 /** So long the button takes no press after it changed to ending another device's game. */
+/** The start card with a row for each way to play ("Cloud or console", variant B): the cover, the name and the rows, which scroll where the card has no room for all. */
+@Composable
+private fun WaysCard(state: XboxCloudState, start: XboxCloudSheet.Start, ways: List<CloudWay>, verdict: CloudStart, answer: CloudAnswer?, time: com.limelight.xbox.CloudTime?, busy: Boolean, layout: XboxCloudLayout,
+                     flight: State<Float>, stage: StageMetrics, open: Boolean, first: FocusRequester, onWay: (CloudWay) -> Unit) {
+    val colors = LocalDelosColors.current
+    val context = LocalContext.current
+    val game = start.game
+    val account by rememberXbox().account.collectAsStateWithLifecycle()
+    val texts = ways.map { wayText(it, account, verdict, answer, time) }
+    val most = wayTextsAtMost(ways, texts, account)
+    val memory = remember { CloudWayMemory(context) }
+    val begins = remember(game.id) { CloudWay.first(ways) { memory.last(game, it) }.id }
+    val shape = RoundedCornerShape(40.px)
+    val area = stage.contentArea(ScreenHeader.STATUS_BAR, ScreenFooter.HINT_BAR)
+    val card = minOf(WAYS_CARD, layout.width)
+    val cover = minOf(if (layout.narrow) 200f else 250f, (area.height - 60f) / 1.5f)
+    val measure = WayStyle.measure()
+    val measurer = rememberTextMeasurer()
+    val k = stageUnit()
+    val name = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (game.name.length > 40 || layout.narrow) 32 else 42).tpx, lineHeight = 1.18.em)
+    val fit = remember(most.map { it.title to it.line }, card, cover, area.height, measure, name, stage) {
+        fun inner(padding: Float) = card - 2 * padding - cover - WAYS_BESIDE
+        CloudWaysFit.of(
+            fits = { low ->
+                val form = CloudWaysFit(false, low)
+                most.all { text ->
+                    val one = text.first?.let { measure(it, WayStyle.first, WayStyle.FIRST) } ?: 0f
+                    val two = text.second?.let { measure(if (low) " · $it" else it, WayStyle.second, WayStyle.SECOND) } ?: 0f
+                    measure(text.title, WayStyle.label, WayStyle.LABEL) + FocusSpacing.AIR + (if (low) one + two else maxOf(one, two)) + form.sides <= inner(form.padding)
+                }
+            },
+            height = { form -> 2 * form.padding + maxOf(cover * 1.5f, nameHeight(measurer, game.name, name, inner(form.padding), k) + form.gap + ways.size * rowHeight(form, stage) + (ways.size - 1) * form.gap) }, room = area.height)
+    }
+    val titled = remember(fit, name, card, cover, k) { nameHeight(measurer, game.name, name, card - 2 * fit.padding - cover - WAYS_BESIDE, k) }
+    Box(Modifier.width(card.px).focusTrap(open)) {
+        Box(Modifier.matchParentSize().layerPanel(shape))
+        Row(Modifier.padding(fit.padding.px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WAYS_BESIDE.px)) {
+            CloudCoverArt(state.library, game, cover, Modifier.cloudFlight(start.from, flight::value).size(cover.px, (cover * 1.5f).px).clip(RoundedCornerShape(24.px)))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(fit.gap.px)) {
+                BasicText(game.name, Modifier.staggerEntrance(0, Motion.MENU_DELAY), maxLines = 2, overflow = TextOverflow.Ellipsis, style = name)
+                CloudWayRows(ways, texts, asking = verdict == CloudStart.UNKNOWN && answer?.asking != false, busy, fit, area.height - 2 * fit.padding - titled - fit.gap, begins, open, first, onWay = { way ->
+                    if (verdict != CloudStart.OFFLINE || way.console != null) memory.use(game, way)
+                    onWay(way)
+                })
+            }
+        }
+    }
+}
+
+private fun nameHeight(measurer: androidx.compose.ui.text.TextMeasurer, name: String, style: TextStyle, width: Float, k: Float): Float =
+    measurer.measure(name, style, maxLines = 2, constraints = androidx.compose.ui.unit.Constraints(maxWidth = (width * k).toInt().coerceAtLeast(1))).size.height / k
+
+private fun rowHeight(form: CloudWaysFit, stage: StageMetrics): Float =
+    form.row(stage.textPx(WayStyle.LABEL) * 1.2f, stage.textPx(WayStyle.FIRST) * 1.25f, stage.textPx(WayStyle.SECOND) * 1.25f)
+
+/** The card with the rows, and from its cover to them. */
+private const val WAYS_CARD = 1180f
+private const val WAYS_BESIDE = 44f
+
 private const val BUTTON_SETTLES = 700L

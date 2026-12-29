@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.FocusRequester
 import com.limelight.shell.platform.Context
 import com.limelight.xbox.CloudGame
 import com.limelight.xbox.CloudLibrary
@@ -40,8 +39,8 @@ internal sealed interface XboxCloudSheet {
 internal class XboxCloudState(val library: XboxLibrary, private val columnsKept: XboxCloudColumns, private val locale: Locale, made: CloudCatalog = CloudCatalog(library.state.value, locale)) {
     /** How far a game's info is open, 0 to 1: the page leaves as it comes. */
     val infoOpen = Animatable(0f)
-    /** Its Play: what takes the focus back while it is open. */
-    val infoPlay = FocusRequester()
+    /** Gives its button to play the focus again: what a card over it returns to while it is open. */
+    var infoFocus: (() -> Boolean)? = null
 
     var catalog by mutableStateOf(made)
         private set

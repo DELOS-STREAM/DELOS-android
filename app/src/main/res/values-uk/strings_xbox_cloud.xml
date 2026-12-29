@@ -55,6 +55,13 @@
     <string name="xbox_cloud_hint_up">Угору</string>
     <string name="xbox_cloud_columns_tip">%1$d у ряду</string>
     <string name="xbox_cloud_start">Грати з хмари</string>
+    <string name="xbox_way_console">Грати з консолі</string>
+    <string name="xbox_way_get">Завантажити на консоль</string>
+    <string name="xbox_way_confirm">Підтвердиш на ній</string>
+    <string name="xbox_way_hint_get">Завантажити</string>
+    <string name="xbox_way_ends">Закриє запущену %1$s</string>
+    <string name="xbox_way_ends_unknown">Закриє запущену гру</string>
+    <string name="xbox_way_lost">Незбережене зникне</string>
     <string name="xbox_cloud_similar">Схожі ігри</string>
     <string name="xbox_cloud_similar_mine">Схожі, доступні мені</string>
     <string name="xbox_cloud_no_wait">Без черги</string>

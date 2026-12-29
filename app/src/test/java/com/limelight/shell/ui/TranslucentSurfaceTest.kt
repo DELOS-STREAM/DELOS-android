@@ -80,6 +80,7 @@ class TranslucentSurfaceTest {
             Allowed("xbox/XboxCloudSheets.kt", "background(colors.surface3.compositeOver(colors.bg))", "opaque: the layer panel's tint laid over the background colour"),
             Allowed("xbox/XboxCloudScreen.kt", "background(colors.surface3.copy(alpha = 1f), shape)", "opaque: the letter shown while a held key runs through the names"),
             Allowed("xbox/XboxCloudHead.kt", "background(colors.fill.copy(alpha = if (colors.dark) .34f else .14f))", "an icon's disc in the player's row"),
+            Allowed("xbox/XboxCloudWays.kt", "background(if (way.open) colors.fill.copy(alpha = if (colors.dark) .34f else .14f) else colors.text.copy(alpha = .1f))", "an icon's disc in a row of the start card, on its opaque panel"),
             Allowed("xbox/XboxCloudCovers.kt", "background(Color(0xD9060A06))", "a mark on a cover, many on the screen at once: a dense plate"),
             Allowed("xbox/XboxPages.kt", "Modifier.background(colors.surface).border(1.5.px, colors.line, CircleShape)", "a number's disc inside the step line"),
             Allowed("xbox/XboxPages.kt", "background(ink.copy(alpha = .13f))", "a glyph's disc inside the facts panel"),

@@ -165,6 +165,9 @@ xbox-cloud-empty | --es preview_screen xbox_cloud --ez preview_empty true | 7
 xbox-cloud-none | --es preview_screen xbox_cloud --es preview_state none | 7
 xbox-cloud-filter | --es preview_screen xbox_cloud --es preview_open filter | 7
 xbox-cloud-start | --es preview_screen xbox_cloud --es preview_open start | 7
+xbox-cloud-ways | --es preview_screen xbox_cloud --es preview_open start --es preview_consoles five --es preview_installed some | 7
+xbox-cloud-no-console | --es preview_screen xbox_cloud --es preview_open start --es preview_consoles none | 7
+xbox-cloud-info-ways | --es preview_screen xbox_cloud --es preview_open info --es preview_consoles two --es preview_installed some | 7
 xbox-cloud-info | --es preview_screen xbox_cloud --es preview_open info | 7
 xbox-cloud-search | --es preview_screen xbox_cloud --es preview_open search --es preview_text a | 7
 xbox-cloud-offline | --es preview_screen xbox_cloud --es preview_state offline --es preview_open start | 7
