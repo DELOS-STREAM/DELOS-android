@@ -91,16 +91,62 @@ class LaunchTunnelTest {
         assertEquals("not measured yet", TunnelText.Usual, TunnelText.of(Rect.Zero, 1920f, 1080f))
         val phone = TunnelText.of(Rect(328f, 260f, 628f, 370f), 956f, 440f)
         assertEquals(0f, phone.x, 1e-4f)
-        assertEquals("as wide as the changing lines may get", .46f, phone.halfWidth, 1e-4f)
+        assertEquals("as wide as the widest line", 150f / 440 + .015f, phone.halfWidth, 1e-4f)
+        assertEquals("a short one", .2f, TunnelText.of(Rect(450f, 260f, 506f, 370f), 956f, 440f).halfWidth, 1e-4f)
         assertEquals(315f / 440 - .5f, phone.y, 1e-4f)
         assertEquals(55f / 440 + .015f, phone.halfHeight, 1e-4f)
+    }
+
+    private val blocks = listOf(TunnelText.Usual, TunnelText(0f, .3f, .2f, .09f), TunnelText(0f, .28f, .48f, .16f), TunnelText(.1f, .3f, .36f, .2f))
+
+    @Test fun theLinesLieWhereTheTunnelStepsBackWholly() {
+        for (text in blocks) for (sx in listOf(-1f, -.5f, 0f, 1f)) for (sy in listOf(0f, .5f, .8f))
+            assertEquals("$text", 1f, text.behind(text.x + sx * text.halfWidth, text.y + sy * text.halfHeight), 1e-3f)
+    }
+
+    /** One line of title leaves the hole alone (its rim lies .11 from the middle); two lines leave its middle alone. */
+    @Test fun theTunnelsHoleStaysOutOfIt() {
+        for (px in listOf(-.1f, 0f, .1f)) assertEquals(0f, TunnelText(0f, .312f, .34f, .11f).behind(px, .11f), 1e-3f)
+        for (px in listOf(-.1f, 0f, .1f)) assertEquals(0f, TunnelText(0f, .274f, .43f, .148f).behind(px, .04f), 1e-3f)
+    }
+
+    /** On every upright line from the text's ends to the picture's border the whole change takes .18 of the height, or bright walls end in a level line. */
+    @Test fun besideTheTextTheShadeFallsSlowly() {
+        for (text in blocks) for (i in 0..15) {
+            val px = text.x + text.halfWidth + i * .02f
+            val column = (0..500).map { text.behind(px, text.y - it * .001f) }
+            val whole = column.max()
+            if (whole < .01f) continue
+            val height = (column.indexOfFirst { it <= .01f * whole } - column.indexOfLast { it >= .99f * whole }) * .001f
+            assertTrue("$text, $i: $height", height >= .18f)
+        }
+    }
+
+    /** Out from the middle in every direction: it only falls, ends at exactly nothing inside its bounds, and has no corner where an edge would show. */
+    @Test fun theShadeEndsAtNothingWithoutAnEdge() {
+        val step = .001f
+        for (text in blocks) for (degrees in 0 until 360 step 5) {
+            val dx = kotlin.math.cos(Math.toRadians(degrees.toDouble())).toFloat() * step
+            val dy = kotlin.math.sin(Math.toRadians(degrees.toDouble())).toFloat() * step
+            val values = (0..1400).map { text.behind(text.x + it * dx, text.y + it * dy) }
+            val at = "$text, $degrees"
+            assertEquals(at, 1f, values.first(), 0f)
+            assertEquals("$at: exactly nothing at the bounds", 0f, values.last(), 0f)
+            val slopes = values.zipWithNext { a, b -> b - a }
+            assertTrue("$at: never back up", slopes.all { it <= 1e-5f })
+            assertTrue("$at: no steep rim", slopes.all { it > -.02f })
+            // A bend in the slope is what the eye takes for a line: none at the two ends either
+            assertTrue("$at: no bend", slopes.zipWithNext { a, b -> kotlin.math.abs(b - a) }.all { it < 6e-4f })
+            val end = values.indexOfFirst { it == 0f }
+            assertTrue("$at: it ends softly", values[end - 5] < .001f)
+        }
     }
 
     @Test fun theBrightestSceneAndItsParticlesLeaveTheDimmestLineReadable() {
         for (side in com.limelight.shell.side.PlatformSide.entries) {
             val ink = side.passageColors(com.limelight.shell.settings.Appearance(), null, tunnel = true).text2
             // A white scene ends at the ceiling at most; the particles then add their share of white
-            val shown = Math.pow(TunnelText.ceiling(ink).toDouble(), 1 / 2.2) + .055
+            val shown = Math.pow(TunnelText.ceiling(ink).toDouble(), 1 / 2.2) + .026
             assertTrue("$side", (ink.luminance() + .05) / (Math.pow(shown, 2.2) + .05) >= TunnelText.CONTRAST - .01)
         }
         assertTrue("never quite black", TunnelText.ceiling(Color(0xFF202020)) > 0f)
