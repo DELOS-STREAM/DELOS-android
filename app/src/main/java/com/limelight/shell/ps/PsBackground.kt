@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import com.limelight.BuildConfig
+import com.limelight.shell.ui.EffectPace
 import com.limelight.shell.ui.THEME_FADE
 import com.limelight.shell.ui.hsl
 import kotlin.math.cos
@@ -74,14 +75,13 @@ fun PlayStationBackground(dark: Boolean, reducedMotion: Boolean, modifier: Modif
     val moves = !still && (dark || !reducedMotion)
     if (moves) LaunchedEffect(Unit) {
         var last = 0L
-        var drawn = 0L
         while (true) {
             withFrameNanos { now ->
                 val dt = if (last == 0L) 0.0 else min((now - last) / 1e9, .1)
                 last = now
                 clock[0] += dt * speed
                 // 30 Hz is enough for the slow dust and halves its cost (owner, 2026-11-24: PC <-> PS still jerked a little)
-                if (now - drawn >= 31_000_000L) { drawn = now; tick++ }
+                if (EffectPace.slow.draws(now, last)) tick++
             }
         }
     }
