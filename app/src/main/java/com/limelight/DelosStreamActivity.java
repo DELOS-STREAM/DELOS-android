@@ -292,7 +292,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     private final Runnable firstFrameDeadline = new Runnable() {
         @Override
         public void run() {
-            if (!StreamResultKt.noFrameEndsStream(inputOnly, connected, endedWithResult, isFinishing(), surfaceController.isLaunchFrameReady())) return;
+            if (!StreamResultKt.noFrameEndsStream(inputOnly, connected, loader != null && loader.getShowing(), endedWithResult, isFinishing(), surfaceController.isLaunchFrameReady())) return;
             endedWithResult = true;
             DiagLog.e("Stream", "No video frame was shown " + (com.limelight.shell.StreamResultKt.NO_FRAME_MS / 1000) + " s after the connection started"); // l10n-ignore
             String stage = MoonBridge.getStageName(com.limelight.shell.StreamResultKt.STAGE_VIDEO_STREAM_START);
