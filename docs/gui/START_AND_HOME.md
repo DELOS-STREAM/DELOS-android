@@ -328,7 +328,8 @@ Behind the same switches as the tab. Components: [DESIGN_SYSTEM.md](../DESIGN_SY
 
 1. From the top: the **player** (his real name, or the gamertag alone; the gamertag and Gamerscore; the plan with the number of games and
    the best picture it gives from the cloud; the hours left), **Continue playing** with the twelve games played last, the **tabs** (all, new, leaving soon, popular; one without games is not offered) with the tools, and the **grid**. The player and
-   those games scroll away, the tabs stay. They stand on the page without boxes or lines, 52 stage px between their visible edges (44 on a
+   those games scroll away, the tabs stay. With so few games that the grid does not need all that room, the head goes only as far as they
+   need (`XboxCloudLayout.part`): first the player, then the title, so the games played last stay in sight. They stand on the page without boxes or lines, 52 stage px between their visible edges (44 on a
    compact stage; `XboxCloudLayout.blockGap`), and the library has a background of its own: the start tab's wave with the focused game over it in green
    ([DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Game Pass library's background"), which stays while Game info opens and closes.
    On a short stage the cards get smaller, down to 104 high; where still no covers would show the page opens one block down, and Up from the cards brings the player back. A card is never too narrow for twelve letters of its game's name, so a low one gets wider than 16:9; without games played last their row is not there.
