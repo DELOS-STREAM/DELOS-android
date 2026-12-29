@@ -269,18 +269,26 @@ class alone chooses its glass; no screen picks or overrides a glass of its own.
   `RenderEffect`, so the menu window holds the picture's copy (`StreamPictureCopy`, `PixelCopy` at 1/8 size, about 30 a second, only
   while the menu shows) blurred as the window blurs the video, as a glass source that is recorded but never drawn
   (`StreamGlass.kt · StreamPictureSource`), under the menu's gradient and, for a row picker, the dock and the popover (Gaps below).
-- **A dark hairline outside the edge, as Apple's** (owner, 2026-12-19; measured on the iPad): Liquid Glass shows no soft shadow
-  round its shapes, only one device pixel (0.5 pt) just outside the edge at the left and right, the background there about 65 %
-  darker (bg 30 → 10, 46 → 16), fading out by the diagonals, none at the top and bottom. Apple: the system draws it. Android and
-  Linux: `ui/Layers.kt · glassHalo(shape, source)` before the surface's clip (it lies outside the shape; every glass call site
-  has it), `haloLine` on the hint's outline with its pointer and in `CaretCardGlass` (menus and row popovers): a 2.3 stage px stroke (1 dp on the Odin) outside the outline, black .71
-  under a horizontal gradient that fades within 12 % of the width from each side; built once per size, no blur (Odin Start at rest,
-  with the moving edge: p90 7 ms, 0 janky frames). Only where the surface is live Haze glass: none on a TV plate or a plain tint. The
-  owner judged it on the Odin beside the iPad: first 0.5 dp at .65 (barely seen), then 1 dp at .9, then 8 % weaker (.83), final 15 % lighter
-  everywhere (.71, owner 2026-12-19); at .83 the "Pair a new PC" circle's sides read 9–11 over a background of 48 (iPad 16 over 46).
-  **In a light theme it is black .1** (owner, 2026-12-27: .71 read as black brackets round every circle, card and pill): Apple's light
-  glass darkens the background at its sides by 10 % (clear) and 15 % (regular), measured on iPadOS 27 over `#F3F6F1`; the `line` token
-  carries the outline there. It is the palette's `DelosColors.halo`, so it fades with a theme change, and glass over the stream's video keeps the dark value.
+- **A dark hairline outside the edge, as Apple's** (owner, 2026-12-19; measured anew 2026-12-29, when he found ours too black): Liquid
+  Glass darkens exactly one device pixel (0.5 pt) just outside its left and right edges: full along the straight sides, a tenth left at
+  the corners' middle, nothing at the top and bottom, which have a light line. It is the same for a circle, a pill, a tile and a panel, with
+  and without a tint, clear and regular, in both themes; it follows the ground alone (iPadOS 27.2, sRGB levels; the simulator draws it as the
+  iPad does, which gave 30 → 10 and 46 → 16):
+
+  | Ground | 13 | 30 | 46 | 64 | 128 | 191 | 242 |
+  |---|---|---|---|---|---|---|---|
+  | Light the pixel loses, clear glass | 69 % | 70 % | 65 % | 62 % | 50 % | 38 % | 28 % |
+
+  Regular glass over a ground brighter than 128 loses more and adds a soft wide shadow; ours does neither. Apple: the system draws it.
+  Android and Linux: `ui/Layers.kt · glassHalo(shape, source)` before the surface's clip (it lies outside the shape; every glass call site
+  has it), `haloLine` on the hint's outline with its pointer and in `CaretCardGlass` (menus and row popovers): 1.5 stage px (Apple's pixel in
+  its real size on the Odin; it was 2.3), black .65 in a dark theme (it was .71), .5 over the stream's picture (`GLASS_HALO_MEDIA`, a middle
+  ground: no sampling), and it fades within a third of the corner's radius, so no black runs round the corner of a wide shape (it was 12 % of
+  the width). A card with a caret says where its sides are (`CaretShape`). A line that a coarse screen makes wider (`glassLinePx`, 1.5 px at
+  least) is as much lighter. Built once per size, no blur. Only where the surface is live Haze glass: none on a TV plate or a plain tint.
+  **In a light theme it is black .1** (owner, 2026-12-27: .71 read as black brackets round every circle, card and pill); the `line` token
+  carries the outline there. It is the palette's `DelosColors.halo`, so it fades with a theme change. Inside the edge Apple's glass is nowhere
+  darker, so Haze's `edgeShadow` is off.
 - **White glass on a pale ground** (PlayStation light, 2026-12-27): small glass (circles, pills) stands on the soft `restShadow`; large
   glass still has none.
 - **Glass edge lines are drawn to the stage** (owner, 2026-12-19, the Steam Deck beside the Odin): the halo, the white edge, the bezel
@@ -809,6 +817,7 @@ Mistakes found in review and what the design system now says about them. Newest 
 | 2026-12-20 | On Android tablets, large Chromebook / DeX windows, Android TV and Linux the side menu was still the full-height edge panel, while DELOS for Apple had floated it as a rounded box on the iPad, the Mac and Apple TV | The box was designed and shipped on Apple first, against "Android first, then Apple"; nothing in the side menu's row named its style rule, so the gap went unnoticed | Side menu: one style decision (`SideMenuStyle.of`, shared by Android and Linux, unit-tested from Apple's `SideMenuStyleTests`), recorded in the Side menu row with its numbers; a presentation decided per platform goes into one shared decision with tests on both |
 | 2026-12-19 | Every first-use hint taller than one line: a tall card kept one 84 px corner on straight sides, so it read as a box, not a bubble; widening it to two lines to stay a pill broke the hint's widths | A capsule's look was tied to its text's line count, and the fix reached for the size instead of the shape | First-use hint: every hint a capsule (half its height round at each end) at its own widths; the content keeps clear of the round ends by growing the sides (`HintCapsule.sides`); a hint's width never grows past its tokens to change its shape |
 | 2026-12-19 | Odin, a real stream: the stream menu's glass tiles and popover did not follow the tilt, the shell's glass did | The stream menu is its own dialog window with its own composition; `LocalGlassLight` was provided only in `ShellHost`, so the menu's glass got the resting light (the debug preview runs inside the shell and hid it) | G1 "The light follows the device": every composition root of its own provides the screen-tree locals itself (`rememberGlassLight(moves, resumed = activity)` in the stream menu); a window of its own is checked on the device, not only in a preview hosted by the shell |
+| 2026-12-29 | The dark line beside Android's glass read as a black outline, most of all over a bright game | It was matched by eye to one measurement over a nearly black ground and drawn 2.3 px wide where Apple has one pixel; its fade was a share of the width, so on wide shapes it ran onto the top and bottom | G1 "A dark hairline outside the edge": an effect copied from Apple is measured over dark, middle and bright grounds, its width as well as its strength |
 | 2026-12-19 | DELOS for Linux on the Steam Deck: the glass edge looked jagged and weaker than on the Odin | The halo, white edge and bezel were sized in dp: at the Deck's density 1 a 1 dp line is one pixel, 1.5 stage px against the Odin's 2.3, so the curve stair-stepped and the edge lost a third of its width | G1 "Glass edge lines are drawn to the stage": glass edge geometry in stage px (`glassLinePx`), never under 1.5 px; an edge tuned on one device is checked on a density-1 screen too |
 | 2026-12-19 | Android: the stream menu's tiles and popover stayed the prototype's frosted fills with heavy shadows while the iPad's were Liquid Glass; the first glass tiles then read 60 % darker than the picture beside them, the iPad's 7 levels lighter | The video lies in another window, so Compose glass had nothing to sample and the menu kept fills "until the platform allows"; then Apple's dark scrim was copied as a plain fill, without the lift Liquid Glass adds by itself | G1 "Glass over the stream's video": glass samples a copy of what it cannot reach (`StreamPictureSource`), and a tint copied from Apple is checked against the iPad's measured levels (`GLASS_LIFT_MEDIA`); "Stream tile shadow": one token on every platform |
 | 2026-12-19 | Odin, a PlayStation stream: the "Your PlayStation's buttons" tip sat in the top start corner over the statistics and the game's own menu, pointed at nothing, and was a huge oval with its text wrapped narrow and its Close chip in the bottom end corner | Its place was a corner with no meaning; every hint was the full pill, so a four-row card got an arc half its height; the stream's hint window wrapped its content at the platform's 320 dp dialog width; the Close chip stood at the text's end | First-use hint: a tip about nothing on the screen is centred (`HintPlace.Center`, above the stream's hint when both show); one corner `HintSize.CORNER` (a one-line hint stays the full pill); the hint window takes the card's measured size and bubbles; the Close chip at the bubble's bottom centre in every hint ([Bubble](#bubble), Anatomy) |

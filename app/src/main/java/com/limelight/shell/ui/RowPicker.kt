@@ -254,7 +254,9 @@ private fun BoxScope.PickerGlass(place: PickerPlacement, caret: Float, haze: Haz
     val colors = LocalDelosColors.current
     val left = if (place.hasCaret && !place.caretRight) caret else 0f
     val shape = remember(place, caret, k) {
-        object : Shape {
+        object : CaretShape {
+            override fun body(size: Size) = CaretBody(left * k, left * k + size.width - caret * k, P.CORNER * k)
+
             override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
                 Outline.Generic(
                     cardCaretPath(
