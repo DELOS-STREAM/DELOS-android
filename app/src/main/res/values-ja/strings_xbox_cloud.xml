@@ -149,4 +149,6 @@
     <string name="xbox_server_southindia">インド南部</string>
     <string name="xbox_server_australiaeast">オーストラリア、シドニー</string>
     <string name="xbox_server_australiasoutheast">オーストラリア、メルボルン</string>
+    <string name="xbox_server_centralus">アメリカ、アイオワ</string>
+    <string name="xbox_server_westcentralus">アメリカ、ワイオミング</string>
 </resources>

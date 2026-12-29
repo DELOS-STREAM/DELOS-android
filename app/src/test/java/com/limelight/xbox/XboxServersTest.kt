@@ -6,6 +6,7 @@ import com.limelight.shell.xbox.serverNote
 import com.limelight.R
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
@@ -174,12 +175,12 @@ class XboxServersTest {
         fun entries() = serverEntries(res, now)
         assertEquals("before anything is known", listOf("Automatic" to null), entries().map { it.label to it.reading!!.text })
         servers.measure()
-        assertEquals(listOf("Automatic · Western Europe · 18 ms", "Western Europe · null · 18 ms", "Sweden · null · 31 ms", "Southern Britain · null · 40 ms", "Australia, Sydney · null · 280 ms", "NOWHERE · null · no answer"),
+        assertEquals(listOf("Automatic · Western Europe · 18 ms", "Western Europe · null · 18 ms", "Sweden · null · 31 ms", "Southern Britain · null · 40 ms", "Australia, Sydney · null · 280 ms", "Nowhere · null · no answer"),
             entries().map { "${it.label} · ${it.detail} · ${it.reading!!.text}" })
         store.server = "GONE"
         servers.leave()
         servers.measure()
-        assertEquals("shown, but not to be chosen", "GONE" to false, entries()[1].run { label to enabled })
+        assertEquals("shown, but not to be chosen", "Gone" to false, entries()[1].run { label to enabled })
         assertEquals("the room is the same whatever it says", 1, entries().mapNotNull { it.reading?.widest }.distinct().size)
     }
 
@@ -187,9 +188,16 @@ class XboxServersTest {
         // The login of 2026-12-28
         for (name in listOf("AUSTRALIAEAST", "AUSTRALIASOUTHEAST", "BRAZILSOUTH", "CENTRALINDIA", "CHILECENTRAL", "EASTUS", "EASTUS2", "JAPANEAST", "KOREACENTRAL", "MEXICOCENTRAL", "NORTHCENTRALUS",
             "SOUTHCENTRALUS", "SOUTHINDIA", "SWEDENCENTRAL", "UKSOUTH", "WESTEUROPE", "WESTUS", "WESTUS2", "WESTUS3")) {
-            assertTrue(name, serverName(res::getString, name) != name)
+            assertTrue(name, serverName(res::getString, Locale.ENGLISH, name) != name)
             assertEquals("$name has a place", listOf(name, "WHO"), XboxPlaces.near("WESTEUROPE", listOf("WHO", name)))
         }
+    }
+
+    @Test fun aServerThatIsNotOfferedHasAReadableNameToo() {
+        fun name(id: String, language: String = "en") = serverName(res::getString, Locale(language), id)
+        assertEquals(listOf("Norway, Oslo", "Ireland", "USA, Iowa"), listOf("NORWAYEAST", "NorthEurope", "CENTRALUS").map { name(it) })
+        assertEquals("Norsko, Oslo", name("NORWAYEAST", "cs"))
+        assertEquals("nobody knows them", listOf("Mars Central 2", "West US 9", "North Moon", "Atlantis"), listOf("MARSCENTRAL2", "WESTUS9", "NORTHMOON", "ATLANTIS").map { name(it) })
     }
 
     @Test fun eachAccountHasItsOwnChoice() {

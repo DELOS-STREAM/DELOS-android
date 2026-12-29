@@ -161,4 +161,6 @@
     <string name="xbox_server_southindia">Sul da Índia</string>
     <string name="xbox_server_australiaeast">Austrália, Sydney</string>
     <string name="xbox_server_australiasoutheast">Austrália, Melbourne</string>
+    <string name="xbox_server_centralus">EUA, Iowa</string>
+    <string name="xbox_server_westcentralus">EUA, Wyoming</string>
 </resources>

@@ -131,10 +131,24 @@ class XboxCloudTest {
         states("ReadyToConnect", "Provisioned")
         store.server = "Second"
         session().use { it.play() }
-        val hosts = service.requests.filter { "/v5/sessions/" in it.url }.map { it.url.substringAfter("//").substringBefore('/') }.toSet()
+        val hosts = service.requests.filter { "/v5/sessions/" in it.url && it.step != "active sessions" }.map { it.url.substringAfter("//").substringBefore('/') }.toSet()
         assertEquals(setOf("second.xboxlive.com"), hosts)
         store.server = "Gone"
         assertEquals("a region the login no longer lists", "First", tokens.region(XboxOffering.CLOUD).name)
+    }
+
+    @Test fun aGameOnTheServicesOwnServerIsFoundFromAChosenOne() {
+        store.server = "Second"
+        fun list(vararg paths: String) = FakeService.ok(json("sessions" to paths.map { json("sessionPath" to it) }))
+        service.override = { r, _ -> if (r.step != "active sessions") null else if ("second." in r.url) list("/v5/sessions/cloud/both") else list("/v5/sessions/cloud/both", "/v5/sessions/cloud/there") }
+        assertEquals("each once, each at its own host", listOf("https://second.xboxlive.com/v5/sessions/cloud/both", "https://first.xboxlive.com/v5/sessions/cloud/there"), cloud.active(XboxOffering.CLOUD))
+        service.override = { r, _ -> if (r.step == "active sessions" && "first." in r.url) FakeService.error(500, "Down") else if (r.step == "active sessions") list() else null }
+        assertEquals("the second look keeps no start back", emptyList<String>(), cloud.active(XboxOffering.CLOUD))
+        store.server = null
+        val before = service.count("active sessions")
+        service.override = { r, _ -> if (r.step == "active sessions") list() else null }
+        cloud.active(XboxOffering.CLOUD)
+        assertEquals("Automatic asks once", before + 1, service.count("active sessions"))
     }
 
     @Test fun aRegionThatRefusesGivesWayToTheDefaultForAWhile() {

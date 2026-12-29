@@ -149,4 +149,6 @@
     <string name="xbox_server_southindia">인도 남부</string>
     <string name="xbox_server_australiaeast">호주, 시드니</string>
     <string name="xbox_server_australiasoutheast">호주, 멜버른</string>
+    <string name="xbox_server_centralus">미국, 아이오와</string>
+    <string name="xbox_server_westcentralus">미국, 와이오밍</string>
 </resources>

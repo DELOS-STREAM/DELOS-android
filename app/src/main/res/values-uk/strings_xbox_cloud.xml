@@ -167,4 +167,6 @@
     <string name="xbox_server_southindia">Південна Індія</string>
     <string name="xbox_server_australiaeast">Австралія, Сідней</string>
     <string name="xbox_server_australiasoutheast">Австралія, Мельбурн</string>
+    <string name="xbox_server_centralus">США, Айова</string>
+    <string name="xbox_server_westcentralus">США, Вайомінг</string>
 </resources>

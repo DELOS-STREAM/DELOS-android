@@ -147,7 +147,21 @@ internal class XboxLeftSessions(private val store: XboxStore, private val log: X
 
     fun activeSessions(offering: XboxOffering): List<Active> {
         val api = api(offering)
-        val base = api.cloudBase()
+        val bases = api.cloudBases()
+        val here = listed(api, offering, bases.first())
+        // With a server the player chose: what a device started on the service's own is there. A look that fails keeps no start back
+        val there = bases.drop(1).flatMap { base ->
+            try { listed(api, offering, base) } catch (e: XboxException) {
+                if (e.failure == XboxFailure.CANCELLED) throw e
+                emptyList()
+            }
+        }
+        // Both may list the same one
+        fun path(session: Active) = session.address.substringAfter("/v5/")
+        return here + there.filter { path(it) !in here.map(::path) }
+    }
+
+    private fun listed(api: XboxApi, offering: XboxOffering, base: String): List<Active> {
         val answer = api.send(ACTIVE, "GET", "$base/v5/sessions/${offering.sessions}/active")
         if (!answer.ok) {
             log.line("$ACTIVE: HTTP ${answer.code} ${errorCode(answer.body).orEmpty()}")

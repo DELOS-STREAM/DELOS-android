@@ -30,6 +30,9 @@ internal class XboxApi(private val http: XboxHttp, private val tokens: XboxToken
     /** The host of the cloud's region that plays (2.4, [XboxRegions]); from now on the one in use. */
     fun cloudBase(): String = tokens.region(offering).also { region = it; base = it.base }.base
 
+    /** [cloudBase], and the service's own region where the player chose another one: a session may stand in either. */
+    fun cloudBases(): List<String> = listOf(cloudBase(), tokens.home(offering).base).distinct()
+
     /** The region in use refused a start. True when the service's default is there to try instead, which is in use from now on. */
     fun refuseRegion(): Boolean {
         val refusing = region?.takeUnless { it.default } ?: return false

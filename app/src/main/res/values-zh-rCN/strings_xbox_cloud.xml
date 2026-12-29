@@ -149,4 +149,6 @@
     <string name="xbox_server_southindia">印度南部</string>
     <string name="xbox_server_australiaeast">澳大利亚，悉尼</string>
     <string name="xbox_server_australiasoutheast">澳大利亚，墨尔本</string>
+    <string name="xbox_server_centralus">美国，艾奥瓦</string>
+    <string name="xbox_server_westcentralus">美国，怀俄明</string>
 </resources>

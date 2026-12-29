@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import dev.chrisbanes.haze.HazeState
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -109,9 +110,7 @@ import com.limelight.shell.drawBoxShadow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.roundToInt
 import com.limelight.shell.ui.PickerLayout as P
 
@@ -294,14 +293,18 @@ private fun CardTitle(text: String) {
     }
 }
 
-/** The scrolling list of a card: the focused entry comes into view with its ring and the gap to the next one, and to the list's own end at its first and last. */
+/**
+ * The scrolling list of a card: its entries fade and dissolve at an edge while more follow behind it (the glass under them stays as it is), and the focused
+ * one comes into view clear of the fade, ring and all.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PickerList(height: Float, scroll: ScrollState, entries: @Composable ColumnScope.() -> Unit) {
     val k = stageUnit()
-    val intoView = rememberMarginBringIntoView(scroll, before = P.OPTIONS.gap * k, after = P.OPTIONS.gap * k, stagePx = k, toEnds = true)
+    val clear = (P.LIST_FADE + P.OPTION_RING.width) * k
+    val intoView = rememberMarginBringIntoView(scroll, before = clear, after = clear, stagePx = k, toEnds = true)
     CompositionLocalProvider(LocalBringIntoViewSpec provides intoView) {
-        Column(Modifier.fillMaxWidth().height(height.px).smoothWheelScrolling(scroll).verticalScroll(scroll).padding(horizontal = P.LIST_SIDE.px, vertical = P.LIST_ROOM.px),
+        Column(Modifier.fillMaxWidth().height(height.px).fadeEdges(LocalStage.current, scroll, P.LIST_FADE, P.LIST_FADE).smoothWheelScrolling(scroll).verticalScroll(scroll).padding(horizontal = P.LIST_SIDE.px, vertical = P.LIST_ROOM.px),
             verticalArrangement = Arrangement.spacedBy(P.OPTIONS.gap.px), content = entries)
     }
 }
@@ -337,8 +340,28 @@ private fun OptionsCard(popup: RowPopup.Options, list: Float, active: Boolean, o
     }
 }
 
-/** How the rows of a [LiveCard] take another order: [from] px off its new place, a row that is out of the others' order ([steady] false) out of sight on its way. */
-internal class RowMove(val from: Float, val steady: Boolean)
+/**
+ * How a row of a [LiveCard] takes its new place, [from] px off it. The [steady] ones glide there. One that is out of their order would cross them: it fades
+ * out where it stands before anything moves, and comes in at its new place once the others have all but arrived.
+ */
+internal class RowMove(val from: Float, val steady: Boolean) {
+    /** [ms] since the change; [lead]: when the glide begins. */
+    fun offset(ms: Float, lead: Int): Float =
+        if (steady) from * (1f - Motion.TitleEase.transform(((ms - lead) / GLIDE_MS).coerceIn(0f, 1f))) else if (ms < lead) from else 0f
+
+    fun alpha(ms: Float, lead: Int): Float = when {
+        steady -> 1f
+        ms < lead -> 1f - Motion.Ease.transform((ms / lead).coerceIn(0f, 1f))
+        else -> Motion.Ease.transform(((ms - lead - CLEAR_MS) / (GLIDE_MS - CLEAR_MS)).coerceIn(0f, 1f))
+    }
+
+    companion object {
+        const val GLIDE_MS = 560
+        /** From here on in the glide the rows are less than the gap between two of them from their places. */
+        const val CLEAR_MS = 400
+        fun lead(moves: Collection<RowMove>) = if (moves.all { it.steady }) 0 else Motion.INFO_OUT
+    }
+}
 
 /**
  * The rows whose order among themselves is right already: the longest rising run of [was] (each new place's old one) that has the row at the new place
@@ -383,8 +406,9 @@ private fun LiveCard(popup: RowPopup.Live, list: Float, active: Boolean, onClose
     val shown = if (same) order else wanted
     val drawn = remember { arrayOf(shown) }
     var moves by remember { mutableStateOf(emptyMap<String, RowMove>()) }
-    /** Of the glide, or of the fade out (to 0) and in again. */
+    /** Of the glide, in ms; or how much is seen, of the fade out and in again. */
     val progress = remember { mutableFloatStateOf(1f) }
+    val lead = remember(moves) { RowMove.lead(moves.values) }
     fun scrolled(to: List<String>): Float = (scroll.value + (to.indexOf(focused) - drawn[0].indexOf(focused)) * pitch).coerceIn(0f, scroll.maxValue.toFloat())
     SideEffect {
         val was = drawn[0]
@@ -411,7 +435,7 @@ private fun LiveCard(popup: RowPopup.Live, list: Float, active: Boolean, onClose
             order = wanted
             withFrameNanos { }
             if (glides && calm) animate(0f, 1f, animationSpec = tween(Motion.FADE, easing = Motion.Ease)) { value, _ -> progress.floatValue = value }
-            else if (glides) animate(0f, 1f, animationSpec = tween(REORDER_MS, easing = Motion.TitleEase)) { value, _ -> progress.floatValue = value }
+            else if (glides) (RowMove.lead(moves.values) + RowMove.GLIDE_MS).let { all -> animate(0f, all.toFloat(), animationSpec = tween(all, easing = LinearEasing)) { value, _ -> progress.floatValue = value } }
         } finally {
             order = wanted
             moves = emptyMap()
@@ -426,9 +450,12 @@ private fun LiveCard(popup: RowPopup.Live, list: Float, active: Boolean, onClose
                 val entry = byId.getValue(id)
                 Box(Modifier.graphicsLayer {
                     val move = moves[id] ?: return@graphicsLayer
-                    val p = progress.floatValue
-                    translationY = move.from * (1f - p)
-                    if (!move.steady) alpha = if (calm) p else cos(PI.toFloat() * p).let { it * it }
+                    val now = progress.floatValue
+                    if (calm) alpha = now
+                    else {
+                        translationY = move.offset(now, lead)
+                        alpha = move.alpha(now, lead)
+                    }
                 }) {
                     OptionRow(entry.label, current = id == popup.selected, requester = if (id == begins) first else null, live = entry, onFocused = { focused = id }) {
                         popup.onPick(id)
@@ -439,9 +466,6 @@ private fun LiveCard(popup: RowPopup.Live, list: Float, active: Boolean, onClose
         }
     }
 }
-
-/** The rows of a [LiveCard] on their way to their new places. */
-private const val REORDER_MS = 560
 
 /** An option (`.menu-item` of the prototype): the focused one on a tint of the main color with a 3 px ring, the current one with a check. */
 @Composable

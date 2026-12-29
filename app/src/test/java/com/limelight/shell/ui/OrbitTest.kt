@@ -27,6 +27,21 @@ class OrbitTest {
         assertEquals("nothing moves", 1f, look(150f, calm = true).scale, 0f)
     }
 
+    /** A list of rows 64 high with 14 between them: at no time are two of them seen over each other. */
+    @Test fun noRowIsSeenOverAnother() {
+        val was = listOf(0, 4, 1, 2, 3, 6, 5, 7)
+        for (focused in was.indices) {
+            val steady = steadyRows(was, focused)
+            val moves = was.mapIndexed { i, old -> RowMove((old - i) * 78f, old in steady) }
+            val lead = RowMove.lead(moves)
+            for (ms in 0..lead + RowMove.GLIDE_MS) {
+                val seen = moves.mapIndexed { i, move -> i * 78f + move.offset(ms.toFloat(), lead) to move.alpha(ms.toFloat(), lead) }.filter { it.second > 0f }.map { it.first }.sorted()
+                assertTrue("focused $focused at $ms: $seen", seen.zipWithNext().all { (a, b) -> b - a >= 64f })
+            }
+            assertTrue(moves.all { it.offset(lead + 560f, lead) == 0f && it.alpha(lead + 560f, lead) == 1f })
+        }
+    }
+
     @Test fun theMostRowsGlideTogether() {
         assertEquals(setOf(0, 1, 2, 3), steadyRows(listOf(0, 1, 2, 3)))
         assertEquals("one went up past three", setOf(0, 1, 2, 4), steadyRows(listOf(0, 3, 1, 2, 4)))

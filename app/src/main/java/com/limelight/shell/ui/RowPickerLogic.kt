@@ -148,6 +148,8 @@ internal object PickerLayout {
      */
     const val LIST_ROOM = 3f + FocusSpacing.AIR - PAD
     const val LIST_SIDE = 3f + FocusSpacing.AIR
+    /** Where a longer list goes on behind an edge, its entries fade over this. */
+    const val LIST_FADE = 36f
 
     /**
      * The slider popup for a finger (stage pixels; 72 is 56 dp): padding, title, the number's field and the row of ◀ track ▶, with a gap between them.

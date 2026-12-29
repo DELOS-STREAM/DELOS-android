@@ -526,9 +526,11 @@ subscription can set a lower limit in the cloud (12 Mbit/s for every plan but Ul
    minute are measured again when the list opens and change in their places; the new order comes with the next opening.
 3. The number is the shortest of three connections to Azure in the same region, there and back; the service's own test servers do not answer. No colour
    rates it.
-4. The choice is kept for each account. A server that is not offered any more is shown as unavailable, and one that refused a start rests for 30
+4. The choice is kept for each account. A server that is not offered any more stands under Automatic as unavailable, still checked, and one that refused a start rests for 30
    minutes: Automatic plays, the row's help says why, and a refusal is told in the stream too.
-5. The login says that no region may be chosen. Whether another one really plays is still to be seen: `XBOX_SERVER_CHOICE` hides the row.
+5. With a chosen server DELOS looks for a game that runs elsewhere there and on Microsoft's own server. One that another device started on a
+   third server may stay unseen; what the service does with the two then is not known.
+6. The login says that no region may be chosen. Whether another one really plays is still to be seen: `XBOX_SERVER_CHOICE` hides the row.
 
 Automatic counts as 2560 × 1440 wherever the size matters before the picture is there: the loader's line and
 [what the video decoder runs](../DECODER_ERRATA.md#the-start-of-a-stream). A size the decoder refuses is lowered for that stream alone, with the toast.
