@@ -347,6 +347,34 @@ class XboxAccountTest {
         assertTrue(pictures.isEmpty())
     }
 
+    @Test fun theRealNameStandsBesideTheGamertagOnlyWhereItIsAnotherOne() {
+        fun nameOf(display: String?, own: () -> HttpsAnswer = { FakeService.ownName(null) }): String? {
+            profileStore.kept = null
+            service.requests.clear()
+            service.override = { r, _ -> if (r.step == "profile") FakeService.profile(name = display) else if (r.step == "profile name") own() else null }
+            return signedIn().also { it.sideShown() }.let { status(it).profile!! }.also { assertEquals(Secrets.GAMERTAG to 48250, it.gamertag to it.gamerscore) }.name
+        }
+        assertEquals(Secrets.REAL_NAME, nameOf(Secrets.REAL_NAME))
+        assertEquals("nothing more is asked for", 0, service.count("profile name"))
+        assertNull(nameOf(null))
+        assertNull("the gamertag again is no name", nameOf(" ${Secrets.GAMERTAG.lowercase()} "))
+        assertEquals("his privacy shows others the gamertag, his own name comes alone", Secrets.REAL_NAME, nameOf(Secrets.GAMERTAG) { FakeService.ownName(Secrets.REAL_NAME) })
+        assertNull(nameOf(Secrets.GAMERTAG) { FakeService.ownName(Secrets.GAMERTAG) })
+        for (refused in listOf<() -> HttpsAnswer>({ HttpsAnswer(400, "") }, { HttpsAnswer(403, "") }, { HttpsAnswer(200, "?") }, { throw IOException("offline") }))
+            assertNull("a refusal costs nothing else", nameOf(Secrets.GAMERTAG, refused))
+        for (name in listOf("Žofie Říhová", "山田 花子", "Олена Шевченко", "김민지")) assertEquals(name, nameOf(name))
+        assertEquals("one line", "Quiet Owner", nameOf(" Quiet\n\u200EOwner\t"))
+        assertEquals(XboxProfiles.LONGEST_NAME, nameOf("Long ".repeat(400))!!.length.let { if (it == XboxProfiles.LONGEST_NAME - 1) it + 1 else it })
+    }
+
+    @Test fun aNameThatIsNotAnsweredStaysWithItsGamertag() {
+        service.override = { r, _ -> if (r.step == "profile") FakeService.profile(name = null) else if (r.step == "profile name") HttpsAnswer(500, "") else null }
+        for ((gamertag, name) in listOf(Secrets.GAMERTAG to Secrets.REAL_NAME, "Somebody else" to null)) {
+            profileStore.kept = XboxKeptProfile(gamertag, 1, 0, null, name = Secrets.REAL_NAME)
+            assertEquals(name, signedIn().also { it.sideShown() }.let { status(it).profile!!.name })
+        }
+    }
+
     @Test fun withoutAnAnswerTheOldProfileStaysAndIsAskedForAgain() {
         for (answer in listOf<() -> HttpsAnswer>({ throw IOException("offline") }, { HttpsAnswer(403, "") }, { HttpsAnswer(200, """{"profileUsers":[]}""") })) {
             profileStore.kept = XboxKeptProfile("old", 1, 0, byteArrayOf(9))

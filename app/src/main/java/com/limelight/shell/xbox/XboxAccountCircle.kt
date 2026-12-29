@@ -81,7 +81,7 @@ internal fun XboxAccountCircle(plan: StartPlan, player: XboxPlayer, modifier: Mo
     val stage = LocalStage.current
     val fit = plan.fit
     val c = CircleRowLayout
-    val name = player.gamertag ?: stringResource(R.string.xbox_account)
+    val name = player.title ?: stringResource(R.string.xbox_account)
     val active = player.pass == XboxPass.ACTIVE
     val start = c.logoStart(stage.safe.left, fit.side)
     val room = stage.stageWidth - start - StatusBarLayout.edge(stage.safe.right)
@@ -139,7 +139,7 @@ internal fun XboxAccountCircle(plan: StartPlan, player: XboxPlayer, modifier: Mo
     }
 }
 
-/** The name with the plan under it, or, without a known Game Pass, with the Gamerscore after it and the two lines that say what is known. */
+/** The real name with the gamertag under it, or the gamertag alone (owner, 2026-12-29), and the plan, or, without a known Game Pass, with the Gamerscore after it and the two lines that say what is known. */
 @Composable
 private fun AccountText(name: String, player: XboxPlayer, beside: Boolean, width: Float, lit: () -> Float) {
     val colors = LocalDelosColors.current
@@ -153,7 +153,10 @@ private fun AccountText(name: String, player: XboxPlayer, beside: Boolean, width
         if (player.pass == XboxPass.ACTIVE) {
             BasicText(name, label.widthIn(max = CircleRowLayout.LABEL_MAX.px), style = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Never cut: beside the circles the readings make room for it, under it both sides are free
-            BasicText(player.plan ?: stringResource(player.pass.title), style = line)
+            Column(horizontalAlignment = side) {
+                player.tag?.let { BasicText(it, style = line, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                BasicText(player.plan ?: stringResource(player.pass.title), style = line)
+            }
             return@Column
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -164,7 +167,11 @@ private fun AccountText(name: String, player: XboxPlayer, beside: Boolean, width
             }
         }
         Column(horizontalAlignment = side) {
-            BasicText(stringResource(player.pass.title), style = line.copy(color = colors.text, fontWeight = FontWeight.SemiBold))
+            // Under a real name the gamertag shares the line, so the row stays as high
+            Row {
+                player.tag?.let { BasicText("$it · ", Modifier.weight(1f, fill = false), style = line, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                BasicText(stringResource(player.pass.title), style = line.copy(color = colors.text, fontWeight = FontWeight.SemiBold))
+            }
             BasicText(stringResource(player.pass.note), style = line)
         }
     }
