@@ -2,6 +2,7 @@ package com.limelight.xbox
 
 import com.limelight.shell.data.PlaytimeStore
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -211,10 +212,13 @@ internal class XboxLiveLibrary(
             val library = CloudLibrary(CloudAccess.ALLOWED, plan(titles.values.flatMapTo(HashSet()) { it.subscriptions }), time, whole, recent, new, leaving, popular, checkedAt = if (complete) wall() else null)
             flow.value = library.copy(ahead = flow.value.ahead)
             keep()
-            blocking {
+            // Names that did not come say nothing of their covers
+            if (complete) blocking {
                 files.dropCoversBut(games.mapNotNull { it.cover })
                 files.dropDetails(language, files.details(language) - known)
             }
+            // What a host did not give for a fault of its own is asked for again
+            broken.values.removeAll { it != GONE }
             // The games may be others than those it works on
             ahead?.cancelAndJoin()
             goAhead()
@@ -309,7 +313,8 @@ internal class XboxLiveLibrary(
                 launch {
                     while (failed < GIVE_UP && pause() == null) {
                         val address = waiting.removeFirstOrNull() ?: break
-                        if (fetched(address, CloudPicture.COVER) is Fetched.Unreached) failed++
+                        val got = fetched(address, CloudPicture.COVER)
+                        if (got is Fetched.Unreached || got is Fetched.None && !got.forGood) failed++
                         progress(++done, addresses.size)
                     }
                 }
@@ -332,8 +337,10 @@ internal class XboxLiveLibrary(
     private val broken = HashMap<String, Int>()
     private val read = HashSet<String>()
     private var offlineUntil = 0L
-    // The covers that got no answer, one after the other: from [GIVE_UP] on that is the connection, not the pictures
+    // The covers that got no answer or a refusal for now, one after the other: from [GIVE_UP] on that is the connection or a host that wants
+    // fewer questions, not the pictures. Each such pause is twice as long as the one before
     private val unreached = ArrayList<String>()
+    private var pauses = 0
     /** The device could not keep what came: nothing is fetched ahead any more until the pictures are deleted or the app starts again. */
     private var full = false
 
@@ -379,19 +386,10 @@ internal class XboxLiveLibrary(
                 while (!full && pause() == null) {
                     val address = nextCover() ?: break
                     when (val got = fetched(address, CloudPicture.COVER)) {
-                        is Fetched.Kept -> unreached.clear()
-                        // The host answered, which says nothing of the connection
-                        is Fetched.None -> broken[address] = if (got.forGood) TRIES else (broken[address] ?: 0) + 1
+                        is Fetched.Kept -> { unreached.clear(); pauses = 0 }
+                        is Fetched.None -> if (got.forGood) broken[address] = GONE else failed(address)
                         Fetched.Full -> full = true
-                        Fetched.Unreached -> {
-                            broken[address] = (broken[address] ?: 0) + 1
-                            unreached += address
-                            if (unreached.size >= GIVE_UP) {
-                                unreached.forEach(broken::remove)
-                                unreached.clear()
-                                offlineUntil = clock.now() + OFFLINE_MS
-                            }
-                        }
+                        Fetched.Unreached -> failed(address)
                     }
                     if (clock.now() - told >= TELL_MS) {
                         told = clock.now()
@@ -400,6 +398,16 @@ internal class XboxLiveLibrary(
                 }
             }
         }
+    }
+
+    private fun failed(address: String) {
+        broken[address] = (broken[address] ?: 0) + 1
+        unreached += address
+        if (unreached.size < GIVE_UP) return
+        unreached.forEach(broken::remove)
+        unreached.clear()
+        offlineUntil = clock.now() + (OFFLINE_MS shl pauses)
+        if (pauses < MOST_PAUSES) pauses++
     }
 
     // The state is another with every cover that is told of, the list mostly the same
@@ -461,8 +469,23 @@ internal class XboxLiveLibrary(
         if (facts.isEmpty()) return
         val now = HashMap(facts)
         facts.clear()
+        // Most records only say again what the lists know: no new list, no file
+        val games = byId()
+        if (now.values.none { new -> games[new.id]?.let { it.players != new.players || it.released != new.released } == true }) return
         flow.update { library -> library.copy(games = library.games.map { g -> now[g.id]?.let { g.copy(players = it.players, released = it.released) } ?: g }) }
         keep()
+    }
+
+    private val news = HashMap<String, CloudDetails>()
+    private var telling: Job? = null
+
+    /** [tell], for one record at a time: those of the next seconds together. */
+    private fun tellSoon(record: CloudDetails) {
+        news[record.id] = record
+        if (telling?.isActive != true) telling = work.launch {
+            rest(TOGETHER_MS)
+            tell(news)
+        }
     }
 
     // ---- One game ----
@@ -480,16 +503,27 @@ internal class XboxLiveLibrary(
 
     private val running = HashMap<Pair<String, CloudPicture>, Deferred<Fetched>>()
 
+    private val turns = NewestFirst(WORKERS)
+
     override suspend fun picture(address: String, kind: CloudPicture): File? = withContext(scope.coroutineContext[kotlin.coroutines.ContinuationInterceptor]!!) {
-        (fetched(address, kind) as? Fetched.Kept)?.file
+        files.kept(address, kind) ?: run {
+            // One that scrolled away before its turn is never asked for
+            if (address to kind !in running) turns.take()
+            (fetched(address, kind, turns::giveBack) as? Fetched.Kept)?.file
+        }
     }
 
-    private suspend fun fetched(address: String, kind: CloudPicture): Fetched = files.kept(address, kind)?.let { Fetched.Kept(it) } ?: own {
-        running.getOrPut(address to kind) {
-            // Of its own: another may wait for the same one
-            work.async { try { load(address, kind) } finally { running -= address to kind } }
-        }.await()
-    } ?: Fetched.Unreached
+    /** [taken]: gives back the turn that was taken for it, once the call is over, not when nobody waits for it any more. */
+    private suspend fun fetched(address: String, kind: CloudPicture, taken: (() -> Unit)? = null): Fetched {
+        val had = files.kept(address, kind)
+        if (had != null || address to kind in running) taken?.invoke()
+        return had?.let { Fetched.Kept(it) } ?: own {
+            running.getOrPut(address to kind) {
+                // Of its own: another may wait for the same one
+                work.async { try { load(address, kind) } finally { running -= address to kind } }.also { call -> if (taken != null) call.invokeOnCompletion { taken() } }
+            }.await()
+        } ?: Fetched.Unreached
+    }
 
     private suspend fun load(address: String, kind: CloudPicture): Fetched {
         val url = XboxCatalogPictures.url(address, kind.width) ?: return Fetched.None(forGood = true)
@@ -499,7 +533,7 @@ internal class XboxLiveLibrary(
                 if (!XboxCatalogPictures.isPicture(bytes)) Fetched.None(forGood = true) else files.keep(address, kind, bytes)?.let { Fetched.Kept(it) } ?: Fetched.Full
             }
         } catch (e: XboxNoPicture) {
-            Fetched.None(forGood = e.code < 500)
+            Fetched.None(forGood = e.code == 404 || e.code == 410 || e.code in 200..299)
         } catch (_: IOException) {
             Fetched.Unreached
         }
@@ -507,17 +541,20 @@ internal class XboxLiveLibrary(
 
     override suspend fun details(id: String): CloudDetails? = own { record(id) }
 
+    /** The kept record at once; an old one is asked for behind it and shows the next time. */
     private suspend fun record(id: String): CloudDetails? {
         val language = opened ?: return null
-        val kept = blocking { files.details(language, id) }
-        if (kept != null && wall() - kept.second < RECORD_FRESH_MS) return kept.first
-        return try {
-            val fresh = blocking { XboxCatalog(http, log, market, language).details(listOf(id))[id]?.also { files.write(language, it) } }
-            fresh?.let { tell(hashMapOf(id to it)) }
-            fresh ?: kept?.first
-        } catch (_: XboxException) {
-            kept?.first
-        }
+        val kept = blocking { files.details(language, id) } ?: return renewed(language, id)
+        if (wall() - kept.second >= RECORD_FRESH_MS && renewing.add(id)) work.launch { try { renewed(language, id) } finally { renewing -= id } }
+        return kept.first
+    }
+
+    private val renewing = HashSet<String>()
+
+    private suspend fun renewed(language: String, id: String): CloudDetails? = try {
+        blocking { XboxCatalog(http, log, market, language).details(listOf(id))[id]?.also { files.write(language, it) } }?.also(::tellSoon)
+    } catch (_: XboxException) {
+        null
     }
 
     override suspend fun facts(id: String): CloudFacts? = own { factsOf(id) }
@@ -602,6 +639,8 @@ internal class XboxLiveLibrary(
         others = null
         broken.clear()
         unreached.clear()
+        pauses = 0
+        news.clear()
         full = false
         read.clear()
         flow.value = CloudLibrary()
@@ -618,6 +657,12 @@ internal class XboxLiveLibrary(
         private const val WORKERS = 6
         private const val RECORD_WORKERS = 2
         private const val TRIES = 2
+        /** In [broken]: the host has no such picture, now or later. */
+        private const val GONE = Int.MAX_VALUE
+        /** A pause doubles this often, to 16 minutes. */
+        private const val MOST_PAUSES = 5
+        /** Single records that change the lists are told together after this. */
+        private const val TOGETHER_MS = 5_000L
         private const val GIVE_UP = 6
         const val OFFLINE_MS = 30_000L
         const val PAUSE_MS = 15_000L
@@ -635,6 +680,26 @@ internal class XboxLiveLibrary(
             }
         }
     }
+}
+
+/** Gives [free] turns at a time; who waits last gets the next one, since a scrolling grid wants what it shows now. One thread. */
+internal class NewestFirst(private var free: Int) {
+    private val waiting = ArrayList<CompletableDeferred<Unit>>()
+
+    suspend fun take() {
+        if (free > 0) { free--; return }
+        val turn = CompletableDeferred<Unit>()
+        waiting += turn
+        try {
+            turn.await()
+        } catch (e: CancellationException) {
+            // It may have been given in the moment before
+            if (!waiting.remove(turn)) giveBack()
+            throw e
+        }
+    }
+
+    fun giveBack() { waiting.removeLastOrNull()?.complete(Unit) ?: free++ }
 }
 
 /** The catalogue's pictures: which address may be asked, in which size, and whether a file is one. */

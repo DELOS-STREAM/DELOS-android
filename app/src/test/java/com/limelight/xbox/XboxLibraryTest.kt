@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -308,6 +309,21 @@ class XboxLibraryTest {
         assertEquals(60, library.state.value.games.size)
     }
 
+    /** After a new sign-in the lists are gone and the covers are not: names that broke off must not take them along. */
+    @Test fun aFetchOfNamesThatBreaksOffKeepsTheCovers() {
+        games = (1..60).map { Game("GAME$it", playable = it == 1) }
+        shelves = shelves.mapValues { emptyList() }
+        recent = emptyList()
+        library().run { shown(); runBlocking { forget() } }
+        fun kept() = java.io.File(folder.root, "pictures/cover").list()!!.size
+        assertEquals(60, kept())
+        special = { r -> if (r.step == "title names" && asked(r).size < XboxCatalog.AT_ONCE) throw IOException("offline") else null }
+        val library = library()
+        library.shown()
+        assertEquals(XboxCatalog.AT_ONCE, library.state.value.games.size)
+        assertEquals("nothing to fetch again", 60, kept())
+    }
+
     @Test fun anAccountWithoutTheCloudIsToldWhyAndKeepsNothing() {
         val library = library()
         library.shown()
@@ -384,6 +400,40 @@ class XboxLibraryTest {
         assertTrue(library.state.value.games.all { it.released != null })
     }
 
+    /** A host that wants fewer questions gets fewer, each time for longer, and the covers come once it answers. */
+    @Test fun aHostThatRefusesForNowIsLeftAloneForAWhile() {
+        games = (1..20).map { Game("GAME$it") }
+        shelves = shelves.mapValues { emptyList() }
+        recent = emptyList()
+        fetch = { throw XboxNoPicture(429) }
+        val library = library()
+        library.shown()
+        assertEquals("six refusals, and what the other workers had begun", 6 + 5, covers().size)
+        fun asksAfter(ms: Long): Boolean { val before = covers().size; later(ms); goOn(); return covers().size > before }
+        assertTrue(asksAfter(XboxLiveLibrary.OFFLINE_MS))
+        assertFalse("the second pause is longer", asksAfter(XboxLiveLibrary.OFFLINE_MS))
+        fetch = { JPEG }
+        assertTrue(asksAfter(XboxLiveLibrary.OFFLINE_MS))
+        assertEquals(CloudAhead(20, 20), library.state.value.ahead)
+    }
+
+    /** Holding Down through covers that are not there: what scrolled away is not fetched, what shows now is next. */
+    @Test fun aGridThatRunsAsksForWhatItShowsNow() = runBlocking {
+        val turns = NewestFirst(2)
+        val got = ArrayList<Int>()
+        val asks = (1..6).map { i -> launch(Dispatchers.Unconfined) { turns.take(); got += i } }
+        assertEquals("two at a time", listOf(1, 2), got)
+        asks[5].cancel()
+        turns.giveBack()
+        turns.giveBack()
+        assertEquals(listOf(1, 2, 5, 4), got)
+        asks[2].cancel()
+        turns.giveBack()
+        turns.giveBack()
+        turns.take()
+        assertEquals("a turn nobody waits for stays free", listOf(1, 2, 5, 4), got)
+    }
+
     @Test fun aFullDeviceEndsTheFetchingAhead() {
         java.io.File(folder.root, "details-cs-CZ").writeText("in the way")
         val library = library()
@@ -435,6 +485,21 @@ class XboxLibraryTest {
         wall = System.currentTimeMillis() + XboxLiveLibrary.RECORD_FRESH_MS + 60_000
         assertEquals("Long", library.details("GAME2")?.description)
         assertTrue(service.count("game details") > 0)
+    }
+
+    /** All records are written together and grow old together: from then on no game may wait for the network. */
+    @Test fun anOldRecordShowsBeforeTheNewOneIsAskedFor() = runBlocking {
+        val library = library()
+        library.shown()
+        val order = ArrayList<String>()
+        special = { r -> if (r.step == "game details") order += "asked"; null }
+        games[1].name = "Renamed"
+        wall = System.currentTimeMillis() + XboxLiveLibrary.RECORD_FRESH_MS + 60_000
+        val before = library.state.value.games
+        assertEquals("Long", library.details("GAME2")?.description)
+        assertEquals("behind it", listOf("asked"), order)
+        goOn()
+        assertTrue("the same facts make no new list", before === library.state.value.games)
     }
 
     @Test fun theWaitAndASessionThatStillRuns() = runBlocking {
