@@ -611,7 +611,7 @@ private fun ValueCard(popup: RowPopup.Value, active: Boolean, hook: CloseHook, o
         // The number: a tap turns it into a field
         val shape = CircleShape
         val line by animateColorAsState(if (invalid) colors.menuDanger else if (editing) colors.accent else colors.line, tween(Motion.FADE, easing = Motion.Ease), label = "valueLine")
-        val numberStyle = TextStyle(color = if (invalid) colors.menuDanger else colors.shownIn(colors.text), fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 52.tpx, fontFeatureSettings = "tnum")
+        val numberStyle = TextStyle(color = if (invalid) colors.menuDanger else colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 52.tpx, fontFeatureSettings = "tnum")
         val enterValue = stringResource(R.string.row_slider_enter_value)
         Box(
             Modifier
@@ -754,14 +754,13 @@ private fun PopupTrack(slider: RowValue.Slider, shown: Int, modifier: Modifier, 
                 val top = (size.height - trackHeight) / 2f
                 drawRoundRect(colors.surface3, Offset(inset, top), Size(span, trackHeight), androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f))
                 if (fraction > 0f) drawRoundRect(
-                    // With gold the line ends in it at the knob, wherever that is
-                    colors.valueBrush(startX = inset, endX = inset + if (colors.gold != null) span * fraction else span),
+                    Brush.horizontalGradient(listOf(colors.fill, colors.progress), startX = inset, endX = inset + span),
                     Offset(inset, top), Size(span * fraction, trackHeight), androidx.compose.ui.geometry.CornerRadius(trackHeight / 2f),
                 )
                 val center = Offset(inset + span * fraction, size.height / 2f)
-                drawCircle(colors.knobHalo.copy(alpha = .40f), radius = (KNOB + 6f) * k, center = center)
+                drawCircle(colors.accent3.copy(alpha = .40f), radius = (KNOB + 6f) * k, center = center)
                 drawCircle(Color.Black.copy(alpha = .30f), radius = KNOB * k, center = center + Offset(0f, 3f * k))
-                drawKnob(colors, KNOB * k, center)
+                drawCircle(colors.text, radius = KNOB * k, center = center)
             },
     )
 }

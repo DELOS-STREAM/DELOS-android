@@ -45,7 +45,6 @@ import com.limelight.R
 import com.limelight.shell.platform.stringResource
 import com.limelight.shell.ui.OVER_VIDEO_PLATE
 import com.limelight.shell.ui.*
-import com.limelight.shell.ui.shownIn
 import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -239,9 +238,6 @@ private fun Kicker(text: String, size: Int, spacing: Float, color: Color, locale
         fontWeight = FontWeight(650), letterSpacing = spacing.em), maxLines = 1, softWrap = false)
 }
 
-/** The rule under the title and between the bar's parts: gold on the PlayStation side. */
-private val DelosColors.statsRule: Color get() = if (gold != null) accent3.copy(alpha = .55f) else line
-
 @Composable
 private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names: List<String>, shown: Set<StatsMetric>,
                       value: @Composable (StatsMetric, androidx.compose.ui.unit.TextUnit) -> Unit, colors: DelosColors, locale: Locale,
@@ -284,9 +280,9 @@ private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names
     }) {
         // Header: kicker and the drawn FPS
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Symbol(Symbols.OVERLAY, 20.fixedTpx, colors.shownIn(colors.accentText))
+            Symbol(Symbols.OVERLAY, 20.fixedTpx, colors.accentText)
             Spacer(Modifier.width(10.px))
-            Box(Modifier.weight(1f)) { Kicker(stringResource(R.string.stats_overlay_title), 12, .075f, colors.shownIn(colors.accentText), locale) }
+            Box(Modifier.weight(1f)) { Kicker(stringResource(R.string.stats_overlay_title), 12, .075f, colors.accentText, locale) }
             val drawn = s.renderingFps.takeIf { it >= 0f }?.let { Math.round(it).coerceAtMost(999).toString() } ?: "—" // l10n-ignore: unavailable data marker
             val lead = base.copy(fontSize = 27.fixedTpx, lineHeight = 1.em, fontWeight = FontWeight(650), shadow = null)
             val three = with(LocalDensity.current) { (rememberTextMeasurer().measure("000", lead).size.width).toDp() }
@@ -311,7 +307,7 @@ private fun FullPanel(modifier: Modifier, s: StreamStats, base: TextStyle, names
         }) {
         // The rule under the header
         Spacer(Modifier.fillMaxWidth().height(8.px).drawBehind {
-            drawLine(colors.statsRule, Offset(0f, size.height - .5f), Offset(size.width, size.height - .5f), 1f) })
+            drawLine(colors.line, Offset(0f, size.height - .5f), Offset(size.width, size.height - .5f), 1f) })
         Spacer(Modifier.height(6.px))
         // Frame time trace: the last 42 real presentation intervals around the target line; nothing drawn without present feedback
         val intervals = s.measurements?.presentIntervalsMs?.takeIf { it.size >= 2 }
@@ -436,7 +432,7 @@ private fun CompactStrip(modifier: Modifier, fit: CompactStatsFit, place: StatsP
         }
     }
     @Composable
-    fun Divider() = Box(Modifier.width(1.px).height(28.px).background(colors.statsRule))
+    fun Divider() = Box(Modifier.width(1.px).height(28.px).background(colors.line))
 
     val tagStyle = TextStyle(fontFamily = JetBrainsMono, fontSize = 13.fixedTpx, fontWeight = FontWeight(650), letterSpacing = .045.em,
         color = colors.accent2Text)
@@ -469,8 +465,8 @@ private fun CompactStrip(modifier: Modifier, fit: CompactStatsFit, place: StatsP
     fun SignAndPins() {
         if (place?.sign != false) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
-                Symbol(Symbols.OVERLAY, 24.fixedTpx, colors.shownIn(colors.accentText))
-                BasicText(stringResource(R.string.stats_overlay_sign), style = signStyle.copy(color = colors.shownIn(colors.accentText)), maxLines = 1)
+                Symbol(Symbols.OVERLAY, 24.fixedTpx, colors.accentText)
+                BasicText(stringResource(R.string.stats_overlay_sign), style = signStyle.copy(color = colors.accentText), maxLines = 1)
             }
             Divider()
         }

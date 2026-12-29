@@ -463,7 +463,6 @@ private fun Header(menu: ContextMenu, parent: MenuItem?, submenu: Boolean, onBac
                     style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 25.tpx),
                     modifier = Modifier.padding(top = if (eyebrow != null) 3.px else 0.px, bottom = 2.px),
                 )
-                if (colors.gold != null) Box(Modifier.padding(top = 8.px).size(GOLD_LINE_WIDTH.px, GOLD_LINE_HEIGHT.px).clip(CircleShape).background(colors.accent3))
                 header?.meta?.let {
                     MarqueeText(
                         it,
@@ -482,7 +481,7 @@ private fun MenuRow(item: MenuItem, index: Int, modifier: Modifier, onFocused: (
     val colors = LocalDelosColors.current
     var focused by remember { mutableStateOf(false) }
     val rest = if (item.danger) colors.menuDanger else colors.text2
-    val iconTint = animateColorAsState(if (item.danger) colors.menuDanger else if (focused) colors.accentText else colors.shownIn(rest), tween(Motion.ROW_FOCUS, easing = Motion.Ease), label = "menuItemIcon")
+    val iconTint = animateColorAsState(if (item.danger) colors.menuDanger else if (focused) colors.accentText else rest, tween(Motion.ROW_FOCUS, easing = Motion.Ease), label = "menuItemIcon")
     Row(
         modifier
             .staggerEntrance(minOf(index, Motion.STAGGER_CAP), Motion.MENU_DELAY)

@@ -70,31 +70,6 @@ class ReadableColorsTest {
         }
     }
 
-    /**
-     * The PlayStation side's gold (prototype `ps-zlata-1`): its text reads in both themes, a line or a dot of it shows on every surface, the
-     * warning beside it is another colour, and over the video it is the dark theme's. No other side has it.
-     */
-    @Test fun theGoldIsPlayStationsAloneAndReads() {
-        for ((name, c) in themes) assertEquals(name, name.startsWith("PlayStation"), c.gold != null)
-        for (dark in listOf(true, false)) {
-            val c = playStationColors(dark)
-            for (under in listOf(c.bg, c.bg2, c.surface.compositeOver(c.bg), c.surface2.compositeOver(c.bg), c.surface3.compositeOver(c.bg))) {
-                assertReads("gold text dark=$dark", c.accent3Text, under)
-                assertReads("warning dark=$dark", c.status.warn, under)
-                assertTrue("gold line dark=$dark: ${ratio(c.accent3, under)}", ratio(c.accent3, under) >= if (dark) Legibility.MIN_MARK else 2.6f)
-            }
-            // Between red and yellow a hue is the share of green over blue
-            fun hue(color: Color) = 60f * (color.green - color.blue) / (color.red - color.blue)
-            assertTrue("a warning is no gold dark=$dark", hue(c.accent3) - hue(c.status.warn) >= 12f)
-            // What is derived from the third hue (a toast's action, the keyboard's Hide key) stays blue
-            assertTrue("dark=$dark", c.accent3Hue in 180f..200f)
-        }
-        val video = overVideoColors(Appearance(dark = false), null, PlatformSide.PLAYSTATION)
-        assertEquals(playStationColors(dark = true).gold, video.gold)
-        assertEquals(video.gold, playStationStatsColors().gold)
-        assertEquals(null, overVideoColors(Appearance(), null, PlatformSide.PC).gold)
-    }
-
     @Test fun textOnTheScrimReads() {
         for ((name, c) in themes) for ((what, text) in c.onScrim().texts()) for (bg in listOf(c.bg, c.bg2)) assertReads("$name $what", text, c.scrim.compositeOver(bg))
     }

@@ -162,7 +162,6 @@ import com.limelight.shell.ui.targetPx
 import com.limelight.shell.ui.InitialFocus
 import com.limelight.shell.ui.HeroBitmaps
 import com.limelight.shell.ui.PlaceholderArt
-import com.limelight.shell.ui.DelosColors
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalReducedMotion
 import com.limelight.shell.ui.LocalSelectionPill
@@ -183,7 +182,6 @@ import com.limelight.shell.ui.popExit
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import com.limelight.shell.ui.LocalFeedback
 import com.limelight.shell.ui.LocalStage
 import com.limelight.shell.ui.rememberMarginBringIntoView
@@ -199,7 +197,6 @@ import com.limelight.shell.ui.Symbol
 import com.limelight.shell.ui.Symbols
 import com.limelight.shell.ui.TextFieldPill
 import com.limelight.shell.ui.Unbounded
-import com.limelight.shell.ui.drawGoldLine
 import com.limelight.shell.ui.fadeEdges
 import com.limelight.shell.ui.focusEffects
 import com.limelight.shell.ui.px
@@ -209,15 +206,11 @@ import com.limelight.shell.platform.stringResource
 import com.limelight.R
 import com.limelight.shell.ui.tpx
 import com.limelight.shell.ui.rowNavGrid
-import com.limelight.shell.ui.shownIn
 import com.limelight.shell.ui.smoothWheelScrolling
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
 
 /** Cycles an enum by [dir] steps. */
 inline fun <reified E : Enum<E>> E.step(dir: Int): E {
@@ -484,15 +477,8 @@ private fun FocusedRow(rows: List<SettingsItem>, focusedKey: State<String?>, con
 
 @Composable
 internal fun SectionHeading(label: String) {
-    val colors = LocalDelosColors.current
-    val k = com.limelight.shell.ui.stageUnit()
-    val gold = colors.gold != null
-    // On the PlayStation side gold, with a dash in the free start
-    com.limelight.shell.ui.GroundedText(label.uppercase(Locale.ROOT),
-        TextStyle(color = colors.shownIn(colors.text3), fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 16.tpx, letterSpacing = .08.em),
-        Modifier.padding(top = SettingsLayout.SECTION_TOP.px, bottom = 2.px).drawBehind {
-            if (gold) drawGoldLine(colors.accent3, Offset(0f, (size.height - 3f * k) / 2f), Size(16f * k, 3f * k))
-        }.padding(start = 26.px))
+    BasicText(label.uppercase(Locale.ROOT), style = TextStyle(color = LocalDelosColors.current.text3, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 16.tpx, letterSpacing = .08.em),
+        modifier = Modifier.padding(start = 26.px, top = SettingsLayout.SECTION_TOP.px, bottom = 2.px))
 }
 
 @Composable
@@ -566,7 +552,7 @@ internal fun ShoulderLabel(role: GlyphRole) {
     BasicText(badge ?: ControllerGlyphs.family.shoulderName(role),
         style = TextStyle(color = colors.text3, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = SettingsLayout.TAB_SHOULDER.tpx),
         modifier = Modifier.padding(horizontal = SHOULDER_OUTSET.px).graphicsLayer { alpha = if (badge == null) 0f else 1f }
-            .border(1.px, if (colors.gold != null) colors.accent3.copy(alpha = .6f) else colors.line, RoundedCornerShape(12.px)).padding(horizontal = 14.px, vertical = 7.px))
+            .border(1.px, colors.line, RoundedCornerShape(12.px)).padding(horizontal = 14.px, vertical = 7.px))
 }
 
 /** The text of [ShoulderLabel] for [role] now (null: no key for it), read from the one glyph source. */
@@ -904,8 +890,8 @@ internal fun <T> HelpDock(
                 .border(1.px, colors.line, shape).padding(horizontal = HelpDockLayout.PAD_X.px, vertical = HelpDockLayout.PAD_Y.px),
                 verticalArrangement = Arrangement.spacedBy(HelpDockLayout.BODY_GAP.px)) {
                 Row(Modifier.height(HelpDockLayout.DISC.px), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(HelpDockLayout.DISC.px).helpDisc(colors), contentAlignment = Alignment.Center) {
-                        Symbol(e.icon, 28.tpx, colors.shownIn(colors.onFill), filled = true)
+                    Box(Modifier.size(HelpDockLayout.DISC.px).clip(CircleShape).background(colors.fill), contentAlignment = Alignment.Center) {
+                        Symbol(e.icon, 28.tpx, colors.onFill, filled = true)
                     }
                     BasicText(e.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = HelpDockLayout.TITLE_GAP.px), style = titleStyle)
                     if (inHeader) ImpactLegend(Modifier.padding(start = HelpDockLayout.LEGEND_GAP.px), sentence = false)
@@ -955,13 +941,6 @@ internal fun Modifier.settingsPanelPadding(): Modifier =
     if (LocalStage.current.shape == StageShape.COMPACT) padding(horizontal = SettingsPanelLayout.COMPACT_PAD_X.cpx, vertical = SettingsPanelLayout.PAD.cpx)
     else padding(SettingsPanelLayout.PAD.px)
 
-/** The disc under a help's icon: the theme's fill, on the PlayStation side a dark disc in a gold ring, both flat on the glass they stand on. */
-private fun Modifier.helpDisc(colors: DelosColors): Modifier = if (colors.gold == null) clip(CircleShape).background(colors.fill) else drawBehind {
-    val u = size.minDimension / SettingsPanelLayout.DISC
-    drawCircle(lerp(colors.bg2, colors.accent3, .16f))
-    drawCircle(colors.accent3, size.minDimension / 2f + 6.5f * u, style = Stroke(3f * u))
-}
-
 /**
  * The description panel's icon disc: 120 px with the 64 px glyph; on a compact stage the disc scales with it and the glyph is 52. [size]
  * (stage px, [SettingsPanelLayout.disc]): smaller where the help needs the room, the glyph in proportion.
@@ -978,10 +957,10 @@ internal fun SettingsPanelDisc(icon: String, size: (() -> Float)? = null) {
             val side = (size() * k).roundToInt()
             val placeable = measurable.measure(Constraints.fixed(side, side))
             layout(side, side) { placeable.place(0, 0) }
-        }).helpDisc(colors),
+        }).clip(CircleShape).background(colors.fill),
         contentAlignment = Alignment.Center,
     ) {
-        Symbol(icon, (if (compact) 52 else 64).tpx, colors.shownIn(colors.onFill), filled = true,
+        Symbol(icon, (if (compact) 52 else 64).tpx, colors.onFill, filled = true,
             modifier = if (size == null) Modifier else Modifier.graphicsLayer { val s = size() / full; scaleX = s; scaleY = s })
     }
 }

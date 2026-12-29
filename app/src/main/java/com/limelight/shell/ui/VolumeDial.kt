@@ -26,10 +26,7 @@ import androidx.compose.ui.unit.em
 import com.limelight.binding.audio.VolumeRoute
 import com.limelight.shell.settings.Appearance
 import com.limelight.shell.side.PlatformSide
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /** The approved volume-C-final.html: 248 stage pixels, no route caption or focus/input target.
  * Its circular glass background is the compositor-backed host window's, painted through [onGlass] (top-left and bottom-right
@@ -49,7 +46,6 @@ internal fun VolumeDial(level: Int, initialLevel: Float, route: VolumeRoute, sid
     val text2 = fade(own?.text2 ?: Color(0xFFB9C5D8))
     val accent = fade(own?.accent ?: palette.accent)
     val accentText = fade(own?.accentText ?: palette.accentText)
-    val tip = own?.gold?.let { fade(own.accent3) }
     val badge = fade(own?.surface?.copy(alpha = 1f) ?: palette.inPalette(Color(0xFF172335)))
     // 72 % opaque gradient of the prototype; a console's own colours
     val glassTop = fade(own?.bg2?.copy(alpha = .72f) ?: palette.inPalette(Color(0xB81E2A3F)))
@@ -77,10 +73,6 @@ internal fun VolumeDial(level: Int, initialLevel: Float, route: VolumeRoute, sid
                 topLeft = Offset(center.x - radius, center.y - radius),
                 size = Size(radius * 2f, radius * 2f), style = stroke,
             )
-            // The PlayStation side: a gold point where the arc ends
-            if (level > 0 && arc > 0f && tip != null) (2f * PI * arc - PI / 2f).toFloat().let {
-                drawCircle(tip, radius = stagePx(10f, stage), center = center + Offset(cos(it) * radius, sin(it) * radius))
-            }
         }
         // Full width: a column as wide as the number re-centred the icon by a pixel whenever the digits changed width
         Column(Modifier.fillMaxWidth().padding(34.px), horizontalAlignment = Alignment.CenterHorizontally,

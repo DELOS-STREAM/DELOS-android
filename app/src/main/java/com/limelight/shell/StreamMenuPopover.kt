@@ -123,14 +123,10 @@ import com.limelight.shell.ui.focusedListBoundary
 import com.limelight.shell.ui.focusedListRow
 import com.limelight.shell.ui.MarqueeText
 import com.limelight.shell.ui.ScrollRow
-import com.limelight.shell.ui.drawKnob
 import com.limelight.shell.ui.focusTrap
-import com.limelight.shell.ui.knobHalo
 import com.limelight.shell.ui.px
-import com.limelight.shell.ui.shownIn
 import com.limelight.shell.ui.smoothWheelScrolling
 import com.limelight.shell.ui.tpx
-import com.limelight.shell.ui.valueBrush
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -406,7 +402,7 @@ internal fun ColumnScope.PopoverPage(
             },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.px)) {
-                if (titleIcon != null) com.limelight.shell.ui.Symbol(titleIcon, L.POPOVER_TITLE_SIZE.fixedTpx * 1.15f, colors.shownIn(colors.accentText))
+                if (titleIcon != null) com.limelight.shell.ui.Symbol(titleIcon, L.POPOVER_TITLE_SIZE.fixedTpx * 1.15f, colors.accentText)
                 MarqueeText(
                     title,
                     style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = L.POPOVER_TITLE_SIZE.fixedTpx, letterSpacing = (-.005f).em),
@@ -685,7 +681,7 @@ internal fun MenuRow(
         feedback.play(Cue.MOVE)
         adjust(direction * if (value is RowValue.Slider) com.limelight.shell.ui.sliderAcceleration(value, repeatCount) else 1)
     }
-    val iconColor by animateColorAsState(if (focused) colors.accent2Text else colors.shownIn(colors.accent2Text.copy(alpha = .62f)), tween(Motion.FADE, easing = Motion.Ease), label = "rowIcon")
+    val iconColor by animateColorAsState(if (focused) colors.accent2Text else colors.accent2Text.copy(alpha = .62f), tween(Motion.FADE, easing = Motion.Ease), label = "rowIcon")
     Row(
         modifier
             .then(if (navigation != null) Modifier.focusedListRow(navigation, key) else Modifier)
@@ -769,7 +765,7 @@ private fun RowValueView(value: RowValue, focused: Boolean, confirmation: String
             val label = com.limelight.shell.ui.SliderEdit.label(value, number, LocalConfiguration.current.locales[0])
             BasicText(
                 label,
-                style = text.copy(color = colors.shownIn(colors.text), textAlign = TextAlign.End),
+                style = text.copy(color = colors.text, textAlign = TextAlign.End),
                 maxLines = 1,
                 modifier = Modifier.width(L.NUMBER_MIN_WIDTH.px),
             )
@@ -823,14 +819,14 @@ private fun MenuSlider(value: RowValue.Slider, focused: Boolean): Int {
                 val top = (size.height - trackHeight) / 2f
                 drawRoundRect(Color.White.copy(alpha = .18f), Offset(0f, top), Size(size.width, trackHeight), CornerRadius(trackHeight / 2f))
                 if (fraction > 0f) drawRoundRect(
-                    colors.valueBrush(colors.accent, colors.accent2, endX = size.width * fraction),
+                    Brush.horizontalGradient(listOf(colors.accent, colors.accent2), startX = 0f, endX = size.width * fraction),
                     Offset(0f, top), Size(size.width * fraction, trackHeight), CornerRadius(trackHeight / 2f),
                 )
                 val radius = L.KNOB * k / 2f * knobScale
                 val center = Offset(size.width * fraction, size.height / 2f)
-                if (focused) drawCircle(colors.knobHalo.copy(alpha = .40f), radius = radius + 7f * k * knobScale, center = center)
+                if (focused) drawCircle(colors.accent3.copy(alpha = .40f), radius = radius + 7f * k * knobScale, center = center)
                 drawBoxShadow(Rect(center.x - radius, center.y - radius, center.x + radius, center.y + radius), radius, 4f * k, 12f * k, 0f, Color.Black.copy(alpha = .45f))
-                drawKnob(colors, radius, center)
+                drawCircle(colors.text, radius = radius, center = center)
             },
     )
     return number

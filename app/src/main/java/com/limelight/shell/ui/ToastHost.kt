@@ -237,9 +237,7 @@ private fun ToastCard(
         }
         Brush.linearGradient(*stops, start = Offset(pad, 0f), end = Offset(pad + band, band * tan(Math.toRadians(12.0)).toFloat()))
     }
-    val lineBrush = remember(gold, colors.gold, colors.accent3) {
-        Brush.horizontalGradient(if (colors.gold != null) listOf(colors.accent3, colors.accent3) else listOf(lerp(gold, Color(0xFFB87800), .6f), gold))
-    }
+    val lineBrush = remember(gold) { Brush.horizontalGradient(listOf(lerp(gold, Color(0xFFB87800), .6f), gold)) }
     val shadowHalo = remember(m) {
         Halo(Color.Black, ToastTiming.SHADOW_PEAK, ToastTiming.SHADOW_REACH * m.pxPerStage, CARD_RADIUS * m.pxPerStage - ToastTiming.SHADOW_INSET * m.pxPerStage)
     }

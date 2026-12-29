@@ -42,7 +42,7 @@ The palette tuple is `(base hue, base saturation, main hue, secondary hue, third
 | Graphite | `(220, 7, 205, 175, 45, true)` | `settings/AppearanceStore.kt:51 · Palette.GRAPHITE` | `Colors.swift:57 · Palette.graphite` | Visual parity not verified |
 | Mint | `(190, 22, 150, 190, 330, true)` | `settings/AppearanceStore.kt:52 · Palette.MINT` | `Colors.swift:57 · Palette.mint` | Visual parity not verified |
 | System-derived | Main hue from system; secondary main + 52° | `ui/Colors.kt:83 · SystemHues`, `:95 · delosColors` | `Colors.swift:135 · DelosColors.init`, `SystemAccent.swift` | Android reads wallpaper main and tertiary hues; Apple derives third hue at main + 150° (`Colors.swift:132–143`). Do not present a fixed swatch as the system palette |
-| PlayStation | A console palette of its own, dark and light (owner, 2026-12-27, prototype `ps-light-proto`). Light, HSL: `bg` 212 78 96, `bg2` 213 70 91, surfaces 212 80 99 at .76 / 212 80 99.5 at .92 / 212 70 99 at .97, `line` 214 60 30 at .15, `text` 218 62 12, `text2` 216 36 29, `text3` 214 24 40, `accent` 212 100 40, `accent2` 203 100 34, `accent3` gold ([PlayStation gold](#playstation-gold)), white ink, `glow` 212 100 50 at .34, `scrim` 213 58 34 at .30 | `ps/PsShell.kt · playStationColors(dark)` | `Colors.swift:115 · DelosColors.playStation` | Not one of the eight profile palettes; the light one and the gold are not on Apple yet |
+| PlayStation | A console palette of its own, dark and light (owner, 2026-12-27, prototype `ps-light-proto`). Light, HSL: `bg` 212 78 96, `bg2` 213 70 91, surfaces 212 80 99 at .76 / 212 80 99.5 at .92 / 212 70 99 at .97, `line` 214 60 30 at .15, `text` 218 62 12, `text2` 216 36 29, `text3` 214 24 40, `accent` 212 100 40, white ink, `glow` 212 100 50 at .34, `scrim` 213 58 34 at .30. Its three colours (owner, 2026-12-29): `accent` is blue, `accent2` gold (#F7CF78 dark, #B5851A light, as a text #6F5111), `accent3` white with a trace of blue in the dark theme (212 60 94) and a dark blue in the light one (216 90 26), its hue blue in both. `progress` is a light blue (205 100 72 dark, 203 100 34 light): from the blue to the gold a line would turn grey half way. The components take them as every palette's, they know no gold | `ps/PsShell.kt · playStationColors(dark)` | `Colors.swift:115 · DelosColors.playStation` | Not one of the eight profile palettes; the light one and the three colours are not on Apple yet |
 
 | Role | Use | Android source | Apple counterpart | Gaps |
 |---|---|---|---|---|
@@ -53,12 +53,11 @@ The palette tuple is `(base hue, base saturation, main hue, secondary hue, third
 | `accent`, `accent2`, `accent3` | Main interaction, secondary detail, small highlights | `ui/Colors.kt:36–49,119–121,133–135` | `Colors.swift:107–109,166–168,183–185` | Usage follows [Color roles](gui/MOTION_AND_COLORS.md#4-color-roles); do not turn the descriptive weights into a layout formula |
 | `accentText`, `accent2Text`, `accent3Text` | An accent as the colour of a text or an icon (C1) | `ui/Colors.kt · DelosColors.legible` | `Colors.swift · DelosColors.makeLegible` | — |
 | `onAccent`, `onAccent2`, `onAccent3` | Text on filled accents (`onAccent2`: a mark on the second one or the gradient to it), chosen by contrast (C2) | `ui/Colors.kt · DelosColors.legible`, `ui/Legibility.kt · inkOn` | `Colors.swift · DelosColors.makeLegible`, `Legibility.swift · inkOn` | — |
-| `fill`, `onFill`, `progress` | The solid fill of what is selected, on or the main action (selected tab, primary button, switch, focused navigation button, help panel's icon) and what sits on it (C2); a slider's fill runs from `fill` to `progress`. They are `accent`, `onAccent` and `accent2` in every palette but XBOX, which fills in one green and rings in another | `ui/Colors.kt · DelosColors.fill` | — | Not on Apple yet |
-| `status` (`StatusInks`: `online`, `ok`, `warn`, `bad`, `high`, `over`) | The state colours on the app's own surfaces. The fixed ones in every theme but PlayStation's: its dark one warns in orange #FF9F5A (a yellow would read as the gold), its light one has online and ok #10844A, warning #9A4300, `high` #8A5200, problem and `over` #9C1811 | `ui/Colors.kt · StatusInks` | — | The PC's light theme keeps the pale ones (owner, 2026-12-27). Not on Apple yet |
-| `gold` (`Gold`: `middle`, `onFill`) | The PlayStation side's gold; null on every other side ([PlayStation gold](#playstation-gold)) | `ui/Gold.kt` | — | Not on Apple yet |
+| `fill`, `onFill`, `progress` | The solid fill of what is selected, on or the main action (selected tab, primary button, switch, focused navigation button, help panel's icon) and what sits on it (C2); a slider's fill runs from `fill` to `progress`. They are `accent`, `onAccent` and `accent2` in every palette but XBOX, which fills in one green and rings in another, and PlayStation, whose `progress` is a light blue | `ui/Colors.kt · DelosColors.fill` | — | Not on Apple yet |
+| `status` (`StatusInks`: `online`, `ok`, `warn`, `bad`, `high`, `over`) | The state colours on the app's own surfaces. The fixed ones in every theme but PlayStation's: its dark one warns in orange #FF9F5A (a yellow would read as its gold), its light one has online and ok #10844A, warning #9A4300, `high` #8A5200, problem and `over` #9C1811 | `ui/Colors.kt · StatusInks` | — | The PC's light theme keeps the pale ones (owner, 2026-12-27). Not on Apple yet |
 | `offEdge`, `track` | On a theme whose tracks are as white as the row: a 2 px edge round a switch, a tick box or a status dot that is off, and the rest of a slider's track (PlayStation light: `text3`, and it at 38 % over `surface3`); elsewhere none and `surface3` | `ui/MotionKit.kt · MotionSwitch`, `ui/CheckOption.kt`, `ui/StatusDot.kt`, `ui/Rows.kt` | — | Not on Apple yet |
 | `restShadow`, `pillLine` | Small white glass on a pale ground (PlayStation light): the soft shadow under a circle or a pill at rest, `0 10 26 −18` #0A2A55, which gives way to the focus ring; a TV draws no shadow but a stronger pill edge, `text` at .26 | `ui/Focus.kt · restShadow`, `ui/Colors.kt · pillLine` | — | Not on Apple yet |
-| `faceFill`, `faceLine` | The disc behind a page's face or warning and its edge: `accent` at .16 / .42; on a side with its own `fill` that fill at .34, its edge `accent2` at .5; on the PlayStation side the edge is gold | `ui/Colors.kt` | — | Not on Apple yet |
+| `faceFill`, `faceLine` | The disc behind a page's face or warning and its edge: `accent` at .16 / .42; on a side with its own `fill` that fill at .34, its edge `accent2` at .5 | `ui/Colors.kt` | — | Not on Apple yet |
 | `StatusColors.warnText(dark)` | A warning as text or glyph, readable in both themes | `ui/Colors.kt` | — | — |
 | `glow`, `scrim` | Focus bloom and modal backdrop | `ui/Colors.kt:41–42,123–124,137–138` | `Colors.swift:111–112,170–171,187–188` | Glass and blur differ by platform |
 | `accent3Line`, `accent3OnDark` | Faint third-color border; readable third color on dark art | `ui/Colors.kt:20,56,59 · DelosColors` | `Colors.swift:200 · onAccent3` is related, not equivalent | No corresponding named `accent3Line` / `accent3OnDark` token in `Colors.swift`; consolidation proposed |
@@ -77,40 +76,6 @@ The palette tuple is `(base hue, base saturation, main hue, secondary hue, third
 | PC | The player's, or Material You | The player's kind |
 | PlayStation | `playStationColors(dark)`, in the player's theme | `PlayStationBackground`: dark the navy with a blue and a gold ribbon of light, light the veil ([Effects](#effects)) |
 | XBOX (off: `XBOX_SUPPORTED`) | `xboxColors(dark)`: `fill` #107C10 with white ink in both themes; `accent` and `progress` #9BF00B dark, #107C10 light; `accent2` #5DC21E dark, #0E700E light | `XboxBackground`; in the Game Pass library with the focused game over it (`XboxCloudTint`) |
-
-#### PlayStation gold
-
-The PlayStation side has a second colour beside its blue (owner, 2026-12-29, prototype `ps-zlata-1`, variant C): **blue is what you control, gold shows a value and decorates.** Focus, the main button, the chosen tab, everything switched on and the halo of a held knob are blue. A state never relies on gold, and gold is never a warning. The PC and XBOX sides have none (`DelosColors.gold` is null there).
-
-| Token | Dark, and over the video | Light | Use |
-|---|---|---|---|
-| `accent3` | #F7CF78 | #B5851A | Lines, dots, rings; never a text |
-| `accent3Text` | #F7CF78 | #6F5111 | A text, a number or an icon that only shows something (`shownIn`) |
-| `gold.onFill` | #F7CF78 | #F7CF78 | On a blue fill: never the only sign of anything (2.2:1 dark, 4.0:1 light) |
-| `valueBrush` | `accent` 0, #70C4FF .60, `accent3` .94 | `accent` 0, #8DB7E4 .60, `accent3` .94 | The line of a value, over the length that is filled |
-
-`accent3Hue` stays 190 dark, 192 light: what is only derived from it (a toast's action, the Full keyboard's Hide key) stays blue.
-
-**Gold never lies on the edge of glass** (owner, 2026-12-29). A surface drawn with Liquid Glass keeps its own light edge, blur, refraction and highlights on every side, the stream menu above all. Gold is only in its content, clear of the edge: a value, the end of a slider, an icon at rest, a heading. A surface that is glass in the full look and flat in the light look has no gold edge in either.
-
-| Element | Surface | Gold |
-|---|---|---|
-| Console circle, pill button, search circle | Glass | No edge; a secondary pill's icon at rest |
-| Help panel, context menu, "Which console?" card and its tiles, PIN pad, result and offer cards | Glass | No edge; a context menu's icons at rest and a 34 × 4 line under its name, the resting tile's symbol |
-| PIN digit box | Glass | No edge; a 34 × 4 line under a typed digit, 12 clear of the box's edge |
-| Stream menu: dock tiles, page, pills | Glass | No edge, no sheen; the page's title symbol, icons at rest, sliders and their numbers, the ring of a switch that is on |
-| Value badge over a dock tile | Flat, but it lies over the tile's edge | None |
-| Volume dial, statistics | The window's blur | No edge; a point at the end of the arc; the title and the rules between its parts |
-| L1 / R1 badges | Flat | 1 px edge at .6 |
-| Tick of the console used last | Flat disc, on the circle's edge | 3 px ring inside the disc, nothing on the circle |
-| Help panel's disc | Flat, inside the panel | `bg2` with 16 % gold, a gold symbol, a 3 px ring 5 outside it |
-| Measured value in a row or in a self-sorting list | On its row; the list is glass | The number, no edge; the mark of the chosen row and the focus stay blue |
-| Chosen tab | Flat blue fill | 34 × 4 line at its foot, which travels with the fill |
-| Switch that is on; slider's knob | Flat | 3 px ring round the knob; the knob's rim. A bitrate slider with zones keeps its zones' colours |
-| TV loader's circle, result page's disc | Flat | 3 px ring 9 outside; the edge |
-| Section heading | On the background | The text and a 16 × 3 dash before it. It and the start screen's notice stand on `GroundedText`, an edge of `bg` at .7 round the letters, so they read while the gold line passes under them (a heading at least 4.5:1) |
-
-Apple counterpart: none yet. The side there keeps its cyan third colour.
 
 #### Readable colours
 
@@ -748,7 +713,7 @@ Mistakes found in review and what the design system now says about them. Newest 
 
 | Date | What went wrong | Why | Rule or token now |
 |---|---|---|---|
-| 2026-12-29 | The approved gold prototype rimmed the console circles, the panels, the PIN pad and the stream menu's tiles; the owner saw that it would spoil the Liquid Glass | The prototype drew glass as flat fills, so a rim cost nothing there; in the app the edge is the glass's own light | Gold never lies on the edge of glass, in the light look neither ([PlayStation gold](#playstation-gold)). A decoration from a prototype is checked against the surface it lands on in the code |
+| 2026-12-29 | The PlayStation side got its gold as new parts: lines under tabs and names, dashes, rings round badges, knobs and discs, edges round letters. The owner had asked for a palette and rejected it on the Odin | An approved prototype drew the gold as decorations, and a token of its own (`gold`) let each component ask for the side | A palette change touches colour tokens only; a new line, ring or edge is a new element and needs its own approval. No component asks which side it draws |
 | 2026-12-29 | Some tunnels reached their end, stood there for up to three seconds, and only then the stream came; the owner saw it on the Odin | The exit began with the first picture or after 3 s and waited halfway for the effect; an XBOX sends a few pictures and starts its video again. The scenes that move only with the flight (the ribbons) stood quite still | What opens into something waits before it begins, never inside: `LaunchOpening` begins once the stream runs (`LaunchFlow`) and goes through in one go. `LaunchOpeningTest` fails on any wait inside |
 | 2026-12-29 | Behind the information in the launch tunnels stood a blurred rectangle with edges to see (owner, on the Odin) | The tunnel stepped back wholly over a box always .92 of the height wide, whatever the text, and came back within .16; brightness was capped, so a bright wall became one flat tone | A shade under text never shows its shape ([Launch tunnel](#launch-tunnel)); `LaunchTunnelTest` holds the falloff to zero without a bend, `TunnelTextInstrumentation` the drawn picture to the falloff |
 | 2026-12-29 | "Try again" in a cloud game's start card had no focus; the next press opened the settings behind the card (final review) | Each answer of the service drew a button of its own; the focus was asked for once, for the first | One button whose words, icon and action change; where the form itself changes (a row to a column, a button that goes) the focus is asked for in the same frame. A test goes through every state |

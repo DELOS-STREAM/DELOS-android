@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.compositeOver
 import com.limelight.ps.PsRegisteredConsole
 import com.limelight.ps.PsTarget
 import com.limelight.shell.ui.DelosColors
-import com.limelight.shell.ui.Gold
 import com.limelight.shell.ui.StatusInks
 import com.limelight.shell.ui.hsl
 import com.limelight.shell.ui.legible
@@ -25,34 +24,38 @@ import java.util.Base64
  */
 fun playStationColors(dark: Boolean): DelosColors = if (dark) DARK else LIGHT
 
-/** The gold of the PlayStation side on dark and on a blue fill ([Gold]); the hue it was made for, 190 and 192, stays that of what is derived from it. */
+/** The second colour of the palette in the dark theme, and the tunnel's glint and calm light. */
 private val GOLD = Color(0xFFF7CF78)
 
+private val PALE_BLUE = hsl(205f, 100f, 72f)
+
 private val DARK = DelosColors(
-    dark = true, materialYou = false, baseHue = 220f, accentHue = 212f, accent2Hue = 205f, accent3Hue = 190f,
+    dark = true, materialYou = false, baseHue = 220f, accentHue = 212f, accent2Hue = 41f, accent3Hue = 212f,
     bg = hsl(220f, 85f, 7f), bg2 = hsl(218f, 80f, 12f),
     surface = hsl(216f, 60f, 16f, .72f), surface2 = hsl(214f, 62f, 21f, .84f), surface3 = hsl(214f, 58f, 25f, .94f),
     line = hsl(210f, 80f, 75f, .16f), text = hsl(210f, 40f, 97f), text2 = hsl(212f, 45f, 80f), text3 = hsl(214f, 30f, 62f),
-    accent = hsl(212f, 100f, 59f), accent2 = hsl(205f, 100f, 72f), accent3 = GOLD,
+    accent = hsl(212f, 100f, 59f), accent2 = GOLD, accent3 = hsl(212f, 60f, 94f),
     onAccent = Color.White,
     glow = hsl(212f, 100f, 58f, .5f),
     scrim = hsl(222f, 80f, 3f, .62f),
     // Orange: a yellow warning would read as the gold
     status = StatusInks(warn = Color(0xFFFF9F5A)),
-    gold = Gold(middle = hsl(205f, 100f, 72f), onFill = GOLD),
+    // A slider's line ends in light blue: from the blue to the gold it would turn grey half way
+    progress = PALE_BLUE,
 ).legible()
 
 /** The launch tunnel: the theme's blues, and the shades of the scenes (owner, 2026-12-28; prototype `build/loader-proto`). */
-internal val PLAYSTATION_TUNNEL = TunnelColours.of(DARK, TunnelColours.Shades(deep = hsl(220f, 90f, 24f), main = hsl(212f, 100f, 59f), accent = hsl(200f, 100f, 70f),
-    third = hsl(238f, 90f, 68f), white = Color(.90f, .96f, 1f), glint = GOLD), gain = 1.28f, glints = .46f)
+internal val PLAYSTATION_TUNNEL = TunnelColours(ground = DARK.bg, body = PALE_BLUE, accent = DARK.accent, calm = GOLD, gain = 1.28f, glints = .46f,
+    shades = TunnelColours.Shades(deep = hsl(220f, 90f, 24f), main = hsl(212f, 100f, 59f), accent = hsl(200f, 100f, 70f),
+        third = hsl(238f, 90f, 68f), white = Color(.90f, .96f, 1f), glint = GOLD))
 
 private val LIGHT = DelosColors(
-    dark = false, materialYou = false, baseHue = 212f, accentHue = 212f, accent2Hue = 203f, accent3Hue = 192f,
+    dark = false, materialYou = false, baseHue = 212f, accentHue = 212f, accent2Hue = 41f, accent3Hue = 216f,
     bg = hsl(212f, 78f, 96f), bg2 = hsl(213f, 70f, 91f),
     surface = hsl(212f, 80f, 99f, .76f), surface2 = hsl(212f, 80f, 99.5f, .92f), surface3 = hsl(212f, 70f, 99f, .97f),
     line = hsl(214f, 60f, 30f, .15f), text = hsl(218f, 62f, 12f), text2 = hsl(216f, 36f, 29f), text3 = hsl(214f, 24f, 40f),
-    accent = hsl(212f, 100f, 40f), accent2 = hsl(203f, 100f, 34f), accent3 = Color(0xFFB5851A),
-    accentText = hsl(212f, 100f, 38f), accent2Text = hsl(203f, 100f, 27f), accent3Text = Color(0xFF6F5111),
+    accent = hsl(212f, 100f, 40f), accent2 = Color(0xFFB5851A), accent3 = hsl(216f, 90f, 26f),
+    accentText = hsl(212f, 100f, 38f), accent2Text = Color(0xFF6F5111),
     onAccent = Color.White,
     glow = hsl(212f, 100f, 50f, .34f),
     scrim = hsl(213f, 58f, 34f, .3f),
@@ -62,7 +65,7 @@ private val LIGHT = DelosColors(
     ),
     offEdge = hsl(214f, 24f, 40f), track = hsl(214f, 24f, 40f, .38f).compositeOver(hsl(212f, 70f, 99f)),
     restShadow = Color(0xFF0A2A55),
-    gold = Gold(middle = Color(0xFF8DB7E4), onFill = GOLD),
+    progress = hsl(203f, 100f, 34f),
 ).legible()
 
 /**

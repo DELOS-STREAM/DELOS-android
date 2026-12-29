@@ -288,7 +288,7 @@ fun Modifier.consumeAllTouches(): Modifier = pointerInput(Unit) {
 @Composable
 private fun LaunchInformation(card: LaunchCard, stage: String?, progress: () -> Float, opening: () -> Float, modifier: Modifier, onPlaced: (Rect, IntSize) -> Unit) {
     val colors = LocalDelosColors.current
-    val track = remember(colors) { colors.valueBrush(colors.accent2, colors.accent) }
+    val track = remember(colors) { Brush.horizontalGradient(listOf(colors.accent2, colors.accent)) }
     // Clear of the cutouts and, on a compact stage, of the edges by Compact.MARGIN (docs/DESIGN_SYSTEM.md L2)
     val metrics = LocalStage.current
     val side = maxOf(metrics.safe.left, metrics.safe.right) + if (metrics.compact) Compact.MARGIN else 0f

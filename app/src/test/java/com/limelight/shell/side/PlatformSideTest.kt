@@ -77,9 +77,9 @@ class PlatformSideTest {
 
     /** The calm scene of reduced motion and the renderer before Android 13 wear the theme where a side has no colours of its own. */
     @Test fun theCalmScenesWearTheThemeWhereASideHasNoColoursOfItsOwn() {
-        for (side in listOf(PC, PLAYSTATION)) for (palette in Palette.entries) for (dark in listOf(true, false)) {
-            val c = side.passageColors(Appearance(dark = dark, palette = palette), null)
-            val tunnel = side.tunnelColours(c)
+        for (palette in Palette.entries) for (dark in listOf(true, false)) {
+            val c = PC.passageColors(Appearance(dark = dark, palette = palette), null)
+            val tunnel = PC.tunnelColours(c)
             assertEquals(listOf(c.bg, c.accent2, c.accent, c.accent3), listOf(tunnel.ground, tunnel.body, tunnel.accent, tunnel.calm))
         }
     }
@@ -101,7 +101,7 @@ class PlatformSideTest {
     @Test fun theLightPlayStationPaletteIsTheApprovedOne() {
         val c = playStationColors(dark = false)
         assertEquals(
-            listOf("#EDF4FD", "#D8E6F8", "#FAFCFE", "#FDFEFF", "#FBFCFE", "#0C1A32", "#2F4565", "#4E637E", "#005FCC", "#006BAD", "#B5851A", "#005AC2", "#00558A", "#FFFFFF", "#FFFFFF", "#10844A", "#9A4300", "#9C1811"),
+            listOf("#EDF4FD", "#D8E6F8", "#FAFCFE", "#FDFEFF", "#FBFCFE", "#0C1A32", "#2F4565", "#4E637E", "#005FCC", "#B5851A", "#07357E", "#005AC2", "#6F5111", "#FFFFFF", "#FFFFFF", "#10844A", "#9A4300", "#9C1811"),
             listOf(c.bg, c.bg2, c.surface, c.surface2, c.surface3, c.text, c.text2, c.text3, c.accent, c.accent2, c.accent3, c.accentText, c.accent2Text, c.onAccent, c.onAccent2,
                 c.status.online, c.status.warn, c.status.bad).map { "#%06X".format(it.copy(alpha = 1f).toArgb() and 0xFFFFFF) },
         )
