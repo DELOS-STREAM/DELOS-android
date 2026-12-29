@@ -271,7 +271,6 @@ fun PillButton(
     val colors = LocalDelosColors.current
     var focused by remember { mutableStateOf(false) }
     val content = if (primary) colors.onFill else colors.text
-    val iconColor = if (primary || focused) content else colors.shownIn(content)
     val gap = (if (compact) 12 else 14).px
     Row(
         modifier
@@ -287,7 +286,7 @@ fun PillButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
-            if (icon != null) Symbol(icon, (if (compact) 30 else 32).tpx, iconColor, filled = focused)
+            if (icon != null) Symbol(icon, (if (compact) 30 else 32).tpx, content, filled = focused)
             BasicText(label, style = TextStyle(color = content, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = (if (compact) 24 else 26).tpx))
             trailing?.invoke(this)
         }
@@ -465,9 +464,7 @@ fun CircleItem(
                     val edge = side / 2f * (1f - 0.70710677f)
                     val badge = 52f * cs
                     Box(
-                        Modifier.offset(x = (side - edge - badge / 2f).px, y = (edge - badge / 2f).px).size(badge.px).clip(CircleShape).background(colors.progress)
-                            // Inside the badge: the circle under it is glass, whose edge stays its own
-                            .then(if (colors.gold != null) Modifier.border(3.px, colors.accent3, CircleShape) else Modifier),
+                        Modifier.offset(x = (side - edge - badge / 2f).px, y = (edge - badge / 2f).px).size(badge.px).clip(CircleShape).background(colors.progress),
                         contentAlignment = Alignment.Center,
                     ) {
                         Symbol(Symbols.CHECK, (26f * cs).tpx, colors.onAccent2)

@@ -695,7 +695,7 @@ private fun RowIcon(icon: String, focused: Boolean, calm: Boolean) {
     val colors = LocalDelosColors.current
     // The palette's accent: full on the focused row, softer on the others
     val color = animateColorAsState(
-        if (focused) colors.accent2Text else colors.shownIn(colors.accent2Text.copy(alpha = .62f)),
+        if (focused) colors.accent2Text else colors.accent2Text.copy(alpha = .62f),
         if (calm) tween(Motion.ROW_FOCUS, easing = Motion.Ease) else snap(),
         label = "rowIcon",
     )
@@ -787,9 +787,9 @@ private fun RowValueView(value: RowValue, focused: Boolean, choice: ChoiceMotion
                     // The knob of the slider grows while its row is focused, inside a soft halo
                     val radius = 14f * k * knobScale
                     val center = Offset(size.width * fraction, size.height / 2f)
-                    if (focused) drawCircle(colors.knobHalo.copy(alpha = .40f), radius = radius + 6f * k * knobScale, center = center)
+                    if (focused) drawCircle(colors.accent3.copy(alpha = .40f), radius = radius + 6f * k * knobScale, center = center)
                     drawCircle(Color.Black.copy(alpha = .30f), radius = radius, center = center + Offset(0f, 3f * k))
-                    drawKnob(colors, radius, center, ringed = value.zones.isEmpty())
+                    drawCircle(colors.text, radius = radius, center = center)
                 }.pointerInput(value.min, value.max, value.step) {
                     awaitEachGesture {
                         fun setAt(x: Float) {
@@ -806,7 +806,7 @@ private fun RowValueView(value: RowValue, focused: Boolean, choice: ChoiceMotion
                 }, contentAlignment = Alignment.Center) {
                     if (value.zones.isEmpty()) {
                         Box(Modifier.fillMaxWidth().size(height = 10.px, width = trackWidth.px).clip(CircleShape).background(colors.track)) {
-                            Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).clip(CircleShape).background(colors.valueBrush()))
+                            Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).clip(CircleShape).background(Brush.horizontalGradient(listOf(colors.fill, colors.progress))))
                         }
                     } else {
                         // A zoned track: each range in its colour, dim past the value and full up to it
@@ -829,7 +829,7 @@ private fun RowValueView(value: RowValue, focused: Boolean, choice: ChoiceMotion
                 }
                 val locale = LocalConfiguration.current.locales[0]
                 val zoneColor = value.zones.firstOrNull { number <= it.until }?.color
-                BasicText(SliderEdit.label(value, number, locale), style = text.copy(textAlign = TextAlign.End, color = zoneColor ?: colors.shownIn(if (pill) colors.text else text.color)), maxLines = 1,
+                BasicText(SliderEdit.label(value, number, locale), style = text.copy(textAlign = TextAlign.End, color = zoneColor ?: if (pill) colors.text else text.color), maxLines = 1,
                     modifier = Modifier.width((if (tight) RowValueFit.SLIDER_NUMBER_TIGHT else RowValueFit.SLIDER_NUMBER).px))
             }
             if (pill) SelectorPill(focused, calm, slider)

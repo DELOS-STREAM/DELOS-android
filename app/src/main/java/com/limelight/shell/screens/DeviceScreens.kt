@@ -314,7 +314,7 @@ internal fun StartPill(notice: String, plan: StartPlan, follows: String? = null,
             verticalAlignment = if (fit.layout == StartFit.Layout.SCROLL) Alignment.Top else Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(StartFit.NOTICE_BESIDE_GAP.px)) {
             pill()
-            com.limelight.shell.ui.GroundedText(notice, style = startNoticeStyle(TextAlign.Start), modifier = Modifier.staggerEntrance().width(plan.noticeWidth.px))
+            BasicText(notice, style = startNoticeStyle(TextAlign.Start), modifier = Modifier.staggerEntrance().width(plan.noticeWidth.px))
         }
         return
     }
@@ -324,7 +324,7 @@ internal fun StartPill(notice: String, plan: StartPlan, follows: String? = null,
     val room = plan.notice.px
     androidx.compose.ui.layout.Layout(content = {
         pill()
-        com.limelight.shell.ui.GroundedText(notice, style = startNoticeStyle(TextAlign.Center), modifier = Modifier.staggerEntrance().widthIn(max = StartBlock.NOTICE_WIDTH.px))
+        BasicText(notice, style = startNoticeStyle(TextAlign.Center), modifier = Modifier.staggerEntrance().widthIn(max = StartBlock.NOTICE_WIDTH.px))
         // Measured only
         if (follows != null) BasicText(follows, style = startNoticeStyle(TextAlign.Center), modifier = Modifier.widthIn(max = StartBlock.NOTICE_WIDTH.px))
     }) { parts, constraints ->

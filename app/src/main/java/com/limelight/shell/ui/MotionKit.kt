@@ -597,7 +597,7 @@ fun MotionSwitch(on: Boolean, width: Float, height: Float, offTrack: Color, modi
             .drawBehind {
                 // Off: a light veil. On: the accent fading into the second accent, like the slider's fill
                 drawRoundRect(offTrack.fade(1f - lit), cornerRadius = CornerRadius(size.height / 2f))
-                if (lit > 0f) drawRoundRect(Brush.horizontalGradient(listOf(colors.fill.copy(alpha = lit), colors.accent2.copy(alpha = lit))), cornerRadius = CornerRadius(size.height / 2f))
+                if (lit > 0f) drawRoundRect(Brush.horizontalGradient(listOf(colors.fill.copy(alpha = lit), colors.gradientEnd.copy(alpha = lit))), cornerRadius = CornerRadius(size.height / 2f))
                 if (lit < 1f && colors.offEdge.alpha > 0f) {
                     val edge = 2f * k
                     drawRoundRect(
@@ -613,9 +613,7 @@ fun MotionSwitch(on: Boolean, width: Float, height: Float, offTrack: Color, modi
                     )
                 }
                 val d = (height - 12f) * k
-                val center = Offset(6f * k + d / 2f + (width - height) * k * knob, size.height / 2f)
-                drawCircle(knobColor, radius = d / 2f, center = center)
-                if (lit > 0f) colors.gold?.let { drawCircle(it.onFill.copy(alpha = lit), radius = d / 2f + 1.5f * k, center = center, style = Stroke(3f * k)) }
+                drawCircle(knobColor, radius = d / 2f, center = Offset(6f * k + d / 2f + (width - height) * k * knob, size.height / 2f))
             },
     )
 }

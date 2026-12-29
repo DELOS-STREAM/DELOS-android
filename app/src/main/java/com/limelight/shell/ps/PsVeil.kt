@@ -36,7 +36,7 @@ internal object PsVeil {
     val bottom = hsl(213f, 80f, 92f)
     val glowBlue = hsl(212f, 96f, 80f)
     val glowCyan = hsl(195f, 88f, 82f)
-    /** The first line and its sheet are blue, the second gold and stronger ([com.limelight.shell.ui.Gold]). */
+    /** The first line and its sheet are blue, the second gold and stronger. */
     val line = arrayOf(hsl(210f, 100f, 46f), Color(.74f, .53f, .10f))
     val sheet = arrayOf(hsl(212f, 94f, 72f), Color(1f, .87f, .6f))
 

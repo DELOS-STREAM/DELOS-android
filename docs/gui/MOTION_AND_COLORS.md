@@ -359,10 +359,10 @@ the accents about **60 / 25 / 15** by visual weight.
 
 The start screen's sides take their palette and background from `PlatformSide` (docs/DESIGN_SYSTEM.md, "Platform sides").
 PlayStation mode uses `playStationColors(dark)` in `shell/ps/PsShell.kt`, not the selected PC palette or Material You.
-It follows the player's theme. Dark: navy backgrounds (HSL 220°/85%/7% and 218°/80%/12%) with blue accents at 212° and 205° and a gold one.
-Light: pale blue backgrounds (212°/78%/96% and 213°/70%/91%) with blue accents at 212° and 203°, deep enough to carry white, a darker
-gold, and state colours of its own (`DelosColors.status`). Blue is what the player controls, gold shows a value and decorates, and
-never lies on the edge of glass (docs/DESIGN_SYSTEM.md, "PlayStation gold").
+It follows the player's theme. Dark: navy backgrounds (HSL 220°/85%/7% and 218°/80%/12%) with a blue main colour (212°), gold as the second and a white
+with a trace of blue as the third.
+Light: pale blue backgrounds (212°/78%/96% and 213°/70%/91%) with a deeper blue that carries white, a darker gold and a dark blue, and
+state colours of its own (`DelosColors.status`). A gradient from the blue ends in a light blue (`DelosColors.gradientEnd`).
 `PlayStationBackground` in `shell/ps/PsBackground.kt` supplies its animated background: a blue and a gold line of light and blue, white and
 gold dust on the navy, or the same picture as a pale veil (`PsVeil`). Reduced motion slows the dark one and holds the light one still; a TV shows either still and
 without the dust. A change of the theme cross-fades the two in the 600 ms of the colours.

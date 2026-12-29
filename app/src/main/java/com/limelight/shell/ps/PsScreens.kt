@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -85,8 +84,6 @@ import com.limelight.shell.ui.Figtree
 import com.limelight.shell.ui.FocusGap
 import com.limelight.shell.ui.FocusRow
 import com.limelight.shell.ui.FocusSpacing
-import com.limelight.shell.ui.GOLD_LINE_HEIGHT
-import com.limelight.shell.ui.GOLD_LINE_WIDTH
 import com.limelight.shell.ui.stageUnit
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.layout.onSizeChanged
@@ -118,7 +115,6 @@ import com.limelight.shell.ui.contentArea
 import com.limelight.shell.ui.fadeEdges
 import com.limelight.shell.ui.ScreenFooter
 import com.limelight.shell.ui.ScreenHeader
-import com.limelight.shell.ui.drawGoldLine
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -128,8 +124,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 
 /**
  * The PlayStation pairing flow (prototype F, variant A's three steps), and [InternetSignIn]: internet play's sign-in from the
@@ -543,7 +537,7 @@ private fun PinStep(screen: Screen.PairPs, step: PsPairStep.Pin) {
     val titleStyle = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (stage.compact) 40 else 48).tpx, letterSpacing = (-.01).em)
     val noteStyle = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 26.tpx)
     val lineStyle = TextStyle(color = if (error != null) colors.text else colors.text3, fontFamily = Figtree, fontSize = 22.tpx)
-    val eyebrowStyle = TextStyle(color = colors.accent3Text, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 20.tpx, letterSpacing = .08.em)
+    val eyebrowStyle = TextStyle(color = colors.accent2Text, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 20.tpx, letterSpacing = .08.em)
     val stepStyle = TextStyle(fontFamily = Figtree, fontSize = 23.tpx)
     // The layout (PinStepFit) from the texts as Compose measures them at the content area's width
     val measurer = rememberTextMeasurer()
@@ -642,12 +636,7 @@ private fun PinBoxes(pin: String, busy: Boolean, grid: Boolean, modifier: Modifi
         val shape = RoundedCornerShape(18.px)
         val next = i == pin.length && !busy
         Box(
-            Modifier.size(PinStepSize.BOX_W.px, PinStepSize.BOX_H.px).glassHalo(shape).clip(shape).glass(GlassRole.BADGE, colors.surface2, shape).border(if (next) 2.px else 1.px, if (next) colors.accent else colors.line, shape)
-                // A typed digit stands on a short gold line, inside the glass and clear of its edge
-                .drawBehind {
-                    val u = size.width / PinStepSize.BOX_W
-                    if (i < pin.length) drawGoldLine(colors.accent3, Offset((size.width - GOLD_LINE_WIDTH * u) / 2f, size.height - 16f * u), Size(GOLD_LINE_WIDTH * u, GOLD_LINE_HEIGHT * u))
-                },
+            Modifier.size(PinStepSize.BOX_W.px, PinStepSize.BOX_H.px).glassHalo(shape).clip(shape).glass(GlassRole.BADGE, colors.surface2, shape).border(if (next) 2.px else 1.px, if (next) colors.accent else colors.line, shape),
             contentAlignment = Alignment.Center,
         ) {
             BasicText(pin.getOrNull(i)?.toString() ?: "–", style = TextStyle(color = if (i < pin.length) colors.text else colors.text3, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 40.tpx, textAlign = TextAlign.Center))

@@ -57,7 +57,7 @@ class ReadableColorsTest {
             assertReads("$name onFill", c.onFill, c.fill)
             assertReads("$name onAccent3", c.onAccent3, c.accent3)
             // The mark of a tick box and the knob of a switch lie on the gradient from the fill to the second accent: 3:1 for a shape
-            for (fill in listOf(c.fill, c.accent2)) assertTrue("$name onAccent2: ${ratio(c.onAccent2, fill)}", ratio(c.onAccent2, fill) >= Legibility.MIN_MARK)
+            for (fill in listOf(c.fill, c.gradientEnd)) assertTrue("$name onAccent2: ${ratio(c.onAccent2, fill)}", ratio(c.onAccent2, fill) >= Legibility.MIN_MARK)
         }
     }
 
@@ -70,29 +70,15 @@ class ReadableColorsTest {
         }
     }
 
-    /**
-     * The PlayStation side's gold (prototype `ps-zlata-1`): its text reads in both themes, a line or a dot of it shows on every surface, the
-     * warning beside it is another colour, and over the video it is the dark theme's. No other side has it.
-     */
-    @Test fun theGoldIsPlayStationsAloneAndReads() {
-        for ((name, c) in themes) assertEquals(name, name.startsWith("PlayStation"), c.gold != null)
-        for (dark in listOf(true, false)) {
-            val c = playStationColors(dark)
-            for (under in listOf(c.bg, c.bg2, c.surface.compositeOver(c.bg), c.surface2.compositeOver(c.bg), c.surface3.compositeOver(c.bg))) {
-                assertReads("gold text dark=$dark", c.accent3Text, under)
-                assertReads("warning dark=$dark", c.status.warn, under)
-                assertTrue("gold line dark=$dark: ${ratio(c.accent3, under)}", ratio(c.accent3, under) >= if (dark) Legibility.MIN_MARK else 2.6f)
-            }
-            // Between red and yellow a hue is the share of green over blue
-            fun hue(color: Color) = 60f * (color.green - color.blue) / (color.red - color.blue)
-            assertTrue("a warning is no gold dark=$dark", hue(c.accent3) - hue(c.status.warn) >= 12f)
-            // What is derived from the third hue (a toast's action, the keyboard's Hide key) stays blue
-            assertTrue("dark=$dark", c.accent3Hue in 180f..200f)
+    /** A gradient from the main colour ends in the second one, as before the token; only the PlayStation side's would mix blue and gold, and ends in a blue. */
+    @Test fun onlyPlayStationsGradientsEndElsewhereThanInTheSecondColour() {
+        for ((name, c) in themes) if (name.startsWith("PlayStation")) {
+            assertTrue(name, c.gradientEnd != c.accent2 && c.gradientEnd.blue > c.gradientEnd.red)
+            assertEquals(name, c.gradientEnd, c.progress)
+        } else {
+            assertEquals(name, c.accent2, c.gradientEnd)
+            if (!name.startsWith("XBOX")) assertEquals(name, c.accent2, c.progress)
         }
-        val video = overVideoColors(Appearance(dark = false), null, PlatformSide.PLAYSTATION)
-        assertEquals(playStationColors(dark = true).gold, video.gold)
-        assertEquals(video.gold, playStationStatsColors().gold)
-        assertEquals(null, overVideoColors(Appearance(), null, PlatformSide.PC).gold)
     }
 
     @Test fun textOnTheScrimReads() {

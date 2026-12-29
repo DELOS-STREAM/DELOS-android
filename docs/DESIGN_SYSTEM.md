@@ -42,7 +42,7 @@ The palette tuple is `(base hue, base saturation, main hue, secondary hue, third
 | Graphite | `(220, 7, 205, 175, 45, true)` | `settings/AppearanceStore.kt:51 · Palette.GRAPHITE` | `Colors.swift:57 · Palette.graphite` | Visual parity not verified |
 | Mint | `(190, 22, 150, 190, 330, true)` | `settings/AppearanceStore.kt:52 · Palette.MINT` | `Colors.swift:57 · Palette.mint` | Visual parity not verified |
 | System-derived | Main hue from system; secondary main + 52° | `ui/Colors.kt:83 · SystemHues`, `:95 · delosColors` | `Colors.swift:135 · DelosColors.init`, `SystemAccent.swift` | Android reads wallpaper main and tertiary hues; Apple derives third hue at main + 150° (`Colors.swift:132–143`). Do not present a fixed swatch as the system palette |
-| PlayStation | A console palette of its own, dark and light (owner, 2026-12-27, prototype `ps-light-proto`). Light, HSL: `bg` 212 78 96, `bg2` 213 70 91, surfaces 212 80 99 at .76 / 212 80 99.5 at .92 / 212 70 99 at .97, `line` 214 60 30 at .15, `text` 218 62 12, `text2` 216 36 29, `text3` 214 24 40, `accent` 212 100 40, `accent2` 203 100 34, `accent3` gold ([PlayStation gold](#playstation-gold)), white ink, `glow` 212 100 50 at .34, `scrim` 213 58 34 at .30 | `ps/PsShell.kt · playStationColors(dark)` | `Colors.swift:115 · DelosColors.playStation` | Not one of the eight profile palettes; the light one and the gold are not on Apple yet |
+| PlayStation | A console palette of its own, dark and light (owner, 2026-12-27, prototype `ps-light-proto`). Light, HSL: `bg` 212 78 96, `bg2` 213 70 91, surfaces 212 80 99 at .76 / 212 80 99.5 at .92 / 212 70 99 at .97, `line` 214 60 30 at .15, `text` 218 62 12, `text2` 216 36 29, `text3` 214 24 40, `accent` 212 100 40, white ink, `glow` 212 100 50 at .34, `scrim` 213 58 34 at .30. Its three colours (owner, 2026-12-29): `accent` is blue, `accent2` gold (#F7CF78 dark, #B5851A light, as a text #6F5111), `accent3` white with a trace of blue in the dark theme (212 60 94) and a dark blue in the light one (216 90 26), its hue blue in both. `gradientEnd` is a light blue (205 100 72 dark, 203 100 34 light): from the blue to the gold a gradient would turn grey half way. The components take them as every palette's, they know no gold | `ps/PsShell.kt · playStationColors(dark)` | `Colors.swift:115 · DelosColors.playStation` | Not one of the eight profile palettes; the light one and the three colours are not on Apple yet |
 
 | Role | Use | Android source | Apple counterpart | Gaps |
 |---|---|---|---|---|
@@ -53,12 +53,11 @@ The palette tuple is `(base hue, base saturation, main hue, secondary hue, third
 | `accent`, `accent2`, `accent3` | Main interaction, secondary detail, small highlights | `ui/Colors.kt:36–49,119–121,133–135` | `Colors.swift:107–109,166–168,183–185` | Usage follows [Color roles](gui/MOTION_AND_COLORS.md#4-color-roles); do not turn the descriptive weights into a layout formula |
 | `accentText`, `accent2Text`, `accent3Text` | An accent as the colour of a text or an icon (C1) | `ui/Colors.kt · DelosColors.legible` | `Colors.swift · DelosColors.makeLegible` | — |
 | `onAccent`, `onAccent2`, `onAccent3` | Text on filled accents (`onAccent2`: a mark on the second one or the gradient to it), chosen by contrast (C2) | `ui/Colors.kt · DelosColors.legible`, `ui/Legibility.kt · inkOn` | `Colors.swift · DelosColors.makeLegible`, `Legibility.swift · inkOn` | — |
-| `fill`, `onFill`, `progress` | The solid fill of what is selected, on or the main action (selected tab, primary button, switch, focused navigation button, help panel's icon) and what sits on it (C2); a slider's fill runs from `fill` to `progress`. They are `accent`, `onAccent` and `accent2` in every palette but XBOX, which fills in one green and rings in another | `ui/Colors.kt · DelosColors.fill` | — | Not on Apple yet |
-| `status` (`StatusInks`: `online`, `ok`, `warn`, `bad`, `high`, `over`) | The state colours on the app's own surfaces. The fixed ones in every theme but PlayStation's: its dark one warns in orange #FF9F5A (a yellow would read as the gold), its light one has online and ok #10844A, warning #9A4300, `high` #8A5200, problem and `over` #9C1811 | `ui/Colors.kt · StatusInks` | — | The PC's light theme keeps the pale ones (owner, 2026-12-27). Not on Apple yet |
-| `gold` (`Gold`: `middle`, `onFill`) | The PlayStation side's gold; null on every other side ([PlayStation gold](#playstation-gold)) | `ui/Gold.kt` | — | Not on Apple yet |
+| `fill`, `onFill`, `gradientEnd`, `progress` | The solid fill of what is selected, on or the main action (selected tab, primary button, switch, focused navigation button, help panel's icon) and what sits on it (C2); every gradient that begins in the main colour (a switch, a progress line, a tick box) ends in `gradientEnd`, a slider's in `progress`, which defaults to it. They are `accent`, `onAccent` and `accent2` in every palette but XBOX, which fills in one green and rings in another, and PlayStation, whose gradients end in a light blue | `ui/Colors.kt · DelosColors.fill` | — | Not on Apple yet |
+| `status` (`StatusInks`: `online`, `ok`, `warn`, `bad`, `high`, `over`) | The state colours on the app's own surfaces. The fixed ones in every theme but PlayStation's: its dark one warns in orange #FF9F5A (a yellow would read as its gold), its light one has online and ok #10844A, warning #9A4300, `high` #8A5200, problem and `over` #9C1811 | `ui/Colors.kt · StatusInks` | — | The PC's light theme keeps the pale ones (owner, 2026-12-27). Not on Apple yet |
 | `offEdge`, `track` | On a theme whose tracks are as white as the row: a 2 px edge round a switch, a tick box or a status dot that is off, and the rest of a slider's track (PlayStation light: `text3`, and it at 38 % over `surface3`); elsewhere none and `surface3` | `ui/MotionKit.kt · MotionSwitch`, `ui/CheckOption.kt`, `ui/StatusDot.kt`, `ui/Rows.kt` | — | Not on Apple yet |
 | `restShadow`, `pillLine` | Small white glass on a pale ground (PlayStation light): the soft shadow under a circle or a pill at rest, `0 10 26 −18` #0A2A55, which gives way to the focus ring; a TV draws no shadow but a stronger pill edge, `text` at .26 | `ui/Focus.kt · restShadow`, `ui/Colors.kt · pillLine` | — | Not on Apple yet |
-| `faceFill`, `faceLine` | The disc behind a page's face or warning and its edge: `accent` at .16 / .42; on a side with its own `fill` that fill at .34, its edge `accent2` at .5; on the PlayStation side the edge is gold | `ui/Colors.kt` | — | Not on Apple yet |
+| `faceFill`, `faceLine` | The disc behind a page's face or warning and its edge: `accent` at .16 / .42; on a side with its own `fill` that fill at .34, its edge `accent2` at .5 | `ui/Colors.kt` | — | Not on Apple yet |
 | `StatusColors.warnText(dark)` | A warning as text or glyph, readable in both themes | `ui/Colors.kt` | — | — |
 | `glow`, `scrim` | Focus bloom and modal backdrop | `ui/Colors.kt:41–42,123–124,137–138` | `Colors.swift:111–112,170–171,187–188` | Glass and blur differ by platform |
 | `accent3Line`, `accent3OnDark` | Faint third-color border; readable third color on dark art | `ui/Colors.kt:20,56,59 · DelosColors` | `Colors.swift:200 · onAccent3` is related, not equivalent | No corresponding named `accent3Line` / `accent3OnDark` token in `Colors.swift`; consolidation proposed |
@@ -77,40 +76,6 @@ The palette tuple is `(base hue, base saturation, main hue, secondary hue, third
 | PC | The player's, or Material You | The player's kind |
 | PlayStation | `playStationColors(dark)`, in the player's theme | `PlayStationBackground`: dark the navy with a blue and a gold ribbon of light, light the veil ([Effects](#effects)) |
 | XBOX (off: `XBOX_SUPPORTED`) | `xboxColors(dark)`: `fill` #107C10 with white ink in both themes; `accent` and `progress` #9BF00B dark, #107C10 light; `accent2` #5DC21E dark, #0E700E light | `XboxBackground`; in the Game Pass library with the focused game over it (`XboxCloudTint`) |
-
-#### PlayStation gold
-
-The PlayStation side has a second colour beside its blue (owner, 2026-12-29, prototype `ps-zlata-1`, variant C): **blue is what you control, gold shows a value and decorates.** Focus, the main button, the chosen tab, everything switched on and the halo of a held knob are blue. A state never relies on gold, and gold is never a warning. The PC and XBOX sides have none (`DelosColors.gold` is null there).
-
-| Token | Dark, and over the video | Light | Use |
-|---|---|---|---|
-| `accent3` | #F7CF78 | #B5851A | Lines, dots, rings; never a text |
-| `accent3Text` | #F7CF78 | #6F5111 | A text, a number or an icon that only shows something (`shownIn`) |
-| `gold.onFill` | #F7CF78 | #F7CF78 | On a blue fill: never the only sign of anything (2.2:1 dark, 4.0:1 light) |
-| `valueBrush` | `accent` 0, #70C4FF .60, `accent3` .94 | `accent` 0, #8DB7E4 .60, `accent3` .94 | The line of a value, over the length that is filled |
-
-`accent3Hue` stays 190 dark, 192 light: what is only derived from it (a toast's action, the Full keyboard's Hide key) stays blue.
-
-**Gold never lies on the edge of glass** (owner, 2026-12-29). A surface drawn with Liquid Glass keeps its own light edge, blur, refraction and highlights on every side, the stream menu above all. Gold is only in its content, clear of the edge: a value, the end of a slider, an icon at rest, a heading. A surface that is glass in the full look and flat in the light look has no gold edge in either.
-
-| Element | Surface | Gold |
-|---|---|---|
-| Console circle, pill button, search circle | Glass | No edge; a secondary pill's icon at rest |
-| Help panel, context menu, "Which console?" card and its tiles, PIN pad, result and offer cards | Glass | No edge; a context menu's icons at rest and a 34 × 4 line under its name, the resting tile's symbol |
-| PIN digit box | Glass | No edge; a 34 × 4 line under a typed digit, 12 clear of the box's edge |
-| Stream menu: dock tiles, page, pills | Glass | No edge, no sheen; the page's title symbol, icons at rest, sliders and their numbers, the ring of a switch that is on |
-| Value badge over a dock tile | Flat, but it lies over the tile's edge | None |
-| Volume dial, statistics | The window's blur | No edge; a point at the end of the arc; the title and the rules between its parts |
-| L1 / R1 badges | Flat | 1 px edge at .6 |
-| Tick of the console used last | Flat disc, on the circle's edge | 3 px ring inside the disc, nothing on the circle |
-| Help panel's disc | Flat, inside the panel | `bg2` with 16 % gold, a gold symbol, a 3 px ring 5 outside it |
-| Measured value in a row or in a self-sorting list | On its row; the list is glass | The number, no edge; the mark of the chosen row and the focus stay blue |
-| Chosen tab | Flat blue fill | 34 × 4 line at its foot, which travels with the fill |
-| Switch that is on; slider's knob | Flat | 3 px ring round the knob; the knob's rim. A bitrate slider with zones keeps its zones' colours |
-| TV loader's circle, result page's disc | Flat | 3 px ring 9 outside; the edge |
-| Section heading | On the background | The text and a 16 × 3 dash before it. It and the start screen's notice stand on `GroundedText`, an edge of `bg` at .7 round the letters, so they read while the gold line passes under them (a heading at least 4.5:1) |
-
-Apple counterpart: none yet. The side there keeps its cyan third colour.
 
 #### Readable colours
 
@@ -269,18 +234,26 @@ class alone chooses its glass; no screen picks or overrides a glass of its own.
   `RenderEffect`, so the menu window holds the picture's copy (`StreamPictureCopy`, `PixelCopy` at 1/8 size, about 30 a second, only
   while the menu shows) blurred as the window blurs the video, as a glass source that is recorded but never drawn
   (`StreamGlass.kt · StreamPictureSource`), under the menu's gradient and, for a row picker, the dock and the popover (Gaps below).
-- **A dark hairline outside the edge, as Apple's** (owner, 2026-12-19; measured on the iPad): Liquid Glass shows no soft shadow
-  round its shapes, only one device pixel (0.5 pt) just outside the edge at the left and right, the background there about 65 %
-  darker (bg 30 → 10, 46 → 16), fading out by the diagonals, none at the top and bottom. Apple: the system draws it. Android and
-  Linux: `ui/Layers.kt · glassHalo(shape, source)` before the surface's clip (it lies outside the shape; every glass call site
-  has it), `haloLine` on the hint's outline with its pointer and in `CaretCardGlass` (menus and row popovers): a 2.3 stage px stroke (1 dp on the Odin) outside the outline, black .71
-  under a horizontal gradient that fades within 12 % of the width from each side; built once per size, no blur (Odin Start at rest,
-  with the moving edge: p90 7 ms, 0 janky frames). Only where the surface is live Haze glass: none on a TV plate or a plain tint. The
-  owner judged it on the Odin beside the iPad: first 0.5 dp at .65 (barely seen), then 1 dp at .9, then 8 % weaker (.83), final 15 % lighter
-  everywhere (.71, owner 2026-12-19); at .83 the "Pair a new PC" circle's sides read 9–11 over a background of 48 (iPad 16 over 46).
-  **In a light theme it is black .1** (owner, 2026-12-27: .71 read as black brackets round every circle, card and pill): Apple's light
-  glass darkens the background at its sides by 10 % (clear) and 15 % (regular), measured on iPadOS 27 over `#F3F6F1`; the `line` token
-  carries the outline there. It is the palette's `DelosColors.halo`, so it fades with a theme change, and glass over the stream's video keeps the dark value.
+- **A dark hairline outside the edge, as Apple's** (owner, 2026-12-19; measured anew 2026-12-29, when he found ours too black): Liquid
+  Glass darkens exactly one device pixel (0.5 pt) just outside its left and right edges: full along the straight sides, a tenth left at
+  the corners' middle, nothing at the top and bottom, which have a light line. It is the same for a circle, a pill, a tile and a panel, with
+  and without a tint, clear and regular, in both themes; it follows the ground alone (iPadOS 27.2, sRGB levels; the simulator draws it as the
+  iPad does, which gave 30 → 10 and 46 → 16):
+
+  | Ground | 13 | 30 | 46 | 64 | 128 | 191 | 242 |
+  |---|---|---|---|---|---|---|---|
+  | Light the pixel loses, clear glass | 69 % | 70 % | 65 % | 62 % | 50 % | 38 % | 28 % |
+
+  Regular glass over a ground brighter than 128 loses more and adds a soft wide shadow; ours does neither. Apple: the system draws it.
+  Android and Linux: `ui/Layers.kt · glassHalo(shape, source)` before the surface's clip (it lies outside the shape; every glass call site
+  has it), `haloLine` on the hint's outline with its pointer and in `CaretCardGlass` (menus and row popovers): 1.5 stage px (Apple's pixel in
+  its real size on the Odin; it was 2.3), black .65 in a dark theme (it was .71), .5 over the stream's picture (`GLASS_HALO_MEDIA`, a middle
+  ground: no sampling), and it fades within a third of the corner's radius, so no black runs round the corner of a wide shape (it was 12 % of
+  the width). A card with a caret says where its sides are (`CaretShape`). A line that a coarse screen makes wider (`glassLinePx`, 1.5 px at
+  least) is as much lighter. Built once per size, no blur. Only where the surface is live Haze glass: none on a TV plate or a plain tint.
+  **In a light theme it is black .1** (owner, 2026-12-27: .71 read as black brackets round every circle, card and pill); the `line` token
+  carries the outline there. It is the palette's `DelosColors.halo`, so it fades with a theme change. Inside the edge Apple's glass is nowhere
+  darker, so Haze's `edgeShadow` is off.
 - **White glass on a pale ground** (PlayStation light, 2026-12-27): small glass (circles, pills) stands on the soft `restShadow`; large
   glass still has none.
 - **Glass edge lines are drawn to the stage** (owner, 2026-12-19, the Steam Deck beside the Odin): the halo, the white edge, the bezel
@@ -748,7 +721,7 @@ Mistakes found in review and what the design system now says about them. Newest 
 
 | Date | What went wrong | Why | Rule or token now |
 |---|---|---|---|
-| 2026-12-29 | The approved gold prototype rimmed the console circles, the panels, the PIN pad and the stream menu's tiles; the owner saw that it would spoil the Liquid Glass | The prototype drew glass as flat fills, so a rim cost nothing there; in the app the edge is the glass's own light | Gold never lies on the edge of glass, in the light look neither ([PlayStation gold](#playstation-gold)). A decoration from a prototype is checked against the surface it lands on in the code |
+| 2026-12-29 | The PlayStation side got its gold as new parts: lines under tabs and names, dashes, rings round badges, knobs and discs, edges round letters. The owner had asked for a palette and rejected it on the Odin | An approved prototype drew the gold as decorations, and a token of its own (`gold`) let each component ask for the side | A palette change touches colour tokens only; a new line, ring or edge is a new element and needs its own approval. No component asks which side it draws |
 | 2026-12-29 | Some tunnels reached their end, stood there for up to three seconds, and only then the stream came; the owner saw it on the Odin | The exit began with the first picture or after 3 s and waited halfway for the effect; an XBOX sends a few pictures and starts its video again. The scenes that move only with the flight (the ribbons) stood quite still | What opens into something waits before it begins, never inside: `LaunchOpening` begins once the stream runs (`LaunchFlow`) and goes through in one go. `LaunchOpeningTest` fails on any wait inside |
 | 2026-12-29 | Behind the information in the launch tunnels stood a blurred rectangle with edges to see (owner, on the Odin) | The tunnel stepped back wholly over a box always .92 of the height wide, whatever the text, and came back within .16; brightness was capped, so a bright wall became one flat tone | A shade under text never shows its shape ([Launch tunnel](#launch-tunnel)); `LaunchTunnelTest` holds the falloff to zero without a bend, `TunnelTextInstrumentation` the drawn picture to the falloff |
 | 2026-12-29 | "Try again" in a cloud game's start card had no focus; the next press opened the settings behind the card (final review) | Each answer of the service drew a button of its own; the focus was asked for once, for the first | One button whose words, icon and action change; where the form itself changes (a row to a column, a button that goes) the focus is asked for in the same frame. A test goes through every state |
@@ -809,6 +782,7 @@ Mistakes found in review and what the design system now says about them. Newest 
 | 2026-12-20 | On Android tablets, large Chromebook / DeX windows, Android TV and Linux the side menu was still the full-height edge panel, while DELOS for Apple had floated it as a rounded box on the iPad, the Mac and Apple TV | The box was designed and shipped on Apple first, against "Android first, then Apple"; nothing in the side menu's row named its style rule, so the gap went unnoticed | Side menu: one style decision (`SideMenuStyle.of`, shared by Android and Linux, unit-tested from Apple's `SideMenuStyleTests`), recorded in the Side menu row with its numbers; a presentation decided per platform goes into one shared decision with tests on both |
 | 2026-12-19 | Every first-use hint taller than one line: a tall card kept one 84 px corner on straight sides, so it read as a box, not a bubble; widening it to two lines to stay a pill broke the hint's widths | A capsule's look was tied to its text's line count, and the fix reached for the size instead of the shape | First-use hint: every hint a capsule (half its height round at each end) at its own widths; the content keeps clear of the round ends by growing the sides (`HintCapsule.sides`); a hint's width never grows past its tokens to change its shape |
 | 2026-12-19 | Odin, a real stream: the stream menu's glass tiles and popover did not follow the tilt, the shell's glass did | The stream menu is its own dialog window with its own composition; `LocalGlassLight` was provided only in `ShellHost`, so the menu's glass got the resting light (the debug preview runs inside the shell and hid it) | G1 "The light follows the device": every composition root of its own provides the screen-tree locals itself (`rememberGlassLight(moves, resumed = activity)` in the stream menu); a window of its own is checked on the device, not only in a preview hosted by the shell |
+| 2026-12-29 | The dark line beside Android's glass read as a black outline, most of all over a bright game | It was matched by eye to one measurement over a nearly black ground and drawn 2.3 px wide where Apple has one pixel; its fade was a share of the width, so on wide shapes it ran onto the top and bottom | G1 "A dark hairline outside the edge": an effect copied from Apple is measured over dark, middle and bright grounds, its width as well as its strength |
 | 2026-12-19 | DELOS for Linux on the Steam Deck: the glass edge looked jagged and weaker than on the Odin | The halo, white edge and bezel were sized in dp: at the Deck's density 1 a 1 dp line is one pixel, 1.5 stage px against the Odin's 2.3, so the curve stair-stepped and the edge lost a third of its width | G1 "Glass edge lines are drawn to the stage": glass edge geometry in stage px (`glassLinePx`), never under 1.5 px; an edge tuned on one device is checked on a density-1 screen too |
 | 2026-12-19 | Android: the stream menu's tiles and popover stayed the prototype's frosted fills with heavy shadows while the iPad's were Liquid Glass; the first glass tiles then read 60 % darker than the picture beside them, the iPad's 7 levels lighter | The video lies in another window, so Compose glass had nothing to sample and the menu kept fills "until the platform allows"; then Apple's dark scrim was copied as a plain fill, without the lift Liquid Glass adds by itself | G1 "Glass over the stream's video": glass samples a copy of what it cannot reach (`StreamPictureSource`), and a tint copied from Apple is checked against the iPad's measured levels (`GLASS_LIFT_MEDIA`); "Stream tile shadow": one token on every platform |
 | 2026-12-19 | Odin, a PlayStation stream: the "Your PlayStation's buttons" tip sat in the top start corner over the statistics and the game's own menu, pointed at nothing, and was a huge oval with its text wrapped narrow and its Close chip in the bottom end corner | Its place was a corner with no meaning; every hint was the full pill, so a four-row card got an arc half its height; the stream's hint window wrapped its content at the platform's 320 dp dialog width; the Close chip stood at the text's end | First-use hint: a tip about nothing on the screen is centred (`HintPlace.Center`, above the stream's hint when both show); one corner `HintSize.CORNER` (a one-line hint stays the full pill); the hint window takes the card's measured size and bubbles; the Close chip at the bubble's bottom centre in every hint ([Bubble](#bubble), Anatomy) |
