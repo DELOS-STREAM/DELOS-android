@@ -15,8 +15,10 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** What the grid shows: one list with its own scroll. Another list is another page, turned to from the side of [travel] (−1, 0, +1). */
-internal class XboxCloudPage(val number: Int, val games: List<CloudGame>, val travel: Int, val grid: LazyGridState) {
+/** What the grid shows: one list with its own scroll. Another list is another page, turned to from the side of [travel] (−1, 0, +1); so are other covers a row ([zooms]). */
+internal class XboxCloudPage(val number: Int, val games: List<CloudGame>, val travel: Int, val grid: LazyGridState, val zooms: Boolean = false) {
+    /** The layout it was drawn with last: a page that leaves keeps it. */
+    var layout: XboxCloudLayout? = null
     val rows get() = games.size
 }
 
@@ -78,7 +80,7 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
                 changes = CloudChanges(emptySet(), emptySet())
                 show(next)
                 // The same games in the same places, with what is new about them: another cover, another way to start
-                page = XboxCloudPage(page.number, page.games.map { now.byId[it.id] ?: it }, 0, page.grid)
+                page = XboxCloudPage(page.number, page.games.map { now.byId[it.id] ?: it }, 0, page.grid, page.zooms)
             }
             before.games.isEmpty() || atTop() -> adopt(next)
             else -> {
@@ -120,7 +122,7 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
     private fun turn(travel: Int, scroll: Int = 0) {
         val games = search?.let(catalog::search) ?: catalog.list(filter)
         if (games.map { it.id } == page.games.map { it.id }) {
-            page = XboxCloudPage(page.number, games, 0, page.grid)
+            page = XboxCloudPage(page.number, games, 0, page.grid, page.zooms)
             return
         }
         if (games.none { it.id == focused }) focused = games.firstOrNull()?.id
@@ -146,9 +148,13 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
     var columnsVersion by mutableIntStateOf(0)
         private set
 
+    /** Where the grid stands with another number of covers a row; the page on the screen knows. */
+    var place: ((columns: Int) -> LazyGridState)? = null
+
     fun setColumns(kind: String, columns: Int) {
         columnsKept[kind] = columns
         columnsVersion++
+        page = XboxCloudPage(page.number + 1, page.games, 0, place?.invoke(columns) ?: LazyGridState(), zooms = true)
     }
 
     companion object {
