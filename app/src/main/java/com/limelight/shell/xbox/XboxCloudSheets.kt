@@ -39,6 +39,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -121,11 +122,16 @@ internal fun XboxCloudLayer(sheet: XboxCloudSheet?, onDismiss: () -> Unit) {
  * card shows another picture: the cover grows out of its middle and fades in, never stretched.
  */
 internal fun Modifier.cloudFlight(from: Rect?, progress: () -> Float): Modifier = if (from == null) this else composed {
-    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    onGloballyPositioned { place[0] = it }.graphicsLayer {
+    var place by remember { mutableStateOf<LayoutCoordinates?>(null, neverEqualPolicy()) }
+    onGloballyPositioned { place = it }.graphicsLayer {
         val p = progress()
-        val to = place[0]?.takeIf { it.isAttached }?.boundsInRoot()
-        if (p == 1f || to == null || to.height <= 0f) return@graphicsLayer
+        if (p == 1f) return@graphicsLayer
+        val to = place?.takeIf { it.isAttached }?.boundsInRoot()
+        if (to == null || to.height <= 0f) {
+            // Its place is known a frame later: until then the cover it comes from still stands there, and this one would flash at the end of its way
+            alpha = 0f
+            return@graphicsLayer
+        }
         transformOrigin = TransformOrigin(0f, 0f)
         val wide = from.width > from.height
         val scale = from.height / to.height

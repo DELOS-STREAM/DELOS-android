@@ -126,10 +126,10 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
 
     val layout = remember(stage) { XboxCloudLayout(stage, false) }
     val fit = remember(stage) { cloudInfoFit(stage, layout) }
-    val open = remember(game.id) { Animatable(0f) }
+    val open = state.infoOpen
     var leaving by remember(game.id) { mutableStateOf(false) }
     val settled = { open.value == 1f && !leaving }
-    LaunchedEffect(game.id) { open.animateTo(1f, if (still || tv) snap() else tween(OPENS, easing = EaseOut)) }
+    LaunchedEffect(game.id) { open.snapTo(0f); open.animateTo(1f, if (still || tv) snap() else tween(OPENS, easing = EaseOut)) }
     val lends = from != null && from.width < from.height && !still && !tv
     DisposableEffect(game.id) {
         if (lends) state.lent = game.id
@@ -143,6 +143,8 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
         scope.launch {
             if (scroll.value > 1) scroll.scrollTo(0)
             open.animateTo(0f, if (still || tv) snap() else tween(LEAVES, easing = Motion.Ease))
+            // With the page, not after it: a frame with neither cover would blink
+            state.lent = null
             onClosed()
             feedback.silenceNextFocus()
             // Opened from the options its row is gone: the page's own place takes the focus
@@ -242,7 +244,8 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
         true
     }) {
         Box(Modifier.fillMaxSize().then(if (tv) Modifier else Modifier.hazeSource(haze, zIndex = 1f))) {
-            OverviewBackdrop({ open.value }, settled, shell.hero, scroll::value, still || tv, maxOf(DEEP_BLUR, appearance.heroBlur))
+            // The library's own background stays under the page. Down at the texts the dark theme's bright ribbons step back a little; the light one's never need to
+            Box(Modifier.fillMaxSize().drawBehind { if (ringColors.dark && scroll.value > 0) drawRect(ringColors.bg, alpha = DEEP_DIM * (scroll.value / (DEEP_AT * k)).coerceAtMost(1f)) })
             CompositionLocalProvider(LocalOverviewFocus provides focus, LocalBackdropHaze provides null, LocalBringIntoViewSpec provides OverviewNoAutoScroll, LocalOverviewLayout provides fit) {
                 val fades by remember { derivedStateOf { open.value == 1f || scroll.value > 0 } }
                 Box(Modifier.fillMaxSize()
@@ -250,8 +253,7 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
                     .then(if (!fades) Modifier else if (tv) Modifier.pageEdgeFade(stage, pageFade(stage)) else Modifier.edgeFade(stage, vertical = true, pageFade(stage), dissolve = false))
                     .smoothWheelScrolling(scroll).verticalScroll(scroll)) {
                     Column(Modifier.fillMaxWidth().onGloballyPositioned { focus.host = it }) {
-                        // Over a bright picture the quiet greys would not read
-                        val head = legibleHeader(LocalDelosColors.current, if (appearance.heroBackground) appearance.heroOpacity / 100f else 0f)
+                        val head = LocalDelosColors.current
                         CompositionLocalProvider(LocalDelosColors provides head.copy(text2 = head.text, text3 = head.text2)) {
                             Header(library, state, game, details, known, looking, fit, layout, area.top, { open.value }, from, play, verdict, answer, ratings::value, still || tv, media.isNotEmpty(),
                                 active = !leaving && viewer == null && shell.layer == null, settled = settled(), onPlaced = { playAt = it }, register = { parts[it] = PartFocus(HEAD) }, onFocused, { hovered = true }) { onStart(game) }
@@ -528,4 +530,8 @@ private const val LEAVES = 240
 
 /** How high the ratings and the times are: the places kept for them. */
 private const val RATINGS_ROW = 104f
+/** How far the background steps back once the page is scrolled this many stage px. */
+private const val DEEP_DIM = .55f
+private const val DEEP_AT = 520f
+
 private const val TIMES_ROW = 64f

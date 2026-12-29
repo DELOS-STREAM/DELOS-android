@@ -324,7 +324,8 @@ Behind the same switches as the tab. Components: [DESIGN_SYSTEM.md](../DESIGN_SY
 1. From the top: the **player** (his real name, or the gamertag alone; the gamertag and Gamerscore; the plan with the number of games and
    the best picture it gives from the cloud; the hours left), **Continue playing** with the twelve games played last, the **tabs** (all, new, leaving soon, popular; one without games is not offered) with the tools, and the **grid**. The player and
    those games scroll away, the tabs stay. They stand on the page without boxes or lines, 52 stage px between their visible edges (44 on a
-   compact stage; `XboxCloudLayout.blockGap`), and the page's ground comes up behind them as far as their texts need over a bright picture.
+   compact stage; `XboxCloudLayout.blockGap`), and the library has a background of its own: the start tab's wave with the focused game over it in green
+   ([DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Game Pass library's background"), which stays while Game info opens and closes.
    On a short stage the cards get smaller, down to 104 high; where still no covers would show the page opens one block down, and Up from the cards brings the player back. A card is never too narrow for twelve letters of its game's name, so a low one gets wider than 16:9; without games played last their row is not there.
 2. Only what the service said shows. It never names the day the hours renew, so the page says how often they do and never a date.
 3. **L1 / R1** turn the tabs, **L2 / R2** the covers a row (of 3 to 6 those whose covers fill the row: 4 to 6 on 16:9; a phone offers one number and no hint; kept for each kind of stage; the grid zooms as one sheet round the focused cover), **Y** opens the
