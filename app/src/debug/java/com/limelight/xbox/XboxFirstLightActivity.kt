@@ -24,6 +24,7 @@ import com.limelight.DelosStreamActivity
 import com.limelight.shell.data.qrCode
 import com.limelight.shell.xbox.XBOX_CONSOLE_EXTRA
 import com.limelight.shell.xbox.XBOX_PRODUCT_EXTRA
+import com.limelight.shell.xbox.launchXboxStream
 import com.limelight.diag.DiagLog
 import java.util.Locale
 import java.util.TimeZone
@@ -185,6 +186,7 @@ class XboxFirstLightActivity : Activity() {
         show(if (consoles.isEmpty()) "No console found. Turn it on and allow remote features in its settings." else "Turn the console on, then tap it.")
         for (console in consoles) button("${console.name}\n${power(console.power)}") { run(console, XboxTest.WITH_INPUT) }
         button(qualityLabel()) { quality(::showConsoles) }
+        for (console in consoles) button("Probe \"Play from the console\": ${console.name}") { probePage(console) }
         button("Cloud gaming") { cloud() }
         button("Look again") { startOver() }
         button("Sign out") { signOut() }
@@ -247,6 +249,115 @@ class XboxFirstLightActivity : Activity() {
         text(report.lines().drop(1).joinToString("\n\n"), 15f).gravity = Gravity.START
         for (test in XboxTest.entries) button(if (test == shown) "${test.label}: again" else test.label) { run(console, test) }
         button("Back to the consoles") { startOver() }
+    }
+
+    // ---- "Play from the console": what the console allows (decisions 55 to 57). Every request is one press, and nothing is repeated ----
+
+    private var installed: List<XboxConsoleProbe.Installed>? = null
+    private var installedOn: String? = null
+    /** What each press brought, for the owner to read; the log has the codes alone. */
+    private var probed = emptyList<String>()
+
+    private fun probe() = XboxConsoleProbe(http, tokens, log) { UUID.randomUUID().toString() }
+    private fun library() = service.library.state.value.games
+
+    private fun probePage(console: XboxConsole, note: String? = null) {
+        if (installedOn != console.id) { installed = null; probed = emptyList(); installedOn = console.id }
+        show(note ?: "What can DELOS do on ${console.name}?")
+        text("Nothing happens by itself: every button sends one question or one command. State when last looked: ${power(console.power)}", 16f)
+        probed.forEach { text(it, 16f) }
+        button("1. What is installed?") { readInstalled(console) }
+        installed?.let { list ->
+            val there = list.mapNotNullTo(HashSet()) { it.product }
+            val known = library().mapTo(HashSet()) { it.id }
+            button("The names of the games") { namesPage(console, list) }
+            button("2. Start an installed game") {
+                probeList(console, "Start which game on the console?", list.filter { it.game && it.product != null }.sortedByDescending { it.product in known }.map { it.product!! to it.name }, installed = true)
+            }
+            button("3. Open a Game Pass game that is NOT installed") {
+                probeList(console, "Which game that is not on the console?", library().filter { it.playable && it.id !in there }.sortedBy { it.name.lowercase() }.map { it.id to it.name }, installed = false)
+            }
+        }
+        button("4. Open the console's stream, to see where it stands") { launchXboxStream(this, console.id, console.name, null) }
+        button("Back to the consoles") { startOver() }
+    }
+
+    private fun readInstalled(console: XboxConsole) {
+        show("Asking the console.")
+        start {
+            val from = System.nanoTime()
+            val found = probe().installed(console.id)
+            val took = (System.nanoTime() - from) / 1_000_000
+            ui {
+                installed = found
+                probed = listOf("Installed, answered in $took ms:") + XboxConsoleProbe.summary(found, library().mapTo(HashSet()) { it.id })
+                log.line("probe: ${probed.drop(1).joinToString("; ")}")
+                probePage(console, "That is on the console.")
+            }
+        }
+    }
+
+    private fun namesPage(console: XboxConsole, list: List<XboxConsoleProbe.Installed>) {
+        val known = library().mapTo(HashSet()) { it.id }
+        show("Games on the console (+ is in our library)")
+        text(list.filter { it.game }.sortedBy { it.name.lowercase() }.joinToString("\n") { "${if (it.product in known) "+" else "–"} ${it.name.ifEmpty { "(no name)" }}, ${it.bytes / 100_000_000 / 10.0} GB" }, 16f).gravity = Gravity.START
+        button("Back") { probePage(console) }
+    }
+
+    private fun probeList(console: XboxConsole, heading: String, games: List<Pair<String, String>>, installed: Boolean, part: String = "") {
+        show(if (games.isEmpty()) "There is none to choose from. Open the library once in DELOS, then look again." else heading)
+        val field = EditText(this).apply {
+            setTextColor(Color.WHITE)
+            isSingleLine = true
+            setText(part)
+        }
+        column.addView(field, LinearLayout.LayoutParams(minOf(dp(480), resources.displayMetrics.widthPixels - dp(48)), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(16) })
+        button("Show only names with this") { probeList(console, heading, games, installed, field.text.toString().trim()) }
+        val found = games.filter { it.second.contains(part, ignoreCase = true) }
+        for ((product, name) in found.take(MOST_ROWS)) button(name.ifEmpty { "(no name)" }) { openPage(console, product, name, installed) }
+        if (found.size > MOST_ROWS) text("${found.size - MOST_ROWS} more: write a part of the name.", 16f)
+        button("Back") { probePage(console) }
+    }
+
+    /** The last look before the command: a second press sends it. */
+    private fun openPage(console: XboxConsole, product: String, name: String, installed: Boolean) {
+        show(name)
+        text(if (installed) "This starts the game on ${console.name}, now. A game that runs there may be closed." else
+            "This game is not on ${console.name}. The same command is sent: the console may open its Store page, ask to install it, or refuse. Watch its picture.", 18f)
+        button(if (installed) "Start it on the console" else "Send it to the console") {
+            show("Sending it.")
+            start {
+                val operation = try {
+                    probe().open(console.id, product)
+                } catch (e: XboxException) {
+                    if (e.failure == XboxFailure.CANCELLED) throw e
+                    log.line("probe: ${if (installed) "installed" else "not installed"} game refused")
+                    ui { probed = probed + "$name: refused, ${e.message}"; probePage(console, "The console refused.") }
+                    return@start
+                }
+                log.line("probe: ${if (installed) "installed" else "not installed"} game sent")
+                ui { probed = probed + "$name: the service took the command"; sentPage(console, name, operation) }
+            }
+        }
+        button("Back") { probePage(console) }
+    }
+
+    private fun sentPage(console: XboxConsole, name: String, operation: String?, answers: List<String> = emptyList()) {
+        show("Sent: $name. What does the console show?")
+        answers.forEach { text(it, 16f) }
+        if (operation != null) button("Ask how it went") {
+            show("Asking.")
+            start {
+                val now = probe().status(console.id, operation).ifEmpty { listOf("The service says nothing of it.") }
+                ui { probed = probed + now.map { "$name: $it" }; sentPage(console, name, operation, answers + now) }
+            }
+        } else text("The answer named no operation to ask about.", 16f)
+        for (seen in listOf("The game started", "Its Store page opened", "It asked to install", "Nothing happened", "Something else")) button("I saw: $seen") {
+            log.line("probe: seen on the console: $seen")
+            probed = probed + "$name, seen: $seen"
+            probePage(console, "Noted.")
+        }
+        button("Back") { probePage(console) }
     }
 
     // ---- Cloud gaming, first light: nothing here starts a title but the button that says so ----

@@ -183,6 +183,7 @@ Outbound connections:
 | XBOX's cloud servers (UDP, the addresses the service gives), debug builds only | A cloud stream | As to an XBOX console |
 | `xccs.xboxlive.com/lists/devices` (HTTPS), debug builds only | When the streaming service lists no console | An Xbox Live token |
 | `xccs.xboxlive.com/commands` (HTTPS), debug builds only | Sleep mode in the stream menu of an XBOX stream | An Xbox Live token, the console id, the command, a random id |
+| `xccs.xboxlive.com/lists/installedApps`, `/commands`, `/opStatus` (HTTPS), debug builds only | One button each on the XBOX test screen ("Play from the console"), never by itself | An Xbox Live token, the console id, the product id of the chosen game, the id of the operation, a random id |
 | `profile.xboxlive.com/users/me/profile/settings` (HTTPS), debug builds only | While signed in, when the XBOX side shows, at most every five minutes, after a sign-in and on Refresh | An Xbox Live token |
 | The picture address the profile names, only hosts under `xboxlive.com` and `s-microsoft.com`, redirects not followed (HTTPS), debug builds only | With the profile, when the player has a picture | Nothing but the address; no token |
 | The XBOX console (UDP, the addresses the service gives), debug builds only | For the minute of a test | Connectivity checks, DTLS, reception reports, channel messages |
