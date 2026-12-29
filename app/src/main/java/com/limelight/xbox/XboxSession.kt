@@ -148,6 +148,8 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
                 if (refusing != null) {
                     log.line("start: the chosen region refused (${e.message}), now the service's default")
                     refused = refusing
+                    // Its patience is not the default's
+                    silentSince = null
                     delete()
                     continue
                 }
@@ -317,6 +319,8 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
         exchange(MICROPHONE_OFFER, MICROPHONE_ANSWER, XboxExchange.microphoneBody(sdp), MICROPHONE_LIMIT_MS, old = first)
 
     private fun exchange(offer: String, answer: String, body: String, limitMs: Long, old: String? = null): JsonObject {
+        // What got no answer before this question says nothing about it
+        silentSince = null
         val sent = own(offer, "POST", "sdp", parseObject(body))
         if (!sent.ok) throw refusal(offer, sent)
         log.line("$offer: HTTP ${sent.code}")
