@@ -69,7 +69,7 @@ class XboxHandOverTest {
         for (none in listOf(null, "NOTHING")) assertFalse(XboxHandOver.showProblem(shell, result(none), ::source))
         assertEquals(Screen.Start, shell.screen)
         assertTrue(XboxHandOver.showProblem(shell, result(XboxProblem.OTHER_DEVICE.name), ::source))
-        assertEquals(Screen.Xbox(XboxStep.Problem(XboxProblem.OTHER_DEVICE, "Living room", "code 7"), back = Screen.Start), shell.screen)
+        assertEquals(Screen.Xbox(XboxStep.Problem(XboxProblem.OTHER_DEVICE, "Living room", "code 7", "id-1"), back = Screen.Start), shell.screen)
         assertEquals(emptyList<String>(), unreached)
         assertTrue(XboxHandOver.showProblem(shell, result(XboxProblem.UNREACHABLE.name), ::source))
         assertEquals("the console no longer shows as on", listOf("id-1"), unreached)
@@ -98,5 +98,49 @@ class XboxHandOverTest {
         assertEquals("Lantern", intent.getStringExtra(DelosStreamActivity.EXTRA_PC_NAME))
         assertNull(com.limelight.shell.ui.LaunchHandoff.line)
         assertEquals(0f, com.limelight.shell.ui.LaunchHandoff.progress)
+    }
+
+    private val cloud = com.limelight.xbox.XboxTarget(com.limelight.xbox.XboxOffering.CLOUD, "TITLE").text
+    private fun again(problem: XboxProblem, target: String?) =
+        XboxHandOver.again(shell, Robolectric.buildActivity(Activity::class.java).get(), null, XboxStep.Problem(problem, "Lantern", target = target, product = "P1"), source())
+
+    @Test fun theProblemsButtonStartsWhatWasStarted() {
+        again(XboxProblem.SERVICE, cloud)
+        val intent = shadowOf(app).nextStartedActivity
+        assertEquals(cloud to "P1", intent.getStringExtra(XBOX_CONSOLE_EXTRA) to intent.getStringExtra(XBOX_PRODUCT_EXTRA))
+        assertEquals(Screen.XboxCloud, shell.screen)
+        again(XboxProblem.SERVICE, "id-1")
+        assertEquals("id-1", shadowOf(app).nextStartedActivity.getStringExtra(XBOX_CONSOLE_EXTRA))
+        assertEquals(Screen.Start, shell.screen)
+        again(XboxProblem.OFF, null)
+        assertNull("nothing was started", shadowOf(app).nextStartedActivity)
+    }
+
+    @Test fun theProblemsButtonNeverEndsAnotherDevicesGameByItself() {
+        for (problem in listOf(XboxProblem.RUNNING, XboxProblem.OTHER_DEVICE)) {
+            again(problem, cloud)
+            assertEquals("the start card asks first", Screen.XboxCloud, shell.screen)
+            assertNull(shadowOf(app).nextStartedActivity)
+        }
+        again(XboxProblem.SIGN_IN, cloud)
+        assertEquals(Screen.Xbox(XboxStep.Code(XboxWant.CLOUD), back = Screen.Start), shell.screen)
+        XboxHalves.cloud = true
+        again(XboxProblem.PLAYTIME, cloud)
+        assertEquals(Screen.Start to false, shell.screen to XboxHalves.cloud)
+    }
+
+    @Test fun backFromTheCloudsSettingsLeadsToTheCloudAndItsPictureNeverToAPc() {
+        shell.navigate(Screen.XboxCloud)
+        shell.hero = com.limelight.shell.ui.GameArt(cloudKey("P1"), 0f, 0f, "")
+        shell.navigate(Screen.XboxSettings())
+        shell.navigate(Screen.Settings)
+        shell.navigate(Screen.XboxSettings())
+        shell.back()
+        assertEquals("another page between them forgets nothing", Screen.XboxCloud, shell.screen)
+        shell.navigate(Screen.Home)
+        assertNull(shell.hero)
+        shell.hero = com.limelight.shell.ui.GameArt("pc", 0f, 0f, "")
+        shell.navigate(Screen.XboxCloud)
+        assertNull("nor a PC's behind the cloud", shell.hero)
     }
 }

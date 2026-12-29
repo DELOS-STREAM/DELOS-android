@@ -74,23 +74,21 @@ internal fun XboxCloudOpening(library: CloudLibrary, onRetry: () -> Unit, onSign
     val side = if (layout.flat) 250f else 330f
     Column(Modifier.fillMaxSize().contentAreaPadding(), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy((if (layout.flat) 12 else if (layout.narrow) 18 else 30).px, Alignment.CenterVertically)) {
-        Orbit(library, side, if (signedOut) Symbols.ACCOUNT_CIRCLE else if (failed) Symbols.WIFI_OFF else if (refused || empty) Symbols.PLAN else null)
+        Orbit(library, side, if (signedOut) Symbols.ACCOUNT_CIRCLE else if (failed) (if (library.failure == XboxFailure.NO_NETWORK) Symbols.WIFI_OFF else Symbols.WARNING) else if (refused || empty) Symbols.PLAN else null)
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.px)) {
             val title = when {
                 library.access == CloudAccess.NO_PLAN -> stringResource(R.string.xbox_plan_none)
                 library.access == CloudAccess.NOT_IN_COUNTRY -> stringResource(R.string.xbox_cloud_not_here)
                 signedOut -> stringResource(R.string.xbox_problem_sign_in_title)
-                failed -> stringResource(R.string.xbox_cloud_failed)
+                failed -> stringResource(if (library.failure == XboxFailure.NO_NETWORK) R.string.xbox_cloud_failed else R.string.xbox_sign_in_failed_title)
                 empty -> stringResource(R.string.xbox_cloud_no_games)
                 else -> stringResource(step.label)
             }
             BasicText(title, style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (layout.flat) 34 else 40).tpx, textAlign = TextAlign.Center))
-            val total = opening?.total
             val note = when {
                 library.access == CloudAccess.NO_PLAN -> stringResource(R.string.xbox_plan_none_note)
                 library.access == CloudAccess.NOT_IN_COUNTRY -> stringResource(R.string.xbox_cloud_not_here_note)
                 signedOut -> stringResource(R.string.xbox_problem_sign_in)
-                failed && total != null && opening.done > 0 -> stringResource(R.string.xbox_cloud_failed_kept, groupedNumber(opening.done), groupedNumber(total))
                 failed -> stringResource(R.string.xbox_sign_in_failed)
                 empty -> stringResource(R.string.xbox_cloud_no_games_note)
                 step == CloudStep.TITLES -> stringResource(R.string.xbox_cloud_asking)

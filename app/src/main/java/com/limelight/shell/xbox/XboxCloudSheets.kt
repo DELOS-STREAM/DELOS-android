@@ -37,11 +37,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -59,6 +63,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,6 +81,8 @@ import com.limelight.xbox.CloudPlayers
 import com.limelight.xbox.CloudReset
 import com.limelight.xbox.CloudRunning
 import com.limelight.xbox.XboxFailure
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** The layers over the cloud's page: the filter from the right, the start card in the middle. The shell draws the scrim under them. */
@@ -149,10 +156,9 @@ private fun FilterSheet(state: XboxCloudState, open: Boolean) {
     val filter = state.filter
     val catalog = state.catalog
     val layout = remember(stage, state.columnsVersion) { XboxCloudLayout(stage, true, state.columns(XboxCloudLayout.kind(stage))) }
-    val top = (if (stage.compact) 24f else 40f) + stage.safe.top
-    val bottom = ScreenInsets.footerContent(ScreenFooter.HINT_BAR, stage.safe.bottom) + 20f
-    Column(Modifier.padding(top = top.px, bottom = bottom.px, end = (28f + stage.safe.right).px)
-        .width(minOf(if (layout.flat) 760f else 690f, stage.stageWidth - 60f).px).height((stage.stageHeight - top - bottom).px)
+    val area = stage.contentArea(ScreenHeader.STATUS_BAR, ScreenFooter.HINT_BAR)
+    Column(Modifier.padding(top = area.top.px, bottom = area.bottom.px, end = StatusBarLayout.edge(stage.safe.right).px)
+        .width(minOf(if (layout.flat) 760f else 690f, layout.width).px).height(area.height.px)
         .focusProperties { onExit = { if (open) cancelFocusChange() } }.focusTrap(open)
         .layerPanel(shape)
         .padding(start = 38.px, end = 38.px, top = 32.px, bottom = 26.px), verticalArrangement = Arrangement.spacedBy(14.px)) {
@@ -204,7 +210,14 @@ private fun FilterSheet(state: XboxCloudState, open: Boolean) {
             }
         }
         val changed = !filter.plain || filter.everything
-        PillButton(stringResource(R.string.xbox_cloud_clear), Symbols.REFRESH, { state.filter { it.cleared() } },
+        // The button rests after its press: the focus goes to the first chip instead of nowhere
+        var cleared by remember { mutableIntStateOf(0) }
+        LaunchedEffect(cleared) {
+            if (cleared == 0) return@LaunchedEffect
+            withFrameNanos { }
+            runCatching { first.requestFocus() }
+        }
+        PillButton(stringResource(R.string.xbox_cloud_clear), Symbols.REFRESH, { state.filter { it.cleared() }; cleared++ },
             Modifier.alpha(if (changed) 1f else .4f).then(if (changed) Modifier else Modifier.focusProperties { canFocus = false }), compact = true, glyph = Glyph.X)
     }
 }
@@ -219,6 +232,9 @@ internal val CloudPlayers.label: Int get() = when (this) {
 
 private const val CHIP_GAP = 24f
 
+/** Around and between the start card's parts: the focus air beside a button as wide as the longest. */
+private const val CARD_AIR = 48f
+
 // ---- The start ----
 
 /** Why a game starts, or does not. The first that is true. */
@@ -226,24 +242,33 @@ internal enum class CloudStart(val icon: String, val starts: Boolean = false) {
     OUTSIDE(Symbols.PLAN), NO_HOURS(Symbols.TIMER), OFFLINE(Symbols.WIFI_OFF), OTHER(Symbols.WARNING, starts = true), WAIT(Symbols.HOURGLASS_TOP, starts = true), NOW(Symbols.CHECK, starts = true), UNKNOWN(Symbols.CLOUD, starts = true);
 
     companion object {
-        fun of(game: CloudGame, library: com.limelight.xbox.CloudLibrary, running: CloudRunning?, wait: Int?): CloudStart = when {
+        /** [answer]: null while nothing is known yet. Only its own silence means that there is no connection, never an older check's. */
+        fun of(game: CloudGame, library: com.limelight.xbox.CloudLibrary, answer: CloudAnswer?): CloudStart = when {
             !game.playable -> OUTSIDE
             library.time?.let { !it.unlimited && it.leftMinutes <= 0 } == true -> NO_HOURS
-            library.failure == XboxFailure.NO_NETWORK -> OFFLINE
-            running != null && running.game?.id != game.id -> OTHER
-            wait == null -> UNKNOWN
-            wait > 0 -> WAIT
+            answer == null -> UNKNOWN
+            // Also the same game: the service starts nothing beside a running session
+            answer.running != null && answer.running.sessions > 0 -> OTHER
+            answer.asking -> UNKNOWN
+            answer.running == null && answer.wait == null -> OFFLINE
+            answer.wait == null -> UNKNOWN
+            answer.wait > 0 -> WAIT
             else -> NOW
         }
     }
 }
 
-/** What the service says of a start now: the wait and what runs; null while it is asked. */
-internal class CloudAnswer(val wait: Int?, val running: CloudRunning?)
+/** What the service says of a start now: what runs, and then the wait, while [asking]; both null: it did not answer. */
+internal class CloudAnswer(val running: CloudRunning?, val wait: Int?, val asking: Boolean = false)
 
 @Composable
-internal fun rememberCloudAnswer(state: XboxCloudState, game: CloudGame): State<CloudAnswer?> = produceState<CloudAnswer?>(null, state, game.id) {
-    if (game.playable) value = CloudAnswer(state.library.wait(game.id), state.library.running())
+internal fun rememberCloudAnswer(state: XboxCloudState, game: CloudGame, tries: Int = 0): State<CloudAnswer?> = produceState<CloudAnswer?>(null, state, game.id, tries) {
+    value = null
+    if (!game.playable) return@produceState
+    // The sessions first: they decide whether a start is possible at all
+    val running = state.library.running()
+    value = CloudAnswer(running, null, asking = true)
+    value = CloudAnswer(running, state.library.wait(game.id))
 }
 
 /** The start card: the pressed cover flies into it; what the start means, and the buttons. */
@@ -260,8 +285,10 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
     // Not again with every cover that comes
     val library by remember(now) { derivedStateOf { now.value.copy(ahead = null) } }
     val layout = remember(stage) { XboxCloudLayout(stage, false) }
-    val answer by rememberCloudAnswer(state, game)
-    val verdict = CloudStart.of(game, library, answer?.running, answer?.wait)
+    var tries by remember { mutableIntStateOf(0) }
+    val answer by rememberCloudAnswer(state, game, tries)
+    val verdict = CloudStart.of(game, library, answer)
+    val stays by rememberUpdatedState(open)
     val cover = if (layout.narrow) 200f else if (layout.flat) 210f else 250f
     val shape = RoundedCornerShape(40.px)
     val first = remember { FocusRequester() }
@@ -274,32 +301,40 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
     }
     fun play() {
         if (busy) return
+        busy = true
         scope.launch {
-            busy = true
-            if (verdict == CloudStart.OTHER && !state.library.endRunning()) {
+            val ended = verdict == CloudStart.OTHER
+            if (ended && !state.library.endRunning()) {
                 busy = false
                 shell.showToast(res.getString(R.string.xbox_cloud_other_failed), Symbols.ERROR)
                 return@launch
             }
+            // A press before the answer waits for it; what then speaks against a start is shown first
+            val known = snapshotFlow { answer }.filterNotNull().first()
             busy = false
+            if (!ended && known.running?.sessions.let { it == null || it > 0 } && !CloudStart.of(game, library, known).let { it.starts && it != CloudStart.OTHER }) return@launch
+            // The player went back meanwhile
+            if (!stays) return@launch
             onDismiss()
             XboxHandOver.start(shell, context, feedback, game)
         }
     }
-    Box(Modifier.width(minOf(if (layout.narrow) 900f else 1010f, stage.stageWidth - 80f).px).focusTrap(open)) {
+    val card = minOf(if (layout.narrow) 940f else 1040f, layout.width)
+    Box(Modifier.width(card.px).focusTrap(open)) {
         Box(Modifier.matchParentSize().layerPanel(shape))
-        Row(Modifier.padding(if (layout.narrow) 30.px else 40.px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((if (layout.narrow) 30 else 44).px)) {
+        Row(Modifier.padding(CARD_AIR.px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CARD_AIR.px)) {
             CloudCoverArt(state.library, game, cover, Modifier.cloudFlight(start.from, flight::value).size(cover.px, (cover * 1.5f).px).clip(RoundedCornerShape(24.px)))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.px)) {
                 BasicText(game.name, Modifier.staggerEntrance(0, Motion.MENU_DELAY), maxLines = 3, overflow = TextOverflow.Ellipsis,
                     style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = (if (game.name.length > 40 || layout.narrow) 32 else 42).tpx, lineHeight = 1.18.em))
                 val warn = verdict < CloudStart.WAIT
                 val several = (answer?.running?.sessions ?: 0) > 1
+                val same = !several && answer?.running?.game?.id == game.id
                 val title = when (verdict) {
                     CloudStart.OUTSIDE -> stringResource(R.string.xbox_cloud_outside_title)
                     CloudStart.NO_HOURS -> stringResource(R.string.xbox_problem_playtime_title)
-                    CloudStart.OFFLINE -> stringResource(R.string.xbox_cloud_offline)
-                    CloudStart.OTHER -> if (several) stringResource(R.string.xbox_cloud_other_several) else answer?.running?.game?.name?.let { stringResource(R.string.xbox_cloud_other, it) } ?: stringResource(R.string.xbox_cloud_other_unknown)
+                    CloudStart.OFFLINE -> stringResource(R.string.xbox_sign_in_failed_title)
+                    CloudStart.OTHER -> if (several) stringResource(R.string.xbox_cloud_other_several) else if (same) stringResource(R.string.xbox_cloud_same) else answer?.running?.game?.name?.let { stringResource(R.string.xbox_cloud_other, it) } ?: stringResource(R.string.xbox_cloud_other_unknown)
                     CloudStart.WAIT -> answer?.wait?.let { stringResource(R.string.xbox_cloud_queue, it) }
                     CloudStart.NOW -> stringResource(R.string.xbox_cloud_no_wait)
                     CloudStart.UNKNOWN -> null
@@ -307,7 +342,7 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
                 // Its line stands there while the service is asked, so the buttons stay where they are
                 Row(Modifier.heightIn(min = 40.px).staggerEntrance(1, Motion.MENU_DELAY), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px)) {
                     if (title == null) {
-                        if (answer == null) Spinner(30f)
+                        if (answer?.asking != false) Spinner(30f)
                     } else {
                         Symbol(verdict.icon, 34.tpx, if (warn) StatusColors.warnText(colors.dark) else colors.accentText)
                         BasicText(title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 28.tpx))
@@ -316,8 +351,8 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
                 val note = when (verdict) {
                     CloudStart.OUTSIDE -> stringResource(R.string.xbox_cloud_outside_text)
                     CloudStart.NO_HOURS -> stringResource(if (library.time?.resets == CloudReset.MONTHLY) R.string.xbox_cloud_none_text else R.string.xbox_cloud_none_text_unknown)
-                    CloudStart.OFFLINE -> stringResource(R.string.xbox_cloud_offline_text)
-                    CloudStart.OTHER -> stringResource(if (several) R.string.xbox_cloud_other_several_text else R.string.xbox_cloud_other_text)
+                    CloudStart.OFFLINE -> stringResource(R.string.xbox_sign_in_failed)
+                    CloudStart.OTHER -> stringResource(if (several) R.string.xbox_cloud_other_several_text else if (same) R.string.xbox_cloud_same_text else R.string.xbox_cloud_other_text)
                     CloudStart.WAIT -> if ((answer?.wait ?: 0) > BUSY_FROM) stringResource(R.string.xbox_cloud_wait_text) else null
                     else -> null
                 }
@@ -331,9 +366,21 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
                     }
                 }
                 Spacer(Modifier.height(0.px))
-                FocusRow(FocusSpacing.PILL, 20f, Modifier.staggerEntrance(4, Motion.MENU_DELAY), anchor = BreathAnchor.START) {
+                val small = layout.narrow
+                val measurer = rememberTextMeasurer()
+                val k = stageUnit()
+                val pillText = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = (if (small) 24 else 26).tpx)
+                val labels = listOfNotNull(when (verdict) {
+                    CloudStart.OUTSIDE -> stringResource(R.string.xbox_cloud_similar_mine)
+                    CloudStart.NO_HOURS -> stringResource(R.string.xbox_problem_playtime_action)
+                    CloudStart.OFFLINE -> stringResource(R.string.stream_result_try_again)
+                    CloudStart.OTHER -> stringResource(R.string.xbox_cloud_other_go)
+                    else -> stringResource(R.string.xbox_cloud_start)
+                }, stringResource(R.string.shell_hint_back))
+                val room = card - 3 * CARD_AIR - cover
+                val beside = remember(labels, room, pillText, k) { labels.sumOf { (measurer.measure(it, pillText).size.width / k + if (small) 98f else 126f).toDouble() } + FocusSpacing.AIR <= room }
+                val buttons = @Composable {
                     val lead = Modifier.focusRequester(first)
-                    val small = layout.narrow
                     when (verdict) {
                         CloudStart.OUTSIDE -> if (game.categories.isNotEmpty()) PillButton(stringResource(R.string.xbox_cloud_similar_mine), Symbols.SPORTS_ESPORTS, {
                             onDismiss()
@@ -346,13 +393,17 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
                             XboxHalves.cloud = false
                             shell.navigate(Screen.Start)
                         }, lead, primary = true, compact = small)
-                        CloudStart.OFFLINE -> Unit
+                        CloudStart.OFFLINE -> PillButton(stringResource(R.string.stream_result_try_again), Symbols.REFRESH, { tries++ }, lead, primary = true, compact = small)
                         else -> PillButton(stringResource(if (verdict == CloudStart.OTHER) R.string.xbox_cloud_other_go else R.string.xbox_cloud_start), Symbols.PLAY_ARROW, ::play, lead, primary = true, compact = small, clickCue = null,
                             trailing = if (busy) ({ Spinner(28f, color = colors.onFill) }) else null)
                     }
-                    val alone = verdict == CloudStart.OFFLINE || verdict == CloudStart.OUTSIDE && game.categories.isEmpty()
+                    val alone = verdict == CloudStart.OUTSIDE && game.categories.isEmpty()
                     PillButton(stringResource(R.string.shell_hint_back), Symbols.ARROW_BACK, onDismiss, if (alone) lead else Modifier, primary = alone, compact = small, clickCue = Cue.BACK)
                 }
+                // Long words put the buttons under each other, never out of the card
+                val steps = Modifier.staggerEntrance(4, Motion.MENU_DELAY)
+                if (beside) FocusRow(FocusSpacing.PILL, FocusSpacing.AIR, steps, anchor = BreathAnchor.START) { buttons() }
+                else FocusColumn(FocusSpacing.AIR, steps, horizontalAlignment = Alignment.Start) { buttons() }
             }
         }
     }

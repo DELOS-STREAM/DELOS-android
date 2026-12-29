@@ -76,7 +76,9 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
                 // Hours, counts and details of the same games: the lists stay as they are
                 waiting = null
                 changes = CloudChanges(emptySet(), emptySet())
-                catalog = next
+                show(next)
+                // The same games in the same places, with what is new about them: another cover, another way to start
+                page = XboxCloudPage(page.number, page.games.map { now.byId[it.id] ?: it }, 0, page.grid)
             }
             before.games.isEmpty() || atTop() -> adopt(next)
             else -> {
@@ -91,10 +93,18 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
         waiting?.let(::adopt)
     }
 
+    /** The box's focus stays on its game, wherever that stands now. */
+    private fun show(next: CloudCatalog) {
+        val game = catalog.recentGames.getOrNull(recent)?.id
+        catalog = next
+        next.recentGames.indexOfFirst { it.id == game }.let { if (it >= 0) recent = it }
+        info = info?.let { next.library.byId[it.id] ?: it }
+    }
+
     private fun adopt(next: CloudCatalog) {
         waiting = null
         changes = CloudChanges(emptySet(), emptySet())
-        catalog = next
+        show(next)
         if (filter.shelf !in catalog.shelves) filter = filter.copy(shelf = CloudShelf.ALL)
         if (search == null) turn(0)
     }
@@ -107,8 +117,7 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
         if (waiting != null) settle() else turn(travel, scroll)
     }
 
-    private fun turn(travel: Int, scroll: Int = 0) {
-        val games = search?.let(catalog::search) ?: catalog.list(filter)
+    private fun turn(travel: Int, scroll: Int = 0, games: List<CloudGame> = search?.let(catalog::search) ?: catalog.list(filter)) {
         if (games.map { it.id } == page.games.map { it.id }) {
             page = XboxCloudPage(page.number, games, 0, page.grid)
             return
@@ -123,6 +132,18 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
         search = text
         focused = null
         turn(0)
+    }
+
+    /** [search] while the player writes: thousands of names are looked through beside the frames. */
+    suspend fun look(text: String) {
+        if (text == search) return
+        val within = catalog
+        val found = withContext(Dispatchers.Default) { within.search(text) }
+        // Left meanwhile
+        if (search == null) return
+        search = text
+        focused = null
+        turn(0, games = found)
     }
 
     /** When the game [id] was played last, by the service or by DELOS itself. */
@@ -152,6 +173,11 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
          * through the page itself ([take]).
          */
         suspend fun prepare(context: Context, library: XboxLibrary, locale: Locale) {
+            // Signed out: the next account's lists are others
+            if (library.state.value.games.isEmpty()) {
+                if (last?.library === library) last = null
+                return
+            }
             val known = last?.takeIf { it.library === library && it.locale == locale }
             if (known != null) {
                 if (known.zone == null) known.take(library.state.value) { true }
@@ -161,9 +187,9 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
             if (last?.library !== library || last?.locale != locale) last = XboxCloudState(library, XboxCloudColumns(context), locale, made)
         }
 
-        /** The state of [library], kept while the app runs. */
+        /** The state of [library], kept while the app runs and the same account is signed in: signing out empties the library. */
         fun of(context: Context, library: XboxLibrary, locale: Locale): XboxCloudState =
-            last?.takeIf { it.library === library && it.locale == locale } ?: XboxCloudState(library, XboxCloudColumns(context), locale).also { last = it }
+            last?.takeIf { it.library === library && it.locale == locale && (library.state.value.games.isNotEmpty() || it.catalog.library.games.isEmpty()) } ?: XboxCloudState(library, XboxCloudColumns(context), locale).also { last = it }
     }
 }
 

@@ -90,7 +90,8 @@ internal fun XboxBackground(appearance: Appearance, modifier: Modifier = Modifie
     val cloud = XboxCloudBackdrop.shown
     val over = remember { Animatable(if (cloud) 1f else 0f) }
     LaunchedEffect(cloud) { over.animateTo(if (cloud) 1f else 0f, tween(if (still) 0 else XboxCloudBackdrop.COMES)) }
-    val hues = XboxCloudBackdrop.game?.takeIf { cloud && appearance.matchGameColors }?.let(HeroBitmaps::coverHues)
+    // Without the shader every colouring is a whole picture worked out on all cores: there the wave keeps its own greens
+    val hues = XboxCloudBackdrop.game?.takeIf { drawn && cloud && appearance.matchGameColors }?.let(HeroBitmaps::coverHues)
     val own = XboxWave.greens(appearance.dark)
     val target = remember(own, cloud, hues) { if (cloud) own.over(1f, hues) else own }
     var greens by remember { mutableStateOf(target) }

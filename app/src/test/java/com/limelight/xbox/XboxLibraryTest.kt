@@ -224,13 +224,64 @@ class XboxLibraryTest {
         val library = library()
         library.shown()
         assertEquals(XboxFailure.NO_NETWORK, library.state.value.failure)
-        assertNull(library.state.value.opening)
+        assertEquals("the page says how far it came", CloudStep.TITLES, library.state.value.opening?.step)
         library.shown()
         assertEquals("not at every showing", 1, service.count("titles"))
         special = { null }
         library.refresh()
         assertNull(library.state.value.failure)
+        assertNull(library.state.value.opening)
         assertEquals(4, library.state.value.games.size)
+    }
+
+    @Test fun afterAStreamTheHoursAndTheGamesPlayedLastAreAskedForAgain() {
+        time = { 200 to playTime(left = 592 * 60, most = 36_000) }
+        val library = library()
+        library.shown()
+        goOn()
+        val before = service.count("title names")
+        recent = listOf("GAME1")
+        time = { 200 to playTime(left = 500 * 60, most = 36_000) }
+        streaming = true
+        played.add(XboxPlayed.key(store.account, "GAME1")!!, 90_000)
+        goOn()
+        assertEquals("nothing is asked for during a stream", 592, library.state.value.time!!.leftMinutes)
+        streaming = false
+        library.shown()
+        goOn()
+        assertEquals(500, library.state.value.time!!.leftMinutes)
+        assertEquals(listOf("GAME1"), library.state.value.recent.map { it.id })
+        assertEquals("not the whole check", before, service.count("title names"))
+    }
+
+    @Test fun onePassingRefusalIsNotNoPlan() {
+        val library = library()
+        library.shown()
+        clock.sleep(5 * 60 * 60_000L)
+        // The free offering always refuses this account; the paid one only now
+        special = { r -> if (r.step == "cloud login") HttpsAnswer(429, "") else null }
+        library.refresh()
+        assertEquals(CloudAccess.ALLOWED to 4, library.state.value.run { access to games.size })
+        assertNotNull(library.state.value.failure)
+    }
+
+    @Test fun theStartScreenLearnsThatThereIsNoPlanAndTheLibraryGoesOn() {
+        special = { r -> if (r.step in setOf("cloud login", "free cloud login")) FakeService.error(403, "OfferingAccessDenied") else null }
+        val library = library()
+        library.glance()
+        assertEquals(CloudAccess.NO_PLAN, library.state.value.access)
+        special = { null }
+        later(XboxLiveLibrary.FRESH_MS)
+        library.shown()
+        assertEquals(4, library.state.value.games.size)
+        assertNotNull("what is done for one game still works", runBlocking { library.details("GAME1") })
+    }
+
+    @Test fun aSignedOutLibrarySaysSo() {
+        val library = library()
+        tokens.signOut()
+        library.shown()
+        assertEquals(XboxFailure.SIGNED_OUT, library.state.value.failure)
     }
 
     @Test fun aFailedCheckLeavesTheLibraryAsItIs() {
@@ -508,7 +559,7 @@ class XboxLibraryTest {
         assertNull(library.running())
         library.shown()
         assertEquals("400 s", 6, library.wait("GAME1"))
-        assertNull(library.running())
+        assertEquals("asked, and none runs", 0, library.running()!!.sessions)
         fun session(title: String?) = FakeService.ok(json("results" to listOf(json("sessionPath" to "v5/sessions/cloud/only-here").apply { title?.let { addProperty("titleId", it) } })))
         special = { r -> if (r.step == "active sessions") session("TGAME3") else null }
         assertEquals("GAME3", library.running()?.game?.id)

@@ -115,6 +115,8 @@ class XboxCloudCatalogTest {
         assertEquals(com.limelight.R.string.xbox_cloud_hours_renew_short, of(com.limelight.xbox.CloudReset.MONTHLY, narrow = true))
         assertEquals(com.limelight.R.string.xbox_cloud_hours_renew_week, of(com.limelight.xbox.CloudReset.WEEKLY))
         assertEquals(com.limelight.R.string.xbox_cloud_hours_renew_day, of(com.limelight.xbox.CloudReset.DAILY))
+        assertEquals(com.limelight.R.string.xbox_cloud_hours_renew_week_short, of(com.limelight.xbox.CloudReset.WEEKLY, narrow = true))
+        assertEquals(com.limelight.R.string.xbox_cloud_hours_renew_day_short, of(com.limelight.xbox.CloudReset.DAILY, narrow = true))
         assertEquals("unlimited hours have nothing to renew", com.limelight.R.string.xbox_cloud_hours_month, of(com.limelight.xbox.CloudReset.DAILY, unlimited = true))
     }
 }

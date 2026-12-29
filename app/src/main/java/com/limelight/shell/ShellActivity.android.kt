@@ -483,6 +483,7 @@ class ShellActivity : ComponentActivity() {
 
     override fun onStop() {
         shellFrames?.log()
+        if (com.limelight.shell.xbox.XBOX_BUILT) com.limelight.shell.xbox.XboxCloudPictures.release()
         placement?.stop()
         companion?.stop()
         if (::feedback.isInitialized) {

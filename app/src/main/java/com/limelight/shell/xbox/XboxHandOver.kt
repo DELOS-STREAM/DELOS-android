@@ -1,17 +1,20 @@
 package com.limelight.shell.xbox
 
 import com.limelight.R
+import com.limelight.shell.Layer
+import com.limelight.shell.Screen
+import com.limelight.shell.ShellState
 import com.limelight.shell.StreamResult
 import com.limelight.shell.platform.Context
 import com.limelight.shell.ui.Feedback
-import com.limelight.shell.Screen
-import com.limelight.shell.ShellState
+import com.limelight.shell.FocusTracker
 import com.limelight.shell.ui.Symbols
 import com.limelight.xbox.CloudGame
 import com.limelight.xbox.XboxAccountState
 import com.limelight.xbox.XboxEntry
 import com.limelight.xbox.XboxFailure
 import com.limelight.xbox.XboxStatus
+import com.limelight.xbox.XboxTarget
 
 /**
  * Where the XBOX side hands over to what is built after it. Everything that starts a console goes through [play], everything that opens the
@@ -33,8 +36,29 @@ internal object XboxHandOver {
     fun showProblem(shell: ShellState, result: StreamResult, source: () -> XboxSource): Boolean {
         val problem = XboxProblem.entries.firstOrNull { it.name == result.problem } ?: return false
         if (problem == XboxProblem.UNREACHABLE) source().unreached(result.consoleId)
-        shell.navigate(Screen.Xbox(XboxStep.Problem(problem, result.pcName, result.details), back = Screen.Start))
+        shell.navigate(Screen.Xbox(XboxStep.Problem(problem, result.pcName, result.details, result.consoleId, result.product), back = Screen.Start))
         return true
+    }
+
+    /** The button of the page [step]: it does what it says, for the console or the game it was about. */
+    fun again(shell: ShellState, context: Context, feedback: Feedback?, step: XboxStep.Problem, source: XboxSource) {
+        val target = step.target
+        val cloud = target != null && XboxTarget.read(target).cloud
+        when {
+            step.problem == XboxProblem.SIGN_IN -> shell.navigate(Screen.Xbox(XboxStep.Code(if (cloud) XboxWant.CLOUD else XboxWant.CONSOLE), back = Screen.Start))
+            step.problem == XboxProblem.PLAYTIME -> { XboxHalves.cloud = false; shell.navigate(Screen.Start) }
+            // Another device plays: what ends there is said and asked first, on the game's start card
+            cloud && (step.problem == XboxProblem.RUNNING || step.problem == XboxProblem.OTHER_DEVICE) -> {
+                shell.navigate(Screen.XboxCloud)
+                XboxWorld.library(context)?.state?.value?.byId?.get(step.product)?.let { shell.openLayer(Layer.XboxCloud(XboxCloudSheet.Start(it, null)), FocusTracker()) }
+            }
+            target != null -> {
+                shell.navigate(if (cloud) Screen.XboxCloud else Screen.Start)
+                launchXboxStream(context, target, step.console, feedback, step.product)
+            }
+            // Nothing was started: the next answer of the service decides whether the console can be tried
+            else -> { source.refresh(all = false); shell.navigate(Screen.Start) }
+        }
     }
 
     /** Opens the Game Pass library. Pressing the account does nothing where there is none (owner, 2026-12-28): no message, no loader. */
@@ -69,6 +93,7 @@ enum class XboxProblem(
     SIGN_IN(R.string.xbox_problem_sign_in_title, R.string.xbox_problem_sign_in, R.string.xbox_problem_sign_in_action, Symbols.ACCOUNT_CIRCLE),
     OTHER_DEVICE(R.string.xbox_problem_other_title, R.string.xbox_problem_other, R.string.xbox_problem_other_action, Symbols.PLAY_ARROW, Symbols.DESKTOP_WINDOWS),
     CLOUD(R.string.xbox_problem_cloud_title, R.string.xbox_problem_cloud, cloud = true),
+    RUNNING(R.string.xbox_cloud_running_title, R.string.xbox_cloud_running, R.string.xbox_continue, Symbols.PLAY_ARROW, Symbols.DESKTOP_WINDOWS, cloud = true),
     IDLE(R.string.xbox_problem_idle_title, R.string.xbox_problem_idle, R.string.xbox_problem_idle_action, Symbols.PLAY_ARROW, Symbols.DARK_MODE, cloud = true),
     PLAYTIME(R.string.xbox_problem_playtime_title, R.string.xbox_problem_playtime, R.string.xbox_problem_playtime_action, Symbols.CONSOLE_XBOX, Symbols.TIMER, cloud = true),
 }

@@ -116,7 +116,7 @@ private class LiveXbox(context: Context) : XboxSource {
         if (XBOX_CLOUD_SUPPORTED) {
             service.library.resume()
             scope.launch {
-                service.library.state.distinctUntilChangedBy { it.games }.collect { if (it.games.isNotEmpty()) XboxCloudState.prepare(context, service.library, Locale.getDefault()) }
+                service.library.state.distinctUntilChangedBy { it.games }.collect { XboxCloudState.prepare(context, service.library, Locale.getDefault()) }
             }
         }
     }

@@ -451,6 +451,9 @@ class XboxConnectionTest {
         assertNull("a lost network during play is a lost connection", of(XboxFailure.NO_NETWORK, started = true))
         assertNull(of(XboxFailure.ENDED_BY_SERVICE, "KickForNoClientConnection"))
         assertNull(of(XboxFailure.DECODER))
+        assertEquals("only a game from the cloud shows it", XboxProblem.CLOUD, of(XboxFailure.REFUSED))
+        assertEquals(XboxProblem.RUNNING, of(XboxFailure.REFUSED, "other_session"))
+        assertNull(of(XboxFailure.REFUSED, started = true))
     }
 
     @Test fun theChosenPictureIsAskedForAfterTheAuthorization() {

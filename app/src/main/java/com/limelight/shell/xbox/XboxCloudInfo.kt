@@ -36,6 +36,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -89,7 +90,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -145,15 +145,16 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
             open.animateTo(0f, if (still || tv) snap() else tween(LEAVES, easing = Motion.Ease))
             onClosed()
             feedback.silenceNextFocus()
-            runCatching { back?.requestFocus() }
+            // Opened from the options its row is gone: the page's own place takes the focus
+            if (runCatching { back?.requestFocus() }.getOrNull() != true) runCatching { shell.restoreScreenFocus?.invoke() }
         }
     }
 
-    val media = rememberCloudMedia(library, game, details)
     val focus = remember(game.id) { OverviewFocus(scope) }
     val track = rememberLazyListState()
     val anchorRow = rememberRowAnchor(track)
     var viewer by remember { mutableStateOf<ViewerRequest?>(null) }
+    val media = rememberCloudMedia(library, game, details, viewer?.index)
     val viewerInput = remember { OverviewViewerInput() }
     DisposableEffect(viewer != null) {
         shell.overviewViewerInput = if (viewer != null) viewerInput::onInput else null
@@ -197,7 +198,7 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
     // Where Play is on the page: ratings that come later push it down, and the ring is drawn again
     var playAt by remember { mutableFloatStateOf(0f) }
     val now = library.state.collectAsStateWithLifecycle()
-    val verdict by remember(game) { derivedStateOf { CloudStart.of(game, now.value, null, null) } }
+    val verdict by remember(game) { derivedStateOf { CloudStart.of(game, now.value, null) } }
     val answer by rememberCloudAnswer(state, game)
 
     val starts = focus.focused == "play" && verdict.starts
@@ -298,23 +299,28 @@ internal fun cloudInfoFit(stage: StageMetrics, layout: XboxCloudLayout): Overvie
         stage.stageWidth - 2 * (if (compact) OverviewSize.COMPACT_SIDE else OverviewSize.SIDE) - cover - if (compact) OverviewSize.COMPACT_COVER_GAP else OverviewSize.COVER_GAP, roundSettings = false)
 }
 
-/** The trailers, then the pictures, as the media row and the viewer take them; their large pictures come after the small ones. */
+/**
+ * The trailers, then the pictures, as the media row and the viewer take them: each as soon as it and those before it are here. The large
+ * ones come only for the picture the viewer shows ([viewed]) and its neighbours.
+ */
 @Composable
-private fun rememberCloudMedia(library: XboxLibrary, game: CloudGame, details: CloudDetails?): List<OverviewModel.Media> {
-    val media by produceState(emptyList<OverviewModel.Media>(), library, details) {
-        val record = details ?: return@produceState
-        val trailers = record.trailers.map { trailer -> Triple(OverviewModel.MediaKind.VIDEO, trailer.poster, trailer) }
-        val shots = record.screenshots.map { Triple(OverviewModel.MediaKind.SCREENSHOT, it, null) }
-        suspend fun files(kind: CloudPicture) = coroutineScope { (trailers + shots).map { (_, address, _) -> async { address?.let { library.picture(it, kind) } } }.awaitAll() }
-        suspend fun show(small: List<java.io.File?>, large: List<java.io.File?>) {
-            value = (trailers + shots).mapIndexedNotNull { i, (kind, _, trailer) ->
-                val thumb = small[i]?.let { "file:${it.path}" } ?: if (trailer == null) return@mapIndexedNotNull null else ""
-                OverviewModel.Media(kind, "${game.id}-$i", trailer?.title, thumb, large.getOrNull(i)?.let { "file:${it.path}" } ?: thumb, i, trailer?.stream)
-            }
-        }
-        val small = files(CloudPicture.SHOT)
-        show(small, emptyList())
-        show(small, files(CloudPicture.SHOT_LARGE))
+private fun rememberCloudMedia(library: XboxLibrary, game: CloudGame, details: CloudDetails?, viewed: Int?): List<OverviewModel.Media> {
+    val items = remember(details) { details?.run { trailers.map { it.poster to it } + screenshots.map { it to null } }.orEmpty() }
+    val small by produceState(emptyList<java.io.File?>(), library, items) {
+        value = emptyList()
+        coroutineScope { items.map { (address, _) -> async { address?.let { library.picture(it, CloudPicture.SHOT) } } }.forEach { value = value + it.await() } }
+    }
+    val large = remember(library, items) { mutableStateMapOf<String, java.io.File>() }
+    val media = small.zip(items).mapIndexedNotNull { i, (file, item) ->
+        val (address, trailer) = item
+        if (file == null && trailer == null) return@mapIndexedNotNull null
+        val thumb = file?.let { "file:${it.path}" }.orEmpty()
+        OverviewModel.Media(if (trailer != null) OverviewModel.MediaKind.VIDEO else OverviewModel.MediaKind.SCREENSHOT, "${game.id}-$i", trailer?.title, thumb,
+            large[address]?.let { "file:${it.path}" } ?: thumb, i, trailer?.stream)
+    }
+    val wanted = if (viewed == null) emptyList() else listOf(viewed, viewed + 1, viewed - 1).mapNotNull { media.getOrNull(it)?.number }.mapNotNull { items[it].first }
+    LaunchedEffect(library, wanted) {
+        for (address in wanted) if (address !in large) launch { library.picture(address, CloudPicture.SHOT_LARGE)?.let { large[address] = it } }
     }
     return media
 }

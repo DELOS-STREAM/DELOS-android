@@ -22,6 +22,7 @@ import com.limelight.xbox.CloudPicture
 import com.limelight.xbox.CloudPlayTime
 import com.limelight.xbox.XboxLibrary
 import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.withContext
 
 /**
@@ -33,8 +34,19 @@ internal fun fittedSize(source: IntSize, width: Int): IntSize =
 
 /** The decoded pictures of the cloud's games. A picture that is here shows in the very frame it is asked for. */
 internal object XboxCloudPictures {
-    private val memory = object : LruCache<String, Kept>((Runtime.getRuntime().maxMemory() / 1024 / 6).toInt().coerceAtMost(96 * 1024)) {
+    // The large ones apart: one background is as large as eight covers and would push out the ones the grid goes back to
+    private val covers = Memory(64 * 1024)
+    private val wide = Memory(24 * 1024)
+    private fun memory(kind: CloudPicture) = if (kind == CloudPicture.COVER) covers else wide
+
+    private class Memory(most: Int) : LruCache<String, Kept>((Runtime.getRuntime().maxMemory() / 1024 / 8).toInt().coerceAtMost(most)) {
         override fun sizeOf(key: String, value: Kept) = value.image.width * value.image.height * 4 / 1024
+    }
+
+    /** The app is behind a stream or another app: what is not on the screen comes from the device again. */
+    fun release() {
+        covers.trimToSize(0)
+        wide.trimToSize(0)
     }
 
     /** [whole]: there is no larger one. */
@@ -42,16 +54,16 @@ internal object XboxCloudPictures {
 
     private fun key(address: String, kind: CloudPicture) = "${kind.name} $address"
 
-    fun cached(address: String, kind: CloudPicture): ImageBitmap? = memory.get(key(address, kind))?.image
+    fun cached(address: String, kind: CloudPicture): ImageBitmap? = memory(kind).get(key(address, kind))?.image
 
     /** The decoded picture when it is large enough for [width] pixels. */
-    private fun fitting(address: String, kind: CloudPicture, width: Int): ImageBitmap? = memory.get(key(address, kind))?.takeIf { it.whole || width in 1..it.image.width }?.image
+    private fun fitting(address: String, kind: CloudPicture, width: Int): ImageBitmap? = memory(kind).get(key(address, kind))?.takeIf { it.whole || width in 1..it.image.width }?.image
 
     /** The picture at [address], no wider than needed for [width] pixels; null when it cannot be had. */
     suspend fun load(library: XboxLibrary, address: String, kind: CloudPicture, width: Int): ImageBitmap? {
         fitting(address, kind, width)?.let { return it }
         val file = library.kept(address, kind) ?: library.picture(address, kind) ?: return null
-        return withContext(if (kind == CloudPicture.WIDE) ArtDecode.hero else ArtDecode.dispatcher) { decode(file, width) }?.also { memory.put(key(address, kind), it) }?.image
+        return withContext(if (kind == CloudPicture.WIDE) ArtDecode.hero else ArtDecode.dispatcher) { decode(file, width) }?.also { memory(kind).put(key(address, kind), it) }?.image
     }
 
     private fun decode(file: File, width: Int): Kept? {
@@ -71,13 +83,15 @@ internal fun rememberCloudPicture(library: XboxLibrary, address: String?, kind: 
     return state
 }
 
-/** The full records asked for while the app runs; one that could not be had is asked for again the next time. */
+/** The full records asked for while the app runs, in the language they were asked for in; one that could not be had is asked for again the next time. */
 internal object XboxCloudRecords {
     private val known = object : LruCache<String, CloudDetails>(400) {}
 
-    fun cached(id: String): CloudDetails? = known.get(id)
+    fun cached(id: String): CloudDetails? = known.get(key(id))
 
-    suspend fun of(library: XboxLibrary, id: String): CloudDetails? = cached(id) ?: library.details(id)?.also { known.put(id, it) }
+    private fun key(id: String) = "${Locale.getDefault().toLanguageTag()} $id"
+
+    suspend fun of(library: XboxLibrary, id: String): CloudDetails? = cached(id) ?: library.details(id)?.also { known.put(key(id), it) }
 }
 
 /** How long DELOS streamed the game [id]; null: never. */

@@ -202,7 +202,7 @@ private fun Figure(text: String, size: FigureSize, mark: @Composable (Float) -> 
 
 /** Gamerscore's mark: a "G" on a small disc [size] across, which grows with the text. */
 @Composable
-private fun ScoreMark(size: Float) {
+internal fun ScoreMark(size: Float) {
     val colors = LocalDelosColors.current
     Box(Modifier.size(LocalStage.current.textPx(size).px).clip(CircleShape).background(colors.accent), contentAlignment = Alignment.Center) {
         BasicText("G", style = TextStyle(color = colors.onAccent, fontFamily = Unbounded, fontWeight = FontWeight.Bold, fontSize = (size * .6f).tpx)) // l10n-ignore

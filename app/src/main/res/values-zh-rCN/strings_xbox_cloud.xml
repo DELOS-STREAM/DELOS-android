@@ -39,9 +39,7 @@
     <string name="xbox_cloud_touch_tag">支持触控</string>
     <string name="xbox_cloud_clear">清除筛选</string>
     <string name="xbox_cloud_covers">正在下载封面 · %1$s / %2$s</string>
-    <string name="xbox_cloud_offline">无网络</string>
     <string name="xbox_cloud_offline_note">无网络。可以浏览游戏，联网后即可启动。</string>
-    <string name="xbox_cloud_offline_text">云端游戏需要网络连接。</string>
     <string name="xbox_cloud_settles">回到顶部后归位</string>
     <string name="xbox_cloud_empty_shelf">%1$s：没有适合你的</string>
     <string name="xbox_cloud_empty">没有符合筛选的游戏</string>
@@ -71,6 +69,13 @@
     <string name="xbox_cloud_other_text">它会被关闭，未保存的内容将丢失。</string>
     <string name="xbox_cloud_other_several">仍有多款游戏在运行</string>
     <string name="xbox_cloud_other_several_text">它们将被关闭，未保存的内容会丢失。</string>
+    <string name="xbox_cloud_same">这款游戏正在另一台设备上运行</string>
+    <string name="xbox_cloud_same_text">它将在那台设备上关闭，未保存的内容会丢失。</string>
+    <string name="xbox_cloud_running_title">仍有云端游戏在运行</string>
+    <string name="xbox_cloud_running">所有设备合计同时只能运行一款云端游戏。继续即可关闭另一款并开始游玩。</string>
+    <string name="xbox_cloud_failed_note">Microsoft 没有响应。显示的是上次的游戏。</string>
+    <string name="xbox_cloud_hours_renew_day_short">每天更新</string>
+    <string name="xbox_cloud_hours_renew_week_short">每周更新</string>
     <string name="xbox_cloud_other_go">关闭并启动</string>
     <string name="xbox_cloud_other_failed">无法关闭另一款游戏。请稍后再试。</string>
     <string name="xbox_cloud_step_titles">正在确认你能玩什么</string>
@@ -78,7 +83,6 @@
     <string name="xbox_cloud_step_covers">正在下载封面</string>
     <string name="xbox_cloud_asking">正在向 Microsoft 查询你的 Game Pass</string>
     <string name="xbox_cloud_failed">连接已中断</string>
-    <string name="xbox_cloud_failed_kept">%2$s 款游戏中已有 %1$s 款，会保留。</string>
     <string name="xbox_cloud_not_here">此处无法使用云游戏</string>
     <string name="xbox_cloud_not_here_note">Microsoft 尚未在你所在的国家/地区提供。你可以从自己的主机游玩。</string>
     <string name="xbox_cloud_no_games">没有云端游戏</string>
