@@ -84,7 +84,7 @@ internal class XboxConnection(
             listener.stageStarting(stage)
             val factory = transports ?: throw XboxException(XboxFailure.TRANSPORT, "transport")
             val rumbles = XboxRumblePlayer(clock, ::play)
-            val pictures = XboxVideo(videoRenderer, ::framesPerSecond, log, ::refused) { _, _ -> pictureStarted() }.also { video = it }
+            val pictures = XboxVideo(videoRenderer, ::framesPerSecond, log, ::refused, { wanted }) { _, _ -> pictureStarted() }.also { video = it }
             if (lowered) pictures.most = most()
             val sounds = XboxSound(audioRenderer, settings, log, internet = target.cloud).also { sound = it }
             val media = object : XboxMedia {

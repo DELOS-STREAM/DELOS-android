@@ -13,19 +13,17 @@ public class LaunchArrivalTest {
     private static final float[] IDENTITY = {1f, 1f, 0f, 0f, 0f, 0f};
 
     @Test public void realImageProcessingStartsLateButBeforeTheAperture() {
-        assertFalse(LaunchArrival.shouldActivate(0f));
-        assertFalse(LaunchArrival.shouldActivate(LaunchArrival.ACTIVATE_AT - .001f));
-        assertTrue(LaunchArrival.shouldActivate(LaunchArrival.ACTIVATE_AT));
-        assertTrue(LaunchArrival.shouldActivate(LaunchArrival.READY_CHECK_AT));
-        assertFalse(LaunchArrival.shouldActivate(1f));
-        assertFalse(LaunchArrival.shouldActivate(Float.NaN));
-        assertTrue(LaunchArrival.ACTIVATE_AT < LaunchArrival.READY_CHECK_AT);
-        assertTrue(LaunchArrival.READY_CHECK_AT < LaunchArrival.SETTLE_START);
-        assertTrue(LaunchArrival.READY_CHECK_AT < HyperspaceConfig.OPENS_AT);
+        assertFalse("its first picture is drawn before the tunnel opens", LaunchArrival.rests(false, 0f));
+        assertTrue(LaunchArrival.rests(true, 0f));
+        assertTrue(LaunchArrival.rests(true, LaunchArrival.DRAWN_FROM - .001f));
+        assertFalse(LaunchArrival.rests(true, LaunchArrival.DRAWN_FROM));
+        assertFalse(LaunchArrival.rests(true, 1f));
+        assertTrue(LaunchArrival.DRAWN_FROM < LaunchArrival.SETTLE_START);
+        assertTrue("it moves before it can be seen", LaunchArrival.DRAWN_FROM < HyperspaceConfig.OPENS_AT);
     }
 
     @Test public void readinessAndCompletionCannotHoldTheLoaderIndefinitely() {
-        assertTrue(LaunchArrival.READY_WAIT_MS > 0 && LaunchArrival.READY_WAIT_MS <= 1500L);
+        assertTrue(LaunchArrival.READY_WAIT_MS > 0 && LaunchArrival.READY_WAIT_MS <= 500L);
         assertTrue(LaunchArrival.COMPLETE_WAIT_MS > 0 && LaunchArrival.COMPLETE_WAIT_MS <= 1000L);
         assertEquals(LaunchArrival.MAX_BLUR_SOURCE_PIXELS, pose(LaunchArrival.SETTLE_START)[LaunchArrival.BLUR], 0f);
     }

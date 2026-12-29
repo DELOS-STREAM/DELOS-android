@@ -28,7 +28,7 @@ import com.limelight.shell.data.decodeImageFile
 import com.limelight.shell.data.logoSize
 import com.limelight.shell.data.imageBounds
 import com.limelight.shell.platform.StreamActivity
-import com.limelight.binding.video.LaunchArrival
+import com.limelight.diag.DiagLog
 import com.limelight.nvstream.jni.MoonBridge
 import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.shell.data.ProfileStore
@@ -37,6 +37,7 @@ import com.limelight.shell.settings.GameSettingsStore
 import com.limelight.shell.ui.EaseOut
 import com.limelight.shell.ui.GameArt
 import com.limelight.shell.ui.HyperspaceConfig
+import com.limelight.shell.ui.HyperspaceTimeline
 import com.limelight.shell.ui.LaunchCard
 import com.limelight.shell.ui.LaunchHandoff
 import com.limelight.shell.ui.LaunchScene
@@ -111,7 +112,7 @@ class StreamLoader private constructor(
         }
     }
 
-    /** Connection readiness is not presentation readiness; LoaderScene checks both independently. */
+    /** The connection stands; whether pictures run is another question ([LaunchOpening]). */
     override fun dismiss() {
         activity.runOnUiThread {
             if (!removed) {
@@ -153,8 +154,6 @@ class StreamLoader private constructor(
             }
         }
 
-        /** The longest the reveal waits for the first presented frame after the stream runs. */
-        private const val FRAME_WAIT_MS = 3000L
         /** A quiet loader (a return into a kept console session) turns into the normal scene after this long without a stream. */
         private const val QUIET_MS = 1500L
 
@@ -299,8 +298,9 @@ class StreamLoader private constructor(
             var drained by remember { mutableStateOf(false) }
             val logo by rememberLogo(loader.activity, loader.activity.intent.getStringExtra(DelosStreamActivity.EXTRA_PC_UUID),
                 loader.activity.intent.getIntExtra(DelosStreamActivity.EXTRA_APP_ID, 0), card.logo)
-            var quiet by remember { mutableStateOf(loader.quiet) }
-            if (loader.quiet) LaunchedEffect(loader) { delay(QUIET_MS); quiet = false }
+            val quietNow = remember { mutableStateOf(loader.quiet) }
+            val quiet by quietNow
+            if (loader.quiet) LaunchedEffect(loader) { delay(QUIET_MS); quietNow.value = false }
             DisposableEffect(loader) { onDispose { loader.dispose() } }
             LaunchedEffect(target) { progress.animateTo(target, tween(600, easing = EaseOut)) }
             LaunchedEffect(loader) {
@@ -322,53 +322,34 @@ class StreamLoader private constructor(
             val streaming = loader.streaming.value
             LaunchedEffect(streaming, drained) {
                 if (!streaming || !drained) return@LaunchedEffect
-                awaitFirstPicture(loader.inputOnly, FRAME_WAIT_MS, { loader.activity.isFinishing }, { loader.arrival.isLaunchFrameReady })
-                if (loader.activity.isFinishing) return@LaunchedEffect
-                if (quiet) { loader.remove(); return@LaunchedEffect }
-                if (!loader.inputOnly) loader.parameters.value = loader.activity.launchStreamParameters
-                progress.animateTo(1f, tween(250, easing = EaseOut))
-                var effectAvailable = !reducedMotion
-                val firstLegMs = (HyperspaceConfig.OPENING_MS * LaunchArrival.READY_CHECK_AT).toInt()
-                opening.animateTo(LaunchArrival.READY_CHECK_AT,
-                    tween(if (reducedMotion) (HyperspaceConfig.REDUCED_OPENING_MS * LaunchArrival.READY_CHECK_AT).toInt() else firstLegMs,
-                        easing = LinearEasing)) {
-                    if (effectAvailable && LaunchArrival.shouldActivate(value)) loader.arrival.setLaunchArrivalProgress(value)
-                }
-                if (effectAvailable) {
-                    val ready = withTimeoutOrNull(LaunchArrival.READY_WAIT_MS) {
-                        while (!loader.activity.isFinishing && !loader.arrival.isLaunchArrivalReady &&
-                            loader.arrival.launchArrivalError == null) delay(16)
-                        !loader.activity.isFinishing && loader.arrival.isLaunchArrivalReady
-                    } == true
-                    if (loader.activity.isFinishing) return@LaunchedEffect
-                    if (!ready) {
-                        loader.arrival.reportLaunchArrivalError(loader.arrival.launchArrivalError ?: "Arrival preparation timed out") // l10n-ignore
-                        effectAvailable = false
+                val connectedAt = System.nanoTime()
+                val last = LaunchOpening(object : LaunchDoor {
+                    override fun now() = System.nanoTime() / 1_000_000
+                    override val finishing get() = loader.activity.isFinishing
+                    override val quiet get() = quietNow.value
+                    override fun video() = loader.arrival.launchVideo
+                    override val arrivalReady get() = loader.arrival.isLaunchArrivalReady
+                    override val arrivalComplete get() = loader.arrival.isLaunchArrivalComplete
+                    override val arrivalError get() = loader.arrival.launchArrivalError
+                    override fun arrival(progress: Float) = loader.arrival.setLaunchArrivalProgress(progress)
+                    override fun arrivalFailed(error: String) = loader.arrival.reportLaunchArrivalError(error)
+                    override suspend fun pause() = delay(8)
+                    override suspend fun open(step: (Float) -> Unit) {
+                        val ms = if (reducedMotion) HyperspaceConfig.REDUCED_OPENING_MS else HyperspaceConfig.OPENING_MS
+                        opening.animateTo(1f, tween(ms, easing = LinearEasing)) { step(value) }
                     }
-                }
-                opening.animateTo(1f,
-                    tween(if (reducedMotion) HyperspaceConfig.REDUCED_OPENING_MS -
-                        (HyperspaceConfig.REDUCED_OPENING_MS * LaunchArrival.READY_CHECK_AT).toInt()
-                        else HyperspaceConfig.OPENING_MS - firstLegMs, easing = LinearEasing)) {
-                    if (effectAvailable) loader.arrival.setLaunchArrivalProgress(value)
-                }
-                if (effectAvailable) {
-                    loader.arrival.setLaunchArrivalProgress(1f)
-                    val complete = withTimeoutOrNull(LaunchArrival.COMPLETE_WAIT_MS) {
-                        while (!loader.activity.isFinishing && !loader.arrival.isLaunchArrivalComplete &&
-                            loader.arrival.launchArrivalError == null) delay(16)
-                        !loader.activity.isFinishing && loader.arrival.isLaunchArrivalComplete
-                    } == true
-                    if (!complete && !loader.activity.isFinishing) {
-                        loader.arrival.reportLaunchArrivalError(loader.arrival.launchArrivalError ?: "Arrival handover timed out") // l10n-ignore
-                    }
+                }, effect = !reducedMotion)
+                try {
+                    if (!last.run(loader.inputOnly) { if (!loader.inputOnly) loader.parameters.value = loader.activity.launchStreamParameters }) return@LaunchedEffect
+                } finally {
+                    DiagLog.i("Stream", last.line((connectedAt - start) / 1_000_000))
                 }
                 loader.remove()
             }
             if (quiet) androidx.compose.foundation.layout.Box(
                 Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).consumeAllTouches())
             else LaunchScene(card.copy(logo = logo, streamParameters = loader.parameters.value), line,
-                progress = { progress.value }, opening = { opening.value }, clock = clock,
+                progress = { HyperspaceTimeline.line(progress.value, opening.value) }, opening = { opening.value }, clock = clock,
                 modifier = Modifier.consumeAllTouches(), onCancel = { loader.activity.cancelLoader() })
         }
 

@@ -11,6 +11,8 @@ internal object HyperspaceConfig {
     const val REDUCED_OPENING_MS = 500
     const val LINE_MS = 1200L
     const val INFO_FADE_END = .34f
+    /** The progress line is full here, before it has faded. */
+    const val LINE_FULL_AT = .24f
 
     /** The way into the stream, the same for every tunnel and its particles (TunnelScenes.ARRIVAL): the flight's speed and the zoom only ever grow. */
     const val EXIT_ZOOM = 2.65f
@@ -106,6 +108,10 @@ internal object HyperspaceTimeline {
 
     fun infoAlpha(opening: Float): Float =
         1f - unit(unit(opening) / HyperspaceConfig.INFO_FADE_END)
+
+    /** The progress line goes from where the connection left it to its end as the opening begins, never before. */
+    fun line(progress: Float, opening: Float): Float =
+        progress + (1f - progress) * smootherstep(unit(opening) / HyperspaceConfig.LINE_FULL_AT)
 
     /** How much of the tunnel still covers the stream [radius] heights from the middle of a screen of [aspect] (the shaders' `picture`). */
     fun cover(opening: Float, radius: Float, aspect: Float): Float {

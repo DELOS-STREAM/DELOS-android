@@ -461,14 +461,28 @@ Launch-parameter inspection is strictly read-only:
 
 ### 6.4 Exit and stream arrival
 
-1. After connection readiness (without waiting for queued lines), the loader waits for a **presented video frame**, not
-   merely `connectionStarted`, with the existing **3 s** bound.
+1. After connection readiness (without waiting for queued lines), the loader waits until the stream **really runs** (`LaunchFlow`; owner,
+   2026-12-29), not merely for `connectionStarted` or a first picture. Until then the tunnel flies on at its pace, with its text and the
+   progress where the connection left it. Pictures are counted where they are shown, so a decoder that starts again is a gap too:
+
+   | Stream | It runs when |
+   |---|---|
+   | PC | the third picture, or 100 ms after the first: a desktop where nothing moves sends no more. An HDR stream first waits for the host's HDR mode (at most 500 ms) and for the decoder's restart that its metadata causes |
+   | PlayStation | three pictures in a row (no gap over 120 ms) |
+   | XBOX | pictures without a gap for 250 ms in the size asked for, for 1 s in another one: up to four pictures come, then none for about three seconds, then the stream |
+   | input only | at once |
+
+   Pictures that never run without a gap (a bad network) open the tunnel on the first fresh one from 1.5 s after the first picture, 4 s for an
+   XBOX. A stream without any picture never opens; it ends with its result after 10 s (`NO_FRAME_MS`).
+   Before the exit begins, the arrival's effect has shown a picture too, or is left out after 500 ms. **Nothing waits inside the exit**: once
+   begun it runs through in one go, also when the pictures stop, and the progress line fills with it.
 2. The exit is the same in all six tunnels: the flight and the zoom only ever get faster, the bends straighten, the black far end comes
    nearer, and the stream opens out of it from the middle while the walls still rush by at the edges. The information block fades at its start.
 3. The revealed image is the actual underlying video surface, not a screenshot.
 4. The **real stream image** arrives at **118% zoom with blur**, elastic spatial warp/skew and temporary RGB separation,
    then settles to exactly **100%, sharp, without residual effects**.
-5. Resources warm early, but output takeover starts only partway through the exit (table below).
+5. The effect takes the output over before the exit begins; once it has drawn a picture it rests behind the opaque tunnel and draws every
+   frame only from partway through the exit (table below).
 6. Static/low-FPS sources reuse their latest real GPU frame for animation.
 7. Runtime failure is logged and cancels the effect rather than holding the loader indefinitely.
 8. Direct MediaCodec returns to its original surface after the temporary GLES pass.
@@ -490,14 +504,15 @@ Launch-parameter inspection is strictly read-only:
 | Light of a side's tunnel | PC **×1**, PlayStation **×1.28**, XBOX **×1.12** | `TunnelColours.gain` |
 | Speed and zoom of the exit | the flight's speed + **8** × opening², zoom e^(**2.65** × opening²) | `HyperspaceConfig.EXIT_SURGE`, `EXIT_ZOOM` |
 | Visible dwell of a connection line | **1200 ms** | `HyperspaceConfig.LINE_MS` |
-| Wait for a presented video frame | **3 s** bound | `FRAME_WAIT_MS` in `StreamLoader.kt` |
+| When a stream runs, and the bounds | see 6.4 | `LaunchFlow` |
+| The progress line is full | At **24%** of the exit | `HyperspaceConfig.LINE_FULL_AT` |
 | Exit duration | **2200 ms** | `HyperspaceConfig.OPENING_MS` |
 | Fade of the information block | The first **34%** of the exit | `HyperspaceConfig.INFO_FADE_END` |
 | Soft central aperture | from **36%** to the end of the exit, its edge 0.16 of the height to each side | `HyperspaceConfig.OPENS_AT`, `OPENS_POWER`, `OPENING_EDGE` |
 | Reduced-motion fade | **500 ms** | `HyperspaceConfig.REDUCED_OPENING_MS` |
 | Zoom of the arriving stream image | **118%**, settling to exactly **100%** | `HyperspaceConfig.STREAM_INITIAL_ZOOM` |
-| Start of output takeover | **25%** of the exit | `LaunchArrival.ACTIVATE_AT` |
-| Readiness check | At **33%** of the exit, with a **1.5 s** bound | `LaunchArrival.READY_CHECK_AT`, `READY_WAIT_MS` |
+| The effect is ready | Before the exit, with a **500 ms** bound once the stream runs | `LaunchArrival.READY_WAIT_MS` |
+| The effect draws every frame | From **30%** of the exit | `LaunchArrival.DRAWN_FROM` |
 | Completion | **1 s** bound | `LaunchArrival.COMPLETE_WAIT_MS` |
 
 ### 6.6 Game-window readiness
@@ -796,7 +811,7 @@ automatically"** picker and the switch to skip the start screen.
 | `xbox/XboxLibrary.kt` | What the cloud's dashboard reads of the library: games, shelves, plan and hours, the first opening's steps, pictures and full records. Null or empty is "not known" |
 | `xbox/XboxLiveLibrary.kt` | The real one. Checks when the dashboard shows and the last check is ten minutes old (a failed one: one minute), names and covers of all games once a day. Fetches ahead: covers on the screen, of playable games, the rest, then the full records; rests during a stream, on a metered network and without a connection |
 | `xbox/XboxCatalog.kt`, `XboxPlayTime.kt`, `XboxLibraryStore.kt` | Microsoft's public catalogue; the hours of the plan; the library's files on the device, per language |
-| `xbox/XboxHours.kt` | The hours while a game of the cloud is played: Microsoft's last value less what was played since, never below zero. It asks Microsoft when the player looks, at most every three minutes; an answer that Microsoft counted before the stream is taken less the stream, and one it has not changed since says nothing new. The end of the stream hands what is left to the library, so the start tab and the dashboard show it at once; it stands for half an hour against an answer that does not know the stream yet |
+| `xbox/XboxHours.kt` | The hours while a game of the cloud is played: Microsoft's last value less what was played since, never below zero. It asks Microsoft when the player looks, at most every three minutes; an answer that Microsoft counted before the stream is taken less the stream, and one it has not changed since says nothing new. The end of the stream hands what is left to the library, so the start tab and the dashboard show it at once; it stands for half an hour against an answer that does not know the stream yet. Microsoft counts a game about half a minute after its end: while the hours are on the screen they are asked for 30 s after it and once more after 90 s, otherwise when they are next shown |
 | `xbox/XboxGameFacts.kt` | Ratings and time to beat of a cloud game, through the PC side's `GameMetadataStore` with records of its own. An entry counts only with the same name and a studio or year that agrees; asked by the English name, for one game at a time |
 | `xbox/XboxGameFacts.kt · XboxPlayed` | The time played from the cloud: the PC side's `PlaytimeTracker` and `PlaytimeStore` in the file `xbox_playtime`, per account and product id, from the first picture until the stream ends. It is not part of the profile's streaming time |
 | `shell/xbox/XboxWorld.kt` | What the XBOX side reads: the account, the consoles, the player (`XboxSource`) |

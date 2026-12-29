@@ -33,13 +33,14 @@ internal class XboxHours(
         ask(this)
     }
 
-    /** Microsoft's [answer]; null: it names no hours for this account. A call without an answer brings nothing here, and the count goes on. */
-    fun take(answer: CloudTime?) {
-        if (over || answer != null && answer.knowsNoMoreThan(time, base)) return
+    /** Microsoft's [answer]; null: it names no hours for this account. A call without an answer brings nothing here, and the count goes on. False: DELOS's own count stays. */
+    fun take(answer: CloudTime?): Boolean {
+        if (over || answer != null && answer.knowsNoMoreThan(time, base)) return false
         val now = played()
         base = answer
         // Counted before this stream, all of it is still to come off; the device's own clock may be wrong by any amount
         from = answer?.countedAt?.let { now - (wall() - it * 1000).coerceIn(0, now) } ?: now
+        return true
     }
 
     /** The stream is over; only the first call counts. */
