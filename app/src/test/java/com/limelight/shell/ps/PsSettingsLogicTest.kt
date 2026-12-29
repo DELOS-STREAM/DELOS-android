@@ -20,6 +20,8 @@ class PsSettingsLogicTest {
             "video_format" to R.string.ps_help_video_format,
             "checkbox_enable_hdr" to R.string.ps_help_checkbox_enable_hdr,
             "frame_pacing" to R.string.ps_help_frame_pacing,
+            "checkbox_sgsr" to R.string.ps_help_checkbox_sgsr,
+            "list_sgsr_supersampling_level" to R.string.ps_help_list_sgsr_supersampling_level,
         ), PsSettingsLogic.help)
     }
 

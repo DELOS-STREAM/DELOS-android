@@ -211,7 +211,8 @@ carry no controller index; multiple-controller support is outside this specifica
 26. Upscaler, sharpness, supersampling, gyro smoothing and frame generation changed in the stream menu are saved to
     the stream's console model's file (`PsConnection.settings`) by `StreamMenu.savePlayStation`. `MenuAutoSave.DELAY_MS` is 500 ms after the last change;
     closing the menu or ending the stream flushes pending changes. These choices apply to the next console stream,
-    not to a PC profile or an individual PlayStation game.
+    not to a PC profile or an individual PlayStation game; the help of the upscaler and its supersampling says so on a console
+    (`PsSettingsLogic.upscalerHelp`).
 27. Frame pacing (owner, 2026-12-05 and 2026-12-29): a console stream offers Lowest latency (the default), Balanced, Smoothest
     video and Fast V-Sync (`PsPrefs.FRAME_PACING`, the `frame_pacing` entry of `PsSettingsLogic.allowed`). Phase lock needs
     frame timing (a pacing timer) on the host, and a PS4 or PS5 has none. Warp Drive, Warp 2 and Balanced with FPS limit ask a
