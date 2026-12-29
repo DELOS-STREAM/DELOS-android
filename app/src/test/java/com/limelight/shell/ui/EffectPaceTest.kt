@@ -44,6 +44,22 @@ class EffectPaceTest {
         }
     }
 
+    /** The wave and the game background under it: together also while the interface moves, about 30 times a second on every display. */
+    @Test fun whatIsSlowAndWholeScreenAlwaysSharesItsFrames() {
+        for ((hz, step) in listOf(60.0 to 2, 90.0 to 3, 120.0 to 4, 144.0 to 5)) {
+            val pace = EffectPace(step = EffectPace.SLOW_NANOS)
+            val drawn = List(2) { mutableListOf<Int>() }
+            val own = longArrayOf(Long.MIN_VALUE, Long.MIN_VALUE)
+            for (i in 0 until 200) for (effect in 0..1) {
+                if (effect == 1 && i < 3) continue   // begins later
+                val now = start + (i * 1e9 / hz).roundToLong()
+                if (pace.draws(now, own[effect])) { own[effect] = now; drawn[effect] += i }
+            }
+            assertEquals("$hz Hz", setOf(step), drawn[0].zipWithNext { a, b -> b - a }.toSet())
+            assertEquals("$hz Hz", drawn[0].filter { it >= 3 }, drawn[1])
+        }
+    }
+
     @Test fun theMotionEndsASecondAfterTheLastInputAndAClockThatGoesBackStopsNothing() {
         val pace = EffectPace()
         pace.input(start / 1_000_000)

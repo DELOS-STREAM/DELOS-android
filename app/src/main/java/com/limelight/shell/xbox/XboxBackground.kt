@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import com.limelight.shell.settings.Appearance
+import com.limelight.shell.ui.EffectPace
 import com.limelight.shell.ui.HeroBitmaps
 import com.limelight.shell.ui.LocalStage
 import com.limelight.shell.ui.TvLook
@@ -75,17 +76,13 @@ internal fun XboxBackground(appearance: Appearance, modifier: Modifier = Modifie
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(moves) {
         if (!moves) return@LaunchedEffect
-        inEffectFrames {
+        inEffectFrames(EffectPace.slow) {
             var last = 0L
-            var shown = 0L
             while (true) {
                 withFrameNanos { now ->
                     if (last != 0L) state.seconds += min((now - last) / 1e9, .1) * XboxWave.PACE
                     last = now
-                    if (now - shown >= XboxWave.FRAME_NANOS) {
-                        shown = now
-                        tick++
-                    }
+                    tick++
                 }
             }
         }

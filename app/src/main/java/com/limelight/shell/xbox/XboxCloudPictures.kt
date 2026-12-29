@@ -8,8 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntSize
 import com.limelight.shell.data.ArtDecode
 import com.limelight.shell.data.decodeImageFile
+import com.limelight.shell.data.decodeImageFitted
 import com.limelight.shell.data.imageBounds
 import com.limelight.shell.data.PlaytimeFormat
 import com.limelight.shell.platform.LruCache
@@ -22,37 +24,50 @@ import com.limelight.xbox.XboxLibrary
 import java.io.File
 import kotlinx.coroutines.withContext
 
+/**
+ * The size a [source] picture is decoded to for [width] pixels: no larger than it is shown, never larger than it is. Within a tenth of its own
+ * size it stays whole: another scaling would only soften it.
+ */
+internal fun fittedSize(source: IntSize, width: Int): IntSize =
+    if (width <= 0 || width >= source.width * .9f) source else IntSize(width, (source.height.toLong() * width / source.width).toInt().coerceAtLeast(1))
+
 /** The decoded pictures of the cloud's games. A picture that is here shows in the very frame it is asked for. */
 internal object XboxCloudPictures {
-    private val memory = object : LruCache<String, ImageBitmap>((Runtime.getRuntime().maxMemory() / 1024 / 6).toInt().coerceAtMost(96 * 1024)) {
-        override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4 / 1024
+    private val memory = object : LruCache<String, Kept>((Runtime.getRuntime().maxMemory() / 1024 / 6).toInt().coerceAtMost(96 * 1024)) {
+        override fun sizeOf(key: String, value: Kept) = value.image.width * value.image.height * 4 / 1024
     }
+
+    /** [whole]: there is no larger one. */
+    private class Kept(val image: ImageBitmap, val whole: Boolean)
 
     private fun key(address: String, kind: CloudPicture) = "${kind.name} $address"
 
-    fun cached(address: String, kind: CloudPicture): ImageBitmap? = memory.get(key(address, kind))
+    fun cached(address: String, kind: CloudPicture): ImageBitmap? = memory.get(key(address, kind))?.image
+
+    /** The decoded picture when it is large enough for [width] pixels. */
+    private fun fitting(address: String, kind: CloudPicture, width: Int): ImageBitmap? = memory.get(key(address, kind))?.takeIf { it.whole || width in 1..it.image.width }?.image
 
     /** The picture at [address], no wider than needed for [width] pixels; null when it cannot be had. */
     suspend fun load(library: XboxLibrary, address: String, kind: CloudPicture, width: Int): ImageBitmap? {
-        cached(address, kind)?.let { return it }
+        fitting(address, kind, width)?.let { return it }
         val file = library.kept(address, kind) ?: library.picture(address, kind) ?: return null
-        return withContext(if (kind == CloudPicture.WIDE) ArtDecode.hero else ArtDecode.dispatcher) { decode(file, width) }?.also { memory.put(key(address, kind), it) }
+        return withContext(if (kind == CloudPicture.WIDE) ArtDecode.hero else ArtDecode.dispatcher) { decode(file, width) }?.also { memory.put(key(address, kind), it) }?.image
     }
 
-    private fun decode(file: File, width: Int): ImageBitmap? {
+    private fun decode(file: File, width: Int): Kept? {
         val bounds = imageBounds(file.path)
         if (bounds.width <= 0) return null
-        var sample = 1
-        while (width > 0 && bounds.width / (sample * 2) >= width) sample *= 2
-        return decodeImageFile(file.path, sample, upload = true)
+        val size = fittedSize(bounds, width)
+        val whole = size == bounds
+        return (if (whole) decodeImageFile(file.path, upload = true) else decodeImageFitted(file.path, size.width, size.height))?.let { Kept(it, whole) }
     }
 }
 
-/** The picture at [address] as wide as [width] pixels need it: at once when it is decoded; null while it is on its way and where there is none. */
+/** The picture at [address] as wide as [width] pixels need it: at once when it is decoded, a smaller one until then; null while it is on its way and where there is none. */
 @Composable
 internal fun rememberCloudPicture(library: XboxLibrary, address: String?, kind: CloudPicture, width: Int): State<ImageBitmap?> {
     val state = remember(library, address, kind) { mutableStateOf(address?.let { XboxCloudPictures.cached(it, kind) }) }
-    LaunchedEffect(state, width) { if (state.value == null && address != null) state.value = XboxCloudPictures.load(library, address, kind, width) }
+    LaunchedEffect(state, width) { if (address != null) XboxCloudPictures.load(library, address, kind, width)?.let { state.value = it } }
     return state
 }
 

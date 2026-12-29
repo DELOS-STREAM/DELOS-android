@@ -68,6 +68,7 @@ import com.limelight.shell.ContextMenu
 import com.limelight.shell.Layer
 import com.limelight.shell.LocalFocusTracker
 import com.limelight.shell.LocalShell
+import com.limelight.shell.data.ArtDecode
 import com.limelight.shell.MenuItem
 import com.limelight.shell.Screen
 import com.limelight.shell.platform.BackHandler
@@ -97,6 +98,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** Where the focus is on the cloud's page: it decides what B, X and the hints do. */
@@ -241,11 +243,12 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
     }
 
     // The game under the focus, for the background, X and the note
-    val current: CloudGame? = when (zone) {
+    // Each reads it by itself: a move of the focus composes them and its two covers, not the page
+    fun current(): CloudGame? = when (zone) {
         CloudZone.BOX -> recents.getOrNull(state.recent)
         else -> games.firstOrNull { it.id == state.focused } ?: games.firstOrNull()
     }
-    CloudHero(library, state.info ?: current, appearance)
+    CloudHero(library, { state.info ?: current() }, appearance)
 
     fun open(game: CloudGame) = shell.openLayer(Layer.XboxCloud(XboxCloudSheet.Start(game, tracker.bounds())), tracker)
     fun info(game: CloudGame) { feedback.play(Cue.OPEN); state.info = game }
@@ -304,7 +307,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
                 shell.showToast(res.getString(R.string.xbox_cloud_columns_tip, to), Symbols.GRID_VIEW)
             }
         }
-        val x by rememberUpdatedState { if (searching) Unit else if ((zone == CloudZone.GRID || zone == CloudZone.BOX) && current != null) info(current) else openSearch() }
+        val x by rememberUpdatedState { if (searching) Unit else if (zone == CloudZone.GRID || zone == CloudZone.BOX) current()?.let(::info) ?: openSearch() else openSearch() }
         val y by rememberUpdatedState { if (!searching) { feedback.play(Cue.OPEN); openFilter() } }
         DisposableEffect(shell) {
             shell.onShoulder = { shoulder(it) }
@@ -322,7 +325,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
 
     // B: from deep in the covers up to the box, from the bar back to the covers, then out
     val deep by remember(grid) { derivedStateOf { grid.firstVisibleItemIndex > 0 || grid.firstVisibleItemScrollOffset > 40 * k } }
-    val inRows = zone == CloudZone.GRID && (deep || games.indexOfFirst { it.id == state.focused } >= layout.columns)
+    val inRows by remember(zone, games, layout.columns, deep) { derivedStateOf { zone == CloudZone.GRID && (deep || games.indexOfFirst { it.id == state.focused } >= layout.columns) } }
     BackHandler(enabled = active && (searching || inRows || zone == CloudZone.BAR && games.isNotEmpty())) {
         when {
             searching -> closeSearch()
@@ -369,7 +372,10 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
                     Modifier.pageEdgeFade(stage, FadeSpec.Fixed(0f, if (under) XboxCloudLayout.FADE else 0f, if (state0.canScrollForward) 84f else 0f, 0f))
                 } else Modifier.fadeMask(stage, vertical = true, startClear = 0f, startSolid = XboxCloudLayout.FADE, endSolid = 84f, endClear = 0f, dissolve = false,
                     startShow = fading, endShow = { if (state0.canScrollForward) 1f else 0f })
-                EntranceScope {
+                // The first opening composes the head, and two frames later the covers, which rise in after it anyway; back in the grid they are there at once
+                var comes by remember { mutableStateOf(shown.number > 0 || state.zone != null || recents.isEmpty()) }
+                LaunchedEffect(Unit) { if (!comes) { withFrameNanos { }; withFrameNanos { }; comes = true } }
+                if (comes) EntranceScope {
                     LazyVerticalGrid(
                         GridCells.Fixed(layout.columns), state = state0,
                         modifier = Modifier.offset(y = from.px).height((until - from).px).width(stage.stageWidth.px).smoothWheelScrolling(state0).then(fades).rowNavGrid(),
@@ -378,7 +384,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
                         horizontalArrangement = Arrangement.spacedBy(layout.gapX.px), verticalArrangement = Arrangement.spacedBy(layout.gapY.px),
                     ) {
                         itemsIndexed(shown.games, key = { _, game -> game.id }) { i, game ->
-                            val here = current && (if (state.focused == null) i == 0 else game.id == state.focused)
+                            val here by remember(game.id, i, current) { derivedStateOf { current && (if (state.focused == null) i == 0 else game.id == state.focused) } }
                             CloudCover(library, game, CloudMark.of(game.id, catalog, state.changes), layout, lent = state.lent == game.id, menu = remember(game) { menu(game) },
                                 modifier = Modifier.staggerEntrance(3 + i / layout.columns)
                                     .then(if (here) Modifier.focusRequester(enter) else Modifier)
@@ -422,7 +428,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
             } else CloudSearchField(state, layout, onDone = { if (games.isNotEmpty()) runCatching { enter.requestFocus() } }, onFocused = { state.zone = CloudZone.SEARCH })
             if (games.isEmpty()) CloudNothing(state, layout, message, onFocused = { state.zone = CloudZone.MESSAGE })
             CloudScrollbar(layout, games.size) { scrolled() / k }
-            CloudLetter(games.firstOrNull { it.id == state.focused }?.name.takeIf { held > 6 && zone == CloudZone.GRID && state.filter.sort == CloudSort.NAME })
+            CloudLetter { if (held > 6 && zone == CloudZone.GRID && state.filter.sort == CloudSort.NAME) games.firstOrNull { it.id == state.focused }?.name else null }
         }
         state.info?.let { game -> XboxCloudInfo(library, game, appearance, onStart = { open(it) }) { state.info = null } }
     } }
@@ -440,18 +446,24 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
         if (zone == CloudZone.GRID && at >= 0) jump(layout.rest(at / layout.columns, scrolled() / k, games.size))
     }
 
-    if (state.info == null) CloudBarTexts(state, layout, zone, current, now.ahead?.takeIf { !it.finished && it.pause != CloudPause.STREAM && it.pause != CloudPause.METERED && now.failure == null }, inRows)
+    if (state.info == null) CloudBarTexts(state, zone, ::current, now.ahead?.takeIf { !it.finished && it.pause != CloudPause.STREAM && it.pause != CloudPause.METERED && now.failure == null }, inRows)
 }
 
 /** The background follows the focus once it rests, a TV's too; only then the picture is fetched and decoded. */
 @Composable
-private fun CloudHero(library: XboxLibrary, game: CloudGame?, appearance: Appearance) {
+private fun CloudHero(library: XboxLibrary, focused: () -> CloudGame?, appearance: Appearance) {
+    val game = focused()
     val shell = LocalShell.current
     val width = (LocalStage.current.stageWidth * stageUnit()).roundToInt()
     LaunchedEffect(library, game?.id, appearance.heroBackground) {
         if (game == null) return@LaunchedEffect
         delay(HERO_RESTS)
         val key = cloudKey(game.id)
+        // The hues of the wave and of the info page's tags: only the rested game's, a cover that runs by is not read
+        launch {
+            val art = game.cover?.let { XboxCloudPictures.cached(it, CloudPicture.COVER) ?: XboxCloudPictures.load(library, it, CloudPicture.COVER, 0) }
+            if (art != null) withContext(ArtDecode.dispatcher) { HeroBitmaps.analyzeCover(key, art) }
+        }
         val address = if (appearance.heroBackground) XboxCloudRecords.of(library, game.id)?.wide else null
         val picture = address?.let { XboxCloudPictures.load(library, it, CloudPicture.WIDE, width) }
         val hue = cloudHue(game.id)
@@ -570,7 +582,8 @@ private fun CloudScrollbar(layout: XboxCloudLayout, count: Int, y: () -> Float) 
 
 /** The first letter of the focused name, large, while a held key runs through the names. */
 @Composable
-private fun CloudLetter(name: String?) {
+private fun CloudLetter(focused: () -> String?) {
+    val name = focused()
     val colors = LocalDelosColors.current
     var letter by remember { mutableStateOf("") }
     name?.removePrefix("The ")?.removePrefix("A ")?.firstOrNull()?.let { letter = it.uppercase() }
@@ -595,8 +608,17 @@ private fun CloudSearchField(state: XboxCloudState, layout: XboxCloudLayout, onD
 
 /** Writes the hint bar's buttons and its note ([XboxCloudBar]). */
 @Composable
-private fun CloudBarTexts(state: XboxCloudState, layout: XboxCloudLayout, zone: CloudZone, game: CloudGame?, ahead: com.limelight.xbox.CloudAhead?, inRows: Boolean) {
+private fun CloudBarTexts(state: XboxCloudState, zone: CloudZone, current: () -> CloudGame?, ahead: com.limelight.xbox.CloudAhead?, inRows: Boolean) {
     val res = textResources()
+    // One frame after the move: the bar's texts are laid out anew while the covers already run
+    val latest by rememberUpdatedState(current)
+    var game by remember { mutableStateOf(current()) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { latest() }.collectLatest {
+            if (it != game) withFrameNanos { }
+            game = it
+        }
+    }
     val failed = state.library.state.collectAsStateWithLifecycle().value.failure != null
     val onGame = zone == CloudZone.GRID && state.page.games.isNotEmpty() || zone == CloudZone.BOX
     val hints = listOfNotNull(
@@ -609,6 +631,7 @@ private fun CloudBarTexts(state: XboxCloudState, layout: XboxCloudLayout, zone: 
     )
     val changes = state.changes
     val games = state.page.games.size
+    val named = game
     val note = when {
         failed -> CloudNote(null, stringResource(R.string.xbox_cloud_offline_note), Symbols.WIFI_OFF, warns = true)
         ahead != null -> CloudNote(null, stringResource(R.string.xbox_cloud_covers, groupedNumber(ahead.kept), groupedNumber(ahead.total)), busy = true)
@@ -616,7 +639,7 @@ private fun CloudBarTexts(state: XboxCloudState, layout: XboxCloudLayout, zone: 
             listOfNotNull(changes.came.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.xbox_cloud_came, it, it) }, changes.going.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.xbox_cloud_going, it, it) }).joinToString(" · "),
             stringResource(R.string.xbox_cloud_settles), Symbols.SPARKLE)
         state.search != null -> if (state.search.isNullOrBlank()) CloudNote(null, stringResource(R.string.xbox_cloud_search_all)) else CloudNote(pluralStringResource(R.plurals.xbox_cloud_games, games, groupedNumber(games)), stringResource(R.string.xbox_cloud_in_catalogue))
-        onGame && game != null -> CloudNote(game.name, listOfNotNull(game.categories.firstOrNull(), rememberPlayed(state.library, game.id)?.let { playedText(res, it) }).joinToString(" · ").ifEmpty { null })
+        onGame && named != null -> CloudNote(named.name, listOfNotNull(named.categories.firstOrNull(), rememberPlayed(state.library, named.id)?.let { playedText(res, it) }).joinToString(" · ").ifEmpty { null })
         else -> CloudNote(pluralStringResource(R.plurals.xbox_cloud_games, games, groupedNumber(games)),
             state.filter.genres.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: stringResource(if (state.filter.everything) R.string.xbox_cloud_in_catalogue else R.string.xbox_cloud_in_plan))
     }

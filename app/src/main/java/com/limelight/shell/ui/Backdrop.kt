@@ -336,7 +336,8 @@ private fun HeroStill(art: GameArt, blurPx: Int, reducedMotion: Boolean, active:
             hero?.let {
                 Image(
                     it, contentDescription = null, contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.Low,
-                    modifier = Modifier.requiredSize(area.width.px, area.height.px).heroTilt(active, reducedMotion),
+                    // Under XBOX's wave in the wave's own frames: a blurred picture this slow shows no step
+                    modifier = Modifier.requiredSize(area.width.px, area.height.px).heroTilt(active, reducedMotion, slow = com.limelight.shell.xbox.XboxCloudBackdrop.shown),
                 )
             }
         }
@@ -490,18 +491,18 @@ private fun Modifier.heroFade(): Modifier = this
 
 /** The clock exists only for a visible, loaded image, and stops when its Activity is not resumed. */
 @Composable
-private fun Modifier.heroTilt(active: Boolean, reducedMotion: Boolean): Modifier {
+private fun Modifier.heroTilt(active: Boolean, reducedMotion: Boolean, slow: Boolean = false): Modifier {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     // System.nanoTime is the frame clock's timebase: a copy composed later starts in phase on its first frame.
     var turn by remember { mutableFloatStateOf(HeroMotion.turnAt(System.nanoTime())) }
-    LaunchedEffect(active, reducedMotion, lifecycle) {
+    LaunchedEffect(active, reducedMotion, lifecycle, slow) {
         if (!active || reducedMotion) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             // The phase is a pure function of the frame clock: every Backdrop (the stream-exit cover,
             // a new game's hero) shows the same pose, and nothing restarts at phase 0.
             // At most ~60 times a second, as the animated background: each turn draws the whole window and its glass again, and the
             // tilt is far too slow for more to be seen (issue #329)
-            inEffectFrames { while (true) withFrameNanos { now -> turn = HeroMotion.turnAt(now) } }
+            inEffectFrames(EffectPace.slow.takeIf { slow }) { while (true) withFrameNanos { now -> turn = HeroMotion.turnAt(now) } }
         }
     }
     return graphicsLayer {

@@ -33,8 +33,8 @@ internal sealed interface XboxCloudSheet {
  * the library changes waits until he is at the page's top ([settle]); nothing moves under his hand. Main thread.
  */
 @Stable
-internal class XboxCloudState(val library: XboxLibrary, private val columnsKept: XboxCloudColumns, private val locale: Locale) {
-    var catalog by mutableStateOf(CloudCatalog(library.state.value, locale))
+internal class XboxCloudState(val library: XboxLibrary, private val columnsKept: XboxCloudColumns, private val locale: Locale, made: CloudCatalog = CloudCatalog(library.state.value, locale)) {
+    var catalog by mutableStateOf(made)
         private set
     var filter by mutableStateOf(CloudFilter())
         private set
@@ -146,6 +146,20 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
 
         /** The state of the page that is, or was, on the screen. */
         val current: XboxCloudState? get() = last
+
+        /**
+         * Puts the kept lists in order before the page is opened for the first time: thousands of names take longer than a frame. Later changes come
+         * through the page itself ([take]).
+         */
+        suspend fun prepare(context: Context, library: XboxLibrary, locale: Locale) {
+            val known = last?.takeIf { it.library === library && it.locale == locale }
+            if (known != null) {
+                if (known.zone == null) known.take(library.state.value) { true }
+                return
+            }
+            val made = withContext(Dispatchers.Default) { CloudCatalog(library.state.value, locale) }
+            if (last?.library !== library || last?.locale != locale) last = XboxCloudState(library, XboxCloudColumns(context), locale, made)
+        }
 
         /** The state of [library], kept while the app runs. */
         fun of(context: Context, library: XboxLibrary, locale: Locale): XboxCloudState =

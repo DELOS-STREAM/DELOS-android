@@ -21,14 +21,17 @@ import com.limelight.xbox.XboxFailure
 import com.limelight.xbox.XboxKept
 import com.limelight.xbox.XboxLibrary
 import com.limelight.xbox.XboxService
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** The cloud's hours of this month, in minutes. */
 @Immutable
@@ -109,7 +112,12 @@ private class LiveXbox(context: Context) : XboxSource {
 
     init {
         // What the last run of the app did not finish fetching for the cloud goes on
-        if (XBOX_CLOUD_SUPPORTED) service.library.resume()
+        if (XBOX_CLOUD_SUPPORTED) {
+            service.library.resume()
+            scope.launch {
+                service.library.state.distinctUntilChangedBy { it.games }.collect { if (it.games.isNotEmpty()) XboxCloudState.prepare(context, service.library, Locale.getDefault()) }
+            }
+        }
     }
 
     override val account get() = owner.state

@@ -1,8 +1,10 @@
 package com.limelight.shell.xbox
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -45,7 +47,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.limelight.R
 import com.limelight.shell.ContextMenu
 import com.limelight.shell.LocalShell
-import com.limelight.shell.data.ArtDecode
 import com.limelight.shell.platform.stringResource
 import com.limelight.shell.ui.*
 import com.limelight.xbox.CloudGame
@@ -55,7 +56,6 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 /** The dark glass on a cover, in every theme. */
 private val OnCover = Color(0x8C050A14)
@@ -85,15 +85,17 @@ internal fun cloudKey(id: String) = "xbox/$id"
 internal fun cloudHue(id: String): Float = Math.floorMod(id.hashCode(), 360).toFloat()
 
 /** A game's upright cover, or its name on a colour of its own until the picture is there, and where there is none. */
+@OptIn(ExperimentalAnimationApi::class)
 @Composable
 internal fun CloudCoverArt(library: XboxLibrary, game: CloudGame, width: Float, modifier: Modifier = Modifier, lifted: Boolean = false) {
     val pixels = (width * TILE_SCALE * stageUnit()).roundToInt()
     val cover by rememberCloudPicture(library, game.cover, CloudPicture.COVER, pixels)
-    // The hues of the background and of the info page's tags
-    LaunchedEffect(game.id, cover) { cover?.let { withContext(ArtDecode.dispatcher) { HeroBitmaps.analyzeCover(cloudKey(game.id), it) } } }
-    // The name on a cover without a picture makes way for the chip under it
-    val lift by animateFloatAsState(if (lifted) 50f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "coverTitle")
-    Crossfade(cover, modifier, animationSpec = tween(400), label = "cloudCover") { picture ->
+    // A cover that was here from the first frame, as most are while the list runs, needs no fade and none of its layers
+    val atOnce = remember(game.id) { cover != null }
+    if (atOnce) cover?.let { Image(it, null, modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+    else updateTransition(cover, label = "cloudCover").Crossfade(modifier, animationSpec = tween(400), contentKey = { it != null }) { picture ->
+        // The name on a cover without a picture makes way for the chip under it
+        val lift by animateFloatAsState(if (lifted) 50f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "coverTitle")
         if (picture != null) Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else {
             val hue = cloudHue(game.id)
@@ -115,25 +117,27 @@ internal fun CloudCover(
 ) {
     val outside = stringResource(R.string.xbox_cloud_outside)
     var look by remember { mutableStateOf(false) }
+    // The chip and its glass are made for the first focus: most covers only pass by
+    var visited by remember { mutableStateOf(false) }
     val small = layout.coverWidth < SMALL
-    val art = remember { HazeState() }
+    val art = if (visited) remember { HazeState() } else null
     val shape = RoundedCornerShape(CORNER.px)
     Box(modifier
         .graphicsLayer { alpha = if (lent) 0f else 1f }
-        .focusEffects(onClick, CORNER, ring = RING, glow = GLOW, clickCue = Cue.OPEN, contextMenu = menu, onFocusChange = { if (it) onFocused() }, onLookChange = { look = it }, onTouchTap = { it })
+        .focusEffects(onClick, CORNER, ring = RING, glow = GLOW, clickCue = Cue.OPEN, contextMenu = menu, onFocusChange = { if (it) onFocused() }, onLookChange = { look = it; if (it) visited = true }, onTouchTap = { it })
         .size(layout.coverWidth.px, layout.coverHeight.px)
         .clip(shape)
         .semantics { contentDescription = if (game.playable) game.name else "${game.name}, $outside" }) {
-        CloudCoverArt(library, game, layout.coverWidth, Modifier.matchParentSize().then(if (look && !TvLook.on) Modifier.hazeSource(art) else Modifier), lifted = look && hint)
+        CloudCoverArt(library, game, layout.coverWidth, Modifier.matchParentSize().then(if (look && art != null && !TvLook.on) Modifier.hazeSource(art) else Modifier), lifted = look && hint)
         if (!game.playable) {
             val veil by animateFloatAsState(if (look) .2f else .54f, tween(Motion.FADE), label = "veil")
             Box(Modifier.matchParentSize().graphicsLayer { alpha = veil }.background(Color(0xFF060A06)))
         }
-        FlowRow(Modifier.padding(12.px), horizontalArrangement = Arrangement.spacedBy(8.px), verticalArrangement = Arrangement.spacedBy(8.px)) {
+        if (mark != null || !game.playable) FlowRow(Modifier.padding(12.px), horizontalArrangement = Arrangement.spacedBy(8.px), verticalArrangement = Arrangement.spacedBy(8.px)) {
             if (mark != null) CoverPill(mark.icon, stringResource(mark.label).takeUnless { small }, if (mark.warns) Amber else Lime)
             if (!game.playable) CoverPill(Symbols.PLAN, outside.takeIf { look && !small }, Amber)
         }
-        CloudInfoHint(look && hint, layout.coverWidth >= WORDS, art, onInfo, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.px))
+        if (visited) CloudInfoHint(look && hint, layout.coverWidth >= WORDS, art, onInfo, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.px))
     }
 }
 

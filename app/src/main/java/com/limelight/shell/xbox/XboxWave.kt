@@ -29,9 +29,6 @@ import kotlinx.coroutines.launch
  * nothing on the screen: no focus, text or press changes it (owner, 2026-12-27).
  */
 internal object XboxWave {
-    /** How often the moving wave is drawn, at most: the PlayStation background's pace. */
-    const val FRAME_NANOS = 31_000_000L
-
     /** Seconds added to the clock: the first picture. */
     const val START = 40f
 

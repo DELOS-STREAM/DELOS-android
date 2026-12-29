@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 internal class EffectPace(
     /** The pace that hears the input, where every window has its own: the interface moves in all of them. */
     private val input: EffectPace? = null,
+    private val step: Long = STEP_NANOS,
 ) {
     private var last = Long.MIN_VALUE
     private var drawn = Long.MIN_VALUE
@@ -48,7 +49,7 @@ internal class EffectPace(
     }
 
     /** Never drawn, a clock that went back, or a whole step later. */
-    private fun due(frameNanos: Long, since: Long): Boolean = since == Long.MIN_VALUE || frameNanos < since || frameNanos - since >= STEP_NANOS
+    private fun due(frameNanos: Long, since: Long): Boolean = since == Long.MIN_VALUE || frameNanos < since || frameNanos - since >= step
 
     companion object {
         /** Between two frames of 72 Hz and of 90 Hz: 144 Hz draws every second frame, 60 Hz every one. */
@@ -57,16 +58,25 @@ internal class EffectPace(
         /** How long the interface counts as moving after an input: a step of the library with its background's fade. */
         const val BUSY_NANOS = 1_000_000_000L
 
+        /** The pace of what is slow and as large as the screen. */
+        const val SLOW_NANOS = 31_000_000L
+
         /** The interface's own. */
         val shared = EffectPace()
+
+        /**
+         * About 30 times a second and always in the same frames, for what is soft and slow and as large as the screen (XBOX's wave and the blurred game
+         * background under it): each of its frames draws the window and blurs every glass again, so taking turns would cost twice.
+         */
+        val slow = EffectPace(step = SLOW_NANOS)
     }
 }
 
 /**
  * The display's frames in which one effect draws ([EffectPace]), as a frame clock: an animation or a frame loop on it ([inEffectFrames])
- * runs in no other. What a window's effects share, and whether they sleep between their frames, is the platform's [EffectScene].
+ * runs in no other; [pace]: one of its own ([EffectPace.slow]). What a window's effects share, and whether they sleep between their frames, is the platform's [EffectScene].
  */
-internal class EffectFrames(private val display: MonotonicFrameClock) : MonotonicFrameClock {
+internal class EffectFrames(private val display: MonotonicFrameClock, private val pace: EffectPace? = null) : MonotonicFrameClock {
     private val scene = EffectScene.of(display)
     private var own = Long.MIN_VALUE
 
@@ -75,7 +85,9 @@ internal class EffectFrames(private val display: MonotonicFrameClock) : Monotoni
             scene.sleep()
             var draws = false
             val result = display.withFrameNanos { now ->
-                if (!scene.draws(now, own)) null
+                // The scene hears of every frame, or its sleep would lose the count
+                val shared = scene.draws(now, own)
+                if (!(pace?.draws(now, own) ?: shared)) null
                 else {
                     draws = true
                     own = now
@@ -89,8 +101,8 @@ internal class EffectFrames(private val display: MonotonicFrameClock) : Monotoni
 }
 
 /** Runs [block]'s animations and frame loops in an effect's own frames ([EffectFrames]). */
-internal suspend fun <T> inEffectFrames(block: suspend CoroutineScope.() -> T): T =
-    withContext(EffectFrames(checkNotNull(currentCoroutineContext()[MonotonicFrameClock])), block)
+internal suspend fun <T> inEffectFrames(pace: EffectPace? = null, block: suspend CoroutineScope.() -> T): T =
+    withContext(EffectFrames(checkNotNull(currentCoroutineContext()[MonotonicFrameClock]), pace), block)
 
 /** An effect's endless animation from [from] to [to], in the frames effects draw in ([EffectPace]). */
 @Composable
