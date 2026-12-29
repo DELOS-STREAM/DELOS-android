@@ -1929,13 +1929,13 @@ private fun StreamingSection(
                 BasicText(completionText(res, hltbSeconds), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, style = bigStyle.copy(fontSize = 40.tpx))
                 val share = OverviewModel.hltbShare(playtime.totalMillis, hltbSeconds) ?: 0
                 val accent = colors.accent
-                val accent2 = colors.accent2
+                val end = colors.gradientEnd
                 Box(
                     Modifier.padding(top = 18.px).fillMaxWidth().height(10.px).clip(RoundedCornerShape(5.px)).background(Color.White.copy(alpha = .1f))
                         .drawBehind {
                             val w = size.width * share / 100f * progress()
                             if (w > 0f) drawRoundRect(
-                                Brush.horizontalGradient(listOf(accent, accent2), endX = size.width),
+                                Brush.horizontalGradient(listOf(accent, end), endX = size.width),
                                 size = size.copy(width = w), cornerRadius = androidx.compose.ui.geometry.CornerRadius(5f * k),
                             )
                         },
