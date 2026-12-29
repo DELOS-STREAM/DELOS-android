@@ -686,7 +686,7 @@ private fun CloudBarTexts(state: XboxCloudState, layout: XboxCloudLayout, zone: 
         Hint(Glyph.A, res.getString(if (onGame) R.string.shell_hint_start else R.string.shell_hint_select)),
         if (state.search != null && !onGame) null else Hint(Glyph.X, res.getString(if (onGame) R.string.overview_game_info else R.string.shell_hint_search)),
         if (state.search != null) null else Hint(Glyph.Y, res.getString(R.string.shell_hint_filter)),
-        if (state.search != null || !onGame) null else Hint(Glyph.L2, res.getString(R.string.xbox_cloud_hint_size), pair = Glyph.R2),
+        if (state.search != null || !onGame || layout.choices.first == layout.choices.last) null else Hint(Glyph.L2, res.getString(R.string.xbox_cloud_hint_size), pair = Glyph.R2),
         if (onGame) Hint(Glyph.MENU_RIGHT, res.getString(R.string.shell_hint_options)) else null,
         Hint(Glyph.B, res.getString(if (inRows && state.search == null) R.string.xbox_cloud_hint_up else R.string.shell_hint_back)),
     )

@@ -55,11 +55,19 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
     private val tallest = max(LEAST_COVER, floor((bottom - pinned - air - 1f - 2 * COVER.reach(0f)) / COVER.scale))
     private val widest = tallest / COVER_RATIO
 
-    /** The numbers of covers a row this stage can show: none too small to read, none taller than what lies between the tabs and the hints. */
-    val choices: IntRange = COLUMNS.filter { n -> fitted(n).let { it >= SMALLEST && widest >= .74f * it } }
-        .let { if (it.isEmpty()) COLUMNS.last..COLUMNS.last else it.first()..it.last() }
+    /** The stage's own number of covers a row. */
+    private val usual = if (narrow) 4 else if (compact && !flat) 5 else 6
+
+    /**
+     * The numbers of covers a row this stage offers: none too small to read, and only where the covers fill the row. A cover grows no higher than what
+     * lies between the tabs and the hints; where that leaves gaps over [WIDEST_GAP] of the usual number's, the number is not offered.
+     */
+    val choices: IntRange = COLUMNS.filter { it == usual || fitted(it) >= SMALLEST && gap(it) <= WIDEST_GAP * gap(usual) }.let { offered ->
+        // Without a hole: L2 and R2 go one by one
+        generateSequence(usual) { n -> (n - 1).takeIf { it in offered } }.last()..generateSequence(usual) { n -> (n + 1).takeIf { it in offered } }.last()
+    }
     private val found = min(330f, tallest) / COVER_RATIO
-    val columns = if (searching) max(3, floor((width + 36f) / (found + 36f)).toInt()) else (columns ?: if (narrow) 4 else if (compact && !flat) 5 else 6).coerceIn(choices)
+    val columns = if (searching) max(3, floor((width + 36f) / (found + 36f)).toInt()) else (columns ?: usual).coerceIn(choices)
 
     val coverWidth = floor(min(fitted(this.columns), if (searching) found else widest))
     val coverHeight = (coverWidth * COVER_RATIO).roundToInt().toFloat()
@@ -82,17 +90,28 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
     /** From the title's line to the top of its capitals: what is seen of it begins there. */
     val titleInset = if (tight) 8f else 7f
 
-    /** The cards of "Continue playing", [shown] of them: half a card always looks out at the covers' right edge, and the row runs on to the screen's. */
-    private inner class Cards(shown: Float) {
+    private val shownCards = if (narrow) 2.5f else if (flat) 6.5f else if (compact) 3.5f else 4.5f
+
+    /** The least room for a name on a card: twelve letters and the dots after them, in the size the text really has. */
+    private val nameRoom = NAME_EMS * stage.textPx(CARD_NAME)
+
+    /** How wide a card is and the room to the next one when [shown] of them fit: half a card always looks out at the covers' right edge, and the row runs on to the screen's. */
+    private fun cardFit(shown: Float): Pair<Float, Float> {
         var width = 0f
         var gap = 0f
-        init {
-            repeat(4) {
-                gap = ceil(CARD.minGap(width))
-                width = (this@XboxCloudLayout.width - floor(shown) * gap) / shown
-            }
+        repeat(4) {
+            gap = ceil(CARD.minGap(width))
+            width = (this.width - floor(shown) * gap) / shown
         }
-        val height = (width * 9f / 16f).roundToInt().toFloat()
+        return width to gap
+    }
+
+    /** The cards of "Continue playing": as high as 16:9 cards of which [tall] fit. A lower card is no narrower than its game's name needs: it gets wider than 16:9 instead. */
+    private inner class Cards(tall: Float) {
+        private val fit = generateSequence(if (flat) 5.5f else shownCards) { it - 1f }.takeWhile { it >= 2.5f }.map(::cardFit).toList().let { fits -> fits.firstOrNull { it.first - 2 * FocusSpacing.AIR >= nameRoom } ?: fits.last() }
+        val width = fit.first
+        val gap = fit.second
+        val height = (cardFit(tall).first * 9f / 16f).roundToInt().toFloat()
         val y = ceil(titleHeight + FocusSpacing.AIR + CARD.reach(height))
     }
 
@@ -101,8 +120,7 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
      * page opens one block down ([opening]).
      */
     private val cards: Cards = run {
-        val shown = if (narrow) 2.5f else if (flat) 6.5f else if (compact) 3.5f else 4.5f
-        val sizes = (0..4).map { Cards(shown + it) }.filterIndexed { i, cards -> i == 0 || cards.height >= LOW_CARD }
+        val sizes = (0..4).map { Cards(shownCards + it) }.filterIndexed { i, cards -> i == 0 || cards.height >= LOW_CARD }
         sizes.firstOrNull { shows(it, 0f) } ?: sizes.last()
     }
     private fun shows(cards: Cards, scrolled: Float) = tabs(cards) - scrolled + TABS_HEIGHT + under(coverHeight) + LEAST_COVERS <= bottom
@@ -138,6 +156,9 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
         repeat(4) { cover = (width - (n - 1) * ceil(COVER.minGap(cover))) / n }
         return cover
     }
+
+    /** The room between the covers of [n] a row. */
+    private fun gap(n: Int): Float = (width - n * floor(min(fitted(n), widest))) / (n - 1)
 
     fun rows(count: Int): Int = (count + columns - 1) / columns
 
@@ -180,9 +201,16 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
         private const val FADE_TOP = 104f
         const val FADE_END = 84f
         private const val SMALLEST = 158f
+
+        /** A row is filled by covers, not by gaps (owner, 2026-12-29): the widest gap of an offered number against the usual one's. */
+        const val WIDEST_GAP = 1.35f
         private const val LEAST_COVERS = 60f
         private const val LEAST_COVER = 160f
         private const val LOW_CARD = 104f
+
+        /** The size of a card's name. */
+        const val CARD_NAME = 24f
+        private const val NAME_EMS = 10.4f
         private const val FLAT_HEIGHT = 960f
 
         /** The kind of a stage: the player's own number of covers belongs to it. */
