@@ -480,6 +480,17 @@ class XboxConnectionTest {
         assertTrue("transport" in connection.describeEnd(context.resources, -1).details)
     }
 
+    @Test fun aGameOfTheCloudNeverSpeaksOfAConsole() {
+        service.states.clear()
+        service.states += FakeService.state("Failed", "AgentCommandError", "x")
+        val cloud = untilItEnds(connection(target = XboxTarget(XboxOffering.CLOUD, Secrets.TITLE)))
+        assertEquals(XboxProblem.CLOUD.name, cloud.problem)
+        for (text in listOf(cloud.describeFailure(context.resources, "XBOX cloud queue", -1, "Forza", false), cloud.describeEnd(context.resources, -1)))
+            assertFalse(text.sentence, "console" in text.sentence)
+        assertEquals("Forza" to "", com.limelight.shell.StreamExit.names("XBOX", "Forza", game = true))
+        assertEquals("Halo" to "PC", com.limelight.shell.StreamExit.names("Halo", "PC", game = false))
+    }
+
     @Test fun problemsWithAPageOfTheirOwnAndTheRest() {
         fun of(failure: XboxFailure, code: String? = null, started: Boolean = false) = XboxConnection.problemOf(XboxException(failure, "step", code = code), started)
         assertEquals(XboxProblem.SIGN_IN, of(XboxFailure.SIGNED_OUT))

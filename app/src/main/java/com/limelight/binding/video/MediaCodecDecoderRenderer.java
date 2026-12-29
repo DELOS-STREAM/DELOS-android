@@ -3028,12 +3028,12 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         recorder.window(frames, network, presentedLow >= 0f ? presentedLow : frameTimes.onePercentLowFps(), System.nanoTime());
     }
 
-    // !!! May be called even if setup()/start() fails !!!
     @Override
     public void setFrameTimesAreNanoTime() {
         frameTimesAreNanoTime = true;
     }
 
+    // !!! May be called even if setup()/start() fails !!!
     @Override
     public void prepareForStop() {
         // Let the decoding code know to ignore codec exceptions now

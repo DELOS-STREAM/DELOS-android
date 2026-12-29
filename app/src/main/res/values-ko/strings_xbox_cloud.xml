@@ -84,6 +84,9 @@
     <string name="xbox_cloud_step_covers">표지 다운로드 중</string>
     <string name="xbox_cloud_asking">Microsoft에 Game Pass 확인 중</string>
     <string name="xbox_cloud_failed">연결이 끊어졌습니다</string>
+    <string name="xbox_cloud_slow_connection">클라우드와의 연결이 느려요\n비트레이트를 낮춰 주세요</string>
+    <string name="xbox_cloud_poor_connection">클라우드와의 연결 상태가 나빠요</string>
+    <string name="xbox_cloud_ended">클라우드와의 연결이 예기치 않게 끊어졌어요.</string>
     <string name="xbox_cloud_not_here">여기서는 클라우드 게이밍을 사용할 수 없습니다</string>
     <string name="xbox_cloud_not_here_note">아직 이 국가에서 제공되지 않습니다. 내 콘솔에서는 플레이할 수 있습니다.</string>
     <string name="xbox_cloud_no_games">클라우드 게임이 없습니다</string>

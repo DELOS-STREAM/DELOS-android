@@ -84,6 +84,9 @@
     <string name="xbox_cloud_step_covers">Downloading covers</string>
     <string name="xbox_cloud_asking">Asking Microsoft about your Game Pass</string>
     <string name="xbox_cloud_failed">The connection dropped</string>
+    <string name="xbox_cloud_slow_connection">Slow connection to the cloud\nReduce your bitrate</string>
+    <string name="xbox_cloud_poor_connection">Poor connection to the cloud</string>
+    <string name="xbox_cloud_ended">The connection to the cloud ended unexpectedly.</string>
     <string name="xbox_cloud_not_here">Cloud gaming is not available here</string>
     <string name="xbox_cloud_not_here_note">Microsoft does not offer it in your country yet. You can play from your own console.</string>
     <string name="xbox_cloud_no_games">No games from the cloud</string>

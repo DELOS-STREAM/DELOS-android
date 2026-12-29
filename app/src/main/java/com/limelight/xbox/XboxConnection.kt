@@ -297,12 +297,18 @@ internal class XboxConnection(
     }
 
     override val problem: String?
-        get() = failure?.let { problemOf(it, started) }?.takeUnless { if (target.cloud) it == XboxProblem.UNREACHABLE else it.cloud }?.name
+        get() = failure?.let { e ->
+            val page = problemOf(e, started)
+            // A cloud game that did not start has no console to look at, whatever the reason; only the decoder's is this device's
+            if (!target.cloud) page?.takeUnless { it.cloud }
+            else page?.takeUnless { it == XboxProblem.UNREACHABLE } ?: XboxProblem.CLOUD.takeUnless { started || e.failure == XboxFailure.DECODER || e.failure == XboxFailure.CANCELLED }
+        }?.name
 
     override fun describeFailure(res: ShellText, stage: String, errorCode: Int, name: String, decoderFailed: Boolean): ResultText =
-        withReason(describeConsoleStreamFailure(res, stage, errorCode, decoderFailed))
+        withReason(describeConsoleStreamFailure(res, stage, errorCode, decoderFailed).run { if (target.cloud && !decoderFailed) copy(sentence = res.getString(R.string.xbox_problem_cloud)) else this })
 
-    override fun describeEnd(res: ShellText, errorCode: Int): ResultText = withReason(describeConsoleStreamFailure(res, null, errorCode))
+    override fun describeEnd(res: ShellText, errorCode: Int): ResultText =
+        withReason(describeConsoleStreamFailure(res, null, errorCode).run { if (target.cloud) copy(sentence = res.getString(R.string.xbox_cloud_ended)) else this })
 
     private fun withReason(text: ResultText) = failure?.let { text.copy(details = "${text.details}\n${it.message}") } ?: text
 

@@ -233,6 +233,11 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         return psConsoleId != null || xboxConsoleId != null;
     }
 
+    /** Whether this is a game of XBOX's cloud, where there is no console to speak of. */
+    private boolean isCloud() {
+        return conn instanceof com.limelight.console.ConsoleConnection && ((com.limelight.console.ConsoleConnection) conn).getLeavingQuits();
+    }
+
     /** The settings of this stream's console. */
     private android.content.SharedPreferences consoleSettings() {
         return XboxSupportKt.getXBOX_BUILT() && xboxConsoleId != null ? com.limelight.xbox.XboxPrefs.INSTANCE.prefs(this) : psSettings();
@@ -2046,10 +2051,10 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
 
                 if (connectionStatus == MoonBridge.CONN_STATUS_POOR) {
                     if (prefConfig.bitrate > 5000) {
-                        notificationOverlayView.setText(getResources().getString(isConsole() ? R.string.slow_connection_console_msg : R.string.slow_connection_msg));
+                        notificationOverlayView.setText(getResources().getString(isCloud() ? R.string.xbox_cloud_slow_connection : isConsole() ? R.string.slow_connection_console_msg : R.string.slow_connection_msg));
                     }
                     else {
-                        notificationOverlayView.setText(getResources().getString(isConsole() ? R.string.poor_connection_console_msg : R.string.poor_connection_msg));
+                        notificationOverlayView.setText(getResources().getString(isCloud() ? R.string.xbox_cloud_poor_connection : isConsole() ? R.string.poor_connection_console_msg : R.string.poor_connection_msg));
                     }
 
                     windowController.requestNotificationOverlayVisibility(View.VISIBLE);

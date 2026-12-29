@@ -84,6 +84,9 @@
     <string name="xbox_cloud_step_covers">Завантажую обкладинки</string>
     <string name="xbox_cloud_asking">Питаю Microsoft про твій Game Pass</string>
     <string name="xbox_cloud_failed">Зв’язок обірвався</string>
+    <string name="xbox_cloud_slow_connection">Повільне з’єднання з хмарою\nЗнизь бітрейт</string>
+    <string name="xbox_cloud_poor_connection">Погане з’єднання з хмарою</string>
+    <string name="xbox_cloud_ended">З’єднання з хмарою несподівано обірвалося.</string>
     <string name="xbox_cloud_not_here">Хмарний геймінг тут недоступний</string>
     <string name="xbox_cloud_not_here_note">Microsoft ще не пропонує його у твоїй країні. Можна грати зі своєї консолі.</string>
     <string name="xbox_cloud_no_games">Немає ігор із хмари</string>
