@@ -538,7 +538,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
         if (zone == CloudZone.GRID && at >= 0) jump(layout.rest(at / layout.columns, scrolled() / k, games.size))
     }
 
-    if (state.info == null) CloudBarTexts(state, zone, current, inRows)
+    if (state.info == null) CloudBarTexts(state, layout, zone, current, inRows)
 }
 
 /** The background follows the focus once it rests, a TV's too; only then the picture is fetched and decoded. */
@@ -705,7 +705,7 @@ private fun CloudSearchField(state: XboxCloudState, layout: XboxCloudLayout, onD
 
 /** Writes the hint bar's buttons and its note ([XboxCloudBar]). */
 @Composable
-private fun CloudBarTexts(state: XboxCloudState, zone: CloudZone, current: State<CloudGame?>, inRows: Boolean) {
+private fun CloudBarTexts(state: XboxCloudState, layout: XboxCloudLayout, zone: CloudZone, current: State<CloudGame?>, inRows: Boolean) {
     val res = textResources()
     // One frame after the move: the bar's texts are laid out anew while the covers already run
     var game by remember { mutableStateOf(current.value) }
@@ -723,7 +723,7 @@ private fun CloudBarTexts(state: XboxCloudState, zone: CloudZone, current: State
         Hint(Glyph.A, res.getString(if (onGame) R.string.shell_hint_start else R.string.shell_hint_select)),
         if (state.search != null && !onGame) null else Hint(Glyph.X, res.getString(if (onGame) R.string.overview_game_info else R.string.shell_hint_search)),
         if (state.search != null) null else Hint(Glyph.Y, res.getString(R.string.shell_hint_filter)),
-        if (state.search != null || !onGame) null else Hint(Glyph.L2, res.getString(R.string.xbox_cloud_hint_size), pair = Glyph.R2),
+        if (state.search != null || !onGame || layout.choices.first == layout.choices.last) null else Hint(Glyph.L2, res.getString(R.string.xbox_cloud_hint_size), pair = Glyph.R2),
         if (onGame) Hint(Glyph.MENU_RIGHT, res.getString(R.string.shell_hint_options)) else null,
         Hint(Glyph.B, res.getString(if (inRows && state.search == null) R.string.xbox_cloud_hint_up else R.string.shell_hint_back)),
     )

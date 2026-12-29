@@ -185,7 +185,8 @@ internal class XboxLibraryFake(context: Context, private val name: String?) : Xb
             val text = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = if (light > .9f) Color.BLACK else Color.WHITE; textSize = 40f; typeface = Typeface.DEFAULT_BOLD }
             val name = NAMES.let { "${it[n % it.size]}${if (n >= it.size) " ${n / it.size + 1}" else ""}" }
             val block = StaticLayout.Builder.obtain(name, 0, name.length, text, width - 48).setAlignment(Layout.Alignment.ALIGN_CENTER).build()
-            canvas.translate(24f, height * .62f)
+            // Clear of the "Game info" chip, as real artwork mostly is not: the chip has its own plate
+            canvas.translate(24f, height * .74f - block.height)
             block.draw(canvas)
         }
         file.parentFile?.mkdirs()

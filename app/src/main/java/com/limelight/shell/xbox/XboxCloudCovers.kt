@@ -209,8 +209,8 @@ internal fun CloudRecentCard(library: XboxLibrary, game: CloudGame, played: Stri
     val measurer = rememberTextMeasurer()
     val label = stringResource(R.string.overview_game_info)
     val k = stageUnit()
-    val name = TextStyle(color = Color.White, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 24.tpx)
-    // A card too low for two lines says its name alone, with the cap at its end
+    val name = TextStyle(color = Color.White, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = XboxCloudLayout.CARD_NAME.tpx)
+    // A card too low for two lines says its name alone: the hint bar tells of X
     val over = remember(height, k, name) { height - FocusSpacing.AIR - CARD_CHIP - CAPTION_GAP - measurer.measure(label, name).size.height / k }
     val low = over < FocusSpacing.AIR / 2
     val words = !low && remember(played, label, width, k, line) {
@@ -231,7 +231,7 @@ internal fun CloudRecentCard(library: XboxLibrary, game: CloudGame, played: Stri
             else cloudHue(game.id).let { PlaceholderArt(it, (it + 40f) % 360f, Symbols.CLOUD, Modifier.fillMaxSize(), glyphSize = height) }
         }
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(CAPTION).padding(start = FocusSpacing.AIR.px, end = FocusSpacing.AIR.px, top = (if (low) height - FocusSpacing.AIR - CARD_CHIP else over).coerceIn(0f, 46f).px, bottom = FocusSpacing.AIR.px), verticalArrangement = Arrangement.spacedBy(CAPTION_GAP.px)) {
-            Box(if (low) Modifier.height(CARD_CHIP.px).padding(end = if (look) (CARD_CHIP + 24f).px else 0.px) else Modifier, contentAlignment = Alignment.CenterStart) { BasicText(game.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = name) }
+            Box(if (low) Modifier.height(CARD_CHIP.px) else Modifier, contentAlignment = Alignment.CenterStart) { BasicText(game.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = name) }
             // As high as the chip that comes beside it at the line's end: a clear gap stays under the name
             if (!low) Box(Modifier.height(CARD_CHIP.px), contentAlignment = Alignment.CenterStart) {
                 // The time makes way for the chip; the day stays free beside it
@@ -242,7 +242,7 @@ internal fun CloudRecentCard(library: XboxLibrary, game: CloudGame, played: Stri
                 }
             }
         }
-        CloudInfoHint(look, words, art, onInfo, Modifier.align(Alignment.BottomEnd).padding(end = FocusSpacing.AIR.px, bottom = FocusSpacing.AIR.px), CARD_CHIP)
+        if (!low) CloudInfoHint(look, words, art, onInfo, Modifier.align(Alignment.BottomEnd).padding(end = FocusSpacing.AIR.px, bottom = FocusSpacing.AIR.px), CARD_CHIP)
     }
 }
 

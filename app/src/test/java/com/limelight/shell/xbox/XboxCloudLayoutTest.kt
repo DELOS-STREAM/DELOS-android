@@ -8,8 +8,12 @@ import com.limelight.shell.ui.ScreenHeader
 import com.limelight.shell.ui.ScreenInsets
 import com.limelight.shell.ui.StageInsets
 import com.limelight.shell.ui.StageMetrics
+import com.limelight.shell.ui.StagePlanner
 import com.limelight.shell.ui.StageShape
 import com.limelight.shell.ui.contentArea
+import java.awt.Font
+import java.awt.font.FontRenderContext
+import java.io.File
 import kotlin.math.max
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -153,5 +157,39 @@ class XboxCloudLayoutTest {
             assertTrue("$name with $count games rests at $y", y == layout.opening || y == layout.fold)
             assertEquals("$name: and can scroll there", max(y, layout.end(count)), layout.end(count), 0f)
         }
+    }
+
+    /** The focused card says its game: with the app's own font, in the size the text has on the stage. */
+    @Test fun aCardShowsItsNameOrTwelveLettersOfIt() {
+        val file = listOf("src/main/res/font/figtree.ttf", "app/src/main/res/font/figtree.ttf", "../app/src/main/res/font/figtree.ttf").map(::File).first { it.exists() }
+        val font = Font.createFont(Font.TRUETYPE_FONT, file)
+        val context = FontRenderContext(null, true, true)
+        val names = listOf("Lucerna pod ledem", "Harbour of Paper Kings", "Hollow Crown Tactics", "Nightglass", "Blue Meridian", "WARHAMMER 40,000", "Поклик лісової", "Wuchang Memory")
+        for ((name, base) in shapes) for (scale in listOf(1f, 1.2f, 1.3f)) for (least in listOf(0f, StagePlanner.MAX_MIN_TEXT)) {
+            val stage = base.copy(stageWidth = max(base.stageWidth / scale, 1080f), stageHeight = max(base.stageHeight / scale, 720f), minTextDp = least)
+            val layout = XboxCloudLayout(stage, true)
+            // The variable font's file is its light cut: the semibold one runs up to a twelfth wider
+            val letters = font.deriveFont(stage.textPx(XboxCloudLayout.CARD_NAME) * 1.08f)
+            fun wide(text: String) = letters.getStringBounds(text, context).width
+            for (game in names) assertTrue("$name at $scale, text $least: $game on ${layout.cardWidth}",
+                minOf(wide(game), wide(game.take(12) + "…")) <= layout.cardWidth - 2 * FocusSpacing.AIR)
+            assertTrue("$name at $scale: at least 16:9", layout.cardWidth >= layout.cardHeight * 16f / 9f - 1f)
+        }
+    }
+
+    @Test fun everyOfferedNumberFillsItsRowWithCoversNotWithGaps() {
+        val offered = LinkedHashMap<String, IntRange>()
+        for ((name, base) in shapes) for (scale in listOf(1f, 1.2f, 1.3f)) {
+            val stage = base.copy(stageWidth = max(base.stageWidth / scale, 1080f), stageHeight = max(base.stageHeight / scale, 720f))
+            val usual = XboxCloudLayout(stage, true)
+            for (n in usual.choices) {
+                val layout = XboxCloudLayout(stage, true, n)
+                assertEquals(n, layout.columns)
+                assertTrue("$name at $scale, $n a row: ${layout.gapX} against ${usual.gapX}", layout.gapX <= XboxCloudLayout.WIDEST_GAP * usual.gapX + .01f)
+            }
+            for (kept in XboxCloudLayout.COLUMNS) assertEquals("$name at $scale: a kept $kept that is no longer offered", kept.coerceIn(usual.choices), XboxCloudLayout(stage, true, kept).columns)
+            if (scale == 1f) offered[name] = usual.choices
+        }
+        assertEquals("16:9 has no three", 4..6, offered["16:9"])
     }
 }
