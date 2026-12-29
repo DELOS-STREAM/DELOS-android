@@ -501,7 +501,9 @@ missing without being listed in `LEFT_OUT`. The values are the console's own (`X
 | Account | With the cloud: plan and hours left; the signed-in account; sign in or out. Always the last tab |
 
 The bitrate goes from 2 to 30 Mbit/s with PlayStation's three zones (`ConsoleBitrate`; numbers `XboxPrefs.sureKbps` and `reportedKbps`). What limits an XBOX is the
-quality tier of the chosen size, and DELOS asks for the high quality one of 720p and 1080p (`XboxQuality.tier`), for a game of the cloud too:
+quality tier of the chosen size, and DELOS asks for the high quality one of 720p and 1080p (`XboxQuality.tier`), for a game of the cloud too.
+At 720p the cloud is asked for the plain tier first, because some regions ignore the high quality one; when the picture still stays larger
+for 6 s, the cloud or the console is asked for the plain tier alone, once. The limits by size:
 
 | Resolution | Green up to | Orange up to | Red | Automatic asks for |
 |---|---|---|---|---|

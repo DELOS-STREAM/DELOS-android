@@ -182,6 +182,42 @@ class XboxConnectionTest {
         assertTrue(lines.toString(), lines.any { "20.0 in the highest second, 20.1 or less in 95 % of them, 30 asked for" in it })
     }
 
+    private fun asksAt(size: String, cloud: Boolean, lines: (Int) -> Int): List<String> {
+        XboxPrefs.setSize(XboxPrefs.prefs(context), size)
+        play = { it.lines = lines }
+        untilItEnds(if (cloud) connection(target = XboxTarget(XboxOffering.CLOUD, Secrets.TITLE)) else connection())
+        return control()
+    }
+
+    @Test fun aCloudThatStaysLargerThan720IsAskedForThePlainTierOnceMore() {
+        assertEquals(listOf("720", "720HQ", "720"), asksAt("720", cloud = true) { 1080 })
+        assertEquals(listOf("quality: asked for 720HQ, a larger picture came: 1920 × 1080, 6 s after the request; now 720 alone",
+            "quality: asked for 720, a larger picture came: 1920 × 1080, 10 s after the request"), lines.filter { it.startsWith("quality:") })
+        assertTrue(lines.any { it.startsWith("channels: asked for 720, then 720HQ, 1280 × 720 at") })
+        assertTrue(lines.any { "Quality: asked for 720, a larger picture came: 1920 × 1080 (before that 720HQ)" in it })
+    }
+
+    @Test fun aCloudThatTakes720IsNotAskedAgainWhateverComesLater() {
+        assertEquals(listOf("720", "720HQ"), asksAt("720", cloud = true) { if (it in 4..30) 720 else 1080 })
+        assertEquals(listOf("quality: asked for 720HQ, 1280 × 720 came, 10 s after the request"), lines.filter { it.startsWith("quality:") })
+    }
+
+    @Test fun aConsoleIsAskedFor720OnceAndForThePlainTierOnlyWhenItStaysLarger() {
+        assertEquals(listOf("720HQ"), asksAt("720", cloud = false) { if (it < 4) 1080 else 720 })
+    }
+
+    @Test fun aConsoleThatStaysLargerThan720GetsThePlainTierToo() {
+        assertEquals(listOf("720HQ", "720"), asksAt("720", cloud = false) { 1080 })
+    }
+
+    @Test fun theLargerSizesAreAskedForAloneAndOnceInTheCloud() {
+        assertEquals(listOf("1080HQ"), asksAt("1080", cloud = true) { 1440 })
+    }
+
+    @Test fun theLargestSizeIsAskedForAloneAndOnceInTheCloud() {
+        assertEquals(listOf("1440"), asksAt("1440", cloud = true) { 1080 })
+    }
+
     @Test fun aLongQueueSaysSoAgain() {
         service.states.clear()
         service.states += List(40) { FakeService.state("WaitingForResources") } + FakeService.state("Provisioned")
@@ -373,7 +409,7 @@ class XboxConnectionTest {
         assertTrue(connection.leavingQuits)
         connection.rest { error("nothing to put to sleep") }
         untilItEnds(connection)
-        assertEquals("the size of the settings, alone", listOf("720HQ"), control())
+        assertEquals("the plain tier first, for the regions that ignore the other", listOf("720", "720HQ"), control().take(2))
         assertEquals(listOf("setup 2560×1440@60"), setups())
         assertEquals(0, service.count("console list"))
         assertEquals("displayMessage wait 7", heard.single { it.startsWith("displayMessage") })
