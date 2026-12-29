@@ -156,10 +156,13 @@ internal fun XboxSettingsScreen(
         if (shell.launch == null) LaunchedEffect(servers, lifecycle) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 delay(ENTERED)
-                servers.measure()
+                servers.attend()
             }
         }
-        DisposableEffect(servers) { onDispose { servers.leave() } }
+        DisposableEffect(servers) {
+            servers.enter()
+            onDispose { servers.leave() }
+        }
     }
     ConsoleSettings(
         tabs, startTab, startRow, ready = caps != null, side = PlatformSide.XBOX, note = stringResource(R.string.xbox_settings_note),
