@@ -54,7 +54,15 @@ internal data class XboxPlayer(
     /** False only after the service answered that the account has no Game Pass; null: not known (still asked, no connection, a failed query). */
     val subscribed: Boolean? = null,
     val playtime: XboxPlaytime? = null,
+    /** His real name, where he gave one. */
+    val name: String? = null,
 ) {
+    /** What he is called first: his name, or the gamertag alone. */
+    val title: String? get() = name ?: gamertag
+
+    /** The gamertag under his name; null where it already stands first. */
+    val tag: String? get() = gamertag.takeIf { name != null }
+
     val pass: XboxPass get() = when (subscribed) {
         true -> XboxPass.ACTIVE
         false -> XboxPass.NONE
@@ -70,7 +78,7 @@ internal enum class XboxPass(val title: Int, val note: Int) {
 }
 
 /** The account's player; the plan and the hours come with the cloud's calls, until then the subscription is not known. */
-internal fun XboxAccountState.player() = XboxPlayer(profile?.gamertag, profile?.picture, profile?.gamerscore)
+internal fun XboxAccountState.player() = XboxPlayer(profile?.gamertag, profile?.picture, profile?.gamerscore, name = profile?.name)
 
 /** This player with what the cloud's library knows of his plan; what it does not know stays as it is. */
 internal fun XboxPlayer.with(library: CloudLibrary) = copy(

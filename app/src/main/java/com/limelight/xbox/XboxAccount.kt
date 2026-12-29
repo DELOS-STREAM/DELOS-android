@@ -185,7 +185,7 @@ internal class XboxAccount(
             keptProfile = fresh
             val before = flow.value.profile
             // The same picture stays the same object: nothing to fade
-            val shown = if (before != null && old?.picture != null && fresh.picture.contentEquals(old.picture)) before.copy(gamertag = fresh.gamertag, gamerscore = fresh.gamerscore)
+            val shown = if (before != null && old?.picture != null && fresh.picture.contentEquals(old.picture)) before.copy(gamertag = fresh.gamertag, gamerscore = fresh.gamerscore, name = fresh.name)
                 else blocking { profiles.shown(fresh) }
             flow.update { it.copy(profile = shown) }
         } catch (e: XboxException) {

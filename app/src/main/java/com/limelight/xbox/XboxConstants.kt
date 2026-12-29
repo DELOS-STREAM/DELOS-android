@@ -32,7 +32,10 @@ internal object XboxConstants {
         "x-xbl-client-type" to "UWA", "x-xbl-client-version" to "39.39.22001.0")
 
     /** The signed-in player's own profile (4.4). */
-    const val PROFILE_URL = "https://profile.xboxlive.com/users/me/profile/settings?settings=GameDisplayPicRaw,Gamerscore,Gamertag"
+    const val PROFILE_URL = "https://profile.xboxlive.com/users/me/profile/settings?settings=GameDisplayPicRaw,Gamerscore,Gamertag,GameDisplayName"
+
+    /** His own name for himself, asked for alone: Microsoft does not document this setting, and a refusal must not cost him the rest. */
+    const val PROFILE_NAME_URL = "https://profile.xboxlive.com/users/me/profile/settings?settings=RealName"
 
     // Relying parties (2.2): the slash is part of the first, and missing from the second
     const val STREAMING_PARTY = "http://gssv.xboxlive.com/"
