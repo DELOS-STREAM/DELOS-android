@@ -313,6 +313,11 @@ Layouts and components: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Start screen l
    the plan and the hours itself when it shows (`XboxLibrary.glance`), without the catalogue.
 7. A console's line says what the service warned about (over Wi-Fi, not at home), else its state: on, asleep, off, unreachable.
 8. Pressing a console calls `XboxHandOver.play`, which starts the stream; the demo's invented consoles have none and say so. A console that cannot start opens its problem page (`XboxProblem`).
+9. **A Game Pass game on the player's console** goes through `XboxHandOver.startOnConsole`: the console's stream starts, which wakes it, and once the connection stands, before
+   the first picture, the console gets one command to open the game (`XboxConnection.openGame`). An installed game starts; for another one the console shows its Store page and the
+   player decides there, DELOS presses nothing. A start that failed or was cancelled before has sent no command; a refused command is said and the stream goes on. Try again after
+   a stream that ran only connects. What is installed (`XboxConsoleGames`, entries of the type Game) is asked for when the start card or Game info opens and kept for a minute in
+   memory; without an answer it is not known, which is never shown as "not installed".
 9. Options of a console: a new list; take it off the start screen (with Undo).
 10. The side menu over this side has the player, the hours left and three rows: refresh, XBOX settings, sign out (with Undo).
 

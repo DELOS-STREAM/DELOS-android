@@ -34,6 +34,11 @@ internal class XboxService private constructor(private val context: Context) {
             playedStore = XboxPlayed.store(context))
     }
 
+    /** What is installed on the account's consoles. The main thread's. */
+    val consoleGames: XboxLiveConsoleGames by lazy {
+        XboxLiveConsoleGames(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), SystemXboxClock, log) { XboxCommands(http, tokens, log) { java.util.UUID.randomUUID().toString() }.games(it) }
+    }
+
     companion object {
         /** In both backup rules (BackupRulesTest). */
         const val FOLDER = "xbox-cloud"

@@ -167,4 +167,5 @@
         <item>Asking the clouds to make way</item>
         <item>Sending your controller by air mail</item>
     </string-array>
+    <string name="xbox_open_refused">The console did not open the game. You can start it there yourself.</string>
 </resources>

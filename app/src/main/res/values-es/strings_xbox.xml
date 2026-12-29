@@ -162,4 +162,5 @@
         <item>Pidiendo a las nubes que se aparten</item>
         <item>Enviando tu mando por correo aéreo</item>
     </string-array>
+    <string name="xbox_open_refused">La consola no abrió el juego. Puedes iniciarlo desde la propia consola.</string>
 </resources>

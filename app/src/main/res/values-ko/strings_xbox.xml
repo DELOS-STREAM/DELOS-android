@@ -162,4 +162,5 @@
         <item>구름에게 길을 비켜 달라고 부탁하는 중</item>
         <item>컨트롤러를 항공 우편으로 보내는 중</item>
     </string-array>
+    <string name="xbox_open_refused">콘솔에서 게임을 열지 못했어요. 콘솔에서 직접 시작할 수 있어요.</string>
 </resources>

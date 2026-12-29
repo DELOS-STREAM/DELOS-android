@@ -41,6 +41,8 @@ internal class XboxConnection(
     private val idleNotice: () -> String,
     /** The service did not confirm the end of the session ([XboxLeftSessions.endLater]). */
     private val sessionLeft: () -> Unit = {},
+    /** What the player reads when the console did not take the game it was to open. */
+    private val openNotice: () -> String = { "" },
     /** How many pictures the decoder gave back and how many were shown since the start. */
     private val decodedAndShown: Supplier<IntArray>,
     /** The decoder's average time per picture, in ms. */
@@ -100,7 +102,7 @@ internal class XboxConnection(
                 override fun audio(packet: ByteArray, sequence: Int) = sounds.offer(packet, sequence)
             }
             val progress = object : XboxRun.Listener {
-                override fun stage(stage: XboxStage) {}
+                override fun stage(stage: XboxStage) { if (stage == XboxStage.STREAMING) openGame() }
                 override fun second(second: XboxSecond) = everySecond(second)
                 override fun rumble(rumble: XboxRumble) = rumbles.rumble(rumble)
                 override fun idle() = listener.displayMessage(idleNotice())
@@ -264,6 +266,29 @@ internal class XboxConnection(
         listener.rumbleTriggers(pad.toShort(), leftTrigger.toShort(), rightTrigger.toShort())
     }
 
+    /** The command to open the game went out, or may have. */
+    @Volatile private var opened = false
+
+    /** After a stream that ran the game is there, and what the command does to a running one is not known: Try again only connects. */
+    override val again: String? get() = if (opened || started) target.copy(open = null).text else null
+
+    /**
+     * Has the console open the game it was started for: now that the connection stands, and before its first picture. The stream's own start has woken
+     * the console by then, the loader still covers the change, and a start that failed or was cancelled before has sent nothing. The stream goes on whatever
+     * comes of it.
+     */
+    private fun openGame() {
+        val product = target.open ?: return
+        thread(name = "xbox-open", isDaemon = true) {
+            try {
+                XboxCommands(http, tokens(), log) { UUID.randomUUID().toString() }.open(target.id, product) { running.also { if (it) opened = true } }
+            } catch (e: XboxException) {
+                log.line("the game was not opened: ${e.message}")
+                if (running && e.failure != XboxFailure.CANCELLED) listener.displayMessage(openNotice())
+            }
+        }
+    }
+
     /** Set from the command to sleep until its refusal: a stream that ends meanwhile ends because of it. */
     @Volatile private var resting = false
 
@@ -410,7 +435,7 @@ internal class XboxConnection(
                 XboxTransports.factory,
                 if (PsRoutes.metered?.invoke(context) == true) { kbps -> context.getString(R.string.ps_metered_notice, kbps / 1000,
                     String.format(Locale.getDefault(), "%.1f", PsPrefs.gigabytesPerHour(kbps))) } else null,
-                { minutes -> context.getString(R.string.xbox_cloud_wait, minutes) }, { context.getString(R.string.xbox_idle_warning) }, { XboxLeftSessions.endLater(service) }, decodedAndShown, decodeTime)
+                { minutes -> context.getString(R.string.xbox_cloud_wait, minutes) }, { context.getString(R.string.xbox_idle_warning) }, { XboxLeftSessions.endLater(service) }, { context.getString(R.string.xbox_open_refused) }, decodedAndShown, decodeTime)
         }
 
         /** The page of the XBOX side that explains [e]; null: the general one of a stream that failed. */

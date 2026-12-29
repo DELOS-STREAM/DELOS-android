@@ -627,6 +627,7 @@ com/limelight/xbox/XboxTokens.kt
 com/limelight/xbox/XboxCandidates.kt
 com/limelight/xbox/XboxChannels.kt
 com/limelight/xbox/XboxCommands.kt
+com/limelight/xbox/XboxConsoleGames.kt
 com/limelight/xbox/XboxConnection.kt
 com/limelight/xbox/XboxFlow.kt
 com/limelight/xbox/XboxPads.kt

@@ -162,4 +162,5 @@
         <item>雲に道を空けてもらっています</item>
         <item>コントローラーを航空便で送っています</item>
     </string-array>
+    <string name="xbox_open_refused">本体でゲームを開けませんでした。本体から直接起動できます。</string>
 </resources>

@@ -64,7 +64,7 @@ class XboxConnectionTest {
                 t.onCandidate = { it.connect(); if (picture) clock.after(1_000) { t.media!!.picture(XboxStreamPartsTest.key(1, 2560, 1440)) }; play(t) }
             }
         }
-        return XboxConnection(target, prefs, XboxPrefs.prefs(context), service, { tokens }, store, clock, log, factory.takeIf { hasTransport }, queueNotice = { "wait $it" }, idleNotice = { "still there?" }, decodedAndShown = { if (++asked < stuckFrom) intArrayOf(asked * 45, asked * 44) else intArrayOf(stuckFrom * 45, stuckFrom * 44) }) { 6 }
+        return XboxConnection(target, prefs, XboxPrefs.prefs(context), service, { tokens }, store, clock, log, factory.takeIf { hasTransport }, queueNotice = { "wait $it" }, idleNotice = { "still there?" }, openNotice = { "start it there" }, decodedAndShown = { if (++asked < stuckFrom) intArrayOf(asked * 45, asked * 44) else intArrayOf(stuckFrom * 45, stuckFrom * 44) }) { 6 }
     }
 
     /** The stream's thread waits as it does in real time, until something interrupts it. */
@@ -478,6 +478,41 @@ class XboxConnectionTest {
         assertTrue(text.details, "transport" in text.details)
         assertEquals("Something went wrong while connecting to the console.", text.sentence)
         assertTrue("transport" in connection.describeEnd(context.resources, -1).details)
+    }
+
+    private val withGame = XboxTarget.console(Secrets.CONSOLE_ID).copy(open = "9NGAME1")
+
+    /** Lets the stream go on until [happened]: the command has a thread of its own. */
+    private fun holdUntil(happened: () -> Boolean) {
+        play = { clock.after(3_000) { val until = System.nanoTime() + 5_000_000_000; while (!happened() && System.nanoTime() < until) Thread.sleep(2) } }
+    }
+
+    @Test fun theConsoleOpensTheGameOnceTheConnectionStands() {
+        service.override = { r, _ -> if (r.step == XboxCommands.OPEN) { assertTrue("the start is over", transport!!.texts.isNotEmpty() || service.count("candidates") > 0); FakeService.ok(json("status" to json("errorCode" to "OK"))) } else null }
+        val connection = connection(target = withGame)
+        assertNull("not sent yet: Try again opens it again", connection.again)
+        holdUntil { service.count(XboxCommands.OPEN) == 1 }
+        untilItEnds(connection)
+        assertEquals("once", 1, service.count(XboxCommands.OPEN))
+        assertTrue("after the session, which woke the console", service.steps().run { indexOf("POST ${XboxCommands.OPEN}") > indexOf("POST session start") })
+        assertEquals("Try again only connects", Secrets.CONSOLE_ID, connection.again)
+        assertTrue(heard.none { it.startsWith("displayMessage") })
+        assertTrue(lines.none { "9NGAME1" in it })
+    }
+
+    @Test fun aRefusedCommandIsSaidAndTheStreamGoesOn() {
+        service.override = { r, _ -> if (r.step == XboxCommands.OPEN) FakeService.error(403, "NotAllowed") else null }
+        holdUntil { "displayMessage start it there" in heard }
+        untilItEnds(connection(target = withGame))
+        assertTrue(heard.toString(), "displayMessage start it there" in heard && "connectionStarted" in heard)
+    }
+
+    @Test fun aStartThatFailedSentNoCommand() {
+        service.states.clear()
+        service.states += FakeService.state("Failed", "WNSError", "x")
+        val connection = untilItEnds(connection(target = withGame))
+        assertEquals(0, service.count(XboxCommands.OPEN))
+        assertNull(connection.again)
     }
 
     @Test fun aGameOfTheCloudNeverSpeaksOfAConsole() {

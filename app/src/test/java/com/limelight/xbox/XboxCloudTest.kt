@@ -388,6 +388,13 @@ class XboxCloudTest {
         assertTrue(transport.candidates.any { it.address == "192.0.2.77" && it.port == 1061 })
     }
 
+    @Test fun aConsolesTargetCarriesTheGameItIsToOpen() {
+        val target = XboxTarget.console(Secrets.CONSOLE_ID).copy(open = "9NGAME1")
+        assertEquals(target, XboxTarget.read(target.text))
+        assertEquals("the console alone", Secrets.CONSOLE_ID, target.copy(open = null).text)
+        assertFalse(Secrets.CONSOLE_ID in target.toString() || "9NGAME1" in target.toString())
+    }
+
     @Test fun aTargetSurvivesTheIntentAndAConsoleIsItsIdAlone() {
         for (target in listOf(XboxTarget.console("F4001122334455AA"), XboxTarget(XboxOffering.CLOUD_FREE, "A TITLE")))
             assertEquals(target.offering to target.id, XboxTarget.read(target.text).run { offering to id })

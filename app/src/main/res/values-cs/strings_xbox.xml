@@ -162,4 +162,5 @@
         <item>Prosím mraky, ať se rozestoupí</item>
         <item>Posílám tvůj ovladač leteckou poštou</item>
     </string-array>
+    <string name="xbox_open_refused">Konzole hru neotevřela. Můžeš ji spustit přímo na ní.</string>
 </resources>
