@@ -8,15 +8,32 @@ import com.google.gson.JsonObject
  * but for a token that had to be renewed. The calls are those of the MIT-licensed xbox-webapi-python (`smartglass`, read 2026-12-29). Blocking.
  */
 internal class XboxConsoleProbe(private val http: XboxHttp, private val tokens: XboxTokens, private val log: XboxLog, private val uuid: () -> String) {
-    /** Something on the console. [product]: its id in the Store. [name] and [product] are shown, never logged. */
-    class Installed(val product: String?, val name: String, val game: Boolean, val bytes: Long)
+    /**
+     * Something on the console. [product]: its id in the Store. [name] and [product] are shown, never logged. [flag]: isGame as the service sent it,
+     * [ABSENT] without one; [type]: its contentType; [has]: which other ids it carries.
+     */
+    class Installed(val product: String?, val name: String, val flag: String, val type: String, val bytes: Long, val has: List<String>) {
+        val facts get() = "$type, isGame $flag, ${bytes / 100_000_000 / 10.0} GB, ${has.ifEmpty { listOf("no id") }.joinToString(" + ")}"
+    }
 
-    /** Everything installed on the console [id], or the refusal as [XboxException]. */
-    fun installed(id: String): List<Installed> {
-        log.hide(id)
-        val o = ask(LIST) { XboxRequest(LIST, "GET", "$HOST/lists/installedApps?deviceId=${java.net.URLEncoder.encode(id, "UTF-8")}", HEADERS + it) }
-        val found = o.children("result").map { Installed(it.text("oneStoreProductId")?.uppercase()?.ifEmpty { null }, it.text("name").orEmpty(), it.flag("isGame"), it.long("sizeInBytes") ?: 0) }
-        log.line("$LIST: ${found.size} entries, ${found.count { it.game }} games, ${found.count { it.game && it.product != null }} with a product id")
+    /**
+     * Everything installed on the console [id], or the refusal as [XboxException]; null: the same question without a console, which the list allows.
+     * [catalogue]: the ids of the library's games. The log gets counts and the names of the fields.
+     */
+    fun installed(id: String?, catalogue: Set<String>): List<Installed> {
+        id?.let { log.hide(it) }
+        val o = ask(LIST) { XboxRequest(LIST, "GET", "$HOST/lists/installedApps" + id?.let { "?deviceId=${java.net.URLEncoder.encode(it, "UTF-8")}" }.orEmpty(), HEADERS + it) }
+        val entries = o.children("result")
+        val found = entries.map { e ->
+            val flag = e.get("isGame")
+            Installed(e.text("oneStoreProductId")?.uppercase()?.ifEmpty { null }, e.text("name").orEmpty(),
+                if (flag == null) ABSENT else if (flag.isJsonNull) "null" else XboxLog.code(flag.toString().trim('"')) ?: "unreadable",
+                XboxLog.code(e.text("contentType")) ?: ABSENT, e.long("sizeInBytes") ?: 0,
+                listOf("oneStoreProductId", "titleId", "aumid").filter { name -> !e.text(name).isNullOrEmpty() })
+        }
+        val asked = if (id == null) "without a console" else "of the console"
+        counts(found, catalogue).forEach { log.line("$LIST $asked: $it") }
+        log.line("$LIST $asked: fields ${entries.flatMapTo(sortedSetOf()) { it.keySet() }.mapNotNull(XboxLog::code).joinToString(" ").ifEmpty { "none" }}")
         return found
     }
 
@@ -62,12 +79,14 @@ internal class XboxConsoleProbe(private val http: XboxHttp, private val tokens: 
         private const val HOST = "https://xccs.xboxlive.com"
         private val HEADERS = XboxConstants.COMMAND_HEADERS
 
-        /** The sentence and the lines of step 1; [catalogue]: the ids of the library's games, empty when it was never opened. */
-        fun summary(found: List<Installed>, catalogue: Set<String>): List<String> {
-            val games = found.filter { it.game }
-            val matches = games.count { it.product in catalogue }
-            return listOf("${games.size} games, ${found.size - games.size} other apps", "${games.sumOf { it.bytes } / 1_000_000_000} GB of games",
-                if (catalogue.isEmpty()) "The library is not loaded: open it once in DELOS, then look again." else "$matches of ${games.size} games have the id of a game in our library of ${catalogue.size}.")
+        const val ABSENT = "absent"
+
+        /** What tells games from the rest, in numbers alone; [catalogue]: the ids of the library's games, empty when it was never opened. */
+        fun counts(found: List<Installed>, catalogue: Set<String>): List<String> {
+            fun by(what: (Installed) -> String) = found.groupingBy(what).eachCount().toSortedMap().entries.joinToString(", ") { "${it.value} ${it.key}" }.ifEmpty { "none" }
+            return listOf("${found.size} entries", "contentType: ${by { it.type }}", "isGame: ${by { it.flag }}",
+                "${found.count { it.product != null }} with a product id, ${found.count { it.bytes > 1_000_000_000 }} over 1 GB",
+                if (catalogue.isEmpty()) "library not loaded: open it once in DELOS, then look again" else "${found.count { it.product in catalogue }} in our library of ${catalogue.size} by product id")
         }
     }
 }

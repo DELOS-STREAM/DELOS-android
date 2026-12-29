@@ -254,6 +254,8 @@ class XboxFirstLightActivity : Activity() {
     // ---- "Play from the console": what the console allows (decisions 55 to 57). Every request is one press, and nothing is repeated ----
 
     private var installed: List<XboxConsoleProbe.Installed>? = null
+    /** The answer to the same question without a console. */
+    private var anywhere: List<XboxConsoleProbe.Installed>? = null
     private var installedOn: String? = null
     /** What each press brought, for the owner to read; the log has the codes alone. */
     private var probed = emptyList<String>()
@@ -262,49 +264,55 @@ class XboxFirstLightActivity : Activity() {
     private fun library() = service.library.state.value.games
 
     private fun probePage(console: XboxConsole, note: String? = null) {
-        if (installedOn != console.id) { installed = null; probed = emptyList(); installedOn = console.id }
+        if (installedOn != console.id) { installed = null; anywhere = null; probed = emptyList(); installedOn = console.id }
         show(note ?: "What can DELOS do on ${console.name}?")
         text("Nothing happens by itself: every button sends one question or one command. State when last looked: ${power(console.power)}", 16f)
         probed.forEach { text(it, 16f) }
-        button("1. What is installed?") { readInstalled(console) }
-        installed?.let { list ->
-            val there = list.mapNotNullTo(HashSet()) { it.product }
+        button("1. What is installed?") { readInstalled(console, console.id) }
+        button("1b. The same question without naming the console") { readInstalled(console, null) }
+        installed?.let { button("The names of all entries") { namesPage(console, it) } }
+        anywhere?.let { button("The names of all entries of 1b") { namesPage(console, it) } }
+        if (installed != null || anywhere != null) {
+            val list = (installed.orEmpty() + anywhere.orEmpty()).filter { it.product != null }.distinctBy { it.product }
+            val there = list.mapTo(HashSet()) { it.product!! }
             val known = library().mapTo(HashSet()) { it.id }
-            button("The names of the games") { namesPage(console, list) }
-            button("2. Start an installed game") {
-                probeList(console, "Start which game on the console?", list.filter { it.game && it.product != null }.sortedByDescending { it.product in known }.map { it.product!! to it.name }, installed = true)
+            button("2. Start something that is installed") {
+                probeList(console, "Start what on the console?", list.sortedWith(compareByDescending<XboxConsoleProbe.Installed> { it.product in known }.thenByDescending { it.bytes }).map { it.product!! to it.name }, installed = true)
             }
-            button("3. Open a Game Pass game that is NOT installed") {
+            button("3. Open a Game Pass game that is NOT in the list") {
                 probeList(console, "Which game that is not on the console?", library().filter { it.playable && it.id !in there }.sortedBy { it.name.lowercase() }.map { it.id to it.name }, installed = false)
             }
+        }
+        button("Any game of our library, by its name") {
+            probeList(console, "Which game? It may be installed or not.", library().sortedBy { it.name.lowercase() }.map { it.id to it.name }, installed = null)
         }
         button("4. Open the console's stream, to see where it stands") { launchXboxStream(this, console.id, console.name, null) }
         button("Back to the consoles") { startOver() }
     }
 
-    private fun readInstalled(console: XboxConsole) {
+    private fun readInstalled(console: XboxConsole, id: String?) {
         show("Asking the console.")
         start {
             val from = System.nanoTime()
-            val found = probe().installed(console.id)
+            val catalogue = library().mapTo(HashSet()) { it.id }
+            val found = probe().installed(id, catalogue)
             val took = (System.nanoTime() - from) / 1_000_000
             ui {
-                installed = found
-                probed = listOf("Installed, answered in $took ms:") + XboxConsoleProbe.summary(found, library().mapTo(HashSet()) { it.id })
-                log.line("probe: ${probed.drop(1).joinToString("; ")}")
-                probePage(console, "That is on the console.")
+                if (id == null) anywhere = found else installed = found
+                probed = probed + "${if (id == null) "1b, without the console" else "1, on the console"}, answered in $took ms:" + XboxConsoleProbe.counts(found, catalogue)
+                probePage(console, "That is the answer.")
             }
         }
     }
 
     private fun namesPage(console: XboxConsole, list: List<XboxConsoleProbe.Installed>) {
         val known = library().mapTo(HashSet()) { it.id }
-        show("Games on the console (+ is in our library)")
-        text(list.filter { it.game }.sortedBy { it.name.lowercase() }.joinToString("\n") { "${if (it.product in known) "+" else "–"} ${it.name.ifEmpty { "(no name)" }}, ${it.bytes / 100_000_000 / 10.0} GB" }, 16f).gravity = Gravity.START
+        show("All ${list.size} entries (+ is in our library)")
+        text(list.sortedByDescending { it.bytes }.joinToString("\n") { "${if (it.product in known) "+" else "–"} ${it.name.ifEmpty { "(no name)" }}: ${it.facts}" }, 16f).gravity = Gravity.START
         button("Back") { probePage(console) }
     }
 
-    private fun probeList(console: XboxConsole, heading: String, games: List<Pair<String, String>>, installed: Boolean, part: String = "") {
+    private fun probeList(console: XboxConsole, heading: String, games: List<Pair<String, String>>, installed: Boolean?, part: String = "") {
         show(if (games.isEmpty()) "There is none to choose from. Open the library once in DELOS, then look again." else heading)
         val field = EditText(this).apply {
             setTextColor(Color.WHITE)
@@ -319,23 +327,28 @@ class XboxFirstLightActivity : Activity() {
         button("Back") { probePage(console) }
     }
 
+    private fun kind(installed: Boolean?) = when (installed) { true -> "installed"; false -> "not listed"; null -> "any library" }
+
     /** The last look before the command: a second press sends it. */
-    private fun openPage(console: XboxConsole, product: String, name: String, installed: Boolean) {
+    private fun openPage(console: XboxConsole, product: String, name: String, installed: Boolean?) {
         show(name)
-        text(if (installed) "This starts the game on ${console.name}, now. A game that runs there may be closed." else
-            "This game is not on ${console.name}. The same command is sent: the console may open its Store page, ask to install it, or refuse. Watch its picture.", 18f)
-        button(if (installed) "Start it on the console" else "Send it to the console") {
+        text(when (installed) {
+            true -> "This starts it on ${console.name}, now. A game that runs there may be closed."
+            false -> "This game is not in the console's list. The same command is sent: the console may open its Store page, ask to install it, or refuse. Watch its picture."
+            null -> "If it is on ${console.name}, it may start now and close a game that runs there; if not, the console may open its Store page. Watch its picture."
+        }, 18f)
+        button(if (installed == true) "Start it on the console" else "Send it to the console") {
             show("Sending it.")
             start {
                 val operation = try {
                     probe().open(console.id, product)
                 } catch (e: XboxException) {
                     if (e.failure == XboxFailure.CANCELLED) throw e
-                    log.line("probe: ${if (installed) "installed" else "not installed"} game refused")
+                    log.line("probe: ${kind(installed)} game refused")
                     ui { probed = probed + "$name: refused, ${e.message}"; probePage(console, "The console refused.") }
                     return@start
                 }
-                log.line("probe: ${if (installed) "installed" else "not installed"} game sent")
+                log.line("probe: ${kind(installed)} game sent")
                 ui { probed = probed + "$name: the service took the command"; sentPage(console, name, operation) }
             }
         }
