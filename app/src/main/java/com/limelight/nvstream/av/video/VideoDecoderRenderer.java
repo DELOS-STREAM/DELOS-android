@@ -37,4 +37,10 @@ public abstract class VideoDecoderRenderer {
      * the rate that arrives. A PC sends what it was asked for and never needs it. Call it before setup.
      */
     public void followArrivalRate() {}
+
+    /**
+     * Delos: an XBOX was asked for this picture size (0 x 0: for none). It starts its video again soon after its first pictures, so those do
+     * not mean yet that the stream runs. Call it before setup, and again when another size is asked for.
+     */
+    public void askedSize(int width, int height) {}
 }

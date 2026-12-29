@@ -9,6 +9,8 @@ internal object HyperspaceConfig {
     const val REDUCED_OPENING_MS = 500
     const val LINE_MS = 1200L
     const val INFO_FADE_END = .34f
+    /** The progress line is full here, before it has faded. */
+    const val LINE_FULL_AT = .24f
 
     const val IRIS_START = .68f
     const val IRIS_END = .88f
@@ -138,6 +140,10 @@ internal object HyperspaceTimeline {
 
     fun infoAlpha(opening: Float): Float =
         1f - unit(unit(opening) / HyperspaceConfig.INFO_FADE_END)
+
+    /** The progress line goes from where the connection left it to its end as the opening begins, never before. */
+    fun line(progress: Float, opening: Float): Float =
+        progress + (1f - progress) * smootherstep(unit(opening) / HyperspaceConfig.LINE_FULL_AT)
 
     /** Invalid geometry cannot reveal an uninitialized surface; completion always removes the overlay. */
     fun apertureOpacity(opening: Float, x: Float, y: Float, width: Float, height: Float): Float {

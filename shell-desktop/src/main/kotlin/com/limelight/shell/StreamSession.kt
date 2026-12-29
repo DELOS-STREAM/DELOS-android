@@ -254,6 +254,9 @@ interface StreamSurface {
     /** A first decoded frame has been presented. */
     val isLaunchFrameReady: Boolean
 
+    /** What the loader waits for before it opens (LaunchFlow). A presenter that only knows its first frame keeps the default. */
+    val launchVideo: com.limelight.binding.video.LaunchVideo get() = com.limelight.binding.video.LaunchVideo(isLaunchFrameReady)
+
     /** The arrival effect is prepared, and done; [launchArrivalError] says why it cannot run (then the loader opens without it). */
     val isLaunchArrivalReady: Boolean
     val isLaunchArrivalComplete: Boolean
