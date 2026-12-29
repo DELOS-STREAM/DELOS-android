@@ -152,7 +152,8 @@ private fun AccountText(name: String, player: XboxPlayer, beside: Boolean, width
     Column(Modifier.widthIn(max = width.px), horizontalAlignment = side, verticalArrangement = Arrangement.spacedBy(8.px)) {
         if (player.pass == XboxPass.ACTIVE) {
             BasicText(name, label.widthIn(max = CircleRowLayout.LABEL_MAX.px), style = title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            BasicText(player.plan ?: stringResource(player.pass.title), Modifier.widthIn(max = CircleRowLayout.META_MAX.px), style = line, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Never cut: beside the circles the readings make room for it, under it both sides are free
+            BasicText(player.plan ?: stringResource(player.pass.title), style = line)
             return@Column
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -98,7 +98,7 @@ internal class XboxFakes(private val state: String?, private val walk: Boolean =
         }
 
         private fun playerOf(state: String?): XboxPlayer {
-            val player = XboxPlayer("NocniMeiton", picture(), 48_250, "Game Pass Premium", subscribed = true, playtime = XboxPlaytime(680, 900))
+            val player = XboxPlayer("NocniMeiton", picture(), 48_250, "Game Pass Starter Edition", subscribed = true, playtime = XboxPlaytime(680, 900))
             return when (state) {
                 "no_picture" -> player.copy(picture = null)
                 "no_hours" -> player.copy(playtime = null)

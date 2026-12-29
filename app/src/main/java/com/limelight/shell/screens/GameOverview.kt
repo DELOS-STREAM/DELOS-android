@@ -1352,12 +1352,12 @@ internal fun OverviewButton(
                 .then(if (round) Modifier.width(OverviewSize.ROUND_SETTINGS.px).semantics { contentDescription = label } else Modifier)
                 .then(if (primary) Modifier else Modifier.glassHalo(CircleShape))
                 .clip(CircleShape)
-                .then(if (primary) Modifier.background(colors.accent) else Modifier.glass(GlassRole.CONTROL, colors.surface, CircleShape))
+                .then(if (primary) Modifier.background(colors.fill) else Modifier.glass(GlassRole.CONTROL, colors.surface, CircleShape))
                 .then(if (primary) Modifier else Modifier.border(1.px, colors.line, CircleShape))
                 .then(if (round) Modifier else Modifier.padding(horizontal = 54.px)),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.px, Alignment.CenterHorizontally),
         ) {
-            val ink = if (primary) colors.onAccent else colors.text
+            val ink = if (primary) colors.onFill else colors.text
             Symbol(icon, 32.tpx, ink, filled = focused)
             if (!round) BasicText(label, maxLines = 1, style = TextStyle(color = ink, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 26.tpx))
         }

@@ -144,6 +144,9 @@ internal interface XboxLibrary {
     /** The dashboard is on the screen: opens the library, and checks it when the last check is some minutes old. */
     fun shown()
 
+    /** The start screen shows the account: asks for its plan and hours alone, without the catalogue, when they are not known or some minutes old. */
+    fun glance()
+
     /** The player's own wish for a check, whatever the age of the last one. Also the way out of a failed first opening. */
     fun refresh()
 

@@ -190,6 +190,34 @@ class XboxLibraryTest {
 
     // ---- What can go wrong ----
 
+    @Test fun theStartScreenLearnsThePlanAndTheHoursWithoutTheCatalogue() {
+        val library = library()
+        library.glance()
+        assertEquals(CloudAccess.ALLOWED to "Game Pass Starter Edition", library.state.value.run { access to plan })
+        assertTrue(library.state.value.games.isEmpty())
+        assertNull("no loader for it", library.state.value.opening)
+        fun steps() = service.requests.map { it.step }
+        assertTrue("${steps()}", steps().none { it == "title names" || it == "game details" || it == "shelf" })
+        val asked = steps().size
+        library.glance()
+        assertEquals("not again within the minute", asked, steps().size)
+        library.shown()
+        assertEquals("the dashboard still opens it all", 4, library.state.value.games.size)
+    }
+
+    @Test fun aDashboardOpenedRightAfterTheStartScreenIsNotForgotten() {
+        val library = library()
+        library.resume()
+        library.glance()
+        library.shown()
+        assertEquals(4, library.state.value.games.size)
+        val known = library.state.value
+        later(11 * 60_000L)
+        special = { r -> if (r.step == "titles") throw XboxException(XboxFailure.NO_NETWORK, r.step) else null }
+        library.glance()
+        assertEquals("without a connection all stays, and nothing says otherwise", known.copy(ahead = null), library.state.value.copy(ahead = null))
+    }
+
     @Test fun aFailedOpeningSaysSoAndTheWishTriesAgain() {
         special = { r -> if (r.step == "titles") throw IOException("offline") else null }
         val library = library()

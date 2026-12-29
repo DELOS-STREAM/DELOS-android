@@ -62,7 +62,7 @@ internal fun XboxCloudOpening(library: CloudLibrary, onRetry: () -> Unit, onSign
     val signedOut = library.failure == XboxFailure.SIGNED_OUT
     val refused = library.access == CloudAccess.NO_PLAN || library.access == CloudAccess.NOT_IN_COUNTRY
     val failed = !refused && library.failure != null
-    val empty = !refused && !failed && opening == null && library.access == CloudAccess.ALLOWED
+    val empty = !refused && !failed && opening == null && library.access == CloudAccess.ALLOWED && library.checkedAt != null
     val first = remember { FocusRequester() }
     val choice = failed || refused || empty
     SideEffect {

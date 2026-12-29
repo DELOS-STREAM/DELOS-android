@@ -42,6 +42,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -53,16 +54,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.limelight.R
 import com.limelight.shell.ContextMenu
 import com.limelight.shell.Layer
@@ -70,24 +71,25 @@ import com.limelight.shell.LocalFocusTracker
 import com.limelight.shell.LocalShell
 import com.limelight.shell.MenuItem
 import com.limelight.shell.Screen
+import com.limelight.shell.ShellState
+import com.limelight.shell.data.LastStreamed
+import com.limelight.shell.keyboard.TextKeyboardMetrics
+import com.limelight.shell.keyboard.hintBarHeight
 import com.limelight.shell.platform.BackHandler
 import com.limelight.shell.platform.LocalConfiguration
 import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.pluralStringResource
 import com.limelight.shell.platform.stringResource
-import com.limelight.shell.data.LastStreamed
-import com.limelight.shell.keyboard.TextKeyboardMetrics
-import com.limelight.shell.keyboard.hintBarHeight
 import com.limelight.shell.screens.NoAutoScroll
 import com.limelight.shell.screens.SHOULDER_OUTSET
-import com.limelight.shell.screens.ShoulderLabel
 import com.limelight.shell.screens.SettingsLayout
+import com.limelight.shell.screens.ShoulderLabel
 import com.limelight.shell.screens.TabPill
 import com.limelight.shell.settings.Appearance
 import com.limelight.shell.ui.*
 import com.limelight.xbox.CloudGame
-import com.limelight.xbox.CloudPicture
 import com.limelight.xbox.CloudPause
+import com.limelight.xbox.CloudPicture
 import com.limelight.xbox.XboxLibrary
 import kotlin.math.abs
 import kotlin.math.max
@@ -97,7 +99,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /** Where the focus is on the cloud's page: it decides what B, X and the hints do. */
 internal enum class CloudZone { GRID, BOX, BAR, MESSAGE, SEARCH }
@@ -153,10 +154,6 @@ internal fun XboxCloudScreen(appearance: Appearance) {
             XboxCloudBackdrop.shown = false
             XboxCloudBar.hints = emptyList()
             XboxCloudBar.note = null
-            shell.onShoulder = null
-            shell.onTrigger = null
-            shell.onScreenX = null
-            shell.onSettingsSearch = null
         }
     }
     // The page comes with its list already in order: an empty one would take the focus down to its message
@@ -168,6 +165,24 @@ internal fun XboxCloudScreen(appearance: Appearance) {
     FadeThrough(ready, Modifier.fillMaxSize(), travel = { _, _ -> 0 }, contentKey = { it }, label = "cloudReady") { shown ->
         if (shown) CloudDashboard(state, appearance) else XboxCloudOpening(waited[0], onRetry = library::refresh,
             onSignIn = { shell.navigate(Screen.Xbox(XboxStep.Notice(XboxWant.CLOUD), back = Screen.Start)) }, onBack = { shell.back() })
+    }
+}
+
+/**
+ * The keys the page has while it is composed. The next screen may have set its own before this one leaves, so only the page's own are taken
+ * away again (on the Odin L1 / R1 and L2 / R2 were dead on the start screen after Back, 2026-12-29).
+ */
+@Composable
+internal fun CloudKeys(shell: ShellState, shoulder: (Int) -> Unit, trigger: (Int) -> Unit, x: () -> Unit, y: () -> Unit) = DisposableEffect(shell) {
+    shell.onShoulder = shoulder
+    shell.onTrigger = trigger
+    shell.onScreenX = x
+    shell.onSettingsSearch = y
+    onDispose {
+        if (shell.onShoulder === shoulder) shell.onShoulder = null
+        if (shell.onTrigger === trigger) shell.onTrigger = null
+        if (shell.onScreenX === x) shell.onScreenX = null
+        if (shell.onSettingsSearch === y) shell.onSettingsSearch = null
     }
 }
 
@@ -306,18 +321,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
         }
         val x by rememberUpdatedState { if (searching) Unit else if ((zone == CloudZone.GRID || zone == CloudZone.BOX) && current != null) info(current) else openSearch() }
         val y by rememberUpdatedState { if (!searching) { feedback.play(Cue.OPEN); openFilter() } }
-        DisposableEffect(shell) {
-            shell.onShoulder = { shoulder(it) }
-            shell.onTrigger = { columns(it) }
-            shell.onScreenX = { x() }
-            shell.onSettingsSearch = { y() }
-            onDispose {
-                shell.onShoulder = null
-                shell.onTrigger = null
-                shell.onScreenX = null
-                shell.onSettingsSearch = null
-            }
-        }
+        CloudKeys(shell, { shoulder(it) }, { columns(it) }, { x() }, { y() })
     }
 
     // B: from deep in the covers up to the box, from the bar back to the covers, then out
@@ -589,8 +593,10 @@ private fun CloudLetter(name: String?) {
 private fun CloudSearchField(state: XboxCloudState, layout: XboxCloudLayout, onDone: () -> Unit, onFocused: () -> Unit) {
     val field = remember { TextFieldState(state.search.orEmpty()) }
     LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collectLatest { state.search(it) } }
-    TextFieldPill(field, Symbols.SEARCH, Modifier.offset(layout.left.px, (layout.top - (FIELD_HEIGHT - XboxCloudLayout.TABS_HEIGHT) / 2).px).zoneFocus(onFocused),
-        placeholder = stringResource(R.string.xbox_cloud_search_field), maxLength = 60, width = layout.width, onDone = onDone, opened = true)
+    // Its growth and its ring keep to the content area
+    val width = (layout.width - 2 * (FIELD_LOOK.outset + FIELD_LOOK.band)) / FIELD_LOOK.scale
+    TextFieldPill(field, Symbols.SEARCH, Modifier.offset((layout.left + (layout.width - width) / 2).px, (layout.top - (FIELD_HEIGHT - XboxCloudLayout.TABS_HEIGHT) / 2).px).zoneFocus(onFocused),
+        placeholder = stringResource(R.string.xbox_cloud_search_field), maxLength = 60, width = width, onDone = onDone, opened = true)
 }
 
 /** Writes the hint bar's buttons and its note ([XboxCloudBar]). */
