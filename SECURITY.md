@@ -82,7 +82,7 @@ The paired PC or registered console sends video and audio and receives the user'
   registration whose keys derive from the console's PSN `customData1` and the account ID, and the stream keeps the
   same encryption as on the LAN.
 - XBOX console play is being developed: **only debug builds contain its screens, its sign-in and its transport library**
-  (`libxbox-transport.so`); no release does. The start screen's XBOX side shows invented data until an account is signed in and asks the network only after "XBOX demo data" is turned off in Settings → About; the test screen
+  (`libxbox-transport.so`); no release does. The start screen's XBOX side asks the network only with a signed-in account or when the player signs in; the test screen
   (`XboxFirstLightActivity`) can be started by DELOS itself (Settings → About) and the adb shell only. Its cloud part asks for the account's cloud logins and titles when
   it is opened and starts a title only when the button for it is pressed; titles, their ids and names are shown and never logged. A session that was not ended
   is written down (its address, a hash of the account and the time) and ended at the next start of the app, or when the XBOX side shows, by the account that started it; without a known

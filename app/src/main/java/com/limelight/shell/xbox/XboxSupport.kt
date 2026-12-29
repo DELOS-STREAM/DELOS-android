@@ -35,6 +35,23 @@ internal object XboxDebug {
     /** Debug builds: makes invented consoles and a player to look at the side without an account (Settings → About); null where there are none. */
     var demo: (() -> XboxSource)? = null
 
+    /** Whether the demo stands in for the account: only when a tester switched it on, and for this run of the app alone. */
+    var demoOn by mutableStateOf(false)
+        private set
+
+    /** Settings → About: the demo in place of the account, or the account itself again, at once. */
+    fun showDemo(show: Boolean) {
+        demoOn = show && demo != null
+        if (demoOn) on = true
+        begin()
+    }
+
+    /** What the XBOX side shows at a start of the shell that is no preview: the account, signed in or not, unless the demo is on. */
+    fun begin() {
+        XboxWorld.previewLibrary = null
+        XboxWorld.preview = if (demoOn) demo?.invoke() else null
+    }
+
     /** Its games from the cloud. */
     var demoLibrary: ((com.limelight.shell.platform.Context) -> com.limelight.xbox.XboxLibrary)? = null
 

@@ -286,8 +286,8 @@ The start screen is shown on every launch.
 
 ### 4.1 The XBOX side
 
-Behind `XBOX_SUPPORTED` (no release has it; every normal start of a debug build shows it with invented consoles and a player; Settings → About
-turns off "XBOX demo data", for the real account, and "XBOX", for the whole tab). Prototype `build/xbox-row-proto`, variant B (owner, 2026-12-28).
+Behind `XBOX_SUPPORTED` (no release has it; every normal start of a debug build shows it with the account, or its sign-in; in Settings → About
+"XBOX demo data" puts invented consoles, games and a player in its place until the app is closed, and "XBOX" turns off the whole tab). Prototype `build/xbox-row-proto`, variant B (owner, 2026-12-28).
 Layouts and components: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Start screen layouts, XBOX side", "Account circle", "Segmented switch".
 
 | State | What it shows |

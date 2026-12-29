@@ -626,12 +626,10 @@ internal fun nativeSettings(
                 context.startActivity(com.limelight.shell.platform.Intent().setClassName(context, "com.limelight.xbox.XboxFirstLightActivity"))
             }, "Debug builds only: what the account may play from the cloud, its titles, and one started title.", // l10n-ignore: debug build only
             tab = SettingsTab.ABOUT, section = updateSection)
-        com.limelight.shell.xbox.XboxDebug.demo?.let { demo ->
+        if (com.limelight.shell.xbox.XboxDebug.demo != null) {
             row("about_xbox_demo_debug", Symbols.DEBUG, "XBOX demo data", // l10n-ignore: debug build only
-                RowValue.Toggle(com.limelight.shell.xbox.XboxWorld.preview != null) { on ->
-                    com.limelight.shell.xbox.XboxWorld.preview = if (on) demo() else null
-                    if (on) com.limelight.shell.xbox.XboxDebug.on = true
-                }, "Debug builds only: invented consoles and a player in the XBOX tab, without an account. Off: the real sign-in. On at every start until an account is signed in.", // l10n-ignore: debug build only
+                RowValue.Toggle(com.limelight.shell.xbox.XboxDebug.demoOn, com.limelight.shell.xbox.XboxDebug::showDemo),
+                "Debug builds only: invented consoles, games and a player in place of the account, until the app is closed. Off: the account itself, or its sign-in.", // l10n-ignore: debug build only
                 tab = SettingsTab.ABOUT, section = updateSection)
         }
         // The cellular indicator and the network problem pill on a device without a modem (the AYN Odin): simulated, in memory only
