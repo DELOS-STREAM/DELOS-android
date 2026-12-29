@@ -531,6 +531,7 @@ subscription can set a lower limit in the cloud (12 Mbit/s for every plan but Ul
 4. The choice is kept for each account. A server that is not offered any more stands under Automatic as unavailable, still checked, and one that refused a start rests for 30
    minutes: Automatic plays, the row's help says why, and a refusal is told in the stream too. It rests, and the player is told, only once Automatic
    started the same game: a refusal of both is the game's or the account's. A refusal of the look at the running sessions counts like one of the start.
+   The start card then asks Microsoft's own server what runs and how long the wait is, because the game would play there.
    What refused one account is forgotten when it signs out.
 5. The saved server is shown, checked and focused from the start. Until the login has told the servers, and without a network, it stands in the list
    alone under Automatic.
