@@ -125,21 +125,21 @@ class XboxCloudTest {
         assertSilent()
     }
 
-    @org.junit.After fun noRegionChosen() { XboxRegions.chosen = null; XboxLeftSessions(store, log, clock) { error("asks nobody") }.starting() }
+    @org.junit.After fun noRegionRefused() { XboxRegions.rested(); XboxLeftSessions(store, log, clock) { error("asks nobody") }.starting() }
 
     @Test fun everyCallOfASessionGoesToTheChosenRegion() {
         states("ReadyToConnect", "Provisioned")
-        XboxRegions.chosen = "Second"
+        store.server = "Second"
         session().use { it.play() }
         val hosts = service.requests.filter { "/v5/sessions/" in it.url }.map { it.url.substringAfter("//").substringBefore('/') }.toSet()
         assertEquals(setOf("second.xboxlive.com"), hosts)
-        XboxRegions.chosen = "Gone"
+        store.server = "Gone"
         assertEquals("a region the login no longer lists", "First", tokens.region(XboxOffering.CLOUD).name)
     }
 
     @Test fun aRegionThatRefusesGivesWayToTheDefaultForAWhile() {
         states("ReadyToConnect", "Provisioned")
-        XboxRegions.chosen = "Second"
+        store.server = "Second"
         service.override = { r, _ -> if (r.step == "session start" && "second." in r.url) FakeService.error(400, "RegionNotAllowed") else null }
         fun starts() = service.requests.filter { it.step == "session start" }.map { it.url.substringAfter("//").substringBefore('.') }
         session().use { it.play() }
@@ -151,7 +151,7 @@ class XboxCloudTest {
         clock.sleep(XboxRegions.REFUSED_MS)
         assertEquals("Second", tokens.region(XboxOffering.CLOUD).name)
         // The default's own refusal is the start's
-        XboxRegions.chosen = null
+        store.server = null
         service.override = { r, _ -> if (r.step == "session start") FakeService.error(400, "NotEntitled") else null }
         assertEquals("NotEntitled", assertThrows(XboxException::class.java) { session().use { it.play() } }.code)
         assertEquals(4, starts().size)

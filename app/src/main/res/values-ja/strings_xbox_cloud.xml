@@ -123,4 +123,30 @@
     <plurals name="xbox_cloud_empty_outside">
         <item quantity="other">プラン対象外のゲームが%1$s本あります。</item>
     </plurals>
+    <string name="xbox_server">サーバー</string>
+    <string name="xbox_server_help">「自動」ではMicrosoftがサーバーを選びます。別のサーバーを自分で選ぶこともできます。そのサーバーがゲームを拒否した場合は、自動のサーバーでプレイします。\n\nXBOXの設定を開いている間、DELOSはMicrosoftのデータセンターまでの経路を測定します。数値は往復の時間だけで、全体の遅延ではありません。映像の処理と自宅のネットワークの分が加わります。</string>
+    <string name="xbox_server_silent">応答なし</string>
+    <string name="xbox_server_unavailable">利用不可</string>
+    <string name="xbox_server_refuses">拒否</string>
+    <string name="xbox_server_gone">%1$sはこのアカウントでは提供されなくなりました。自動のサーバーでプレイします。</string>
+    <string name="xbox_server_refused">%1$sがゲームを拒否しました。当面は自動のサーバーでプレイします。</string>
+    <string name="xbox_server_westeurope">西ヨーロッパ</string>
+    <string name="xbox_server_swedencentral">スウェーデン</string>
+    <string name="xbox_server_uksouth">イギリス南部</string>
+    <string name="xbox_server_eastus">アメリカ、バージニア</string>
+    <string name="xbox_server_eastus2">アメリカ、バージニア 2</string>
+    <string name="xbox_server_northcentralus">アメリカ、イリノイ</string>
+    <string name="xbox_server_southcentralus">アメリカ、テキサス</string>
+    <string name="xbox_server_westus">アメリカ、カリフォルニア</string>
+    <string name="xbox_server_westus2">アメリカ、ワシントン</string>
+    <string name="xbox_server_westus3">アメリカ、アリゾナ</string>
+    <string name="xbox_server_mexicocentral">メキシコ</string>
+    <string name="xbox_server_brazilsouth">ブラジル</string>
+    <string name="xbox_server_chilecentral">チリ</string>
+    <string name="xbox_server_japaneast">日本</string>
+    <string name="xbox_server_koreacentral">韓国</string>
+    <string name="xbox_server_centralindia">インド中部</string>
+    <string name="xbox_server_southindia">インド南部</string>
+    <string name="xbox_server_australiaeast">オーストラリア、シドニー</string>
+    <string name="xbox_server_australiasoutheast">オーストラリア、メルボルン</string>
 </resources>

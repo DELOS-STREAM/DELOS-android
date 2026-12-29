@@ -39,6 +39,9 @@ internal class XboxService private constructor(private val context: Context) {
         XboxLiveConsoleGames(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), SystemXboxClock, log) { XboxCommands(http, tokens, log) { java.util.UUID.randomUUID().toString() }.games(it) }
     }
 
+    /** The choice of the cloud's server. The main thread's. */
+    val servers: XboxServers by lazy { XboxLiveServers({ tokens }, store, SystemXboxClock, log, streaming = { StreamActivity.instance != null }) }
+
     companion object {
         /** In both backup rules (BackupRulesTest). */
         const val FOLDER = "xbox-cloud"

@@ -41,6 +41,8 @@ internal class XboxConnection(
     private val idleNotice: () -> String,
     /** The service did not confirm the end of the session ([XboxLeftSessions.endLater]). */
     private val sessionLeft: () -> Unit = {},
+    /** What the player reads when the server he chose refused and the service's own plays. */
+    private val serverNotice: (String) -> String = { "" },
     /** What the player reads when the console did not take the game it was to open. */
     private val openNotice: () -> String = { "" },
     /** How many pictures the decoder gave back and how many were shown since the start. */
@@ -108,7 +110,7 @@ internal class XboxConnection(
                 override fun idle() = listener.displayMessage(idleNotice())
             }
             val api = XboxApi(http, tokens(), streamSettings.identity, log, target.offering)
-            XboxSession(api, tokens(), store, clock, log, sessionLeft, ::queued).use { session ->
+            XboxSession(api, tokens(), store, clock, log, sessionLeft, { listener.displayMessage(serverNotice(it)) }, ::queued).use { session ->
                 try {
                     // The region that knows the console is the one that starts it. Starting a session wakes a sleeping console, which takes a while
                     val asleep = !target.cloud && api.consoles().any { it.id == target.id && XboxStatus.of(it.power) == XboxStatus.ASLEEP }
@@ -116,6 +118,7 @@ internal class XboxConnection(
                         next(STAGE_WAKE)
                     }
                     session.start(target, Locale.getDefault().toLanguageTag(), TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000, asleep)
+                    api.region?.let { log.line("server: ${it.name}${if (it.default) ", Microsoft's choice" else ", the player's"}") }
                     next(if (target.cloud) STAGE_CLOUD_CONNECTION else STAGE_CONNECTION)
                     val stream = XboxRun(session, streamSettings, factory, media, store, clock, log, { UUID.randomUUID().toString() }, report, progress)
                     run = stream
@@ -435,7 +438,7 @@ internal class XboxConnection(
                 XboxTransports.factory,
                 if (PsRoutes.metered?.invoke(context) == true) { kbps -> context.getString(R.string.ps_metered_notice, kbps / 1000,
                     String.format(Locale.getDefault(), "%.1f", PsPrefs.gigabytesPerHour(kbps))) } else null,
-                { minutes -> context.getString(R.string.xbox_cloud_wait, minutes) }, { context.getString(R.string.xbox_idle_warning) }, { XboxLeftSessions.endLater(service) }, { context.getString(R.string.xbox_open_refused) }, decodedAndShown, decodeTime)
+                { minutes -> context.getString(R.string.xbox_cloud_wait, minutes) }, { context.getString(R.string.xbox_idle_warning) }, { XboxLeftSessions.endLater(service) }, { name -> context.getString(R.string.xbox_server_refused, com.limelight.shell.xbox.serverName(context.resources::getString, name)) }, { context.getString(R.string.xbox_open_refused) }, decodedAndShown, decodeTime)
         }
 
         /** The page of the XBOX side that explains [e]; null: the general one of a stream that failed. */

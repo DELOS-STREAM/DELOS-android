@@ -3,6 +3,7 @@
 # Android-only shell files. Grow it leaf first (DELOS-STREAM/DELOS-linux#2).
 com/limelight/shell/ui/Colors.kt
 com/limelight/shell/ui/Motion.kt
+com/limelight/shell/ui/Reading.kt
 com/limelight/shell/ui/TvLook.kt
 com/limelight/shell/ui/HoldPace.kt
 com/limelight/shell/ui/EffectPace.kt
@@ -408,6 +409,7 @@ com/limelight/shell/side/SideFades.kt
 com/limelight/shell/side/SideSwitch.kt
 com/limelight/shell/xbox/XboxBackground.kt
 com/limelight/shell/xbox/XboxColors.kt
+com/limelight/shell/xbox/XboxServerRow.kt
 com/limelight/shell/xbox/XboxSupport.kt
 com/limelight/shell/xbox/XboxWave.kt
 com/limelight/shell/screens/ArtworkScreen.kt
@@ -622,6 +624,7 @@ com/limelight/xbox/XboxPlayTime.kt
 com/limelight/xbox/XboxPrefs.kt
 com/limelight/xbox/XboxProfile.kt
 com/limelight/xbox/XboxRegions.kt
+com/limelight/xbox/XboxServers.kt
 com/limelight/xbox/XboxService.kt
 com/limelight/xbox/XboxSignIn.kt
 com/limelight/xbox/XboxStandstill.kt

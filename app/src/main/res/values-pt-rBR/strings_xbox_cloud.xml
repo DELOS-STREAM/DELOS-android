@@ -135,4 +135,30 @@
         <item quantity="many">Há %1$s jogos fora do seu plano.</item>
         <item quantity="other">Há %1$s jogos fora do seu plano.</item>
     </plurals>
+    <string name="xbox_server">Servidor</string>
+    <string name="xbox_server_help">Automático deixa a escolha com a Microsoft. Você pode escolher outro servidor; se ele recusar um jogo, o automático é usado.\n\nEnquanto as configurações do XBOX estão abertas, o DELOS mede o caminho até os data centers da Microsoft. O número é só a ida e a volta, não a latência toda: o processamento da imagem e a sua rede de casa se somam a ele.</string>
+    <string name="xbox_server_silent">sem resposta</string>
+    <string name="xbox_server_unavailable">indisponível</string>
+    <string name="xbox_server_refuses">recusou</string>
+    <string name="xbox_server_gone">%1$s não é mais oferecido à sua conta. O servidor automático é usado.</string>
+    <string name="xbox_server_refused">%1$s recusou o jogo. Por enquanto, o servidor automático é usado.</string>
+    <string name="xbox_server_westeurope">Europa Ocidental</string>
+    <string name="xbox_server_swedencentral">Suécia</string>
+    <string name="xbox_server_uksouth">Sul da Grã-Bretanha</string>
+    <string name="xbox_server_eastus">EUA, Virgínia</string>
+    <string name="xbox_server_eastus2">EUA, Virgínia 2</string>
+    <string name="xbox_server_northcentralus">EUA, Illinois</string>
+    <string name="xbox_server_southcentralus">EUA, Texas</string>
+    <string name="xbox_server_westus">EUA, Califórnia</string>
+    <string name="xbox_server_westus2">EUA, Washington</string>
+    <string name="xbox_server_westus3">EUA, Arizona</string>
+    <string name="xbox_server_mexicocentral">México</string>
+    <string name="xbox_server_brazilsouth">Brasil</string>
+    <string name="xbox_server_chilecentral">Chile</string>
+    <string name="xbox_server_japaneast">Japão</string>
+    <string name="xbox_server_koreacentral">Coreia do Sul</string>
+    <string name="xbox_server_centralindia">Centro da Índia</string>
+    <string name="xbox_server_southindia">Sul da Índia</string>
+    <string name="xbox_server_australiaeast">Austrália, Sydney</string>
+    <string name="xbox_server_australiasoutheast">Austrália, Melbourne</string>
 </resources>

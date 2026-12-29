@@ -166,7 +166,10 @@ internal class XboxTokens(private val http: XboxHttp, private val clock: XboxClo
     fun store(): XboxLiveToken = liveToken(XboxConstants.STORE_PARTY)
 
     /** The region of [offering] that plays: the chosen one, else the service's default. */
-    fun region(offering: XboxOffering): XboxRegion = XboxRegions.of(streaming(offering).regions, clock.now())
+    fun region(offering: XboxOffering): XboxRegion = XboxRegions.of(streaming(offering).regions, store.server, clock.now())
+
+    /** The service's own region of [offering]: the lists are the same everywhere, and a chosen region that refuses must not take them away. */
+    fun home(offering: XboxOffering): XboxRegion = streaming(offering).regions.run { firstOrNull { it.default } ?: first() }
 
     fun refuse(region: XboxRegion) = XboxRegions.refuse(region, clock.now())
 

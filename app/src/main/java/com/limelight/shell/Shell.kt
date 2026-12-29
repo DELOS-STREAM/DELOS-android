@@ -1370,7 +1370,7 @@ private fun hints(res: ShellText, shell: ShellState, adjustable: Boolean, option
     }
     shell.picker?.let { request ->
         return when (request.popup) {
-            is RowPopup.Options -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_close))
+            is RowPopup.Options, is RowPopup.Live -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_close))
             is RowPopup.Value -> listOf(hint(Glyph.ADJUST, R.string.shell_hint_adjust), hint(Glyph.A, R.string.shell_hint_done), hint(Glyph.B, R.string.shell_hint_close))
         }
     }

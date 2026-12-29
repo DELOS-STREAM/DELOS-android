@@ -151,6 +151,7 @@ internal object ScreenPreviews {
         PreviewFixtures.geranos = intent.getStringExtra("preview_geranos")
         // What the demo of Settings → About shows
         com.limelight.shell.xbox.XboxDebug.demo = { XboxFakes("ready", walk = true) }
+        com.limelight.shell.xbox.XboxWorld.previewServers = XboxFakes.servers("all")
         com.limelight.shell.xbox.XboxDebug.demoLibrary = { com.limelight.xbox.XboxLibraryFake(it, "ready") }
         com.limelight.xbox.XboxTransports.factory = com.limelight.xbox.NativeXboxTransport.factory
         val name = intent.getStringExtra("preview_screen")
@@ -235,7 +236,9 @@ internal object ScreenPreviews {
                 // One kept cover, so the row that deletes them shows
                 library.state.value.games.firstNotNullOf { it.cover }.let { kotlinx.coroutines.runBlocking { library.picture(it, com.limelight.xbox.CloudPicture.COVER) } }
                 com.limelight.shell.xbox.XboxWorld.previewLibrary = library
-            }) { Screen.XboxSettings(intent.getStringExtra("preview_tab")?.uppercase(), intent.getStringExtra("preview_row")) })
+                // `--es preview_servers later|chosen|gone|refused`; `--es preview_keys 23` on `--es preview_row xbox_server` opens their list
+                com.limelight.shell.xbox.XboxWorld.previewServers = XboxFakes.servers(intent.getStringExtra("preview_servers") ?: "all")
+            }, presses = intent.getStringExtra("preview_keys")?.split(',')?.map { it.trim().toInt() }.orEmpty()) { Screen.XboxSettings(intent.getStringExtra("preview_tab")?.uppercase(), intent.getStringExtra("preview_row")) })
             "xbox_settings_search" -> shellPreview(ShellRoute(after = xbox("ready", intent)) { Screen.XboxSettingsSearch() })
             "phone_key" -> shellPreview(ShellRoute(after = { it.shell.settingsTab = SettingsTab.COVERS }) { Screen.PhoneKey })
             "report_code" -> shellPreview(ShellRoute {

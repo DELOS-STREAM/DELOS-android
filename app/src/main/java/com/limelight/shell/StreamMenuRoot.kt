@@ -1001,7 +1001,7 @@ private fun PageRows(
             // The outcome stands on the right of the row; a failure explains itself in the help
             val apply = { host.applyBitrate(requested) { requested = it } }
             val status = bitrateStatusText(res, host.bitrateBusy, host.bitrateResult)
-            KeyedRow(Symbols.CHECK, R.string.stream_menu_row_apply, MenuKey.APPLY, if (status == null) RowValue.Action(apply) else RowValue.Text(status, apply),
+            KeyedRow(Symbols.CHECK, R.string.stream_menu_row_apply, MenuKey.APPLY, if (status == null) RowValue.Action(apply) else RowValue.Text(status, onClick = apply),
                 enabled = !host.bitrateBusy, help = MenuKey.APPLY_BITRATE)
         }
         MenuPage.UPSCALER -> {

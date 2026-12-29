@@ -11,7 +11,10 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.limelight.R
 import com.limelight.binding.video.AmbientSettings
 import com.limelight.ps.PsPrefs
@@ -46,6 +49,7 @@ import com.limelight.shell.ui.textResources
 import com.limelight.xbox.XboxPlanPicture
 import com.limelight.xbox.XboxPrefs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -70,7 +74,8 @@ internal enum class XboxSettingsTab(@StringRes override val label: Int, override
         ConsoleSection(R.string.settings_section_timing, listOf(XboxPrefs.FRAME_PACING)),
     )),
     PICTURE(R.string.ps_settings_tab_picture, Symbols.MONITOR, PsSettingsTab.PICTURE),
-    NETWORK(R.string.ps_settings_tab_network, Symbols.NETWORK_CHECK, PsSettingsTab.NETWORK),
+    NETWORK(R.string.ps_settings_tab_network, Symbols.NETWORK_CHECK, PsSettingsTab.NETWORK, listOf(ConsoleSection(R.string.xbox_side_cloud, listOf(SERVER))) +
+        PsSettingsTab.NETWORK.sections.map { it.copy(keys = it.keys.filter { key -> key !in LEFT_OUT }) }.filter { it.keys.isNotEmpty() }),
     CONTROLS(R.string.settings_tab_controls, Symbols.SPORTS_ESPORTS, PsSettingsTab.CONTROLLER),
     AUDIO(R.string.settings_tab_audio, Symbols.GRAPHIC_EQ, PsSettingsTab.AUDIO),
     APPEARANCE(R.string.settings_tab_appearance, Symbols.APPEARANCE, PsSettingsTab.APPEARANCE),
@@ -141,12 +146,28 @@ internal fun XboxSettingsScreen(
     val player by rememberXbox().player.collectAsStateWithLifecycle()
     val best = XboxPlanPicture.of(player?.plan)
     val kind = remember(best) { XboxSettingsTab.kind(best) }
+    val source = rememberXbox()
+    val account by source.account.collectAsStateWithLifecycle()
+    val servers = remember(source, account.signedIn, XboxWorld.previewServers) { if (account.signedIn == true) XboxWorld.servers(context) else null }
+    if (servers != null && !search) {
+        val shell = LocalShell.current
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        // Whatever the tab: the list then mostly opens with its numbers. Not while the screen comes in, and never beside a stream or its start
+        if (shell.launch == null) LaunchedEffect(servers, lifecycle) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                delay(ENTERED)
+                servers.measure()
+            }
+        }
+        DisposableEffect(servers) { onDispose { servers.leave() } }
+    }
     ConsoleSettings(
         tabs, startTab, startRow, ready = caps != null, side = PlatformSide.XBOX, note = stringResource(R.string.xbox_settings_note),
         rowsOf = { tab ->
             val rows = when (tab.like) {
                 null -> accountRows()
                 PsSettingsTab.STREAM -> streamRows(values, prefs, best) + consoleRows(tab.like, kind, profiles.catalog, stream, controller, values, caps, prefs)
+                PsSettingsTab.NETWORK -> listOfNotNull(servers?.let { serverRow(it) }) + consoleRows(tab.like, kind, profiles.catalog, stream, controller, values, caps, prefs)
                 PsSettingsTab.APPEARANCE -> consoleRows(tab.like, kind, profiles.catalog, stream, controller, values, caps, prefs) +
                     if (tv) emptyList() else listOf(edgeBlurRow(res, appearance, updateAppearance))
                 else -> consoleRows(tab.like, kind, profiles.catalog, stream, controller, values, caps, prefs)
@@ -158,6 +179,9 @@ internal fun XboxSettingsScreen(
         extra = { row -> if (row?.key in AmbientSettings.KEYS) AmbientPreview(AmbientSettings.read(values), appearance.reducedMotion) },
     )
 }
+
+/** The screen has come in after so long. */
+private const val ENTERED = 700L
 
 private const val RUMBLE_INTENSITY = "controller_rumble_intensity"
 

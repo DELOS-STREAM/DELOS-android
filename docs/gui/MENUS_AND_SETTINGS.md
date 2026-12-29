@@ -497,7 +497,8 @@ missing without being listed in `LEFT_OUT`. The values are the console's own (`X
 | Tab | Rows |
 |---|---|
 | Stream | Resolution (Automatic, 720p, 1080p, 1440p), frame rate (30, 60), bitrate, automatic bitrate, format (information: H.264, SDR), the two rows for metered networks, frame pacing (PlayStation's four choices) |
-| Picture, Network, Appearance | As on PlayStation, without internet play |
+| Picture, Appearance | As on PlayStation |
+| Network | With the cloud: **Server**; then as on PlayStation, without internet play |
 | Controls | As on PlayStation, without the USB DualSense and the touchscreen as a touchpad; gyro aiming names LT |
 | Audio | Sound on this device, audio buffer, swap left and right |
 | Account | With the cloud: plan and hours left; the signed-in account; sign in or out. Always the last tab |
@@ -515,6 +516,19 @@ for 6 s, the cloud or the console is asked for the plain tier alone, once. The l
 
 Nobody has seen a console send more than 30, so there is no unlock row, and a higher value of an older file is read as 30. The help adds that a
 subscription can set a lower limit in the cloud (12 Mbit/s for every plan but Ultimate, by Microsoft's table).
+
+**Server** (owner, 2026-12-29; `XboxServerRow`, `XboxServers`, `XboxRegions`): Automatic, or one of the servers the cloud login lists, by the place it stands in.
+
+1. The way to all of them is measured while the XBOX settings are open, any tab, once the screen has come in: the server in use first, then the likely
+   nearest, eight at once, five seconds at most for each. Leaving the settings or a stream's start cancels it, and the numbers go with the settings.
+2. The list opens with the numbers there are, Automatic on top with the server Microsoft gives now; a missing number has a loading circle in its place, a server
+   without an answer says so. The list is put in the order of the numbers once all are in, and moves with the focused entry. Numbers older than a
+   minute are measured again when the list opens and change in their places; the new order comes with the next opening.
+3. The number is the shortest of three connections to Azure in the same region, there and back; the service's own test servers do not answer. The dot
+   beside it is green up to 40 ms, orange up to 90, red above; it never stands alone.
+4. The choice is kept for each account. A server that is not offered any more is shown as unavailable, and one that refused a start rests for 30
+   minutes: Automatic plays, the row's help says why, and a refusal is told in the stream too.
+5. The login says that no region may be chosen. Whether another one really plays is still to be seen: `XBOX_SERVER_CHOICE` hides the row.
 
 Automatic counts as 2560 × 1440 wherever the size matters before the picture is there: the loader's line and
 [what the video decoder runs](../DECODER_ERRATA.md#the-start-of-a-stream). A size the decoder refuses is lowered for that stream alone, with the toast.

@@ -407,7 +407,7 @@ class XboxFirstLightActivity : Activity() {
         if (allowed.isNotEmpty()) {
             button("1. Load the titles") { loadTitles() }
             button("2. Measure the way to the regions") { measure() }
-            button("3. Choose the region (now: ${XboxRegions.chosen ?: "the service's default"})") { regions() }
+            button("3. Choose the region (now: ${service.store.server ?: "the service's default"})") { regions() }
         }
         if (allowed.isNotEmpty()) button("4. The play time that is left") { playTime() }
         if (allowed.isNotEmpty()) button("5. ${qualityLabel()}") { quality(::cloudPage) }
@@ -444,12 +444,12 @@ class XboxFirstLightActivity : Activity() {
         }
     }
 
-    /** For this run of the app: whether the service lets another region than its default play shows only a real start. */
+    /** Kept as the setting of the XBOX settings: whether the service lets another region than its default play shows only a real start. */
     private fun regions() {
         show("Where should the games run?")
         text("Your login does not say that a region may be chosen, so this is a test. If the region refuses, the service's default plays. The last cloud stream tells which one it was.", 16f)
-        button("The service's default") { XboxRegions.chosen = null; cloudPage() }
-        for (region in allRegions().sortedBy { it.name }) button(region.name + if (region.default) " (default)" else "") { XboxRegions.chosen = region.name; cloudPage() }
+        button("The service's default") { service.servers.choose(null); cloudPage() }
+        for (region in allRegions().sortedBy { it.name }) button(region.name + if (region.default) " (default)" else "") { service.servers.choose(region.name); cloudPage() }
         button("Back") { cloudPage() }
     }
 

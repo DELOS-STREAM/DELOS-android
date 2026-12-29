@@ -56,6 +56,7 @@ internal class FakeClock : XboxClock {
 
 internal class FakeStore(override var refreshToken: String? = null, override var pendingSession: String? = null) : XboxStore {
     override var account: String? = null
+    override var server: String? = null
     override val installId = "0f0e0d0c-0b0a-4908-8706-050403020100"
 }
 

@@ -71,6 +71,14 @@ internal object XboxPrefs {
 
     fun setSize(prefs: SharedPreferences, size: String) = prefs.edit().putString(SIZE, size).putString(RESOLUTION, classicSize(size)).apply()
 
+    /** The cloud's server the account chose ([account]: [XboxStore.account]), each account its own; null: Microsoft's choice. */
+    fun server(prefs: SharedPreferences, account: String?): String? = prefs.getString(serverKey(account), null)
+
+    fun setServer(prefs: SharedPreferences, account: String?, server: String?) =
+        prefs.edit().run { if (server == null) remove(serverKey(account)) else putString(serverKey(account), server) }.apply()
+
+    private fun serverKey(account: String?) = "xbox_server_${account.orEmpty()}"
+
     /** The lines of the largest picture [size] brings. */
     private fun lines(size: String): Int = size.toIntOrNull() ?: AUTO_LINES
 

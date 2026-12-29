@@ -91,7 +91,8 @@ internal class XboxQueue(val state: String, val waitSeconds: Long?)
  */
 internal class XboxSession(private val api: XboxApi, private val tokens: XboxTokens, private val store: XboxStore, private val clock: XboxClock,
                            private val log: XboxLog, /** The service did not confirm the end: somebody has to try again. */
-                           private val notEnded: () -> Unit = {}, private val waiting: (XboxQueue) -> Unit = {}) : AutoCloseable {
+                           private val notEnded: () -> Unit = {}, /** The chosen server refused; the service's own plays. */ private val serverRefused: (String) -> Unit = {},
+                           private val waiting: (XboxQueue) -> Unit = {}) : AutoCloseable {
     private val left = XboxLeftSessions(store, log, clock, api = api::at)
     private var kept: XboxLeftSessions.Left? = null
     private var title = ""
@@ -138,8 +139,10 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
                 provision(limit)
                 break
             } catch (e: XboxException) {
+                val refusing = api.region
                 if (cloud && e.failure in REGION_REFUSALS && api.refuseRegion()) {
                     log.line("start: the chosen region refused (${e.message}), now the service's default")
+                    refusing?.let { serverRefused(it.name) }
                     delete()
                     continue
                 }

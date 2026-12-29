@@ -23,6 +23,8 @@ import com.limelight.xbox.XboxKept
 import com.limelight.xbox.XboxLeftSessions
 import com.limelight.xbox.XboxLibrary
 import com.limelight.xbox.XboxService
+import com.limelight.xbox.XBOX_SERVER_CHOICE
+import com.limelight.xbox.XboxServers
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -118,7 +120,7 @@ private class LiveXbox(context: Context) : XboxSource {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val service = XboxService.get(context)
     private val store = XboxConsoleStore(context)
-    private val owner = XboxAccount(scope, service.http, SystemXboxClock, service.store, store, service.profiles, service.profileStore, service.log, forgetMore = { service.library.forget(); service.consoleGames.forget() }, makeTokens = { service.tokens }).also { it.open() }
+    private val owner = XboxAccount(scope, service.http, SystemXboxClock, service.store, store, service.profiles, service.profileStore, service.log, forgetMore = { service.library.forget(); service.consoleGames.forget(); service.servers.leave() }, makeTokens = { service.tokens }).also { it.open() }
 
     init {
         // What the last run of the app did not finish fetching for the cloud goes on
@@ -168,6 +170,12 @@ internal object XboxWorld {
 
     /** What is installed on the account's consoles; null where this app does not know. */
     fun consoleGames(context: Context): XboxConsoleGames? = if (preview != null) previewGames else if (XBOX_SUPPORTED) XboxService.get(context).consoleGames else null
+
+    /** Debug builds: the invented servers of the screen previews and the demo. */
+    var previewServers: XboxServers? by mutableStateOf(null)
+
+    /** The cloud's servers to choose from; null where this app has none. */
+    fun servers(context: Context): XboxServers? = if (!XBOX_SERVER_CHOICE || !XBOX_CLOUD_SUPPORTED) null else if (preview != null) previewServers else XboxService.get(context).servers
 
     fun source(context: Context): XboxSource = preview ?: live ?: LiveXbox(context.applicationContext).also { live = it }
 }

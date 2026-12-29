@@ -141,4 +141,30 @@
         <item quantity="many">Mimo tvůj plán je tu %1$s hry.</item>
         <item quantity="other">Mimo tvůj plán je tu %1$s her.</item>
     </plurals>
+    <string name="xbox_server">Server</string>
+    <string name="xbox_server_help">Automaticky nechává výběr na Microsoftu. Jiný server si můžeš zvolit ručně; když hru odmítne, hraje se přes ten automatický.\n\nDokud jsou nastavení XBOX otevřená, DELOS měří cestu k datovým centrům Microsoftu. Číslo je jen cesta tam a zpět, ne celá latence: přidá se k ní zpracování obrazu a tvoje domácí síť.</string>
+    <string name="xbox_server_silent">neodpovídá</string>
+    <string name="xbox_server_unavailable">nedostupný</string>
+    <string name="xbox_server_refuses">odmítl hru</string>
+    <string name="xbox_server_gone">%1$s: tvůj účet už tenhle server nemá v nabídce. Hraje se přes automatický.</string>
+    <string name="xbox_server_refused">%1$s: server hru odmítl. Zatím se hraje přes automatický.</string>
+    <string name="xbox_server_westeurope">Západní Evropa</string>
+    <string name="xbox_server_swedencentral">Švédsko</string>
+    <string name="xbox_server_uksouth">Jižní Británie</string>
+    <string name="xbox_server_eastus">USA, Virginie</string>
+    <string name="xbox_server_eastus2">USA, Virginie 2</string>
+    <string name="xbox_server_northcentralus">USA, Illinois</string>
+    <string name="xbox_server_southcentralus">USA, Texas</string>
+    <string name="xbox_server_westus">USA, Kalifornie</string>
+    <string name="xbox_server_westus2">USA, Washington</string>
+    <string name="xbox_server_westus3">USA, Arizona</string>
+    <string name="xbox_server_mexicocentral">Mexiko</string>
+    <string name="xbox_server_brazilsouth">Brazílie</string>
+    <string name="xbox_server_chilecentral">Chile</string>
+    <string name="xbox_server_japaneast">Japonsko</string>
+    <string name="xbox_server_koreacentral">Jižní Korea</string>
+    <string name="xbox_server_centralindia">Střední Indie</string>
+    <string name="xbox_server_southindia">Jižní Indie</string>
+    <string name="xbox_server_australiaeast">Austrálie, Sydney</string>
+    <string name="xbox_server_australiasoutheast">Austrálie, Melbourne</string>
 </resources>

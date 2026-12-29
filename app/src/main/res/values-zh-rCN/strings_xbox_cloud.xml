@@ -123,4 +123,30 @@
     <plurals name="xbox_cloud_empty_outside">
         <item quantity="other">套餐外有 %1$s 款游戏。</item>
     </plurals>
+    <string name="xbox_server">服务器</string>
+    <string name="xbox_server_help">“自动”由 Microsoft 选择服务器。你也可以手动选择其他服务器；如果它拒绝某个游戏，则使用自动服务器。\n\n打开 XBOX 设置期间，DELOS 会测量到 Microsoft 数据中心的线路。数字只是往返时间，并非全部延迟：画面处理和家中网络还会增加延迟。</string>
+    <string name="xbox_server_silent">无响应</string>
+    <string name="xbox_server_unavailable">不可用</string>
+    <string name="xbox_server_refuses">已拒绝</string>
+    <string name="xbox_server_gone">你的帐户不再提供“%1$s”。将使用自动服务器。</string>
+    <string name="xbox_server_refused">“%1$s”拒绝了该游戏。暂时使用自动服务器。</string>
+    <string name="xbox_server_westeurope">西欧</string>
+    <string name="xbox_server_swedencentral">瑞典</string>
+    <string name="xbox_server_uksouth">英国南部</string>
+    <string name="xbox_server_eastus">美国，弗吉尼亚</string>
+    <string name="xbox_server_eastus2">美国，弗吉尼亚 2</string>
+    <string name="xbox_server_northcentralus">美国，伊利诺伊</string>
+    <string name="xbox_server_southcentralus">美国，得克萨斯</string>
+    <string name="xbox_server_westus">美国，加利福尼亚</string>
+    <string name="xbox_server_westus2">美国，华盛顿</string>
+    <string name="xbox_server_westus3">美国，亚利桑那</string>
+    <string name="xbox_server_mexicocentral">墨西哥</string>
+    <string name="xbox_server_brazilsouth">巴西</string>
+    <string name="xbox_server_chilecentral">智利</string>
+    <string name="xbox_server_japaneast">日本</string>
+    <string name="xbox_server_koreacentral">韩国</string>
+    <string name="xbox_server_centralindia">印度中部</string>
+    <string name="xbox_server_southindia">印度南部</string>
+    <string name="xbox_server_australiaeast">澳大利亚，悉尼</string>
+    <string name="xbox_server_australiasoutheast">澳大利亚，墨尔本</string>
 </resources>
