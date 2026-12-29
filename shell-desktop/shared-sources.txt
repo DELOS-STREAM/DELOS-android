@@ -613,12 +613,14 @@ com/limelight/xbox/XboxLibrary.kt
 com/limelight/xbox/XboxLibraryStore.kt
 com/limelight/xbox/XboxLiveLibrary.kt
 com/limelight/xbox/XboxLog.kt
+com/limelight/xbox/XboxPlanPicture.kt
 com/limelight/xbox/XboxPlayTime.kt
 com/limelight/xbox/XboxPrefs.kt
 com/limelight/xbox/XboxProfile.kt
 com/limelight/xbox/XboxRegions.kt
 com/limelight/xbox/XboxService.kt
 com/limelight/xbox/XboxSignIn.kt
+com/limelight/xbox/XboxStandstill.kt
 com/limelight/xbox/XboxStartContent.kt
 com/limelight/xbox/XboxTarget.kt
 com/limelight/xbox/XboxTokenStore.kt

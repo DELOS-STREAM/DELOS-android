@@ -122,10 +122,11 @@ internal object XboxCloudBar {
     var note by mutableStateOf<CloudNote?>(null)
 
     /** A game's own page is open: the bar has no buttons over it. */
-    val info: Boolean get() = XboxCloudState.current?.info != null
+    val info: Boolean get() = XBOX_BUILT && XboxCloudState.current?.info != null
 
     /** X in the filter: everything as it was at first. */
     fun clearFilter(shell: com.limelight.shell.ShellState, feedback: Feedback) {
+        if (!XBOX_BUILT) return
         val state = XboxCloudState.current ?: return
         if ((shell.layer as? Layer.XboxCloud)?.sheet != XboxCloudSheet.Filter || state.filter == state.filter.cleared()) return
         feedback.play(Cue.SELECT)
