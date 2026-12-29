@@ -73,11 +73,15 @@ The frame-pacing help describes each mode in all ten app languages.
 |---|---|
 | Lowest latency | Shows the newest decoded frame immediately; may stutter. Start here. |
 | Balanced | Hands each decoded frame to the display for the refresh one stream frame after the one before, never before the first refresh it can make; a frame that comes a little early waits there, so arrival jitter of up to a frame drops nothing (#324). Try it when Lowest latency stutters. |
-| Balanced with FPS limit | Requests fewer frames near display refresh; frames are shown in order, as Smoothest video. |
+| Balanced with FPS limit | PC streams only. Requests fewer frames near display refresh; frames are shown in order, as Smoothest video. |
 | Smoothest video | Shows every frame in order, which adds buffering and latency for steadier delivery; a queue that persists half a second is cut by one frame. |
-| Warp Drive / Warp 2 | Request 2× / 4× FPS. Both need spare PC GPU capacity; device support varies. |
+| Warp Drive / Warp 2 | PC streams only. Request 2× / 4× FPS. Both need spare PC GPU capacity; device support varies. |
 | Phase lock | Experimental. Briefly waits for late frames; needs frame timing (a pacing timer) set up on the host as well. Not available for PyroWave or PlayStation streams. |
 | Fast V-Sync (Nano Pacer) | Paces at the lower of stream FPS and display refresh. Not available for PyroWave; available for PlayStation streams. |
+
+A console stream offers Lowest latency, Balanced, Smoothest video and Fast V-Sync (`PsPrefs.FRAME_PACING`). The other
+modes ask the host for something a console does not do; [PS_REMOTE_PLAY.md](PS_REMOTE_PLAY.md), item 27, says what a
+stored one becomes.
 
 These are selection hints, not measured promises of smoother video or lower latency on a particular device.
 The timing modes and their verification limits are described below.
@@ -162,7 +166,7 @@ settings, per-app settings and stream-menu lists. The default remains Latency; e
 and stored values are unchanged. Phase lock and Fast V-Sync take precedence over Balanced LFR.
 Neither choice is offered for PyroWave, whose Vulkan renderer presents each frame as soon as it is decoded. PlayStation streams do not offer Phase lock
 (owner, 2026-12-05): it needs frame timing on the host, which a console has not. The PS settings leave it out
-(`PsPrefs.FRAME_PACING`), a stored Phase lock is reset to the default, Lowest latency (`PsPrefs.prefs`), and a debug
+(`PsPrefs.FRAME_PACING`), a stored Phase lock is reset to the default, Lowest latency (`PsPrefs.migratePacing`), and a debug
 A/B Phase lock streams with Lowest latency (`PsPrefs.framePacing`).
 
 `PhaseLockPacer` is an allocation-free timing model, not a codec or presentation implementation.
