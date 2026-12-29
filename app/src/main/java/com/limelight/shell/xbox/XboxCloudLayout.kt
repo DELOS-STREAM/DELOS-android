@@ -20,7 +20,7 @@ import kotlin.math.roundToInt
  * area's top. [columns]: the player's own number of covers a row, null the stage's.
  * [searching]: the results stand under the search field in one place, and over a [keyboard] that high, which holds the field itself, in the field's place.
  */
-internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, columns: Int? = null, searching: Boolean = false, keyboard: Float = 0f) {
+internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, columns: Int? = null, private val searching: Boolean = false, keyboard: Float = 0f) {
     /** The app's compact layout; [narrow] is about square (the lower screen of a two-screen handheld), [flat] a phone. */
     val compact = stage.shape == StageShape.COMPACT
     val narrow = stage.stageWidth < Compact.NARROW_STAGE
@@ -68,10 +68,11 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
     val tabsY = top + (if (hasRecent) boxY + boxHeight else stripHeight) + gap
     /** The first row's top while nothing is scrolled, and the line under the tabs that stand at [top]. */
     val pinnedY = top + TABS_HEIGHT + 30f
-    val gridY = if (searching) (if (keyboard > 0f) top + 20f else pinnedY) else tabsY + TABS_HEIGHT + if (flat) 24f else 30f
+    // The field under focus is higher than the tabs: its ring stands clear of the covers
+    val gridY = if (searching) (if (keyboard > 0f) top + 20f else pinnedY + 22f) else tabsY + TABS_HEIGHT + if (flat) 24f else 30f
 
     /** How far the page scrolls until the tabs stand still. */
-    val fold get() = if (gridY > pinnedY) gridY - pinnedY else 0f
+    val fold get() = if (gridY > pinnedY && !searching) gridY - pinnedY else 0f
 
     private val view = bottom - (if (searching) gridY else pinnedY) - 10f
     private val tallest = max(200f, view - 24f) / COVER_RATIO
