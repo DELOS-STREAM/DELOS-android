@@ -92,7 +92,7 @@ internal enum class XboxSettingsTab(@StringRes override val label: Int, override
             hidden = LEFT_OUT, codecs = setOf(com.limelight.shell.settings.VideoCodec.H264),
             allowed = mapOf(XboxPrefs.FPS to setOf("30", "60"), XboxPrefs.FRAME_PACING to XboxPrefs.PACING_MODES),
             help = mapOf(XboxPrefs.FPS to R.string.ps_help_list_fps, XboxPrefs.BITRATE to R.string.xbox_settings_bitrate_help,
-                XboxPrefs.FRAME_PACING to R.string.ps_help_frame_pacing),
+                XboxPrefs.FRAME_PACING to R.string.ps_help_frame_pacing) + PsSettingsLogic.upscalerHelp,
             texts = mapOf(PsPrefs.METERED_BITRATE to R.string.xbox_settings_metered_bitrate_help, PsPrefs.GYRO_AIM to R.string.xbox_settings_gyro_aim_help),
             bitrate = ConsoleBitrate({ XboxPrefs.MAX_BITRATE_KBPS }, XboxPrefs::sureKbps, XboxPrefs::reportedKbps,
                 if (!cloud) null else if (best == null) R.string.xbox_settings_bitrate_note else R.string.xbox_settings_bitrate_plan, best?.megabits ?: 0),

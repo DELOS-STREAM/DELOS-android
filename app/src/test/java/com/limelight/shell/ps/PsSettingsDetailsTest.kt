@@ -57,6 +57,26 @@ class PsSettingsDetailsTest {
         }
     }
 
+    /** The stream menu keeps a console's change in the console's settings, for every game, and a PC's for the app. */
+    @Test
+    fun theUpscalersRowsSayWhereAConsoleKeepsAChange() {
+        val catalog = SettingsCatalog(RuntimeEnvironment.getApplication()).all
+        for ((key, stored) in listOf<Pair<String, Any>>("checkbox_sgsr" to true, "list_sgsr_supersampling_level" to "1", "list_sgsr_supersampling_level" to "2")) {
+            val pc = catalog.first { it.key == key }
+            val values = mapOf(key to stored, "list_sgsr_quality" to "sharpen")
+            assertTrue(Regex("per app|for that app").containsMatchIn(com.limelight.shell.settings.SettingsHelp.details(res, pc, values)))
+            for (help in listOf(PsSettingsLogic.help, XboxSettingsTab.KIND.help)) {
+                val row = pc.copy(description = res.getString(help.getValue(key)))
+                val shown = PsSettingsLogic.details(res, row, values, row.choices)
+                for (text in listOf(row.description, shown, PsSettingsLogic.searchTerms(res, pc, emptyMap()))) {
+                    assertFalse(text, Regex("per app|for that app|\\bPC\\b").containsMatchIn(text))
+                }
+                assertTrue(shown, "saved in these settings, for every game." in shown)
+                if (key != "checkbox_sgsr") assertTrue("the note stays: $shown", res.getString(R.string.help_note_sharpen_only) in shown)
+            }
+        }
+    }
+
     @Test
     fun theDefaultChoiceSpeaksWhenNothingIsStored() {
         val text = PsSettingsLogic.details(res, spec("list_fps", "30", fps), emptyMap<String, Any>(), fps)
