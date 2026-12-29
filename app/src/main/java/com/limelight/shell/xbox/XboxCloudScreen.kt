@@ -268,7 +268,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
     val rowAnchor = rememberRowAnchor(row)
 
     // How far the page is scrolled: every row is as high as the others
-    fun scrolled(of: LazyGridState = state.page.grid) = of.firstVisibleItemIndex / layout.columns * layout.pitch * k + of.firstVisibleItemScrollOffset
+    fun scrolled(of: LazyGridState = state.page.grid, with: XboxCloudLayout = layout) = of.firstVisibleItemIndex / with.columns * with.pitch * k + of.firstVisibleItemScrollOffset
     val glide = remember(grid, k, reduced) { FocusScroller(grid, scope, k, reduced) }
     fun rest(at: Float) = PointerFocus.scrollFor(at * k - scrolled() - glide.remaining).let { if (abs(it) >= 1f) glide.request(it) }
     suspend fun jump(at: Float) {
@@ -276,6 +276,28 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
         grid.scrollToItem(index * layout.columns, ((at - index * layout.pitch) * k).roundToInt())
     }
     val fold = layout.fold
+    // With other covers a row the focused one stays in view, and a page whose tabs stand stays that way
+    DisposableEffect(state, layout, k, zone, recents.isNotEmpty()) {
+        val place = { to: Int ->
+            val next = XboxCloudLayout(stage, recents.isNotEmpty(), to)
+            val games = state.page.games
+            val at = games.indexOfFirst { it.id == state.focused }
+            val from = scrolled() / k
+            val y = if (zone == CloudZone.GRID && at >= 0) next.rest(at / to, from, games.size) else if (from >= layout.fold) max(from, next.fold).coerceAtMost(max(next.end(games.size), next.fold)) else from
+            val row = (y / next.pitch).toInt()
+            LazyGridState(row * to, ((y - row * next.pitch) * k).roundToInt())
+        }
+        state.place = place
+        onDispose { if (state.place === place) state.place = null }
+    }
+    /** The middle of the focused cover on [of], in raw px: what a change of the covers a row scales round. */
+    fun pivot(of: XboxCloudPage, with: XboxCloudLayout): Offset {
+        val at = of.games.indexOfFirst { it.id == state.focused }.takeIf { zone == CloudZone.GRID } ?: -1
+        val y = scrolled(of.grid, with) / k
+        if (at < 0) return Offset(stage.stageWidth / 2 * k, max(with.pinnedY, with.gridY - y) * k)
+        return Offset((with.left + at % with.columns * (with.coverWidth + with.gapX) + with.coverWidth / 2) * k,
+            (with.gridY + at / with.columns * with.pitch - y + with.coverHeight / 2).coerceIn(with.pinnedY, with.bottom) * k)
+    }
 
     // What a check changed settles while the player is at the page's top, or on no cover
     val top by remember(grid, layout) { derivedStateOf { grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset <= layout.opening * k + 1f } }
@@ -312,16 +334,12 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
 
     // Another list: the focus goes along into it where it was in the grid. The tools and a layer keep theirs
     var turned by remember { mutableStateOf(page.number) }
-    var laid by remember { mutableStateOf(layout.columns) }
-    LaunchedEffect(page.number, layout.columns) {
-        val other = laid != layout.columns
-        if (turned == page.number && !other) return@LaunchedEffect
-        laid = layout.columns
-        // Its game may stand far down in the new list: only a cover in sight can take the focus, now or once a layer over the page closes
-        val at = games.indexOfFirst { it.id == state.focused }
-        if (zone == CloudZone.GRID && !searching && (if (other) at >= 0 else at >= layout.columns)) jump(layout.rest(at / layout.columns, scrolled() / k, games.size))
+    LaunchedEffect(page.number) {
         if (turned == page.number) return@LaunchedEffect
         turned = page.number
+        // Its game may stand far down in the new list: only a cover in sight can take the focus, now or once a layer over the page closes
+        val at = games.indexOfFirst { it.id == state.focused }
+        if (zone == CloudZone.GRID && !searching && !page.zooms && at >= layout.columns) jump(layout.rest(at / layout.columns, scrolled() / k, games.size))
         if (zone != CloudZone.GRID && zone != CloudZone.MESSAGE || shell.layer != null) return@LaunchedEffect
         repeat(60) {
             withFrameNanos { }
@@ -397,7 +415,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
         }
     }
 
-    // The list itself turns (FadeThrough); the swipe only leads to the next one and follows the finger
+    // The list itself turns (SheetThrough); the swipe only leads to the next one and follows the finger
     val swipe = rememberTabTurn(Unit, { 0 }, 1)
     val swiped = if (tv) Modifier else Modifier.tabSwipe(swipe, canStep = { !searching && state.shelf(it) != null }) { step -> state.shelf(step)?.let { feedback.play(Cue.TAB); shelf(it) } }
 
@@ -422,8 +440,16 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
             var parts by remember { mutableIntStateOf(if (state.zone == null) 1 else PARTS) }
             LaunchedEffect(Unit) { while (parts < PARTS) { withFrameNanos { }; parts++ } }
             val vertical = Modifier.scrollable(grid, Orientation.Vertical, reverseDirection = true)
-            FadeThrough(page, Modifier.fillMaxSize().then(swiped), travel = { _, to -> if (reduced || tv) 0 else to.travel }, contentKey = { it.number }, label = "cloudGrid") { shown ->
+            SheetThrough(page, Modifier.fillMaxSize().then(swiped), contentKey = { it.number }, move = { from, to ->
+                val old = from.layout
+                if (reduced || tv) SheetMove()
+                else if (to.zooms && old != null) SheetMove(zoom = layout.coverWidth / old.coverWidth, leaves = pivot(from, old), comes = pivot(to, layout))
+                else SheetMove(to.travel)
+            }) { shown ->
                 val current = shown.number == state.page.number
+                // A page on its way out keeps its own covers a row
+                if (current) shown.layout = layout
+                val layout = shown.layout ?: layout
                 // The covers and their focus live between the tabs and the content area's end, and are gone there
                 val reach = ceil(XboxCloudLayout.COVER.reach(layout.coverHeight))
                 val from = layout.pinnedY - reach
@@ -432,20 +458,21 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
                 // The covers fade and dissolve under the tabs and over the hints while more of them follow (docs/DESIGN_SYSTEM.md, "Edge dissolve")
                 // Beside a focused cover the fade gives way to its ring; while the focus is elsewhere it is whole
                 val fadeEnd by animateFloatAsState(if (zone == CloudZone.GRID) layout.fadeEnd else XboxCloudLayout.FADE_END, tween(if (reduced || tv) 0 else Motion.FADE, easing = Motion.Ease), label = "coversEnd")
-                val back = { scrolled(state0) - fold * k }
+                val back = { scrolled(state0, layout) - layout.fold * k }
                 val fades = if (tv) {
                     val under by remember(shown, layout) { derivedStateOf { back() > 0f } }
                     Modifier.pageEdgeFade(stage, FadeSpec.Fixed(0f, if (under) layout.fadeTop else 0f, if (state0.canScrollForward) fadeEnd else 0f, 0f))
                 } else {
-                    val shows = edgeShows(back, { if (state0.canScrollForward) layout.end(shown.games.size) * k - scrolled(state0) else 0f })
+                    val shows = edgeShows(back, { if (state0.canScrollForward) layout.end(shown.games.size) * k - scrolled(state0, layout) else 0f })
                     Modifier.fadeMask(stage, vertical = true, startClear = 0f, startSolid = layout.fadeTop, endSolid = fadeEnd, endClear = 0f, startShow = shows.start, endShow = shows.end)
                 }
-                if (parts >= PARTS) EntranceScope {
+                // Other covers a row arrive as one sheet
+                if (parts >= PARTS) EntranceScope(enabled = !shown.zooms) {
                     LazyVerticalGrid(
                         GridCells.Fixed(layout.columns), state = state0,
                         modifier = Modifier.offset(y = from.px).height((until - from).px).width(stage.stageWidth.px).smoothWheelScrolling(state0).then(fades).rowNavGrid(),
                         contentPadding = PaddingValues(start = layout.left.px, end = (stage.stageWidth - layout.left - layout.width).px, top = (layout.gridY - from).px,
-                            bottom = reach.px),
+                            bottom = (reach + layout.tail(shown.games.size)).px),
                         horizontalArrangement = Arrangement.spacedBy(layout.gapX.px), verticalArrangement = Arrangement.spacedBy(layout.gapY.px),
                     ) {
                         itemsIndexed(shown.games, key = { _, game -> game.id }) { i, game ->

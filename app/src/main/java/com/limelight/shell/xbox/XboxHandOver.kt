@@ -1,13 +1,14 @@
 package com.limelight.shell.xbox
 
+import androidx.compose.ui.focus.FocusRequester
 import com.limelight.R
+import com.limelight.shell.FocusTracker
 import com.limelight.shell.Layer
 import com.limelight.shell.Screen
 import com.limelight.shell.ShellState
 import com.limelight.shell.StreamResult
 import com.limelight.shell.platform.Context
 import com.limelight.shell.ui.Feedback
-import com.limelight.shell.FocusTracker
 import com.limelight.shell.ui.Symbols
 import com.limelight.xbox.CloudGame
 import com.limelight.xbox.XboxAccountState
@@ -50,7 +51,11 @@ internal object XboxHandOver {
             // Another device plays: what ends there is said and asked first, on the game's start card
             cloud && (step.problem == XboxProblem.RUNNING || step.problem == XboxProblem.OTHER_DEVICE) -> {
                 shell.navigate(Screen.XboxCloud)
-                XboxWorld.library(context)?.state?.value?.byId?.get(step.product)?.let { shell.openLayer(Layer.XboxCloud(XboxCloudSheet.Start(it, null)), FocusTracker()) }
+                XboxWorld.library(context)?.state?.value?.byId?.get(step.product)?.let {
+                    shell.openLayer(Layer.XboxCloud(XboxCloudSheet.Start(it, null)), FocusTracker())
+                    // Nothing of the new page had the focus yet: after the card the page's own place takes it
+                    shell.returnFocusTo(FocusRequester())
+                }
             }
             target != null -> {
                 shell.navigate(if (cloud) Screen.XboxCloud else Screen.Start)

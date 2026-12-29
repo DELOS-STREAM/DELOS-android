@@ -327,7 +327,7 @@ Behind the same switches as the tab. Components: [DESIGN_SYSTEM.md](../DESIGN_SY
    compact stage; `XboxCloudLayout.blockGap`), and the page's ground comes up behind them as far as their texts need over a bright picture.
    On a short stage the cards get smaller, down to 104 high; where still no covers would show the page opens one block down, and Up from the cards brings the player back; without games played last their row is not there.
 2. Only what the service said shows. It never names the day the hours renew, so the page says how often they do and never a date.
-3. **L1 / R1** turn the tabs, **L2 / R2** the covers a row (3 to 6, fewer on a narrow stage; kept for each kind of stage), **Y** opens the
+3. **L1 / R1** turn the tabs, **L2 / R2** the covers a row (3 to 6, fewer on a narrow stage; kept for each kind of stage; the grid zooms as one sheet round the focused cover), **Y** opens the
    filter, **X** the focused game's info, or the search from the bar. **B** goes from deep in the grid to the top, then out.
 4. A **filter**'s answers to one question add up, the questions narrow each other. Every choice carries the number of games it would leave.
    The search looks through the whole catalogue, also at games outside the plan.

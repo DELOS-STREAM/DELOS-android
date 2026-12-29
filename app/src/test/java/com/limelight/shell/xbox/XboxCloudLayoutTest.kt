@@ -145,4 +145,13 @@ class XboxCloudLayoutTest {
             assertTrue("$at: the field to the results", found.gridY - maxOf(field, XboxCloudLayout.COVER.reach(found.coverHeight)) >= found.fieldY + FIELD_HEIGHT + FocusSpacing.AIR - .01f)
         }
     }
+
+    @Test fun aShortListNeverLeavesThePageHalfFolded() {
+        for ((name, stage) in shapes) for (count in 1..8) {
+            val layout = XboxCloudLayout(stage, true)
+            val y = layout.rest(0, 0f, count)
+            assertTrue("$name with $count games rests at $y", y == layout.opening || y == layout.fold)
+            assertEquals("$name: and can scroll there", max(y, layout.end(count)), layout.end(count), 0f)
+        }
+    }
 }
