@@ -236,6 +236,7 @@ com/limelight/binding/video/FrameTimes.java
 com/limelight/binding/video/GpuInFlight.java
 com/limelight/binding/video/LatencyStages.java
 com/limelight/binding/video/LaunchArrival.java
+com/limelight/binding/video/LaunchFlow.kt
 com/limelight/binding/video/LaunchArrivalHandover.java
 com/limelight/binding/video/FrameBudget.java
 com/limelight/binding/video/GpuFit.java
@@ -345,6 +346,7 @@ com/limelight/shell/ShellState.kt
 com/limelight/shell/StreamCamera.kt
 com/limelight/shell/StreamExit.kt
 com/limelight/shell/StreamStops.kt
+com/limelight/shell/LaunchOpening.kt
 com/limelight/shell/StreamLoader.kt
 com/limelight/shell/InputOnly.kt
 com/limelight/shell/StreamMenuBar.kt

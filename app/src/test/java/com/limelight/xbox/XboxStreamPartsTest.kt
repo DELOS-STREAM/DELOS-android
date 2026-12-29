@@ -39,6 +39,8 @@ class XboxStreamPartsTest {
         override fun followArrivalRate() { calls += "arrivalRate" }
         override fun changeSize(width: Int, height: Int) { calls += "size $width×$height" }
         override fun cleanup() { calls += "cleanup" }
+        var asked: Pair<Int, Int>? = null
+        override fun askedSize(width: Int, height: Int) { if ("start" !in calls) asked = width to height }
         override fun getCapabilities() = 0
         override fun setHdrMode(enabled: Boolean, hdrMetadata: ByteArray?) {}
         fun take() = calls.toList().also { calls.clear() }
@@ -46,6 +48,15 @@ class XboxStreamPartsTest {
 
     private val sizes = ArrayList<Pair<Int, Int>>()
     private fun video(renderer: Renderer) = XboxVideo(renderer, { 60 }, XboxLog {}) { w, h -> sizes += w to h }
+
+    @Test fun theDecoderSideKnowsTheSizeAskedForBeforeItIsSetUp() {
+        val renderer = Renderer()
+        XboxVideo(renderer, { 60 }, XboxLog {}, wanted = { XboxWantedPicture(1280, 720, 60, "720HQ") }) { _, _ -> }.picture(key(1, 1920, 1080))
+        assertEquals(1280 to 720, renderer.asked)
+        val own = Renderer()
+        video(own).picture(key(1, 1920, 1080))
+        assertEquals("the console's own choice", 0 to 0, own.asked)
+    }
 
     @Test fun theFirstKeyframeSetsTheDecoderUpAndAnotherSizeChangesItBeforeItsPicture() {
         val renderer = Renderer()

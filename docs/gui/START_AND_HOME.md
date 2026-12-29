@@ -448,13 +448,27 @@ Launch-parameter inspection is strictly read-only:
 
 ### 6.4 Exit and stream arrival
 
-1. After connection readiness (without waiting for queued lines), the loader waits for a **presented video frame**, not
-   merely `connectionStarted`, with the existing **3 s** bound.
+1. After connection readiness (without waiting for queued lines), the loader waits until the stream **really runs** (`LaunchFlow`; owner,
+   2026-12-29), not merely for `connectionStarted` or a first picture. Until then the tunnel flies on at its pace, with its text and the
+   progress where the connection left it. Pictures are counted where they are shown, so a decoder that starts again is a gap too:
+
+   | Stream | It runs when |
+   |---|---|
+   | PC | the third picture, or 100 ms after the first: a desktop where nothing moves sends no more. An HDR stream first waits for the host's HDR mode (at most 500 ms) and for the decoder's restart that its metadata causes |
+   | PlayStation | three pictures in a row (no gap over 120 ms) |
+   | XBOX | pictures without a gap for 250 ms in the size asked for, for 1 s in another one: up to four pictures come, then none for about three seconds, then the stream |
+   | input only | at once |
+
+   Pictures that never run without a gap (a bad network) open the tunnel on the first fresh one from 1.5 s after the first picture, 4 s for an
+   XBOX. A stream without any picture never opens; it ends with its result after 10 s (`NO_FRAME_MS`).
+   Before the exit begins, the arrival's effect has shown a picture too, or is left out after 500 ms. **Nothing waits inside the exit**: once
+   begun it runs through in one go, also when the pictures stop, and the progress line fills with it.
 2. The exit expands the tunnel and opens a soft central aperture. The information block fades at its start.
 3. The revealed image is the actual underlying video surface, not a screenshot.
 4. The **real stream image** arrives at **118% zoom with blur**, elastic spatial warp/skew and temporary RGB separation,
    then settles to exactly **100%, sharp, without residual effects**.
-5. Resources warm early, but output takeover starts only partway through the exit (table below).
+5. The effect takes the output over before the exit begins; once it has drawn a picture it rests behind the opaque tunnel and draws every
+   frame only from partway through the exit (table below).
 6. Static/low-FPS sources reuse their latest real GPU frame for animation.
 7. Runtime failure is logged and cancels the effect rather than holding the loader indefinitely.
 8. Direct MediaCodec returns to its original surface after the temporary GLES pass.
@@ -475,14 +489,15 @@ Launch-parameter inspection is strictly read-only:
 | Particles | 3250 to 4250 | `TunnelRenderer.dust` |
 | Weight of the accents in the classic tunnel | `accent` **×1.5**, `accent2` **×1.3**, `accent3` **×0.5** | `HyperspaceConfig.ACCENT_GAIN`, `ACCENT2_GAIN`, `ACCENT3_GAIN` |
 | Visible dwell of a connection line | **1200 ms** | `HyperspaceConfig.LINE_MS` |
-| Wait for a presented video frame | **3 s** bound | `FRAME_WAIT_MS` in `StreamLoader.kt` |
+| When a stream runs, and the bounds | see 6.4 | `LaunchFlow` |
+| The progress line is full | At **24%** of the exit | `HyperspaceConfig.LINE_FULL_AT` |
 | Exit duration | **2200 ms** | `HyperspaceConfig.OPENING_MS` |
 | Fade of the information block | The first **34%** of the exit | `HyperspaceConfig.INFO_FADE_END` |
 | Soft central aperture | **66–94%** of the exit, its edge 0.16 of the height wide; Linux's classic SkSL tunnel **68–88%** | `TunnelScenes`; `HyperspaceConfig.IRIS_START`, `IRIS_END` |
 | Reduced-motion fade | **500 ms** | `HyperspaceConfig.REDUCED_OPENING_MS` |
 | Zoom of the arriving stream image | **118%**, settling to exactly **100%** | `HyperspaceConfig.STREAM_INITIAL_ZOOM` |
-| Start of output takeover | **55%** of the exit | `LaunchArrival.ACTIVATE_AT` |
-| Readiness check | At **60%** of the exit, with a **1.5 s** bound | `LaunchArrival.READY_CHECK_AT`, `READY_WAIT_MS` |
+| The effect is ready | Before the exit, with a **500 ms** bound once the stream runs | `LaunchArrival.READY_WAIT_MS` |
+| The effect draws every frame | From **55%** of the exit | `LaunchArrival.DRAWN_FROM` |
 | Completion | **1 s** bound | `LaunchArrival.COMPLETE_WAIT_MS` |
 
 ### 6.6 Game-window readiness

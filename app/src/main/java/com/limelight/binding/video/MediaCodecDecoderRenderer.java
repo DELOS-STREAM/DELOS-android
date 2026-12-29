@@ -293,6 +293,10 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private volatile String codecRecoveryReason = "unknown";
     // Delos: SystemClock.uptimeMillis() of the host's last HDR mode message, 0 before the first
     private volatile long lastHdrModeChangeMs;
+    // The size asked of an XBOX (askedSize), null for every other host
+    private volatile int[] askedSize;
+    // How often the decoder was started: a launch opens only on pictures of the decoder that stays (LaunchFlow)
+    private volatile int decoderStarts;
 
     private MediaFormat inputFormat;
     private MediaFormat outputFormat;
@@ -688,6 +692,22 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         return pw != null ? pw.hasPresentedFrame() : firstFramePresented;
     }
 
+    /** What the launch's loader waits for before it opens. Any thread, a few times in each frame of a start; nothing is locked. */
+    public LaunchVideo getLaunchVideo() {
+        LaunchSource source = askedSize != null ? LaunchSource.XBOX : followsArrivalRate ? LaunchSource.CONSOLE : LaunchSource.PC;
+        int[] asked = askedSize;
+        return new LaunchVideo(hasPresentedFrame(), getDecodedAndShown()[1], source, initialWidth, initialHeight,
+                asked != null ? asked[0] : 0, asked != null ? asked[1] : 0, decoderStarts,
+                codecRecoveryType.get() != CR_RECOVERY_TYPE_NONE,
+                pyroWave == null && (videoFormat & MoonBridge.VIDEO_FORMAT_MASK_10BIT) != 0 && hdrModeUnsettled());
+    }
+
+    /** The host's HDR mode did not come yet, or only just: setHdrMode asks for the restart a moment after it notes the time. */
+    private boolean hdrModeUnsettled() {
+        long at = lastHdrModeChangeMs;
+        return at == 0L || SystemClock.uptimeMillis() - at < 50L;
+    }
+
     public int getStreamWidth() { return initialWidth; }
     public int getStreamHeight() { return initialHeight; }
 
@@ -1051,6 +1071,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         videoDecoder.start();
         synchronized (codecRecoveryMonitor) {
             decoderStarted = true;
+            decoderStarts++;
             frameRenderedListenerEnabled = null; // stop/reset may preserve or remove registration.
             if (arrival != null && (arrival.isRedirected() || arrival.isAwaitingDirectFrame())
                     && !continueArrival && output == null) {
@@ -3042,6 +3063,11 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     @Override
     public void followArrivalRate() {
         followsArrivalRate = true;
+    }
+
+    @Override
+    public void askedSize(int width, int height) {
+        askedSize = new int[] {width, height};
     }
 
     /** The rate the stream's frames come at: {@code asked}, or on a console's stream the one that really arrives. */
