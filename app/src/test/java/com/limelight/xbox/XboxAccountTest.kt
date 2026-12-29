@@ -220,6 +220,20 @@ class XboxAccountTest {
         assertTrue(kept.consoles.value.isEmpty())
     }
 
+    /** Microsoft ends the sign-in in the cloud library or a stream, with the same tokens: the start side must not go on as signed in. */
+    @Test fun aSignInThatEndedElsewhereEndsHereWhenTheSideShows() {
+        store.refreshToken = Secrets.REFRESH
+        val tokens = XboxTokens(service, clock, store, XboxLog {})
+        val account = XboxAccount(scope, service, clock, store, kept, profiles(service), profileStore, XboxLog { lines += it }, Dispatchers.Unconfined, { wall }) { tokens }.also { it.open() }
+        service.override = { r, _ -> if (r.step == "token renewal") FakeService.error(400, "invalid_grant") else null }
+        clock.sleep(5 * 60 * 60_000L)
+        org.junit.Assert.assertThrows(XboxException::class.java) { tokens.web() }
+        assertEquals("nobody told it yet", true, account.state.value.signedIn)
+        account.sideShown()
+        assertEquals(false to XboxFailure.SIGNED_OUT, account.state.value.run { signedIn to failure })
+        assertNull(account.state.value.profile)
+    }
+
     /** The app may be closed right after: nothing of the sign-in stays while a login still waits, and its late answer brings nothing back. */
     @Test fun aSignOutDuringALoginIsDoneAtOnce() {
         store.refreshToken = Secrets.REFRESH

@@ -267,6 +267,73 @@ class XboxCloudTest {
         assertSilent()
     }
 
+    /** A network that is back after minutes: the tries start over instead of sleeping on. */
+    @Test fun aNewReasonStartsTheWaitsOver() {
+        states("Provisioned")
+        answer("session end" to { throw java.io.IOException("offline") })
+        session().apply { play() }.close()
+        val waits = ArrayList<Long>()
+        XboxLeftSessions(store, log, clock) { XboxApi(service, tokens, XboxIdentity.WINDOWS, log, it) }.endInTime { wait ->
+            waits += wait
+            (waits.size == 6).also { if (it) service.override = { _, _ -> null } }
+        }
+        assertEquals("woken in the sixth wait, done at once", listOf(0L, 3_000, 5_000, 10_000, 20_000, 40_000), waits)
+        assertNull(store.pendingSession)
+        answer("session end" to { throw java.io.IOException("offline") })
+        session().apply { play() }.close()
+        waits.clear()
+        XboxLeftSessions(store, log, clock) { XboxApi(service, tokens, XboxIdentity.WINDOWS, log, it) }.endInTime { wait -> waits += wait; waits.size == 6 }
+        assertEquals("then from the start, but for the try just made", listOf(3_000L, 5_000), waits.subList(6, 8))
+    }
+
+    /** The clean-up of an unanswered start may ask for half a minute: a player who starts the next game and leaves again must get away. */
+    @Test fun aStartThatWaitsForAnothersCleanUpCanBeLeft() {
+        val asked = java.util.concurrent.CountDownLatch(1)
+        val go = java.util.concurrent.CountDownLatch(1)
+        val left = XboxLeftSessions(store, log, clock) { XboxApi(service, tokens, XboxIdentity.WINDOWS, log, it) }
+        tokens.streaming(XboxOffering.CLOUD)
+        left.unanswered(XboxOffering.CLOUD, Secrets.TITLE)
+        answer("active sessions" to { asked.countDown(); go.await(); FakeService.ok(json("results" to emptyList<String>())) })
+        val cleaning = kotlin.concurrent.thread { left.endUnanswered() }
+        asked.await()
+        var failure: XboxFailure? = null
+        val next = kotlin.concurrent.thread { failure = runCatching { session().play() }.exceptionOrNull().let { (it as? XboxException)?.failure } }
+        next.interrupt()
+        next.join(5_000)
+        assertFalse("it still waits", next.isAlive)
+        assertEquals(XboxFailure.CANCELLED, failure)
+        go.countDown()
+        cleaning.join()
+        left.starting()
+    }
+
+    /** B while the console's start is under way: its session is ended all the same, though nobody waits for the answer. */
+    @Test fun aConsoleStartThatWasLeftIsEndedWhenItIsAnswered() {
+        val asked = java.util.concurrent.CountDownLatch(1)
+        val go = java.util.concurrent.CountDownLatch(1)
+        val over = java.util.concurrent.CountDownLatch(1)
+        val api = XboxApi(service, tokens, XboxIdentity.WINDOWS, log).apply { consoles() }
+        answer("session start" to { asked.countDown(); go.await(); HttpsAnswer(202, json("sessionPath" to "v5/sessions/home/${Secrets.SESSION}").toString()) },
+            "session end" to { over.countDown(); HttpsAnswer(202, "") })
+        var failure: XboxFailure? = null
+        val player = kotlin.concurrent.thread {
+            val session = XboxSession(api, tokens, store, clock, log)
+            failure = runCatching { session.start(XboxTarget.console(Secrets.CONSOLE_ID), "cs-CZ", 60) }.exceptionOrNull().let { (it as? XboxException)?.failure }
+            session.close()
+        }
+        asked.await()
+        player.interrupt()
+        player.join(5_000)
+        assertFalse("the player waits for nothing", player.isAlive)
+        assertEquals(XboxFailure.CANCELLED, failure)
+        assertEquals(0, service.count("session end"))
+        go.countDown()
+        assertTrue(over.await(5, java.util.concurrent.TimeUnit.SECONDS))
+        val until = System.nanoTime() + 5_000_000_000
+        while (store.pendingSession != null && System.nanoTime() < until) Thread.sleep(2)
+        assertNull("and forgotten", store.pendingSession)
+    }
+
     @Test fun aNamelessSessionGoesWithTheSignIn() {
         val now = System.currentTimeMillis()
         val hers = "xgpuweb https://first.xboxlive.com/v5/sessions/cloud/hers a $now"

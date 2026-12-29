@@ -164,6 +164,8 @@ internal class XboxAccount(
 
     /** The XBOX side is on the screen: asks for the profile when the kept one, or the last try, is more than some minutes old. */
     fun sideShown() {
+        // Microsoft ended the sign-in in the cloud library or a stream: the side learns it now, as from its own calls
+        if (flow.value.signedIn == true && !tokens.signedIn) return refresh(all = false)
         if (keptProfile.let { it != null && wall() - it.at in 0 until PROFILE_FRESH_MS }) return
         if (profileTriedAt?.let { clock.now() - it < PROFILE_FRESH_MS } == true) return
         askProfile()

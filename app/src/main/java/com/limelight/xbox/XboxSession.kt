@@ -2,6 +2,9 @@ package com.limelight.xbox
 
 import com.google.gson.JsonObject
 import com.limelight.online.HttpsAnswer
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutionException
+import kotlin.concurrent.thread
 
 /** The state of a session as the service reports it (5.2). */
 internal class XboxStateAnswer(val state: String, val code: String?, val message: String?, val transfer: String?) {
@@ -157,7 +160,9 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
         val base = api.base ?: throw XboxException(XboxFailure.UNREADABLE, PLAY)
         if (cloud) left.starting()
         val answer = try {
-            api.send(PLAY, "POST", "$base/v5/sessions/${api.offering.sessions}/play", playBody(target, api.identity, locale, timezoneOffsetMinutes))
+            val url = "$base/v5/sessions/${api.offering.sessions}/play"
+            val body = playBody(target, api.identity, locale, timezoneOffsetMinutes)
+            if (cloud) api.send(PLAY, "POST", url, body) else finished(base) { api.send(PLAY, "POST", url, body) }
         } catch (e: XboxException) {
             if (cloud) { left.unanswered(api.offering, title); lost = true }
             throw e
@@ -175,6 +180,30 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
         address = "$base/$path".also(::keep)
         // It is this account's until its end, whoever signs out or in meanwhile
         api.keepAccount()
+    }
+
+    /**
+     * The answer of [start], a console's. The service has no list to look its session up in, so a player who leaves meanwhile does not cut the request
+     * off: it goes on without him, and the session it made is ended.
+     */
+    private fun finished(base: String, start: () -> HttpsAnswer): HttpsAnswer {
+        val answer = CompletableFuture<HttpsAnswer>()
+        thread(name = "xbox-play", isDaemon = true) { try { answer.complete(start()) } catch (e: Throwable) { answer.completeExceptionally(e) } }
+        try {
+            return answer.get()
+        } catch (e: ExecutionException) {
+            throw e.cause ?: e
+        } catch (_: InterruptedException) {
+            answer.thenAccept { late ->
+                val path = parseObject(late.body)?.takeIf { late.ok }?.text("sessionPath")?.trim('/')?.ifEmpty { null } ?: return@thenAccept
+                log.line("$PLAY: answered after the player left, ending it")
+                val made = left.left(api.offering, "$base/$path").also { left.keep(it) }
+                val ended = left.end(made)
+                left.release(made)
+                if (!ended) notEnded()
+            }
+            throw XboxException(XboxFailure.CANCELLED, PLAY)
+        }
     }
 
     private fun keep(address: String) {
