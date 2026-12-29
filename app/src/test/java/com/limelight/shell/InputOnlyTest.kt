@@ -38,6 +38,7 @@ class InputOnlyTest {
         assertEquals(MoonBridge.DR_OK, renderer.submitDecodeUnit(ByteArray(4), 4, MoonBridge.BUFFER_TYPE_PICDATA, 1, MoonBridge.FRAME_TYPE_IDR, 0.toChar(), 0, 0))
         // Nothing the host may do to its picture changes that
         renderer.setFrameTimesAreNanoTime()
+        renderer.followArrivalRate()
         renderer.changeSize(2560, 1440)
         assertEquals(MoonBridge.DR_OK, renderer.submitDecodeUnit(ByteArray(4), 4, MoonBridge.BUFFER_TYPE_PICDATA, 2, MoonBridge.FRAME_TYPE_PFRAME, 0.toChar(), 0, 0))
     }
