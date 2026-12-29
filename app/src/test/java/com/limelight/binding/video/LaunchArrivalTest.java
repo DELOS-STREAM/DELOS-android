@@ -1,5 +1,7 @@
 package com.limelight.binding.video;
 
+import com.limelight.shell.ui.HyperspaceConfig;
+
 import org.junit.Test;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -19,6 +21,7 @@ public class LaunchArrivalTest {
         assertFalse(LaunchArrival.shouldActivate(Float.NaN));
         assertTrue(LaunchArrival.ACTIVATE_AT < LaunchArrival.READY_CHECK_AT);
         assertTrue(LaunchArrival.READY_CHECK_AT < LaunchArrival.SETTLE_START);
+        assertTrue(LaunchArrival.READY_CHECK_AT < HyperspaceConfig.OPENS_AT);
     }
 
     @Test public void readinessAndCompletionCannotHoldTheLoaderIndefinitely() {
@@ -28,20 +31,20 @@ public class LaunchArrivalTest {
     }
 
     @Test public void imageWaitsZoomedAndBlurredUntilTheLateAperture() {
-        for (float opening : new float[]{0f, .25f, .5f, LaunchArrival.SETTLE_START}) {
+        for (float opening : new float[]{0f, .2f, LaunchArrival.SETTLE_START}) {
             assertArrayEquals(new float[]{1.18f, 1.18f, 0f, 0f, 20f, 0f}, pose(opening), 1e-6f);
         }
     }
 
     @Test public void arrivalMatchesTheApprovedVisibleSpringPose() {
         assertArrayEquals(new float[]{1.2326705f, 1.0984540f, .005695637f, 41.533218f, 16.532829f, 2.9644082f},
-                pose(.72f), .0002f);
+                pose(settling(.125f)), .0002f);
         assertArrayEquals(new float[]{1.0706805f, 1.1196314f, -.002121894f, -15.473235f, 11.156508f, 4.714538f},
-                pose(.76f), .0002f);
+                pose(settling(.25f)), .0002f);
     }
 
     @Test public void elasticDisplacementReversesWhileZoomAndFocusSettle() {
-        float[] first = pose(.72f), rebound = pose(.76f), next = pose(.84f);
+        float[] first = pose(settling(.125f)), rebound = pose(settling(.25f)), next = pose(settling(.5f));
         assertTrue(first[LaunchArrival.WARP] > 0f);
         assertTrue(rebound[LaunchArrival.WARP] < 0f);
         assertTrue(next[LaunchArrival.WARP] > 0f);
@@ -77,6 +80,11 @@ public class LaunchArrivalTest {
         assertEquals(0f, almost[LaunchArrival.CHROMATIC], .0001f);
     }
 
+
+    /** The opening at which this share of the settling is over. */
+    private static float settling(float share) {
+        return LaunchArrival.SETTLE_START + share * (1f - LaunchArrival.SETTLE_START);
+    }
 
     private static float[] pose(float opening) {
         float[] result = new float[LaunchArrival.POSE_FLOATS];

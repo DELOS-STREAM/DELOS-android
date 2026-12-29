@@ -13,8 +13,8 @@ public final class LaunchArrival {
     public static final int CHROMATIC = 5;
     public static final int DURATION_MS = HyperspaceConfig.OPENING_MS;
     public static final float SETTLE_START = HyperspaceConfig.STREAM_SETTLE_START;
-    public static final float ACTIVATE_AT = .55f;
-    public static final float READY_CHECK_AT = .60f;
+    public static final float ACTIVATE_AT = .25f;
+    public static final float READY_CHECK_AT = .33f;
     public static final long READY_WAIT_MS = 1500L;
     public static final long COMPLETE_WAIT_MS = 1000L;
     public static final float MAX_BLUR_SOURCE_PIXELS = HyperspaceConfig.STREAM_BLUR;

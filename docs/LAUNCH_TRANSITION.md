@@ -49,14 +49,14 @@ Each live image refreshes its RGB mip source when needed. The final RGB-separati
 
 ## Timeline, activation and bounded waits
 
-The normal exit clock is 2200 ms; pose values match the approved reference: initial 118% zoom and blur 20 source-pixel units; settle starts at opening 0.68; spring damping 3.8, frequency 15, squish 0.10, spring zoom 0.025, spatial warp 70 source pixels, and RGB split peak control 9. The endpoint is exactly identity scale with zero skew, warp, blur and split.
+The normal exit clock is 2200 ms; pose values match the approved reference: initial 118% zoom and blur 20 source-pixel units; settle starts at opening 0.36, where the picture begins to show; spring damping 3.8, frequency 15, squish 0.10, spring zoom 0.025, spatial warp 70 source pixels, and RGB split peak control 9. The endpoint is exactly identity scale with zero skew, warp, blur and split.
 
 | Event | Exit phase / budget |
 | --- | --- |
 | Resource preparation | Requested early during renderer setup; warm-only, no output takeover or continuous hidden full effect pass. |
-| Actual output takeover/activation | Opening 0.55, about 1210 ms into the nominal exit. |
-| Readiness checkpoint | Opening 0.60; wait at most 1500 ms for an actual effected output frame. |
-| Soft center aperture | Opening 0.66–0.94 (`shell/ui/TunnelScenes.android.kt`); the classic tunnel 0.68–0.88. |
+| Actual output takeover/activation | Opening 0.25, 550 ms into the nominal exit. |
+| Readiness checkpoint | Opening 0.33; wait at most 1500 ms for an actual effected output frame. |
+| Soft center aperture | Opening 0.36 to the end, the same in every tunnel (`shell/ui/HyperspaceConfig.kt`). |
 | Identity request | Opening 1.0. |
 | Loader completion wait | At most 1000 ms; then log and cancel the effect rather than retain the loader indefinitely. |
 | Direct identity presentation policy | At most 400 ms before exceptional restoration proceeds. |

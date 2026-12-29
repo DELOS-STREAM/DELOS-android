@@ -58,7 +58,8 @@ internal fun TunnelPreview(intent: Intent) {
     val opening = intent.getFloatExtra("preview_opening", 0f)
     Box(Modifier.fillMaxSize().background(Color(0xFF30343A))) {
         if (!intent.getBooleanExtra("preview_run", false)) {
-            // As the prototype's `LOADER.shot`: flown at this speed since the start
+            // As the prototype's still: every particle, flown at this speed since the start
+            DisposableEffect(Unit) { TunnelRenderer.wholeDust = true; onDispose { TunnelRenderer.wholeDust = false } }
             val colours = remember {
                 LaunchHandoff.travel = intent.getFloatExtra("preview_travel", time * HyperspaceTravel.speed(at))
                 LaunchHandoff.speedProgress = at
@@ -139,7 +140,7 @@ internal fun TunnelBenchmark(seconds: Int) {
             delay(SETTLE_S * 1000L)
             frames.clear()
             delay(seconds * 1000L)
-            Log.i(TAG, "${side.name.lowercase()} ${tunnel?.name?.lowercase() ?: "app"} ${view.width}x${view.height}: ${frames.line()}")
+            Log.i(TAG, "${side.name.lowercase()} ${tunnel?.name?.lowercase() ?: "app"} ${view.width}x${view.height}: ${frames.line()}${if (tunnel != null) ", ${TunnelRenderer.dust} particles" else ""}")
             index++
         }
         if (tunnel != null) LaunchTunnelScene(tunnel, { 1f }, { 0f }, { time.floatValue }, colours, remember { Brush.verticalGradient(listOf(Color.Black, Color.Black)) })
