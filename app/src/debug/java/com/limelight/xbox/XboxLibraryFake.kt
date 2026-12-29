@@ -40,6 +40,7 @@ internal class XboxLibraryFake(context: Context, private val name: String?) : Xb
     private val drawn = HashSet<String>()
 
     override fun shown() = Unit
+    override fun glance() = Unit
     override fun refresh() { if (name == "failed" || name == "offline") state.update { it.copy(failure = null, checking = true) } }
     override fun visible(ids: List<String>) = Unit
 
@@ -114,7 +115,8 @@ internal class XboxLibraryFake(context: Context, private val name: String?) : Xb
     }
 
     override suspend fun facts(id: String): CloudFacts? {
-        delay(400)
+        // As in life: some time after the page is there
+        delay(1_500)
         val n = games.indexOfFirst { it.id == id }.takeIf { it >= 0 && name != "bare" && name != "offline" } ?: return null
         // As in life: some have no match, some only one of the three
         return when (n % 6) {

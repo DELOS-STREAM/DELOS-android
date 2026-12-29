@@ -309,7 +309,8 @@ Layouts and components: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Start screen l
    that goes along is silent; every move of the player's own is announced.
 4. Down goes to the settings pill, Up comes back to where it came from.
 5. The half and the last console are kept while the app runs (`XboxHalves`); signing out forgets them.
-6. Pressing the account opens the [cloud dashboard](#42-the-cloud-dashboard); before the sign-in it leads to the notice first.
+6. Pressing the account opens the [cloud dashboard](#42-the-cloud-dashboard); before the sign-in it leads to the notice first. The half asks for
+   the plan and the hours itself when it shows (`XboxLibrary.glance`), without the catalogue.
 7. A console's line says what the service warned about (over Wi-Fi, not at home), else its state: on, asleep, off, unreachable.
 8. Pressing a console calls `XboxHandOver.play`, which starts the stream; the demo's invented consoles have none and say so. A console that cannot start opens its problem page (`XboxProblem`).
 9. Options of a console: a new list; take it off the start screen (with Undo).

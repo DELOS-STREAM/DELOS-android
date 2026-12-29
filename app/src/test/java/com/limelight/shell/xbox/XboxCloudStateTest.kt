@@ -38,6 +38,7 @@ class XboxCloudStateTest {
         override val state = MutableStateFlow(now)
         override val playedChanges = MutableStateFlow(0)
         override fun shown() = Unit
+        override fun glance() = Unit
         override fun refresh() = Unit
         override fun visible(ids: List<String>) = Unit
         override fun kept(address: String, kind: CloudPicture) = null

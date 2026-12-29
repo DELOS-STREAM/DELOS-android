@@ -2,6 +2,7 @@ package com.limelight.shell.xbox
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -56,9 +57,11 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,6 +87,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlin.math.roundToInt
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -112,8 +116,13 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
     val from = remember(game.id) { tracker.bounds() }
     val back = remember(game.id) { tracker.requester }
     val details by rememberCloudDetails(library, game.id)
-    val facts by produceState<CloudFacts?>(null, library, game.id) { value = library.facts(game.id) }
-    val known = facts
+    var known by remember(game.id) { mutableStateOf<CloudFacts?>(null) }
+    // While the ratings and the time to beat are looked up their places are kept
+    var looking by remember(game.id) { mutableStateOf(true) }
+    LaunchedEffect(library, game.id) {
+        known = library.facts(game.id)
+        looking = false
+    }
 
     val layout = remember(stage) { XboxCloudLayout(stage, false) }
     val fit = remember(stage) { cloudInfoFit(stage, layout) }
@@ -179,12 +188,8 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
         focus.alpha.animateTo(1f, if (still) snap() else tween(Motion.FOCUS_RING_IN, easing = EaseOut))
     }
     val ratings = remember(game.id) { Animatable(0f) }
-    LaunchedEffect(known != null) {
-        // The age rating of a game without ratings does not wait for them for long
-        if (known == null) {
-            snapshotFlow { details }.first { it != null }
-            delay(RATINGS_WAIT)
-        }
+    LaunchedEffect(looking) {
+        if (looking) return@LaunchedEffect
         val total = if (still || tv) Motion.FADE else OverviewMotion.RATINGS_TOTAL
         ratings.animateTo(total.toFloat(), tween(total, easing = LinearEasing))
     }
@@ -247,11 +252,11 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
                         // Over a bright picture the quiet greys would not read
                         val head = legibleHeader(LocalDelosColors.current, if (appearance.heroBackground) appearance.heroOpacity / 100f else 0f)
                         CompositionLocalProvider(LocalDelosColors provides head.copy(text2 = head.text, text3 = head.text2)) {
-                            Header(library, state, game, details, known, fit, layout, area.top, { open.value }, from, play, verdict, answer, ratings::value, still || tv, media.isNotEmpty(),
+                            Header(library, state, game, details, known, looking, fit, layout, area.top, { open.value }, from, play, verdict, answer, ratings::value, still || tv, media.isNotEmpty(),
                                 active = !leaving && viewer == null && shell.layer == null, settled = settled(), onPlaced = { playAt = it }, register = { parts[it] = PartFocus(HEAD) }, onFocused, { hovered = true }) { onStart(game) }
                         }
                         Column(Modifier.graphicsLayer { alpha = ((open.value - .5f) * 2f).coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }) {
-                            if (fit.compact) Glance(game, details, known, ratings::value, still || tv, fit)
+                            if (fit.compact) Glance(game, details, known, looking, ratings::value, still || tv, fit)
                             if (!fit.compact) Spacer(Modifier.height(SECTION_GAP.px))
                             About(game, details, layout, fit, parts, onFocused) { hovered = true }
                             if (media.isNotEmpty()) {
@@ -317,7 +322,7 @@ private fun rememberCloudMedia(library: XboxLibrary, game: CloudGame, details: C
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Header(
-    library: XboxLibrary, state: XboxCloudState, game: CloudGame, details: CloudDetails?, known: CloudFacts?, fit: OverviewHeaderFit, layout: XboxCloudLayout, top: Float,
+    library: XboxLibrary, state: XboxCloudState, game: CloudGame, details: CloudDetails?, known: CloudFacts?, looking: Boolean, fit: OverviewHeaderFit, layout: XboxCloudLayout, top: Float,
     open: () -> Float, from: androidx.compose.ui.geometry.Rect?, play: FocusRequester, verdict: CloudStart, answer: CloudAnswer?, ratings: () -> Float, reduced: Boolean, media: Boolean, active: Boolean,
     settled: Boolean, onPlaced: (Float) -> Unit, register: (String) -> Unit, onFocused: (String) -> Unit, onHover: () -> Unit, onStart: () -> Unit,
 ) {
@@ -342,24 +347,26 @@ private fun Header(
                 BasicText(game.name, Modifier.staggerEntrance(1), maxLines = 3, overflow = TextOverflow.Ellipsis,
                     style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.Bold, fontSize = titleSize(game.name, fit).tpx, lineHeight = 1.12.em, letterSpacing = (-.01).em))
                 Tags(game, details, Modifier.staggerEntrance(2))
-                if (!fit.compact) Ratings(details, known, ratings, reduced, Modifier.staggerEntrance(3))
-                Row(Modifier.onGloballyPositioned { row -> focus?.host?.takeIf { it.isAttached }?.let { onPlaced(it.localPositionOf(row).y) } }.padding(vertical = 14.px).staggerEntrance(4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(46.px)) {
-                    OverviewButton("play", if (verdict.starts) Symbols.PLAY_ARROW else Symbols.INFO, stringResource(if (verdict.starts) R.string.xbox_cloud_start else R.string.xbox_cloud_why_not), primary = true, play, onStart,
-                        register, onFocused, onHover, effectActive = active, effectRunning = settled)
-                    val wait = answer?.wait
-                    val line = when {
-                        verdict == CloudStart.OUTSIDE -> stringResource(R.string.xbox_cloud_not_in_plan)
-                        !verdict.starts -> null
-                        wait == null -> null
-                        wait == 0 -> stringResource(R.string.xbox_cloud_no_wait)
-                        else -> stringResource(R.string.xbox_cloud_queue, wait)
-                    }
-                    if (line != null) Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.px)) {
-                        Symbol(if (verdict == CloudStart.OUTSIDE) Symbols.PLAN else if (wait == 0) Symbols.CHECK else Symbols.HOURGLASS_TOP, 26.tpx, colors.accentText)
-                        BasicText(line, maxLines = 2, style = TextStyle(color = colors.text, fontFamily = Figtree, fontSize = 24.tpx))
+                Column {
+                    if (!fit.compact) Awaited(looking, RATINGS_ROW + 24f) { Ratings(details, known, ratings, reduced, Modifier.padding(bottom = 24.px)) }
+                    Row(Modifier.onGloballyPositioned { row -> focus?.host?.takeIf { it.isAttached }?.let { onPlaced(it.localPositionOf(row).y) } }.padding(vertical = 14.px).staggerEntrance(4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(46.px)) {
+                        OverviewButton("play", if (verdict.starts) Symbols.PLAY_ARROW else Symbols.INFO, stringResource(if (verdict.starts) R.string.xbox_cloud_start else R.string.xbox_cloud_why_not), primary = true, play, onStart,
+                            register, onFocused, onHover, effectActive = active, effectRunning = settled)
+                        val wait = answer?.wait
+                        val line = when {
+                            verdict == CloudStart.OUTSIDE -> stringResource(R.string.xbox_cloud_not_in_plan)
+                            !verdict.starts -> null
+                            wait == null -> null
+                            wait == 0 -> stringResource(R.string.xbox_cloud_no_wait)
+                            else -> stringResource(R.string.xbox_cloud_queue, wait)
+                        }
+                        if (line != null) Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.px)) {
+                            Symbol(if (verdict == CloudStart.OUTSIDE) Symbols.PLAN else if (wait == 0) Symbols.CHECK else Symbols.HOURGLASS_TOP, 26.tpx, colors.accentText)
+                            BasicText(line, maxLines = 2, style = TextStyle(color = colors.text, fontFamily = Figtree, fontSize = 24.tpx))
+                        }
                     }
                 }
-                if (!fit.compact) Times(game, known, Modifier.staggerEntrance(5))
+                if (!fit.compact) Times(game, known, looking, Modifier.staggerEntrance(5))
             }
         }
         if (!fit.compact) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 18.px).staggerEntrance(6), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px)) {
@@ -397,6 +404,18 @@ private fun Tags(game: CloudGame, details: CloudDetails?, modifier: Modifier) {
     }
 }
 
+/** Keeps [reserve] free while the [content] is still looked up; what does not come lets its place go softly, so nothing below jumps. */
+@Composable
+private fun Awaited(waiting: Boolean, reserve: Float, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val still = LocalReducedMotion.current || rememberTv()
+    val kept by animateFloatAsState(if (waiting) 1f else 0f, if (still || waiting) snap() else tween(Motion.FADE, easing = Motion.Ease), label = "awaited")
+    val k = stageUnit()
+    Box(modifier.layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, maxOf(placeable.height, (reserve * k * kept).roundToInt())) { placeable.place(0, 0) }
+    }) { if (!waiting) content() }
+}
+
 /** The critics' and the players' rings from DELOS's metadata and the age rating from the catalogue; only what is known. */
 @Composable
 private fun Ratings(details: CloudDetails?, known: CloudFacts?, millis: () -> Float, reduced: Boolean, modifier: Modifier) {
@@ -405,7 +424,7 @@ private fun Ratings(details: CloudDetails?, known: CloudFacts?, millis: () -> Fl
     val players = known?.players
     val age = details?.rating
     if (critics == null && players == null && age == null) return
-    RatingsFlow(modifier) {
+    RatingsFlow(modifier.graphicsLayer { alpha = (millis() / Motion.FADE).coerceIn(0f, 1f) }) {
         if (critics != null) critics.count.let { n -> RatingRing(critics.percent.toDouble(), stringResource(R.string.overview_critics), pluralStringResource(R.plurals.overview_reviews, n, groupedNumber(n)), colors.accent, millis, 0, reduced) }
         if (players != null) players.count.let { n -> RatingRing(players.percent.toDouble(), stringResource(R.string.overview_players), pluralStringResource(R.plurals.overview_ratings, n, groupedNumber(n)), colors.accent2, millis, 1, reduced) }
         if (age != null) AgeRatingView(DetailAgeRating(age.name.substringBefore(' '), age.name.substringAfter(' '), age.reasons), "", "", age.description.orEmpty(),
@@ -415,15 +434,16 @@ private fun Ratings(details: CloudDetails?, known: CloudFacts?, millis: () -> Fl
 
 /** How long it was streamed here, when it was played last and how long it takes; nothing where neither is known. */
 @Composable
-private fun Times(game: CloudGame, known: CloudFacts?, modifier: Modifier) {
+private fun Times(game: CloudGame, known: CloudFacts?, looking: Boolean, modifier: Modifier) {
     val colors = LocalDelosColors.current
     val res = textResources()
     val state = XboxCloudState.current ?: return
     val time = rememberPlayed(state.library, game.id)
     val played = state.lastPlayed(game.id, time)?.let { LastStreamed.format(res, it) }
     val beat = known?.beatMinutes?.let { completionText(res, it * 60L) }
-    if (time == null && played == null && beat == null) return
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(48.px), verticalArrangement = Arrangement.spacedBy(16.px)) {
+    // Only a game that was never played waits for its one time here; beside others it just joins them
+    val nothing = time == null && played == null
+    Awaited(looking && nothing, TIMES_ROW, modifier) { if (!nothing || beat != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(48.px), verticalArrangement = Arrangement.spacedBy(16.px)) {
         @Composable fun Time(label: String, value: String) = Column(verticalArrangement = Arrangement.spacedBy(2.px)) {
             OverviewEyebrow(label, colors.text2, size = 22)
             BasicText(value, maxLines = 1, style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 28.tpx, fontFeatureSettings = "tnum"))
@@ -431,14 +451,16 @@ private fun Times(game: CloudGame, known: CloudFacts?, modifier: Modifier) {
         if (time != null) Time(stringResource(R.string.playtime_eyebrow_time), playedText(res, time))
         if (played != null) Time(stringResource(R.string.xbox_cloud_last_played), played)
         if (beat != null) Time(stringResource(R.string.overview_hltb), beat)
-    }
+    } }
 }
 
 @Composable
-private fun Glance(game: CloudGame, details: CloudDetails?, known: CloudFacts?, ratings: () -> Float, reduced: Boolean, fit: OverviewHeaderFit) {
+private fun Glance(game: CloudGame, details: CloudDetails?, known: CloudFacts?, looking: Boolean, ratings: () -> Float, reduced: Boolean, fit: OverviewHeaderFit) {
     Column(Modifier.padding(start = fit.side.px, end = fit.side.px, bottom = 34.px), verticalArrangement = Arrangement.spacedBy(24.px)) {
-        Ratings(details, known, ratings, reduced, Modifier)
-        Times(game, known, Modifier)
+        Column {
+            Awaited(looking, RATINGS_ROW + 24f) { Ratings(details, known, ratings, reduced, Modifier.padding(bottom = 24.px)) }
+            Times(game, known, looking, Modifier)
+        }
     }
 }
 
@@ -455,13 +477,25 @@ private fun About(game: CloudGame, details: CloudDetails?, layout: XboxCloudLayo
         (details?.released ?: game.released)?.let { Triple(Symbols.FACT_RELEASED, stringResource(R.string.overview_fact_released), DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(it)) },
         Triple(Symbols.SPORTS_ESPORTS, stringResource(R.string.xbox_cloud_filter_controls), stringResource(if (game.touch) R.string.xbox_cloud_pad_touch else R.string.xbox_cloud_pad)),
     )
+    val stacked = layout.narrow || layout.upright
+    // No word breaks inside a tile: where the longest does not fit beside another tile, each has the card's whole width
+    val measurer = rememberTextMeasurer()
+    val k = stageUnit()
+    val label = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = FactTile.LABEL.tpx, letterSpacing = .16.em)
+    val value = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.Medium, fontSize = FactTile.VALUE.tpx)
+    val single = remember(facts, stacked, layout, fit, k, label, value) {
+        fun wide(text: String, style: TextStyle) = text.split(' ').maxOf { measurer.measure(it, style).size.width } / k
+        val card = if (stacked) minOf(layout.width, OverviewSize.FACTS_STACKED_MAX) else OverviewSize.FACTS_W
+        val room = (card - 2 * FactTile.CARD_PAD - FactTile.GAP) / 2 - 2 * FactTile.PAD_H - FactTile.DISC - FactTile.ICON_GAP
+        facts.any { (_, name, text) -> wide(name.uppercase(locale), label) > room || wide(text, value) > room }
+    }
     Column(Modifier.padding(horizontal = fit.side.px).overviewSection(section.name)) {
         SectionHeading(Symbols.OVERVIEW_ABOUT, stringResource(R.string.overview_section_about))
-        AboutRow(stacked = layout.narrow || layout.upright) {
+        AboutRow(stacked = stacked) {
             if (text != null) BasicText(text, Modifier.part("summary", section, parts, onFocused, onHover, onClick = {}, ring = RingStyle(14f, 18f), corner = 18f), maxLines = 10, overflow = TextOverflow.Ellipsis,
                 style = TextStyle(color = colors.text, fontFamily = Figtree, fontSize = 28.tpx, lineHeight = 1.5.em))
             WholeRows(Modifier.part("facts", section, parts, onFocused, onHover, onClick = {}, ring = RingStyle(8f, 34f), corner = 34f).overviewGlass(null, 34f).padding(FactTile.CARD_PAD.px), FactTile.GAP) {
-                facts.chunked(2).forEach { pair ->
+                facts.chunked(if (single) 1 else 2).forEach { pair ->
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(FactTile.GAP.px)) {
                         pair.forEach { (icon, label, value) -> FactTileView(icon, label, value, Modifier.weight(1f).fillMaxHeight()) }
                     }
@@ -485,4 +519,7 @@ internal fun cloudStory(details: CloudDetails?): String? {
 
 private const val OPENS = 610
 private const val LEAVES = 240
-private const val RATINGS_WAIT = 1_500L
+
+/** How high the ratings and the times are: the places kept for them. */
+private const val RATINGS_ROW = 104f
+private const val TIMES_ROW = 64f

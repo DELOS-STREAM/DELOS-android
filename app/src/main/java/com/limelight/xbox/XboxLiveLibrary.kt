@@ -53,6 +53,9 @@ internal class XboxLiveLibrary(
     private var check: Job? = null
     private var ahead: Job? = null
     private var triedAt: Long? = null
+    /** [opening] only reads what is kept: the dashboard does not take it for its own. */
+    private var light = false
+    private var glancedAt: Long? = null
 
     private suspend fun <T> blocking(call: () -> T): T = try {
         runInterruptible(io, call)
@@ -84,11 +87,43 @@ internal class XboxLiveLibrary(
     override fun refresh() = begin(wish = true)
 
     /** Reads what is kept and goes on fetching ahead, without asking the service for anything new: for the start of the app. */
-    fun resume() { if (opening?.isActive != true) opening = scope.launch { if (open()) goAhead() } }
+    fun resume() {
+        if (opening?.isActive == true) return
+        light = true
+        opening = scope.launch { if (open()) goAhead() }
+    }
+
+    override fun glance() {
+        if (opening?.isActive == true && !light || check?.isActive == true) return
+        val before = opening
+        light = true
+        opening = scope.launch {
+            before?.join()
+            if (!open() || !due() || glancedAt?.let { clock.now() - it < AGAIN_MS } == true) return@launch
+            glancedAt = clock.now()
+            work.launch { planAndHours() }
+        }
+    }
+
+    /** What the account may do and how long, for the start screen; a failure says nothing there, the dashboard's own check tells of it. */
+    private suspend fun planAndHours() {
+        try {
+            val logins = blocking { cloud.logins(anew = false) }
+            val open = logins.filter { it.grant != null }
+            if (open.isEmpty()) { if (flow.value.games.isEmpty()) refused(logins); return }
+            val subscriptions = open.flatMap { blocking { cloud.titles(it.offering) } }.flatMapTo(HashSet()) { it.subscriptions }
+            val where = open.firstNotNullOfOrNull { it.grant?.market } ?: market
+            val time = optional("play time", flow.value.time) { playTime().time(where) }
+            flow.update { it.copy(access = CloudAccess.ALLOWED, plan = plan(subscriptions) ?: it.plan, time = time) }
+        } catch (e: XboxException) {
+            log.line("library: plan not there, ${e.message}")
+        }
+    }
 
     private fun begin(wish: Boolean) {
-        if (opening?.isActive == true && !wish || check?.isActive == true) return
+        if (opening?.isActive == true && !light && !wish || check?.isActive == true) return
         val before = opening
+        light = false
         opening = scope.launch {
             before?.join()
             if (!open()) return@launch
