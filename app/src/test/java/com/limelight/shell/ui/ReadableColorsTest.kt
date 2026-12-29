@@ -61,6 +61,15 @@ class ReadableColorsTest {
         }
     }
 
+    /** The settings rows' icons at rest are the gold at .62 of itself. */
+    @Test fun theLightPlayStationSidesRestingIconsRead() {
+        val c = playStationColors(dark = false)
+        for (under in listOf(c.bg, c.bg2, c.surface.compositeOver(c.bg), c.surface2.compositeOver(c.bg), c.surface3.compositeOver(c.bg))) {
+            val icon = ratio(c.accent2Text.copy(alpha = .62f).compositeOver(under), under)
+            assertTrue("icon $icon", icon >= Legibility.MIN_MARK)
+        }
+    }
+
     /** The light PlayStation side's states: text reads, the online dot and the edge of a control that is off hold what a mark needs. */
     @Test fun theLightPlayStationSidesStatesRead() {
         val c = playStationColors(dark = false)

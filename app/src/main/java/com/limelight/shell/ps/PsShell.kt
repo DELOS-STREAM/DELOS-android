@@ -69,7 +69,7 @@ private val LIGHT = DelosColors(
     surface = hsl(212f, 80f, 99f, .76f), surface2 = hsl(212f, 80f, 99.5f, .92f), surface3 = hsl(212f, 70f, 99f, .97f),
     line = hsl(214f, 60f, 30f, .15f), text = hsl(218f, 62f, 12f), text2 = hsl(216f, 36f, 29f), text3 = hsl(214f, 24f, 40f),
     accent = hsl(212f, 100f, 40f), accent2 = Color(0xFFB5851A), accent3 = hsl(216f, 90f, 26f),
-    accentText = hsl(212f, 100f, 38f), accent2Text = Color(0xFF6F5111),
+    accentText = hsl(212f, 100f, 38f), accent2Text = Color(0xFF5D440E),
     onAccent = Color.White,
     glow = hsl(212f, 100f, 50f, .34f),
     scrim = hsl(213f, 58f, 34f, .3f),
