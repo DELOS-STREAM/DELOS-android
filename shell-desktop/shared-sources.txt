@@ -2,6 +2,7 @@
 # The Android gate compiles them for the desktop (shell-desktop/); a file here must not import android.*, R or
 # Android-only shell files. Grow it leaf first (DELOS-STREAM/DELOS-linux#2).
 com/limelight/shell/ui/Colors.kt
+com/limelight/shell/ui/Gold.kt
 com/limelight/shell/ui/Motion.kt
 com/limelight/shell/ui/Reading.kt
 com/limelight/shell/ui/TvLook.kt

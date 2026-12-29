@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -58,7 +59,11 @@ fun TvLoader(icon: String, title: String, status: String?, detail: String?, redu
     Box(modifier.fillMaxSize().background(tvLoaderBackground(colors))) {
         Column(Modifier.align(Alignment.Center).width(1400.px), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                Modifier.size(220.px).clip(CircleShape).background(colors.bg2).border(2.px, colors.line, CircleShape),
+                Modifier.size(220.px).then(if (colors.gold == null) Modifier else Modifier.drawBehind {
+                    // A thin gold ring around the circle, which is flat
+                    val stroke = size.width * 3f / 220f
+                    drawCircle(colors.accent3, size.width * (.5f + 12f / 220f) - stroke / 2f, style = Stroke(stroke))
+                }).clip(CircleShape).background(colors.bg2).border(2.px, colors.line, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (brand) LogoMark(ORB_MARK) else Symbol(icon, 100.tpx, colors.accentText, filled = true)

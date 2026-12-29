@@ -72,6 +72,8 @@ data class DelosColors(
     val restShadow: Color = Color.Transparent,
     /** The hairline just outside live glass, at its left and right ([glassHalo]). */
     val halo: Color = if (dark) GLASS_HALO else GLASS_HALO_LIGHT,
+    /** The PlayStation side's gold; null: the side has none ([Gold]). */
+    val gold: Gold? = null,
 )
 
 /**
@@ -159,9 +161,9 @@ val DelosColors.accent3Line: Color get() = accent3.copy(alpha = .34f)
 /** The faint fill of a group inside a card ([InsetGroup]): white at 4.5 % on the dark theme, the text colour at 4.5 % on the light one. */
 val DelosColors.insetFill: Color get() = (if (dark) Color.White else text).copy(alpha = .045f)
 
-/** The disc behind a page's face or warning and its edge: a tint of the accent, or on a side with its own fill colour that fill's. */
+/** The disc behind a page's face or warning and its edge (gold on the PlayStation side): a tint of the accent, or on a side with its own fill colour that fill's. */
 val DelosColors.faceFill: Color get() = if (fill == accent) accent.copy(alpha = .16f) else fill.copy(alpha = .34f)
-val DelosColors.faceLine: Color get() = if (fill == accent) accent.copy(alpha = .42f) else accent2.copy(alpha = .5f)
+val DelosColors.faceLine: Color get() = if (gold != null) accent3 else if (fill == accent) accent.copy(alpha = .42f) else accent2.copy(alpha = .5f)
 
 /** The edge of a glass pill at rest: the theme's [DelosColors.line], and on a TV, which draws no [restShadow], a stronger one in the shadow's place. */
 val DelosColors.pillLine: Color get() = if (TvLook.on && restShadow.alpha > 0f) text.copy(alpha = .26f) else line
@@ -294,6 +296,7 @@ fun animateDelosColors(target: DelosColors, animate: Boolean = true): DelosColor
         onAccent2 = anim(target.onAccent2), onAccent3 = anim(target.onAccent3),
         fill = anim(target.fill), onFill = anim(target.onFill), progress = anim(target.progress), halo = anim(target.halo),
         offEdge = anim(target.offEdge), track = anim(target.track), restShadow = anim(target.restShadow),
+        gold = target.gold?.let { Gold(middle = anim(it.middle), onFill = anim(it.onFill)) },
         status = StatusInks(
             anim(target.status.online), anim(target.status.ok), anim(target.status.warn), anim(target.status.bad), anim(target.status.high), anim(target.status.over),
         ),

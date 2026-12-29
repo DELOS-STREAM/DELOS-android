@@ -613,7 +613,9 @@ fun MotionSwitch(on: Boolean, width: Float, height: Float, offTrack: Color, modi
                     )
                 }
                 val d = (height - 12f) * k
-                drawCircle(knobColor, radius = d / 2f, center = Offset(6f * k + d / 2f + (width - height) * k * knob, size.height / 2f))
+                val center = Offset(6f * k + d / 2f + (width - height) * k * knob, size.height / 2f)
+                drawCircle(knobColor, radius = d / 2f, center = center)
+                if (lit > 0f) colors.gold?.let { drawCircle(it.onFill.copy(alpha = lit), radius = d / 2f + 1.5f * k, center = center, style = Stroke(3f * k)) }
             },
     )
 }

@@ -26,7 +26,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -117,7 +120,7 @@ fun SelectionPillHost(
     }
     Layout(
         content = {
-            Box(Modifier.pillBody(geometry, color))
+            Box(Modifier.pillBody(geometry, color).goldUnderline())
             CompositionLocalProvider(LocalSelectionPill provides state) { content() }
         },
         modifier = modifier.onGloballyPositioned { state.attach(it) },
@@ -206,6 +209,17 @@ class PillGeometry {
             launch { left.animateTo(bounds.left, SelectionPillMotion.edgeSpec(leading = !rightwards)) }
             launch { right.animateTo(bounds.right, SelectionPillMotion.edgeSpec(leading = rightwards)) }
         }
+    }
+}
+
+/** The short gold line at the foot of the chosen tab's pill, travelling with it, on a side that has gold ([DelosColors.gold]). */
+@Composable
+private fun Modifier.goldUnderline(): Modifier {
+    val gold = LocalDelosColors.current.gold ?: return this
+    val k = stageUnit()
+    return drawBehind {
+        val line = Size(minOf(GOLD_LINE_WIDTH * k, size.width), GOLD_LINE_HEIGHT * k)
+        drawGoldLine(gold.onFill, Offset((size.width - line.width) / 2f, size.height - 8f * k), line)
     }
 }
 
