@@ -85,7 +85,8 @@ The paired PC or registered console sends video and audio and receives the user'
   (`libxbox-transport.so`); no release does. The start screen's XBOX side shows invented data until an account is signed in and asks the network only after "XBOX demo data" is turned off in Settings → About; the test screen
   (`XboxFirstLightActivity`) can be started by DELOS itself (Settings → About) and the adb shell only. Its cloud part asks for the account's cloud logins and titles when
   it is opened and starts a title only when the button for it is pressed; titles, their ids and names are shown and never logged. A session that was not ended
-  is written down (address only) and ended at the next start of the app. The player approves the
+  is written down (address only) and ended at the next start of the app, or when the XBOX side shows, by the account that started it; without a known
+  account it is forgotten at sign-out. The player approves the
   sign-in with a code on Microsoft's own page on any device, so DELOS never sees the password. DELOS keeps one credential, the Microsoft refresh
   token (`XboxTokenStore`): sealed with AES-GCM under a non-exportable Android Keystore key of its own without user authentication, as the
   PlayStation tokens are. Microsoft replaces it on use and the new one is stored at once; its reported lifetime is about 90 days. It is deleted by

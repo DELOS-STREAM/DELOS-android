@@ -202,19 +202,20 @@ class XboxCloudTest {
         service.override = { r, _ -> if (r.step == "session start" || lost && r.step == "active sessions" && service.count("session start") > 1) throw IOException("offline") else null }
         failed {}
         assertNull("nothing for the next start of the app, when it may play somewhere else", store.pendingSession)
-        answer("active sessions" to { if (service.count("session end") > 1) FakeService.ok(json()) else FakeService.ok(json("path" to "v5/sessions/cloud/lost-2")) })
+        answer("active sessions" to { if (service.count("session end") > 1) FakeService.ok(json()) else FakeService.ok(json("a" to json("path" to "v5/sessions/cloud/lost-2", "titleId" to Secrets.TITLE), "b" to json("path" to "v5/sessions/cloud/nameless"))) })
         cloud.endLeft()
+        assertFalse("one without a title may be the TV's", service.requests.any { "nameless" in it.url })
         assertEquals("https://first.xboxlive.com/v5/sessions/cloud/lost-2", service.requests.last { it.step == "session end" }.url)
         val asked = service.count("active sessions")
         cloud.endLeft()
         assertEquals("and then it is over", asked, service.count("active sessions"))
     }
 
-    @Test fun anUnansweredStartIsForgottenAfterMinutesAndByAnotherAccount() {
+    @Test fun anUnansweredStartIsForgottenSoonAndByAnotherAccount() {
         service.override = { r, _ -> if (r.step == "session start") throw IOException("offline") else null }
         failed {}
         answer("active sessions" to { FakeService.ok(json("sessionPath" to "v5/sessions/cloud/later", "titleId" to Secrets.TITLE)) })
-        clock.sleep(6 * 60_000)
+        clock.sleep(40_000)
         cloud.endLeft()
         assertEquals("the same game, on the TV by now", 0, service.count("session end"))
         store.account = "a"
@@ -227,6 +228,7 @@ class XboxCloudTest {
     }
 
     @Test fun aSessionIsEndedWithItsOwnAccountOnly() {
+        assertTrue(tokens.signedIn)
         val now = System.currentTimeMillis()
         fun line(path: String, account: String, at: Long = now) = "xgpuweb https://first.xboxlive.com/v5/sessions/cloud/$path $account $at"
         store.pendingSession = listOf(line("hers", "b"), line("mine", "a"), line("unknown", "-"), line("old", "a", now - 25 * 60 * 60_000L)).joinToString("\n")
@@ -237,6 +239,15 @@ class XboxCloudTest {
         cloud.endLeft()
         assertEquals(listOf("unknown", "mine"), service.requests.filter { it.step == "session end" }.map { it.url.substringAfterLast('/') })
         assertNull(store.pendingSession)
+    }
+
+    /** Whose session it was is not known, so the next account's token must not go there. */
+    @Test fun aNamelessSessionGoesWithTheSignIn() {
+        val now = System.currentTimeMillis()
+        val hers = "xgpuweb https://first.xboxlive.com/v5/sessions/cloud/hers a $now"
+        store.pendingSession = "xgpuweb https://first.xboxlive.com/v5/sessions/cloud/unknown - $now\n$hers"
+        tokens.signOut()
+        assertEquals(hers, store.pendingSession)
     }
 
     @Test fun anEndThatWasNotConfirmedIsTriedUntilItIs() {
@@ -272,6 +283,7 @@ class XboxCloudTest {
     }
 
     @Test fun aConsoleStartedMeanwhileDoesNotMakeTheCloudsSessionForgotten() {
+        assertTrue(tokens.signedIn)
         val crashed = "xgpuweb https://first.xboxlive.com/v5/sessions/cloud/c - ${System.currentTimeMillis()}"
         store.pendingSession = crashed
         service.override = { r, _ -> if (r.step == "session end" && "/cloud/" in r.url) throw IOException("offline") else null }
@@ -282,6 +294,7 @@ class XboxCloudTest {
     }
 
     @Test fun aLeftSessionStaysWrittenDownUntilTheServiceConfirms() {
+        assertTrue(tokens.signedIn)
         val crashed = "xgpuweb https://first.xboxlive.com/v5/sessions/cloud/c2 - ${System.currentTimeMillis()}"
         store.pendingSession = "xhome https://first.xboxlive.com/v5/sessions/home/h2\n$crashed\nxgpuwebf2p https://evil.example/x"
         service.override = { r, _ -> if (r.step == "session end" && "/cloud/" in r.url) throw IOException("offline") else null }

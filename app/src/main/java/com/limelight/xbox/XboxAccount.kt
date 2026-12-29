@@ -212,9 +212,10 @@ internal class XboxAccount(
     private suspend fun load(): XboxException? {
         flow.update { it.copy(loading = true, failure = null) }
         try {
-            val listed = blocking { api.consoles() }
-            // Whose consoles these are; when it cannot be learned now, the next list tells
+            // Whose consoles these are, before the list that may fail: those of the account before must not stay. What cannot be learned now, the next list tells
             try { blocking { tokens.learnAccount() } } catch (e: XboxException) { log.line("account: ${e.message}") }
+            kept.belongTo(store.account)
+            val listed = blocking { api.consoles() }
             kept.belongTo(store.account)
             kept.update(listed)
             flow.update { it.copy(loading = false, listed = listed, unreachable = emptySet()) }

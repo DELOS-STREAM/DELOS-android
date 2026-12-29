@@ -90,10 +90,10 @@ internal object OkXboxPictures : XboxPictures {
     private const val LIMIT = 2L * 1024 * 1024
     private val client get() = xboxClient
 
-    override fun fetch(url: String, version: String?): XboxPictureFile? = client.newCall(Request.Builder().url(url).build()).execute().use { answer ->
+    override fun fetch(url: String, version: String?): XboxPictureFile? = client.newCall(Request.Builder().url(url).build()).answer { answer ->
         if (!answer.isSuccessful) throw XboxNoPicture(answer.code)
         // The host does not know conditional requests (2026-12-28), but its answer names the version before the file: the rest is not fetched
-        if (version != null && answer.header("ETag") == version) return null
+        if (version != null && answer.header("ETag") == version) return@answer null
         val source = answer.body.source()
         if (source.request(LIMIT + 1)) throw XboxNoPicture(answer.code)
         XboxPictureFile(source.readByteArray(), answer.header("ETag"))

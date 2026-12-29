@@ -233,9 +233,7 @@ internal class XboxConnection(
     private var quiet = 0
     /** Seconds since the connection stands without a first picture. */
     @Volatile private var waited = 0
-    /** Seconds in which whole pictures came and the decoder gave none back. */
-    private var stuck = 0
-    private var decodedBefore = 0
+    private val still = XboxStandstill()
 
     private fun everySecond(second: XboxSecond) {
         val before = last?.let { it.packetsTotal + it.audioPacketsTotal }
@@ -249,12 +247,10 @@ internal class XboxConnection(
             // Sound alone is no stream, and the cloud's hours run
             if (++waited >= FIRST_PICTURE_SECONDS) throw XboxException(XboxFailure.TIMED_OUT, "first picture")
         } else {
-            stuck = if (decoded > decodedBefore) 0 else if (second.frames > 0) stuck + 1 else stuck
-            decodedBefore = decoded
-            if (stuck >= STUCK_SECONDS) {
+            still.second(second.frames, video?.given ?: 0, video?.busy == true, decoded)?.let { failure ->
                 // The picture's thread may still wait for the decoder, and the transport for that thread
                 video?.giveUp()
-                throw XboxException(XboxFailure.DECODER, XboxVideo.STAGE, code = "stands_still")
+                throw XboxException(failure, XboxVideo.STAGE, code = "stands_still")
             }
         }
         if (started && quiet >= POOR_SECONDS != poor) {
@@ -398,8 +394,6 @@ internal class XboxConnection(
         private const val POOR_SECONDS = 3
         /** Protocol, 10. */
         private const val FIRST_PICTURE_SECONDS = 15
-        /** Longer than any keyframe was waited for on a connection that still plays. */
-        private const val STUCK_SECONDS = 10
         private const val STOP_LIMIT_MS = XboxLeftSessions.LIMIT_MS + 2_000
 
         /** The stream activity's connection to [target] ([XboxTarget.text]) with the signed-in account. */

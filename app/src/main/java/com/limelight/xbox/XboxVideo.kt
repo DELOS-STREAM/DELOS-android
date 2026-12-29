@@ -26,8 +26,20 @@ internal class XboxVideo(private val renderer: VideoDecoderRenderer, private val
     @Volatile var running = false
         private set
 
+    /** How many pictures came to the decoder, and whether one is still being taken by it; the pictures' thread writes, any reads. */
+    @Volatile var given = 0
+        private set
+    @Volatile var busy = false
+        private set
+
     /** False when the decoder needs a keyframe. Throws [XboxException] when it cannot be set up. */
     fun picture(frame: XboxVideoFrame): Boolean {
+        given++
+        busy = true
+        try { return decode(frame) } finally { busy = false }
+    }
+
+    private fun decode(frame: XboxVideoFrame): Boolean {
         val sps = frame.sps
         val pps = frame.pps
         val type = if (sps != null && pps != null) MoonBridge.FRAME_TYPE_IDR else MoonBridge.FRAME_TYPE_PFRAME

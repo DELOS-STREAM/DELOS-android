@@ -255,9 +255,20 @@ class XboxConnectionTest {
     @Test fun aPictureThatStandsStillWhileTheStreamGoesOnEndsIt() {
         stuckFrom = 20
         renderer.hanging = CountDownLatch(1).also { it.countDown() }
+        play = { t -> for (n in 2..60) clock.after(n * 1_000L - 500) { t.media!!.picture(XboxStreamPartsTest.key(n, 2560, 1440)) } }
         val connection = untilItEnds()
-        assertTrue(detailsOf(connection), "stands_still" in detailsOf(connection))
+        assertTrue(detailsOf(connection), "DECODER · stands_still" in detailsOf(connection))
         assertEquals("ten seconds, not the whole stream", 30, asked)
+        assertEnded()
+    }
+
+    /** Pictures come, but the transport keeps them until a keyframe is whole: the decoder is not to blame. */
+    @Test fun aPictureThatWaitsForAKeyframeForLongIsTheConnections() {
+        stuckFrom = 20
+        renderer.hanging = CountDownLatch(1).also { it.countDown() }
+        val connection = untilItEnds()
+        assertTrue(detailsOf(connection), "CONNECTION_LOST · stands_still" in detailsOf(connection))
+        assertEquals(35, asked)
         assertEnded()
     }
 

@@ -19,6 +19,7 @@ import com.limelight.xbox.XboxConsole
 import com.limelight.xbox.XboxConsoleStore
 import com.limelight.xbox.XboxFailure
 import com.limelight.xbox.XboxKept
+import com.limelight.xbox.XboxLeftSessions
 import com.limelight.xbox.XboxLibrary
 import com.limelight.xbox.XboxService
 import java.util.Locale
@@ -130,7 +131,10 @@ private class LiveXbox(context: Context) : XboxSource {
     override fun signIn() = owner.signIn()
     override fun cancelSignIn() = owner.cancelSignIn()
     override fun refresh(all: Boolean) = owner.refresh(all)
-    override fun shown() = owner.sideShown()
+    override fun shown() {
+        owner.sideShown()
+        XboxLeftSessions.endAtStart(service)
+    }
     override fun unreached(id: String) = owner.startFailed(id, XboxFailure.CONSOLE_OFFLINE)
     override fun signOut() = owner.signOut()
     override fun add(console: XboxConsole) = store.add(console)

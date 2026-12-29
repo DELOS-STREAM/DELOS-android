@@ -208,6 +208,38 @@ class XboxAccountTest {
         assertTrue(kept.consoles.value.isEmpty())
     }
 
+    @Test fun theConsolesOfTheAccountBeforeGoAlsoWhenTheFirstListFails() {
+        val account = signedIn()
+        kept.add(status(account).listed!!.single())
+        fun live(xid: String) = FakeService.ok(json("Token" to Secrets.XSTS, "DisplayClaims" to json("xui" to listOf(json("uhs" to Secrets.HASH, "gtg" to Secrets.GAMERTAG, "xid" to xid)))))
+        service.override = { r, _ -> if (r.step in setOf("user token", "web token", "streaming token")) live(Secrets.USER_ID) else null }
+        account.signIn()
+        service.override = { r, _ -> if (r.step in setOf("user token", "web token", "streaming token")) live("2533274899999999") else if (r.step == "consoles") throw java.io.IOException("offline") else null }
+        account.signIn()
+        assertTrue(kept.consoles.value.isEmpty())
+    }
+
+    /** The app may be closed right after: nothing of the sign-in stays while a login still waits, and its late answer brings nothing back. */
+    @Test fun aSignOutDuringALoginIsDoneAtOnce() {
+        store.refreshToken = Secrets.REFRESH
+        val tokens = XboxTokens(service, clock, store, XboxLog {})
+        var during: String? = "not asked"
+        service.override = { r, _ ->
+            if (r.step == "token renewal") {
+                val out = kotlin.concurrent.thread { tokens.signOut() }
+                val until = System.nanoTime() + 5_000_000_000
+                while (store.refreshToken != null && System.nanoTime() < until) Thread.sleep(2)
+                during = store.refreshToken
+                assertTrue("the rest waits for the login", out.isAlive)
+            }
+            null
+        }
+        assertEquals(XboxFailure.SIGNED_OUT, org.junit.Assert.assertThrows(XboxException::class.java) { tokens.web() }.failure)
+        assertNull(during)
+        assertNull(store.refreshToken)
+        assertFalse(tokens.signedIn)
+    }
+
     @Test fun aSignInWithoutARefreshTokenDoesNotGoOnAsTheAccountBefore() {
         store.refreshToken = "of the account before"
         val tokens = XboxTokens(service, clock, store, XboxLog {})

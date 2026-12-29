@@ -22,6 +22,8 @@ internal class XboxChannels(private val port: XboxChannelPort, private val insta
     private var acknowledged = false
     private var authorized = false
     private var inputStarted = false
+    /** How many of the configuration's messages went out. */
+    private var configured = 0
     private val controllers = sortedSetOf<Int>()
 
     /** Whether the whole start order went through. */
@@ -59,7 +61,10 @@ internal class XboxChannels(private val port: XboxChannelPort, private val insta
             inputStarted = port.startInput()
             if (!inputStarted) return
         }
-        configuration(installId, picture).forEach { (target, content) -> configure(target, content) }
+        for ((target, content) in configuration(installId, picture).drop(configured)) {
+            if (!configure(target, content)) return
+            configured++
+        }
         ready = true
         log.line("channels: handshake acknowledged, authorization, ${controllers.size} controllers, input and configuration sent")
     }

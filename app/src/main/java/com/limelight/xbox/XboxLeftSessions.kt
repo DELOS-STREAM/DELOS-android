@@ -62,7 +62,7 @@ internal class XboxLeftSessions(private val store: XboxStore, private val log: X
 
     /**
      * The start of [title] got no answer: the service may have a session for it. It is looked for in the service's list, only in this run and only for
-     * some minutes, since by its title alone it could later be the player's game on another device.
+     * half a minute, since by its title alone it could later be the player's game on another device.
      */
     fun unanswered(offering: XboxOffering, title: String) {
         unanswered += Unanswered(offering, title, store.account, clock.now())
@@ -78,7 +78,8 @@ internal class XboxLeftSessions(private val store: XboxStore, private val log: X
             val interrupted = Thread.interrupted()
             try {
                 // No session was there before the start, or it would not have been made; the list may lag behind, so an empty one is asked for again
-                val made = activeSessions(start.offering).filter { it.title == null || it.title == start.title }
+                // One whose game the list does not name may be another device's: it is left alone
+                val made = activeSessions(start.offering).filter { it.title == start.title }
                 if (made.isNotEmpty() && made.map { delete(start.offering, it.address) }.all { it }) unanswered -= start
             } catch (e: XboxException) {
                 log.line("$ACTIVE: not known whether the start made a session (${e.failure})")
@@ -160,12 +161,15 @@ internal class XboxLeftSessions(private val store: XboxStore, private val log: X
     }
 
     companion object {
-        /** At the start of the app: a crash may have left a session open. Asks nobody anything when none is written down. */
+        /** At the start of the app and whenever the XBOX side shows: a crash may have left a session open. Asks nobody anything when none is left. */
         fun endAtStart(service: XboxService) {
-            if (service.store.pendingSession == null) return
-            kotlin.concurrent.thread(name = "xbox-left", isDaemon = true) {
-                of(service).endAll()
-            }
+            if (service.store.pendingSession != null && of(service).any) endLater(service)
+        }
+
+        /** The sign-in is over: a session whose account was not known would be taken for the next one's. */
+        fun forgetNameless(store: XboxStore) = synchronized(LOCK) {
+            val kept = store.pendingSession?.lines()?.filter { Left.read(it, 0)?.account != null } ?: return@synchronized
+            store.pendingSession = kept.takeIf { it.isNotEmpty() }?.joinToString("\n")
         }
 
         private fun of(service: XboxService) = XboxLeftSessions(service.store, service.log) { XboxApi(service.http, service.tokens, XboxIdentity.WINDOWS, service.log, it) }
@@ -178,10 +182,10 @@ internal class XboxLeftSessions(private val store: XboxStore, private val log: X
             }
         }
         private val later = java.util.concurrent.atomic.AtomicBoolean()
-        private val AGAIN_MS = longArrayOf(3_000, 5_000, 10_000, 20_000, 40_000, 80_000, 160_000)
+        private val AGAIN_MS = longArrayOf(0, 3_000, 5_000, 10_000, 20_000, 40_000, 80_000, 160_000)
 
         private const val OLD_MS = 24 * 60 * 60_000L
-        private const val UNANSWERED_MS = 5 * 60_000L
+        private const val UNANSWERED_MS = 30_000L
         private val ASKING = Any()
         private class Unanswered(val offering: XboxOffering, val title: String, val account: String?, val at: Long)
         private val unanswered: MutableList<Unanswered> = Collections.synchronizedList(ArrayList())
