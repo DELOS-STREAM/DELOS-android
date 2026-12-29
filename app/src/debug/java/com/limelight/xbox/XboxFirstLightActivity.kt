@@ -444,10 +444,10 @@ class XboxFirstLightActivity : Activity() {
         }
     }
 
-    /** Kept as the setting of the XBOX settings: whether the service lets another region than its default play shows only a real start. */
+    /** The setting of the XBOX settings. */
     private fun regions() {
         show("Where should the games run?")
-        text("Your login does not say that a region may be chosen, so this is a test. If the region refuses, the service's default plays. The last cloud stream tells which one it was.", 16f)
+        text("The same choice as in the XBOX settings. If the region refuses, the service's default plays. The last cloud stream tells which one it was.", 16f)
         button("The service's default") { service.servers.choose(null); cloudPage() }
         for (region in allRegions().sortedBy { it.name }) button(region.name + if (region.default) " (default)" else "") { service.servers.choose(region.name); cloudPage() }
         button("Back") { cloudPage() }

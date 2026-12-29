@@ -530,7 +530,9 @@ subscription can set a lower limit in the cloud (12 Mbit/s for every plan but Ul
    minutes: Automatic plays, the row's help says why, and a refusal is told in the stream too.
 5. With a chosen server DELOS looks for a game that runs elsewhere there and on Microsoft's own server. One that another device started on a
    third server may stay unseen; what the service does with the two then is not known.
-6. The login says that no region may be chosen. Whether another one really plays is still to be seen: `XBOX_SERVER_CHOICE` hides the row.
+6. The login says that no region may be chosen, but a chosen one plays: with Virginia the stream's round trip was 116 to 120 ms, with Western Europe 33
+   (the owner's Odin, 2026-12-29). Nothing depends on that word of the login. The number in the list is Azure's way and can differ from the stream's
+   (Sweden: 55 against 38), because the two go through the net differently.
 
 Automatic counts as 2560 × 1440 wherever the size matters before the picture is there: the loader's line and
 [what the video decoder runs](../DECODER_ERRATA.md#the-start-of-a-stream). A size the decoder refuses is lowered for that stream alone, with the toast.
