@@ -924,8 +924,11 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     private void initTouchControls(){
         touchControls = new GeranosControls(controllerHandler, (FrameLayout)rootView, this, prefConfig.geranosSettings, prefConfig.geranosHaptics,
                 PlatformSideKt.streamSide(getIntent()), prefConfig.geranosOpacity, conn::sendMouseMove);
-        // The statistics keep clear of the controls, which never move for them
-        if (statsPanel != null) touchControls.watch(statsPanel::setControls);
+        // The full statistics keep clear of the controls, which make room for the compact ones
+        if (statsPanel != null) {
+            touchControls.watch(statsPanel::setControls);
+            statsPanel.setRoomMaker(touchControls::makeRoom);
+        }
         touchControls.refreshLayout();
         touchControls.show();
     }
