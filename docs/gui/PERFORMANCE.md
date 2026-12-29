@@ -145,6 +145,9 @@ the list of every setting (7 ms a move on the Odin).
   <package>`. Uncompiled, a move's first frame composed for 25–28 ms; compiled, for 8–12 ms. A packaged baseline profile was tried
   and not kept: ProfileInstaller only writes it, the compilation waits for the same maintenance, and the profile did not match the
   shrunk code.
+- **`adb install` hides the compiled state**: it installs incrementally, onto a file system that keeps no compiled code. `cmd package compile` then
+  says "Success" and the app still runs uncompiled (`dumpsys package <package> | grep status=` says `run-from-apk`). Install with
+  `adb install --no-incremental`; the status is `verify` as after an update, and `speed-profile` once compiled from a used app's profile.
 - **Composition on screen**: `dumpsys SurfaceFlinger` shows the shell's layer composed by the display hardware (`DEVICE`), which
   scales 1920×1080 to the 4K panel; the GPU time in the frame stats is the app's own.
 - **Input**: drive scenarios with key events only. A tap switches the shell to pointer input, after which D-pad keys move nothing
@@ -209,7 +212,22 @@ apart; edge dissolve on in "after" alone, one run each):
 | right in a row: p95, over 17 ms | 18 ms, 40 | 16 ms, 20 |
 | memory after the walk (PSS) | 468 MB | **306 MB** |
 
-The glass is most of what is left: without it the same scroll had p95 15 ms and no frame over 33 ms. Tried and not kept: the edge fade as two
+Both ran uncompiled, below what a player has. The later page (head without boxes, covers a row as one zooming sheet) installed as an update
+installs it, used once and compiled (`speed-profile`), two runs each, p95 / frames over 33 ms:
+
+| Scenario | Edge dissolve on | off |
+|---|---|---|
+| down fast, first pass | 18, 18 ms / 2, 0 | 17, 16 ms / 0, 0 |
+| down fast, second pass | 17, 17 ms / 0, 0 | 15, 16 ms / 0, 0 |
+| up fast, four passes | 17 ms / 0 | 17 to 18 ms / 0 |
+| L2 / R2, 6 to 4 a row and back, at the top / deep | 16 / 17 ms, 0 | 15 / 15 ms, 0 |
+| opening | 19, 19 ms / 4, 5 | 24, 22 ms / 2, 3 |
+| game info, opening | 18, 17 ms / 5, 5 | 21, 18 ms / 3, 4 |
+
+At rest the page costs the GPU 49 MHz of work, the start side 40. In the opening and in game info the late frames wait for the GPU, which draws two
+whole pages over each other while they fade; composing takes 13 ms at most.
+
+In the first table, the glass is most of what is left: without it the same scroll had p95 15 ms and no frame over 33 ms. Tried and not kept: the edge fade as two
 strips (slower than the mask), glass at half the resolution (a little faster, another look).
 
 ## Unverified
