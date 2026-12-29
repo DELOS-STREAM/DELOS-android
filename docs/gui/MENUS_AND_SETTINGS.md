@@ -538,8 +538,12 @@ Automatic counts as 2560 × 1440 wherever the size matters before the picture is
 [what the video decoder runs](../DECODER_ERRATA.md#the-start-of-a-stream). A size the decoder refuses is lowered for that stream alone, with the toast.
 
 Left out: codec and HDR (the console sends H.264 Main with 8 bits and nothing else: an offer with only HEVC or only AV1 gets no answer, and one that
-prefers HEVC gets H.264, also when DELOS declares that it takes HEVC on a 3840 × 2160 display; measured on a Series X, 2026-12-28, final), the bitrate lock (nothing comes above the slider's 30 Mbit/s), the microphone (the service
-wants a second offer for it, which DELOS does not make yet).
+prefers HEVC gets H.264, also when DELOS declares that it takes HEVC on a 3840 × 2160 display; measured on a Series X, 2026-12-28, final) and the bitrate lock (nothing comes above the slider's 30 Mbit/s).
+
+**Microphone** (Sound, off by default, the row and the permission as on the PlayStation side). It is asked for in the running session: three seconds after the first
+picture a second offer adds one Opus voice to the sound section (`XboxRun.offerMicrophone`, `XboxMicrophone`). The transport hears of it only once the answer took it,
+so a refusal, or no answer within 20 s, leaves the stream as it was: a toast says so once, and the stream menu's row reads "Unavailable" until the end. Muted there, with
+another app in front or in a small window, the device's microphone is closed, not only silent. While the setting is off no second offer is made.
 
 ### 9.1 Tabs are touch only
 
