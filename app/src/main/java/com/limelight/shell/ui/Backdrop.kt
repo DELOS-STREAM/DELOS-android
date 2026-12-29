@@ -336,7 +336,7 @@ private fun HeroStill(art: GameArt, blurPx: Int, reducedMotion: Boolean, active:
             hero?.let {
                 Image(
                     it, contentDescription = null, contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.Low,
-                    // Under XBOX's wave in the wave's own frames: a blurred picture this slow shows no step
+                    // Under XBOX's wave at rest in the wave's own frames: a blurred picture this slow shows no step
                     modifier = Modifier.requiredSize(area.width.px, area.height.px).heroTilt(active, reducedMotion, slow = com.limelight.shell.xbox.XboxCloudBackdrop.shown),
                 )
             }
@@ -502,7 +502,7 @@ private fun Modifier.heroTilt(active: Boolean, reducedMotion: Boolean, slow: Boo
             // a new game's hero) shows the same pose, and nothing restarts at phase 0.
             // At most ~60 times a second, as the animated background: each turn draws the whole window and its glass again, and the
             // tilt is far too slow for more to be seen (issue #329)
-            inEffectFrames(EffectPace.slow.takeIf { slow }) { while (true) withFrameNanos { now -> turn = HeroMotion.turnAt(now) } }
+            inEffectFrames(if (slow) { now, own -> EffectPace.slowAtRest(now, own) } else null) { while (true) withFrameNanos { now -> turn = HeroMotion.turnAt(now) } }
         }
     }
     return graphicsLayer {

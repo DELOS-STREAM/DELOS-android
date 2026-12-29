@@ -69,14 +69,20 @@ internal class EffectPace(
          * background under it): each of its frames draws the window and blurs every glass again, so taking turns would cost twice.
          */
         val slow = EffectPace(step = SLOW_NANOS)
+
+        /**
+         * [slow] at rest, no say (null) while the interface moves: then the GPU's clock would follow the light frames between the slow ones, and
+         * the heavy ones come late (the cloud library's fast scroll on the Odin: 2 to 5 frames over 33 ms a run, none without).
+         */
+        fun slowAtRest(frameNanos: Long, own: Long, moving: Boolean = shared.moving(frameNanos)): Boolean? = if (moving) null else slow.draws(frameNanos, own)
     }
 }
 
 /**
  * The display's frames in which one effect draws ([EffectPace]), as a frame clock: an animation or a frame loop on it ([inEffectFrames])
- * runs in no other; [pace]: one of its own ([EffectPace.slow]). What a window's effects share, and whether they sleep between their frames, is the platform's [EffectScene].
+ * runs in no other; [pace]: a slower one of its own ([EffectPace.slow]), null where it has no say. What a window's effects share, and whether they sleep between their frames, is the platform's [EffectScene].
  */
-internal class EffectFrames(private val display: MonotonicFrameClock, private val pace: EffectPace? = null) : MonotonicFrameClock {
+internal class EffectFrames(private val display: MonotonicFrameClock, private val pace: ((frameNanos: Long, own: Long) -> Boolean?)? = null) : MonotonicFrameClock {
     private val scene = EffectScene.of(display)
     private var own = Long.MIN_VALUE
 
@@ -87,7 +93,7 @@ internal class EffectFrames(private val display: MonotonicFrameClock, private va
             val result = display.withFrameNanos { now ->
                 // The scene hears of every frame, or its sleep would lose the count
                 val shared = scene.draws(now, own)
-                if (!(pace?.draws(now, own) ?: shared)) null
+                if (!(pace?.invoke(now, own) ?: shared)) null
                 else {
                     draws = true
                     own = now
@@ -101,7 +107,7 @@ internal class EffectFrames(private val display: MonotonicFrameClock, private va
 }
 
 /** Runs [block]'s animations and frame loops in an effect's own frames ([EffectFrames]). */
-internal suspend fun <T> inEffectFrames(pace: EffectPace? = null, block: suspend CoroutineScope.() -> T): T =
+internal suspend fun <T> inEffectFrames(pace: ((frameNanos: Long, own: Long) -> Boolean?)? = null, block: suspend CoroutineScope.() -> T): T =
     withContext(EffectFrames(checkNotNull(currentCoroutineContext()[MonotonicFrameClock]), pace), block)
 
 /** An effect's endless animation from [from] to [to], in the frames effects draw in ([EffectPace]). */

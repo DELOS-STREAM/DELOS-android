@@ -76,7 +76,7 @@ internal fun XboxBackground(appearance: Appearance, modifier: Modifier = Modifie
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(moves) {
         if (!moves) return@LaunchedEffect
-        inEffectFrames(EffectPace.slow) {
+        inEffectFrames(EffectPace.slow::draws) {
             var last = 0L
             while (true) {
                 withFrameNanos { now ->
@@ -98,7 +98,7 @@ internal fun XboxBackground(appearance: Appearance, modifier: Modifier = Modifie
         val from = greens
         if (still || from.dark != target.dark) greens = target
         // In the wave's own frames: each step of the colours draws the whole program again
-        else if (from !== target) inEffectFrames(EffectPace.slow) { Animatable(0f).animateTo(1f, tween(XboxCloudBackdrop.TURNS, easing = LinearEasing)) { greens = from.towards(target, value) } }
+        else if (from !== target) inEffectFrames(EffectPace.slow::draws) { Animatable(0f).animateTo(1f, tween(XboxCloudBackdrop.TURNS, easing = LinearEasing)) { greens = from.towards(target, value) } }
     }
     var size by remember { mutableStateOf(IntSize.Zero) }
     var picture by remember { mutableStateOf(state.still?.takeIf { !cloud && it.greens === own }?.image) }

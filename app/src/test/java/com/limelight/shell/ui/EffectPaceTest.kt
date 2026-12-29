@@ -60,6 +60,15 @@ class EffectPaceTest {
         }
     }
 
+    /** At rest the game background moves in the wave's frames alone; while the interface moves the shared pace decides, as without the wave. */
+    @Test fun theSlowPaceHasNoSayWhileTheInterfaceMoves() {
+        val now = start + 40_000_000_000L
+        val wave = EffectPace.slow.draws(now, Long.MIN_VALUE)
+        assertEquals(wave, EffectPace.slowAtRest(now, Long.MIN_VALUE, moving = false))
+        assertEquals(false, EffectPace.slowAtRest(now + 16_000_000L, now, moving = false))
+        assertEquals(null, EffectPace.slowAtRest(now + 16_000_000L, now, moving = true))
+    }
+
     @Test fun theMotionEndsASecondAfterTheLastInputAndAClockThatGoesBackStopsNothing() {
         val pace = EffectPace()
         pace.input(start / 1_000_000)
