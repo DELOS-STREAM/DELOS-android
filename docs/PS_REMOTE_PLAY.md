@@ -231,6 +231,8 @@ carry no controller index; multiple-controller support is outside this specifica
     `PsConnection`), the same kind of timestamp a PC frame gets (delos-common-c's `enqueueTimeUs`, local too), and
     the pacer locks only on a steady 1:1 decoder output cadence; an unsteady cadence releases frames at once
     ([STREAM_QUALITY.md](STREAM_QUALITY.md#fast-v-sync-and-asynchronous-decoding)). Not measured in a console stream.
+    Balanced and Fast V-Sync pace by the rate that arrives, 30 or 60, not by the setting
+    ([STREAM_QUALITY.md](STREAM_QUALITY.md#the-rate-a-consoles-frames-arrive-at)).
 
 ## Settings
 

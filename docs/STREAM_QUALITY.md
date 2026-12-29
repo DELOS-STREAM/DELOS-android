@@ -129,6 +129,42 @@ recovery; flushes, recovery and output-surface changes forget the waiting frame.
 newest frame with V-Sync off (`FrameQueue`, `eglSwapInterval(0)`), so the Linux change of switching V-Sync off has no
 Android counterpart.
 
+### The rate a console's frames arrive at
+
+A console is asked for 30 or 60 frames a second, and a 30 fps game may still arrive as 30 (measured: 29.6 to 29.9) under a
+setting of 60. Paced as 60, every such frame is late for Balanced, which loses its slack against jitter, and Fast V-Sync
+never locks. On a console's stream both therefore pace by the rate that arrives (`ArrivalRate`, switched on by
+`VideoDecoderRenderer.followArrivalRate`); a PC's stream has no such estimate and paces by its setting.
+
+- The estimate is 30 or 60, nothing else, and starts as the setting. It counts the frames in windows of half a second,
+  from arrival to arrival, by the time each frame was complete.
+- **Down to 30** after 20 windows (10 s) of 27 to 33 frames a second. Fewer frames (a stall, a loading screen) count for
+  nothing, a window of 33 to 45 takes two counted ones back, one above 45 all of them. No frame for a second starts the
+  count anew.
+- **Up to 60** after two windows in a row above 36. It is quicker because pacing 60 frames as 30 drops every second one,
+  while pacing 30 as 60 only loses the slack. A game that runs at 40 to 50 is paced as 60 for the same reason.
+- Every change is one line in the log: `Pacing: frames arrive at 29.8 fps, paced as 30 instead of 60`.
+- The decode thread writes it, the renderer thread reads one volatile number: no lock, nothing allocated per frame.
+
+Who reads the stream's frame rate, and whether it follows:
+
+| Reader | Follows | Why |
+|---|---|---|
+| Balanced's step (`releaseAtRefresh`, `RefreshRelease`) | Yes | The next frame's refresh is one stream frame after the last |
+| Fast V-Sync's target (`NanoPacer.updatePacingMode`) | Yes | It locks only when frames come at the target |
+| Judder in the statistics (`statsJudder`), stalls of the A/B (`AbRecorder.streamRate`) | Yes | At 30 under 60 every frame counted as a missed one, every second as a stall |
+| Lowest latency, Smoothest video | No | They read no frame rate |
+| Balanced before #173 (`doFrame`, the A/B's `legacy` run) | No | It stays what it is compared with |
+| DELOS Tide | No | It measures the game's interval itself ([FRAME_GENERATION.md](FRAME_GENERATION.md)) |
+| `Surface.setFrameRate`, with and without VRR, and Tide's multiple of it | No | The setting is a whole multiple of what arrives, so no picture is uneven, and a change in the stream could make a display switch its mode |
+| The decoder's format and limits (`KEY_FRAME_RATE`, `DecoderFallback`) | No | They are the most the decoder must bear; a change needs a new decoder |
+| The threads' work target (`LatencyThreads`) | No | The shorter time keeps the decoding fast |
+| Pearl's bits per pixel (`PearlQuality`) | No | Counted per frame that came; the setting stands in only before the first |
+| Frame budget and device benchmark (`FrameBudget`, `GpuFit`) | No | They are kept per setting |
+
+Not verified on a stream yet: Balanced and Fast V-Sync with a 30 fps game under 60, and whether a PlayStation sends such
+a game as 30 frames or as 60 with repeats (then the estimate stays at 60, which is right).
+
 ### A/B measurement
 
 Debug builds can measure a stream in the format of the Linux engine's A/B (`AbStats.kt`, `AbFrames`): a sample every
@@ -250,7 +286,8 @@ is the frame's local completion time on this device's monotonic clock for both s
 so the network's jitter is in both and Nano Pacer absorbs it the same way: it locks only on a steady 1:1 cadence of
 decoder output (smoothed interval within 15 % of the target, 10 % at 90 Hz and above), keeps each target at least a
 period after the previous one and slews the PTS-to-clock mapping slowly. A console stream whose cadence is not steady
-(loss, a reconnect) leaves the pacer unlocked, and its frames are released at once as in Lowest latency. Fast V-Sync
+(loss, a reconnect) leaves the pacer unlocked, and its frames are released at once as in Lowest latency. Its target follows
+the rate that arrives ([above](#the-rate-a-consoles-frames-arrive-at)). Fast V-Sync
 therefore stays available for PlayStation streams; it has not been measured in a console stream (no `DelosPacing`
 record of one).
 
@@ -1172,6 +1209,7 @@ ADPF hint sessions are implemented: see
 | `app/src/main/java/com/limelight/shell/screens/LinkGuidanceRows.kt` | The Test link and recommendation rows |
 | `app/src/main/java/com/limelight/nvstream/http/PyroWaveHostInfo.java` | Parses the PyroWave `/serverinfo` fields into `ComputerDetails.pyroWave` |
 | `app/src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java` | MediaCodec decoding, pacing, asynchronous mode |
+| `app/src/main/java/com/limelight/binding/video/ArrivalRate.java` | The rate a console's frames arrive at, for Balanced and Fast V-Sync |
 | `app/src/main/java/com/limelight/binding/video/RefreshRelease.java` | Render-time release of Balanced, Smoothest video and Balanced with FPS limit (#173) |
 | `app/src/main/java/com/limelight/binding/video/AbFrames.java`, `AbStats.kt`, `StreamAb.kt` | The A/B measurement's frame figures, its log lines and its debug switch |
 | `app/src/main/java/com/limelight/binding/video/PhaseLockPacer.java`, `PhaseLockDriver.java` | Phase-lock timing model and runtime driver |

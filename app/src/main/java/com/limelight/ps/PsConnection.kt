@@ -397,6 +397,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                 PsCodec.HEVC_HDR -> MoonBridge.VIDEO_FORMAT_H265_MAIN10
             }
             val v = video ?: return
+            v.followArrivalRate()
             if (v.setup(format, width, height, request.fps) != 0) {
                 listener.stageFailed(STAGE_STREAM, 0, -1)
                 if (listener.lowerVideoMode(null)) startAgain()
