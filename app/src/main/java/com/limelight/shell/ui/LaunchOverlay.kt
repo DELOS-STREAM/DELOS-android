@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.geometry.CornerRadius
@@ -281,7 +282,8 @@ private fun LaunchInformation(card: LaunchCard, stage: String?, progress: () -> 
     val metrics = LocalStage.current
     val side = maxOf(metrics.safe.left, metrics.safe.right) + if (metrics.compact) Compact.MARGIN else 0f
     Column(
-        modifier.width(minOf(1000f, metrics.stageWidth - 2f * side).px).padding(bottom = (100f + metrics.safe.bottom).px)
+        // As wide as its widest line: the tunnel steps back behind that, not behind the room it could take
+        modifier.widthIn(max = minOf(1000f, metrics.stageWidth - 2f * side).px).padding(bottom = (100f + metrics.safe.bottom).px)
             .onGloballyPositioned { block -> block.parentLayoutCoordinates?.let { onPlaced(it.localBoundingBoxOf(block), it.size) } }
             .graphicsLayer { alpha = HyperspaceTimeline.infoAlpha(opening()) },
         horizontalAlignment = Alignment.CenterHorizontally,

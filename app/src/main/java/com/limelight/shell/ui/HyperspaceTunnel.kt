@@ -95,6 +95,7 @@ float segment(float2 p, float2 a, float2 b) {
     return length(p - a - ab * clamp(dot(p - a, ab) / max(dot(ab, ab), .000001), 0., 1.));
 }
 
+${TunnelText.shade("float2", "float4")}
 half4 main(float2 fragCoord) {
     float2 uv = fragCoord / uResolution;
     float aspect = uResolution.x / uResolution.y;
@@ -208,9 +209,9 @@ half4 main(float2 fragCoord) {
     color = pow(max(float3(0.), 1. - exp(-color * ${HyperspaceConfig.EXPOSURE})), float3(${HyperspaceConfig.CONTRAST}));
     // The tunnel steps back behind the information, never the text (TunnelText, TunnelScenes)
     float2 raw = (uv - .5) * float2(aspect, 1.);
-    float behind = (1. - smoothstep(0., .16, length(max(abs(raw - uText.xy) - uText.zw, float2(0.))))) * (1. - smoothstep(0., .34, o));
-    float light = dot(pow(color, float3(2.2)), float3(.2126, .7152, .0722));
-    color *= pow(mix(1., 1. / (1. + light / uCeiling), behind), 1. / 2.2);
+    color *= pow(uCeiling, textShade(raw, uText, o) / 2.2);
+    // Half a step of the screen as grain: a long soft fall on a dark picture would show its steps
+    color = max(color + (hash(dot(grainCoord, float2(7., 113.))) - .5) / 255., float3(0.));
     return half4(half3(color * opacity), half(opacity));
 }
 """

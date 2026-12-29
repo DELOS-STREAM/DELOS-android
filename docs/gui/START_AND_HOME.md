@@ -412,13 +412,20 @@ The specification of the effect is [LAUNCH_TRANSITION.md](../LAUNCH_TRANSITION.m
 8. The tunnels are dark in the light theme too, and so are the texts over them (`PlatformSide.passageColors`); a console's loader is dark
    without a tunnel as well.
 9. **Behind the information** the tunnel steps back and the text never changes: every line keeps 4.5 : 1 over the brightest pixel behind it,
-   particles included (`TunnelText`). The scene's luminance Y becomes Y / (1 + Y / ceiling) after the tone curve, so what is dim stays and what
-   is bright nears the ceiling; the ceiling is what the dimmest line (the second text) needs, less .055 of white for the particles, which keep
-   2.5 % of their light there. The place is the measured block, at least .46 of the screen's height to each side, with a soft edge of .16; it
-   follows a change of the block softly and goes with the text as the exit begins. Measured by `TunnelTextInstrumentation` (debug builds) on four
-   shapes, every side and every palette: 4.57 (coaster) to 5.13 (honeycomb).
-10. Debug builds: `--es preview_screen tunnel` holds a tunnel at one moment or flies a whole start, `tunnel_benchmark` measures all of them
-   on every side beside the one-shader tunnel (`TunnelPreview.kt`).
+   particles included (`TunnelText`). The scene is darkened there as a whole after the tone curve (a factor, never a cap: capped bright walls
+   were flat muddy patches), so its lines and colours stay; the factor brings white down to what the dimmest line (the second text) needs, less
+   .026 of white for the particles, which keep .8 % of their light there. The place shows no shape
+   ([DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md#launch-tunnel)): a soft oval round the measured block, as wide as its widest line and at least .2 of
+   the screen's height to each side, whole under the lines and eased to exactly nothing, in the exponent of the factor. It is one fall up and
+   down times one to the sides (.30 beyond the text's ends, .26 below), so its border rounds off by itself. Upwards it is short over the hole,
+   the tunnel's heart (.085 above the block), and grows long towards the text's ends: from there to the picture's border every upright line
+   takes at least .18 of the height for the whole change, or bright walls would end in a level line. It begins to ease within the title, whose
+   large white needs less, stays below the hole with a title of one line on 16:9 and reaches its lower rim with two. It follows a change of the
+   block softly and goes with the text as the exit begins. One function for the scenes, the particles and the one-shader tunnel
+   (`TunnelText.shade`). Measured by `TunnelTextInstrumentation` (debug builds) on five shapes, every side and every palette: 4.80 (coaster) to
+   5.23 (spiral), and the drawn walls are within .003 of the curve in every tunnel.
+10. Debug builds: `--es preview_screen tunnel` holds a tunnel at one moment (`--es preview_text <name>` with the information over it) or flies
+   a whole start, `tunnel_benchmark` measures all of them on every side beside the one-shader tunnel (`TunnelPreview.kt`).
 
 ### 6.2 The information block
 

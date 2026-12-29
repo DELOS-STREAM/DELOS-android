@@ -64,6 +64,14 @@ internal fun TunnelPreview(intent: Intent) {
                 LaunchHandoff.speedProgress = at
                 side.tunnelColours(colors)
             }
+            // `--es preview_text <the game's name>`: with the information over it, `--es preview_line <words>` its line
+            val name = intent.getStringExtra("preview_text")
+            if (name != null) {
+                LaunchHandoff.tunnel = tunnel
+                val card = remember { LaunchCard(1, name, intent.getStringExtra("preview_line") ?: "Připojuji se k GAMING-PC…", GameArt("tunnel", 220f, 250f, side.deviceIcon, null), null, null, "1920 × 1080 · 60 FPS · HEVC", side = side) }
+                CompositionLocalProvider(LocalDelosColors provides colors) { LaunchScene(card, stage = null, progress = { at }, opening = { opening }, clock = { time }) }
+                return@Box
+            }
             LaunchTunnelScene(tunnel, { at }, { opening }, { time }, colours, remember { SolidColor(Color.Transparent) })
             return@Box
         }

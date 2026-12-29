@@ -37,19 +37,13 @@ uniform vec3 uGround,uAccent,uBody,uDeep; uniform vec3 P0,P1,P2,P3,PW;
 layout(location=0) out vec4 outColor;layout(location=1) out vec4 outDepth;
 """
 
-    /**
-     * How far the tunnel steps back behind the information ([TunnelText]) at `raw`, in heights of the screen from its middle: wholly under
-     * the block, not at all .16 beyond it, and gone with the text as the exit begins.
-     */
-    private const val BEHIND_TEXT = """
-uniform vec4 uText;
-float behindText(vec2 raw,vec4 block,float opening){float t=length(max(abs(raw-block.xy)-block.zw,0.));return (1.-smoothstep(0.,.16,t))*(1.-smoothstep(0.,.34,clamp(opening,0.,1.)));}
-"""
+    /** How far the tunnel steps back behind the information at `raw`, in heights of the screen from its middle ([TunnelText.behind]). */
+    private val BEHIND_TEXT = "uniform vec4 uText;" + TunnelText.shade("vec2", "vec4")
 
-    /** The tunnel makes room, never the text: what is dim stays, what is bright nears the ceiling and never passes it. After the tone curve. */
+    /** The tunnel makes room, never the text: darkened as a whole, its white down to the ceiling. After the tone curve. */
     private const val STEP_BACK = """
 uniform float uCeiling;
-vec3 stepBack(vec3 c,vec2 raw,float o){float light=dot(pow(c,vec3(2.2)),vec3(.2126,.7152,.0722));return c*pow(mix(1.,1./(1.+light/uCeiling),behindText(raw,uText,o)),1./2.2);}
+vec3 stepBack(vec3 c,vec2 raw,float o){return c*pow(uCeiling,textShade(raw,uText,o)/2.2);}
 """
 
     /** The classic tunnel's constants and hash. */
@@ -123,7 +117,9 @@ void main(){
  c*=vignette(raw,aspect);
  c+=vec3((hash(dot(fc,vec2(1.,31.)))-.5)*.002);
  c=stepBack(pow(max(vec3(0.),1.-exp(-c*1.55)),vec3(1.12)),raw,o);
- outColor=vec4(c*opacity,opacity);outDepth=vec4(min(gD/26.,1.));}
+ /* Half a step of the screen as grain: a long soft fall on a dark picture would show its steps */
+ c+=vec3((hash(dot(fc,vec2(7.,113.)))-.5)/255.);
+ outColor=vec4(max(c,vec3(0.))*opacity,opacity);outDepth=vec4(min(gD/26.,1.));}
 """
 
     /** DELOS's first tunnel, brighter and with finer grooves. */
@@ -436,7 +432,7 @@ void main(){float dx=max(abs(q.x)-box.x,0.),d=length(vec2(dx,q.y)),a;
  if(kind<1.5&&box.x>1.)a*=mix(.25,1.25,clamp(q.x/box.x*.5+.5,0.,1.));
  if(kind==2.){float l=core*9.*box.y+.001;a+=box.y*(exp(-abs(q.y)*1.9)*smoothstep(l,0.,abs(q.x))+exp(-abs(q.x)*1.9)*smoothstep(l,0.,abs(q.y)));}
  vec3 c=1.-exp(-1.35*col.rgb*col.a*a);vec2 raw=(gl_FragCoord.xy-uSize*.5)*vec2(1.,-1.)/uSize.y;
- /* Behind the information a particle is a hint: its light adds to the scene's ceiling */
- outColor=vec4(c*mix(1.,.36,soft)*mix(1.,uKeep,behindText(raw,uText,uOpening)),0.);}
+ /* Behind the information a particle is a hint, also where the scene still eases: its light adds to the scene's */
+ outColor=vec4(c*mix(1.,.36,soft)*pow(uKeep,min(1.,1.6*textShade(raw,uText,uOpening))),0.);}
 """
 }
