@@ -37,6 +37,7 @@ struct Client {
     std::vector<uint16_t> audio;
     bool refuse = false; // the decoder asks for a keyframe once
     int slowMs = 0;      // how long it takes for a picture
+    int setUpMs = 0;     // and for a keyframe
     std::atomic<bool> gathered{false};
     bool has(int state) { std::lock_guard<std::mutex> lock(mutex); for (int s : states) if (s == state) return true; return false; }
 };
@@ -123,7 +124,7 @@ int main() {
         [](void *u, const xs_picture *p) {
             auto c = static_cast<Client *>(u);
             int slow;
-            { std::lock_guard<std::mutex> l(c->mutex); slow = c->slowMs; }
+            { std::lock_guard<std::mutex> l(c->mutex); slow = p->idr && c->setUpMs ? c->setUpMs : c->slowMs; }
             std::this_thread::sleep_for(std::chrono::milliseconds(slow));
             std::lock_guard<std::mutex> l(c->mutex);
             if (c->refuse) { c->refuse = false; return false; }
@@ -327,6 +328,18 @@ int main() {
     const auto newest = [&] { std::lock_guard<std::mutex> l(client.mutex); return client.seconds.back(); };
     std::this_thread::sleep_for(1100ms);
     CHECK(newest().behind_total == 0 && newest().refused_total == 1 && newest().waits_total == 2);
+    {
+        // A keyframe that sets the decoder up for long: what gathered meanwhile is shown, none of it thrown away
+        std::lock_guard<std::mutex> l(client.mutex);
+        client.refuse = true;
+        client.setUpMs = 300;
+        client.slowMs = 4;
+    }
+    feedback->keyframes = 0;
+    send(200);
+    { std::lock_guard<std::mutex> l(client.mutex); client.setUpMs = 0; }
+    std::this_thread::sleep_for(1100ms);
+    CHECK(newest().behind_total == 0 && newest().refused_total == 2 && newest().waits_total == 3);
     { std::lock_guard<std::mutex> l(client.mutex); client.slowMs = 40; }
     send(60);
     { std::lock_guard<std::mutex> l(client.mutex); client.slowMs = 0; }

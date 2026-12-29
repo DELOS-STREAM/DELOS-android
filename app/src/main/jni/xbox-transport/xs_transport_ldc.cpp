@@ -86,7 +86,7 @@ public:
             // Behind is a decoder whose oldest picture has waited for more than [depth] pictures' time, not one that gets many at once: the
             // pictures behind a repaired packet all come together, and each has the time of those that came with it before it. A keyframe may set up the decoder first, which takes longer than that
             const bool behind = !inKeyframe && waiting.size() >= depth
-                                && nowUs() - waiting.front().completeUs > int64_t(depth + 1 + waiting.front().together) * kPictureUs;
+                                && nowUs() - waiting.front().sinceUs > int64_t(depth + 1 + waiting.front().together) * kPictureUs;
             if (behind || waiting.size() >= kMostWaiting) {
                 behindCount++;
                 for (auto &entry : waiting) free.push_back(entry);
@@ -113,7 +113,9 @@ public:
             entry.completeUs = nowUs();
             together = entry.completeUs - lastOfferUs < kTogetherUs ? together + 1 : 0;
             lastOfferUs = entry.completeUs;
-            entry.together = together;
+            entry.sinceUs = entry.completeUs;
+            if (waiting.size() < depth) catchingUp = false;
+            entry.together = catchingUp ? std::max(together, uint32_t(waiting.size())) : together;
             waiting.push_back(entry);
             queueMost = std::max(queueMost, uint32_t(waiting.size()));
         }
@@ -161,6 +163,7 @@ private:
         xs_sps format;
         uint32_t number, timestamp;
         int64_t firstUs, completeUs;
+        int64_t sinceUs;   // when its wait for the decoder began
         uint32_t together; // how many came right before it
     };
 
@@ -181,6 +184,13 @@ private:
             const auto held = uint32_t(nowUs() / 1000 - submitted);
             lock.lock();
             if (!inKeyframe) submitMost = std::max(submitMost, held);
+            else {
+                // What gathered while the keyframe set the decoder up is no sign of a slow one: it counts as come together now, and so does
+                // what comes until the decoder has caught up
+                uint32_t before = 0;
+                for (auto &late : waiting) { late.sinceUs = nowUs(); late.together = before++; }
+                catchingUp = true;
+            }
             inKeyframe = false;
             free.push_back(entry);
             if (taken) {
@@ -205,6 +215,7 @@ private:
     std::deque<Entry> waiting;
     std::vector<Entry> free;
     bool stopped = false, inKeyframe = false, hasTimes = false;
+    bool catchingUp = false; // with the pictures that waited for a keyframe
     xs_picture_times times{};
     std::atomic<bool> refused{false};
     uint64_t count = 0;
