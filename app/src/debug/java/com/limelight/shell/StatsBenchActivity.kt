@@ -78,7 +78,10 @@ class StatsBenchActivity : ComponentActivity() {
     private fun touchControls(root: FrameLayout, layout: String) {
         val settings = GeranosPrefs.read(GeranosPrefs.DEFAULTS + mapOf(GeranosPrefs.LAYOUT to layout, GeranosPrefs.SIZE to intent.getIntExtra("geranos_size", 100)))
         val controls = GeranosControls(null, root, this, settings, false, intent.getBooleanExtra("geranos_ps", false), GeranosPrefs.OPACITY_DEFAULT, null)
-        panel?.let { controls.watch(it::setControls) }
+        panel?.let {
+            controls.watch(it::setControls)
+            it.setRoomMaker(controls::makeRoom)
+        }
         controls.show()
     }
 
