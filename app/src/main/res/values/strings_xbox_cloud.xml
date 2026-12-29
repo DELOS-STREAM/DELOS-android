@@ -69,6 +69,7 @@
     <string name="xbox_cloud_other_text">It will be closed, and what is not saved in it is lost.</string>
     <string name="xbox_cloud_other_several">Several games are still running</string>
     <string name="xbox_cloud_other_several_text">They will be closed, and what is not saved in them is lost.</string>
+    <string name="xbox_cloud_up_to">up to %s</string>
     <string name="xbox_cloud_same">This game is running on another device</string>
     <string name="xbox_cloud_same_text">It will be closed there, and what is not saved in it is lost.</string>
     <string name="xbox_cloud_running_title">A game is still running from the cloud</string>

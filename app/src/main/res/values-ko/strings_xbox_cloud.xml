@@ -69,6 +69,7 @@
     <string name="xbox_cloud_other_text">종료되며 저장하지 않은 내용은 사라집니다.</string>
     <string name="xbox_cloud_other_several">여러 게임이 아직 실행 중입니다</string>
     <string name="xbox_cloud_other_several_text">게임이 종료되며 저장하지 않은 내용은 사라집니다.</string>
+    <string name="xbox_cloud_up_to">최대 %s</string>
     <string name="xbox_cloud_same">이 게임이 다른 기기에서 실행 중입니다</string>
     <string name="xbox_cloud_same_text">그 기기에서 종료되며 저장하지 않은 내용은 사라집니다.</string>
     <string name="xbox_cloud_running_title">클라우드 게임이 아직 실행 중입니다</string>

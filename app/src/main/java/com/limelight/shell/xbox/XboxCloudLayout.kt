@@ -18,8 +18,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Where everything of the cloud's page stands on a stage, in stage px (owner, 2026-12-28; prototype C): the player's strip, the box with the
- * games played last, the tabs and the grid of 2:3 covers. The strip and the box scroll away with the covers; the tabs stop at the content
+ * Where everything of the cloud's page stands on a stage, in stage px (owner, 2026-12-28; prototype C): the player, the
+ * games played last, the tabs and the grid of 2:3 covers. The player and those games scroll away with the covers; the tabs stop at the content
  * area's top. [columns]: the player's own number of covers a row, null the stage's.
  * [searching]: the results stand under the search field in one place, and over a [keyboard] that high, which holds the field itself, in the field's place.
  */
@@ -72,51 +72,59 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
     val fadeTop = fades * FADE_TOP / (FADE_TOP + FADE_END)
     val fadeEnd = fades - fadeTop
 
-    /** Between the page's blocks: the focus of the bar's tools keeps the air from what stands over them. */
-    val gap = ceil(FocusSpacing.AIR + TOOL.reach(TABS_HEIGHT))
+    /**
+     * Between the page's blocks (the player, "Continue playing", the tabs), which stand on the page without boxes or lines: always from one's
+     * visible edge to the next one's (owner, 2026-12-29). A focused card or tool keeps the focus air inside it.
+     */
+    val blockGap = if (tight) 44f else 52f
 
-    val boxTitleHeight = if (tight) 34f else 38f
-    val boxTitleY = FocusSpacing.AIR
+    val titleHeight = if (tight) 34f else 38f
+    /** From the title's line to the top of its capitals: what is seen of it begins there. */
+    val titleInset = if (tight) 8f else 7f
 
-    /** The box's cards, all measures from their focus and the focus air: [shown] of them, so that half a card always looks out at the row's end. */
+    /** The cards of "Continue playing", [shown] of them: half a card always looks out at the covers' right edge, and the row runs on to the screen's. */
     private inner class Cards(shown: Float) {
         var width = 0f
         var gap = 0f
-        var pad = 0f
         init {
             repeat(4) {
                 gap = ceil(CARD.minGap(width))
-                pad = ceil(FocusSpacing.AIR + CARD.reach(width))
-                width = (this@XboxCloudLayout.width - pad - floor(shown) * gap) / shown
+                width = (this@XboxCloudLayout.width - floor(shown) * gap) / shown
             }
         }
         val height = (width * 9f / 16f).roundToInt().toFloat()
-        val y = ceil(boxTitleY + boxTitleHeight + FocusSpacing.AIR + CARD.reach(height))
-        val box = if (hasRecent) y + height + ceil(CARD.reach(height) + FocusSpacing.AIR) else 0f
+        val y = ceil(titleHeight + FocusSpacing.AIR + CARD.reach(height))
     }
 
-    /** How the head gives way on a stage too short for it: smaller cards first, then no strip; a part of the first covers always shows. */
-    private val head: Pair<Cards, Float> = run {
-        val shown = if (narrow) 2.5f else if (flat) 5.5f else if (compact) 3.5f else 4.5f
-        val strip = if (flat || narrow) 100f else 112f
-        listOf(shown to strip, shown + 1f to strip, shown + 1f to 0f).map { (n, strip) -> Cards(n) to strip }.run {
-            firstOrNull { (cards, strip) ->
-                top + (if (strip > 0f) strip + gap else 0f) + (if (hasRecent) cards.box + gap else 0f) + TABS_HEIGHT + under(coverHeight) + LEAST_COVERS <= bottom
-            } ?: last()
-        }
+    /**
+     * How the head gives way on a stage too short for it: the cards get smaller, down to [LOW_CARD] high. Where still no covers would show the
+     * page opens one block down ([opening]).
+     */
+    private val cards: Cards = run {
+        val shown = if (narrow) 2.5f else if (flat) 6.5f else if (compact) 3.5f else 4.5f
+        val sizes = (0..4).map { Cards(shown + it) }.filterIndexed { i, cards -> i == 0 || cards.height >= LOW_CARD }
+        sizes.firstOrNull { shows(it, 0f) } ?: sizes.last()
     }
-    /** 0: there is no strip. */
-    val stripHeight = head.second
-    val cardWidth = head.first.width
-    val cardHeight = head.first.height
-    val cardGap = head.first.gap
-    val cardY = head.first.y
-    val boxPad = head.first.pad
-    val boxY = if (stripHeight > 0f) stripHeight + gap else 0f
-    val boxHeight = head.first.box
+    private fun shows(cards: Cards, scrolled: Float) = tabs(cards) - scrolled + TABS_HEIGHT + under(coverHeight) + LEAST_COVERS <= bottom
+
+    private fun tabs(cards: Cards): Float = top + (if (hasRecent) rowY + cards.y + cards.height else stripHeight) + blockGap - TAB_INSET
+
+    /** The player's row. */
+    val stripHeight get() = if (tight) 60f else 72f
+    val cardWidth = cards.width
+    val cardHeight = cards.height
+    val cardGap = cards.gap
+
+    /** "Continue playing" from the page's top, and its cards from its own. */
+    val rowY get() = stripHeight + blockGap - titleInset
+    val cardY = cards.y
+    val rowHeight = if (hasRecent) cardY + cardHeight else 0f
 
     /** The tabs' top while nothing is scrolled; scrolled they stand at [top]. */
-    val tabsY = top + (if (hasRecent) boxY + boxHeight else stripHeight) + gap
+    val tabsY = tabs(cards)
+
+    /** How far the page is scrolled while the focus is on the cards or the tabs: past the player where the covers would not show otherwise; Up from the cards brings him back. */
+    val opening = if (searching || !hasRecent || shows(cards, 0f)) 0f else rowY
     /** The first row's top while nothing is scrolled, and the line under the tabs that stand at [top]. */
     val pinnedY = pinned + under(coverHeight)
     val gridY = if (searching) pinnedY else tabsY + TABS_HEIGHT + under(coverHeight)
@@ -143,7 +151,7 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
      */
     fun rest(row: Int, y: Float, count: Int): Float {
         val ring = COVER.reach(coverHeight)
-        if (row == 0 && gridY + coverHeight + ring <= bottom) return 0f
+        if (row == 0 && gridY - opening + coverHeight + ring <= bottom) return opening
         val top0 = gridY + row * pitch
         val high = pinnedY + fadeTop
         val low = bottom - fadeEnd - ring - coverHeight
@@ -157,17 +165,20 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
         /** The most covers a row at all: small search results on a wide stage. */
         const val MOST = 24
         const val TABS_HEIGHT = 64f
+        /** The tab's pill stands this far inside its line. */
+        const val TAB_INSET = 2f
 
-        /** What the focus adds to a cover, to a card of the box and to a tool of the bar. */
+        /** What the focus adds to a cover, to a card of the row and to a tool of the bar. */
         val COVER = FocusLook(1.055f, RING.gap, RING.width)
         val CARD = FocusLook(1.03f, RING.gap, RING.width)
         val TOOL = FocusLook(FocusSpacing.PILL.scale, RING.gap, RING.width)
         const val COVER_RATIO = 1.5f
         private const val FADE_TOP = 104f
-        private const val FADE_END = 84f
+        const val FADE_END = 84f
         private const val SMALLEST = 158f
         private const val LEAST_COVERS = 60f
         private const val LEAST_COVER = 160f
+        private const val LOW_CARD = 104f
         private const val FLAT_HEIGHT = 960f
 
         /** The kind of a stage: the player's own number of covers belongs to it. */

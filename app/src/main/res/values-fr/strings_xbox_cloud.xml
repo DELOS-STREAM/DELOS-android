@@ -69,6 +69,7 @@
     <string name="xbox_cloud_other_text">Il sera fermé et ce qui n’est pas enregistré sera perdu.</string>
     <string name="xbox_cloud_other_several">Plusieurs jeux tournent encore</string>
     <string name="xbox_cloud_other_several_text">Ils seront fermés, et ce qui n’est pas sauvegardé sera perdu.</string>
+    <string name="xbox_cloud_up_to">jusqu’à %s</string>
     <string name="xbox_cloud_same">Ce jeu tourne sur un autre appareil</string>
     <string name="xbox_cloud_same_text">Il sera fermé là-bas, et ce qui n’est pas sauvegardé sera perdu.</string>
     <string name="xbox_cloud_running_title">Un jeu du cloud tourne encore</string>

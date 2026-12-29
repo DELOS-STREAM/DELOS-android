@@ -321,9 +321,11 @@ Layouts and components: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Start screen l
 The games of the cloud (`Screen.XboxCloud`), entered from the account circle. Prototype `build/gamepass-proto`, variant C (owner, 2026-12-28).
 Behind the same switches as the tab. Components: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Cloud cover and wide card", "Dashboard bar".
 
-1. From the top: the **strip** (player and Gamerscore, plan with the number of games, hours left), the **box** with the twelve games played
-   last, the **tabs** (all, new, leaving soon, popular; one without games is not offered) with the tools, and the **grid**. The strip and
-   the box scroll away, the tabs stay. A short stage leaves the strip out; without games played last there is no box.
+1. From the top: the **player** (his real name, or the gamertag alone; the gamertag and Gamerscore; the plan with the number of games and
+   the best picture it gives from the cloud; the hours left), **Continue playing** with the twelve games played last, the **tabs** (all, new, leaving soon, popular; one without games is not offered) with the tools, and the **grid**. The player and
+   those games scroll away, the tabs stay. They stand on the page without boxes or lines, 52 stage px between their visible edges (44 on a
+   compact stage; `XboxCloudLayout.blockGap`), and the page's ground comes up behind them as far as their texts need over a bright picture.
+   On a short stage the cards get smaller, down to 104 high; where still no covers would show the page opens one block down, and Up from the cards brings the player back; without games played last their row is not there.
 2. Only what the service said shows. It never names the day the hours renew, so the page says how often they do and never a date.
 3. **L1 / R1** turn the tabs, **L2 / R2** the covers a row (3 to 6, fewer on a narrow stage; kept for each kind of stage), **Y** opens the
    filter, **X** the focused game's info, or the search from the bar. **B** goes from deep in the grid to the top, then out.
@@ -331,7 +333,7 @@ Behind the same switches as the tab. Components: [DESIGN_SYSTEM.md](../DESIGN_SY
    The search looks through the whole catalogue, also at games outside the plan.
 5. What a check of the library changes never moves the page under the player's hand: the bottom line says what waits, and it settles once he
    is at the top, turns to another list or comes back to the page (`XboxCloudState.take`, `settle`). The focus stays on its game: another
-   filter, another number of covers a row or a card that moved in the box scrolls to it.
+   filter, another number of covers a row or a card that moved in its row scrolls to it.
 6. **A** opens the start card: the expected wait, the hours left, or why the game cannot start (outside the plan, no hours, no connection).
    A session that still runs elsewhere is named, the same game on another device too, and ends only when the player says so. Without an
    answer the card offers to try again; only its own question says that there is no connection, never an older check.

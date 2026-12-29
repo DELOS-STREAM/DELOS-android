@@ -115,7 +115,7 @@ fun StatusBar(
     cell: CellStatus? = null,
     /** In the PC's place: which settings these are ("PC settings", "PlayStation settings"; #179), never with [pcName]. */
     badge: String? = null,
-    /** What this part of the app is called, after a hairline beside the brand ("XBOX Cloud Gaming"). */
+    /** What this part of the app is called, after a hairline beside the brand ("XBOX Game Pass"). */
     section: String? = null,
 ) {
     FittedStatusBar(LocalStage.current.compact, nav, pcName, pcOnline, wifi, battery, clock, modifier, onBack, cell, badge, section)
