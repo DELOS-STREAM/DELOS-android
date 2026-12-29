@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import dev.chrisbanes.haze.HazeState
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -51,6 +52,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -103,6 +105,9 @@ import com.limelight.shell.drawBoxShadow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.roundToInt
 import com.limelight.shell.ui.PickerLayout as P
 
@@ -316,44 +321,107 @@ private fun OptionsCard(popup: RowPopup.Options, list: Float, active: Boolean, o
     }
 }
 
-/** The entries of a list that changes while it is open, in the options' look. */
+/** How the rows of a [LiveCard] take another order: [from] px off its new place, a row that is out of the others' order ([steady] false) out of sight on its way. */
+internal class RowMove(val from: Float, val steady: Boolean)
+
+/** The rows whose order among themselves is right already: the longest rising run of [was] (each new place's old one). */
+internal fun steadyRows(was: List<Int>): Set<Int> {
+    val best = IntArray(was.size) { 1 }
+    val before = IntArray(was.size) { -1 }
+    var end = 0
+    for (i in was.indices) {
+        for (j in 0 until i) if (was[j] < was[i] && best[j] >= best[i]) { best[i] = best[j] + 1; before[i] = j }
+        if (best[i] > best[end]) end = i
+    }
+    return generateSequence(end.takeIf { was.isNotEmpty() }) { before[it].takeIf { b -> b >= 0 } }.mapTo(HashSet()) { was[it] }
+}
+
+/**
+ * The entries of a list that changes while it is open, in the options' look. Another order comes once, and the focused row stays where it is on the
+ * screen: the list scrolls by as much. The rows glide there; in the light look and with reduced motion what moves fades out and in.
+ */
 @Composable
 private fun LiveCard(popup: RowPopup.Live, list: Float, active: Boolean, onClose: () -> Unit) {
     val k = stageUnit()
     val pitch = (P.OPTION + P.OPTIONS.gap) * k
+    val calm = LocalReducedMotion.current || TvLook.on
     val scroll = rememberScrollState()
     val first = remember { FocusRequester() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     if (active) LaunchedEffect(popup, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { popup.whileOpen() } }
     val entries = popup.entries()
-    val begins = remember { popup.selected }.takeIf { id -> entries.any { it.id == id && it.enabled } } ?: entries.firstOrNull { it.enabled }?.id
+    val begins = remember { popup.selected.takeIf { id -> entries.any { it.id == id && it.enabled } } ?: entries.firstOrNull { it.enabled }?.id }
     InitialFocus(first)
     LaunchedEffect(Unit) {
         withFrameNanos { }
         scroll.scrollTo((entries.indexOfFirst { it.id == begins }.coerceAtLeast(0) * pitch).roundToInt())
     }
-    // Another order: the list moves with the focused entry, before anything is drawn
     var focused by remember { mutableStateOf(begins) }
-    val ids = entries.map { it.id }
-    val drawn = remember { arrayOf(ids) }
+    val wanted = entries.map { it.id }
+    var order by remember { mutableStateOf(wanted) }
+    val same = order.size == wanted.size && order.toSet() == wanted.toSet()
+    val shown = if (same) order else wanted
+    val drawn = remember { arrayOf(shown) }
+    var moves by remember { mutableStateOf(emptyMap<String, RowMove>()) }
+    /** Of the glide, or of the fade out (to 0) and in again. */
+    val progress = remember { mutableFloatStateOf(1f) }
+    fun scrolled(to: List<String>): Float = (scroll.value + (to.indexOf(focused) - drawn[0].indexOf(focused)) * pitch).coerceIn(0f, scroll.maxValue.toFloat())
     SideEffect {
-        val from = drawn[0].indexOf(focused)
-        val to = ids.indexOf(focused)
-        if (from >= 0 && to >= 0 && from != to) scroll.dispatchRawDelta((to - from) * pitch)
-        drawn[0] = ids
+        val was = drawn[0]
+        if (was == shown) return@SideEffect
+        val y = scroll.value
+        val to = if (focused in was && focused in shown) scrolled(shown) else y.toFloat()
+        drawn[0] = shown
+        scroll.dispatchRawDelta(to - y)
+        if (!same || calm) return@SideEffect
+        val places = shown.map(was::indexOf)
+        val steady = steadyRows(places)
+        moves = shown.withIndex().associate { (i, id) -> id to RowMove((places[i] - i) * pitch + to - y, id == focused || places[i] in steady) }
+        progress.floatValue = 0f
     }
+    LaunchedEffect(wanted) {
+        if (wanted == order) return@LaunchedEffect
+        val glides = same
+        try {
+            if (glides && calm) {
+                val by = scrolled(wanted) - scroll.value
+                moves = wanted.filter { abs((wanted.indexOf(it) - order.indexOf(it)) * pitch - by) > .5f }.associateWith { RowMove(0f, false) }
+                animate(1f, 0f, animationSpec = tween(Motion.INFO_OUT, easing = Motion.Ease)) { value, _ -> progress.floatValue = value }
+            }
+            order = wanted
+            withFrameNanos { }
+            if (glides && calm) animate(0f, 1f, animationSpec = tween(Motion.FADE, easing = Motion.Ease)) { value, _ -> progress.floatValue = value }
+            else if (glides) animate(0f, 1f, animationSpec = tween(REORDER_MS, easing = Motion.TitleEase)) { value, _ -> progress.floatValue = value }
+        } finally {
+            order = wanted
+            moves = emptyMap()
+            progress.floatValue = 1f
+        }
+    }
+    val byId = entries.associateBy { it.id }
     Column(Modifier.fillMaxSize().focusTrap(active).padding(vertical = P.PAD.px), verticalArrangement = Arrangement.spacedBy(P.GAP.px)) {
         CardTitle(popup.title)
         Column(Modifier.fillMaxWidth().height(list.px).smoothWheelScrolling(scroll).verticalScroll(scroll).padding(horizontal = P.LIST_SIDE.px, vertical = P.LIST_ROOM.px), verticalArrangement = Arrangement.spacedBy(P.OPTIONS.gap.px)) {
-            for (entry in entries) key(entry.id) {
-                OptionRow(entry.label, current = entry.id == popup.selected, requester = if (entry.id == begins) first else null, live = entry, onFocused = { focused = entry.id }) {
-                    popup.onPick(entry.id)
-                    onClose()
+            for (id in shown) key(id) {
+                val entry = byId.getValue(id)
+                Box(Modifier.graphicsLayer {
+                    val move = moves[id] ?: return@graphicsLayer
+                    val p = progress.floatValue
+                    translationY = move.from * (1f - p)
+                    if (!move.steady) alpha = if (calm) p else cos(PI.toFloat() * p).let { it * it }
+                }) {
+                    OptionRow(entry.label, current = id == popup.selected, requester = if (id == begins) first else null, live = entry, onFocused = { focused = id }) {
+                        popup.onPick(id)
+                        onClose()
+                    }
                 }
             }
         }
     }
 }
+
+/** The rows of a [LiveCard] on their way to their new places. */
+private const val REORDER_MS = 560
 
 /** An option (`.menu-item` of the prototype): the focused one on a tint of the main color with a 3 px ring, the current one with a check. */
 @Composable

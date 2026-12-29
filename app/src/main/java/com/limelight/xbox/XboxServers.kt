@@ -46,7 +46,10 @@ internal interface XboxServers {
     /** The XBOX settings are open: learns the servers and measures those without a number, the likely nearest first; once all are in the list is in their order. */
     suspend fun measure()
 
-    /** The list is open: it stands in the order of the numbers there are, and those older than a minute are measured again in their places. */
+    /** The list is about to open: it stands in the order of the numbers. */
+    fun arrange()
+
+    /** The list is open: numbers older than a minute are measured again in their places. */
     suspend fun opened()
 
     /** The player chose [name]; null: Automatic. */
@@ -57,7 +60,8 @@ internal interface XboxServers {
 }
 
 internal class XboxLiveServers(private val tokens: () -> XboxTokens, private val store: XboxStore, private val clock: XboxClock, private val log: XboxLog,
-                               private val streaming: () -> Boolean, private val io: CoroutineDispatcher = Dispatchers.IO, private val ping: () -> XboxPing = ::XboxAzurePing) : XboxServers {
+                               private val streaming: () -> Boolean, private val io: CoroutineDispatcher = Dispatchers.IO, private val rest: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
+                               private val ping: () -> XboxPing = ::XboxAzurePing) : XboxServers {
     private val flow = MutableStateFlow(CloudServers())
     override val state: StateFlow<CloudServers> get() = flow
 
@@ -70,7 +74,9 @@ internal class XboxLiveServers(private val tokens: () -> XboxTokens, private val
             ask(flow.value.run { (listOfNotNull(plays, automatic) + servers).distinct().filter { it !in ms } })
             if (flow.value.run { servers.all(ms::containsKey) }) {
                 roundAt = clock.now()
-                sort()
+                // The last number is read before the rows go
+                rest(SETTLED_MS)
+                arrange()
             }
         }
     }
@@ -78,7 +84,6 @@ internal class XboxLiveServers(private val tokens: () -> XboxTokens, private val
     override suspend fun opened() {
         // The first round goes on by itself
         val before = roundAt ?: return measure()
-        sort()
         if (clock.now() - before >= FRESH_MS) round {
             ask(flow.value.run { (listOfNotNull(plays, automatic) + servers).distinct() })
             roundAt = clock.now()
@@ -91,7 +96,8 @@ internal class XboxLiveServers(private val tokens: () -> XboxTokens, private val
         try { what() } finally { asking = false }
     }
 
-    private fun sort() = flow.update { now -> now.copy(servers = now.servers.sortedBy { name -> now.ms[name]?.takeIf { it != CloudServers.SILENT } ?: Int.MAX_VALUE }) }
+    override fun arrange() = flow.update { now -> if (roundAt == null) return@update now
+         now.copy(servers = now.servers.sortedBy { name -> now.ms[name]?.takeIf { it != CloudServers.SILENT } ?: Int.MAX_VALUE }) }
 
     override fun choose(name: String?) {
         store.server = name
@@ -164,6 +170,8 @@ internal class XboxLiveServers(private val tokens: () -> XboxTokens, private val
         const val AT_ONCE = 8
         /** For one server, its name looked up and every try. */
         const val LIMIT_MS = 5_000L
+        /** As long as a number takes to come in ([com.limelight.shell.ui.Orbit]). */
+        const val SETTLED_MS = 520L
         /** So long the numbers are good for another opening of the list. */
         const val FRESH_MS = 60_000L
     }

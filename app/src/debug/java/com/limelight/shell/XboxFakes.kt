@@ -114,8 +114,10 @@ internal class XboxFakes(private val state: String?, private val walk: Boolean =
             override suspend fun measure() {
                 if (name != "later" || state.value.ms.isNotEmpty()) return
                 for (server in start.servers) { kotlinx.coroutines.delay(400); state.value = state.value.run { copy(ms = ms + (server to all.getValue(server))) } }
+                kotlinx.coroutines.delay(520)
                 state.value = state.value.copy(servers = order)
             }
+            override fun arrange() = Unit
             override suspend fun opened() = Unit
             override fun choose(name: String?) { state.value = state.value.copy(chosen = name, refused = emptySet()) }
             override fun leave() = Unit

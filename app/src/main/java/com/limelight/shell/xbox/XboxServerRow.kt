@@ -12,7 +12,6 @@ import com.limelight.shell.ui.LocalRowPicker
 import com.limelight.shell.ui.Reading
 import com.limelight.shell.ui.RowPopup
 import com.limelight.shell.ui.RowValue
-import com.limelight.shell.ui.StatusTone
 import com.limelight.shell.ui.Symbols
 import com.limelight.shell.ui.textResources
 import com.limelight.xbox.CloudServers
@@ -34,13 +33,10 @@ private val PLACES: Map<String, Int> = mapOf(
     "AUSTRALIASOUTHEAST" to R.string.xbox_server_australiasoutheast,
 )
 
-/** How good a way of [ms] is for play: up to 40 ms hardly felt, up to 90 ms felt in quick games. */
-internal fun wayTone(ms: Int): StatusTone = if (ms <= 40) StatusTone.OK else if (ms <= 90) StatusTone.WARN else StatusTone.BAD
-
 private fun reading(res: ShellText, state: CloudServers, server: String?): Reading {
     val silent = res.getString(R.string.xbox_server_silent)
     val ms = server?.let(state.ms::get) ?: if (state.failed) CloudServers.SILENT else null
-    return Reading(when (ms) { null -> null; CloudServers.SILENT -> silent; else -> "$ms ms" }, ms?.takeIf { it != CloudServers.SILENT }?.let(::wayTone), listOf(silent, "888 ms")) // l10n-ignore
+    return Reading(when (ms) { null -> null; CloudServers.SILENT -> silent; else -> "$ms ms" }, ms == CloudServers.SILENT, listOf(silent, "888 ms")) // l10n-ignore
 }
 
 /** The list's entries: Automatic with the server Microsoft gives, the chosen one if it is not offered any more, then every server in the order of [state]. */
@@ -67,6 +63,7 @@ internal fun serverRow(servers: XboxServers): ConsoleRow {
     // Automatic where the chosen one cannot play: the value is what plays
     val value = state.chosen?.takeIf { note == null }?.let { serverName(res::getString, it) } ?: res.getString(R.string.xbox_settings_resolution_auto)
     return ConsoleRow(SERVER, Symbols.CLOUD, label, help, listOfNotNull(note, help).joinToString("\n\n"), RowValue.Text(value, reading(res, state, state.plays)) {
+        servers.arrange()
         picker?.invoke(RowPopup.Live(label, MOST, state.chosen?.takeUnless { state.gone } ?: AUTOMATIC,
             entries = {
                 val now by servers.state.collectAsStateWithLifecycle()

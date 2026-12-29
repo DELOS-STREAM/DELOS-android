@@ -521,11 +521,11 @@ subscription can set a lower limit in the cloud (12 Mbit/s for every plan but Ul
 
 1. The way to all of them is measured while the XBOX settings are open, any tab, once the screen has come in: the server in use first, then the likely
    nearest, eight at once, five seconds at most for each. Leaving the settings or a stream's start cancels it, and the numbers go with the settings.
-2. The list opens with the numbers there are, Automatic on top with the server Microsoft gives now; a missing number has a loading circle in its place, a server
+2. The list opens with the numbers there are, Automatic on top with the server Microsoft gives now; a missing number has the loading circle in its place ([Reading](../DESIGN_SYSTEM.md)), a server
    without an answer says so. The list is put in the order of the numbers once all are in, and moves with the focused entry. Numbers older than a
    minute are measured again when the list opens and change in their places; the new order comes with the next opening.
-3. The number is the shortest of three connections to Azure in the same region, there and back; the service's own test servers do not answer. The dot
-   beside it is green up to 40 ms, orange up to 90, red above; it never stands alone.
+3. The number is the shortest of three connections to Azure in the same region, there and back; the service's own test servers do not answer. No colour
+   rates it.
 4. The choice is kept for each account. A server that is not offered any more is shown as unavailable, and one that refused a start rests for 30
    minutes: Automatic plays, the row's help says why, and a refusal is told in the stream too.
 5. The login says that no region may be chosen. Whether another one really plays is still to be seen: `XBOX_SERVER_CHOICE` hides the row.

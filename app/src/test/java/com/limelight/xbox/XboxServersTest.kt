@@ -1,10 +1,8 @@
 package com.limelight.xbox
 
-import com.limelight.shell.ui.StatusTone
 import com.limelight.shell.xbox.serverEntries
 import com.limelight.shell.xbox.serverName
 import com.limelight.shell.xbox.serverNote
-import com.limelight.shell.xbox.wayTone
 import com.limelight.R
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -39,12 +37,13 @@ class XboxServersTest {
     private var streaming = false
     private val asked = ArrayList<String>()
     private var closed = 0
+    private val waited = ArrayList<Long>()
     private var way: (String) -> Int? = { mapOf("AUSTRALIAEAST" to 280, "UKSOUTH" to 40, "WESTEUROPE" to 18, "SWEDENCENTRAL" to 31)[it] }
     private val ping = object : XboxPing {
         override fun ms(server: String): Int? { synchronized(asked) { asked += server }; return way(server) }
         override fun close() { closed++ }
     }
-    private val servers = XboxLiveServers({ tokens }, store, clock, log, { streaming }, Dispatchers.Unconfined) { ping }
+    private val servers = XboxLiveServers({ tokens }, store, clock, log, { streaming }, Dispatchers.Unconfined, { waited += it }) { ping }
     private val now get() = servers.state.value
     private val res = RuntimeEnvironment.getApplication().resources
 
@@ -70,6 +69,7 @@ class XboxServersTest {
         assertEquals("WESTEUROPE" to CloudServers.SILENT, now.automatic to now.ms["NOWHERE"])
         assertEquals("the free offer refuses this account and that says nothing", false, now.failed)
         assertEquals(1, closed)
+        assertEquals("the last number is read first", listOf(XboxLiveServers.SETTLED_MS), waited)
         asked.clear()
         servers.measure()
         servers.opened()
@@ -87,12 +87,12 @@ class XboxServersTest {
         servers.opened()
         assertEquals(listOf(order), seen.distinct())
         assertEquals(order to 10, now.servers to now.ms["UKSOUTH"])
-        servers.opened()
+        servers.arrange()
         assertEquals("the next opening has the new order", "UKSOUTH", now.servers.first())
     }
 
     @Test fun signedOutAsksNobody() = runBlocking {
-        val out = XboxLiveServers({ XboxTokens(service, clock, FakeStore(), log) }, FakeStore(), clock, log, { false }, Dispatchers.Unconfined) { ping }
+        val out = XboxLiveServers({ XboxTokens(service, clock, FakeStore(), log) }, FakeStore(), clock, log, { false }, Dispatchers.Unconfined, { waited += it }) { ping }
         out.measure()
         out.opened()
         assertEquals(0 to 0, service.requests.size to asked.size)
@@ -108,7 +108,7 @@ class XboxServersTest {
             override fun ms(server: String): Int? { asking.countDown(); cut.await(5, TimeUnit.SECONDS); return null }
             override fun close() { cut.countDown() }
         }
-        val slow = XboxLiveServers({ tokens }, store, clock, log, { false }, Dispatchers.IO) { waiting }
+        val slow = XboxLiveServers({ tokens }, store, clock, log, { false }, Dispatchers.IO, {}) { waiting }
         val page = scope.launch { try { slow.measure() } finally { gone.countDown() } }
         assertTrue(asking.await(5, TimeUnit.SECONDS))
         page.cancel()
@@ -143,7 +143,7 @@ class XboxServersTest {
             }
             override fun close() { all.complete(Unit) }
         }
-        val many = XboxLiveServers({ tokens }, store, clock, log, { false }, Dispatchers.IO) { counting }
+        val many = XboxLiveServers({ tokens }, store, clock, log, { false }, Dispatchers.IO, {}) { counting }
         runBlocking { many.measure(); all.await() }
         assertEquals(XboxLiveServers.AT_ONCE to 20, most to many.state.value.ms.size)
     }
@@ -181,7 +181,6 @@ class XboxServersTest {
         servers.measure()
         assertEquals("shown, but not to be chosen", "GONE" to false, entries()[1].run { label to enabled })
         assertEquals("the room is the same whatever it says", 1, entries().mapNotNull { it.reading?.widest }.distinct().size)
-        assertEquals(listOf(StatusTone.OK, StatusTone.WARN, StatusTone.BAD), listOf(40, 90, 91).map(::wayTone))
     }
 
     @Test fun everyServerOfTheLoginHasAName() {
