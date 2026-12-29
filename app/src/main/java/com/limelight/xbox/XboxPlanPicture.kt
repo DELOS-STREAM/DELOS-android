@@ -9,10 +9,13 @@ package com.limelight.xbox
  */
 internal data class XboxPlanPicture(val lines: Int, val megabits: Int) {
     companion object {
+        /** What the best plan gives. */
+        const val MOST_LINES = 1440
+
         /** For a [plan] as [XboxLiveLibrary.plan] names it; null when it is not known, and then nothing is said. */
         fun of(plan: String?): XboxPlanPicture? = when {
             plan == null || !plan.startsWith("Game Pass ") -> null // l10n-ignore
-            plan.endsWith(" Ultimate") -> XboxPlanPicture(1440, 30) // l10n-ignore
+            plan.endsWith(" Ultimate") -> XboxPlanPicture(MOST_LINES, 30) // l10n-ignore
             else -> XboxPlanPicture(1080, 12)
         }
     }

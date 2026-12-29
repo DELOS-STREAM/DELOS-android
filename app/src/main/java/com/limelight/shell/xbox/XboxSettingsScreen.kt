@@ -44,6 +44,7 @@ import com.limelight.shell.ui.RowValue
 import com.limelight.shell.ui.Symbols
 import com.limelight.shell.ui.isTvDevice
 import com.limelight.shell.ui.textResources
+import com.limelight.xbox.XboxPlanPicture
 import com.limelight.xbox.XboxPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -85,12 +86,16 @@ internal enum class XboxSettingsTab(@StringRes override val label: Int, override
 
     companion object {
         /** An XBOX: 30 or 60 pictures of H.264 without HDR, whose bitrate ends where its quality tier does. */
-        val KIND = ConsoleSettingsKind(
+        val KIND = kind(null)
+
+        /** With what the signed-in plan gives in the cloud ([best]) in the bitrate's help; null: a sentence for every plan. */
+        fun kind(best: XboxPlanPicture?) = ConsoleSettingsKind(
             hidden = LEFT_OUT, codecs = setOf(com.limelight.shell.settings.VideoCodec.H264),
             allowed = mapOf(XboxPrefs.FPS to setOf("30", "60"), XboxPrefs.FRAME_PACING to XboxPrefs.PACING_MODES),
             help = mapOf(XboxPrefs.FPS to R.string.ps_help_list_fps, XboxPrefs.BITRATE to R.string.xbox_settings_bitrate_help),
             texts = mapOf(PsPrefs.METERED_BITRATE to R.string.xbox_settings_metered_bitrate_help, PsPrefs.GYRO_AIM to R.string.xbox_settings_gyro_aim_help),
-            bitrate = ConsoleBitrate({ XboxPrefs.MAX_BITRATE_KBPS }, XboxPrefs::sureKbps, XboxPrefs::reportedKbps, R.string.xbox_settings_bitrate_note),
+            bitrate = ConsoleBitrate({ XboxPrefs.MAX_BITRATE_KBPS }, XboxPrefs::sureKbps, XboxPrefs::reportedKbps,
+                if (best == null) R.string.xbox_settings_bitrate_note else R.string.xbox_settings_bitrate_plan, best?.megabits ?: 0),
             gyroAimHeld = R.string.xbox_settings_gyro_aim_lt, internetPlay = false,
             settings = { tab, row -> Screen.XboxSettings(entries.firstOrNull { it.like?.name == tab }?.name, row) },
         )
@@ -133,15 +138,18 @@ internal fun XboxSettingsScreen(
     LaunchedEffect(activity) { if (activity != null) caps = withContext(Dispatchers.Default) { SettingsCapabilities.read(activity) } }
     val tv = remember(context) { isTvDevice(context) }
     val tabs = remember(caps, tv) { XboxSettingsTab.visible(caps?.hidden.orEmpty() + if (tv) setOf(EDGE_BLUR_KEY) else emptySet()) }
+    val player by rememberXbox().player.collectAsStateWithLifecycle()
+    val best = XboxPlanPicture.of(player?.plan)
+    val kind = remember(best) { XboxSettingsTab.kind(best) }
     ConsoleSettings(
         tabs, startTab, startRow, ready = caps != null, side = PlatformSide.XBOX, note = stringResource(R.string.xbox_settings_note),
         rowsOf = { tab ->
             val rows = when (tab.like) {
                 null -> accountRows()
-                PsSettingsTab.STREAM -> streamRows(values, prefs) + consoleRows(tab.like, XboxSettingsTab.KIND, profiles.catalog, stream, controller, values, caps, prefs)
-                PsSettingsTab.APPEARANCE -> consoleRows(tab.like, XboxSettingsTab.KIND, profiles.catalog, stream, controller, values, caps, prefs) +
+                PsSettingsTab.STREAM -> streamRows(values, prefs, best) + consoleRows(tab.like, kind, profiles.catalog, stream, controller, values, caps, prefs)
+                PsSettingsTab.APPEARANCE -> consoleRows(tab.like, kind, profiles.catalog, stream, controller, values, caps, prefs) +
                     if (tv) emptyList() else listOf(edgeBlurRow(res, appearance, updateAppearance))
-                else -> consoleRows(tab.like, XboxSettingsTab.KIND, profiles.catalog, stream, controller, values, caps, prefs)
+                else -> consoleRows(tab.like, kind, profiles.catalog, stream, controller, values, caps, prefs)
             }
             tab.sections.flatMap { it.keys }.mapNotNull { key -> rows.firstOrNull { it.key == key } }
         },
@@ -153,9 +161,9 @@ internal fun XboxSettingsScreen(
 
 private const val RUMBLE_INTENSITY = "controller_rumble_intensity"
 
-/** What only an XBOX has: the size it is asked for, and the one format it sends. */
+/** What only an XBOX has: the size it is asked for, with what the plan gives of it in the cloud ([best]), and the one format it sends. */
 @Composable
-private fun streamRows(values: Map<String, *>, prefs: SharedPreferences): List<ConsoleRow> {
+private fun streamRows(values: Map<String, *>, prefs: SharedPreferences, best: XboxPlanPicture?): List<ConsoleRow> {
     val res = textResources()
     val names = XboxPrefs.SIZES.map { if (it == XboxPrefs.AUTO) res.getString(R.string.xbox_settings_resolution_auto) else "${it}p" } // l10n-ignore
     val size = PsSettingsLogic.choiceIndex(XboxPrefs.SIZES, values[XboxPrefs.SIZE] as? String ?: XboxPrefs.AUTO)
@@ -163,10 +171,18 @@ private fun streamRows(values: Map<String, *>, prefs: SharedPreferences): List<C
     val help = res.getString(R.string.xbox_settings_resolution_help)
     val format = res.getString(R.string.xbox_settings_format_help)
     return listOf(
-        ConsoleRow(XboxPrefs.SIZE, Symbols.RESOLUTION, res.getString(R.string.title_resolution_list), help, "${names[size]}\n\n$help",
+        ConsoleRow(XboxPrefs.SIZE, Symbols.RESOLUTION, res.getString(R.string.title_resolution_list), help, "${names[size]}\n\n$help\n\n${res.getString(planHelp(best), best?.lines ?: 0)}",
             RowValue.Choice(names[size], { step -> pick(PsSettingsLogic.nextChoice(size, step, names.size)) }, options = names, selected = size, onPick = ::pick)),
         ConsoleRow(FORMAT, Symbols.MONITOR, res.getString(R.string.xbox_settings_format), format, format, RowValue.Info("H.264 · SDR")), // l10n-ignore
     )
+}
+
+/** What the resolution's help says of the cloud. */
+@StringRes
+internal fun planHelp(best: XboxPlanPicture?): Int = when {
+    best == null -> R.string.xbox_settings_resolution_any_plan
+    best.lines < XboxPlanPicture.MOST_LINES -> R.string.xbox_settings_resolution_plan
+    else -> R.string.xbox_settings_resolution_best_plan
 }
 
 /** The account: the subscription and its hours while the app offers the cloud and the service gave them, who is signed in, and in or out. */

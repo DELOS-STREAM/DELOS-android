@@ -119,7 +119,7 @@ fun PsSettingsScreen(
 /** Where a console's bitrate slider and its zones end, in kbit/s: [most] with the lock open or not, [sure] and [reported] by the picture's lines. */
 internal class ConsoleBitrate(val most: (unlocked: Boolean) -> Int, val sure: (Int) -> Int, val reported: (Int) -> Int,
                               /** What the help says besides the zones. */
-                              @param:StringRes val note: Int? = null)
+                              @param:StringRes val note: Int? = null, /** The number in it, if it has one. */ val noteValue: Int = 0)
 
 /** What the rows of a console's settings differ in; everything else is the same for a PlayStation and an XBOX ([consoleRows]). */
 internal class ConsoleSettingsKind(
@@ -206,7 +206,7 @@ internal fun consoleRows(
             }
             // The bitrate's help is its zones (the PC text points at the stream menu's bitrate, which a console stream lacks)
             val row = ConsoleRow(spec.key, spec.icon, spec.label, spec.description,
-                if (bitrate) listOfNotNull(R.string.ps_settings_bitrate_zones, kind.bitrate.note).joinToString("\n\n") { res.getString(it) }
+                if (bitrate) listOfNotNull(res.getString(R.string.ps_settings_bitrate_zones), kind.bitrate.note?.let { res.getString(it, kind.bitrate.noteValue) }).joinToString("\n\n")
                 else PsSettingsLogic.details(res, spec, values, choices, budget, caps?.decoderNote(res, spec.key, decoded, kind.codecs)), value,
                 enabled = caps != null && stream.enabled(spec, caps, gpu) && !(bitrate && auto), impact = impact(spec.key, values),
                 gpuFit = SettingsHelp.gpuFit(res, spec.key, values, gpu))

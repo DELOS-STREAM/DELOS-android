@@ -108,6 +108,10 @@
     <string name="xbox_settings_resolution_auto">자동</string>
     <string name="xbox_settings_bitrate_help">본체가 초당 보낼 수 있는 최대 데이터예요. 높으면 더 선명하고, 낮으면 약한 네트워크에 맞아요. 본체가 허용한 것보다 적게 보낼 수도 있어요.</string>
     <string name="xbox_settings_bitrate_note">클라우드에서는 구독에 따라 상한이 더 낮을 수 있어요.</string>
+    <string name="xbox_settings_resolution_plan">Cloud gaming에서는 구독에 따라 최대 %1$dp까지 나와요. 1440p는 Ultimate에서만 돼요. 내 본체에는 구독이 영향을 주지 않아요.</string>
+    <string name="xbox_settings_resolution_best_plan">Cloud gaming에서는 구독에 따라 최대 %1$dp까지 나와요. 내 본체에는 영향을 주지 않아요.</string>
+    <string name="xbox_settings_resolution_any_plan">Cloud gaming의 최고 화질은 구독에 따라 달라요. 1440p는 Ultimate에서만 돼요. 내 본체에는 영향을 주지 않아요.</string>
+    <string name="xbox_settings_bitrate_plan">Cloud gaming에서는 구독에 따라 최대 약 %1$d Mbps까지 나와요. 내 본체에는 영향을 주지 않아요.</string>
     <string name="xbox_settings_metered_bitrate_help">데이터 제한 네트워크(모바일 데이터, 핫스팟)에서 XBOX 스트림이 쓰는 최대치예요. 낮을수록 데이터를 덜 써요. 5 Mbps는 시간당 약 2.3 GB예요.</string>
     <string name="xbox_settings_gyro_aim_help">기기를 돌리면 오른쪽 스틱이 움직여 어떤 게임에서도 조준할 수 있어요. LT: LT를 누르는 동안만.</string>
     <string name="xbox_settings_gyro_aim_lt">LT 누를 때</string>
