@@ -2,7 +2,7 @@
  * Created by Karim Mreisi.
  */
 
-package com.limelight.binding.input.virtual_controller;
+package com.limelight.binding.input.keyboard;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -10,13 +10,14 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.view.MotionEvent;
 
+
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * This is a analog stick on screen element. It is used to get 2-Axis user input.
  */
-public class AnalogStick extends VirtualControllerElement {
+public class KeyAnalogStick extends keyBoardVirtualControllerElement {
 
     /**
      * outer radius size in percent of the ui element
@@ -164,7 +165,7 @@ public class AnalogStick extends VirtualControllerElement {
         }
     }
 
-    public AnalogStick(VirtualController controller, Context context, int elementId) {
+    public KeyAnalogStick(KeyBoardController controller, Context context, String elementId) {
         super(controller, context, elementId);
         // reset stick position
         position_stick_x = getWidth() / 2;
@@ -221,12 +222,36 @@ public class AnalogStick extends VirtualControllerElement {
     protected void onElementDraw(Canvas canvas) {
         // set transparent background
         canvas.drawColor(Color.TRANSPARENT);
-        // Delos: the on-screen controls' own look; the knob follows the finger, the ring lights up on a click
-        boolean moved = stick_state != STICK_STATE.NO_MOVEMENT;
-        OscStyle.drawStick(canvas, getWidth() / 2f, getHeight() / 2f, radius_complete, radius_dead_zone,
-                moved ? position_stick_x : getWidth() / 2f, moved ? position_stick_y : getHeight() / 2f, radius_analog_stick,
-                moved, isPressed() && click_state != CLICK_STATE.SINGLE, elementOpacity(), getResources().getDisplayMetrics().density);
-        drawConfigFrame(canvas);
+
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(getDefaultStrokeWidth());
+
+        // draw outer circle
+        if (!isPressed() || click_state == CLICK_STATE.SINGLE) {
+            paint.setColor(getDefaultColor());
+        } else {
+            paint.setColor(pressedColor);
+        }
+        canvas.drawCircle(getWidth() / 2, getHeight() / 2, radius_complete, paint);
+
+        paint.setColor(getDefaultColor());
+        // draw dead zone
+        canvas.drawCircle(getWidth() / 2, getHeight() / 2, radius_dead_zone, paint);
+
+        // draw stick depending on state
+        switch (stick_state) {
+            case NO_MOVEMENT: {
+                paint.setColor(getDefaultColor());
+                canvas.drawCircle(getWidth() / 2, getHeight() / 2, radius_analog_stick, paint);
+                break;
+            }
+            case MOVED_IN_DEAD_ZONE:
+            case MOVED_ACTIVE: {
+                paint.setColor(pressedColor);
+                canvas.drawCircle(position_stick_x, position_stick_y, radius_analog_stick, paint);
+                break;
+            }
+        }
     }
 
     private void updatePosition(long eventTime) {

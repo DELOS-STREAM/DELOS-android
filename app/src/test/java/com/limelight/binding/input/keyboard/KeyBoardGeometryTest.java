@@ -1,4 +1,4 @@
-package com.limelight.binding.input.virtual_controller.keyboard;
+package com.limelight.binding.input.keyboard;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -112,5 +112,72 @@ public class KeyBoardGeometryTest {
         assertArrayEquals(new int[] { 15, 210, 105, 105 }, KeyBoardGeometry.key(14, 1920, 1080));
         assertArrayEquals(new int[] { 60, 615, 262, 262 }, KeyBoardGeometry.stick(1920, 1080));
         assertArrayEquals(new int[] { 1380, 615, 262, 262 }, KeyBoardGeometry.dpad(1920, 1080));
+    }
+
+    // --- saved layouts
+
+    @Test
+    public void aSavedLayoutOnTheSameScreenIsKept() {
+        assertArrayEquals(new int[] { 100, 200, 150, 150 }, KeyBoardGeometry.mapSaved(100, 200, 150, 150, 1920, 1080, 1920, 1080));
+    }
+
+    @Test
+    public void aLayoutSavedBeforeTheScreenWasStoredIsKeptWhenItFits() {
+        assertArrayEquals(new int[] { 1500, 300, 150, 150 }, KeyBoardGeometry.mapSaved(1500, 300, 150, 150, 0, 0, 1920, 1080));
+    }
+
+    @Test
+    public void aLayoutSavedBeforeTheScreenWasStoredIsPulledOntoASmallerScreenWhenItsCenterIsOffIt() {
+        // A right-hand button at x 1700 on a 960 wide screen used to be off it
+        int[] r = KeyBoardGeometry.mapSaved(1700, 900, 150, 150, 0, 0, 960, 720);
+        assertArrayEquals(new int[] { 810, 570, 150, 150 }, r);
+        // one pushed half over the edge of the screen it was saved on stays so (its center is on the screen)
+        assertArrayEquals(new int[] { 880, 300, 150, 150 }, KeyBoardGeometry.mapSaved(880, 300, 150, 150, 0, 0, 960, 720));
+        // one whose center is off the screen is moved onto it
+        assertArrayEquals(new int[] { 810, 570, 150, 150 }, KeyBoardGeometry.mapSaved(1000, 800, 150, 150, 0, 0, 960, 720));
+    }
+
+    @Test
+    public void aLayoutSavedAtAnotherResolutionOfTheSameShapeScales() {
+        assertArrayEquals(new int[] { 30, 307, 225, 225 }, KeyBoardGeometry.mapSaved(60, 615, 450, 450, 1920, 1080, 960, 540));
+        assertArrayEquals(new int[] { 3180, 630, 300, 300 }, KeyBoardGeometry.mapSaved(1590, 315, 150, 150, 1920, 1080, 3840, 2160));
+    }
+
+    @Test
+    public void aLayoutSavedOn16by9KeepsTheRightControlsOnTheRightEdgeOf21by9() {
+        // The right edge of A is 1740 on 1920x1080: 180 from the edge
+        int[] a = KeyBoardGeometry.mapSaved(1590, 315, 150, 150, 1920, 1080, 2520, 1080);
+        assertEquals(2520 - 180, a[0] + a[2]);
+        assertEquals(315, a[1]);
+        assertEquals(150, a[2]);
+        // the left control stays 60 from the left edge
+        assertEquals(60, KeyBoardGeometry.mapSaved(60, 615, 450, 450, 1920, 1080, 2520, 1080)[0]);
+        // and the middle one stays in the middle
+        int[] guide = KeyBoardGeometry.mapSaved(870, 960, 180, 105, 1920, 1080, 2520, 1080);
+        assertEquals(1260, guide[0] + guide[2] / 2);
+    }
+
+    @Test
+    public void aLayoutSavedOn16by9FitsAndKeepsTheProportionsOnEveryScreen() {
+        int[][] saved = { { 60, 615, 450, 450 }, { 1590, 315, 150, 150 }, { 870, 960, 180, 105 } };
+        for (int[] shape : SHAPES) {
+            int w = shape[0];
+            int h = shape[1];
+            float k = Math.min((float) w / 1920, (float) h / 1080);
+            for (int[] s : saved) {
+                int[] r = KeyBoardGeometry.mapSaved(s[0], s[1], s[2], s[3], 1920, 1080, w, h);
+                String what = w + "x" + h + " from " + s[0];
+                assertTrue(what, r[0] >= 0 && r[1] >= 0 && r[0] + r[2] <= w && r[1] + r[3] <= h);
+                assertEquals(what + " width", s[2] * k, r[2], 1.0);
+                assertEquals(what + " height", s[3] * k, r[3], 1.0);
+            }
+        }
+    }
+
+    @Test
+    public void clampKeepsARectangleOnTheScreen() {
+        assertArrayEquals(new int[] { 0, 0, 10, 10 }, KeyBoardGeometry.clamp(-5, -5, 10, 10, 100, 50));
+        assertArrayEquals(new int[] { 90, 40, 10, 10 }, KeyBoardGeometry.clamp(200, 200, 10, 10, 100, 50));
+        assertArrayEquals(new int[] { 0, 0, 100, 50 }, KeyBoardGeometry.clamp(30, 30, 300, 300, 100, 50));
     }
 }

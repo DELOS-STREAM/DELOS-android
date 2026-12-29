@@ -75,12 +75,18 @@ class OwedTurn(private val settings: GeranosSettings) {
 }
 
 /** An on-screen stick, lengths in mm: [floating] ones appear under the thumb and follow it lazily, fixed ones stay at their home. */
-class GeranosStick(private val homeX: Float, private val homeY: Float, private val floating: Boolean) {
+class GeranosStick(private var homeX: Float, private var homeY: Float, private val floating: Boolean) {
     var baseX = homeX; private set
     var baseY = homeY; private set
     var held = false; private set
     var x = 0f; private set
     var y = 0f; private set
+
+    /** It rests elsewhere from now on; a held one stays where the thumb has it. */
+    fun moveHome(x: Float, y: Float) {
+        homeX = x; homeY = y
+        if (!held) { baseX = x; baseY = y }
+    }
 
     fun start(px: Float, py: Float) {
         if (floating) { baseX = px; baseY = py }
@@ -126,8 +132,10 @@ class GeranosStick(private val homeX: Float, private val homeY: Float, private v
  * The touch core of DELOS Geranos: one owner of every finger, without any drawing (docs/gui/GERANOS.md). Lengths in mm, times in ms.
  * A finger on a button near the camera's area first shows what it wants: a tap or a hold presses, a swipe only turns the camera.
  */
-class GeranosTouch(val layout: GeranosLayout, private val onPress: (GeranosButton) -> Unit = {}) {
-    private enum class Role { NONE, STICK, RIGHT, LOOK, BUTTON }
+class GeranosTouch(layout: GeranosLayout, private val onPress: (GeranosButton) -> Unit = {}) {
+    var layout = layout; private set
+
+    private enum class Role { NONE, STICK, RIGHT, LOOK, BUTTON, PAD }
 
     private class Finger(var x: Float, var y: Float, val at: Long) {
         val startX = x
@@ -166,6 +174,14 @@ class GeranosTouch(val layout: GeranosLayout, private val onPress: (GeranosButto
     var mouseX = 0f; private set
     var mouseY = 0f; private set
 
+    /** A finger lies on the console's touchpad ([GeranosButton.TOUCHPAD]) at ([padX], [padY]), 0 to 1 over it; it stays there until its click has ended. */
+    var padHeld = false; private set
+    var padX = 0f; private set
+    var padY = 0f; private set
+
+    /** The button as the finger landed on it: a layout that moves meanwhile does not move the finger over the pad. */
+    private var pad: GeranosControl? = null
+
     /** Something still changes without a new touch: a finger, a press that ends, turn that is owed, an open drawer. */
     val busy: Boolean get() = fingers.isNotEmpty() || pressed.isNotEmpty() || owed.stickX != 0f || owed.stickY != 0f || owed.x != 0f || owed.y != 0f || open
 
@@ -173,15 +189,24 @@ class GeranosTouch(val layout: GeranosLayout, private val onPress: (GeranosButto
     fun isLatched(button: GeranosButton) = button in latched
 
     /** An extra button shows in the open drawer, pinned, or while it is down. */
-    fun shown(control: GeranosControl) = !control.extra || open || settings.pins.any { control.button in it.buttons } || isDown(control.button)
+    fun shown(control: GeranosControl) = !control.extra || open || settings.pins.any { control.button in it.buttons } || isDown(control.button) || (padHeld && control.button == GeranosButton.TOUCHPAD)
 
     /** Takes what was sent as mouse movement off; a fraction of a count stays for the next time. */
     fun takeMouse(dx: Float = mouseX, dy: Float = mouseY) { mouseX -= dx; mouseY -= dy }
+
+    /** The same controls stand elsewhere from now on. Every finger keeps what it holds. */
+    fun moveTo(next: GeranosLayout) {
+        for (finger in fingers.values) finger.control = finger.control?.let { held -> next.controls.first { it.button == held.button } }
+        left.moveHome(next.stickX, next.stickY)
+        right?.moveHome(next.rightX, next.rightY)
+        layout = next
+    }
 
     /** Lets everything go (the stream menu, a lost window). */
     fun reset() {
         fingers.clear(); pressed.clear(); latched.clear(); owed.clear(); left.end(); right?.end(); takeMouse()
         open = false
+        padHeld = false
         lookedAt = Long.MIN_VALUE / 2
     }
 
@@ -192,6 +217,15 @@ class GeranosTouch(val layout: GeranosLayout, private val onPress: (GeranosButto
         if (control != null) usedAt = now
         when {
             control?.button == GeranosButton.MORE -> { open = !open; onPress(GeranosButton.MORE) }
+            // One finger at a time
+            control?.button == GeranosButton.TOUCHPAD -> if (!used(Role.PAD)) {
+                finger.role = Role.PAD
+                finger.control = control
+                finger.waiting = true
+                pad = control
+                padHeld = true
+                onPad(x, y)
+            }
             control != null -> {
                 finger.role = Role.BUTTON
                 finger.control = control
@@ -212,6 +246,12 @@ class GeranosTouch(val layout: GeranosLayout, private val onPress: (GeranosButto
         finger.x = x; finger.y = y
         if (finger.role == Role.STICK) return left.move(x, y)
         if (finger.role == Role.RIGHT) { right?.move(x, y); return }
+        if (finger.role == Role.PAD) {
+            onPad(x, y)
+            // A swipe never clicks
+            if (hypot(x - finger.startX, y - finger.startY) > HOLD_MM) finger.waiting = false
+            return
+        }
         if (finger.waiting && !settle(finger, now)) return
         val control = finger.control
         if (finger.role == Role.BUTTON && control?.slide == true) {
@@ -237,6 +277,11 @@ class GeranosTouch(val layout: GeranosLayout, private val onPress: (GeranosButto
         when (finger.role) {
             Role.STICK -> left.end()
             Role.RIGHT -> right?.end()
+            Role.PAD -> {
+                if (finger.waiting && !canceled) press(finger.control!!, now)
+                release(finger.control!!, now)
+                endPad()
+            }
             Role.BUTTON -> if (!(finger.waiting && canceled)) {
                 if (finger.waiting) commit(finger, now)
                 val control = finger.control!!
@@ -250,12 +295,18 @@ class GeranosTouch(val layout: GeranosLayout, private val onPress: (GeranosButto
 
     /** Moves the time on by [seconds]: waiting fingers, ending presses, the drawer and the camera's stick. */
     fun tick(seconds: Float, now: Long) {
-        if (open && now - usedAt > DRAWER_MS && !used(Role.BUTTON)) open = false
+        if (open && now - usedAt > DRAWER_MS && !used(Role.BUTTON) && !used(Role.PAD)) open = false
         for ((id, finger) in fingers) {
+            if (finger.role == Role.PAD) {
+                // A finger that rests holds the click, as pressing the pad down does
+                if (finger.waiting && now - finger.at >= PAD_TAP_MS) { finger.waiting = false; press(finger.control!!, now) }
+                continue
+            }
             if (finger.waiting && settle(finger, now)) move(id, finger.x, finger.y, now)
             if (finger.looking && (finger.heldX != 0f || finger.heldY != 0f) && now - finger.at >= BUTTON_HOLD_MS) look(finger, 0f, 0f, now)
         }
         pressed.values.removeAll { it.upAt <= now }
+        endPad()
         if (layout.look && settings.camera == GeranosCamera.STICK) owed.tick(seconds, now)
     }
 
@@ -300,6 +351,15 @@ class GeranosTouch(val layout: GeranosLayout, private val onPress: (GeranosButto
         if (--held.count <= 0) held.upAt = maxOf(now, held.at + MIN_PRESS_MS)
     }
 
+    private fun onPad(x: Float, y: Float) {
+        val pad = pad!!
+        padX = ((x - pad.x) / pad.radius / 2 + .5f).coerceIn(0f, 1f)
+        padY = ((y - pad.y) / pad.radius / 2 + .5f).coerceIn(0f, 1f)
+    }
+
+    /** The finger leaves the pad once it has lifted and its click is over: a game may ask where the click was. */
+    private fun endPad() { if (!used(Role.PAD) && GeranosButton.TOUCHPAD !in pressed) padHeld = false }
+
     private fun used(role: Role) = fingers.values.any { it.role == role }
 
     private fun inStickZone(x: Float, y: Float) =
@@ -317,6 +377,8 @@ class GeranosTouch(val layout: GeranosLayout, private val onPress: (GeranosButto
         /** Farther than this is a swipe at once; after the wait already farther than [HOLD_MM]. */
         private const val TAP_MM = 3.5f
         private const val HOLD_MM = 2f
+        /** A finger on the touchpad that lifts sooner has tapped it; one that still rests then holds the click. */
+        const val PAD_TAP_MS = 250L
         const val DRAWER_MS = 4_000L
         const val MIN_PRESS_MS = 60L
         private const val TOGGLE_MS = 300L

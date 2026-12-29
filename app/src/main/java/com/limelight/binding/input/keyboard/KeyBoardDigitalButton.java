@@ -2,15 +2,19 @@
  * Created by Karim Mreisi.
  */
 
-package com.limelight.binding.input.virtual_controller;
+package com.limelight.binding.input.keyboard;
 
+import com.limelight.binding.input.OscStyle;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
+import androidx.core.content.ContextCompat;
 
+import com.limelight.preferences.PreferenceConfiguration;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +22,7 @@ import java.util.List;
 /**
  * This is a digital button on screen element. It is used to get click and double click user input.
  */
-public class DigitalButton extends VirtualControllerElement {
+public class KeyBoardDigitalButton extends keyBoardVirtualControllerElement {
 
     /**
      * Listener interface to update registered observers.
@@ -43,8 +47,8 @@ public class DigitalButton extends VirtualControllerElement {
 
     private List<DigitalButtonListener> listeners = new ArrayList<>();
     private String text = "";
-
-    private long timerLongClickTimeout = 3000;
+    private int icon = -1;
+    private long timerLongClickTimeout = 300;
     private final Runnable longClickRunnable = new Runnable() {
         @Override
         public void run() {
@@ -56,14 +60,15 @@ public class DigitalButton extends VirtualControllerElement {
     private final RectF rect = new RectF();
 
     private int layer;
-    private DigitalButton movingButton = null;
+    private KeyBoardDigitalButton movingButton = null;
+    private boolean sticky = false;
 
     boolean inRange(float x, float y) {
         return (this.getX() < x && this.getX() + this.getWidth() > x) &&
                 (this.getY() < y && this.getY() + this.getHeight() > y);
     }
 
-    public boolean checkMovement(float x, float y, DigitalButton movingButton) {
+    public boolean checkMovement(float x, float y, KeyBoardDigitalButton movingButton) {
         // check if the movement happened in the same layer
         if (movingButton.layer != this.layer) {
             return false;
@@ -107,14 +112,14 @@ public class DigitalButton extends VirtualControllerElement {
     }
 
     private void checkMovementForAllButtons(float x, float y) {
-        for (VirtualControllerElement element : virtualController.getElements()) {
-            if (element != this && element instanceof DigitalButton) {
-                ((DigitalButton) element).checkMovement(x, y, this);
+        for (keyBoardVirtualControllerElement element : virtualController.getElements()) {
+            if (element != this && element instanceof KeyBoardDigitalButton) {
+                ((KeyBoardDigitalButton) element).checkMovement(x, y, this);
             }
         }
     }
 
-    public DigitalButton(VirtualController controller, int elementId, int layer, Context context) {
+    public KeyBoardDigitalButton(KeyBoardController controller, String elementId, int layer, Context context) {
         super(controller, context, elementId);
         this.layer = layer;
     }
@@ -128,13 +133,34 @@ public class DigitalButton extends VirtualControllerElement {
         invalidate();
     }
 
+    public void setIcon(int id) {
+        this.icon = id;
+        invalidate();
+    }
+
+    public void setSticky(boolean sticky) {
+        this.sticky = sticky;
+    }
+
+    public boolean isSticky() {
+        return this.sticky;
+    }
+
     @Override
     protected void onElementDraw(Canvas canvas) {
         // set transparent background
         canvas.drawColor(Color.TRANSPARENT);
-        // Delos: the on-screen controls' own look
-        OscStyle.drawButton(canvas, getWidth(), getHeight(), text, isPressed(), elementOpacity(), getResources().getDisplayMetrics().density);
-        drawConfigFrame(canvas);
+
+        boolean shouldSetPressed = isPressed() || isSticky();
+        // Delos: the on-screen controls' own look; square keys keep rounded corners
+        OscStyle.drawButton(canvas, getWidth(), getHeight(), icon != -1 ? null : text, shouldSetPressed, elementOpacity(),
+                getResources().getDisplayMetrics().density, PreferenceConfiguration.readPreferences(getContext()).enableKeyboardSquare);
+
+        if (icon != -1) {
+            Drawable d = ContextCompat.getDrawable(getContext(), icon);
+            d.setBounds(5, 5, getWidth() - 5, getHeight() - 5);
+            d.draw(canvas);
+        }
     }
 
     private void onClickCallback() {
@@ -167,6 +193,14 @@ public class DigitalButton extends VirtualControllerElement {
         virtualController.getHandler().removeCallbacks(longClickRunnable);
     }
 
+    private boolean switchDown;
+
+    private boolean enableSwitchDown;
+
+    public void setEnableSwitchDown(boolean enableSwitchDown) {
+        this.enableSwitchDown = enableSwitchDown;
+    }
+
     @Override
     public boolean onElementTouchEvent(MotionEvent event) {
         // get masked (not specific to a pointer) action
@@ -181,7 +215,9 @@ public class DigitalButton extends VirtualControllerElement {
                 onClickCallback();
 
                 invalidate();
-
+                if(enableSwitchDown){
+                    switchDown=!switchDown;
+                }
                 return true;
             }
             case MotionEvent.ACTION_MOVE: {
@@ -191,6 +227,9 @@ public class DigitalButton extends VirtualControllerElement {
             }
             case MotionEvent.ACTION_CANCEL:
             case MotionEvent.ACTION_UP: {
+                if(enableSwitchDown&&switchDown){
+                    return true;
+                }
                 setPressed(false);
                 onReleaseCallback();
 

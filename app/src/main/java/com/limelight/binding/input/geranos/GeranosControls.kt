@@ -14,10 +14,12 @@ import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.limelight.binding.input.ControllerHandler
-import com.limelight.binding.input.OnScreenControls
-import com.limelight.binding.input.virtual_controller.OscStyle
+import com.limelight.binding.input.OscStyle
 import com.limelight.nvstream.input.ControllerPacket
+import com.limelight.nvstream.jni.MoonBridge
 import com.limelight.shell.side.PlatformSide
+import com.limelight.shell.ui.EaseOut
+import com.limelight.shell.ui.Motion
 import com.limelight.shell.ui.Symbols
 import com.limelight.shell.ui.panelMmPerDp
 import kotlin.math.abs
@@ -25,6 +27,9 @@ import kotlin.math.hypot
 
 /** Takes the camera's mouse movement, in counts. */
 fun interface GeranosMouse { fun move(dx: Short, dy: Short) }
+
+/** A finger on the console's touchpad: a `MoonBridge.LI_TOUCH_EVENT_*`, its id, and its place from 0 to 1 over the pad (`PsConnection.touchpadContact`). */
+fun interface GeranosTouchpad { fun contact(event: Byte, id: Int, x: Float, y: Float) }
 
 /** Learns where the visible controls stand, pixels of the frame they lie on; empty while they are hidden. */
 fun interface GeranosPlaces { fun changed(places: List<RectF>) }
@@ -36,7 +41,8 @@ fun interface GeranosPlaces { fun changed(places: List<RectF>) }
 class GeranosControls(
     private val pad: ControllerHandler?, private val frame: FrameLayout, context: Context,
     settings: GeranosSettings, private var haptics: Boolean, side: PlatformSide, opacity: Int, private val mouse: GeranosMouse?,
-) : OnScreenControls {
+    private val touchpad: GeranosTouchpad? = null,
+) {
     private val playStation = side == PlatformSide.PLAYSTATION
     // PlayStation has no mouse and a touchpad to click
     private var settings = here(settings)
@@ -51,6 +57,12 @@ class GeranosControls(
         view.findPlaces(anew = true)
     }
 
+    /**
+     * The compact statistics have the upper [top] pixels of the frame, in need no more than [least]; 0: none. The controls make room for them
+     * (rule L19) and tell their new places at once; they are drawn on the way there, without [glide] not.
+     */
+    fun makeRoom(top: Float, least: Float, glide: Boolean) = view.makeRoom(top, least, glide)
+
     init { OscStyle.refresh(context, side) }
 
     private fun here(settings: GeranosSettings) = if (playStation) settings.copy(camera = GeranosCamera.STICK, touchpad = true) else settings
@@ -63,41 +75,35 @@ class GeranosControls(
         view.layOut()
     }
 
-    override fun isShown() = wanted
-    override fun isEditing() = false
+    /** Whether the player wants them visible, unaffected by a temporary hide. */
+    val isShown get() = wanted
 
-    override fun show() {
+    fun show() {
         wanted = true
         if (view.parent == null) frame.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         view.visibility = View.VISIBLE
         view.findPlaces()
     }
 
-    override fun hide(temporary: Boolean) {
+    /** Hides them; a [temporary] hide (Picture-in-Picture) keeps [isShown]. */
+    fun hide(temporary: Boolean) {
         view.release()
         view.visibility = View.GONE
         view.findPlaces()
         if (!temporary) wanted = false
     }
 
-    override fun remove() {
+    /** Takes them off the stream for good. */
+    fun remove() {
         hide(false)
         frame.removeView(view)
     }
 
-    override fun toggle(): Boolean {
-        if (wanted) hide(false) else show()
-        return wanted
-    }
+    /** Lays them out on the frame they are drawn in, and again whenever its size changes. */
+    fun refreshLayout() = view.layOut()
 
-    override fun setOpacity(percent: Int) {
-        opacity = percent / 100f
-        view.invalidate()
-    }
-
-    override fun refreshLayout() = view.layOut()
-
-    override fun addBounds(out: MutableList<RectF>) = view.addBounds(out)
+    /** Adds the room each control takes to [out], in px of the frame they are drawn in; nothing while they are hidden. */
+    fun addBounds(out: MutableList<RectF>) = view.addBounds(out)
 
     @SuppressLint("ViewConstructor")
     private inner class GeranosView(context: Context) : View(context), Choreographer.FrameCallback {
@@ -108,6 +114,15 @@ class GeranosControls(
 
         /** How visible each control is, 0 to 1: a hidden button grows out of its place. */
         private var visible = FloatArray(0)
+
+        /** What [makeRoom] was asked for. */
+        private var topRoom = 0f
+        private var leastRoom = 0f
+
+        /** Where the controls glide from, [glided] of 1 on their way: x, y and radius of each, then of the sticks, mm. */
+        private var from = FloatArray(0)
+        private var glided = 1f
+
         /** The controls the [watcher] knows, a bit each; 0 while hidden. */
         private var placed = 0
         private var ticking = false
@@ -115,6 +130,11 @@ class GeranosControls(
         private val sent = PadState()
         private val state = PadState()
         private var resend = 0
+
+        /** The finger the console knows on its touchpad. */
+        private var padSent = false
+        private var padX = 0f
+        private var padY = 0f
         private val main = Handler(Looper.getMainLooper())
 
         // A lost packet must not leave a stick or a button held: the last state goes out three more times
@@ -139,13 +159,45 @@ class GeranosControls(
             val cutout = ViewCompat.getRootWindowInsets(this)?.getInsets(WindowInsetsCompat.Type.displayCutout())
             insetLeft = cutout?.left ?: 0
             val room = width - insetLeft - (cutout?.right ?: 0)
-            val layout = GeranosLayout(room / pxPerMm, (height - (cutout?.bottom ?: 0)) / pxPerMm, settings)
-            val next = GeranosTouch(layout) { if (haptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
+            val layout = GeranosLayout(room / pxPerMm, (height - (cutout?.bottom ?: 0)) / pxPerMm, settings, topRoom / pxPerMm, leastRoom / pxPerMm)
+            glided = 1f
+            val next = GeranosTouch(layout) {
+                // The motor plays one vibration at a time: a tick would end the game's rumble, which lasts until its next value
+                if (haptics && pad?.isGameRumbling != true) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            }
             touch = next
             visible = FloatArray(layout.controls.size) { if (next.shown(layout.controls[it])) 1f else 0f }
             findPlaces(anew = true)
             invalidate()
         }
+
+        fun makeRoom(top: Float, least: Float, glide: Boolean) {
+            if (top == topRoom && least == leastRoom) return
+            topRoom = top
+            leastRoom = least
+            val touch = touch ?: return
+            val old = touch.layout
+            val drawn = places(old).also { for (i in it.indices) it[i] = onTheWay(i, it[i]) }
+            val next = GeranosLayout(old.width, old.height, old.settings, top / pxPerMm, least / pxPerMm)
+            touch.moveTo(next)
+            if (places(next).contentEquals(drawn)) return
+            from = drawn
+            glided = if (glide && visibility == VISIBLE) 0f else 1f
+            findPlaces(anew = true)
+            wake()
+        }
+
+        /** As [from]. */
+        private fun places(layout: GeranosLayout): FloatArray {
+            val stick = GeranosLayout.STICK * layout.scale
+            val out = FloatArray(layout.controls.size * 3 + 6)
+            layout.controls.forEachIndexed { i, control -> out[i * 3] = control.x; out[i * 3 + 1] = control.y; out[i * 3 + 2] = control.radius }
+            floatArrayOf(layout.stickX, layout.stickY, stick, layout.rightX, layout.rightY, stick).copyInto(out, layout.controls.size * 3)
+            return out
+        }
+
+        /** Number [i] of [places] as it is drawn now, on its way to [to]. */
+        private fun onTheWay(i: Int, to: Float) = if (glided >= 1f) to else from[i] + (to - from[i]) * EaseOut.transform(glided)
 
         /** [anew]: the controls may have moved; else only another set of visible ones (the drawer, a held button) is told. */
         fun findPlaces(anew: Boolean = false) {
@@ -242,7 +294,8 @@ class GeranosControls(
             touch.tick(seconds, android.os.SystemClock.uptimeMillis())
             send()
             findPlaces()
-            var moving = false
+            var moving = glided < 1f
+            if (moving) glided = (glided + seconds * 1000 / Motion.FADE).coerceAtMost(1f)
             touch.layout.controls.forEachIndexed { i, control ->
                 val goal = if (touch.shown(control)) 1f else 0f
                 if (visible[i] != goal) {
@@ -263,12 +316,23 @@ class GeranosControls(
                 val dy = (touch.mouseY * COUNTS_PER_MM).toInt()
                 if (dx != 0 || dy != 0) { mouse?.move(dx.toShort(), dy.toShort()); touch.takeMouse(dx / COUNTS_PER_MM, dy / COUNTS_PER_MM) }
             }
-            if (state == sent) return
-            sent.set(state)
-            report(sent)
-            resend = RESENDS
-            main.removeCallbacks(resender)
-            main.postDelayed(resender, RESEND_MS)
+            // The finger is on the pad before its click and leaves it after
+            if (touch.padHeld && (!padSent || touch.padX != padX || touch.padY != padY)) {
+                padX = touch.padX; padY = touch.padY
+                touchpad?.contact(if (padSent) MoonBridge.LI_TOUCH_EVENT_MOVE else MoonBridge.LI_TOUCH_EVENT_DOWN, PAD_FINGER, padX, padY)
+                padSent = true
+            }
+            if (state != sent) {
+                sent.set(state)
+                report(sent)
+                resend = RESENDS
+                main.removeCallbacks(resender)
+                main.postDelayed(resender, RESEND_MS)
+            }
+            if (!touch.padHeld && padSent) {
+                padSent = false
+                touchpad?.contact(MoonBridge.LI_TOUCH_EVENT_UP, PAD_FINGER, padX, padY)
+            }
         }
 
         private fun report(state: PadState) {
@@ -312,10 +376,12 @@ class GeranosControls(
             touch.layout.controls.forEachIndexed { i, control ->
                 val shown = visible[i]
                 if (shown <= 0f) return@forEachIndexed
-                val on = touch.isDown(control.button) || (control.button == GeranosButton.MORE && touch.open)
-                val radius = control.radius * pxPerMm * (.7f + .3f * shown) * if (on) .94f else 1f
+                val on = touch.isDown(control.button) || (control.button == GeranosButton.MORE && touch.open) || (control.button == GeranosButton.TOUCHPAD && touch.padHeld)
+                val x = onTheWay(i * 3, control.x) * pxPerMm
+                val y = onTheWay(i * 3 + 1, control.y) * pxPerMm
+                val radius = onTheWay(i * 3 + 2, control.radius) * pxPerMm * (.7f + .3f * shown) * if (on) .94f else 1f
                 canvas.save()
-                canvas.translate(control.x * pxPerMm - radius, control.y * pxPerMm - radius)
+                canvas.translate(x - radius, y - radius)
                 OscStyle.drawButton(canvas, radius * 2, radius * 2, label(control.button), on, opacity * shown, density)
                 when (control.button) {
                     GeranosButton.UP -> OscStyle.drawArrow(canvas, radius, 0f, -1f, on, opacity * shown)
@@ -325,20 +391,22 @@ class GeranosControls(
                     else -> {}
                 }
                 canvas.restore()
-                if (touch.isLatched(control.button)) OscStyle.drawLatch(canvas, control.x * pxPerMm, control.y * pxPerMm, radius, opacity, density)
+                if (touch.isLatched(control.button)) OscStyle.drawLatch(canvas, x, y, radius, opacity, density)
             }
-            stick(canvas, touch.left, touch.layout.scale)
-            touch.right?.let { stick(canvas, it, touch.layout.scale) }
+            stick(canvas, touch.left, touch.layout.controls.size * 3)
+            touch.right?.let { stick(canvas, it, touch.layout.controls.size * 3 + 3) }
             canvas.restore()
         }
 
-        private fun stick(canvas: Canvas, stick: GeranosStick, scale: Float) {
+        /** [at]: the stick's place among [places]; a held one is where the thumb has it. */
+        private fun stick(canvas: Canvas, stick: GeranosStick, at: Int) {
+            val radius = onTheWay(at + 2, GeranosLayout.STICK * (touch?.layout?.scale ?: 1f)) * pxPerMm
             val reach = hypot(stick.x, stick.y)
             val k = if (reach > 1f) 1f / reach else 1f
-            val cx = stick.baseX * pxPerMm
-            val cy = stick.baseY * pxPerMm
-            OscStyle.drawStick(canvas, cx, cy, GeranosLayout.STICK * scale * pxPerMm, 0f, cx + stick.x * k * GeranosStick.TRAVEL * pxPerMm, cy + stick.y * k * GeranosStick.TRAVEL * pxPerMm,
-                5f * scale * pxPerMm, stick.held, false, opacity, density)
+            val cx = (if (stick.held) stick.baseX else onTheWay(at, stick.baseX)) * pxPerMm
+            val cy = (if (stick.held) stick.baseY else onTheWay(at + 1, stick.baseY)) * pxPerMm
+            OscStyle.drawStick(canvas, cx, cy, radius, cx + stick.x * k * GeranosStick.TRAVEL * pxPerMm, cy + stick.y * k * GeranosStick.TRAVEL * pxPerMm,
+                radius / 2, stick.held, opacity, density)
         }
 
         /** What a button says; null for the cross, which gets an arrow. */
@@ -364,6 +432,9 @@ class GeranosControls(
 
     companion object {
         private const val RESENDS = 3
+
+        /** Away from the fingers of a pad's own touchpad, of the stream (both from 0) and of the companion screen (from 0x70). */
+        private const val PAD_FINGER = 0x60
         private const val RESEND_MS = 25L
         private const val FIRST_FRAME = .008f
 
@@ -390,7 +461,7 @@ class GeranosControls(
             GeranosButton.DOWN -> ControllerPacket.DOWN_FLAG
             GeranosButton.LEFT -> ControllerPacket.LEFT_FLAG
             GeranosButton.RIGHT -> ControllerPacket.RIGHT_FLAG
-            // As the free layout: Create is the misc button of a PlayStation stream
+            // Create is the misc button of a PlayStation stream
             GeranosButton.BACK -> if (playStation) ControllerPacket.MISC_FLAG else ControllerPacket.BACK_FLAG
             GeranosButton.START -> ControllerPacket.PLAY_FLAG
             GeranosButton.GUIDE -> ControllerPacket.SPECIAL_BUTTON_FLAG

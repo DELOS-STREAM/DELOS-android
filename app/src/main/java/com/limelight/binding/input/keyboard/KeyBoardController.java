@@ -2,7 +2,7 @@
  * Created by Karim Mreisi.
  */
 
-package com.limelight.binding.input.virtual_controller.keyboard;
+package com.limelight.binding.input.keyboard;
 
 import android.app.AlertDialog;
 import android.content.Context;
@@ -32,7 +32,6 @@ import com.limelight.GameMenu;
 import com.limelight.LimeLog;
 import com.limelight.R;
 import com.limelight.binding.input.ControllerHandler;
-import com.limelight.binding.input.virtual_controller.OscGeometry;
 import com.limelight.nvstream.StreamConnection;
 import com.limelight.preferences.PreferenceConfiguration;
 import com.limelight.utils.KeyConfigHelper;
@@ -93,7 +92,7 @@ public class KeyBoardController {
         this.frame_layout = layout;
         this.context = context;
         this.handler = new Handler(Looper.getMainLooper());
-        com.limelight.binding.input.virtual_controller.OscStyle.refresh(context, side);
+        com.limelight.binding.input.OscStyle.refresh(context, side);
 
         this.vibrator = DeviceVibrator.get(context);
 
@@ -312,7 +311,7 @@ public class KeyBoardController {
 
     private static final void _DBG(String text) {
         if (_PRINT_DEBUG_INFORMATION) {
-            LimeLog.info("VirtualController: " + text);
+            LimeLog.info("KeyBoardController: " + text);
         }
     }
 
