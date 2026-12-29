@@ -30,6 +30,7 @@
     <string name="xbox_plan_unknown">Suscripción aún sin comprobar</string>
     <string name="xbox_plan_unknown_note">Cuando se compruebe, verás aquí si puedes jugar desde la nube.</string>
     <string name="xbox_time">%1$d h %2$d min</string>
+    <string name="xbox_time_minutes">%1$d min</string>
     <string name="xbox_sign_in_title">Inicia sesión con tu cuenta de Microsoft</string>
     <string name="xbox_sign_in_note_console">Con la cuenta, DELOS encuentra tus consolas. Hace falta internet incluso si juegas en casa.</string>
     <string name="xbox_sign_in_note_cloud">Con la cuenta, DELOS reconoce tu suscripción y carga los juegos de la nube.</string>

@@ -17,7 +17,9 @@ import com.limelight.xbox.XboxAccountState
 import com.limelight.xbox.XboxEntry
 import com.limelight.xbox.XboxFailure
 import com.limelight.xbox.XboxKept
+import com.limelight.xbox.XboxOffering
 import com.limelight.xbox.XboxStatus
+import com.limelight.xbox.XboxTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -48,6 +50,14 @@ class XboxHandOverTest {
         assertEquals(PlatformSide.PC to null, Intent().streamSide() to Intent().streamConsole())
         val playStation = Intent().putExtra(playStationConsoleExtra, "ps")
         assertEquals(PlatformSide.PLAYSTATION to "ps", playStation.streamSide() to playStation.streamConsole())
+    }
+
+    @Test fun onlyACloudGameThatEndsLeadsBackToTheLibrary() {
+        fun ended(id: String, side: PlatformSide) = XboxHandOver.fromCloud(StreamResult(StreamResultKind.HOST_CLOSED, "t", "s", "", "", "Game", 0, "", id, side))
+        assertTrue(ended(XboxTarget(XboxOffering.CLOUD, "TITLE").text, PlatformSide.XBOX))
+        assertFalse("a console's stream", ended("id-1", PlatformSide.XBOX))
+        assertFalse(ended("", PlatformSide.PC))
+        assertFalse(ended("ps", PlatformSide.PLAYSTATION))
     }
 
     private val unreached = ArrayList<String>()

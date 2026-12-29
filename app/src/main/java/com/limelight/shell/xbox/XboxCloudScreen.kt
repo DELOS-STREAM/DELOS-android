@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -177,9 +178,13 @@ internal fun XboxCloudScreen(appearance: Appearance) {
             library.shown()
             while (true) {
                 delay(TRIES_AGAIN)
-                if (library.state.value.failure != null) library.shown()
+                if (library.state.value.run { failure != null || checkedAt == null }) library.shown()
             }
         }
+    }
+    DisposableEffect(state) {
+        XboxCloudState.shown = state
+        onDispose { if (XboxCloudState.shown === state) XboxCloudState.shown = null }
     }
     DisposableEffect(Unit) {
         XboxCloudBackdrop.shown = true
@@ -244,16 +249,16 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
     val keyboard = if (searching && shell.textEntry.isOpen) shell.textEntry.state.rows.let { rows ->
         TextKeyboardMetrics.of(stage.stageWidth, stage.stageHeight, stage.compact, rows.maxOf { row -> row.sumOf { it.weight.toDouble() } }.toFloat() / 100f, rows.size, hintBarHeight(stage)).barHeight
     } else 0f
-    val layout = remember(stage, recents.isNotEmpty(), state.columnsVersion, searching, keyboard) {
-        XboxCloudLayout(stage, recents.isNotEmpty(), state.columns(XboxCloudLayout.kind(stage)), searching, keyboard)
-    }
     val page = state.page
     val games = page.games
+    val layout = remember(stage, recents.isNotEmpty(), games.isEmpty(), state.columnsVersion, searching, keyboard) {
+        XboxCloudLayout.of(stage, recents.isNotEmpty(), games.isEmpty(), state.columns(XboxCloudLayout.kind(stage)), searching, keyboard)
+    }
     val grid = page.grid
 
     // The first game played last, or the first cover; later where the player left
     val zone = when (val kept = state.zone) {
-        null, CloudZone.BOX -> if (recents.isNotEmpty() && !searching) CloudZone.BOX else CloudZone.GRID
+        null, CloudZone.BOX -> if (layout.hasRecent && !searching) CloudZone.BOX else CloudZone.GRID
         else -> kept
     }
     val enter = remember { FocusRequester() }
@@ -302,7 +307,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
     // What a check changed settles while the player is at the page's top, or on no cover
     val top by remember(grid, layout) { derivedStateOf { grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset <= layout.opening * k + 1f } }
     LaunchedEffect(now) { state.take(now) { top && state.zone != CloudZone.GRID } }
-    LaunchedEffect(top, zone) { if (top && zone != CloudZone.GRID) state.settle() }
+    LaunchedEffect(top, zone, state.info == null) { if (top && zone != CloudZone.GRID) state.settle() }
     LaunchedEffect(recents) { if (zone == CloudZone.BOX && state.recent < recents.size) rowAnchor.anchor(state.recent, true) }
     LaunchedEffect(grid, layout) {
         snapshotFlow { grid.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? String } to state.focused }.distinctUntilChanged().collectLatest { (shown, focused) ->
@@ -340,7 +345,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
         // Its game may stand far down in the new list: only a cover in sight can take the focus, now or once a layer over the page closes
         val at = games.indexOfFirst { it.id == state.focused }
         if (zone == CloudZone.GRID && !searching && !page.zooms && at >= layout.columns) jump(layout.rest(at / layout.columns, scrolled() / k, games.size))
-        if (zone != CloudZone.GRID && zone != CloudZone.MESSAGE || shell.layer != null) return@LaunchedEffect
+        if (zone != CloudZone.GRID && zone != CloudZone.MESSAGE || shell.layer != null || state.info != null) return@LaunchedEffect
         repeat(60) {
             withFrameNanos { }
             feedback.silenceNextFocus()
@@ -360,7 +365,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
     fun shelf(shelf: CloudShelf) {
         if (shelf == state.filter.shelf) return
         val before = state.page.number
-        val tabs = catalog.shelves
+        val tabs = catalog.shelves(state.filter.everything)
         val from = tabs.indexOf(state.filter.shelf)
         leaveGrid()
         val keep = if (scrolled() >= fold * k - 1f) (fold * k).roundToInt() else minOf(scrolled(), layout.opening * k).roundToInt()
@@ -402,7 +407,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
                 feedback.play(Cue.BACK)
                 feedback.silenceNextFocus()
                 rest(layout.opening)
-                if (recents.isNotEmpty()) scope.launch {
+                if (layout.hasRecent) scope.launch {
                     state.recent = 0
                     row.scrollToItem(0)
                     runCatching { box.requestFocus() }
@@ -494,10 +499,11 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
             }
             if (!searching) {
                 // The strip and the box leave with the covers, each fading by itself under the bar
-                fun leaving(y: Float, height: Float): Float = 1f - ((scrolled() / k - y) / (height * .7f)).coerceIn(0f, 1f)
+                // Not before a whole px: a page that opened one block down stands there by a rounded one, and a layer that is not whole cuts the focus off at its edge
+                fun leaving(y: Float, height: Float): Float = 1f - ((scrolled() / k - y - 1f) / (height * .7f)).coerceIn(0f, 1f)
                 Box(Modifier.offset { IntOffset(0, (layout.top * k - scrolled()).roundToInt()) }.then(vertical)) {
                     CloudPlayerStrip(player, now, catalog.library.playable.size, layout, Modifier.offset(x = layout.left.px).staggerEntrance(0).graphicsLayer { alpha = leaving(0f, layout.stripHeight) })
-                    if (recents.isNotEmpty() && parts >= 3) {
+                    if (layout.hasRecent && recents.isNotEmpty() && parts >= 3) {
                         CloudRecentRow(layout, row, recents.map { it.id }, Modifier.offset(y = layout.rowY.px).staggerEntrance(1).graphicsLayer { alpha = leaving(layout.rowY, layout.rowHeight) }) { i ->
                             val game = recents[i]
                             val time = rememberPlayed(library, game.id)
@@ -527,9 +533,13 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
     // Come back to with a game's info open (from its stream): the focus is the info's, and the covers' only once it closes
     val bare = remember { state.info == null }
     val first = if (zone == CloudZone.BOX) box else if (games.isEmpty()) message else enter
-    if (!searching) {
-        if (bare || state.info == null) InitialFocus(first)
-        RestoresScreenFocus(first)
+    if (!searching && (bare || state.info == null)) InitialFocus(first)
+    // After a card: what is open now takes the focus, never the page under a game's info. A search without a result leaves it to its field
+    val own by rememberUpdatedState(first.takeUnless { searching && games.isEmpty() })
+    DisposableEffect(shell, state) {
+        val restore = { runCatching { (if (state.info != null) state.infoPlay else own)?.requestFocus() }.getOrNull() == true }
+        shell.restoreScreenFocus = restore
+        onDispose { if (shell.restoreScreenFocus === restore) shell.restoreScreenFocus = null }
     }
     LaunchedEffect(Unit) {
         // Back from the settings the page stands where it was, with the focused row in sight
@@ -567,7 +577,7 @@ private fun CloudTabs(state: XboxCloudState, layout: XboxCloudLayout, modifier: 
                       onShelf: (CloudShelf) -> Unit, onScope: () -> Unit, onSearch: () -> Unit, onFilter: () -> Unit) {
     val filter = state.filter
     val catalog = state.catalog
-    val tabs = catalog.shelves.filter { it.tab }
+    val tabs = catalog.shelves(filter.everything).filter { it.tab }
     val scope = stringResource(if (layout.narrow) R.string.xbox_cloud_only_mine_short else R.string.xbox_cloud_only_mine)
     val tv = rememberTv()
     val names = tabs.map { stringResource(it.label) }
@@ -586,7 +596,7 @@ private fun CloudTabs(state: XboxCloudState, layout: XboxCloudLayout, modifier: 
         fun width(text: String, style: TextStyle) = measurer.measure(text, style).size.width / k
         val shoulders = listOf(GlyphRole.LEFT_SHOULDER, GlyphRole.RIGHT_SHOULDER).map { (width(family.shoulderName(it), badge) + 28f + 2 * SHOULDER_OUTSET) }.sum()
         CloudTabsFit.of(layout.width, names.map { width(it, label) + 2 * (padding + if (tv) TabFocus.TV_PAD else 0f) }, counts.map { 10f + width(it, number) }, chosen,
-            badges = shoulders.takeUnless { layout.narrow || tv }, everyCount = !layout.compact, words = 90f + width(scope, words), tools = 2 * (gap + 60f))
+            badges = shoulders.takeUnless { layout.narrow || tv || tabs.size < 2 }, everyCount = !layout.compact, words = 90f + width(scope, words), tools = 2 * (gap + 60f))
     }
     val badges = look.badges
 
@@ -596,8 +606,8 @@ private fun CloudTabs(state: XboxCloudState, layout: XboxCloudLayout, modifier: 
     }
     Row(modifier.offset(x = layout.left.px).width(layout.width.px).height(XboxCloudLayout.TABS_HEIGHT.px).staggerEntrance(2),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        // The badge's border stands on the content's edge
-        SelectionPillHost(Modifier.weight(1f, fill = false).offset(x = if (!badges) 0.px else (-SHOULDER_OUTSET).px).height(XboxCloudLayout.TABS_HEIGHT.px)) {
+        // The badge's border stands on the content's edge, on a TV the first tab's pill, inside the room its focus keeps
+        SelectionPillHost(Modifier.weight(1f, fill = false).offset(x = if (badges) (-SHOULDER_OUTSET).px else if (tv) (-TabFocus.TV_PAD).px else 0.px).height(XboxCloudLayout.TABS_HEIGHT.px)) {
             if (badges) ShoulderLabel(GlyphRole.LEFT_SHOULDER)
             tabs.forEachIndexed { i, shelf ->
                 TabPill(null, names[i], i == chosen, Modifier, note = counts[i].takeIf { i == chosen || look.counts }, padding = padding) { onShelf(shelf) }
@@ -626,14 +636,17 @@ private fun CloudNothing(state: XboxCloudState, layout: XboxCloudLayout, first: 
         val title = when {
             state.search != null -> stringResource(R.string.xbox_cloud_search_none)
             filter.shelf != CloudShelf.ALL -> stringResource(R.string.xbox_cloud_empty_shelf, stringResource(filter.shelf.label))
+            // Nothing was asked for: the account itself has none
+            !filter.everything && filter.count == 0 -> stringResource(R.string.xbox_cloud_empty_plan)
             else -> stringResource(R.string.xbox_cloud_empty)
         }
         BasicText(title, style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 38.tpx, textAlign = TextAlign.Center))
         val note = if (state.search != null) stringResource(R.string.xbox_cloud_search_none_note) else if (outside > 0) pluralStringResource(R.plurals.xbox_cloud_empty_outside, outside, groupedNumber(outside)) else null
         if (note != null) BasicText(note, style = TextStyle(color = colors.text2, fontFamily = Figtree, fontSize = 26.tpx, textAlign = TextAlign.Center))
-        if (state.search == null) FocusRow(FocusSpacing.PILL, 24f) {
+        // The focus air over the focused button
+        if (state.search == null) FocusRow(FocusSpacing.PILL, 24f, Modifier.padding(top = (ceil(FocusSpacing.AIR + FocusSpacing.PILL.reach(PILL_HEIGHT)) - 16f).px)) {
             if (outside > 0) PillButton(stringResource(R.string.xbox_cloud_show_others), Symbols.CLOUD, { state.filter { it.copy(everything = true) } }, Modifier.focusRequester(first).zoneFocus(onFocused), primary = true)
-            PillButton(stringResource(R.string.xbox_cloud_clear), Symbols.REFRESH, { state.filter { it.cleared() } }, (if (outside > 0) Modifier else Modifier.focusRequester(first)).zoneFocus(onFocused), primary = outside == 0)
+            if (outside == 0 || filter != filter.cleared()) PillButton(stringResource(R.string.xbox_cloud_clear), Symbols.REFRESH, { state.filter { it.cleared() } }, (if (outside > 0) Modifier else Modifier.focusRequester(first)).zoneFocus(onFocused), primary = outside == 0)
         }
     }
 }

@@ -30,6 +30,7 @@
     <string name="xbox_plan_unknown">订阅尚未确认</string>
     <string name="xbox_plan_unknown_note">确认后，这里会显示你能否从云端游玩。</string>
     <string name="xbox_time">%1$d小时%2$d分钟</string>
+    <string name="xbox_time_minutes">%1$d分钟</string>
     <string name="xbox_sign_in_title">使用Microsoft账户登录</string>
     <string name="xbox_sign_in_note_console">DELOS通过账户查找你的主机。即使在家玩也需要互联网。</string>
     <string name="xbox_sign_in_note_cloud">DELOS通过账户识别你的订阅，并加载云端游戏。</string>

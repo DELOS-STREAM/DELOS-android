@@ -25,6 +25,13 @@ class XboxPlanPictureTest {
         assertEquals(R.string.xbox_settings_bitrate_note to 0, note(null))
     }
 
+    @Test fun withoutTheCloudTheSettingsDoNotSpeakOfIt() {
+        for (best in listOf(null, of("XGPSTARTER"), of("XGPULTIMATE"))) {
+            assertNull(planHelp(best, cloud = false))
+            assertNull(XboxSettingsTab.kind(best, cloud = false).bitrate.note)
+        }
+    }
+
     @Test fun aPlanThatIsNotKnownPromisesNothing() {
         assertNull(XboxPlanPicture.of(null))
         assertNull(of("SOMETHINGNEW"))

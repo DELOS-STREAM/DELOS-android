@@ -1,6 +1,7 @@
 package com.limelight.xbox
 
 import com.limelight.shell.data.PlaytimeStore
+import com.limelight.xbox.XboxHours.Companion.knowsNoMoreThan
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -63,6 +64,8 @@ internal class XboxLiveLibrary(
     private var glance: Job? = null
     /** A game was streamed since the hours and the games played last were asked for. */
     private var streamed = false
+    /** When [state]'s hours were last DELOS's own count. */
+    private var countedAt: Long? = null
 
     init {
         scope.launch {
@@ -82,13 +85,47 @@ internal class XboxLiveLibrary(
             check?.join()
             try {
                 val logins = blocking { cloud.logins(anew = false) }
-                val time = optional("play time", flow.value.time) { playTime().time(market) }
+                val time = time(market)
                 val recent = recent(logins, flow.value.byId.keys, flow.value.recent)
                 flow.update { it.copy(time = time, recent = recent) }
                 keep()
             } catch (e: XboxException) {
                 log.line("library: nothing new after the game, ${e.message}")
             }
+        }
+    }
+
+    /** The hours of the plan in [market]; what was there before when they do not come, or when they do not know the last stream yet. */
+    private suspend fun time(market: String): CloudTime? {
+        val answer = optional("play time", flow.value.time) { playTime().time(market) }
+        val own = flow.value.time.takeIf { countedAt?.let { clock.now() - it < COUNT_HOLDS_MS } == true }
+        return if (answer != null && answer.knowsNoMoreThan(own)) own else answer
+    }
+
+    /** The hours of a stream that begins now; [played] as [XboxHours]. */
+    fun hours(played: () -> Long) = XboxHours(flow.value.time, played, clock::now, wall, ask = { hours ->
+        work.launch {
+            try {
+                hours.take(blocking { playTime().time(market) })
+            } catch (e: XboxException) {
+                log.line("library: play time not there, ${e.message}")
+            }
+        }
+    }, ended = { left -> scope.launch { counted(left) } })
+
+    /** A stream ended with [left] by DELOS's own count: shown until Microsoft has counted it as well. */
+    private suspend fun counted(left: CloudTime?) {
+        if (opened == null) return
+        streamed = true
+        if (left != null) {
+            countedAt = clock.now()
+            flow.update { it.copy(time = left) }
+            keep()
+        }
+        work.launch {
+            // The page is often back before the stream's stop is through
+            while (streaming()) rest(COUNTED_MS)
+            afterGame()
         }
     }
 
@@ -135,6 +172,7 @@ internal class XboxLiveLibrary(
     }
 
     override fun glance() {
+        afterGame()
         if (opening?.isActive == true && !light || check?.isActive == true) return
         val before = opening
         light = true
@@ -156,7 +194,7 @@ internal class XboxLiveLibrary(
             if (open.isEmpty()) { if (flow.value.games.isEmpty()) { refused(logins); glanced = true }; return }
             val subscriptions = open.flatMap { blocking { cloud.titles(it.offering) } }.flatMapTo(HashSet()) { it.subscriptions }
             val where = open.firstNotNullOfOrNull { it.grant?.market } ?: market
-            val time = optional("play time", flow.value.time) { playTime().time(where) }
+            val time = time(where)
             flow.update { it.copy(access = CloudAccess.ALLOWED, plan = plan(subscriptions) ?: it.plan, time = time) }
             glanced = true
         } catch (e: XboxException) {
@@ -251,7 +289,7 @@ internal class XboxLiveLibrary(
             val new = shelf(XboxCatalog.NEW, old.new)
             val leaving = shelf(XboxCatalog.LEAVING, old.leaving)
             val popular = shelf(XboxCatalog.POPULAR, old.popular)
-            val time = optional("play time", old.time) { playTime().time(market) }
+            val time = time(market)
             if (first) firstCovers(games.filter { it.playable }.mapNotNull { it.cover }) { done, total -> step(CloudStep.COVERS, done, total) }
 
             // Names that did not come are asked for at the next showing
@@ -695,6 +733,7 @@ internal class XboxLiveLibrary(
         triedAt = null
         glancedAt = null
         streamed = false
+        countedAt = null
         others = null
         broken.clear()
         unreached.clear()
@@ -712,6 +751,8 @@ internal class XboxLiveLibrary(
         const val AGAIN_MS = 60_000L
         /** After a stream, before its time is asked for. */
         const val COUNTED_MS = 5_000L
+        /** For how long DELOS's own count stands against an answer that does not know the stream. */
+        const val COUNT_HOLDS_MS = 30 * 60_000L
         const val NAMES_FRESH_MS = 24 * 60 * 60_000L
         const val RECORD_FRESH_MS = 7 * 24 * 60 * 60_000L
         /** 2933 names came in 10 s this way, 100 covers in 2 to 8 s. */

@@ -36,6 +36,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -65,7 +66,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.em
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.limelight.R
 import com.limelight.shell.LocalFocusTracker
 import com.limelight.shell.LocalShell
@@ -133,7 +137,7 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
     val lends = from != null && from.width < from.height && !still && !tv
     DisposableEffect(game.id) {
         if (lends) state.lent = game.id
-        onDispose { state.lent = null }
+        onDispose { if (lends) state.lent = null }
     }
     val scroll = rememberScrollState()
     fun close() {
@@ -181,7 +185,7 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
         if (part != null && !hover && ControllerGlyphs.kind != InputKind.POINTER && ControllerGlyphs.kind != InputKind.TOUCH)
             scope.launch { revealPart(focus, id, part, scroll, k, still, anchor, area.height) }
     }
-    val play = remember { FocusRequester() }
+    val play = state.infoPlay
     LaunchedEffect(game.id) {
         for (i in 0 until 120) {
             feedback.silenceNextFocus()
@@ -201,7 +205,14 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
     var playAt by remember { mutableFloatStateOf(0f) }
     val now = library.state.collectAsStateWithLifecycle()
     val verdict by remember(game) { derivedStateOf { CloudStart.of(game, now.value, null) } }
-    val answer by rememberCloudAnswer(state, game)
+    // Asked again when the player comes back from a stream: what the queue was before the game is out of date
+    var asks by remember(game.id) { mutableIntStateOf(0) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, game.id) {
+        var again = false
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { if (again) asks++; again = true }
+    }
+    val answer by rememberCloudAnswer(state, game, asks)
 
     val starts = focus.focused == "play" && verdict.starts
     SideEffect {
@@ -310,7 +321,11 @@ private fun rememberCloudMedia(library: XboxLibrary, game: CloudGame, details: C
     val items = remember(details) { details?.run { trailers.map { it.poster to it } + screenshots.map { it to null } }.orEmpty() }
     val small by produceState(emptyList<java.io.File?>(), library, items) {
         value = emptyList()
-        coroutineScope { items.map { (address, _) -> async { address?.let { library.picture(it, CloudPicture.SHOT) } } }.forEach { value = value + it.await() } }
+        coroutineScope {
+            val coming = items.map { (address, _) -> async { address?.let { library.picture(it, CloudPicture.SHOT) } } }
+            // Inside the scope, which ends only with its slowest picture
+            coming.forEach { value = value + it.await() }
+        }
     }
     val large = remember(library, items) { mutableStateMapOf<String, java.io.File>() }
     val media = small.zip(items).mapIndexedNotNull { i, (file, item) ->

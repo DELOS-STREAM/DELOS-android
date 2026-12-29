@@ -52,7 +52,7 @@ internal fun groupedNumber(value: Int): String {
 
 /** "11 h 20 min". */
 @Composable
-internal fun xboxTime(minutes: Int): String = stringResource(R.string.xbox_time, minutes / 60, minutes % 60)
+internal fun xboxTime(minutes: Int): String = if (minutes < 60) stringResource(R.string.xbox_time_minutes, minutes) else stringResource(R.string.xbox_time, minutes / 60, minutes % 60)
 
 /** How large the account's readings are: their figure, their mark and the gaps. */
 private enum class FigureSize(val text: Float, val mark: Float, val icon: Float, val gap: Float, val before: Float, val between: Float) {

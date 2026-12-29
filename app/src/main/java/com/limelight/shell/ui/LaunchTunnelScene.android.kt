@@ -81,6 +81,8 @@ internal fun LaunchTunnelScene(tunnel: LaunchTunnel, progress: () -> Float, open
         if (ready) return@LaunchedEffect
         late = true
         snapshotFlow { ready }.first { it }
+        // The stream already opens out of the calm scene: no tunnel comes over its picture
+        if (opening() > 0f) return@LaunchedEffect
         fade.animateTo(1f, tween(Motion.FADE))
     }
     Box(modifier.fillMaxSize()) {

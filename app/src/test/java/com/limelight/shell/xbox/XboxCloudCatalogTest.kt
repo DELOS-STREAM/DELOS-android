@@ -71,9 +71,12 @@ class XboxCloudCatalogTest {
     }
 
     @Test fun anEmptyShelfIsNotOffered() {
-        assertFalse(CloudShelf.LEAVING in catalog.shelves)
-        assertTrue(CloudShelf.NEW in catalog.shelves && CloudShelf.RECENT in catalog.shelves)
-        assertEquals(listOf(CloudShelf.ALL), CloudCatalog(CloudLibrary(), Locale.ROOT).shelves)
+        for (everything in listOf(true, false)) {
+            val shelves = catalog.shelves(everything)
+            assertFalse(CloudShelf.LEAVING in shelves)
+            assertEquals("$everything", CloudShelf.entries.filter { it == CloudShelf.ALL || catalog.count(CloudFilter(everything = everything, shelf = it)) > 0 }, shelves)
+        }
+        assertEquals(listOf(CloudShelf.ALL), CloudCatalog(CloudLibrary(), Locale.ROOT).shelves(true))
     }
 
     @Test fun genresCountWithTheRestOfTheFilterAndAChosenOneStays() {

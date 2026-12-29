@@ -36,7 +36,7 @@ internal class XboxPlayTime(private val tokens: XboxTokens, private val log: Xbo
         val time = times.firstOrNull { it.kind == PLAN }?.fields ?: return null
         val left = time.number(2) ?: return null
         val most = time.number(4)
-        return if (left < 0) CloudTime(0, null, unlimited = true) else CloudTime((left / 60).toInt(), most?.takeIf { it > 0 }?.let { (it / 60).toInt() }, resets = RESETS[time.number(5)])
+        return if (left < 0) CloudTime(0, null, unlimited = true) else CloudTime((left / 60).toInt(), most?.takeIf { it > 0 }?.let { (it / 60).toInt() }, resets = RESETS[time.number(5)], leftSeconds = left.toInt(), countedAt = time.number(3)?.takeIf { it > 0 })
     }
 
     /** One time of the answer: its [kind] ([PLAN], [BOUGHT] or [ADVERTISEMENTS]) and its [fields]. */

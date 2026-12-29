@@ -56,6 +56,26 @@ class XboxCloudLayoutTest {
         }
     }
 
+    @Test fun theMessageOfAnEmptyListHasRoomOnEveryShape() {
+        for ((name, base) in shapes) for (scale in listOf(1f, 1.2f, 1.3f)) {
+            val stage = base.copy(stageWidth = max(base.stageWidth / scale, 1080f), stageHeight = max(base.stageHeight / scale, 720f))
+            for (recent in listOf(true, false)) XboxCloudLayout.of(stage, recent, empty = true, columns = null).run {
+                // A line of the title (46), the note (31), the button (76) and the gaps between them (32); its focus reaches into the air to the hints
+                assertTrue("$name at $scale: ${bottom - gridY}", bottom - gridY >= 185f)
+            }
+            assertTrue("with games the row stays", XboxCloudLayout.of(stage, true, empty = false, columns = null).hasRecent)
+        }
+    }
+
+    @Test fun thePlayersLinesAreWholeWhereTheSmallestTextIsLarge() {
+        for ((name, base) in shapes) for (least in listOf(0f, 24f, 30f, 36f)) {
+            val stage = base.copy(minTextDp = least)
+            val layout = XboxCloudLayout(stage, true)
+            val lines = (stage.textPx(layout.stripTitle) + stage.textPx(layout.stripNote)) * 1.2f + XboxCloudLayout.STRIP_GAP
+            assertTrue("$name, $least: $lines in ${layout.stripHeight}", layout.stripHeight >= lines)
+        }
+    }
+
     @Test fun withoutGamesPlayedLastTheTabsFollowThePlayer() {
         val layout = XboxCloudLayout(shapes.getValue("16:9"), false)
         assertEquals(layout.top + layout.stripHeight + layout.blockGap - XboxCloudLayout.TAB_INSET, layout.tabsY, .01f)

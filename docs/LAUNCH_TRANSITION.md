@@ -56,7 +56,7 @@ The normal exit clock is 2200 ms; pose values match the approved reference: init
 | Resource preparation | Requested early during renderer setup; warm-only, no output takeover or continuous hidden full effect pass. |
 | Actual output takeover/activation | Opening 0.55, about 1210 ms into the nominal exit. |
 | Readiness checkpoint | Opening 0.60; wait at most 1500 ms for an actual effected output frame. |
-| Soft center aperture | Opening 0.68–0.88, unchanged from the tunnel reference. |
+| Soft center aperture | Opening 0.66–0.94 (`shell/ui/TunnelScenes.android.kt`); the classic tunnel 0.68–0.88. |
 | Identity request | Opening 1.0. |
 | Loader completion wait | At most 1000 ms; then log and cancel the effect rather than retain the loader indefinitely. |
 | Direct identity presentation policy | At most 400 ms before exceptional restoration proceeds. |

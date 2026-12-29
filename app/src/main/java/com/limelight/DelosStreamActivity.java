@@ -278,6 +278,8 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     // Delos: streaming time of this app (docs/GUI.md, "Streaming time"): counts while connected, flushed every PLAYTIME_FLUSH_MS and when the stream ends
     private static final long PLAYTIME_FLUSH_MS = 30_000;
     private PlaytimeTracker playtime;
+    // The plan's hours while a game of XBOX's cloud is played; null for everything else
+    public com.limelight.xbox.XboxHours cloudHours;
     private final Runnable playtimeFlush = new Runnable() {
         @Override
         public void run() {
@@ -598,7 +600,10 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         if (xbox) {
             // A game of the cloud counts from its first picture on, as an app of a PC does while it is connected
             PlaytimeKey played = com.limelight.xbox.XboxPlayed.INSTANCE.ofStream(this, xboxConsoleId, getIntent().getStringExtra(XboxSupportKt.XBOX_PRODUCT_EXTRA));
-            if (played != null) playtime.begin(played);
+            if (played != null) {
+                playtime.begin(played);
+                cloudHours = com.limelight.xbox.XboxService.Companion.get(this).getLibrary().hours(playtime::getTotal);
+            }
         }
         if (!isConsole()) {
             String playtimePc = getIntent().getStringExtra(EXTRA_PC_UUID);
@@ -1527,7 +1532,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
 
     @Override
     protected void onDestroy() {
-        if (playtime != null) playtime.end();
+        endPlaytime();
         if (ambientLayer != null) ambientLayer.release();
         // No stop thread ran (the connection had already ended): nothing is left to wait for after Quit game
         if (!stopStarted) com.limelight.shell.StreamExit.INSTANCE.quitEnded(this);
@@ -1850,10 +1855,16 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         StreamOutcome.cancelled(this);
     }
 
+    /** The streaming time is over; both ways out of a stream come here. */
+    private void endPlaytime() {
+        if (playtime != null) playtime.end();
+        if (XboxSupportKt.getXBOX_BUILT() && cloudHours != null) cloudHours.end();
+    }
+
     private void stopConnection() {
         if (connecting || connected) {
             DiagLog.i("Stream", "Stream stopped");
-            playtime.end();
+            endPlaytime();
             timerHandler.removeCallbacks(playtimeFlush);
             connecting = connected = false;
             windowController.updatePipAutoEnter();

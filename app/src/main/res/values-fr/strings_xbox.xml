@@ -30,6 +30,7 @@
     <string name="xbox_plan_unknown">Abonnement pas encore vérifié</string>
     <string name="xbox_plan_unknown_note">Après la vérification, tu verras ici si tu peux jouer depuis le cloud.</string>
     <string name="xbox_time">%1$d h %2$d min</string>
+    <string name="xbox_time_minutes">%1$d min</string>
     <string name="xbox_sign_in_title">Connecte-toi avec ton compte Microsoft</string>
     <string name="xbox_sign_in_note_console">Grâce au compte, DELOS trouve tes consoles. Internet est nécessaire même si tu joues chez toi.</string>
     <string name="xbox_sign_in_note_cloud">Grâce au compte, DELOS reconnaît ton abonnement et charge les jeux du cloud.</string>

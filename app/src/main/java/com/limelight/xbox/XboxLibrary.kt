@@ -73,7 +73,13 @@ internal data class CloudPlayTime(val millis: Long, val lastAt: Long)
 internal enum class CloudReset { DAILY, WEEKLY, MONTHLY }
 
 /** The cloud's hours of the plan. [resets]: null when they never are full again, or the service does not say. */
-internal data class CloudTime(val leftMinutes: Int, val totalMinutes: Int?, val unlimited: Boolean = false, val resets: CloudReset? = null)
+internal data class CloudTime(
+    val leftMinutes: Int, val totalMinutes: Int?, val unlimited: Boolean = false, val resets: CloudReset? = null,
+    val leftSeconds: Int = leftMinutes * 60, /** When Microsoft last changed it, in epoch seconds; null: not said. */ val countedAt: Long? = null,
+) {
+    /** The same hours with [seconds] left. */
+    fun leaving(seconds: Int) = copy(leftMinutes = seconds / 60, leftSeconds = seconds)
+}
 
 /** A cloud session of the account that still runs, on this or another device; [game] is null when the service does not say which one, or it is not in the lists. */
 internal data class CloudRunning(val game: CloudGame?, /** How many run, 0: none; [XboxLibrary.endRunning] ends them all. */ val sessions: Int = 1)

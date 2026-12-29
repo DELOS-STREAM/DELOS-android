@@ -30,6 +30,7 @@
     <string name="xbox_plan_unknown">Assinatura ainda não verificada</string>
     <string name="xbox_plan_unknown_note">Depois da verificação, você verá aqui se pode jogar pela nuvem.</string>
     <string name="xbox_time">%1$d h %2$d min</string>
+    <string name="xbox_time_minutes">%1$d min</string>
     <string name="xbox_sign_in_title">Entre com sua conta Microsoft</string>
     <string name="xbox_sign_in_note_console">Pela conta, o app DELOS encontra seus consoles. É preciso internet mesmo jogando em casa.</string>
     <string name="xbox_sign_in_note_cloud">Pela conta, o app DELOS reconhece sua assinatura e carrega os jogos da nuvem.</string>

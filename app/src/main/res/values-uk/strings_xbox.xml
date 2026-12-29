@@ -30,6 +30,7 @@
     <string name="xbox_plan_unknown">Підписку ще не перевірено</string>
     <string name="xbox_plan_unknown_note">Після перевірки тут буде видно, чи можна грати з хмари.</string>
     <string name="xbox_time">%1$d год %2$d хв</string>
+    <string name="xbox_time_minutes">%1$d хв</string>
     <string name="xbox_sign_in_title">Увійди через обліковий запис Microsoft</string>
     <string name="xbox_sign_in_note_console">За обліковим записом DELOS знаходить твої консолі. Інтернет потрібен, навіть якщо граєш удома.</string>
     <string name="xbox_sign_in_note_cloud">За обліковим записом DELOS розпізнає підписку й завантажує ігри з хмари.</string>

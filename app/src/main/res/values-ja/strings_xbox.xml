@@ -30,6 +30,7 @@
     <string name="xbox_plan_unknown">サブスクリプション未確認</string>
     <string name="xbox_plan_unknown_note">確認が済むと、クラウドで遊べるかどうかがここに表示されます。</string>
     <string name="xbox_time">%1$d 時間 %2$d 分</string>
+    <string name="xbox_time_minutes">%1$d 分</string>
     <string name="xbox_sign_in_title">Microsoft アカウントでサインイン</string>
     <string name="xbox_sign_in_note_console">DELOS はアカウントから本体を見つけます。自宅で遊ぶ場合もインターネットが必要です。</string>
     <string name="xbox_sign_in_note_cloud">DELOS はアカウントからサブスクリプションを確認し、クラウドのゲームを読み込みます。</string>

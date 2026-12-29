@@ -43,6 +43,7 @@
     <string name="xbox_cloud_settles">맨 위로 가면 정리됩니다</string>
     <string name="xbox_cloud_empty_shelf">%1$s: 해당 없음</string>
     <string name="xbox_cloud_empty">이 필터에 맞는 게임이 없습니다</string>
+    <string name="xbox_cloud_empty_plan">클라우드에서 플레이할 게임이 없습니다</string>
     <string name="xbox_cloud_show_others">나머지도 표시</string>
     <string name="xbox_cloud_search_field">게임 이름</string>
     <string name="xbox_cloud_search_all">전체 카탈로그에서 검색</string>
