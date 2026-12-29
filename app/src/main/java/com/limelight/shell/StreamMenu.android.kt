@@ -488,6 +488,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
             (game.conn as? com.limelight.ps.PsConnection)?.tapButton(com.limelight.ps.PsButton.SHARE)
         }
         override fun pressXboxButton() { game.tapGuide() }
+        override val cloudHours get() = game.cloudHours
         override val leavingQuits get() = (game.conn as? ConsoleConnection)?.leavingQuits == true
         override val microphoneAvailable get() = (game.conn as? ConsoleConnection)?.microphoneAvailable == true
         override val microphoneMuted get() = (game.conn as? ConsoleConnection)?.microphoneMuted != false

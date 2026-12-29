@@ -266,7 +266,11 @@ private fun CodePage(want: XboxWant) {
     var asked by remember { mutableStateOf(false) }
     LaunchedEffect(account.signIn) {
         if (account.signIn != XboxSignInState.Idle) asked = true
-        else if (asked && account.signedIn == true) shell.navigate(if (want == XboxWant.CONSOLE) Screen.Xbox(XboxStep.Consoles, back = Screen.Start) else Screen.Start)
+        else if (asked && account.signedIn == true) {
+            // Straight to what he signed in for
+            XboxHalves.cloud = want == XboxWant.CLOUD
+            shell.navigate(if (want == XboxWant.CONSOLE) Screen.Xbox(XboxStep.Consoles, back = Screen.Start) else Screen.Start)
+        }
     }
     val again = { source.signIn() }
     val back: () -> Unit = { shell.back() }

@@ -597,6 +597,7 @@ com/limelight/shell/xbox/XboxCloudSheets.kt
 com/limelight/shell/xbox/XboxCloudState.kt
 com/limelight/shell/xbox/XboxCloudTint.kt
 com/limelight/shell/xbox/XboxHalves.kt
+com/limelight/shell/xbox/XboxStreamHours.kt
 com/limelight/shell/xbox/XboxWorld.kt
 com/limelight/xbox/XboxAccount.kt
 com/limelight/xbox/XboxApi.kt
@@ -633,7 +634,6 @@ com/limelight/xbox/XboxCommands.kt
 com/limelight/xbox/XboxConnection.kt
 com/limelight/xbox/XboxFlow.kt
 com/limelight/xbox/XboxPads.kt
-com/limelight/xbox/XboxPlanPicture.kt
 com/limelight/xbox/XboxQuality.kt
 com/limelight/xbox/XboxRumblePlayer.kt
 com/limelight/xbox/XboxRun.kt

@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.FocusRequester
 import com.limelight.shell.platform.Context
 import com.limelight.xbox.CloudGame
 import com.limelight.xbox.CloudLibrary
@@ -39,6 +40,8 @@ internal sealed interface XboxCloudSheet {
 internal class XboxCloudState(val library: XboxLibrary, private val columnsKept: XboxCloudColumns, private val locale: Locale, made: CloudCatalog = CloudCatalog(library.state.value, locale)) {
     /** How far a game's info is open, 0 to 1: the page leaves as it comes. */
     val infoOpen = Animatable(0f)
+    /** Its Play: what takes the focus back while it is open. */
+    val infoPlay = FocusRequester()
 
     var catalog by mutableStateOf(made)
         private set
@@ -86,7 +89,8 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
                 // The same games in the same places, with what is new about them: another cover, another way to start
                 page = XboxCloudPage(page.number, page.games.map { now.byId[it.id] ?: it }, 0, page.grid, page.zooms)
             }
-            before.games.isEmpty() || atTop() -> adopt(next)
+            // Under an open Game info nothing moves: the page has no focus there, and the player does not see it
+            before.games.isEmpty() || info == null && atTop() -> adopt(next)
             else -> {
                 waiting = next
                 changes = CloudChanges.between(before, now)
@@ -96,7 +100,7 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
 
     /** The player is at the top again, or turns to another list: what waited takes its place. */
     fun settle() {
-        waiting?.let(::adopt)
+        if (info == null) waiting?.let { adopt(it) }
     }
 
     /** The box's focus stays on its game, wherever that stands now. */
@@ -107,20 +111,23 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
         info = info?.let { next.library.byId[it.id] ?: it }
     }
 
-    private fun adopt(next: CloudCatalog) {
+    private fun adopt(next: CloudCatalog, travel: Int = 0, scroll: Int = 0) {
         waiting = null
         changes = CloudChanges(emptySet(), emptySet())
         show(next)
-        if (filter.shelf !in catalog.shelves) filter = filter.copy(shelf = CloudShelf.ALL)
-        if (search == null) turn(0)
+        filter = offered(filter)
+        if (search == null) turn(travel, scroll)
     }
+
+    /** A shelf without a game is not offered; its place takes the list of all. */
+    private fun offered(filter: CloudFilter) = if (filter.shelf in catalog.shelves(filter.everything)) filter else filter.copy(shelf = CloudShelf.ALL)
 
     /** Shows what [change] makes of the filter; [travel]: the side the new list comes from. [scroll]: where it starts, in pixels. */
     fun filter(travel: Int = 0, scroll: Int = 0, change: (CloudFilter) -> CloudFilter) {
-        val next = change(filter)
+        val next = offered(change(filter))
         if (next == filter) return
         filter = next
-        if (waiting != null) settle() else turn(travel, scroll)
+        waiting?.let { adopt(it, travel, scroll) } ?: turn(travel, scroll)
     }
 
     private fun turn(travel: Int, scroll: Int = 0, games: List<CloudGame> = search?.let(catalog::search) ?: catalog.list(filter)) {
@@ -155,7 +162,7 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
     /** When the game [id] was played last, by the service or by DELOS itself. */
     fun lastPlayed(id: String, here: CloudPlayTime?): Long? = listOfNotNull(catalog.library.recent.firstOrNull { it.id == id }?.at, here?.lastAt).maxOrNull()
 
-    fun shelf(step: Int): CloudShelf? = catalog.shelves.filter { it.tab }.let { tabs -> tabs.getOrNull(tabs.indexOf(filter.shelf).coerceAtLeast(0) + step) }
+    fun shelf(step: Int): CloudShelf? = catalog.shelves(filter.everything).filter { it.tab }.let { tabs -> tabs.getOrNull(tabs.indexOf(filter.shelf).coerceAtLeast(0) + step) }
 
     /** The player's own number of covers a row on a stage like [layout]'s; null: the stage's. */
     fun columns(kind: String): Int? = columnsKept[kind]
@@ -175,6 +182,9 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
     companion object {
         private var last: XboxCloudState? = null
 
+        /** The state of the page on the screen now. */
+        var shown: XboxCloudState? = null
+
         /** The state of the page that is, or was, on the screen. */
         val current: XboxCloudState? get() = last
 
@@ -188,7 +198,8 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
                 if (last?.library === library) last = null
                 return
             }
-            val known = last?.takeIf { it.library === library && it.locale == locale }
+            // The page on the screen keeps its state: the layers and Game info ask [current] for it
+            val known = (shown ?: last)?.takeIf { it.library === library && it.locale == locale }?.also { last = it }
             if (known != null) {
                 if (known.zone == null) known.take(library.state.value) { true }
                 return

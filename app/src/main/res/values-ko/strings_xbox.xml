@@ -30,6 +30,7 @@
     <string name="xbox_plan_unknown">구독이 아직 확인되지 않음</string>
     <string name="xbox_plan_unknown_note">확인되면 클라우드에서 플레이할 수 있는지 여기에 표시돼요.</string>
     <string name="xbox_time">%1$d시간 %2$d분</string>
+    <string name="xbox_time_minutes">%1$d분</string>
     <string name="xbox_sign_in_title">Microsoft 계정으로 로그인하세요</string>
     <string name="xbox_sign_in_note_console">DELOS가 계정으로 콘솔을 찾아요. 집에서 플레이할 때도 인터넷이 필요해요.</string>
     <string name="xbox_sign_in_note_cloud">DELOS가 계정으로 구독을 확인하고 클라우드 게임을 불러와요.</string>

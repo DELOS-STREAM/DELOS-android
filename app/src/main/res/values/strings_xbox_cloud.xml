@@ -43,6 +43,7 @@
     <string name="xbox_cloud_settles">they fall into place when you are at the top</string>
     <string name="xbox_cloud_empty_shelf">%1$s: nothing for you</string>
     <string name="xbox_cloud_empty">Nothing matches this filter</string>
+    <string name="xbox_cloud_empty_plan">You have no games to play from the cloud</string>
     <string name="xbox_cloud_show_others">Show the others too</string>
     <string name="xbox_cloud_search_field">Game title</string>
     <string name="xbox_cloud_search_all">Searches the whole catalogue</string>

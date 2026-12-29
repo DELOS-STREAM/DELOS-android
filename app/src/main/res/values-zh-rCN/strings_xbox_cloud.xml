@@ -43,6 +43,7 @@
     <string name="xbox_cloud_settles">回到顶部后归位</string>
     <string name="xbox_cloud_empty_shelf">%1$s：没有适合你的</string>
     <string name="xbox_cloud_empty">没有符合筛选的游戏</string>
+    <string name="xbox_cloud_empty_plan">你没有可在云端玩的游戏</string>
     <string name="xbox_cloud_show_others">也显示其他</string>
     <string name="xbox_cloud_search_field">游戏名称</string>
     <string name="xbox_cloud_search_all">搜索整个目录</string>

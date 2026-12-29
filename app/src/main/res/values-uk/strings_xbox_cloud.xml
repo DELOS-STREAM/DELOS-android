@@ -43,6 +43,7 @@
     <string name="xbox_cloud_settles">стануть на місце, коли будеш угорі</string>
     <string name="xbox_cloud_empty_shelf">%1$s: нічого для тебе</string>
     <string name="xbox_cloud_empty">Цьому фільтру нічого не відповідає</string>
+    <string name="xbox_cloud_empty_plan">У тебе немає ігор для хмари</string>
     <string name="xbox_cloud_show_others">Показати й інші</string>
     <string name="xbox_cloud_search_field">Назва гри</string>
     <string name="xbox_cloud_search_all">Шукає в усьому каталозі</string>

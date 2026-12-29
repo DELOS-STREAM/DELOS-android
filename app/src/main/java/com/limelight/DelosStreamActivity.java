@@ -274,7 +274,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     private static final long PLAYTIME_FLUSH_MS = 30_000;
     private PlaytimeTracker playtime;
     // The plan's hours while a game of XBOX's cloud is played; null for everything else
-    private com.limelight.xbox.XboxHours cloudHours;
+    public com.limelight.xbox.XboxHours cloudHours;
     private final Runnable playtimeFlush = new Runnable() {
         @Override
         public void run() {

@@ -181,6 +181,8 @@ internal fun CloudInfoHint(visible: Boolean, words: Boolean, art: HazeState?, on
     if (!visible && shown == 0f) return
     val kind = ControllerGlyphs.kind
     val touch = kind == InputKind.TOUCH || kind == InputKind.POINTER
+    // A TV's remote has no X: its menu key opens the options, with Game info in them
+    if (!touch && ControllerGlyphs.remote != null) return
     val k = stageUnit()
     val label = stringResource(R.string.overview_game_info)
     Row(modifier.graphicsLayer { alpha = shown; translationY = rise * k }

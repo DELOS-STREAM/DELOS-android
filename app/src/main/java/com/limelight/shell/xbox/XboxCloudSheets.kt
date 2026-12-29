@@ -77,6 +77,7 @@ import com.limelight.shell.platform.pluralStringResource
 import com.limelight.shell.platform.stringResource
 import com.limelight.shell.screens.ChipFocus
 import com.limelight.shell.screens.FilterChip
+import com.limelight.shell.screens.LibraryFilterLayout
 import com.limelight.shell.ui.*
 import com.limelight.xbox.CloudGame
 import com.limelight.xbox.CloudPlayers
@@ -157,17 +158,26 @@ private fun Modifier.layerPanel(shape: RoundedCornerShape): Modifier {
 @Composable
 private fun FilterSheet(state: XboxCloudState, open: Boolean) {
     val stage = LocalStage.current
+    val feedback = LocalFeedback.current
     val colors = LocalDelosColors.current
     val shape = RoundedCornerShape(40.px)
     val first = remember { FocusRequester() }
     if (open) InitialFocus(first)
+    // A choice may take the focused chip away, X the button that rests then: the first chip takes the focus
+    var held by remember { mutableStateOf(false) }
+    var losses by remember { mutableIntStateOf(0) }
+    LaunchedEffect(losses) {
+        if (losses == 0 || held || !open) return@LaunchedEffect
+        feedback.silenceNextFocus()
+        runCatching { first.requestFocus() }
+    }
     val filter = state.filter
     val catalog = state.catalog
     val layout = remember(stage, state.columnsVersion) { XboxCloudLayout(stage, true, state.columns(XboxCloudLayout.kind(stage))) }
     val area = stage.contentArea(ScreenHeader.STATUS_BAR, ScreenFooter.HINT_BAR)
     Column(Modifier.padding(top = area.top.px, bottom = area.bottom.px, end = StatusBarLayout.edge(stage.safe.right).px)
         .width(minOf(if (layout.flat) 760f else 690f, layout.width).px).height(area.height.px)
-        .focusProperties { onExit = { if (open) cancelFocusChange() } }.focusTrap(open)
+        .onFocusChanged { if (held && !it.hasFocus) losses++; held = it.hasFocus }.focusTrap(open)
         .layerPanel(shape)
         .padding(start = 38.px, end = 38.px, top = 32.px, bottom = 26.px), verticalArrangement = Arrangement.spacedBy(14.px)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -182,13 +192,13 @@ private fun FilterSheet(state: XboxCloudState, open: Boolean) {
         RowGlideHost(FocusRing(ChipFocus.LOOK.band, ChipFocus.LOOK.outset), corner = 999f, focusScale = ChipFocus.LOOK.scale, fill = null, glow = null,
             modifier = Modifier.weight(1f).focusRoom(horizontal = 12.px).fadeEdges(stage, scroll, 46f, 46f)) {
             CompositionLocalProvider(LocalBringIntoViewSpec provides intoView) {
-                Column(Modifier.smoothWheelScrolling(scroll).verticalScroll(scroll).padding(horizontal = 12.px, vertical = 12.px), verticalArrangement = Arrangement.spacedBy(26.px)) {
-                    @Composable fun Group(icon: String, title: Int, chips: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(14.px)) {
+                Column(Modifier.smoothWheelScrolling(scroll).verticalScroll(scroll).padding(horizontal = 12.px, vertical = 12.px), verticalArrangement = Arrangement.spacedBy(LibraryFilterLayout.SECTION_GAP.px)) {
+                    @Composable fun Group(icon: String, title: Int, chips: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(CHIP_ROWS.px)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px)) {
                             Symbol(icon, 27.tpx, colors.accent2Text)
                             BasicText(stringResource(title), style = TextStyle(color = colors.text2, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 24.tpx))
                         }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(CHIP_GAP.px), verticalArrangement = Arrangement.spacedBy(CHIP_GAP.px)) { chips() }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(ChipFocus.BASE_GAP.px), verticalArrangement = Arrangement.spacedBy(CHIP_ROWS.px)) { chips() }
                     }
                     @Composable fun Chip(label: String, on: Boolean, change: (CloudFilter) -> CloudFilter, modifier: Modifier = Modifier, count: Int? = null) =
                         FilterChip(label, on, { state.filter(change = change) }, modifier, count = count)
@@ -197,8 +207,9 @@ private fun FilterSheet(state: XboxCloudState, open: Boolean) {
                         Chip(stringResource(R.string.xbox_cloud_scope_mine), !filter.everything, { it.copy(everything = false) }, if (!filter.everything) Modifier.focusRequester(first) else Modifier, counts.mine)
                         Chip(stringResource(R.string.xbox_cloud_scope_all), filter.everything, { it.copy(everything = true) }, if (filter.everything) Modifier.focusRequester(first) else Modifier, counts.everything)
                     }
-                    if (catalog.shelves.size > 1) Group(Symbols.SPARKLE, R.string.xbox_cloud_filter_shelf) {
-                        catalog.shelves.forEach { shelf ->
+                    val shelves = catalog.shelves(filter.everything)
+                    if (shelves.size > 1) Group(Symbols.SPARKLE, R.string.xbox_cloud_filter_shelf) {
+                        shelves.forEach { shelf ->
                             Chip(stringResource(shelf.label), shelf == filter.shelf, { it.copy(shelf = if (it.shelf == shelf) CloudShelf.ALL else shelf) }, count = counts.shelves[shelf])
                         }
                     }
@@ -218,14 +229,7 @@ private fun FilterSheet(state: XboxCloudState, open: Boolean) {
             }
         }
         val changed = !filter.plain || filter.everything
-        // The button rests after its press: the focus goes to the first chip instead of nowhere
-        var cleared by remember { mutableIntStateOf(0) }
-        LaunchedEffect(cleared) {
-            if (cleared == 0) return@LaunchedEffect
-            withFrameNanos { }
-            runCatching { first.requestFocus() }
-        }
-        PillButton(stringResource(R.string.xbox_cloud_clear), Symbols.REFRESH, { state.filter { it.cleared() }; cleared++ },
+        PillButton(stringResource(R.string.xbox_cloud_clear), Symbols.REFRESH, { state.filter { it.cleared() } },
             Modifier.alpha(if (changed) 1f else .4f).then(if (changed) Modifier else Modifier.focusProperties { canFocus = false }), compact = true, glyph = Glyph.X)
     }
 }
@@ -238,7 +242,8 @@ internal val CloudPlayers.label: Int get() = when (this) {
     CloudPlayers.LOCAL -> R.string.xbox_cloud_players_local
 }
 
-private const val CHIP_GAP = 24f
+/** From a chip to the row under it and to its heading: the focus air beside the focused one. */
+private val CHIP_ROWS = kotlin.math.ceil(FocusSpacing.AIR + ChipFocus.LOOK.reach(ChipFocus.HEIGHT))
 
 /** Around and between the start card's parts: the focus air beside a button as wide as the longest. */
 private const val CARD_AIR = 48f
@@ -306,7 +311,8 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
     val lends = start.from != null && start.from.width < start.from.height && !LocalReducedMotion.current && !rememberTv()
     DisposableEffect(game.id) {
         if (lends) state.lent = game.id
-        onDispose { state.lent = null }
+        // Not the cover that flies back out of Game info
+        onDispose { if (lends) state.lent = null }
     }
     // A press meant for "Play" must not end the other device's game, or lead elsewhere, when the answer comes under the thumb
     val plain = verdict.starts && verdict != CloudStart.OTHER
@@ -348,7 +354,7 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
                 val same = !several && answer?.running?.game?.id == game.id
                 val title = when (verdict) {
                     CloudStart.OUTSIDE -> stringResource(R.string.xbox_cloud_outside_title)
-                    CloudStart.NO_HOURS -> stringResource(R.string.xbox_problem_playtime_title)
+                    CloudStart.NO_HOURS -> stringResource(if (library.time?.resets == CloudReset.MONTHLY) R.string.xbox_problem_playtime_title else R.string.xbox_cloud_hours_none)
                     CloudStart.OFFLINE -> stringResource(R.string.xbox_sign_in_failed_title)
                     CloudStart.OTHER -> if (several) stringResource(R.string.xbox_cloud_other_several) else if (same) stringResource(R.string.xbox_cloud_same) else answer?.running?.game?.name?.let { stringResource(R.string.xbox_cloud_other, it) } ?: stringResource(R.string.xbox_cloud_other_unknown)
                     CloudStart.WAIT -> answer?.wait?.let { stringResource(R.string.xbox_cloud_queue, it) }

@@ -86,16 +86,16 @@ internal enum class XboxSettingsTab(@StringRes override val label: Int, override
 
     companion object {
         /** An XBOX: 30 or 60 pictures of H.264 without HDR, whose bitrate ends where its quality tier does. */
-        val KIND = kind(null)
+        val KIND get() = kind(null)
 
         /** With what the signed-in plan gives in the cloud ([best]) in the bitrate's help; null: a sentence for every plan. */
-        fun kind(best: XboxPlanPicture?) = ConsoleSettingsKind(
+        fun kind(best: XboxPlanPicture?, cloud: Boolean = XBOX_CLOUD_SUPPORTED) = ConsoleSettingsKind(
             hidden = LEFT_OUT, codecs = setOf(com.limelight.shell.settings.VideoCodec.H264),
             allowed = mapOf(XboxPrefs.FPS to setOf("30", "60"), XboxPrefs.FRAME_PACING to XboxPrefs.PACING_MODES),
             help = mapOf(XboxPrefs.FPS to R.string.ps_help_list_fps, XboxPrefs.BITRATE to R.string.xbox_settings_bitrate_help),
             texts = mapOf(PsPrefs.METERED_BITRATE to R.string.xbox_settings_metered_bitrate_help, PsPrefs.GYRO_AIM to R.string.xbox_settings_gyro_aim_help),
             bitrate = ConsoleBitrate({ XboxPrefs.MAX_BITRATE_KBPS }, XboxPrefs::sureKbps, XboxPrefs::reportedKbps,
-                if (best == null) R.string.xbox_settings_bitrate_note else R.string.xbox_settings_bitrate_plan, best?.megabits ?: 0),
+                if (!cloud) null else if (best == null) R.string.xbox_settings_bitrate_note else R.string.xbox_settings_bitrate_plan, best?.megabits ?: 0),
             gyroAimHeld = R.string.xbox_settings_gyro_aim_lt, internetPlay = false,
             settings = { tab, row -> Screen.XboxSettings(entries.firstOrNull { it.like?.name == tab }?.name, row) },
         )
@@ -171,15 +171,16 @@ private fun streamRows(values: Map<String, *>, prefs: SharedPreferences, best: X
     val help = res.getString(R.string.xbox_settings_resolution_help)
     val format = res.getString(R.string.xbox_settings_format_help)
     return listOf(
-        ConsoleRow(XboxPrefs.SIZE, Symbols.RESOLUTION, res.getString(R.string.title_resolution_list), help, "${names[size]}\n\n$help\n\n${res.getString(planHelp(best), best?.lines ?: 0)}",
+        ConsoleRow(XboxPrefs.SIZE, Symbols.RESOLUTION, res.getString(R.string.title_resolution_list), help, listOfNotNull(names[size], help, planHelp(best)?.let { res.getString(it, best?.lines ?: 0) }).joinToString("\n\n"),
             RowValue.Choice(names[size], { step -> pick(PsSettingsLogic.nextChoice(size, step, names.size)) }, options = names, selected = size, onPick = ::pick)),
         ConsoleRow(FORMAT, Symbols.MONITOR, res.getString(R.string.xbox_settings_format), format, format, RowValue.Info("H.264 · SDR")), // l10n-ignore
     )
 }
 
-/** What the resolution's help says of the cloud. */
+/** What the resolution's help says of the cloud; null in an app without it. */
 @StringRes
-internal fun planHelp(best: XboxPlanPicture?): Int = when {
+internal fun planHelp(best: XboxPlanPicture?, cloud: Boolean = XBOX_CLOUD_SUPPORTED): Int? = when {
+    !cloud -> null
     best == null -> R.string.xbox_settings_resolution_any_plan
     best.lines < XboxPlanPicture.MOST_LINES -> R.string.xbox_settings_resolution_plan
     else -> R.string.xbox_settings_resolution_best_plan

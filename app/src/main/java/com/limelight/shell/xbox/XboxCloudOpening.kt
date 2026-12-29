@@ -117,9 +117,11 @@ private fun Orbit(library: CloudLibrary, side: Float, ended: String?) {
     val target = if (opening != null && total != null && total > 0) (opening.done.toFloat() / total).coerceIn(0f, 1f) else 0f
     val share by animateFloatAsState(target, tween(if (LocalReducedMotion.current) 0 else Motion.FADE), label = "cloudShare")
     val k = stageUnit()
+    val still = LocalReducedMotion.current || rememberTv()
     Box(Modifier.size(side.px), contentAlignment = Alignment.Center) {
         // Counted steps fill the ring; before the first count the ring turns
-        if (opening?.total == null && ended == null) Spinner(side, stroke = 6f) else Canvas(Modifier.fillMaxSize()) {
+        // A TV and reduced motion turn nothing this large: their ring stands empty, the steps under it say what goes on
+        if (total == null && ended == null && !still) Spinner(side, stroke = 6f) else Canvas(Modifier.fillMaxSize()) {
             val inset = 6f * k
             val box = Size(size.width - 2 * inset, size.height - 2 * inset)
             drawArc(colors.text.copy(alpha = .14f), 0f, 360f, false, Offset(inset, inset), box, style = Stroke(6f * k))

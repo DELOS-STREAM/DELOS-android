@@ -43,6 +43,7 @@
     <string name="xbox_cloud_settles">se colocarán cuando estés arriba</string>
     <string name="xbox_cloud_empty_shelf">%1$s: nada para ti</string>
     <string name="xbox_cloud_empty">Nada coincide con este filtro</string>
+    <string name="xbox_cloud_empty_plan">No tienes juegos para jugar en la nube</string>
     <string name="xbox_cloud_show_others">Mostrar también los demás</string>
     <string name="xbox_cloud_search_field">Título del juego</string>
     <string name="xbox_cloud_search_all">Busca en todo el catálogo</string>

@@ -59,7 +59,7 @@ internal fun CloudPlayerStrip(player: XboxPlayer, library: CloudLibrary, playabl
     val colors = LocalDelosColors.current
     val small = layout.compact || layout.flat
     Row(modifier.width(layout.width.px).height(layout.stripHeight.px), horizontalArrangement = Arrangement.spacedBy((if (layout.columns % 3 == 0) layout.gapX else if (small) 24f else 40f).px), verticalAlignment = Alignment.CenterVertically) {
-        val disc = layout.stripHeight
+        val disc = layout.stripDisc
         Part(small, player.title ?: stringResource(R.string.xbox_account), { TagLine(player.tag, player.gamerscore, small) }) { PlayerPicture(player, disc) }
         val plan = library.plan ?: stringResource(R.string.xbox_game_pass)
         val games = pluralStringResource(R.plurals.xbox_cloud_games, playable, groupedNumber(playable))
@@ -73,7 +73,7 @@ internal fun CloudPlayerStrip(player: XboxPlayer, library: CloudLibrary, playabl
             val low = !time.unlimited && time.leftMinutes < LOW_MINUTES
             val title = when {
                 time.unlimited -> stringResource(if (layout.narrow) R.string.xbox_cloud_hours_free_short else R.string.xbox_cloud_hours_free)
-                // "0 h 0 min" in the warning's colour: the words have no room there
+                // "0 min" in the warning's colour: the words have no room there
                 layout.narrow -> xboxTime(time.leftMinutes)
                 time.leftMinutes <= 0 -> stringResource(R.string.xbox_cloud_hours_none)
                 else -> stringResource(R.string.xbox_cloud_hours_left, xboxTime(time.leftMinutes))
@@ -150,14 +150,14 @@ private fun Disc(icon: String, side: Float) {
 
 /** How much of the month's hours is left, as a ring. */
 @Composable
-private fun TimeRing(time: CloudTime, side: Float, low: Boolean) {
+internal fun TimeRing(time: CloudTime, side: Float, low: Boolean, track: Float = .16f) {
     val colors = LocalDelosColors.current
     val warn = StatusColors.warnText(colors.dark)
     Canvas(Modifier.size(side.px)) {
         val width = size.width * .1f
         val box = Size(size.width - width, size.height - width)
         val at = Offset(width / 2, width / 2)
-        drawArc(if (low) warn.copy(alpha = .4f) else colors.text.copy(alpha = .16f), 0f, 360f, false, at, box, style = Stroke(width))
+        drawArc(if (low) warn.copy(alpha = .4f) else colors.text.copy(alpha = track), 0f, 360f, false, at, box, style = Stroke(width))
         val share = time.totalMinutes?.takeIf { it > 0 }?.let { (time.leftMinutes.toFloat() / it).coerceIn(0f, 1f) } ?: return@Canvas
         if (share > 0f) drawArc(if (low) warn else colors.accent, -90f, 360f * share, false, at, box, style = Stroke(width, cap = StrokeCap.Round))
     }

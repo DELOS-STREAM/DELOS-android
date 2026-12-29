@@ -348,7 +348,12 @@ fun Shell(
         // Cleared only once it has been taken over below (the change restarts this effect)
         val console = r.side != com.limelight.shell.side.PlatformSide.PC
         if (console) com.limelight.shell.side.ShellSide.set(r.side) else if (r.pcUuid.isNotEmpty()) repo.selectPc(r.pcUuid)
-        if (profiles.all.isNotEmpty() && shell.screen !is Screen.Boot && shell.screen !is Screen.CreateProfile) shell.navigate(if (console) Screen.Start else Screen.Home)
+        if (profiles.all.isNotEmpty() && shell.screen !is Screen.Boot && shell.screen !is Screen.CreateProfile) shell.navigate(when {
+            // A game that ended in its own menu, as one of a PC does: back where it was started
+            r.kind == StreamResultKind.HOST_CLOSED && com.limelight.shell.xbox.XboxHandOver.fromCloud(r) -> Screen.XboxCloud
+            console -> Screen.Start
+            else -> Screen.Home
+        })
         if (r.kind == StreamResultKind.HOST_CLOSED) {
             results.value = null
             shell.showToast(r.title, Symbols.INFO)
@@ -1176,9 +1181,10 @@ fun Shell(
                 }
             }
 
-            // Not over the intro and the tutorial: they own the whole window
+            // Not over the intro and the tutorial: they own the whole window. Nor over the Game Pass library, which has buttons and texts there and no
+            // part in it: it is a PC's artwork
             val artworkProgress = artwork.progress.value
-            val fullWindow = shell.screen is Screen.Boot || shell.screen is Screen.Tutorial || shell.screen is Screen.DeviceBenchmark
+            val fullWindow = shell.screen is Screen.Boot || shell.screen is Screen.Tutorial || shell.screen is Screen.DeviceBenchmark || shell.screen == Screen.XboxCloud
             val progress = (artworkProgress ?: metadata.progress.value).takeUnless { fullWindow }
             LaunchedEffect(progress != null) { progressGlass = progress != null }
             ArtworkProgressBar(progress, label = res.getString(if (artworkProgress != null) R.string.shell_progress_artwork else R.string.shell_progress_metadata),

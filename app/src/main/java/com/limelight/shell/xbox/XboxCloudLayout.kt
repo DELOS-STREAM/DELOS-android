@@ -106,6 +106,13 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
         return width to gap
     }
 
+    /** The player's row. */
+    val stripDisc = if (tight) 60f else 72f
+    val stripTitle = if (tight) 25f else 28f
+    val stripNote = if (tight) 22f else 24f
+    /** Both its lines whole, also where the smallest text size makes them higher than its picture. */
+    val stripHeight = max(stripDisc, ceil((stage.textPx(stripTitle) + stage.textPx(stripNote)) * LINE + STRIP_GAP))
+
     /** The cards of "Continue playing": as high as 16:9 cards of which [tall] fit. A lower card is no narrower than its game's name needs: it gets wider than 16:9 instead. */
     private inner class Cards(tall: Float) {
         private val fit = generateSequence(if (flat) 5.5f else shownCards) { it - 1f }.takeWhile { it >= 2.5f }.map(::cardFit).toList().let { fits -> fits.firstOrNull { it.first - 2 * FocusSpacing.AIR >= nameRoom } ?: fits.last() }
@@ -127,8 +134,6 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
 
     private fun tabs(cards: Cards): Float = top + (if (hasRecent) rowY + cards.y + cards.height else stripHeight) + blockGap - TAB_INSET
 
-    /** The player's row. */
-    val stripHeight get() = if (tight) 60f else 72f
     val cardWidth = cards.width
     val cardHeight = cards.height
     val cardGap = cards.gap
@@ -210,6 +215,19 @@ internal class XboxCloudLayout(stage: StageMetrics, val hasRecent: Boolean, colu
 
         /** The size of a card's name. */
         const val CARD_NAME = 24f
+        /** A line of Figtree against its size. */
+        private const val LINE = 1.2f
+        /** Between the strip's lines. */
+        const val STRIP_GAP = 4f
+
+        /** What an empty list needs: its title on two lines, the note and a button with its focus. */
+        const val MESSAGE_ROOM = 260f
+
+        /** The page's layout; where "Continue playing" would leave no room for the message of an [empty] list, it goes. */
+        fun of(stage: StageMetrics, recent: Boolean, empty: Boolean, columns: Int?, searching: Boolean = false, keyboard: Float = 0f): XboxCloudLayout {
+            val whole = XboxCloudLayout(stage, recent, columns, searching, keyboard)
+            return if (recent && empty && !searching && whole.bottom - whole.gridY < MESSAGE_ROOM) XboxCloudLayout(stage, false, columns) else whole
+        }
         private const val NAME_EMS = 10.4f
         private const val FLAT_HEIGHT = 960f
 

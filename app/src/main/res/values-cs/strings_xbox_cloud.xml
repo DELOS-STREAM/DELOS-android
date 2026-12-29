@@ -3,7 +3,7 @@
     <string name="xbox_cloud_shelf_all">Všechny</string>
     <string name="xbox_cloud_shelf_new">Nové</string>
     <string name="xbox_cloud_shelf_leaving">Brzy zmizí</string>
-    <string name="xbox_cloud_shelf_popular">Oblíbené</string>
+    <string name="xbox_cloud_shelf_popular">Populární</string>
     <string name="xbox_cloud_shelf_recent">Naposledy hrané</string>
     <string name="xbox_cloud_sort_name">A až Z</string>
     <string name="xbox_cloud_continue">Pokračuj ve hře</string>
@@ -43,6 +43,7 @@
     <string name="xbox_cloud_settles">srovnají se, až budeš nahoře</string>
     <string name="xbox_cloud_empty_shelf">%1$s: nic pro tebe</string>
     <string name="xbox_cloud_empty">Tomuhle filtru nic neodpovídá</string>
+    <string name="xbox_cloud_empty_plan">Z cloudu zatím nemáš co hrát</string>
     <string name="xbox_cloud_show_others">Ukázat i ostatní</string>
     <string name="xbox_cloud_search_field">Název hry</string>
     <string name="xbox_cloud_search_all">Hledá se v celém katalogu</string>

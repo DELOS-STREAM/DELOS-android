@@ -108,8 +108,10 @@ internal class CloudCatalog(val library: CloudLibrary, locale: Locale) {
         return Counts(mine, everything, CloudShelf.entries.associateWith { onShelf[it.ordinal] }, CloudPlayers.entries.associateWith { with[it.ordinal] }, touch)
     }
 
-    /** The shelves that have a game at all, the first with everything. A shelf the service did not give is not there. */
-    val shelves: List<CloudShelf> = CloudShelf.entries.filter { shelf -> shelf == CloudShelf.ALL || library.games.any { on(it, shelf) } }
+    private val shelves = library.games.let { all -> listOf(all.filter { it.playable }, all) }.map { games -> CloudShelf.entries.filter { shelf -> shelf == CloudShelf.ALL || games.any { on(it, shelf) } } }
+
+    /** The shelves with a game, of the whole catalogue ([everything]) or of what the account may play; the first with all of them. */
+    fun shelves(everything: Boolean): List<CloudShelf> = shelves[if (everything) 1 else 0]
 
     /** The genres with a game under [filter] without its own, the largest first; a chosen one stays even without a game. */
     fun genres(filter: CloudFilter): List<Pair<String, Int>> {

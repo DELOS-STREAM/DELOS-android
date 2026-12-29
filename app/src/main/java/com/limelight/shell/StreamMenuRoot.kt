@@ -470,7 +470,7 @@ internal fun StreamMenuRoot(
     val cameraRest = screenshotButtonBox(dock, menuStageHeight, cameraWidth)
     val dockLeft = (LocalStage.current.stageWidth - dock.width) / 2f
     val nearCamera = buildList {
-        if (!headHidden) add(dockHeadBox(dock, menuStageHeight, headWidth, cameraShift))
+        if (!headHidden) add(dockHeadBox(dock, menuStageHeight, headWidth, cameraShift, hours = host.cloudHours?.time != null))
         if (popPresent) {
             val tallest = popoverMaxHeight(menuStageHeight, dock)
             add(popoverBox(placement, if (natural > 0f) minOf(natural, tallest) else tallest, menuStageHeight, dock))
@@ -635,6 +635,7 @@ internal fun StreamMenuRoot(
                     .then(streamGlass?.let { Modifier.hazeSource(it, zIndex = StreamGlassZ.DOCK) } ?: Modifier)) {
                     StreamMenuDock(
                         title = host.gameName,
+                        hours = host.cloudHours,
                         circles = circles,
                         requesters = circleFocus,
                         focusItem = focusedItem ?: page.barItem() ?: barHelpItem,

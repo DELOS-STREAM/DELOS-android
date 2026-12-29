@@ -43,6 +43,7 @@
     <string name="xbox_cloud_settles">一番上に戻ると並びます</string>
     <string name="xbox_cloud_empty_shelf">%1$s：該当なし</string>
     <string name="xbox_cloud_empty">このフィルターに合うゲームはありません</string>
+    <string name="xbox_cloud_empty_plan">クラウドで遊べるゲームがありません</string>
     <string name="xbox_cloud_show_others">ほかも表示</string>
     <string name="xbox_cloud_search_field">ゲーム名</string>
     <string name="xbox_cloud_search_all">カタログ全体を検索</string>

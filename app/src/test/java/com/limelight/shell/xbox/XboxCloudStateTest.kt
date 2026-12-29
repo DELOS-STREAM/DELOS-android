@@ -110,6 +110,35 @@ class XboxCloudStateTest {
         assertEquals("abcd", state.shown())
     }
 
+    @Test fun nothingSettlesUnderAnOpenInfo() = runBlocking {
+        val state = state()
+        val more = first.copy(games = first.games + game("d"))
+        state.info = state.page.games[0]
+        state.take(more) { true }
+        state.settle()
+        assertEquals("abc", state.shown())
+        state.info = null
+        state.settle()
+        assertEquals("abcd", state.shown())
+    }
+
+    @Test fun anotherShelfWithAWaitingChangeStillSlidesAndKeepsItsPlace() = runBlocking {
+        val state = state()
+        state.take(first.copy(games = first.games + game("d"))) { false }
+        state.filter(travel = 1, scroll = 40) { it.copy(shelf = CloudShelf.NEW) }
+        assertEquals("b", state.shown())
+        assertEquals(1 to 40, state.page.travel to state.page.grid.firstVisibleItemScrollOffset)
+    }
+
+    @Test fun aShelfWithoutAGameToPlayGivesWayToAllOfThem() {
+        val state = state(first.copy(games = first.games + game("d", playable = false), leaving = listOf("d")))
+        state.filter { it.copy(everything = true, shelf = CloudShelf.LEAVING) }
+        assertEquals("d", state.shown())
+        state.filter { it.copy(everything = false) }
+        assertEquals(CloudShelf.ALL, state.filter.shelf)
+        assertEquals("abc", state.shown())
+    }
+
     @Test fun aShelfThatIsGoneGivesAllGames() = runBlocking {
         val state = state()
         state.filter { it.copy(shelf = CloudShelf.NEW) }

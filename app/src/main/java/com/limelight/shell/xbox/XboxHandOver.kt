@@ -8,6 +8,7 @@ import com.limelight.shell.Screen
 import com.limelight.shell.ShellState
 import com.limelight.shell.StreamResult
 import com.limelight.shell.platform.Context
+import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.ui.Feedback
 import com.limelight.shell.ui.Symbols
 import com.limelight.xbox.CloudGame
@@ -40,6 +41,9 @@ internal object XboxHandOver {
         shell.navigate(Screen.Xbox(XboxStep.Problem(problem, result.pcName, result.details, result.consoleId, result.product), back = Screen.Start))
         return true
     }
+
+    /** Whether [result] is a cloud game's. */
+    fun fromCloud(result: StreamResult) = XBOX_BUILT && result.side == PlatformSide.XBOX && result.consoleId.isNotEmpty() && XboxTarget.read(result.consoleId).cloud
 
     /** The button of the page [step]: it does what it says, for the console or the game it was about. */
     fun again(shell: ShellState, context: Context, feedback: Feedback?, step: XboxStep.Problem, source: XboxSource) {

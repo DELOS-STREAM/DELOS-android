@@ -24,6 +24,7 @@ import androidx.lifecycle.LifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.limelight.shell.FocusTracker
+import com.limelight.shell.Layer
 import com.limelight.shell.LocalFocusTracker
 import com.limelight.shell.LocalShell
 import com.limelight.shell.Screen
@@ -49,6 +50,7 @@ import com.limelight.xbox.CloudGame
 import com.limelight.xbox.CloudLibrary
 import com.limelight.xbox.CloudPicture
 import com.limelight.xbox.CloudPlayTime
+import com.limelight.xbox.CloudPlayed
 import com.limelight.xbox.CloudRunning
 import com.limelight.xbox.CloudTime
 import com.limelight.xbox.XboxAccountState
@@ -73,7 +75,7 @@ import kotlinx.coroutines.flow.first
 class XboxCloudFocusSceneTest {
     /** 160 games, every third of them in the plan, so the whole catalogue puts a game far below its place in the plan's list. */
     private object Games : XboxLibrary {
-        private val games = (100 until 260).map { CloudGame("g$it", XboxTarget(XboxOffering.CLOUD, "T$it"), "Game $it", it % 3 == 0) }
+        private val games = (100 until 260).map { CloudGame("g$it", XboxTarget(XboxOffering.CLOUD, "T$it"), "Game $it", it % 3 == 0, categories = listOf(if (it % 3 == 0) "Mine" else "Others")) }
         val whole = CloudLibrary(CloudAccess.ALLOWED, games = games, checkedAt = 1)
         override val state = MutableStateFlow(whole)
         override val playedChanges = MutableStateFlow(0)
@@ -238,6 +240,72 @@ class XboxCloudFocusSceneTest {
         }
         card = XboxCloudSheet.Start(Games.whole.games.first { !it.playable }, null)
         held("outside the plan, without a genre")
+    }
+
+    /** What a stream brought waits while a game's info is open: its new order must not take the focus into the covers behind. */
+    @Test
+    fun `a list that waited stays out of an open info`() {
+        val before = state.page.number
+        state.info = state.page.games.first { it.id == "g240" }
+        frames()
+        Games.state.value = Games.whole.copy(recent = listOf(CloudPlayed("g150", 5)))
+        frames()
+        state.settle()
+        frames()
+        assertEquals(before, state.page.number, "nothing moves under the info")
+        for (way in listOf(FocusDirection.Left, FocusDirection.Up)) focus.moveFocus(way)
+        frames()
+        assertEquals("g240", state.focused, "and no cover takes the focus")
+        // A card over it gives the focus back to the info, not to the page
+        assertEquals(true, shell.restoreScreenFocus?.invoke())
+        frames()
+        assertEquals("g240", state.focused)
+        back.back()
+        frames()
+        assertEquals(null, state.info)
+        right()
+        check(state.focused != "g240") { "the covers have the focus again" }
+    }
+
+    @Test
+    fun `the info of a search result opened from the options gives it back`() {
+        state.search("Game 2")
+        state.zone = CloudZone.GRID
+        frames()
+        val found = state.page.games
+        menu = true
+        frames(2)
+        menuRow.requestFocus()
+        tracker.focused(menuRow, null, null, false)
+        menu = false
+        state.focused = found[0].id
+        state.info = found[0]
+        frames()
+        back.back()
+        frames()
+        assertEquals(found[1].id, right())
+    }
+
+    @Test
+    fun `the filter keeps the focus when a choice or X takes its chip away`() {
+        state.filter { it.copy(everything = true) }
+        shell.openLayer(Layer.XboxCloud(XboxCloudSheet.Filter), tracker)
+        card = XboxCloudSheet.Filter
+        frames(60)
+        assertEquals(true, inCard)
+        // Down through all of it: X works from every chip, also from one that only the whole catalogue has, and from the button that rests then
+        for (steps in 0..9) {
+            repeat(steps) { focus.moveFocus(FocusDirection.Down); frames(2) }
+            for (side in 0..1) {
+                if (side == 1) { focus.moveFocus(FocusDirection.Right); frames(2) }
+                XboxCloudBar.clearFilter(shell, Feedback().apply { soundsEnabled = false })
+                frames(10)
+                assertEquals(true, inCard, "$steps down, $side right")
+                state.filter { it.copy(everything = true) }
+                frames(10)
+                assertEquals(true, inCard)
+            }
+        }
     }
 
     @Test
