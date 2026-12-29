@@ -254,6 +254,61 @@ class XboxLibraryTest {
         assertEquals("not the whole check", before, service.count("title names"))
     }
 
+    @Test fun theOwnCountStandsUntilMicrosoftCountedTheStream() {
+        val counted = wall / 1000 - 9_000
+        time = { 200 to playTime(left = 592 * 60, most = 36_000, counted = counted) }
+        val library = library()
+        library.shown()
+        goOn()
+        var ms = 0L
+        streaming = true
+        val hours = library.hours { ms }
+        ms = 40 * 60_000L
+        hours.end()
+        assertEquals("at once, before Microsoft is asked", 552, library.state.value.time!!.leftMinutes)
+        streaming = false
+        goOn()
+        library.glance()
+        goOn()
+        library.refresh()
+        goOn()
+        assertEquals("the old answer does not bring the old hours back", 552, library.state.value.time!!.leftMinutes)
+        time = { 200 to playTime(left = 551 * 60, most = 36_000, counted = counted + 9_000) }
+        library.refresh()
+        goOn()
+        assertEquals(551, library.state.value.time!!.leftMinutes)
+    }
+
+    @Test fun anAnswerThatNeverCountsTheStreamWinsAfterAWhile() {
+        time = { 200 to playTime(left = 592 * 60, most = 36_000, counted = 5) }
+        val library = library()
+        library.shown()
+        goOn()
+        library.hours { 40 * 60_000L }.apply { take(library.state.value.time) }.end()
+        goOn()
+        clock.sleep(XboxLiveLibrary.COUNT_HOLDS_MS)
+        library.refresh()
+        goOn()
+        assertEquals(592, library.state.value.time!!.leftMinutes)
+    }
+
+    @Test fun aLookDuringAStreamAsksOnlyForTheHours() {
+        time = { 200 to playTime(left = 592 * 60, most = 36_000, counted = 5) }
+        val library = library()
+        library.shown()
+        goOn()
+        val titles = service.count("titles")
+        val hours = library.hours { 0 }
+        time = { 200 to playTime(left = 300 * 60, most = 36_000, counted = wall / 1000) }
+        hours.look()
+        assertEquals(300, hours.time!!.leftMinutes)
+        clock.sleep(XboxHours.ASK_MS)
+        time = { throw IOException("offline") }
+        hours.look()
+        assertEquals("no answer: the last value goes on", 300, hours.time!!.leftMinutes)
+        assertEquals(titles, service.count("titles"))
+    }
+
     @Test fun onePassingRefusalIsNotNoPlan() {
         val library = library()
         library.shown()
@@ -706,7 +761,7 @@ class XboxLibraryTest {
 
     @Test fun everyValueSurvivesTheDevice() {
         val game = CloudGame("ABCD", XboxTarget(XboxOffering.CLOUD_FREE, "A TITLE"), "Name", false, null, listOf("A", "B"), null, true, setOf(CloudPlayers.ONLINE), null)
-        val library = CloudLibrary(CloudAccess.ALLOWED, null, CloudTime(5, 600, false, CloudReset.WEEKLY), listOf(game), listOf(CloudPlayed("ABCD", null)), listOf("ABCD"), checkedAt = 5)
+        val library = CloudLibrary(CloudAccess.ALLOWED, null, CloudTime(5, 600, false, CloudReset.WEEKLY, leftSeconds = 342, countedAt = 1_800_000_000), listOf(game), listOf(CloudPlayed("ABCD", null)), listOf("ABCD"), checkedAt = 5)
         val files = XboxLibraryStore(folder.root, log)
         files.write("cs-CZ", KeptLibrary(library, "CZ", 7))
         assertEquals(Triple(library, "CZ", 7L), files.read("cs-CZ")!!.run { Triple(this.library, market, namesAt) })
@@ -724,6 +779,7 @@ class XboxLibraryTest {
         fun time(status: Int, body: ByteArray) = XboxPlayTime(tokens, log) { _, _ -> status to body }.time("CZ")
         // As on the owner's account, 2026-12-28
         assertEquals(CloudTime(592, 600, resets = CloudReset.MONTHLY), time(200, playTime(592 * 60, 36_000)))
+        assertEquals(CloudTime(9, 10, resets = CloudReset.MONTHLY, leftSeconds = 599, countedAt = 77), time(200, playTime(599, 600, counted = 77)))
         assertNull("games with advertisements and bought hours are not the plan's", time(200, playTime(-1, -1, kind = XboxPlayTime.ADVERTISEMENTS)))
         assertNull(time(200, playTime(600, 600, kind = XboxPlayTime.BOUGHT)))
         assertEquals(CloudTime(0, null, unlimited = true), time(200, playTime(-1, -1)))
@@ -748,7 +804,7 @@ class XboxLibraryTest {
         fun inside(n: Int, bytes: ByteArray) = varint(n * 8L + 2) + varint(bytes.size.toLong()) + bytes
 
         /** The answer of 3.6 with the plan's time alone, in seconds. */
-        fun playTime(left: Long, most: Long, kind: Int) = inside(3, inside(1, Secrets.USER_ID.toByteArray()) + inside(2, inside(kind, varint(16) + varint(left) + varint(32) + varint(most) + varint(40) + varint(4))))
-        fun playTime(left: Int, most: Int, kind: Int = XboxPlayTime.PLAN) = playTime(left.toLong(), most.toLong(), kind)
+        fun playTime(left: Long, most: Long, kind: Int, counted: Long? = null) = inside(3, inside(1, Secrets.USER_ID.toByteArray()) + inside(2, inside(kind, varint(16) + varint(left) + (counted?.let { varint(24) + varint(it) } ?: ByteArray(0)) + varint(32) + varint(most) + varint(40) + varint(4))))
+        fun playTime(left: Int, most: Int, kind: Int = XboxPlayTime.PLAN, counted: Long? = null) = playTime(left.toLong(), most.toLong(), kind, counted)
     }
 }
