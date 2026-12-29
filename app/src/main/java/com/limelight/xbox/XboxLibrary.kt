@@ -152,6 +152,8 @@ internal interface XboxLibrary {
 
     /** The start screen shows the account: asks for its plan and hours alone, without the catalogue, when they are not known or some minutes old. */
     fun glance()
+    /** Asks for the plan's hours until Microsoft has counted the last game, at most twice; called for as long as they are on the screen, and never returns. */
+    suspend fun awaitCount() = Unit
 
     /** The player's own wish for a check, whatever the age of the last one. Also the way out of a failed first opening. */
     fun refresh()

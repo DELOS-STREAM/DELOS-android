@@ -176,6 +176,7 @@ internal fun XboxCloudScreen(appearance: Appearance) {
             // What changed settles when the player comes back to the page
             state.settle()
             library.shown()
+            launch { library.awaitCount() }
             while (true) {
                 delay(TRIES_AGAIN)
                 if (library.state.value.run { failure != null || checkedAt == null }) library.shown()

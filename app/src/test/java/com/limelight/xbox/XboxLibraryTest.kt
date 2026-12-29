@@ -96,7 +96,7 @@ class XboxLibraryTest {
 
     private val waiting = ArrayList<CompletableDeferred<Unit>>()
     private fun library() = XboxLiveLibrary(scope, service, { tokens }, store, XboxLibraryStore(folder.root, log), { url, _ -> fetched += url; XboxPictureFile(fetch(url), null) },
-        { XboxPlayTime(tokens, log) { _, _ -> time() } }, clock, log, { language }, { streaming }, { metered }, facts, played, io, { wall }, { CompletableDeferred<Unit>().also(waiting::add).await() })
+        { XboxPlayTime(tokens, log, { wall }) { _, _ -> time() } }, clock, log, { language }, { streaming }, { metered }, facts, played, io, { wall }, { CompletableDeferred<Unit>().also(waiting::add).await() })
 
     // ---- The PC side's sources ----
 
@@ -252,11 +252,14 @@ class XboxLibraryTest {
         time = { 200 to playTime(left = 500 * 60, most = 36_000) }
         streaming = true
         played.add(XboxPlayed.key(store.account, "GAME1")!!, 90_000)
+        val hours = library.hours { 90_000 }
         goOn()
         assertEquals("nothing is asked for during a stream", 592, library.state.value.time!!.leftMinutes)
         streaming = false
+        hours.end()
         library.shown()
-        goOn()
+        scope.launch { library.awaitCount() }
+        after(XboxLiveLibrary.COUNTED_MS)
         assertEquals(500, library.state.value.time!!.leftMinutes)
         assertEquals(listOf("GAME1"), library.state.value.recent.map { it.id })
         assertEquals("not the whole check", before, service.count("title names"))
@@ -275,7 +278,7 @@ class XboxLibraryTest {
         hours.end()
         assertEquals("at once, before Microsoft is asked", 552, library.state.value.time!!.leftMinutes)
         streaming = false
-        goOn()
+        after(XboxLiveLibrary.COUNTED_MS)
         library.glance()
         goOn()
         library.refresh()
@@ -285,6 +288,69 @@ class XboxLibraryTest {
         library.refresh()
         goOn()
         assertEquals(551, library.state.value.time!!.leftMinutes)
+    }
+
+    /** The next wait of the library ends after [ms]. */
+    private fun after(ms: Long) { later(ms); goOn() }
+
+    private fun played(library: XboxLiveLibrary, minutes: Int) {
+        streaming = true
+        val hours = library.hours { minutes * 60_000L }
+        streaming = false
+        hours.end()
+    }
+
+    @Test fun anOpenLibraryAsksTwiceForTheHoursOfTheLastGame() {
+        val counted = wall / 1000 - 7_200
+        var asked = 0
+        var answer = playTime(left = 592 * 60, most = 36_000, counted = counted)
+        time = { asked++; 200 to answer }
+        val library = library()
+        library.shown()
+        goOn()
+        val checks = service.count("titles")
+        val page = scope.launch { library.awaitCount() }
+        val before = asked
+        played(library, 5)
+        library.refresh()
+        assertEquals("Microsoft has not counted it that soon", before to 587, asked to library.state.value.time!!.leftMinutes)
+        after(XboxLiveLibrary.COUNTED_MS)
+        assertEquals("not counted yet", before + 1 to 587, asked to library.state.value.time!!.leftMinutes)
+        assertTrue("$lines", "play time in the library: ${587 * 60} s left were shown, the own count stays" in lines)
+        answer = playTime(left = 586 * 60, most = 36_000, counted = wall / 1000 + 30)
+        after(XboxLiveLibrary.COUNTED_LATER_MS - XboxLiveLibrary.COUNTED_MS)
+        assertEquals(before + 2 to 586, asked to library.state.value.time!!.leftMinutes)
+        assertTrue("$lines", "play time: ${586 * 60} s left of 36000 s, counted 30 s ago" in lines)
+        assertTrue("$lines", "play time in the library: ${587 * 60} s left were shown, the answer is taken" in lines)
+        repeat(3) { after(XboxLiveLibrary.COUNTED_LATER_MS) }
+        assertEquals("then it is known", before + 2, asked)
+        assertEquals("only the hours, but for the wish", checks + 1, service.count("titles"))
+        played(library, 5)
+        repeat(4) { after(XboxLiveLibrary.COUNTED_LATER_MS) }
+        assertEquals("the next game has its own two, of which one was enough so late", before + 3 to 581, asked to library.state.value.time!!.leftMinutes)
+        page.cancel()
+    }
+
+    @Test fun aLibraryThatWasLeftAsksWhenItIsOpenedAgain() {
+        var asked = 0
+        time = { asked++; 200 to playTime(left = 592 * 60, most = 36_000, counted = 5) }
+        val library = library()
+        library.shown()
+        goOn()
+        val before = asked
+        val page = scope.launch { library.awaitCount() }
+        played(library, 5)
+        page.cancel()
+        repeat(3) { after(60_000) }
+        assertEquals("nobody looks", before, asked)
+        time = { asked++; throw IOException("offline") }
+        scope.launch { library.awaitCount() }.cancel()
+        assertEquals("a call that fails changes nothing", before + 1 to 587, asked to library.state.value.time!!.leftMinutes)
+        time = { asked++; 200 to playTime(left = 587 * 60, most = 36_000, counted = 500) }
+        scope.launch { library.awaitCount() }.cancel()
+        assertEquals(before + 2 to 500L, asked to library.state.value.time!!.countedAt)
+        scope.launch { library.awaitCount() }.cancel()
+        assertEquals(before + 2, asked)
     }
 
     @Test fun anAnswerThatNeverCountsTheStreamWinsAfterAWhile() {
@@ -835,7 +901,7 @@ class XboxLibraryTest {
     }
 
     @Test fun theHoursOfThePlanAsTheServiceTellsThem() {
-        fun time(status: Int, body: ByteArray) = XboxPlayTime(tokens, log) { _, _ -> status to body }.time("CZ")
+        fun time(status: Int, body: ByteArray) = XboxPlayTime(tokens, log, { wall }) { _, _ -> status to body }.time("CZ")
         // As on the owner's account, 2026-12-28
         assertEquals(CloudTime(592, 600, resets = CloudReset.MONTHLY), time(200, playTime(592 * 60, 36_000)))
         assertEquals(CloudTime(9, 10, resets = CloudReset.MONTHLY, leftSeconds = 599, countedAt = 77), time(200, playTime(599, 600, counted = 77)))

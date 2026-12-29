@@ -19,6 +19,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
@@ -64,8 +65,8 @@ internal class XboxLiveLibrary(
     private var glance: Job? = null
     /** A game was streamed since the hours and the games played last were asked for. */
     private var streamed = false
-    /** When [state]'s hours were last DELOS's own count. */
-    private var countedAt: Long? = null
+    /** When the last stream ended, while [state]'s hours are DELOS's own count of it; null once they are Microsoft's. */
+    private val uncounted = MutableStateFlow<Long?>(null)
 
     init {
         scope.launch {
@@ -76,18 +77,17 @@ internal class XboxLiveLibrary(
         }
     }
 
-    /** Asks for what a stream changed, however old the last check is; the service counts the time a moment later. */
+    /** Asks for the games played last once a stream ended, however old the last check is; the hours have [awaitCount]. */
     private fun afterGame() {
         if (!streamed || opened == null || streaming()) return
         streamed = false
         work.launch {
-            rest(COUNTED_MS)
+            rest(SETTLED_MS)
             check?.join()
             try {
                 val logins = blocking { cloud.logins(anew = false) }
-                val time = time(market)
                 val recent = recent(logins, flow.value.byId.keys, flow.value.recent)
-                flow.update { it.copy(time = time, recent = recent) }
+                flow.update { it.copy(recent = recent) }
                 keep()
             } catch (e: XboxException) {
                 log.line("library: nothing new after the game, ${e.message}")
@@ -95,18 +95,46 @@ internal class XboxLiveLibrary(
         }
     }
 
+    override suspend fun awaitCount() = uncounted.collectLatest { ended ->
+        if (ended == null) return@collectLatest
+        for (after in listOf(COUNTED_MS, COUNTED_LATER_MS)) {
+            val wait = ended + after - clock.now()
+            // Opened long after the game: one request says it
+            if (after == COUNTED_LATER_MS && wait <= 0) break
+            if (wait > 0) rest(wait)
+            if (streaming() || uncounted.value != ended) break
+            // An answer ends this wait as well, and is kept all the same
+            work.launch {
+                val time = time(market)
+                flow.update { it.copy(time = time) }
+                keep()
+            }.join()
+        }
+    }
+
     /** The hours of the plan in [market]; what was there before when they do not come, or when they do not know the last stream yet. */
     private suspend fun time(market: String): CloudTime? {
-        val answer = optional("play time", flow.value.time) { playTime().time(market) }
-        val own = flow.value.time.takeIf { countedAt?.let { clock.now() - it < COUNT_HOLDS_MS } == true }
-        return if (answer != null && answer.knowsNoMoreThan(own)) own else answer
+        val before = flow.value.time
+        if (uncounted.value?.let { clock.now() - it < COUNTED_MS } == true) return before
+        val answer = optional("play time", before) { playTime().time(market) }
+        val own = flow.value.time.takeIf { uncounted.value?.let { clock.now() - it < COUNT_HOLDS_MS } == true }
+        val stays = answer != null && answer.knowsNoMoreThan(own)
+        if (answer !== before) compared("in the library", flow.value.time, !stays)
+        if (!stays && answer !== before) uncounted.value = null
+        return if (stays) own else answer
     }
+
+    /** What Microsoft's answer, logged before, was held against; seconds only. */
+    private fun compared(where: String, shown: CloudTime?, taken: Boolean) =
+        log.line("play time $where: ${shown?.leftSeconds ?: "?"} s left were shown, ${if (taken) "the answer is taken" else "the own count stays"}")
 
     /** The hours of a stream that begins now; [played] as [XboxHours]. */
     fun hours(played: () -> Long) = XboxHours(flow.value.time, played, clock::now, wall, ask = { hours ->
         work.launch {
             try {
-                hours.take(blocking { playTime().time(market) })
+                val answer = blocking { playTime().time(market) }
+                val own = hours.time
+                compared("in the game", own, hours.take(answer))
             } catch (e: XboxException) {
                 log.line("library: play time not there, ${e.message}")
             }
@@ -118,13 +146,13 @@ internal class XboxLiveLibrary(
         if (opened == null) return
         streamed = true
         if (left != null) {
-            countedAt = clock.now()
             flow.update { it.copy(time = left) }
             keep()
         }
+        uncounted.value = clock.now()
         work.launch {
             // The page is often back before the stream's stop is through
-            while (streaming()) rest(COUNTED_MS)
+            while (streaming()) rest(SETTLED_MS)
             afterGame()
         }
     }
@@ -733,7 +761,7 @@ internal class XboxLiveLibrary(
         triedAt = null
         glancedAt = null
         streamed = false
-        countedAt = null
+        uncounted.value = null
         others = null
         broken.clear()
         unreached.clear()
@@ -749,8 +777,12 @@ internal class XboxLiveLibrary(
         const val FRESH_MS = 10 * 60_000L
         /** After a failed check, when the dashboard is shown again. */
         const val AGAIN_MS = 60_000L
-        /** After a stream, before its time is asked for. */
-        const val COUNTED_MS = 5_000L
+        /** After a stream, before the games played last are asked for. */
+        const val SETTLED_MS = 5_000L
+        /** After a stream, before the hours are asked for: Microsoft counted a game 22 s after its end (measured 2026-12-29). */
+        const val COUNTED_MS = 30_000L
+        /** Once more when it had not by then. */
+        const val COUNTED_LATER_MS = 90_000L
         /** For how long DELOS's own count stands against an answer that does not know the stream. */
         const val COUNT_HOLDS_MS = 30 * 60_000L
         const val NAMES_FRESH_MS = 24 * 60 * 60_000L
