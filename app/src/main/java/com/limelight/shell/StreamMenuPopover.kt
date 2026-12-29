@@ -819,7 +819,7 @@ private fun MenuSlider(value: RowValue.Slider, focused: Boolean): Int {
                 val top = (size.height - trackHeight) / 2f
                 drawRoundRect(Color.White.copy(alpha = .18f), Offset(0f, top), Size(size.width, trackHeight), CornerRadius(trackHeight / 2f))
                 if (fraction > 0f) drawRoundRect(
-                    Brush.horizontalGradient(listOf(colors.accent, colors.accent2), startX = 0f, endX = size.width * fraction),
+                    Brush.horizontalGradient(listOf(colors.accent, colors.gradientEnd), startX = 0f, endX = size.width * fraction),
                     Offset(0f, top), Size(size.width * fraction, trackHeight), CornerRadius(trackHeight / 2f),
                 )
                 val radius = L.KNOB * k / 2f * knobScale

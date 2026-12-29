@@ -57,7 +57,7 @@ class ReadableColorsTest {
             assertReads("$name onFill", c.onFill, c.fill)
             assertReads("$name onAccent3", c.onAccent3, c.accent3)
             // The mark of a tick box and the knob of a switch lie on the gradient from the fill to the second accent: 3:1 for a shape
-            for (fill in listOf(c.fill, c.accent2)) assertTrue("$name onAccent2: ${ratio(c.onAccent2, fill)}", ratio(c.onAccent2, fill) >= Legibility.MIN_MARK)
+            for (fill in listOf(c.fill, c.gradientEnd)) assertTrue("$name onAccent2: ${ratio(c.onAccent2, fill)}", ratio(c.onAccent2, fill) >= Legibility.MIN_MARK)
         }
     }
 
@@ -67,6 +67,17 @@ class ReadableColorsTest {
         for (under in listOf(c.bg, c.bg2, c.surface.compositeOver(c.bg), c.surface3.compositeOver(c.bg))) {
             for (text in listOf(c.status.warn, c.status.bad, c.status.high, c.status.over, c.text3)) assertReads("state", text, under)
             for (mark in listOf(c.status.online, c.offEdge, c.accent)) assertTrue("mark ${ratio(mark, under)}", ratio(mark, under) >= Legibility.MIN_MARK)
+        }
+    }
+
+    /** A gradient from the main colour ends in the second one, as before the token; only the PlayStation side's would mix blue and gold, and ends in a blue. */
+    @Test fun onlyPlayStationsGradientsEndElsewhereThanInTheSecondColour() {
+        for ((name, c) in themes) if (name.startsWith("PlayStation")) {
+            assertTrue(name, c.gradientEnd != c.accent2 && c.gradientEnd.blue > c.gradientEnd.red)
+            assertEquals(name, c.gradientEnd, c.progress)
+        } else {
+            assertEquals(name, c.accent2, c.gradientEnd)
+            if (!name.startsWith("XBOX")) assertEquals(name, c.accent2, c.progress)
         }
     }
 

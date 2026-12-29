@@ -40,8 +40,8 @@ private val DARK = DelosColors(
     scrim = hsl(222f, 80f, 3f, .62f),
     // Orange: a yellow warning would read as the gold
     status = StatusInks(warn = Color(0xFFFF9F5A)),
-    // A slider's line ends in light blue: from the blue to the gold it would turn grey half way
-    progress = PALE_BLUE,
+    // From the blue to the gold a gradient would turn grey half way
+    gradientEnd = PALE_BLUE,
 ).legible()
 
 /** The launch tunnel: the theme's blues, and the shades of the scenes (owner, 2026-12-28; prototype `build/loader-proto`). */
@@ -65,7 +65,7 @@ private val LIGHT = DelosColors(
     ),
     offEdge = hsl(214f, 24f, 40f), track = hsl(214f, 24f, 40f, .38f).compositeOver(hsl(212f, 70f, 99f)),
     restShadow = Color(0xFF0A2A55),
-    progress = hsl(203f, 100f, 34f),
+    gradientEnd = hsl(203f, 100f, 34f),
 ).legible()
 
 /**
