@@ -156,4 +156,18 @@ class ReadableColorsTest {
             assertEquals("$p", light, light.overBackground(1f))
         }
     }
+
+    /** PlayStation has blue, gold and white, no violet (owner, 2026-12-29): the hide key and the Companion Screen are in its blues. */
+    @Test fun thePlayStationSideIsBlueWhereItIsNotGold() {
+        for (dark in listOf(true, false)) {
+            val key = keyboardPalette(playStationColors(dark)).hide.hsl().first
+            assertTrue("hide key, dark $dark: hue $key", key in 200f..225f)
+        }
+        for (c in listOf(playStationColors(dark = true), delosColors(Appearance(), null))) {
+            val companion = CompanionPalette.colors(c, PlatformSide.PLAYSTATION)
+            assertEquals(hsl(212f, 100f, 62f), companion.accent)
+            for (blue in listOf(companion.accent2, companion.accent2Text, companion.gradientEnd, companion.progress)) assertEquals(playStationColors(dark = true).gradientEnd, blue)
+            assertTrue("the ink on it belongs to it", companion.accent2Hue in 200f..225f)
+        }
+    }
 }
