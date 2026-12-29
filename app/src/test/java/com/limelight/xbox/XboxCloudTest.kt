@@ -242,6 +242,31 @@ class XboxCloudTest {
     }
 
     /** Whose session it was is not known, so the next account's token must not go there. */
+    /** Signed out, or another account in its place, while a game plays: its session is ended with the token it was started with, never with another's. */
+    @Test fun aSessionThatPlaysIsEndedWithItsOwnAccountAfterASignOut() {
+        states("Provisioned")
+        for (another in listOf(false, true)) {
+            val session = session().apply { play() }
+            tokens.signOut()
+            if (another) {
+                val live = { _: XboxRequest -> FakeService.ok(json("Token" to Secrets.XSTS, "DisplayClaims" to json("xui" to listOf(json("uhs" to Secrets.HASH, "gtg" to Secrets.GAMERTAG, "xid" to "2533274899999999"))))) }
+                answer("user token" to live, "web token" to live, "streaming token" to live, "cloud login" to { FakeService.ok(json("gsToken" to "another account's", "offeringSettings" to json("regions" to listOf(json("name" to "First", "baseUri" to "https://first.xboxlive.com/", "isDefault" to true))))) })
+                val signIn = XboxSignIn(service, clock, log)
+                tokens.signIn(signIn.await(signIn.start()))
+                assertEquals("another account's", tokens.streaming(XboxOffering.CLOUD).token)
+            }
+            clock.sleep(XboxSession.KEEPALIVE_MS + 1)
+            session.close()
+            val ends = service.requests.filter { it.step == "session end" }
+            assertEquals("Bearer ${Secrets.GS_TOKEN}xgpuweb", ends.last().headers["Authorization"])
+            assertNull(store.pendingSession)
+            assertNull(session.ended)
+            if (!another) { val signIn = XboxSignIn(service, clock, log); tokens.signIn(signIn.await(signIn.start())) }
+        }
+        assertEquals(2, service.count("session end"))
+        assertSilent()
+    }
+
     @Test fun aNamelessSessionGoesWithTheSignIn() {
         val now = System.currentTimeMillis()
         val hers = "xgpuweb https://first.xboxlive.com/v5/sessions/cloud/hers a $now"

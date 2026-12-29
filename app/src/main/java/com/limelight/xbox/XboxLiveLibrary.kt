@@ -225,7 +225,9 @@ internal class XboxLiveLibrary(
             market = grants.firstNotNullOfOrNull { it.market } ?: market
             // A game in both lists is the plan's, unless only the other lets this account play it
             val titles = LinkedHashMap<String, XboxTitle>()
-            for (login in logins) if (login.grant != null) for (title in blocking { cloud.titles(login.offering) }) {
+            // Whether every offering said what it has: a login that did not work this time, or an empty list, says nothing of its games
+            var told = logins.none { login -> login.refusal?.let { !definite(it) } == true }
+            for (login in logins) if (login.grant != null) blocking { cloud.titles(login.offering) }.also { if (it.isEmpty()) told = false }.forEach { title ->
                 if (title.productId.isNotEmpty() && (titles[title.productId]?.playable != true)) titles[title.productId] = title
             }
             // Never the end of a library that was there: such an answer is a fault of the service
@@ -256,11 +258,12 @@ internal class XboxLiveLibrary(
             // The job that fetches ahead went on meanwhile: what it learned of a game stays
             val now = flow.value.byId
             val whole = games.map { g -> now[g.id]?.let { g.copy(players = it.players, released = it.released) } ?: g }
-            val library = CloudLibrary(CloudAccess.ALLOWED, plan(titles.values.flatMapTo(HashSet()) { it.subscriptions }), time, whole, recent, new, leaving, popular, checkedAt = if (complete) wall() else null)
+            val answered = complete && logins.none { login -> login.refusal?.let { !definite(it) } == true }
+            val library = CloudLibrary(CloudAccess.ALLOWED, plan(titles.values.flatMapTo(HashSet()) { it.subscriptions }), time, whole, recent, new, leaving, popular, checkedAt = if (answered) wall() else null)
             flow.value = library.copy(ahead = flow.value.ahead)
             keep()
-            // Names that did not come say nothing of their covers
-            if (complete) blocking {
+            // Neither do names that did not come say anything of their covers, nor offerings that did not
+            if (complete && told) blocking {
                 files.dropCoversBut(games.mapNotNull { it.cover })
                 files.dropDetails(language, files.details(language) - known)
             }
@@ -555,22 +558,27 @@ internal class XboxLiveLibrary(
 
     override suspend fun picture(address: String, kind: CloudPicture): File? = withContext(scope.coroutineContext[kotlin.coroutines.ContinuationInterceptor]!!) {
         files.kept(address, kind) ?: run {
-            // One that scrolled away before its turn is never asked for
-            if (address to kind !in running) turns.take()
-            (fetched(address, kind, turns::giveBack) as? Fetched.Kept)?.file
+            // One that scrolled away before its turn is never asked for; one that is on its way needs none
+            val turn = address to kind !in running
+            if (turn) turns.take()
+            (fetched(address, kind, if (turn) turns::giveBack else null) as? Fetched.Kept)?.file
         }
     }
 
     /** [taken]: gives back the turn that was taken for it, once the call is over, not when nobody waits for it any more. */
     private suspend fun fetched(address: String, kind: CloudPicture, taken: (() -> Unit)? = null): Fetched {
-        val had = files.kept(address, kind)
-        if (had != null || address to kind in running) taken?.invoke()
-        return had?.let { Fetched.Kept(it) } ?: own {
-            running.getOrPut(address to kind) {
-                // Of its own: another may wait for the same one
-                work.async { try { load(address, kind) } finally { running -= address to kind } }.also { call -> if (taken != null) call.invokeOnCompletion { taken() } }
-            }.await()
-        } ?: Fetched.Unreached
+        // Given to the call that is made for it; without one (kept already, on its way, the account gone) it goes back here
+        var turn = taken
+        try {
+            return files.kept(address, kind)?.let { Fetched.Kept(it) } ?: own {
+                running.getOrPut(address to kind) {
+                    // Of its own: another may wait for the same one
+                    work.async { try { load(address, kind) } finally { running -= address to kind } }.also { call -> turn?.let { giveBack -> turn = null; call.invokeOnCompletion { giveBack() } } }
+                }.also { turn?.invoke(); turn = null }.await()
+            } ?: Fetched.Unreached
+        } finally {
+            turn?.invoke()
+        }
     }
 
     private suspend fun load(address: String, kind: CloudPicture): Fetched {

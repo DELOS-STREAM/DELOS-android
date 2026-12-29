@@ -26,6 +26,14 @@ internal class XboxTokens(private val http: XboxHttp, private val clock: XboxClo
     private var access: XboxAccessToken? = null
     private val grants = java.util.EnumMap<XboxOffering, XboxGrant>(XboxOffering::class.java)
 
+    /** Which sign-in this is, for [belongs]. */
+    val signIn: Int get() = ends
+
+    val account: String? get() = store.account
+
+    /** Whether the tokens are still those of the sign-in [signIn], or again of its [account] ([XboxStore.account]). */
+    fun belongs(signIn: Int, account: String?): Boolean = signIn == ends || account != null && account == store.account
+
     /** Never waits for a call that runs. */
     val signedIn: Boolean get() = refresh != null
 

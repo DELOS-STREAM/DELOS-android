@@ -173,6 +173,8 @@ internal class XboxSession(private val api: XboxApi, private val tokens: XboxTok
         log.hide(o.text("sessionId"))
         val path = o.text("sessionPath")?.trim('/')?.ifEmpty { null } ?: throw XboxException(XboxFailure.UNREADABLE, PLAY, answer.code, "no_session_path")
         address = "$base/$path".also(::keep)
+        // It is this account's until its end, whoever signs out or in meanwhile
+        api.keepAccount()
     }
 
     private fun keep(address: String) {

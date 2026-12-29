@@ -214,8 +214,9 @@ class XboxAccountTest {
         fun live(xid: String) = FakeService.ok(json("Token" to Secrets.XSTS, "DisplayClaims" to json("xui" to listOf(json("uhs" to Secrets.HASH, "gtg" to Secrets.GAMERTAG, "xid" to xid)))))
         service.override = { r, _ -> if (r.step in setOf("user token", "web token", "streaming token")) live(Secrets.USER_ID) else null }
         account.signIn()
-        service.override = { r, _ -> if (r.step in setOf("user token", "web token", "streaming token")) live("2533274899999999") else if (r.step == "consoles") throw java.io.IOException("offline") else null }
+        service.override = { r, _ -> if (r.step in setOf("user token", "web token", "streaming token")) live("2533274899999999") else if (r.step == "console list") throw java.io.IOException("offline") else null }
         account.signIn()
+        assertEquals("the list did fail", XboxFailure.NO_NETWORK, account.state.value.failure)
         assertTrue(kept.consoles.value.isEmpty())
     }
 

@@ -86,9 +86,17 @@ class XboxLibraryTest {
         } }
     }
 
+    /** The blocking calls that wait while this is set, in place of running at once. */
+    private var held: ArrayDeque<Runnable>? = null
+    private val io = object : kotlinx.coroutines.CoroutineDispatcher() {
+        override fun isDispatchNeeded(context: kotlin.coroutines.CoroutineContext) = held != null
+        override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) { held?.add(block) ?: block.run() }
+    }
+    private fun letGo() { while (true) held!!.removeFirstOrNull()?.run() ?: break }
+
     private val waiting = ArrayList<CompletableDeferred<Unit>>()
     private fun library() = XboxLiveLibrary(scope, service, { tokens }, store, XboxLibraryStore(folder.root, log), { url, _ -> fetched += url; XboxPictureFile(fetch(url), null) },
-        { XboxPlayTime(tokens, log) { _, _ -> time() } }, clock, log, { language }, { streaming }, { metered }, facts, played, Dispatchers.Unconfined, { wall }, { CompletableDeferred<Unit>().also(waiting::add).await() })
+        { XboxPlayTime(tokens, log) { _, _ -> time() } }, clock, log, { language }, { streaming }, { metered }, facts, played, io, { wall }, { CompletableDeferred<Unit>().also(waiting::add).await() })
 
     // ---- The PC side's sources ----
 
@@ -313,6 +321,57 @@ class XboxLibraryTest {
         assertEquals(XboxFailure.SERVICE_DOWN, library.state.value.failure)
         assertEquals(4, library.state.value.games.size)
         assertNotNull(library.kept(library.state.value.games.first().cover!!, CloudPicture.COVER))
+    }
+
+    /** Another language: the covers are there, its lists are not. A login that did not work this once must not cost the covers of its games. */
+    @Test fun aLoginWithAFaultDeletesNoCoversWithoutListsEither() {
+        val library = library()
+        library.shown()
+        val covers = library.state.value.games.map { it.cover!! }
+        fun free(vararg listed: Game) = { r: XboxRequest -> when (r.step) {
+            "free cloud login" -> FakeService.ok(json("gsToken" to Secrets.GS_TOKEN, "market" to "CZ", "durationInSeconds" to 14_400, "offeringSettings" to json("regions" to listOf(json("name" to "First", "baseUri" to "https://first.xboxlive.com/", "isDefault" to true)))))
+            "titles" -> FakeService.ok(json("results" to listed.map { title(it) }))
+            else -> null
+        } }
+        games += Game("FREE")
+        clock.sleep(5 * 60 * 60_000L)
+        later(XboxLiveLibrary.FRESH_MS)
+        language = "de-DE"
+        special = { r -> if (r.step == "cloud login") HttpsAnswer(503, "") else free(Game("FREE"))(r) }
+        library.shown()
+        assertEquals(listOf("FREE"), library.state.value.games.map { it.id })
+        assertNull("not the whole library: it is asked for again soon", library.state.value.checkedAt)
+        assertTrue(covers.all { library.kept(it, CloudPicture.COVER) != null })
+        special = { null }
+        later(XboxLiveLibrary.AGAIN_MS)
+        library.shown()
+        assertEquals(5, library.state.value.games.size)
+        assertNotNull(library.state.value.checkedAt)
+    }
+
+    private fun picture(n: Int) = "https://store-images.s-microsoft.com/image/ask.$n"
+
+    /** What several places ask for at once is one picture and one turn; the limit stays what it is. */
+    @Test fun noMoreThanSixPicturesAreOnTheirWay() {
+        val library = library()
+        held = ArrayDeque()
+        for (n in 1..3) repeat(3) { scope.launch { library.picture(picture(n), CloudPicture.SHOT) } }
+        assertEquals(3, held!!.size)
+        for (n in 4..12) scope.launch { library.picture(picture(n), CloudPicture.SHOT) }
+        assertEquals(6, held!!.size)
+        letGo()
+        assertEquals(12, fetched.size)
+    }
+
+    @Test fun thoseWhoWaitedWhenTheAccountWentCostNoTurn() {
+        val library = library()
+        held = ArrayDeque()
+        for (n in 1..12) scope.launch { library.picture(picture(n), CloudPicture.SHOT) }
+        scope.launch { library.forget() }
+        letGo()
+        for (n in 21..32) scope.launch { library.picture(picture(n), CloudPicture.SHOT) }
+        assertEquals(6, held!!.size)
+        letGo()
     }
 
     @Test fun aSignInThatIsOverTakesItsListsAlong() {
@@ -542,13 +601,13 @@ class XboxLibraryTest {
     @Test fun anOldRecordShowsBeforeTheNewOneIsAskedFor() = runBlocking {
         val library = library()
         library.shown()
-        val order = ArrayList<String>()
-        special = { r -> if (r.step == "game details") order += "asked"; null }
-        games[1].name = "Renamed"
+        special = { r -> if (r.step == "game details") FakeService.ok(json("Products" to json("GAME2" to record(games[1]).apply { addProperty("ProductDescription", "Newer") }))) else null }
+        val asked = service.count("game details")
         wall = System.currentTimeMillis() + XboxLiveLibrary.RECORD_FRESH_MS + 60_000
         val before = library.state.value.games
-        assertEquals("Long", library.details("GAME2")?.description)
-        assertEquals("behind it", listOf("asked"), order)
+        assertEquals("the kept one, not the one that is asked for", "Long", library.details("GAME2")?.description)
+        assertEquals("behind it", asked + 1, service.count("game details"))
+        assertEquals("the next time", "Newer", library.details("GAME2")?.description)
         goOn()
         assertTrue("the same facts make no new list", before === library.state.value.games)
     }
