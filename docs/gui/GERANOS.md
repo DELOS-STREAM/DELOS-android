@@ -55,7 +55,7 @@ The text and the player's size stay. Under the open stream menu, which covers th
 
 The face buttons keep a pad's order (Y up, A down, X left, B right) bent along the arc. One button is large and next to the thumb: A, X or RT. A
 hidden button's place belongs to the camera. A pinned button and one that is down stay out of the drawer. A PlayStation stream has the DualSense's
-glyphs and a button for the touchpad's click.
+glyphs and a button that is the touchpad.
 
 ### Touch rules (`GeranosTouch`)
 
@@ -66,7 +66,11 @@ glyphs and a button for the touchpad's click.
 3. A button that is held and then dragged stays down while its finger turns the camera.
 4. LT, LB and L3 latch: a tap keeps them down until the next tap, a hold works as usual. Two thumbs cannot hold them and play.
 5. A press lasts at least 60 ms, so no game misses it between two frames.
-6. The stick appears under the thumb, follows it lazily past 10 mm and has a dead zone of 1 mm.
+6. The touchpad's button (PlayStation) is the console's whole touchpad, as wide as the button. The finger reaches the console with the touch and moves there with it. A
+   tap (under 250 ms) clicks as it lifts, a finger that rests holds the click, one that has moved more than 2 mm never clicks. The finger leaves the pad after its click.
+   A layout that moves meanwhile does not move the finger over the pad. One finger at a time.
+7. Every finger on the stream belongs to DELOS Geranos while it is shown, so **Touchscreen as touchpad** of the PlayStation settings does nothing then.
+8. The stick appears under the thumb, follows it lazily past 10 mm and has a dead zone of 1 mm.
 
 ### Camera (`OwedTurn`)
 
@@ -120,7 +124,7 @@ second run changes nothing.
 
 | What | How |
 |---|---|
-| Touch rules, camera, latches, drawer, layouts on six shapes and three sizes | `GeranosTouchTest` |
+| Touch rules, camera, latches, drawer, the touchpad's finger, layouts on six shapes and three sizes | `GeranosTouchTest` |
 | Which rows show | `GeranosPrefsTest` |
 | What came over from the old on-screen gamepad: on, off, never set, already set, per game, a second run, a backup of an older version, consoles | `GeranosMigrationTest` |
 | The statistics beside the controls: every layout, size and corner on ten screens, the room for the compact ones and its steps | `StatsPlaceTest`; `GeranosControlsTest` for what the controls tell and that a held one stays held |

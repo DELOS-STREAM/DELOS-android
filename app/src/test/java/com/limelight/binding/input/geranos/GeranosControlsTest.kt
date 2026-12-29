@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import androidx.test.core.app.ApplicationProvider
 import com.limelight.binding.input.ControllerHandler
 import com.limelight.nvstream.input.ControllerPacket
+import com.limelight.nvstream.jni.MoonBridge
 import com.limelight.shadows.ShadowMoonBridge
 import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.ui.panelMmPerDp
@@ -42,6 +43,7 @@ class GeranosControlsTest {
     private val frame = FrameLayout(context)
     private val sent = mutableListOf<Sent>()
     private val moves = mutableListOf<Pair<Int, Int>>()
+    private val contacts = mutableListOf<Pair<Int, Int>>()
     private val pad = Mockito.mock(ControllerHandler::class.java) { call ->
         if (call.method.name == "reportOscState") call.arguments.map { (it as Number).toInt() }.let { sent += Sent(it[0], it[1], it[3], it[5], it[6]) }
         null
@@ -56,7 +58,8 @@ class GeranosControlsTest {
     }
 
     private fun controls(settings: GeranosSettings, playStation: Boolean = false) =
-        GeranosControls(pad, frame, context, settings, true, if (playStation) PlatformSide.PLAYSTATION else PlatformSide.PC, 60) { dx, dy -> moves += dx.toInt() to dy.toInt() }.also {
+        GeranosControls(pad, frame, context, settings, true, if (playStation) PlatformSide.PLAYSTATION else PlatformSide.PC, 60,
+            { dx, dy -> moves += dx.toInt() to dy.toInt() }, { event, _, x, _ -> contacts += event.toInt() to (x * 100).toInt() }).also {
             it.show()
             layOut()
         }
@@ -271,5 +274,29 @@ class GeranosControlsTest {
         assertEquals(released, sent.last())
         controls.makeRoom(0f, 0f, glide = false)
         assertEquals("back where they were", before, told.last())
+    }
+
+    @Test
+    fun theConsoleGetsTheTouchpadsFingerAroundItsClickAndNoneStaysBehind() {
+        val settings = GeranosSettings(kind = GeranosKind.ACTION)
+        val controls = controls(settings, playStation = true)
+        val at = place(settings.copy(touchpad = true), GeranosButton.TOUCHPAD)
+        val (down, up, move) = listOf(MoonBridge.LI_TOUCH_EVENT_DOWN.toInt(), MoonBridge.LI_TOUCH_EVENT_UP.toInt(), MoonBridge.LI_TOUCH_EVENT_MOVE.toInt())
+        touch(MotionEvent.ACTION_DOWN, at)
+        assertEquals(listOf(down to 50), contacts)
+        touch(MotionEvent.ACTION_UP, at)
+        assertEquals("the click has its finger", ControllerPacket.TOUCHPAD_FLAG, sent.last().buttons)
+        assertEquals(1, contacts.size)
+        pass(200)
+        assertEquals(released, sent.last())
+        assertEquals(listOf(down, up), contacts.map { it.first })
+        // The window goes in the middle of a swipe
+        contacts.clear(); sent.clear()
+        swipe(at, 3 * pxPerMm)
+        assertEquals(listOf(down) + List(10) { move }, contacts.map { it.first })
+        frame.getChildAt(0).onWindowFocusChanged(false)
+        assertEquals(up, contacts.last().first)
+        assertTrue("a swipe is no click", sent.none { it.buttons != 0 })
+        controls.remove()
     }
 }
