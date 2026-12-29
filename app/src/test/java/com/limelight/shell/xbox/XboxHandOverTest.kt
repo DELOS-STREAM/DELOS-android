@@ -145,18 +145,14 @@ class XboxHandOverTest {
         }
     }
 
-    @Test fun backFromTheCloudsSettingsLeadsToTheCloudAndItsPictureNeverToAPc() {
+    @Test fun backFromTheCloudsSettingsLeadsToTheCloud() {
         shell.navigate(Screen.XboxCloud)
-        shell.hero = com.limelight.shell.ui.GameArt(cloudKey("P1"), 0f, 0f, "")
         shell.navigate(Screen.XboxSettings())
         shell.navigate(Screen.Settings)
         shell.navigate(Screen.XboxSettings())
         shell.back()
         assertEquals("another page between them forgets nothing", Screen.XboxCloud, shell.screen)
         shell.navigate(Screen.Home)
-        assertNull(shell.hero)
-        shell.hero = com.limelight.shell.ui.GameArt("pc", 0f, 0f, "")
         shell.navigate(Screen.XboxCloud)
-        assertNull("nor a PC's behind the cloud", shell.hero)
     }
 }

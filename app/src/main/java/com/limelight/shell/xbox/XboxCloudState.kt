@@ -1,5 +1,6 @@
 package com.limelight.shell.xbox
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -36,6 +37,9 @@ internal sealed interface XboxCloudSheet {
  */
 @Stable
 internal class XboxCloudState(val library: XboxLibrary, private val columnsKept: XboxCloudColumns, private val locale: Locale, made: CloudCatalog = CloudCatalog(library.state.value, locale)) {
+    /** How far a game's info is open, 0 to 1: the page leaves as it comes. */
+    val infoOpen = Animatable(0f)
+
     var catalog by mutableStateOf(made)
         private set
     var filter by mutableStateOf(CloudFilter())

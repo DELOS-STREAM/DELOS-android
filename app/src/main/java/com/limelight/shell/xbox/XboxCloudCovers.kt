@@ -83,9 +83,6 @@ internal enum class CloudMark(val label: Int, val icon: String, val warns: Boole
 /** A game's key in [HeroBitmaps]: its cover's hues and its background. */
 internal fun cloudKey(id: String) = "xbox/$id"
 
-/** Whether [key] is a cloud game's ([cloudKey]). */
-internal fun isCloudKey(key: String?) = key?.startsWith("xbox/") == true
-
 /** The hue of the placeholder art of the game [id]: always the same one. */
 internal fun cloudHue(id: String): Float = Math.floorMod(id.hashCode(), 360).toFloat()
 

@@ -431,10 +431,9 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
         held = if (event.type == KeyEventType.KeyUp || directionOf(event.key) == null) 0 else held + 1
         false
     }) {
-        // A TV does not draw the background a second time under a game's info (OverviewBackdrop): the page makes way instead
-        Box(Modifier.fillMaxSize().then(if (tv) Modifier.graphicsLayer { alpha = if (state.info == null) 1f else 0f } else Modifier)) {
+        // A game's info stands on the same background, which simply stays: the page makes way for it
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (state.info == null) 1f else 1f - state.infoOpen.value }) {
             FocusTransferTarget(transfer)
-            CloudHeadShade(appearance)
             // The first opening composes the strip, the tabs, the box and the covers in a frame each: together they took 60 to 110 ms on the Odin,
             // and they enter one after the other anyway. Come back to, the page is there at once
             var parts by remember { mutableIntStateOf(if (state.zone == null) 1 else PARTS) }
@@ -541,43 +540,25 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
     if (state.info == null) CloudBarTexts(state, layout, zone, current, inRows)
 }
 
-/** The background follows the focus once it rests, a TV's too; only then the picture is fetched and decoded. */
+/** The background follows the focus once it rests, a TV's too; only then the picture is fetched, decoded and prepared ([XboxCloudTint]). */
 @Composable
 private fun CloudHero(library: XboxLibrary, state: XboxCloudState, focused: State<CloudGame?>, appearance: Appearance) {
     val game = state.info ?: focused.value
-    val shell = LocalShell.current
-    val width = (LocalStage.current.stageWidth * stageUnit()).roundToInt()
-    LaunchedEffect(library, game?.id, appearance.heroBackground) {
+    val stage = LocalStage.current
+    LaunchedEffect(library, game?.id, appearance.heroBackground, appearance.dark, stage) {
         if (game == null) return@LaunchedEffect
         delay(HERO_RESTS)
         val key = cloudKey(game.id)
-        // The hues of the wave and of the info page's tags: only the rested game's, a cover that runs by is not read
+        // The hues of the info page's tags: only the rested game's, a cover that runs by is not read
         launch {
             val art = game.cover?.let { XboxCloudPictures.cached(it, CloudPicture.COVER) ?: XboxCloudPictures.load(library, it, CloudPicture.COVER, 0) }
             if (art != null) withContext(ArtDecode.dispatcher) { HeroBitmaps.analyzeCover(key, art) }
         }
         val address = if (appearance.heroBackground) XboxCloudRecords.of(library, game.id)?.wide else null
-        val picture = address?.let { XboxCloudPictures.load(library, it, CloudPicture.WIDE, width) }
-        val hue = cloudHue(game.id)
-        shell.hero = picture?.let { GameArt(key, hue, (hue + 40f) % 360f, Symbols.CLOUD, it) }
-        XboxCloudBackdrop.game = key
+        // No larger than it is prepared for
+        val picture = address?.let { XboxCloudPictures.load(library, it, CloudPicture.WIDE, 2 * HeroBitmaps.WIDTH) }
+        XboxCloudBackdrop.picture = picture?.let { withContext(ArtDecode.hero) { XboxCloudTint.prepare(key, it, stage, appearance.dark) } }
     }
-}
-
-/** Over a bright picture the ground comes in behind the head and the tabs, just as much as their words need (in the light theme over a dark one). */
-@Composable
-private fun CloudHeadShade(appearance: Appearance) {
-    val colors = LocalDelosColors.current
-    val hero = LocalShell.current.hero ?: return
-    val opacity = appearance.heroOpacity / 100f
-    val light = HeroBitmaps.luma(hero.id)?.over(.05f, .1f, .95f, .7f, colors.bg.luminance(), opacity)
-    // As much of the ground as the quieter text needs for 4.5:1 over the picture
-    val text = colors.text2.luminance()
-    val need = if (light == null) 0f else if (colors.dark) 1f - ((text + .05f) / 4.5f - .05f) / light.coerceAtLeast(.001f) else 1f - (1f - (4.5f * (text + .05f) - .05f)) / (1f - light).coerceAtLeast(.001f)
-    val shade by animateFloatAsState(need.coerceIn(0f, .8f), tween(if (LocalReducedMotion.current || rememberTv()) 0 else XboxCloudBackdrop.TURNS), label = "cloudShade")
-    Box(Modifier.fillMaxSize().drawBehind {
-        if (shade > 0f) drawRect(Brush.verticalGradient(0f to colors.bg.copy(alpha = shade), .55f to colors.bg.copy(alpha = shade), .75f to colors.bg.copy(alpha = 0f)))
-    })
 }
 
 /** The tabs and the tools at their end. What does not fit gives way ([CloudTabsFit]); a tab is never cut. */

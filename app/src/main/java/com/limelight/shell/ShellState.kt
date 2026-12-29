@@ -550,10 +550,6 @@ class ShellState(initial: Screen) {
             else if (screen.main) settingsFromStart = false
         }
         if (to == Screen.Start || to == Screen.Home) fromCloud = false else if (screen == Screen.XboxCloud) fromCloud = true
-        // A PC's library must not open over the cloud's picture
-        if (to == Screen.Home && com.limelight.shell.xbox.isCloudKey(hero?.id)) hero = null
-        // Nor a PC's picture stand behind the cloud
-        if (to == Screen.XboxCloud && !com.limelight.shell.xbox.isCloudKey(hero?.id)) hero = null
         layer = null
         picker = null
         pickerReturn = null

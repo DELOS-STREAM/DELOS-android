@@ -65,8 +65,8 @@ internal class EffectPace(
         val shared = EffectPace()
 
         /**
-         * About 30 times a second and always in the same frames, for what is soft and slow and as large as the screen (XBOX's wave and the blurred game
-         * background under it): each of its frames draws the window and blurs every glass again, so taking turns would cost twice.
+         * About 30 times a second and always in the same frames, for what is soft and slow and as large as the screen (XBOX's wave and the change of the
+         * game over it): each of its frames draws the window and blurs every glass again, so taking turns would cost twice.
          */
         val slow = EffectPace(step = SLOW_NANOS)
 

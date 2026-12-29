@@ -942,7 +942,7 @@ fun Shell(
                 Box(Modifier.fillMaxSize().then(if (tv) Modifier else Modifier.hazeSource(backdropHaze)).backdropMirrorSource(backdropMirror).then(with(com.limelight.shell.ui.Shockwave) { Modifier.shockwave() })) {
                     // The intro on a TV stands on the still background: the first profile, which brings the TV look, is made after it
                     val backdropLook = if (tv && shell.screen is Screen.Boot) appearance.copy(background = com.limelight.shell.settings.BackgroundKind.STILL) else appearance
-                    ShellBackdrop(shell, backdropLook, colors, heroShown = shell.screen == Screen.Home || shell.screen == Screen.XboxCloud, animate = shell.launch == null && shell.portal == null)
+                    ShellBackdrop(shell, backdropLook, colors, heroShown = shell.screen == Screen.Home, animate = shell.launch == null && shell.portal == null)
                 }
                 val windowControls = LocalWindowControls.current != null
                 AnimatedContent(
