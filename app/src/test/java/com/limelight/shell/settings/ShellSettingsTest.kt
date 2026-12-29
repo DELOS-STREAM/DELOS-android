@@ -85,7 +85,7 @@ class ShellSettingsTest {
                 R.string.settings_section_refresh, R.string.settings_native_section_displays, R.string.settings_native_section_statistics),
             SettingsTab.AUDIO to listOf(R.string.settings_section_stream_audio, R.string.settings_native_section_interface),
             SettingsTab.CONTROLS to listOf(R.string.subtitle_geranos, R.string.settings_section_controllers, R.string.settings_section_rumble,
-                R.string.settings_section_motion, R.string.settings_section_mouse, R.string.debug_section_osc, R.string.settings_section_physical_keyboard,
+                R.string.settings_section_motion, R.string.settings_section_mouse, R.string.settings_section_physical_keyboard,
                 R.string.settings_section_onscreen_keyboard, R.string.settings_section_send_keys,
                 R.string.settings_section_clipboard, R.string.settings_native_section_stream_menu,
                 R.string.settings_native_section_interface),
@@ -129,7 +129,6 @@ class ShellSettingsTest {
         assertEquals(R.string.settings_section_send_keys, SettingsLayout.section("import_special_button_file")!!.title)
         assertEquals(R.string.settings_section_rumble, spec("list_rumble_feel").let { SettingsLayout.section(it.key)!!.title })
         assertEquals(R.string.settings_native_section_displays, SettingsLayout.section("checkbox_enable_pip")!!.title)
-        assertEquals(R.string.debug_section_osc, SettingsLayout.section("seekbar_osc_opacity")!!.title)
         val singletonSections = SettingsLayout.sections.filter { it.keys.size == 1 }.map { it.tab to it.title }.toSet()
         assertEquals(setOf(SettingsTab.STREAM to R.string.settings_section_network,
             SettingsTab.AUDIO to R.string.settings_native_section_interface,
@@ -623,19 +622,19 @@ class ShellSettingsTest {
     }
 
     @Test fun editableLayoutsAreCopiedAndResetOnlyForTheCurrentUser() {
-        context.getSharedPreferences("OSC", Context.MODE_PRIVATE).edit().putString("button", "original").commit()
+        context.getSharedPreferences("OSC_Keyboard", Context.MODE_PRIVATE).edit().putString("button", "original").commit()
         val profiles = ProfileStore(context)
         val first = profiles.create("One", 0)
-        assertEquals("original", ProfileLayouts.preferences(context, "OSC").getString("button", null))
-        ProfileLayouts.preferences(context, "OSC").edit().putString("button", "custom").commit()
+        assertEquals("original", ProfileLayouts.preferences(context, "OSC_Keyboard").getString("button", null))
+        ProfileLayouts.preferences(context, "OSC_Keyboard").edit().putString("button", "custom").commit()
         val second = profiles.create("Two", 1)
-        assertEquals("custom", ProfileLayouts.preferences(context, "OSC").getString("button", null))
-        ProfileLayouts.preferences(context, "OSC").edit().clear().commit()
+        assertEquals("custom", ProfileLayouts.preferences(context, "OSC_Keyboard").getString("button", null))
+        ProfileLayouts.preferences(context, "OSC_Keyboard").edit().clear().commit()
         profiles.switchTo(first.id)
-        assertEquals("custom", ProfileLayouts.preferences(context, "OSC").getString("button", null))
+        assertEquals("custom", ProfileLayouts.preferences(context, "OSC_Keyboard").getString("button", null))
         profiles.switchTo(second.id)
-        assertTrue(ProfileLayouts.preferences(context, "OSC").all.isEmpty())
-        assertEquals("original", context.getSharedPreferences("OSC", Context.MODE_PRIVATE).getString("button", null))
+        assertTrue(ProfileLayouts.preferences(context, "OSC_Keyboard").all.isEmpty())
+        assertEquals("original", context.getSharedPreferences("OSC_Keyboard", Context.MODE_PRIVATE).getString("button", null))
         profiles.streamProfiles.close()
     }
 

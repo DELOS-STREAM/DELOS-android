@@ -153,17 +153,6 @@ internal object SettingsLayout {
             "checkbox_mouse_nav_buttons",
             "checkbox_multi_touch_gestures",
         )),
-        Section(SettingsTab.CONTROLS, R.string.debug_section_osc, listOf(
-            "checkbox_show_onscreen_controls",
-            "seekbar_osc_opacity",
-            "checkbox_hide_osc_when_has_gamepad",
-            "checkbox_vibrate_osc",
-            "checkbox_only_show_L3R3",
-            "checkbox_show_guide_button",
-            "checkbox_enable_analog_stick_new",
-            "seekbar_osc_free_analog_stick_opacity",
-            "option_reset_osc_preference",
-        )),
         Section(SettingsTab.CONTROLS, R.string.settings_section_physical_keyboard, listOf(
             "checkbox_force_qwerty",
             "checkbox_right_alt_as_meta",

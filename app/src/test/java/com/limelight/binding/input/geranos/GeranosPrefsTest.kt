@@ -17,7 +17,6 @@ import org.robolectric.annotation.Config
 class GeranosPrefsTest {
     private val prefs = ApplicationProvider.getApplicationContext<Application>().getSharedPreferences("geranos", Context.MODE_PRIVATE)
     private fun read() = GeranosPrefs.read(GeranosPrefs.values(prefs))
-    private val free = listOf("checkbox_show_onscreen_controls", "seekbar_osc_opacity", "checkbox_vibrate_osc", "checkbox_hide_osc_when_has_gamepad", "checkbox_only_show_L3R3", "option_reset_osc_preference")
     private fun shown(keys: List<String>, vararg values: Pair<String, Any>) = keys.filter { GeranosPrefs.shows(it, mapOf(*values)) }
 
     @Test fun nothingStoredIsTheDefault() = assertEquals(GeranosSettings(), read())
@@ -35,11 +34,11 @@ class GeranosPrefsTest {
         assertEquals(GeranosButton.X, read().main)
     }
 
-    @Test fun onItHidesTheFreeLayoutAndOffOnlyItsSwitchShows() {
+    @Test fun offOnlyItsSwitchShows() {
         val own = listOf(GeranosPrefs.LAYOUT, GeranosPrefs.PINS, GeranosPrefs.MAIN, GeranosPrefs.CAMERA, GeranosPrefs.DEAD_ZONE, GeranosPrefs.SIZE, GeranosPrefs.OPACITY, GeranosPrefs.HAPTICS)
         val both = listOf(GeranosPrefs.ENABLED, "list_resolution")
-        assertEquals(free + both, shown(free + own + both))
-        assertEquals(own + both, shown(free + own + both, GeranosPrefs.ENABLED to true))
+        assertEquals(both, shown(own + both))
+        assertEquals(own + both, shown(own + both, GeranosPrefs.ENABLED to true))
     }
 
     @Test fun theStreamMenusRowsAreTheSettingsRows() {

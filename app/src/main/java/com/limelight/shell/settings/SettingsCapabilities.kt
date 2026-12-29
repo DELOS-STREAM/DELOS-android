@@ -185,7 +185,7 @@ data class SettingsCapabilities(
             if (!device.usbHost) hidden += setOf("checkbox_usb_driver", "checkbox_usb_bind_all", "checkbox_dualsense_usb", "checkbox_sound_on_device",
                 com.limelight.ps.PsPrefs.SOUND_ON_DEVICE)
             if (!device.pictureInPicture || device.fireOs) hidden += "checkbox_enable_pip"
-            if (!device.vibrator) hidden += setOf("checkbox_vibrate_fallback", "seekbar_vibrate_fallback_strength", "checkbox_vibrate_osc", "checkbox_vibrate_keyboard", "checkbox_enable_device_rumble", "list_rumble_feel")
+            if (!device.vibrator) hidden += setOf("checkbox_vibrate_fallback", "seekbar_vibrate_fallback_strength", "checkbox_vibrate_keyboard", "checkbox_enable_device_rumble", "list_rumble_feel")
             if (!device.amplitudeControl) hidden += "seekbar_vibrate_fallback_strength"
             val hdr10 = device.hdr10
             val main10 = device.main10

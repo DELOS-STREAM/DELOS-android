@@ -26,6 +26,7 @@ There is no recorded test with Apollo, Sunshine or a Linux host.
 | The HDR setting on devices that report HEVC Main 10 without HDR10 | No such device | Unit tests |
 | 1.7.4 as a whole on TVs, and streams on Wi-Fi 7 without the low-latency Wi-Fi mode | The changes were run on handhelds; no Wi-Fi 7 network here | The same changes in the development build on the AYN Odin 2, a stream on the AYN Thor; unit tests |
 | Leaving out video modes the decoder cannot run, and stepping down in a refused start | Not yet run on the TV whose decoder refuses 4K at 120 fps | Unit tests with that TV's reported limits (`DecoderLimitsTest`, `DecoderLimitsStoreTest`) |
+| DELOS Geranos (touch controls, beta): the feel in games with their own camera acceleration or a large dead zone, and taking over the settings of the old on-screen gamepad on a player's device | Too few games and devices so far | Unit tests of the touch rules, of the layouts on six screen shapes and of the takeover (`GeranosTouchTest`, `GeranosMigrationTest`) |
 | Phase lock frame pacing | Its effect is not measured yet | Not tested |
 | The cellular part of the network warning | No device with a SIM | Not tested |
 | Android TV and Google TV devices other than the TCL TV | No device; low-power TV boxes (Amlogic class) not tested | The TCL TV above |

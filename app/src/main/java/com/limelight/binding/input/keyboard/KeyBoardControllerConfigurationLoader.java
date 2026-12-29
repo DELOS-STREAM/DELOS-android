@@ -2,7 +2,7 @@
  * Created by Karim Mreisi.
  */
 
-package com.limelight.binding.input.virtual_controller.keyboard;
+package com.limelight.binding.input.keyboard;
 
 import static com.limelight.binding.input.KeyboardTranslator.getModifier;
 
@@ -406,7 +406,7 @@ public class KeyBoardControllerConfigurationLoader {
                 int[] keys = new int[]{keyCodeUp, keyCodeDown, keyCodeLeft, keyCodeRight, keyCodeMiddle};
 
                 int[] stick = KeyBoardGeometry.stick(screenWidth, screenHeight);
-                if (config.enableNewAnalogStick) {
+                if (config.keyGridFreeStick) {
                     controller.addElement(createKeyBoardAnalogStickButton2(controller, code, context, keys),
                             stick[0], stick[1], stick[2], stick[3]
                     );
@@ -529,7 +529,7 @@ public class KeyBoardControllerConfigurationLoader {
             throw new RuntimeException(e);
         }
 
-        controller.setOpacity(config.oscOpacity);
+        controller.setOpacity(config.keyGridOpacity);
     }
 
     public static void saveProfile(final KeyBoardController controller,

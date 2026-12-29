@@ -155,7 +155,7 @@ class GeranosControlsTest {
     fun everythingIsLetGoWhenTheControlsGoAwayOrChange() {
         val settings = GeranosSettings(main = GeranosButton.RT, toggles = false)
         val ways = mapOf<String, (GeranosControls) -> Unit>(
-            "hidden for a while" to { it.hide(true) }, "switched off" to { it.toggle() }, "taken away" to { it.remove() },
+            "hidden for a while" to { it.hide(true) }, "switched off" to { it.hide(false) }, "taken away" to { it.remove() },
             "another layout" to { it.update(settings.copy(kind = GeranosKind.ACTION), true, 60) },
             "the window lost" to { frame.getChildAt(0).onWindowFocusChanged(false) },
         )
@@ -175,9 +175,9 @@ class GeranosControlsTest {
         val controls = controls(GeranosSettings())
         controls.hide(true)
         assertTrue(controls.isShown)
-        assertFalse(controls.toggle())
+        controls.hide(false)
         assertFalse(controls.isShown)
-        assertTrue(controls.toggle())
+        controls.show()
         assertEquals(View.VISIBLE, frame.getChildAt(0).visibility)
         assertEquals(1, frame.childCount)
     }
@@ -196,7 +196,7 @@ class GeranosControlsTest {
             val settings = GeranosSettings(kind = kind)
             val other = controls(settings, playStation)
             for (button in listOf(GeranosButton.A, GeranosButton.RT)) assertTrue("$kind $button", painted(place(settings.copy(touchpad = playStation), button)))
-            other.setOpacity(0)
+            other.update(settings, false, 0)
             assertFalse("$kind at no opacity", painted(place(settings.copy(touchpad = playStation), GeranosButton.A)))
             other.remove()
         }

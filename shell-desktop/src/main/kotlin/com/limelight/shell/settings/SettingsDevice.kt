@@ -86,8 +86,8 @@ internal val platformSdk: Int get() = 0
 /**
  * Rows whose feature DELOS for Linux has not ported though the computer has what they need (a touch screen), hidden through
  * [SettingsCapabilities.hidden]: the touchpad's trackpad settings (a Linux touchpad is X's mouse) and drag and drop on it. The
- * touchscreen modes, the trackpad mode's sensitivity, the touch sensitivity of direct touches, the touch-driven zoom, the multi-finger
- * gestures and the on-screen controls (DELOS for Linux draws its own, with their opacity) are ported, so their rows stay.
+ * touchscreen modes, the trackpad mode's sensitivity, the touch sensitivity of direct touches, the touch-driven zoom and the multi-finger
+ * gestures are ported, so their rows stay.
  */
 private val platformUnportedRows: Set<String> = setOf(
     "seekbar_trackpad_sensitivity_x",
@@ -126,8 +126,8 @@ internal val platformUnportedKeys: Set<String> get() = platformUnportedRows + co
     (if (DesktopDecoders.frameGeneration) emptyList() else listOf("list_frame_generation"))
 
 /**
- * Catalog categories whose every row belongs to a feature DELOS for Linux has not ported: the special keys' layout overlay. The on-screen
- * controls' category is ported (the Linux stream draws them).
+ * Catalog categories whose every row belongs to a feature DELOS for Linux has not ported: the special keys' layout overlay. The touch
+ * controls' rows go by their keys ([platformUnportedKeys]).
  */
 internal val platformUnportedCategories: Set<String> = setOf("category_special_key_layout")
 

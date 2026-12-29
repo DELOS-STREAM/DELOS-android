@@ -2,7 +2,7 @@
  * Created by Karim Mreisi.
  */
 
-package com.limelight.binding.input.virtual_controller;
+package com.limelight.binding.input.keyboard;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -10,15 +10,13 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.view.MotionEvent;
 
-import com.limelight.preferences.PreferenceConfiguration;
-
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * This is a analog stick on screen element. It is used to get 2-Axis user input.
  */
-public class AnalogStickFree extends VirtualControllerElement {
+public class keyAnalogStickFree extends keyBoardVirtualControllerElement {
 
     /**
      * outer radius size in percent of the ui element
@@ -179,7 +177,7 @@ public class AnalogStickFree extends VirtualControllerElement {
         }
     }
 
-    public AnalogStickFree(VirtualController controller, Context context, int elementId) {
+    public keyAnalogStickFree(KeyBoardController controller, Context context, String elementId) {
         super(controller, context, elementId);
         // reset stick position
         position_stick_x = getWidth() / 2;
@@ -235,9 +233,9 @@ public class AnalogStickFree extends VirtualControllerElement {
 
     @Override
     protected void onElementDraw(Canvas canvas) {
-        boolean bIsMoving = virtualController.getControllerMode() == VirtualController.ControllerMode.MoveButtons;
-        boolean bIsResizing = virtualController.getControllerMode() == VirtualController.ControllerMode.ResizeButtons;
-        boolean bIsEnable = virtualController.getControllerMode() == VirtualController.ControllerMode.DisableEnableButtons;
+        boolean bIsMoving = virtualController.getControllerMode() == KeyBoardController.ControllerMode.MoveButtons;
+        boolean bIsResizing = virtualController.getControllerMode() == KeyBoardController.ControllerMode.ResizeButtons;
+        boolean bIsEnable = virtualController.getControllerMode() == KeyBoardController.ControllerMode.DisableEnableButtons;
 
         if (bIsMoving || bIsResizing || bIsEnable) {
             canvas.drawColor(getDefaultColor());
@@ -250,27 +248,55 @@ public class AnalogStickFree extends VirtualControllerElement {
             canvas.drawText(strStickSide, nWidth / 2, nHeight / 2, paint);
         }
 
-        // Delos: the on-screen controls' own look, where the finger landed
-        if (bIsFingerOnScreen && stick_state != STICK_STATE.NO_MOVEMENT) {
-            OscStyle.drawStick(canvas, touchStartX, touchStartY, radius_complete, radius_dead_zone,
-                    position_stick_x, position_stick_y, radius_analog_stick, true, false,
-                    Math.max(elementOpacity(), Color.alpha(bgCircleColor) / 255f), getResources().getDisplayMetrics().density);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(getDefaultStrokeWidth());
+
+        if (bIsFingerOnScreen) {
+            // set transparent background
+            canvas.drawColor(Color.TRANSPARENT);
+            //canvas.drawCircle(touchX, touchY, 50, paint);
+
+            // draw outer circle
+//            if (!isPressed() || click_state == CLICK_STATE.SINGLE) {
+//                //paint.setColor(getDefaultColor());
+//            } else {
+//                //paint.setColor(pressedColor);
+//            }
+//            //canvas.drawCircle(getWidth() / 2, getHeight() / 2, radius_complete, paint);
+//
+//            //paint.setColor(getDefaultColor());
+//            // draw dead zone
+//            //canvas.drawCircle(getWidth() / 2, getHeight() / 2, radius_dead_zone, paint);
+            // draw stick depending on state
+            switch (stick_state) {
+                case NO_MOVEMENT: {
+                    paint.setColor(Color.MAGENTA);
+                    canvas.drawCircle(getWidth() / 2, getHeight() / 2, radius_analog_stick, paint);
+                    break;
+                }
+
+                case MOVED_IN_DEAD_ZONE:
+                case MOVED_ACTIVE: {
+                    paint.setColor(pressedColor);
+                    // draw start touch point circle
+                    canvas.drawCircle(touchStartX, touchStartY,
+                            radius_analog_stick / 2.0f, paint);
+                    //paint.setColor(Color.RED);
+                    // line from start point to current touch point
+//                    canvas.drawLine(touchStartX, touchStartY, position_stick_x, position_stick_y, paint);
+
+                    //paint.setColor(pressedColor);
+                    canvas.drawCircle(position_stick_x, position_stick_y, radius_analog_stick, paint);
+
+//                    float distance = (float) Math.sqrt(Math.pow(touchStartY - position_stick_y, 2) + Math.pow(touchStartX - position_stick_x, 2));
+
+//                    canvas.drawCircle(touchStartX, touchStartY, touchMaxDistance, paint);
+                    break;
+                }
+            }
         }
     }
 
-    private int bgCircleColor=0x2BF5F5F9;
-    private int strokeCircleColor=0xFF8F8F8F;
-    public void setBgOpacity() {
-        int hexOpacity = PreferenceConfiguration.readPreferences(getContext()).enableNewAnalogStickOpacity * 255 / 100;
-        this.bgCircleColor = (hexOpacity << 24) | (bgCircleColor & 0x00FFFFFF);
-        this.strokeCircleColor = (hexOpacity << 24) | (pressedColor & 0x00FFFFFF);
-        invalidate();
-    }
-    @Override
-    public void setOpacity(int opacity) {
-        super.setOpacity(opacity);
-        setBgOpacity();
-    }
 
     private void updatePosition(long eventTime) {
         float complete = radius_complete - radius_analog_stick;
@@ -287,13 +313,13 @@ public class AnalogStickFree extends VirtualControllerElement {
         // giving analog stick input and we don't want to snap back into the deadzone.
         // We also release the deadzone if the user keeps the stick pressed for a bit to allow
         // them to make precise movements.
-        stick_state = (stick_state == AnalogStickFree.STICK_STATE.MOVED_ACTIVE ||
+        stick_state = (stick_state == keyAnalogStickFree.STICK_STATE.MOVED_ACTIVE ||
                 eventTime - timeLastClick > timeoutDeadzone ||
                 movement_radius > radius_dead_zone) ?
-                AnalogStickFree.STICK_STATE.MOVED_ACTIVE : AnalogStickFree.STICK_STATE.MOVED_IN_DEAD_ZONE;
+                keyAnalogStickFree.STICK_STATE.MOVED_ACTIVE : keyAnalogStickFree.STICK_STATE.MOVED_IN_DEAD_ZONE;
 
         //  trigger move event if state active
-        if (stick_state == AnalogStickFree.STICK_STATE.MOVED_ACTIVE) {
+        if (stick_state == keyAnalogStickFree.STICK_STATE.MOVED_ACTIVE) {
             notifyOnMovement(-correlated_x / complete, correlated_y / complete);
         }
     }
@@ -302,8 +328,6 @@ public class AnalogStickFree extends VirtualControllerElement {
     public boolean onElementTouchEvent(MotionEvent event) {
         // save last click state
         CLICK_STATE lastClickState = click_state;
-
-        // get absolute way for each axis
         relative_x = -(touchStartX - event.getX());
         relative_y = -(touchStartY - event.getY());
 
@@ -392,72 +416,4 @@ public class AnalogStickFree extends VirtualControllerElement {
         // accept the touch event
         return true;
     }
-
-
-//    @Override
-//    public boolean onElementTouchEvent(MotionEvent event) {
-//        // save last click state
-//        AnalogStick2.CLICK_STATE lastClickState = click_state;
-//
-//        // get absolute way for each axis
-//        relative_x = -(getWidth() / 2 - event.getX());
-//        relative_y = -(getHeight() / 2 - event.getY());
-//
-//        // get radius and angel of movement from center
-//        movement_radius = getMovementRadius(relative_x, relative_y);
-//        movement_angle = getAngle(relative_x, relative_y);
-//
-//        // pass touch event to parent if out of outer circle
-//        if (movement_radius > radius_complete && !isPressed())
-//            return false;
-//
-//        // chop radius if out of outer circle or near the edge
-//        if (movement_radius > (radius_complete - radius_analog_stick)) {
-//            movement_radius = radius_complete - radius_analog_stick;
-//        }
-//
-//        // handle event depending on action
-//        switch (event.getActionMasked()) {
-//            // down event (touch event)
-//            case MotionEvent.ACTION_DOWN: {
-//                // set to dead zoned, will be corrected in update position if necessary
-//                stick_state = AnalogStick2.STICK_STATE.MOVED_IN_DEAD_ZONE;
-//                // check for double click
-//                if (lastClickState == AnalogStick2.CLICK_STATE.SINGLE &&
-//                        event.getEventTime() - timeLastClick <= timeoutDoubleClick) {
-//                    click_state = AnalogStick2.CLICK_STATE.DOUBLE;
-//                    notifyOnDoubleClick();
-//                } else {
-//                    click_state = AnalogStick2.CLICK_STATE.SINGLE;
-//                    notifyOnClick();
-//                }
-//                // reset last click timestamp
-//                timeLastClick = event.getEventTime();
-//                // set item pressed and update
-//                setPressed(true);
-//                break;
-//            }
-//            // up event (revoke touch)
-//            case MotionEvent.ACTION_CANCEL:
-//            case MotionEvent.ACTION_UP: {
-//                setPressed(false);
-//                break;
-//            }
-//        }
-//
-//        if (isPressed()) {
-//            // when is pressed calculate new positions (will trigger movement if necessary)
-//            updatePosition(event.getEventTime());
-//        } else {
-//            stick_state = AnalogStick2.STICK_STATE.NO_MOVEMENT;
-//            notifyOnRevoke();
-//
-//            // not longer pressed reset analog stick
-//            notifyOnMovement(0, 0);
-//        }
-//        // refresh view
-//        invalidate();
-//        // accept the touch event
-//        return true;
-//    }
 }

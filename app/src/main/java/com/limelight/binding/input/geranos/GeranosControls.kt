@@ -14,8 +14,7 @@ import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.limelight.binding.input.ControllerHandler
-import com.limelight.binding.input.OnScreenControls
-import com.limelight.binding.input.virtual_controller.OscStyle
+import com.limelight.binding.input.OscStyle
 import com.limelight.nvstream.input.ControllerPacket
 import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.ui.Symbols
@@ -36,7 +35,7 @@ fun interface GeranosPlaces { fun changed(places: List<RectF>) }
 class GeranosControls(
     private val pad: ControllerHandler?, private val frame: FrameLayout, context: Context,
     settings: GeranosSettings, private var haptics: Boolean, side: PlatformSide, opacity: Int, private val mouse: GeranosMouse?,
-) : OnScreenControls {
+) {
     private val playStation = side == PlatformSide.PLAYSTATION
     // PlayStation has no mouse and a touchpad to click
     private var settings = here(settings)
@@ -63,41 +62,35 @@ class GeranosControls(
         view.layOut()
     }
 
-    override fun isShown() = wanted
-    override fun isEditing() = false
+    /** Whether the player wants them visible, unaffected by a temporary hide. */
+    val isShown get() = wanted
 
-    override fun show() {
+    fun show() {
         wanted = true
         if (view.parent == null) frame.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         view.visibility = View.VISIBLE
         view.findPlaces()
     }
 
-    override fun hide(temporary: Boolean) {
+    /** Hides them; a [temporary] hide (Picture-in-Picture) keeps [isShown]. */
+    fun hide(temporary: Boolean) {
         view.release()
         view.visibility = View.GONE
         view.findPlaces()
         if (!temporary) wanted = false
     }
 
-    override fun remove() {
+    /** Takes them off the stream for good. */
+    fun remove() {
         hide(false)
         frame.removeView(view)
     }
 
-    override fun toggle(): Boolean {
-        if (wanted) hide(false) else show()
-        return wanted
-    }
+    /** Lays them out on the frame they are drawn in, and again whenever its size changes. */
+    fun refreshLayout() = view.layOut()
 
-    override fun setOpacity(percent: Int) {
-        opacity = percent / 100f
-        view.invalidate()
-    }
-
-    override fun refreshLayout() = view.layOut()
-
-    override fun addBounds(out: MutableList<RectF>) = view.addBounds(out)
+    /** Adds the room each control takes to [out], in px of the frame they are drawn in; nothing while they are hidden. */
+    fun addBounds(out: MutableList<RectF>) = view.addBounds(out)
 
     @SuppressLint("ViewConstructor")
     private inner class GeranosView(context: Context) : View(context), Choreographer.FrameCallback {
@@ -337,8 +330,8 @@ class GeranosControls(
             val k = if (reach > 1f) 1f / reach else 1f
             val cx = stick.baseX * pxPerMm
             val cy = stick.baseY * pxPerMm
-            OscStyle.drawStick(canvas, cx, cy, GeranosLayout.STICK * scale * pxPerMm, 0f, cx + stick.x * k * GeranosStick.TRAVEL * pxPerMm, cy + stick.y * k * GeranosStick.TRAVEL * pxPerMm,
-                5f * scale * pxPerMm, stick.held, false, opacity, density)
+            OscStyle.drawStick(canvas, cx, cy, GeranosLayout.STICK * scale * pxPerMm, cx + stick.x * k * GeranosStick.TRAVEL * pxPerMm, cy + stick.y * k * GeranosStick.TRAVEL * pxPerMm,
+                5f * scale * pxPerMm, stick.held, opacity, density)
         }
 
         /** What a button says; null for the cross, which gets an arrow. */
@@ -390,7 +383,7 @@ class GeranosControls(
             GeranosButton.DOWN -> ControllerPacket.DOWN_FLAG
             GeranosButton.LEFT -> ControllerPacket.LEFT_FLAG
             GeranosButton.RIGHT -> ControllerPacket.RIGHT_FLAG
-            // As the free layout: Create is the misc button of a PlayStation stream
+            // Create is the misc button of a PlayStation stream
             GeranosButton.BACK -> if (playStation) ControllerPacket.MISC_FLAG else ControllerPacket.BACK_FLAG
             GeranosButton.START -> ControllerPacket.PLAY_FLAG
             GeranosButton.GUIDE -> ControllerPacket.SPECIAL_BUTTON_FLAG

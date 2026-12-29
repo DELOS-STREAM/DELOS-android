@@ -51,7 +51,6 @@ import com.limelight.shell.bitrateStatusText
 import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.stringResource
 import com.limelight.shell.setOverlay
-import com.limelight.shell.settings.OscOpacity
 import com.limelight.shell.settings.SettingKind
 import com.limelight.shell.settings.SettingSpec
 import com.limelight.shell.settings.SettingsCatalog
@@ -89,7 +88,6 @@ internal fun ControlSheetPage(sheet: ControlSheet, model: ControlsModel, stats: 
         ControlSheet.COMMANDS -> CommandsSheet(model, toaster, onBack)
         ControlSheet.MOUSE -> MouseSheet(model, onBack) { onOpen(ControlSheet.MAIN_TOUCH) }
         ControlSheet.MAIN_TOUCH -> MainTouchSheet(model, onBack)
-        ControlSheet.ONSCREEN -> OnscreenSheet(model, onBack)
         ControlSheet.TOUCH_CONTROLS -> TouchControlsSheet(model, onBack)
         ControlSheet.PICTURE_FIT -> PictureFitSheet(model, onBack)
         ControlSheet.RUMBLE -> RumbleSheet(model, toaster, onBack)
@@ -352,7 +350,6 @@ private fun MoreSheet(model: ControlsModel, toaster: CompanionToaster, onBack: (
         val on = when (item) {
             MoreItem.ZOOM -> s.zoom
             MoreItem.TOUCH_SENSITIVITY -> s.touchSensitivity
-            MoreItem.ONSCREEN -> s.onscreen && !s.touchControlsOn
             MoreItem.TOUCH_CONTROLS -> s.touchControlsOn
             MoreItem.MICROPHONE -> s.microphone
             MoreItem.GYRO_AIM -> s.gyroAimAvailable
@@ -443,19 +440,6 @@ private fun MainTouchSheet(model: ControlsModel, onBack: () -> Unit) {
             model.run(model.menu::toggleLocalMouseCursor)
         }
     TileSheet(R.string.companion_controls_main_touch, Symbols.TOUCH_APP, onBack, tiles, columns = 2, stacked = false)
-}
-
-@Composable
-private fun OnscreenSheet(model: ControlsModel, onBack: () -> Unit) {
-    val s = model.state
-    Sheet(R.string.stream_menu_row_onscreen_controls, Symbols.JOYSTICK, onBack) {
-        ChoiceRow(listOf(false, true).map { on ->
-            Choice(stringResource(if (on) R.string.common_on else R.string.common_off), if (on) Symbols.JOYSTICK else Symbols.CLOSE, s.onscreen == on) {
-                if (model.menu.onscreenControlsOn != on) model.run(model.menu::toggleOnscreenControls)
-            }
-        }, Modifier.weight(1f))
-        PageSlider(stringResource(R.string.title_seekbar_geranos_opacity), s.onscreenOpacity, OscOpacity.MIN, OscOpacity.MAX, OscOpacity.STEP, percent, model.run, model.menu::setOscOpacity)
-    }
 }
 
 /** DELOS Geranos: the rows of its page in the stream menu, one control to a line, its switches last. */

@@ -1,4 +1,4 @@
-package com.limelight.binding.input.virtual_controller.keyboard;
+package com.limelight.binding.input.keyboard;
 
 import android.content.Context;
 

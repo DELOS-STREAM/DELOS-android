@@ -5,7 +5,6 @@ import com.limelight.R
 import com.limelight.shell.StatsPosition
 import com.limelight.shell.settings.FrameBudgetHistory
 import com.limelight.shell.settings.GameSettingsStore
-import com.limelight.shell.settings.OscOpacity
 import com.limelight.shell.settings.SettingChoice
 import com.limelight.shell.settings.SettingKind
 import com.limelight.shell.settings.SettingSpec
@@ -35,8 +34,8 @@ internal fun customSummary(res: ShellText, counts: List<Int>): String =
 
 /**
  * The rows of [tab] as the global settings show them: the same sections, order and kinds ([GameSettingsStore.rowKeys]), without the
- * rows this device hides ([hidden], the capability rules) and, without a touchscreen, the touch-only rows ([TouchOnlySettings]). Two rows are the global
- * screen's own rows rather than catalog rows: the on-screen controls' opacity (its native row's title and range) and the statistics corner.
+ * rows this device hides ([hidden], the capability rules) and, without a touchscreen, the touch-only rows ([TouchOnlySettings]). The statistics
+ * corner is the global screen's own row rather than a catalog row.
  */
 internal fun gameSettingRows(res: ShellText, catalog: SettingsCatalog, tab: SettingsTab, hidden: Set<String>, touchscreen: Boolean,
                              values: Map<String, *> = emptyMap<String, Any>()): List<SettingSpec> =
@@ -46,10 +45,7 @@ internal fun gameSettingRows(res: ShellText, catalog: SettingsCatalog, tab: Sett
                 SettingsHelp.description(res, key, res.getString(R.string.settings_native_stats_position_description)), "",
                 res.getString(R.string.settings_native_section_statistics), SettingsTab.DISPLAY, SettingKind.CHOICE, StatsPosition.TOP_LEFT.name,
                 StatsPosition.entries.map { SettingChoice(res.getString(it.labelRes), it.name) })
-            else -> catalog.all.firstOrNull { it.key == key }?.let { spec ->
-                if (key == OscOpacity.KEY) spec.copy(label = res.getString(R.string.settings_native_osc_opacity_title),
-                    min = OscOpacity.MIN, max = OscOpacity.MAX, step = OscOpacity.STEP, divisor = 1, unit = " %") else spec
-            }
+            else -> catalog.all.firstOrNull { it.key == key }
         }
     }.filter { spec ->
         // Rows that only apply to another codec or upscaler mode are left out, as in Settings

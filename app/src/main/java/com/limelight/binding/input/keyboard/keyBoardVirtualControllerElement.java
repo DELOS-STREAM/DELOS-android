@@ -2,7 +2,7 @@
  * Created by Karim Mreisi.
  */
 
-package com.limelight.binding.input.virtual_controller.keyboard;
+package com.limelight.binding.input.keyboard;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -14,8 +14,6 @@ import android.view.View;
 import android.widget.FrameLayout;
 
 import com.limelight.DelosStreamActivity;
-import com.limelight.binding.input.virtual_controller.OscGeometry;
-import com.limelight.binding.input.virtual_controller.VirtualController;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -46,7 +44,7 @@ public abstract class keyBoardVirtualControllerElement extends View {
 
     private int normalColor = 0xF0888888;
 
-    /** Delos: the key's opacity (the on-screen controls opacity setting), for OscStyle. */
+    /** Delos: the key's opacity, for OscStyle. */
     protected float elementOpacity() {
         return android.graphics.Color.alpha(normalColor) / 255f;
     }
@@ -357,7 +355,7 @@ public abstract class keyBoardVirtualControllerElement extends View {
         configuration.put("HEIGHT", layoutParams.height);
         configuration.put("ENABLED", enabled);
         configuration.put("HIDDEN", hidden);
-        // The screen the numbers above are pixels of, so that another screen shape can carry them over (see OscGeometry.mapSaved)
+        // The screen the numbers above are pixels of, so that another screen shape can carry them over (see KeyBoardGeometry.mapSaved)
         configuration.put("REF_W", virtualController.getPanelWidth());
         configuration.put("REF_H", virtualController.getPanelHeight());
         return configuration;
@@ -367,7 +365,7 @@ public abstract class keyBoardVirtualControllerElement extends View {
         FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) getLayoutParams();
 
         // Saved as pixels of the screen it was made on (layouts from before that was stored: of this one); kept on this screen's shape
-        int[] rect = OscGeometry.mapSaved(configuration.getInt("LEFT"), configuration.getInt("TOP"),
+        int[] rect = KeyBoardGeometry.mapSaved(configuration.getInt("LEFT"), configuration.getInt("TOP"),
                 configuration.getInt("WIDTH"), configuration.getInt("HEIGHT"),
                 configuration.optInt("REF_W", 0), configuration.optInt("REF_H", 0),
                 virtualController.getPanelWidth(), virtualController.getPanelHeight());

@@ -2,15 +2,15 @@
 
 ## Purpose
 
-DELOS Geranos is the on-screen gamepad made for playing 3D games on a phone or a tablet. It is a **Beta** beside the free on-screen layout
-(`binding/input/virtual_controller/`) until players confirm it covers their games; then it replaces it. The name is always shown with the plain
-description "Touch controls".
+DELOS Geranos is the touch gamepad of DELOS: a stick and buttons on the screen, made for playing 3D games on a phone or a tablet. It is the only one
+(owner, 2026-12-29; it took the place of the free on-screen layout with movable buttons) and a **Beta**, tuned from players' feedback. The name is always
+shown with the plain description "Touch controls".
 
 ## Scope
 
 | Covered here | Specified elsewhere |
 |---|---|
-| Layouts, touch rules, what is sent to the PC, settings | The free on-screen layout and its editor: [CONTROLS_AND_TEXT.md](CONTROLS_AND_TEXT.md) |
+| Layouts, touch rules, what is sent to the PC, settings, what came over from the old on-screen gamepad | The special keys over the stream (key grid): [SCREEN_SHAPES.md](SCREEN_SHAPES.md#92-key-grid); the Full keyboard: [FULL_KEYBOARD.md](FULL_KEYBOARD.md) |
 | The Android overlay | The look of a control (`OscStyle`): [../DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) |
 
 ## Design
@@ -32,8 +32,7 @@ own place is not free:
 | Full | The nearest free place in its corner's half of the screen, else the compact form with the running row as its second line, on that side where the row has room |
 
 The text and the player's size stay. The change is a fade-through (`StatsPlacing`), so the statistics cross no control. A finger on them belongs to DELOS
-Geranos: the running row cannot be swiped meanwhile. Under the open stream menu, which covers the controls, the statistics have their own place. The
-free layout changes nothing.
+Geranos: the running row cannot be swiped meanwhile. Under the open stream menu, which covers the controls, the statistics have their own place.
 
 | Layout | On the screen | Camera |
 |---|---|---|
@@ -75,19 +74,34 @@ hidden), never for a touch alone.
 ### Colours (`OscStyle`)
 
 Whatever is pressed or held wears the main colour of the stream's platform: the profile's palette for a PC, PlayStation's blue, XBOX's green (a console and the
-cloud). The free layout and its keys do the same.
+cloud). The key grid does the same.
 
 ### In the stream menu (`MenuPage.TOUCH`)
 
 The **Touch** tile (touchscreens only) opens the same rows as Settings (`GeranosPrefs.rows` and `SettingsCatalog`), applied to the running controls at once and
-kept for the game, or in the PlayStation settings on a console. The stream stays sharp behind the page, so the player sees the change. With Geranos on, More
-hides the free layout's rows.
+kept for the game, or in the PlayStation settings on a console. The stream stays sharp behind the page, so the player sees the change. Its switch
+shows and hides the controls of the running stream. More has no row of its own for them.
 
 ### Settings (`GeranosPrefs`, Settings → Controls → Touch controls, the first section)
 
-The switch **DELOS Geranos** hides every row of the free layout and shows its own: layout, always visible buttons (Clean), large button, camera, sensitivity,
+The switch **DELOS Geranos** turns the touch gamepad on and shows its rows: layout, always visible buttons (Clean), large button, camera, sensitivity,
 vertical inversion, the game's dead zone (right stick only), size, opacity (also in the stream menu), tap to hold and vibration on touch. All of them can differ per
-game. The controls are hidden while a gamepad is connected; the stream menu shows and hides them for the running stream.
+game. A stream that starts with a gamepad connected starts without the controls; the stream menu shows and hides them for the running stream. **Vibrate on
+touch** is also the switch of the game's rumble on this device while no gamepad is there (`ControllerHandler.handleRumble`). The settings of a console have no
+rows for the touch controls; there the stream menu's page keeps them.
+
+### What came over from the old on-screen gamepad (`GeranosMigration`)
+
+At every start (`DelosApplication`) the default preferences, every profile and the linked stream profiles (`files/profiles`, the one place Android's backup
+brings back) are looked through for the old keys; a console's settings when they are opened. Only the old keys say that something is left to do, so a
+second run changes nothing.
+
+| Stored for the old gamepad | Becomes |
+|---|---|
+| On or off, in a profile or for one game | DELOS Geranos on or off, unless that is stored already |
+| Opacity and vibration the player had changed (a game's own always count) | DELOS Geranos' opacity and vibration on touch, unless stored already or DELOS Geranos was on |
+| Opacity and floating sticks, which the key grid used too | The key grid's own `seekbar_key_grid_opacity`, `checkbox_key_grid_free_stick` |
+| Hide with a gamepad, only L3 and R3, Guide button, floating stick background, moved buttons | Deleted |
 
 ## Verification
 
@@ -95,6 +109,7 @@ game. The controls are hidden while a gamepad is connected; the stream menu show
 |---|---|
 | Touch rules, camera, latches, drawer, layouts on six shapes and three sizes | `GeranosTouchTest` |
 | Which rows show | `GeranosPrefsTest` |
+| What came over from the old on-screen gamepad: on, off, never set, already set, per game, a second run, a backup of an older version, consoles | `GeranosMigrationTest` |
 | The statistics beside the controls: every layout, size and corner on seven screens | `StatsPlaceTest`; `GeranosControlsTest` for what the controls tell |
 | The same on an emulator, with the real overlay | `StatsBenchActivity` with `--es overlay full\|compact --es geranos clean\|action\|gamepad` (its comment lists the rest) |
 | A pressed control wears the stream's platform: PC with its palette, PlayStation, XBOX, one after another | `OscStyleTest` |
@@ -105,8 +120,9 @@ game. The controls are hidden while a gamepad is connected; the stream menu show
 - How the camera feels in games with their own acceleration or a large dead zone.
 - The numbers above are starting values from one owner's trial and a simulated game, to be tuned from players' feedback.
 - Swapped face buttons (the setting for physical gamepads) do not apply to these controls.
+- The takeover from the old on-screen gamepad on a player's device with settings grown over many versions.
 
 ## Related
 
 - DELOS for Apple has it on iPhone and iPad: `docs/ARCHITECTURE.md` of DELOS-apple, section "DELOS Geranos, the touch controls".
-- DELOS for Linux has not ported it.
+- DELOS for Linux has not ported it and still draws its port of the old on-screen gamepad; it takes this change together with its port of DELOS Geranos.

@@ -103,9 +103,6 @@ internal object MoreRow {
     /** The help key of [GYRO] while no gyroscope source is on: it says why the row does nothing. */
     const val GYRO_DISABLED = "Gyro smoothing (disabled)"
 
-    /** The More slider row for the on-screen controls' opacity (live; the same profile value as the Settings row). */
-    const val OSC_OPACITY = "On-screen controls opacity"
-
     /**
      * Ambient mode's rows on More → Visuals (#174): its switch, then, greyed while it is off, its style, opacity, blur and Remove
      * letterboxing (#289). They apply at once and are kept like the upscaler (the profile on a PC, the PlayStation settings on a
@@ -153,7 +150,7 @@ private val PcMoreSections = listOf(
     MoreMenuSection(MoreSection.VISUALS, MoreRow.AMBIENT_ROWS),
     MoreMenuSection(MoreSection.CONTROLLER, listOf(MoreRow.RUMBLE, MoreRow.RUMBLE_INTENSITY, MoreRow.GYRO)),
     MoreMenuSection(MoreSection.INPUT, listOf(MoreRow.MOUSE, MenuKey.TOUCH_SENSITIVITY,
-        MenuKey.ONSCREEN_CONTROLS, MoreRow.OSC_OPACITY, MoreRow.ANDROID_KEYBOARD, MoreRow.KEYS)),
+        MoreRow.ANDROID_KEYBOARD, MoreRow.KEYS)),
     MoreMenuSection(MoreSection.PC, listOf(MenuKey.SEND_CLIPBOARD, MenuKey.GET_CLIPBOARD, MoreRow.COMMANDS, MenuKey.TASK_MANAGER)),
 )
 
@@ -163,7 +160,7 @@ private val ConsoleMoreSections = listOf(
     MoreMenuSection(MoreSection.VISUALS, MoreRow.AMBIENT_ROWS),
     MoreMenuSection(MoreSection.CONTROLLER, listOf(MoreRow.RUMBLE, MoreRow.RUMBLE_INTENSITY,
         MoreRow.GYRO_AIM, MoreRow.GYRO_AIM_H, MoreRow.GYRO_AIM_V, MoreRow.GYRO)),
-    MoreMenuSection(MoreSection.INPUT, listOf(MenuKey.TOUCH_SENSITIVITY, MenuKey.ONSCREEN_CONTROLS, MoreRow.OSC_OPACITY)),
+    MoreMenuSection(MoreSection.INPUT, listOf(MenuKey.TOUCH_SENSITIVITY)),
 )
 
 /** The same visible rows drive category visibility, rendering, entry focus and ordered navigation. */
@@ -184,13 +181,8 @@ internal fun moreMenuSections(host: StreamMenuHost): List<MoreMenuSection> =
             add(MoreRow.COMMANDS)
             add(MenuKey.TASK_MANAGER)
         }
-        // A device without a touchscreen (a TV) has no use for the on-screen controls, touch sensitivity or the touch-driven zoom
+        // A device without a touchscreen (a TV) has no use for touch sensitivity or the touch-driven zoom
         if (host.touchscreen) add(MenuKey.TOUCH_SENSITIVITY)
-        // With DELOS Geranos up they are its tile's (owner, 2026-12-22)
-        if (host.onscreenControlsAvailable && !host.touchControlsOn) {
-            add(MenuKey.ONSCREEN_CONTROLS)
-            add(MoreRow.OSC_OPACITY)
-        }
         // On a console stream a Kishi V3 Pro XL plays the DualSense haptics as Sensa HD frames, which the presets do not shape
         if (!(host.playStation && host.sensaPad)) add(MoreRow.RUMBLE)
         add(MoreRow.RUMBLE_INTENSITY)
@@ -241,7 +233,6 @@ internal object MenuKey {
     const val GET_CLIPBOARD = "Get clipboard"
     const val TASK_MANAGER = "Task manager"
     const val ZOOM = "Zoom"
-    const val ONSCREEN_CONTROLS = "On-screen controls"
     const val TOUCH_SENSITIVITY = "Touch sensitivity"
     const val OVERLAY_ON = "Overlay on"
     const val OVERLAY_MODE = "Overlay mode"

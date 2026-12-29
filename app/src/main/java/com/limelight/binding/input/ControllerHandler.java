@@ -660,7 +660,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             }
         }
 
-        if (PreferenceConfiguration.readPreferences(context).onscreenController) {
+        if (PreferenceConfiguration.readPreferences(context).geranos) {
             LimeLog.info("Counting OSC gamepad");
             mask |= 1;
         }
@@ -1415,7 +1415,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     private short getActiveControllerMask() {
         if (prefConfig.multiController) {
-            return (short)(currentControllers | initialControllers | (prefConfig.onscreenController ? 1 : 0));
+            return (short)(currentControllers | initialControllers | (prefConfig.geranos ? 1 : 0));
         }
         else {
             // Only Player 1 is active with multi-controller disabled
@@ -2555,8 +2555,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (controllerNumber == 0) {
             // If we didn't find a matching device, it must be the on-screen
             // controls that triggered the rumble. Vibrate the device if
-            // the user has requested that behavior.
-            if (!foundMatchingDevice && prefConfig.onscreenController && !prefConfig.onlyL3R3 && prefConfig.vibrateOsc) {
+            // the user lets them vibrate.
+            if (!foundMatchingDevice && prefConfig.geranos && prefConfig.geranosHaptics) {
                 rumbleDeviceFallback(lowFreqMotor, highFreqMotor);
                 fallbackVibrated = true;
             }
@@ -3534,14 +3534,6 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         defaultContext.inputMap = buttonFlags;
 
         sendControllerInputPacket(defaultContext);
-    }
-
-    /**
-     * A finger on the on-screen touchpad (a PlayStation stream's): [x] and [y] from 0 to 1 over the pad, sent as the first
-     * controller's touchpad contact ({@code MoonBridge.LI_TOUCH_EVENT_*}).
-     */
-    public void reportOscTouch(byte eventType, int pointerId, float x, float y) {
-        conn.sendControllerTouchEvent((byte) defaultContext.controllerNumber, eventType, pointerId, x, y, 1f);
     }
 
     @Override

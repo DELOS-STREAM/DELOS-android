@@ -1,4 +1,4 @@
-package com.limelight.binding.input.virtual_controller
+package com.limelight.binding.input
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
 import com.limelight.binding.input.geranos.GeranosControls
 import com.limelight.binding.input.geranos.GeranosSettings
-import com.limelight.binding.input.virtual_controller.keyboard.KeyBoardController
+import com.limelight.binding.input.keyboard.KeyBoardController
 import com.limelight.shadows.ShadowMoonBridge
 import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.settings.Appearance
@@ -43,7 +43,6 @@ class OscStyleTest {
 
     private val controls = mapOf<String, (PlatformSide) -> Unit>(
         "DELOS Geranos" to { side -> GeranosControls(null, frame, context, GeranosSettings(), false, side, 60, null) },
-        "the free layout" to { side -> VirtualController(null, frame, context, side) },
         "the keys" to { side -> KeyBoardController(null, frame, context, side) },
     )
 

@@ -53,7 +53,6 @@ import com.limelight.binding.video.UpscalerStatus
 import com.limelight.preferences.PearlNet
 import com.limelight.preferences.UpscalerMode
 import com.limelight.ps.PsPrefs
-import com.limelight.shell.settings.OscOpacity
 import com.limelight.shell.settings.StreamMenuHelp
 import com.limelight.shell.ui.label
 import com.limelight.utils.RumblePresets
@@ -398,7 +397,7 @@ internal fun StreamMenuRoot(
     } else if (key in GeranosPrefs.KEYS) {
         helpLineText(touchControlHelp(res, key, host.touchControlValues[key]))
     } else if (key == MenuKey.MORE && !host.touchscreen) {
-        // A device without a touchscreen has no zoom, touch or on-screen control rows in More (moreMenuSections)
+        // A device without a touchscreen has no zoom or touch rows in More (moreMenuSections)
         helpLineText(res.getString(R.string.stream_help_more_no_touch))
     } else if (key == MoreRow.ANDROID_KEYBOARD) {
         // The platform's own keyboard: Android's, or on a desktop Steam's or the Delos keyboard (SystemKeyboard)
@@ -849,12 +848,6 @@ private fun PageRows(
                             when (row) {
                                 MoreRow.KEYS -> KeyedRow(Symbols.KEYBOARD_COMMAND_KEY, R.string.stream_menu_row_send_keys, row, RowValue.Action { openPage(MenuPage.KEYS) }, entry(row))
                                 MoreRow.MOUSE -> KeyedRow(Symbols.MOUSE, R.string.stream_menu_row_mouse_mode, row, RowValue.Action { openPage(MenuPage.MOUSE) }, entry(row))
-                                MenuKey.ONSCREEN_CONTROLS -> KeyedRow(Symbols.JOYSTICK, R.string.stream_menu_row_onscreen_controls, row, RowValue.Toggle(host.onscreenControlsOn) { toggle { host.toggleOnscreenControls() } }, entry(row))
-                                MoreRow.OSC_OPACITY -> KeyedRow(Symbols.OPACITY, R.string.settings_native_osc_opacity_title, row,
-                                    RowValue.Slider(host.oscOpacity, OscOpacity.MIN, OscOpacity.MAX, OscOpacity.STEP, " %") {
-                                        host.setOscOpacity(it)
-                                        changesTick()
-                                    }, entry(row))
                                 MoreRow.ANDROID_KEYBOARD -> KeyedRow(Symbols.ANDROID_KEYBOARD, host.systemKeyboard.label, row, RowValue.Action { close { host.toggleSystemKeyboard() } }, entry(row))
                                 MenuKey.TOUCH_SENSITIVITY -> KeyedRow(Symbols.TOUCH_SENSITIVITY, R.string.stream_menu_row_touch_sensitivity, row, RowValue.Toggle(host.touchSensitivityOn) { toggle { host.toggleTouchSensitivity() } }, entry(row))
                                 MoreRow.RUMBLE -> KeyedRow(Symbols.VIBRATION, R.string.stream_menu_row_rumble_feel, row, RowValue.Text(host.rumblePreset?.label(res) ?: stringResource(R.string.stream_menu_rumble_custom)) { openPage(MenuPage.RUMBLE) }, entry(row))

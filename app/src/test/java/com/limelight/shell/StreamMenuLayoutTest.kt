@@ -318,8 +318,8 @@ class StreamMenuLayoutTest {
             MenuPage.VISUALS to MoreRow.AMBIENT_ROWS,
             MenuPage.CONTROLLER to listOf(MoreRow.RUMBLE, MoreRow.RUMBLE_INTENSITY,
                 MoreRow.GYRO, MoreRow.GYRO_DISABLED, MoreRow.GYRO_AIM, MoreRow.GYRO_AIM_H, MoreRow.GYRO_AIM_V),
-            MenuPage.INPUT to listOf(MoreRow.MOUSE, "Touch sensitivity", "On-screen controls",
-                MoreRow.OSC_OPACITY, MoreRow.ANDROID_KEYBOARD, MoreRow.KEYS),
+            MenuPage.INPUT to listOf(MoreRow.MOUSE, "Touch sensitivity",
+                MoreRow.ANDROID_KEYBOARD, MoreRow.KEYS),
             MenuPage.PC to listOf("Send clipboard", "Get clipboard", MoreRow.COMMANDS, "Task manager"),
             MenuPage.CONSOLE to listOf(MoreRow.CREATE, MoreRow.XBOX_BUTTON, MoreRow.MICROPHONE),
             // The labels of key combinations and commands come from the user and the host
