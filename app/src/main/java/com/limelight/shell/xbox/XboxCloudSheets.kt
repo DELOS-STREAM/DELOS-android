@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.compositeOver
@@ -299,6 +300,7 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
     val cover = if (layout.narrow) 200f else if (layout.flat) 210f else 250f
     val shape = RoundedCornerShape(40.px)
     val first = remember { FocusRequester() }
+    val second = remember { FocusRequester() }
     if (open) InitialFocus(first)
     var busy by remember { mutableStateOf(false) }
     val lends = start.from != null && start.from.width < start.from.height && !LocalReducedMotion.current && !rememberTv()
@@ -306,15 +308,15 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
         if (lends) state.lent = game.id
         onDispose { state.lent = null }
     }
-    // A press meant for "Play" must not end the other device's game when the answer comes under the thumb
-    var settled by remember { mutableStateOf(false) }
-    LaunchedEffect(verdict) {
-        settled = verdict != CloudStart.OTHER
+    // A press meant for "Play" must not end the other device's game, or lead elsewhere, when the answer comes under the thumb
+    val plain = verdict.starts && verdict != CloudStart.OTHER
+    var settled by remember(plain, verdict) { mutableStateOf(plain) }
+    LaunchedEffect(plain, verdict) {
         delay(BUTTON_SETTLES)
         settled = true
     }
     fun play() {
-        if (busy || !settled && verdict == CloudStart.OTHER) return
+        if (busy) return
         busy = true
         scope.launch {
             val ended = verdict == CloudStart.OTHER
@@ -393,26 +395,39 @@ private fun StartCard(state: XboxCloudState, start: XboxCloudSheet.Start, open: 
                 }, stringResource(R.string.shell_hint_back))
                 val room = card - 3 * CARD_AIR - cover
                 val beside = remember(labels, room, pillText, k) { labels.sumOf { (measurer.measure(it, pillText).size.width / k + if (small) 98f else 126f).toDouble() } + FocusSpacing.AIR <= room }
+                val alone = verdict == CloudStart.OUTSIDE && game.categories.isEmpty()
+                // The answer may change the buttons under the player's thumb, or their line for a column: the focus stays on the one it was on, and in the card
+                var onBack by remember { mutableStateOf(false) }
+                val form = beside to alone
+                val drawn = remember { arrayOf(form) }
+                DisposableEffect(form) {
+                    if (drawn[0] != form && open) {
+                        feedback.silenceNextFocus()
+                        runCatching { (if (onBack && !alone) second else first).requestFocus() }
+                    }
+                    drawn[0] = form
+                    onDispose { }
+                }
                 val buttons = @Composable {
-                    val lead = Modifier.focusRequester(first)
-                    when (verdict) {
-                        CloudStart.OUTSIDE -> if (game.categories.isNotEmpty()) PillButton(stringResource(R.string.xbox_cloud_similar_mine), Symbols.SPORTS_ESPORTS, {
+                    // One button for every verdict: another one in its place would come without the focus
+                    val (icon, act) = when (verdict) {
+                        CloudStart.OUTSIDE -> if (alone) Symbols.ARROW_BACK to onDismiss else Symbols.SPORTS_ESPORTS to {
                             onDismiss()
                             state.info = null
                             state.search(null)
                             state.filter { CloudFilter(sort = it.sort, genres = setOf(game.categories.first())) }
-                        }, lead, primary = true, compact = small)
-                        CloudStart.NO_HOURS -> PillButton(stringResource(R.string.xbox_problem_playtime_action), Symbols.CONSOLE_XBOX, {
+                        }
+                        CloudStart.NO_HOURS -> Symbols.CONSOLE_XBOX to {
                             onDismiss()
                             XboxHalves.cloud = false
                             shell.navigate(Screen.Start)
-                        }, lead, primary = true, compact = small)
-                        CloudStart.OFFLINE -> PillButton(stringResource(R.string.stream_result_try_again), Symbols.REFRESH, { tries++ }, lead, primary = true, compact = small)
-                        else -> PillButton(stringResource(if (verdict == CloudStart.OTHER) R.string.xbox_cloud_other_go else R.string.xbox_cloud_start), Symbols.PLAY_ARROW, ::play, lead, primary = true, compact = small, clickCue = null,
-                            trailing = if (busy) ({ Spinner(28f, color = colors.onFill) }) else null)
+                        }
+                        CloudStart.OFFLINE -> Symbols.REFRESH to { tries++; Unit }
+                        else -> Symbols.PLAY_ARROW to ::play
                     }
-                    val alone = verdict == CloudStart.OUTSIDE && game.categories.isEmpty()
-                    PillButton(stringResource(R.string.shell_hint_back), Symbols.ARROW_BACK, onDismiss, if (alone) lead else Modifier, primary = alone, compact = small, clickCue = Cue.BACK)
+                    PillButton(if (alone) labels.last() else labels.first(), icon, { if (alone || settled) act() }, Modifier.focusRequester(first).onFocusChanged { if (it.isFocused) onBack = false },
+                        primary = true, compact = small, clickCue = if (alone) Cue.BACK else if (verdict.starts) null else Cue.SELECT, trailing = if (busy) ({ Spinner(28f, color = colors.onFill) }) else null)
+                    if (!alone) PillButton(labels.last(), Symbols.ARROW_BACK, onDismiss, Modifier.focusRequester(second).onFocusChanged { if (it.isFocused) onBack = true }, compact = small, clickCue = Cue.BACK)
                 }
                 // Long words put the buttons under each other, never out of the card
                 val steps = Modifier.staggerEntrance(4, Motion.MENU_DELAY)

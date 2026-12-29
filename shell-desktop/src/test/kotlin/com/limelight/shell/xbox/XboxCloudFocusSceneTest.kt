@@ -13,6 +13,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
@@ -49,6 +50,7 @@ import com.limelight.xbox.CloudLibrary
 import com.limelight.xbox.CloudPicture
 import com.limelight.xbox.CloudPlayTime
 import com.limelight.xbox.CloudRunning
+import com.limelight.xbox.CloudTime
 import com.limelight.xbox.XboxAccountState
 import com.limelight.xbox.XboxConsole
 import com.limelight.xbox.XboxKept
@@ -56,21 +58,24 @@ import com.limelight.xbox.XboxLibrary
 import com.limelight.xbox.XboxOffering
 import com.limelight.xbox.XboxTarget
 import java.util.concurrent.ConcurrentLinkedQueue
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Runnable
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 /** The cloud's covers never lose the focus: after every change of the list a press of the D-pad goes on from the game it was on. */
 class XboxCloudFocusSceneTest {
     /** 160 games, every third of them in the plan, so the whole catalogue puts a game far below its place in the plan's list. */
     private object Games : XboxLibrary {
         private val games = (100 until 260).map { CloudGame("g$it", XboxTarget(XboxOffering.CLOUD, "T$it"), "Game $it", it % 3 == 0) }
-        override val state = MutableStateFlow(CloudLibrary(CloudAccess.ALLOWED, games = games, checkedAt = 1))
+        val whole = CloudLibrary(CloudAccess.ALLOWED, games = games, checkedAt = 1)
+        override val state = MutableStateFlow(whole)
         override val playedChanges = MutableStateFlow(0)
         override fun shown() = Unit
         override fun glance() = Unit
@@ -81,8 +86,10 @@ class XboxCloudFocusSceneTest {
         override suspend fun details(id: String): CloudDetails? = null
         override suspend fun facts(id: String): CloudFacts? = null
         override fun played(id: String): CloudPlayTime? = null
-        override suspend fun wait(id: String): Int? = null
-        override suspend fun running(): CloudRunning? = null
+        /** What the start card is told; nothing yet: it waits. */
+        val answer = MutableStateFlow<CloudAnswer?>(null)
+        override suspend fun wait(id: String): Int? = answer.filterNotNull().first { !it.asking }.wait
+        override suspend fun running(): CloudRunning? = answer.filterNotNull().first().running
         override suspend fun endRunning() = true
         override suspend fun picturesSize() = 0L
         override suspend fun deletePictures() = Unit
@@ -124,6 +131,8 @@ class XboxCloudFocusSceneTest {
     private val tracker = FocusTracker()
     private val menuRow = FocusRequester()
     private var menu by mutableStateOf(false)
+    private var card by mutableStateOf<XboxCloudSheet?>(null)
+    private var inCard = false
     private lateinit var focus: FocusManager
     private lateinit var scene: ImageComposeScene
     private var time = 0L
@@ -142,6 +151,7 @@ class XboxCloudFocusSceneTest {
             ) {
                 focus = LocalFocusManager.current
                 XboxCloudScreen(Appearance())
+                Box(Modifier.onFocusChanged { inCard = it.hasFocus }) { XboxCloudLayer(card) { card = null } }
                 if (menu) Box(Modifier.size(10.dp).focusRequester(menuRow).focusable())
             }
         }
@@ -157,6 +167,8 @@ class XboxCloudFocusSceneTest {
         state.setColumns(XboxCloudLayout.kind(StageMetrics(dpPerPx = 1f)), 6)
         scene.close()
         Between.clear()
+        Games.answer.value = null
+        Games.state.value = Games.whole
         XboxWorld.previewLibrary = null
         XboxWorld.preview = null
         home.deleteRecursively()
@@ -191,6 +203,41 @@ class XboxCloudFocusSceneTest {
             frames()
         }
         assertEquals("g243", right())
+    }
+
+    /** Whatever the service answers, now or later, and whatever the card's button says then: it has the focus, and a press never reaches the page behind. */
+    @Test
+    fun `the start card keeps the focus through every verdict`() {
+        val before = state.focused
+        val game = state.page.games.first { it.id == before }
+        fun held(what: String) {
+            frames(12)
+            assertEquals(true, inCard, "$what: the card has the focus")
+            for (way in listOf(FocusDirection.Right, FocusDirection.Down, FocusDirection.Up, FocusDirection.Left)) focus.moveFocus(way)
+            frames(4)
+            assertEquals(true, inCard, "$what: the arrows stay in the card")
+            assertEquals(before, state.focused, "$what: the page behind did not move")
+        }
+        val none = CloudRunning(null, 0)
+        val answers = mapOf("offline" to CloudAnswer(null, null), "no wait" to CloudAnswer(none, 0), "a queue" to CloudAnswer(none, 40), "another device" to CloudAnswer(CloudRunning(null, 2), null))
+        for ((what, answer) in answers) for (back in listOf(false, true)) {
+            Games.answer.value = null
+            card = XboxCloudSheet.Start(game, null)
+            held("not answered yet")
+            // The card's second button keeps it as well
+            if (back) for (way in listOf(FocusDirection.Right, FocusDirection.Down)) focus.moveFocus(way)
+            Games.answer.value = answer
+            held(what)
+            for (minutes in listOf(0, 90)) {
+                Games.state.value = Games.whole.copy(time = CloudTime(minutes, 600))
+                held("$what, then $minutes minutes left")
+            }
+            card = null
+            frames()
+            Games.state.value = Games.whole
+        }
+        card = XboxCloudSheet.Start(Games.whole.games.first { !it.playable }, null)
+        held("outside the plan, without a genre")
     }
 
     @Test
