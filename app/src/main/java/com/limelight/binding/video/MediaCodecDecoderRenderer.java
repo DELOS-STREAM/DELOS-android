@@ -313,6 +313,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private long baseTimestampUs;
     // The frames' times are System.nanoTime's already (setFrameTimesAreNanoTime): nothing to normalize
     private boolean frameTimesAreNanoTime;
+    // A console's stream (followArrivalRate): the rate its frames really arrive at, null on a PC's
+    private boolean followsArrivalRate;
+    private ArrivalRate arrivalRate;
     private int lastFrameNumber;
     private int refreshRate;
     private PreferenceConfiguration prefs;
@@ -1427,6 +1430,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         if (streamCapture != null) streamCapture.close();
         streamCapture = StreamCapture.start(context, format);
         this.refreshRate = redrawRate;
+        arrivalRate = followsArrivalRate ? new ArrivalRate(redrawRate) : null;
         decoderRefused = false;
         DiagLog.i("Stream", StreamEvents.INSTANCE.negotiated(format, width, height, targetFps, prefs.bitrate));
 
@@ -2613,7 +2617,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                                 }
 
                                 if (prefs.framePacing == PreferenceConfiguration.FRAME_PACING_FAST_VSYNC) {
-                                    nanoPacer.updatePacingMode(true, refreshRate, activity.getWindowManager().getDefaultDisplay().getRefreshRate());
+                                    nanoPacer.updatePacingMode(true, streamRate(refreshRate), activity.getWindowManager().getDefaultDisplay().getRefreshRate());
                                     // With the DELOS output the frame is on screen only after the GL thread has processed it: release earlier.
                                     // Balanced's render-time release is not adjusted: the DELOS output draws the frame at once and presents
                                     // it at its timestamp's refresh.
@@ -2809,7 +2813,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private void releaseAtRefresh(int index, long ptsUs, long dequeueNs) {
         final boolean balanced = prefs.framePacing == PreferenceConfiguration.FRAME_PACING_BALANCED;
         // Balanced keeps the stream's cadence with one frame of slack (#324): one stream frame is its step
-        final long frameIntervalNs = balanced && refreshRate > 0 ? 1_000_000_000L / refreshRate : 0L;
+        final int streamFps = streamRate(refreshRate);
+        final long frameIntervalNs = balanced && streamFps > 0 ? 1_000_000_000L / streamFps : 0L;
         final long releaseNs = System.nanoTime();
         refreshRelease.decide(releaseNs, balanced ? RefreshRelease.Policy.NEWEST : RefreshRelease.Policy.IN_ORDER,
                 frameIntervalNs, refreshDecision);
@@ -3014,6 +3019,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private void recordAbWindow(AbFrames ab, AbFrames.Window frames) {
         AbRecorder recorder = abRecorder;
         if (recorder == null || frames == null) return;
+        recorder.streamRate(streamRate(targetFps));
         VideoStats window = activeWindowVideoStats;
         float seconds = (SystemClock.uptimeMillis() - window.measurementStartTimestamp) / 1000f;
         long rtt = rttInfo.getAsLong();
@@ -3028,12 +3034,23 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         recorder.window(frames, network, presentedLow >= 0f ? presentedLow : frameTimes.onePercentLowFps(), System.nanoTime());
     }
 
-    // !!! May be called even if setup()/start() fails !!!
     @Override
     public void setFrameTimesAreNanoTime() {
         frameTimesAreNanoTime = true;
     }
 
+    @Override
+    public void followArrivalRate() {
+        followsArrivalRate = true;
+    }
+
+    /** The rate the stream's frames come at: {@code asked}, or on a console's stream the one that really arrives. */
+    private int streamRate(int asked) {
+        ArrivalRate rate = arrivalRate;
+        return rate != null ? rate.fps() : asked;
+    }
+
+    // !!! May be called even if setup()/start() fails !!!
     @Override
     public void prepareForStop() {
         // Let the decoding code know to ignore codec exceptions now
@@ -3301,6 +3318,10 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             activeWindowVideoStats.frameLossEvents++;
         }
 
+        // Once per frame: a keyframe's parameter sets come with its number and time
+        ArrivalRate rate = arrivalRate;
+        if (rate != null && lastFrameNumber != frameNumber) rate.arrived(enqueueTimeUs);
+
         // Reset CSD data for each IDR frame
         if (lastFrameNumber != frameNumber && frameType == MoonBridge.FRAME_TYPE_IDR) {
             vpsBuffers.clear();
@@ -3433,7 +3454,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                             receive.rateMbps(), receive.jitterMs(),
                             streamDisplay().getRefreshRate(), intervals,
                             // With DELOS Tide the measured presents are the game's pictures, at the game's own rate
-                            statsJudder(intervals, frameGenRates != null && frameGenRates[0] > 0f ? Math.round(frameGenRates[0]) : targetFps),
+                            statsJudder(intervals, frameGenRates != null && frameGenRates[0] > 0f ? Math.round(frameGenRates[0]) : streamRate(targetFps)),
                             // Boxed on both sides: a float on one would unbox the other side's null and crash
                             presents != null ? (drawQueue != null ? Float.valueOf(drawQueue.avgMs) : null) : Float.valueOf(statsAverage(frameWindow.queue)),
                             presents != null ? (presents.renderMs() >= 0f ? Float.valueOf(presents.renderMs()) : null)

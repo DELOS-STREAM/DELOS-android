@@ -149,15 +149,15 @@ internal object ScreenPreviews {
         resetHooks()
         PreviewFixtures.pairedPcs = intent.getIntExtra("preview_pcs", 0)
         PreviewFixtures.geranos = intent.getStringExtra("preview_geranos")
-        // The demo of Settings → About, on every start of a debug build
+        // What the demo of Settings → About shows
         com.limelight.shell.xbox.XboxDebug.demo = { XboxFakes("ready", walk = true) }
         com.limelight.shell.xbox.XboxDebug.demoLibrary = { com.limelight.xbox.XboxLibraryFake(it, "ready") }
-        com.limelight.xbox.XboxTransports.factory = com.limelight.xbox.NativeXboxTransport.FACTORY
+        com.limelight.xbox.XboxTransports.factory = com.limelight.xbox.NativeXboxTransport.factory
         val name = intent.getStringExtra("preview_screen")
         if (name == null) {
-            // A normal start of a debug build has the XBOX tab, with the demo until an account is signed in (owner, 2026-12-27; ShellActivity)
-            com.limelight.shell.xbox.XboxDebug.on = true
-            com.limelight.shell.xbox.XboxWorld.preview = com.limelight.shell.xbox.XboxDebug.demo?.invoke()
+            // A normal start of a debug build has the XBOX tab with the account, signed in or not (owner, 2026-12-29)
+            com.limelight.shell.xbox.XboxDebug.on = com.limelight.xbox.XboxTransports.factory != null
+            com.limelight.shell.xbox.XboxDebug.begin()
             return null
         }
         previewInput(intent)

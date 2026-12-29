@@ -85,6 +85,9 @@
     <string name="xbox_cloud_step_covers">Téléchargement des jaquettes</string>
     <string name="xbox_cloud_asking">Je demande ton Game Pass à Microsoft</string>
     <string name="xbox_cloud_failed">La connexion a été coupée</string>
+    <string name="xbox_cloud_slow_connection">Connexion lente vers le cloud\nRéduis ton débit</string>
+    <string name="xbox_cloud_poor_connection">Mauvaise connexion vers le cloud</string>
+    <string name="xbox_cloud_ended">La connexion au cloud s’est interrompue de façon inattendue.</string>
     <string name="xbox_cloud_not_here">Le cloud gaming n’est pas disponible ici</string>
     <string name="xbox_cloud_not_here_note">Microsoft ne le propose pas encore dans ton pays. Tu peux jouer depuis ta console.</string>
     <string name="xbox_cloud_no_games">Aucun jeu du cloud</string>

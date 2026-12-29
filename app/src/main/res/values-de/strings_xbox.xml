@@ -163,4 +163,5 @@
         <item>Bitte die Wolken, Platz zu machen</item>
         <item>Schicke deinen Controller per Luftpost</item>
     </string-array>
+    <string name="xbox_open_refused">Die Konsole hat das Spiel nicht geöffnet. Du kannst es direkt auf der Konsole starten.</string>
 </resources>

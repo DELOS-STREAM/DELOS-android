@@ -484,6 +484,8 @@ same row as in Settings → Appearance); L1/R1 switch them.
 Its rows use the same localized, non-focusable section heading as global Settings; the ordered sections are in
 [Settings](../SETTINGS.md#playstation-settings). `PsSettingsLayout.kt` gives every classic, automatic-bitrate and
 console-only row exactly one section. Hidden and unavailable rows keep their existing rules.
+Frame pacing offers four choices on every console: Lowest latency, Balanced, Smoothest video and Fast V-Sync. The search finds a
+console's row only by the choices that row offers (`PsSettingsLogic.searchTerms`).
 Storage and console-specific rows: [PS_REMOTE_PLAY.md](../PS_REMOTE_PLAY.md).
 
 ### XBOX settings tabs
@@ -494,14 +496,16 @@ missing without being listed in `LEFT_OUT`. The values are the console's own (`X
 
 | Tab | Rows |
 |---|---|
-| Stream | Resolution (Automatic, 720p, 1080p, 1440p), frame rate (30, 60), bitrate, automatic bitrate, format (information: H.264, SDR), the two rows for metered networks, frame pacing |
+| Stream | Resolution (Automatic, 720p, 1080p, 1440p), frame rate (30, 60), bitrate, automatic bitrate, format (information: H.264, SDR), the two rows for metered networks, frame pacing (PlayStation's four choices) |
 | Picture, Network, Appearance | As on PlayStation, without internet play |
 | Controls | As on PlayStation, without the USB DualSense and the touchscreen as a touchpad; gyro aiming names LT |
 | Audio | Sound on this device, audio buffer, swap left and right |
 | Account | With the cloud: plan and hours left; the signed-in account; sign in or out. Always the last tab |
 
 The bitrate goes from 2 to 30 Mbit/s with PlayStation's three zones (`ConsoleBitrate`; numbers `XboxPrefs.sureKbps` and `reportedKbps`). What limits an XBOX is the
-quality tier of the chosen size, and DELOS asks for the high quality one of 720p and 1080p (`XboxQuality.tier`), for a game of the cloud too:
+quality tier of the chosen size, and DELOS asks for the high quality one of 720p and 1080p (`XboxQuality.tier`), for a game of the cloud too.
+At 720p the cloud is asked for the plain tier first, because some regions ignore the high quality one; when the picture still stays larger
+for 6 s, the cloud or the console is asked for the plain tier alone, once. The limits by size:
 
 | Resolution | Green up to | Orange up to | Red | Automatic asks for |
 |---|---|---|---|---|

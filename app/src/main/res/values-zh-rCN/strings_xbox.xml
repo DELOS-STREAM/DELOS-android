@@ -163,4 +163,5 @@
         <item>正在请云朵让一让</item>
         <item>正在用航空邮件寄出你的手柄</item>
     </string-array>
+    <string name="xbox_open_refused">主机未能打开游戏。你可以直接在主机上启动。</string>
 </resources>

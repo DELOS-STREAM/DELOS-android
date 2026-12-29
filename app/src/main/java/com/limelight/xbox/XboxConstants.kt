@@ -28,6 +28,7 @@ internal object XboxConstants {
 
     // Commands to a console (4.2)
     const val COMMANDS_URL = "https://xccs.xboxlive.com/commands"
+    const val INSTALLED_URL = "https://xccs.xboxlive.com/lists/installedApps"
     val COMMAND_HEADERS = mapOf("x-xbl-contract-version" to "4", "skillplatform" to "RemoteManagement", "x-xbl-client-name" to "XboxApp",
         "x-xbl-client-type" to "UWA", "x-xbl-client-version" to "39.39.22001.0")
 

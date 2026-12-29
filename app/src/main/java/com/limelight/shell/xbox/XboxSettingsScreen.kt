@@ -34,7 +34,6 @@ import com.limelight.shell.screens.ConsoleRow
 import com.limelight.shell.screens.ConsoleSection
 import com.limelight.shell.screens.ConsoleSettings
 import com.limelight.shell.screens.ConsoleTab
-import com.limelight.shell.screens.settingSearchTerms
 import com.limelight.shell.settings.Appearance
 import com.limelight.shell.settings.SettingsCapabilities
 import com.limelight.shell.settings.StreamSettingsStore
@@ -92,7 +91,8 @@ internal enum class XboxSettingsTab(@StringRes override val label: Int, override
         fun kind(best: XboxPlanPicture?, cloud: Boolean = XBOX_CLOUD_SUPPORTED) = ConsoleSettingsKind(
             hidden = LEFT_OUT, codecs = setOf(com.limelight.shell.settings.VideoCodec.H264),
             allowed = mapOf(XboxPrefs.FPS to setOf("30", "60"), XboxPrefs.FRAME_PACING to XboxPrefs.PACING_MODES),
-            help = mapOf(XboxPrefs.FPS to R.string.ps_help_list_fps, XboxPrefs.BITRATE to R.string.xbox_settings_bitrate_help),
+            help = mapOf(XboxPrefs.FPS to R.string.ps_help_list_fps, XboxPrefs.BITRATE to R.string.xbox_settings_bitrate_help,
+                XboxPrefs.FRAME_PACING to R.string.ps_help_frame_pacing),
             texts = mapOf(PsPrefs.METERED_BITRATE to R.string.xbox_settings_metered_bitrate_help, PsPrefs.GYRO_AIM to R.string.xbox_settings_gyro_aim_help),
             bitrate = ConsoleBitrate({ XboxPrefs.MAX_BITRATE_KBPS }, XboxPrefs::sureKbps, XboxPrefs::reportedKbps,
                 if (!cloud) null else if (best == null) R.string.xbox_settings_bitrate_note else R.string.xbox_settings_bitrate_plan, best?.megabits ?: 0),
@@ -153,7 +153,7 @@ internal fun XboxSettingsScreen(
             }
             tab.sections.flatMap { it.keys }.mapNotNull { key -> rows.firstOrNull { it.key == key } }
         },
-        search = search, terms = { key -> profiles.catalog.all.firstOrNull { it.key == key }?.let { settingSearchTerms(res, it) } },
+        search = search, terms = { key -> profiles.catalog.all.firstOrNull { it.key == key }?.let { PsSettingsLogic.searchTerms(res, it, kind.allowed) } },
         open = { tab, row -> Screen.XboxSettings(tab, row) }, openSearch = { tab, row -> Screen.XboxSettingsSearch(tab, row) },
         extra = { row -> if (row?.key in AmbientSettings.KEYS) AmbientPreview(AmbientSettings.read(values), appearance.reducedMotion) },
     )

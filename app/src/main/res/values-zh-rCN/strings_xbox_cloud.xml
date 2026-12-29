@@ -85,6 +85,9 @@
     <string name="xbox_cloud_step_covers">正在下载封面</string>
     <string name="xbox_cloud_asking">正在向 Microsoft 查询你的 Game Pass</string>
     <string name="xbox_cloud_failed">连接已中断</string>
+    <string name="xbox_cloud_slow_connection">与云端的连接较慢\n请降低码率</string>
+    <string name="xbox_cloud_poor_connection">与云端的连接较差</string>
+    <string name="xbox_cloud_ended">与云端的连接意外结束。</string>
     <string name="xbox_cloud_not_here">此处无法使用云游戏</string>
     <string name="xbox_cloud_not_here_note">Microsoft 尚未在你所在的国家/地区提供。你可以从自己的主机游玩。</string>
     <string name="xbox_cloud_no_games">没有云端游戏</string>

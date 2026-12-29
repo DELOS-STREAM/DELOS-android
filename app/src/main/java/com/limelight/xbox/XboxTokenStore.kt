@@ -39,9 +39,6 @@ internal class XboxTokenStore(context: Context, private val log: XboxLog, seal: 
                 .onFailure { log.line("the sign-in cannot be sealed: not kept (${it.javaClass.simpleName})"); forget() }
         }
 
-    /** Whether a sign-in is kept; does not open it (that asks the Keystore). */
-    val signedIn: Boolean get() = record.kept
-
     private fun forget() = prefs.edit().also(record::remove).remove("account").apply()
 
     override var account: String?

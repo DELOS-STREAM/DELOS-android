@@ -37,7 +37,7 @@ internal object XboxHandOver {
     /** Shows [result] on the XBOX side's own page when it has one; false: the result overlay shows it. A console that was not reached shows as such in [source]. */
     fun showProblem(shell: ShellState, result: StreamResult, source: () -> XboxSource): Boolean {
         val problem = XboxProblem.entries.firstOrNull { it.name == result.problem } ?: return false
-        if (problem == XboxProblem.UNREACHABLE) source().unreached(result.consoleId)
+        if (problem == XboxProblem.UNREACHABLE) source().unreached(XboxTarget.read(result.consoleId).id)
         shell.navigate(Screen.Xbox(XboxStep.Problem(problem, result.pcName, result.details, result.consoleId, result.product), back = Screen.Start))
         return true
     }
@@ -79,6 +79,17 @@ internal object XboxHandOver {
     fun start(shell: ShellState, context: Context, feedback: Feedback?, game: CloudGame) {
         if (XboxWorld.preview != null) shell.showToast("The demo has no games to play: turn it off in Settings, About", Symbols.INFO) // l10n-ignore
         else launchXboxStream(context, game.target.text, game.name, feedback, product = game.id)
+    }
+
+    /** Plays [game] on [console]: starts its stream, which wakes it and has it open the game. What cannot start says why, as with [play]. */
+    fun startOnConsole(shell: ShellState, context: Context, feedback: Feedback?, console: XboxEntry, game: CloudGame) {
+        val problem = problem(console.status, XboxWorld.source(context).account.value)
+        when {
+            problem != null -> shell.navigate(Screen.Xbox(XboxStep.Problem(problem, console.name), back = Screen.Start))
+            XboxWorld.preview != null -> shell.showToast("The demo has no consoles to play from: turn it off in Settings, About", Symbols.INFO) // l10n-ignore
+            launchXboxStream(context, XboxTarget.console(console.id).copy(open = game.id).text, console.name, feedback) -> Unit
+            else -> shell.showToast("This app does not play from an XBOX yet", Symbols.INFO) // l10n-ignore
+        }
     }
 
     /** Why a console with this [status] cannot be started at all; null: it can be tried. */

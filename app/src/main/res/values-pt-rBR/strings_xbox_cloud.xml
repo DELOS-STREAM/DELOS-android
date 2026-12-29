@@ -85,6 +85,9 @@
     <string name="xbox_cloud_step_covers">Baixando capas</string>
     <string name="xbox_cloud_asking">Perguntando à Microsoft sobre seu Game Pass</string>
     <string name="xbox_cloud_failed">A conexão caiu</string>
+    <string name="xbox_cloud_slow_connection">Conexão lenta com a nuvem\nReduza o bitrate</string>
+    <string name="xbox_cloud_poor_connection">Conexão ruim com a nuvem</string>
+    <string name="xbox_cloud_ended">A conexão com a nuvem terminou inesperadamente.</string>
     <string name="xbox_cloud_not_here">O jogo na nuvem não está disponível aqui</string>
     <string name="xbox_cloud_not_here_note">A Microsoft ainda não oferece isso no seu país. Você pode jogar pelo seu console.</string>
     <string name="xbox_cloud_no_games">Nenhum jogo da nuvem</string>

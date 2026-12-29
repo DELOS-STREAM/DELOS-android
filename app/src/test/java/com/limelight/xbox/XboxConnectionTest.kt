@@ -64,7 +64,7 @@ class XboxConnectionTest {
                 t.onCandidate = { it.connect(); if (picture) clock.after(1_000) { t.media!!.picture(XboxStreamPartsTest.key(1, 2560, 1440)) }; play(t) }
             }
         }
-        return XboxConnection(target, prefs, XboxPrefs.prefs(context), service, { tokens }, store, clock, log, factory.takeIf { hasTransport }, queueNotice = { "wait $it" }, idleNotice = { "still there?" }, decodedAndShown = { if (++asked < stuckFrom) intArrayOf(asked * 45, asked * 44) else intArrayOf(stuckFrom * 45, stuckFrom * 44) }) { 6 }
+        return XboxConnection(target, prefs, XboxPrefs.prefs(context), service, { tokens }, store, clock, log, factory.takeIf { hasTransport }, queueNotice = { "wait $it" }, idleNotice = { "still there?" }, openNotice = { "start it there" }, decodedAndShown = { if (++asked < stuckFrom) intArrayOf(asked * 45, asked * 44) else intArrayOf(stuckFrom * 45, stuckFrom * 44) }) { 6 }
     }
 
     /** The stream's thread waits as it does in real time, until something interrupts it. */
@@ -90,7 +90,7 @@ class XboxConnectionTest {
         val connection = untilItEnds()
         assertEquals(listOf("stageStarting XBOX session", "stageComplete XBOX session", "stageStarting XBOX connection", "stageComplete XBOX connection", "connectionStarted",
             "connectionStatusUpdate ${MoonBridge.CONN_STATUS_POOR}", "connectionTerminated -1").filter { "Status" !in it }, heard.filter { "Status" !in it && "umble" !in it })
-        assertEquals(listOf("nanoTime", "setup 2560×1440@60", "start"), renderer.calls.take(3))
+        assertEquals(listOf("nanoTime", "arrivalRate", "setup 2560×1440@60", "start"), renderer.calls.take(4))
         assertEquals(listOf("stop", "cleanup"), renderer.calls.takeLast(2))
         assertNull("the result overlay tells it, with its retry", connection.problem)
         assertTrue("the decoder's time goes to the console", transport!!.decodeTimes.all { it == 6 } && transport!!.decodeTimes.isNotEmpty())
@@ -180,6 +180,42 @@ class XboxConnectionTest {
         assertEquals("once, ten seconds after the request", listOf("quality: asked for 1440, a smaller picture came: 1920 × 1080, 10 s after the request"), lines.filter { it.startsWith("quality:") })
         assertTrue(lines.toString(), lines.any { "Quality: asked for 1440, a smaller picture came: 1920 × 1080" in it })
         assertTrue(lines.toString(), lines.any { "20.0 in the highest second, 20.1 or less in 95 % of them, 30 asked for" in it })
+    }
+
+    private fun asksAt(size: String, cloud: Boolean, lines: (Int) -> Int): List<String> {
+        XboxPrefs.setSize(XboxPrefs.prefs(context), size)
+        play = { it.lines = lines }
+        untilItEnds(if (cloud) connection(target = XboxTarget(XboxOffering.CLOUD, Secrets.TITLE)) else connection())
+        return control()
+    }
+
+    @Test fun aCloudThatStaysLargerThan720IsAskedForThePlainTierOnceMore() {
+        assertEquals(listOf("720", "720HQ", "720"), asksAt("720", cloud = true) { 1080 })
+        assertEquals(listOf("quality: asked for 720HQ, a larger picture came: 1920 × 1080, 6 s after the request; now 720 alone",
+            "quality: asked for 720, a larger picture came: 1920 × 1080, 10 s after the request"), lines.filter { it.startsWith("quality:") })
+        assertTrue(lines.any { it.startsWith("channels: asked for 720, then 720HQ, 1280 × 720 at") })
+        assertTrue(lines.any { "Quality: asked for 720, a larger picture came: 1920 × 1080 (before that 720HQ)" in it })
+    }
+
+    @Test fun aCloudThatTakes720IsNotAskedAgainWhateverComesLater() {
+        assertEquals(listOf("720", "720HQ"), asksAt("720", cloud = true) { if (it in 4..30) 720 else 1080 })
+        assertEquals(listOf("quality: asked for 720HQ, 1280 × 720 came, 10 s after the request"), lines.filter { it.startsWith("quality:") })
+    }
+
+    @Test fun aConsoleIsAskedFor720OnceAndForThePlainTierOnlyWhenItStaysLarger() {
+        assertEquals(listOf("720HQ"), asksAt("720", cloud = false) { if (it < 4) 1080 else 720 })
+    }
+
+    @Test fun aConsoleThatStaysLargerThan720GetsThePlainTierToo() {
+        assertEquals(listOf("720HQ", "720"), asksAt("720", cloud = false) { 1080 })
+    }
+
+    @Test fun theLargerSizesAreAskedForAloneAndOnceInTheCloud() {
+        assertEquals(listOf("1080HQ"), asksAt("1080", cloud = true) { 1440 })
+    }
+
+    @Test fun theLargestSizeIsAskedForAloneAndOnceInTheCloud() {
+        assertEquals(listOf("1440"), asksAt("1440", cloud = true) { 1080 })
     }
 
     @Test fun aLongQueueSaysSoAgain() {
@@ -373,7 +409,7 @@ class XboxConnectionTest {
         assertTrue(connection.leavingQuits)
         connection.rest { error("nothing to put to sleep") }
         untilItEnds(connection)
-        assertEquals("the size of the settings, alone", listOf("720HQ"), control())
+        assertEquals("the plain tier first, for the regions that ignore the other", listOf("720", "720HQ"), control().take(2))
         assertEquals(listOf("setup 2560×1440@60"), setups())
         assertEquals(0, service.count("console list"))
         assertEquals("displayMessage wait 7", heard.single { it.startsWith("displayMessage") })
@@ -442,6 +478,52 @@ class XboxConnectionTest {
         assertTrue(text.details, "transport" in text.details)
         assertEquals("Something went wrong while connecting to the console.", text.sentence)
         assertTrue("transport" in connection.describeEnd(context.resources, -1).details)
+    }
+
+    private val withGame = XboxTarget.console(Secrets.CONSOLE_ID).copy(open = "9NGAME1")
+
+    /** Lets the stream go on until [happened]: the command has a thread of its own. */
+    private fun holdUntil(happened: () -> Boolean) {
+        play = { clock.after(3_000) { val until = System.nanoTime() + 5_000_000_000; while (!happened() && System.nanoTime() < until) Thread.sleep(2) } }
+    }
+
+    @Test fun theConsoleOpensTheGameOnceTheConnectionStands() {
+        service.override = { r, _ -> if (r.step == XboxCommands.OPEN) { assertTrue("the start is over", transport!!.texts.isNotEmpty() || service.count("candidates") > 0); FakeService.ok(json("status" to json("errorCode" to "OK"))) } else null }
+        val connection = connection(target = withGame)
+        assertNull("not sent yet: Try again opens it again", connection.again)
+        holdUntil { service.count(XboxCommands.OPEN) == 1 }
+        untilItEnds(connection)
+        assertEquals("once", 1, service.count(XboxCommands.OPEN))
+        assertTrue("after the session, which woke the console", service.steps().run { indexOf("POST ${XboxCommands.OPEN}") > indexOf("POST session start") })
+        assertEquals("Try again only connects", Secrets.CONSOLE_ID, connection.again)
+        assertTrue(heard.none { it.startsWith("displayMessage") })
+        assertTrue(lines.none { "9NGAME1" in it })
+    }
+
+    @Test fun aRefusedCommandIsSaidAndTheStreamGoesOn() {
+        service.override = { r, _ -> if (r.step == XboxCommands.OPEN) FakeService.error(403, "NotAllowed") else null }
+        holdUntil { "displayMessage start it there" in heard }
+        untilItEnds(connection(target = withGame))
+        assertTrue(heard.toString(), "displayMessage start it there" in heard && "connectionStarted" in heard)
+    }
+
+    @Test fun aStartThatFailedSentNoCommand() {
+        service.states.clear()
+        service.states += FakeService.state("Failed", "WNSError", "x")
+        val connection = untilItEnds(connection(target = withGame))
+        assertEquals(0, service.count(XboxCommands.OPEN))
+        assertNull(connection.again)
+    }
+
+    @Test fun aGameOfTheCloudNeverSpeaksOfAConsole() {
+        service.states.clear()
+        service.states += FakeService.state("Failed", "AgentCommandError", "x")
+        val cloud = untilItEnds(connection(target = XboxTarget(XboxOffering.CLOUD, Secrets.TITLE)))
+        assertEquals(XboxProblem.CLOUD.name, cloud.problem)
+        for (text in listOf(cloud.describeFailure(context.resources, "XBOX cloud queue", -1, "Forza", false), cloud.describeEnd(context.resources, -1)))
+            assertFalse(text.sentence, "console" in text.sentence)
+        assertEquals("Forza" to "", com.limelight.shell.StreamExit.names("XBOX", "Forza", game = true))
+        assertEquals("Halo" to "PC", com.limelight.shell.StreamExit.names("Halo", "PC", game = false))
     }
 
     @Test fun problemsWithAPageOfTheirOwnAndTheRest() {

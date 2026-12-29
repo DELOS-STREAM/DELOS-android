@@ -85,6 +85,9 @@
     <string name="xbox_cloud_step_covers">カバーをダウンロード中</string>
     <string name="xbox_cloud_asking">Microsoft に Game Pass を確認しています</string>
     <string name="xbox_cloud_failed">接続が切れました</string>
+    <string name="xbox_cloud_slow_connection">クラウドとの接続が低速です\nビットレートを下げてください</string>
+    <string name="xbox_cloud_poor_connection">クラウドとの接続状態が悪いです</string>
+    <string name="xbox_cloud_ended">クラウドとの接続が予期せず終了しました。</string>
     <string name="xbox_cloud_not_here">ここではクラウドゲーミングを利用できません</string>
     <string name="xbox_cloud_not_here_note">お住まいの国ではまだ提供されていません。自分の本体からは遊べます。</string>
     <string name="xbox_cloud_no_games">クラウドのゲームがありません</string>

@@ -321,9 +321,7 @@ com/limelight/binding/video/TideAnchorPacer.java
 com/limelight/binding/video/TideShaders.java
 com/limelight/binding/video/TideCameraFit.java
 com/limelight/binding/video/TideFlow.java
-com/limelight/shell/LoaderCancel.kt
 com/limelight/shell/StreamMenuInput.kt
-com/limelight/shell/LaunchParameterPreferences.kt
 com/limelight/diag/CrashReporter.kt
 com/limelight/diag/DeviceInfoCollector.kt
 com/limelight/diag/DiagExport.kt
@@ -631,6 +629,7 @@ com/limelight/xbox/XboxTokens.kt
 com/limelight/xbox/XboxCandidates.kt
 com/limelight/xbox/XboxChannels.kt
 com/limelight/xbox/XboxCommands.kt
+com/limelight/xbox/XboxConsoleGames.kt
 com/limelight/xbox/XboxConnection.kt
 com/limelight/xbox/XboxFlow.kt
 com/limelight/xbox/XboxPads.kt

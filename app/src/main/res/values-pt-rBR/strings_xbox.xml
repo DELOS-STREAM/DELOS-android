@@ -163,4 +163,5 @@
         <item>Pedindo licença às nuvens</item>
         <item>Mandando seu controle por correio aéreo</item>
     </string-array>
+    <string name="xbox_open_refused">O console não abriu o jogo. Você pode iniciá-lo no próprio console.</string>
 </resources>
