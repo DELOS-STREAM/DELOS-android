@@ -42,6 +42,9 @@ interface ConsoleConnection : StreamConnection {
         get() = false
         set(@Suppress("UNUSED_PARAMETER") value) {}
 
+    /** Whether this console's controller has a clickpad (a PlayStation's). */
+    val hasClickpad: Boolean get() = false
+
     /** Whether the microphone is on for this stream (the setting and the permission). */
     val microphoneAvailable: Boolean get() = false
     val microphoneMuted: Boolean get() = true

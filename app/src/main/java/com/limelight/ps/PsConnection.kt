@@ -38,6 +38,7 @@ import kotlin.math.sqrt
  */
 class PsConnection(context: Context, private val consoleId: String, private val prefs: PreferenceConfiguration) : ConsoleConnection {
     private val appContext = context.applicationContext
+    override val hasClickpad: Boolean get() = true
     /** This console model's PlayStation settings (#180): the stream menu keeps its changes there. */
     override val settings = PsPrefs.forConsole(appContext, consoleId)
     private val psPrefs get() = settings

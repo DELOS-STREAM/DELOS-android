@@ -2670,7 +2670,12 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
 
     @Override
     public boolean streamMenuKey(KeyEvent event) {
-        return streamMenu != null && menuTook(streamMenu.onExternalKey(event));
+        return !inputBlocked && streamMenu != null && menuTook(streamMenu.onExternalKey(event));
+    }
+
+    @Override
+    public boolean isStreamHintOpen() {
+        return streamMenu != null && streamMenu.getHintOpen();
     }
 
     public void hideGameMenu() {

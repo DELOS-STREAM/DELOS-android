@@ -109,6 +109,9 @@ class StreamMenu(private val game: DelosStreamActivity) {
     /** The stream's first-use hints (how to open this menu, a PlayStation's buttons); B closes them before the game gets it. */
     private val hints = StreamHints(game)
 
+    /** Whether one of them shows; from any thread. */
+    val hintOpen: Boolean get() = hints.open
+
     /** The stream connected: its hints appear once its first picture shows. */
     fun streamStarted() = hints.streamStarted()
 
