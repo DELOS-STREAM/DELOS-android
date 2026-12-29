@@ -44,18 +44,40 @@ internal fun restLaunchTunnel() {
     if (supportsHyperspaceTunnel()) TunnelRenderer.rest()
 }
 
-/** That this device cannot hold a tunnel ([TunnelBudget.calm]), kept until the app is updated: a new version may draw them faster. */
+/**
+ * How many starts in a row had to give up their tunnel ([TunnelBudget.calm]), kept on the device. After [STARTS] of them every start is calm at
+ * once, until the app is updated: a new version may draw them faster. One alone may only have met a hot or busy device. A start that held the
+ * pace clears the count, one too short to be judged leaves it. Main thread, but for [kept].
+ */
 internal object CalmTunnel {
-    private const val KEY = "too_slow_since"
+    private const val VERSION = "too_slow_since"
+    private const val COUNT = "too_slow_starts"
+    private const val STARTS = 2
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences("launch_tunnel", Context.MODE_PRIVATE)
     private fun installed(context: Context) = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+    private fun starts(context: Context): Int = prefs(context).run { if (getLong(VERSION, -1L) == installed(context)) getInt(COUNT, 0) else 0 }
 
-    fun kept(context: Context): Boolean = prefs(context).run { contains(KEY) && getLong(KEY, 0L) == installed(context) }
-    fun keep(context: Context) = prefs(context).edit().putLong(KEY, installed(context)).apply()
+    fun kept(context: Context): Boolean = starts(context) >= STARTS
 
-    /** For the debug tools: the device is measured again. */
-    fun forget(context: Context) = prefs(context).edit().remove(KEY).apply()
+    /** Whether the start under way shows the calm scene; its second window shows what the first one ended with. */
+    fun shown(context: Context): Boolean {
+        if (LaunchHandoff.slowStarts < 0) LaunchHandoff.slowStarts = starts(context)
+        if (LaunchHandoff.slowStarts >= STARTS) LaunchHandoff.calm = true
+        return LaunchHandoff.calm
+    }
+
+    /** The start under way gives up. Counted from the starts before it: its other window may have held the pace, or given up as well. */
+    fun gaveUp(context: Context) =
+        prefs(context).edit().putLong(VERSION, installed(context)).putInt(COUNT, LaunchHandoff.slowStarts.coerceAtLeast(0) + 1).apply()
+
+    /** The start under way holds the pace, unless it gave up already. */
+    fun held(context: Context) {
+        if (starts(context) in 1..LaunchHandoff.slowStarts) forget(context)
+    }
+
+    /** Also for the debug tools: the device is measured again. */
+    fun forget(context: Context) = prefs(context).edit().remove(VERSION).remove(COUNT).apply()
 }
 
 /** The tunnel gives way to the calm scene in this time. */
@@ -67,7 +89,7 @@ private const val LATE_MS = 120L
 /**
  * [tunnel] over the whole scene, drawn by [TunnelRenderer]. Its first frame is asked for at once, before its view is in the window, so that
  * the stream's window opens with the tunnel the shell's one showed. Until a tunnel is ready, or where it cannot be drawn, the scene is the
- * calm one of reduced motion ([ground]); a device that cannot hold a tunnel ([TunnelBudget]) fades to it and has it from the next start on.
+ * calm one of reduced motion ([ground]); a device that cannot hold a tunnel ([TunnelBudget]) fades to it ([CalmTunnel]).
  * [judged]: false for the debug tools, which look at the tunnel however slow it is. [text]: where the information stands, whose dimmest line is [ink]; the tunnel steps back there.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -75,8 +97,7 @@ private const val LATE_MS = 120L
 internal fun LaunchTunnelScene(tunnel: LaunchTunnel, progress: () -> Float, opening: () -> Float, clock: () -> Float, colours: TunnelColours, ground: Brush, modifier: Modifier = Modifier,
                                ink: Color = Color.White, judged: Boolean = true, text: () -> TunnelText? = { null }) {
     val context = LocalContext.current
-    // Decided once for the whole start: its second window shows what the first one ended with
-    val calm = remember { judged && (LaunchHandoff.calm || CalmTunnel.kept(context)).also { LaunchHandoff.calm = it } }
+    val calm = remember { judged && CalmTunnel.shown(context) }
     if (calm) remember { Log.i("LaunchTunnel", "the calm scene: this device does not keep up with a tunnel") }
     if (calm) return CalmScene(colours, ground, opening, modifier)
     val run = remember { TunnelRun(LaunchHandoff.travel, LaunchHandoff.speedProgress) }
@@ -98,13 +119,14 @@ internal fun LaunchTunnelScene(tunnel: LaunchTunnel, progress: () -> Float, open
         output.onReady = { ready = true }
         output.onFailed = { failed = true }
         output.onCalm = {
-            CalmTunnel.keep(context)
+            CalmTunnel.gaveUp(context)
             // Once the stream opens out of it, the tunnel flies to its end
             if (opening() <= 0f) {
                 LaunchHandoff.calm = true
                 leaving = true
             }
         }
+        output.onHeld = { CalmTunnel.held(context) }
         onDispose { output.release() }
     }
     LaunchedEffect(output) {

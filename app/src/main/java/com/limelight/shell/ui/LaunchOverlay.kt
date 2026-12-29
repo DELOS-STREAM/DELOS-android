@@ -113,11 +113,14 @@ object LaunchHandoff {
     /** This start shows the calm scene in the tunnel's place: the device cannot hold one. */
     @Volatile var calm: Boolean = false
 
+    /** How many starts in a row before this one had to give up their tunnel; below 0 until a tunnel's scene asked. */
+    @Volatile internal var slowStarts: Int = -1
+
     /** The tunnel of the start under way, drawn now if there is none yet. */
     @Synchronized fun tunnel(context: com.limelight.shell.platform.Context): LaunchTunnel = tunnel ?: LaunchTunnels.take(context).also { tunnel = it }
 
     /** A new start begins: it gets a tunnel of its own. */
-    @Synchronized fun drawTunnel(context: com.limelight.shell.platform.Context): LaunchTunnel { tunnel = null; calm = false; return tunnel(context) }
+    @Synchronized fun drawTunnel(context: com.limelight.shell.platform.Context): LaunchTunnel { tunnel = null; calm = false; slowStarts = -1; return tunnel(context) }
 
     /** A console's start begins: the stream window shows its loader alone, so nothing of a launch before it (one cancelled halfway) may be left. */
     fun startAlone(context: com.limelight.shell.platform.Context) {
@@ -154,6 +157,7 @@ object LaunchHandoff {
         text = null
         tunnel = null
         calm = false
+        slowStarts = -1
         startedAt = 0L
         line = null
         lineAt = 0L

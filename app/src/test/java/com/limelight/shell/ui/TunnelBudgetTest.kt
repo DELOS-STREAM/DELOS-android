@@ -105,6 +105,28 @@ class TunnelBudgetTest {
         assertTrue(budget.calm)
     }
 
+    @Test fun theNextFlightAfterOneGivenUpIsJudgedAnew() {
+        fly(4f) { _, _ -> 187f }
+        assertTrue(budget.calm)
+        fly(2.5f) { _, _ -> 187f }
+        assertFalse("one slow look of its own is not enough", budget.calm)
+        budget.begin()
+        fly(6f) { _, _ -> 5f }
+        assertFalse(budget.calm)
+        assertTrue(budget.held)
+    }
+
+    @Test fun onlyAFlightLongEnoughHasHeldThePace() {
+        fly(1f) { _, _ -> 5f }
+        assertFalse(budget.held)
+        fly(4f, opening = true) { _, _ -> 5f }
+        assertFalse("what has opened costs nothing", budget.held)
+        fly(4f) { _, _ -> 187f }
+        assertFalse(budget.held)
+        fly(4f) { _, _ -> 14f }
+        assertTrue(budget.held)
+    }
+
     @Test fun neverInTheOpeningIntoTheStream() {
         fly(20f, opening = true) { _, _ -> 187f }
         assertFalse(budget.calm)

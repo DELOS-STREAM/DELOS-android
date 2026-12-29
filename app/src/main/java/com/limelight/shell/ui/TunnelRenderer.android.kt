@@ -63,6 +63,10 @@ internal object TunnelRenderer {
         @Volatile var onCalm: (() -> Unit)? = null
         internal var calm = false
 
+        /** The device was judged and holds the tunnel ([TunnelBudget.held]); once, on the main thread. */
+        @Volatile var onHeld: (() -> Unit)? = null
+        internal var held = false
+
         /** Shows [frame] as soon as the thread gets to it; one it did not get to in time is left out. */
         fun draw(frame: TunnelFrame) {
             if (released.get()) return
@@ -84,6 +88,7 @@ internal object TunnelRenderer {
             onReady = null
             onFailed = null
             onCalm = null
+            onHeld = null
             handler.post {
                 if (drawn) Log.i(TAG, "${tunnel.name.lowercase()}: ended with ${if (calm) "the calm scene" else if (budget.count < TunnelScenes.DUST) "fewer particles, ${budget.count}" else "all particles"}")
                 close(this)
@@ -273,6 +278,10 @@ internal object TunnelRenderer {
         if (budget.calm && output.judged && !output.calm) {
             output.calm = true
             main.post { output.onCalm?.invoke() }
+        }
+        if (budget.held && output.judged && !output.held) {
+            output.held = true
+            main.post { output.onHeld?.invoke() }
         }
         val probe = probe
         probe?.begin()

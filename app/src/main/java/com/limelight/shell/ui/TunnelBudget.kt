@@ -13,8 +13,12 @@ internal class TunnelBudget(private val all: Int = TunnelScenes.DUST) {
     var count = all
         private set
 
-    /** The tunnel is too much for this device; for good. */
+    /** The tunnel is too much for this device, in this flight ([CalmTunnel] decides about later ones). */
     var calm = false
+        private set
+
+    /** This flight was judged and kept the pace. */
+    var held = false
         private set
     private var aim = all
     private var last = 0L
@@ -23,14 +27,21 @@ internal class TunnelBudget(private val all: Int = TunnelScenes.DUST) {
     private var time = 0L
     private var settling = true
 
-    /** Looks in a row that no particle less could help; any look that holds the pace ends them, also in a later flight. */
+    /** Looks in a row that no particle less could help; any look that holds the pace ends them, also in a later flight: many are too short for two. */
     private var slow = 0
+
+    /** Looks in a row that held the pace, in this flight. */
+    private var good = 0
 
     /** A flight begins: its first frames, with a program that is new to the GPU, tell nothing. */
     fun begin() {
         aim = minOf(all, (aim / STEP).toInt())
         count = aim
         last = 0L
+        if (calm) slow = 0
+        calm = false
+        held = false
+        good = 0
         look(settle = true)
     }
 
@@ -56,8 +67,14 @@ internal class TunnelBudget(private val all: Int = TunnelScenes.DUST) {
         val average = time / frames
         val tooSlow = late * 2 >= frames && average > SLOW_NS
         val hopeless = tooSlow && average > HOPELESS_NS
-        if (!tooSlow) slow = 0
-        else if (!opening && (hopeless || aim <= least)) calm = ++slow >= SLOW_LOOKS || calm
+        if (tooSlow) {
+            good = 0
+            if (!opening && (hopeless || aim <= least)) calm = ++slow >= LOOKS || calm
+        } else {
+            slow = 0
+            // What has opened costs nothing, so the opening proves nothing
+            if (!opening) held = ++good >= LOOKS || held
+        }
         val fewer = late > 0 && late * 5 >= frames && aim > least
         // Where every frame is too long the walls are the cost, so the particles need not go step by step
         if (fewer) aim = if (tooSlow) least else maxOf(least, (aim * STEP).toInt())
@@ -87,6 +104,7 @@ internal class TunnelBudget(private val all: Int = TunnelScenes.DUST) {
         const val HOPELESS_NS = 80_000_000L
         /** What one frame counts for at the most. */
         const val LONGEST_NS = 250_000_000L
-        const val SLOW_LOOKS = 2
+        /** So many in a row decide. */
+        const val LOOKS = 2
     }
 }
