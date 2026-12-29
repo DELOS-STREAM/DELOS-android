@@ -81,7 +81,8 @@ internal fun TunnelPreview(intent: Intent) {
         // `--ei preview_slow <ms>`: as on a device whose GPU takes that long for a frame, down to the calm scene
         val slow = intent.getIntExtra("preview_slow", 0)
         val context = LocalContext.current
-        remember { CalmTunnel.forget(context) }
+        // Before the first tunnel below is composed, which asks for it
+        remember { context.also(CalmTunnel::forget) }
         if (slow > 0) DisposableEffect(Unit) {
             TunnelRenderer.probe = object : TunnelProbe {
                 override fun begin() = Thread.sleep(slow.toLong())
