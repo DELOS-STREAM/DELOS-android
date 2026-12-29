@@ -31,7 +31,8 @@ class XboxCommandsTest {
     private fun failure(vararg answers: () -> HttpsAnswer) = assertThrows(XboxException::class.java) { turnOff(*answers) }
 
     @Test fun theCommandNamesTheConsoleAndTheAnswerIsLoggedWithoutNames() {
-        turnOff({ HttpsAnswer(200, """{"status":{"errorCode":"OK","errorMessage":"done for ${Secrets.GAMERTAG} now"},"opId":"${Secrets.SESSION}","uiText":null}""") })
+        turnOff({ HttpsAnswer(200, """{"status":{"errorCode":"OK","errorMessage":"done for ${Secrets.GAMERTAG} now"},"opId":"${Secrets.SESSION}","uiText":null,"destination":{"id":"${Secrets.CONSOLE_ID}","name":"Livingroom","powerState":"On"}}""") })
+        assertFalse(lines.toString(), lines.any { "Livingroom" in it })
         val request = service.requests.last()
         assertEquals("POST" to "https://xccs.xboxlive.com/commands", request.method to request.url)
         assertEquals("XBL3.0 x=${Secrets.HASH};${Secrets.XSTS}", request.headers["Authorization"])

@@ -20,7 +20,8 @@ internal class XboxCommands(private val http: XboxHttp, private val tokens: Xbox
         }
         if (!answer.ok) answer.objectOrFail(STEP, log)
         // The answer to a command that was taken may be empty; one with a text may still say that the command was not
-        val o = parseObject(answer.body)
+        // It also describes the console: a name of one word would pass for a code
+        val o = parseObject(answer.body)?.apply { remove("destination") }
         log.line("$STEP: HTTP ${answer.code} ${o?.let(XboxLog::fields).orEmpty()}")
         val status = o?.child("status")?.text("errorCode")
         if (status != null && !status.equals("OK", ignoreCase = true)) throw XboxException(XboxFailure.REFUSED, STEP, answer.code, XboxLog.code(status))
