@@ -404,13 +404,15 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
                 val from = layout.pinnedY - reach
                 val until = layout.bottom
                 val state0 = shown.grid
-                // The covers fade under the tabs once they stand still, and over the hints while more of them follow
-                val fading: () -> Float = { ((scrolled(state0) / k - fold) * 1.4f / layout.fadeTop.coerceAtLeast(1f)).coerceIn(0f, 1f) }
+                // The covers fade and dissolve under the tabs and over the hints while more of them follow (docs/DESIGN_SYSTEM.md, "Edge dissolve")
+                val back = { scrolled(state0) - fold * k }
                 val fades = if (tv) {
-                    val under by remember(shown) { derivedStateOf { fading() > 0f } }
+                    val under by remember(shown, layout) { derivedStateOf { back() > 0f } }
                     Modifier.pageEdgeFade(stage, FadeSpec.Fixed(0f, if (under) layout.fadeTop else 0f, if (state0.canScrollForward) layout.fadeEnd else 0f, 0f))
-                } else Modifier.fadeMask(stage, vertical = true, startClear = 0f, startSolid = layout.fadeTop, endSolid = layout.fadeEnd, endClear = 0f, dissolve = false,
-                    startShow = fading, endShow = { if (state0.canScrollForward) 1f else 0f })
+                } else {
+                    val shows = edgeShows(back, { if (state0.canScrollForward) layout.end(shown.games.size) * k - scrolled(state0) else 0f })
+                    Modifier.fadeMask(stage, vertical = true, startClear = 0f, startSolid = layout.fadeTop, endSolid = layout.fadeEnd, endClear = 0f, startShow = shows.start, endShow = shows.end)
+                }
                 EntranceScope {
                     LazyVerticalGrid(
                         GridCells.Fixed(layout.columns), state = state0,
