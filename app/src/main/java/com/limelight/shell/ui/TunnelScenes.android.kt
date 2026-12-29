@@ -9,6 +9,36 @@ package com.limelight.shell.ui
 internal class TunnelRecipe(val pace: Float, val gain: Float, val streams: Float, val spread: Float, val helix: Float, val from: Float, val to: Float, val mode: Float, val bend: Float = 0f)
 
 /**
+ * The random numbers of the tunnels' shaders, in whole numbers of 32 bits, which every OpenGL ES 3.0 device works out alike. The usual
+ * `fract(sin(n * 127.1) * 43758.5)` is only as good as a GPU's sine: a TV's Mali-G52 gave thousands of particles the same numbers, so all of
+ * them flew on one line (2026-12-29). [of] is the same in Kotlin, for tests.
+ */
+internal object TunnelHash {
+    private const val A = 0x7feb352d
+    private const val B = 0x846ca68bL.toInt()
+
+    /** 24 bits: as many as a float holds exactly. */
+    private const val RANGE = 16_777_216f
+
+    val GLSL = "uint mixed(uint x){x^=x>>16u;x*=${A.toUInt()}u;x^=x>>15u;x*=${B.toUInt()}u;return x^(x>>16u);}\nfloat random(uint n){return float(mixed(n)>>8u)/$RANGE;}\n"
+
+    /** 0 up to, never 1, for the whole number [n]. */
+    fun of(n: Int): Float {
+        var x = n xor (n ushr 16)
+        x *= A
+        x = x xor (x ushr 15)
+        x *= B
+        x = x xor (x ushr 16)
+        return (x ushr 8) / RANGE
+    }
+
+    /** Number [which] (0 to 5) of the particle [instance]: `H()` of the dust. */
+    fun particle(instance: Int, which: Int): Float = of(instance * PER_PARTICLE + which + 1)
+
+    const val PER_PARTICLE = 6
+}
+
+/**
  * The GLSL (ES 3.00) of the launch tunnels, one scene each inside the same timeline, and of the particles that fly in them: the maths of the
  * prototype the owner approved (`build/tunely-1`, 2026-12-29), unchanged. A scene writes its picture and, where something solid stands
  * in the way of the particles, its depth. TunnelRenderer draws them; [single] is the classic one for a window without OpenGL.
@@ -40,11 +70,11 @@ internal object TunnelScenes {
     const val COPY_FRAGMENT = "#version 300 es\nprecision highp float;\nuniform sampler2D uPicture;\nuniform vec2 uSize;\nout vec4 outColor;\n" +
         "void main() { outColor = texture(uPicture, gl_FragCoord.xy / uSize); }"
 
-    val DUST_VERTEX: String get() = HEAD + DUST_UNIFORMS + ARRIVAL + DUST_PLACE
+    val DUST_VERTEX: String get() = HEAD + TunnelHash.GLSL + DUST_UNIFORMS + ARRIVAL + DUST_PLACE
     val DUST_FRAGMENT: String get() = HEAD + BEHIND_TEXT + DUST_LIGHT
 
     /** The fragment shader of [tunnel]. */
-    fun fragment(tunnel: LaunchTunnel): String = HEAD + shared() + when (tunnel) {
+    fun fragment(tunnel: LaunchTunnel): String = HEAD + TunnelHash.GLSL + HASH + shared() + when (tunnel) {
         LaunchTunnel.CLASSIC -> CLASSIC
         LaunchTunnel.GATES -> KIT + GATES + FRAME
         LaunchTunnel.HONEYCOMB -> KIT + HONEYCOMB + FRAME
@@ -57,12 +87,18 @@ internal object TunnelScenes {
 
     /** [LaunchTunnel.CLASSIC] as one shader of the window's own renderer (AGSL, SkSL): the same source without its preprocessor and its GL ends. */
     fun single(): String {
-        val lines = (shared() + CLASSIC.substringBefore("void main()")).lines()
+        val lines = (HASH_WITHOUT_INTEGERS + shared() + CLASSIC.substringBefore("void main()")).lines()
         val names = lines.filter { it.startsWith("#define ") }.map { it.removePrefix("#define ").split(' ', limit = 2) }
         val source = lines.filterNot { it.startsWith("#define ") || it.startsWith("layout(") }.joinToString("\n")
         // The last first: one may be made of another
         return names.asReversed().fold(source) { text, (name, value) -> text.replace(Regex("\\b$name\\b")) { value } } + "\nvec4 main(vec2 at) { return today(at); }"
     }
+
+    /** A random number for the whole number [n], from 0 on. */
+    private const val HASH = "float hash(float n){return random(uint(n));}\n"
+
+    /** The same for [single]: its language has no whole numbers to mix. */
+    private const val HASH_WITHOUT_INTEGERS = "float hash(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }\n"
 
     /** What every scene is told: the timeline and the colours of the side ([TunnelColours]). */
     private const val UNIFORMS = """
@@ -87,7 +123,6 @@ const float uSwirl = .22;
 const float uStreakLength = .78;
 const float uAberration = .0016;
 
-float hash(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
 float segment(vec2 p, vec2 a, vec2 b) {
     vec2 ab = b - a;
     return length(p - a - ab * clamp(dot(p - a, ab) / max(dot(ab, ab), .000001), 0., 1.));
@@ -374,7 +409,8 @@ vec3 scene(vec2 s,float T,float t,float o){
 uniform vec2 uSize;uniform float uTime,uTravel,uProgress,uOpening,uPx;uniform vec4 uStream,uKinds;uniform vec3 uR;uniform sampler2D uScene,uDepth;uniform float uMode,uK;uniform vec3 P1,P2,P3,PW,PG;uniform float uPace,uGlint;
 out vec2 q;out vec4 col;flat out vec3 heart;flat out float kind;flat out vec2 box;flat out float core,soft,gold;
 #define TAU 6.2831853
-float H(float n){return fract(sin(n*127.1+311.7)*43758.5453);}
+/* The particle's own number k, 0 to 5 */
+float H(uint k){return random(uint(gl_InstanceID)*${TunnelHash.PER_PARTICLE}u+k+1u);}
 """
 
     /** Where a particle is, how it moves by itself, and what light it takes from the tunnel around it. */
@@ -424,12 +460,12 @@ vec2 farEnd(float tr,float T){if(uMode<.5||uMode>6.5)return bend(vec2(0.),windOf
  if(uMode<1.5){vec2 c=gpath(T),l=(gpath(T+5.)-c)/5.;return (gpath(T+9.)-c-l*9.)*.42/9.;}
  if(uMode<3.5){vec2 c=path(T*.7),l=(path(T*.7+4.)-c)/4.;return (path(T*.7+7.)-c-l*7.)*.42/10.*ease7(10.);}
  vec2 c=track(T),l=(track(T+7.)-c)/7.;return (track(T+15.)-c-l*15.)/15.;}
-void main(){float i=float(gl_InstanceID);vec2 corner=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
- float h1=H(i),h2=H(i+9000.),h3=H(i+18000.),h4=H(i+27000.),h5=H(i+36000.);lane=h4;
+void main(){vec2 corner=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
+ float h1=H(0u),h2=H(1u),h3=H(2u),h4=H(3u),h5=H(4u);lane=h4;
  float rate=uMode<.5||uMode>6.5?1.15:uMode<1.5?1.5:uMode<3.5?2.:uMode<4.5?4.2:3.4/5.2,N=uMode<.5||uMode>5.5?7.:uMode<3.5?13.:uMode<4.5?26.:3.2,lens=uMode<.5||uMode>5.5?1.6:uMode>4.5?2.9:1.;
  float T=uTravel*rate,z=fract(h1+T/N),n=N*(1.-z)+.02;
  float o=clamp(uOpening,0.,1.),speed=speedOf(o)*rate*uPace;
- float g=(h2+h5+H(i+45000.)-1.5)*uStream.y;th0=uStream.x>.5?floor(h3*uStream.x)/uStream.x*TAU+g*1.5:h3*TAU;if(uMode>6.5)th0=floor(h3*3.)+(h4<.78?.5+(h2-.5)*.38:h5);rad=mix(uR.x,uR.y,h3*7.-floor(h3*7.)<.68?1.-.22*h4*h4:sqrt(h4));
+ float g=(h2+h5+H(5u)-1.5)*uStream.y;th0=uStream.x>.5?floor(h3*uStream.x)/uStream.x*TAU+g*1.5:h3*TAU;if(uMode>6.5)th0=floor(h3*3.)+(h4<.78?.5+(h2-.5)*.38:h5);rad=mix(uR.x,uR.y,h3*7.-floor(h3*7.)<.68?1.-.22*h4*h4:sqrt(h4));
  float zoom=zoomOf(o),zoom0=zoomOf(max(0.,o-.016/2.2));
  float k=h5;kind=k<uKinds.x?1.:k<uKinds.x+uKinds.y?2.:k<uKinds.x+uKinds.y+uKinds.z?3.:k<uKinds.x+uKinds.y+uKinds.z+uKinds.w?4.:0.;
  float near=smoothstep(0.,1.,z),size=(kind==0.?mix(.46,.78,h2*h2):kind==1.?mix(.95,1.75,h2*h2):kind==2.?mix(1.,1.6,h2):kind==3.?mix(1.1,1.7,h2):mix(1.2,2.2,h2))*(kind==0.?clamp(1.15/pow(max(n,.05)*lens,.62),.66,1.12):clamp(1.15/pow(max(n,.05)*lens,.62),.30,2.1));
