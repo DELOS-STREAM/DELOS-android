@@ -65,7 +65,7 @@ The normal exit clock is 2200 ms; pose values match the approved reference: init
 
 The exit is one linear run of 2200 ms. It had a checkpoint at 0.60 until 2026-12-29: an XBOX stream that started its video again held it there for 1.5 s, and the tunnel stood. Pictures that stop during the exit do not hold it; it lands on the last one. Neither connection nor decoder initialization waits for an animation timer.
 
-The log has one line for each start, in ms after the connection: `Start: connected after 4210 ms, first picture +0, running +40, effect ready +64, opened +64, done +2272`.
+The log has one line for each start, in ms after the connection: `Start: connected after 4210 ms, first picture +0, running +40, effect ready +64, opened +64, done +2272, full sound +2272`.
 
 On preparation/identity/direct timeout or graphics capability failure, `StreamSurfaceController.reportLaunchArrivalError()` logs the reason and requests cancellation; it does not show a long cosmetic toast or kill the live game. The native/controller paths recover direct presentation. This is an explicit failure path, not a claim that an unsupported effect combination rendered successfully. HDR is never quietly converted to SDR to make the transition work.
 

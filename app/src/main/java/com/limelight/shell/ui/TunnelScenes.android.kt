@@ -10,6 +10,9 @@ package com.limelight.shell.ui
 internal object TunnelScenes {
     private const val HEAD = "#version 300 es\nprecision highp float;\nprecision highp int;\n"
 
+    /** [HyperspaceConfig.OPENS_AT] as GLSL reads it. */
+    private const val OPENS = "${HyperspaceConfig.OPENS_AT}"
+
     /** A triangle over the whole target. */
     const val FULL_VERTEX = "#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0., 1.); }"
 
@@ -105,7 +108,7 @@ float vignette(vec2 raw,float aspect){float e=length(raw/vec2(aspect*.5,.5));flo
 void main(){
  vec2 fc=gl_FragCoord.xy;fc.y=uResolution.y-fc.y;vec2 uv=fc/uResolution;float aspect=uResolution.x/uResolution.y;
  vec2 raw=(uv-.5)*vec2(aspect,1.),s=raw;float o=clamp(uOpening,0.,1.);
- float iris=clamp((o-.66)/.28,0.,1.);iris=iris*iris*iris*(iris*(iris*6.-15.)+10.);
+ float iris=clamp((o-$OPENS)/.28,0.,1.);iris=iris*iris*iris*(iris*(iris*6.-15.)+10.);
  float ap=mix(-.161,length(vec2(aspect,1.))*.5+.165,iris),opacity=smoothstep(ap-.16,ap+.16,length(raw));
  if(o>=1.||opacity<=0.){outColor=vec4(0.);outDepth=vec4(1.);return;}
  float zp=clamp((o-.1)/.9,0.,1.);s/=1.+10.*zp*zp;
@@ -131,7 +134,7 @@ vec4 today(vec2 fragCoord) {
     float o = clamp(uOpening, 0., 1.);
     // Revealed pixels skip all 48 streak/cloud iterations. There is no stream child shader.
     if (o >= 1.) return vec4(0.);
-    float iris = clamp((o - .66) /
+    float iris = clamp((o - $OPENS) /
         .28, 0., 1.);
     iris = iris * iris * iris * (iris * (iris * 6. - 15.) + 10.);
     float apertureRadius = mix(-.161,
@@ -417,7 +420,7 @@ void main(){float i=float(gl_InstanceID);vec2 corner=vec2(gl_VertexID&1,gl_Verte
  float R0=length(a/zoom-end);light*=mix(1.,smoothstep(.03,.24,R0),calm());
  float gz=smoothstep(.2,.85,o),rs=length(a/zoom-end*calm());light*=smoothstep(.05+.10*gz,.16+.15*gz,rs)*smoothstep(0.,.10,z)*(1.-smoothstep(.985,1.,z));
  float e=length(raw/vec2(asp*.5,.5)),vg=smoothstep(.55,1.4,e);light*=1.-.94*vg*(.45+.55*vg);
- float iris=clamp((o-.66)/.28,0.,1.);iris=iris*iris*iris*(iris*(iris*6.-15.)+10.);float ap=mix(-.161,length(vec2(asp,1.))*.5+.165,iris);light*=smoothstep(ap-.16,ap+.16,length(raw));
+ float iris=clamp((o-$OPENS)/.28,0.,1.);iris=iris*iris*iris*(iris*(iris*6.-15.)+10.);float ap=mix(-.161,length(vec2(asp,1.))*.5+.165,iris);light*=smoothstep(ap-.16,ap+.16,length(raw));
  col=vec4(c,light);if(n<.06||light<.004)p=vec2(9e5);gl_Position=vec4(p/uSize*2.*vec2(1.,-1.),0.,1.);}
 """
 

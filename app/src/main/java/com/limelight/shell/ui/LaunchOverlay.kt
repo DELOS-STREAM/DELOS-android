@@ -181,6 +181,9 @@ data class LaunchCard(
     val side: PlatformSide = PlatformSide.PC,
 )
 
+/** Of the opening, where the stream's picture is first seen: a tunnel ends in the dark before it; every other scene gives way from the start. */
+internal fun launchPictureFrom(tunnel: Boolean): Float = if (tunnel && supportsHyperspaceTunnel()) HyperspaceConfig.OPENS_AT else 0f
+
 /** One information layout above either the native tunnel, reduced-motion scene, or legacy renderer. */
 @Composable
 fun LaunchScene(

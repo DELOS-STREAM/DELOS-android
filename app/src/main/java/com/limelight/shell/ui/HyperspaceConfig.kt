@@ -12,6 +12,9 @@ internal object HyperspaceConfig {
     /** The progress line is full here, before it has faded. */
     const val LINE_FULL_AT = .24f
 
+    /** Of the exit, where the picture begins to open out of the black far end (TunnelScenes). The game's sound begins there too. */
+    const val OPENS_AT = .66f
+
     const val IRIS_START = .68f
     const val IRIS_END = .88f
     const val IRIS_SOFTNESS = .055f
