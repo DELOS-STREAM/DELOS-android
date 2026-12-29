@@ -49,5 +49,7 @@
     <string name="title_checkbox_geranos_toggle">点按以保持 LT、LB 和 L3</string>
     <string name="help_checkbox_geranos_toggle">点按后按键会保持按下状态，直到再次点按，因此你可以在瞄准的同时转动视角。按住则像往常一样工作。适用于简洁和所有按键布局。</string>
     <string name="title_checkbox_geranos_haptics">触摸时震动</string>
-    <string name="help_checkbox_geranos_haptics">按下屏幕上的按键时会短促震动。使用触摸控制游玩时，此设备也会随游戏震动。</string>
+    <string name="help_checkbox_geranos_haptics">按下屏幕上的按键时会短促震动。</string>
+    <string name="title_checkbox_geranos_rumble">游戏震动</string>
+    <string name="help_checkbox_geranos_rumble">使用触摸控制游玩时，此设备会随游戏震动。连接手柄后，改由手柄震动。</string>
 </resources>

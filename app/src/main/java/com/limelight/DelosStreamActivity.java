@@ -981,6 +981,11 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
      * connected, or takes it away; a row of controls that are up lays them out again.
      */
     public void setTouchControl(String key, Object value) {
+        if (key.equals(com.limelight.binding.input.geranos.GeranosPrefs.STRENGTH)) {
+            prefConfig.vibrateFallbackToDeviceStrength = (Integer) value;
+            controllerHandler.refreshDeviceRumble();
+            return;
+        }
         java.util.Map<String, Object> values = new java.util.LinkedHashMap<>(prefConfig.geranosValues);
         values.put(key, value);
         prefConfig.setGeranos(values);
@@ -992,6 +997,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
             touchControls.update(prefConfig.geranosSettings, prefConfig.geranosHaptics, prefConfig.geranosOpacity);
             if (inputOnly && streamMenu != null) streamMenu.onScreenControlsMoved();
         }
+        controllerHandler.refreshDeviceRumble();
     }
 
     @Override

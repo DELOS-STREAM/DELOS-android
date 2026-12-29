@@ -46,8 +46,9 @@ class GeranosControlsTest {
     private val contacts = mutableListOf<Pair<Int, Int>>()
     private val pad = Mockito.mock(ControllerHandler::class.java) { call ->
         if (call.method.name == "reportOscState") call.arguments.map { (it as Number).toInt() }.let { sent += Sent(it[0], it[1], it[3], it[5], it[6]) }
-        null
+        if (call.method.name == "isGameRumbling") gameRumbles else null
     }
+    private var gameRumbles = false
     private var downAt = 0L
 
     // Frames 16 ms apart: the default clock stands still, so an overlay that draws while a finger is down would never settle
@@ -297,6 +298,21 @@ class GeranosControlsTest {
         frame.getChildAt(0).onWindowFocusChanged(false)
         assertEquals(up, contacts.last().first)
         assertTrue("a swipe is no click", sent.none { it.buttons != 0 })
+        controls.remove()
+    }
+
+    @Test
+    fun aTickNeverEndsTheGamesRumble() {
+        val settings = GeranosSettings(kind = GeranosKind.GAMEPAD)
+        val controls = controls(settings)
+        val ticks = { shadowOf(frame.getChildAt(0)).lastHapticFeedbackPerformed() }
+        val before = ticks()
+        gameRumbles = true
+        touch(MotionEvent.ACTION_DOWN, place(settings, GeranosButton.A)); touch(MotionEvent.ACTION_UP, place(settings, GeranosButton.A)); pass(200)
+        assertEquals(before, ticks())
+        gameRumbles = false
+        touch(MotionEvent.ACTION_DOWN, place(settings, GeranosButton.A)); touch(MotionEvent.ACTION_UP, place(settings, GeranosButton.A)); pass(200)
+        assertEquals(android.view.HapticFeedbackConstants.VIRTUAL_KEY, ticks())
         controls.remove()
     }
 }

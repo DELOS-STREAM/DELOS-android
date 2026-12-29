@@ -49,5 +49,7 @@
     <string name="title_checkbox_geranos_toggle">Tap to hold LT, LB and L3</string>
     <string name="help_checkbox_geranos_toggle">A tap keeps the button down until you tap it again, so you can aim and still turn the camera. Holding it works as usual. In the Clean and All buttons layouts.</string>
     <string name="title_checkbox_geranos_haptics">Vibrate on touch</string>
-    <string name="help_checkbox_geranos_haptics">A short tick when you press a button on the screen. While you play with the touch controls, this device also vibrates for the game.</string>
+    <string name="help_checkbox_geranos_haptics">A short tick when you press a button on the screen.</string>
+    <string name="title_checkbox_geranos_rumble">Game vibration</string>
+    <string name="help_checkbox_geranos_rumble">This device vibrates for the game while you play with the touch controls. With a gamepad connected, the gamepad vibrates instead.</string>
 </resources>

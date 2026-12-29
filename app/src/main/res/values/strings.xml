@@ -146,7 +146,6 @@
     <string name="summary_seekbar_gyro_smoothing">Steadies the gyroscope before it is sent to the PC. 0 is off; higher values remove more jitter but add a little delay to slow aiming. Fast flicks stay responsive. Applies to the next stream; the stream menu (More) changes it live.</string>
     <string name="suffix_seekbar_gyro_smoothing">%</string>
     <string name="title_enable_rumble">Gamepad rumble</string>
-    <string name="title_rumble_feel" translatable="false">Rumble feel</string>
     <string name="summary_rumble_feel" translatable="false">How game rumble feels on this device\'s vibration motor.</string>
     <string name="summary_enable_rumble">Enable rumble feedback on supported gamepads.</string>
     <string name="category_input_settings">Input Settings</string>

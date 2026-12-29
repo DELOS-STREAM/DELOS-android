@@ -3,6 +3,7 @@ package com.limelight.shell.settings
 import android.content.Context
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ApplicationProvider
+import com.limelight.binding.input.geranos.GeranosPrefs
 import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.preferences.PyroWaveBitrate
 import com.limelight.profiles.ProfilesManager
@@ -109,11 +110,11 @@ class ShellSettingsTest {
         val keys = SettingsLayout.sections.flatMap { it.keys }
         assertEquals(keys.size, keys.toSet().size)
         catalog.visible.forEach { row ->
-            assertNotNull("No presentation section for ${row.key}", SettingsLayout.section(row.key))
-            assertEquals(context.getString(SettingsLayout.section(row.key)!!.title), row.section)
+            assertNotNull("No presentation section for ${row.row}", SettingsLayout.section(row.row))
+            assertEquals(context.getString(SettingsLayout.section(row.row)!!.title), row.section)
             row.dependency?.let { parent ->
                 assertTrue("${row.key} must follow $parent",
-                    SettingsLayout.order(parent) < SettingsLayout.order(row.key))
+                    SettingsLayout.order(parent) < SettingsLayout.order(row.row))
             }
         }
         val positions = catalog.all.withIndex().associate { it.value.key to it.index }
@@ -675,6 +676,34 @@ class ShellSettingsTest {
         assertTrue(stream.enabled(spec("seekbar_vibrate_fallback_strength"), null))
         assertTrue("seekbar_vibrate_fallback_strength" in search("rumble"))
         stream.close()
+    }
+
+    @Test fun theTouchControlsListTheRumbleFeelAndTheStrengthOnceMore() {
+        val prefs = context.getSharedPreferences("test-touch-rumble", Context.MODE_PRIVATE)
+        prefs.edit().clear().putBoolean(GeranosPrefs.ENABLED, true).commit()
+        val stream = StreamSettingsStore(catalog) { prefs }
+        for (key in listOf(GeranosPrefs.FEEL, GeranosPrefs.STRENGTH)) {
+            val (touch, vibration) = catalog.visible.filter { it.key == key }
+            assertEquals(context.getString(R.string.subtitle_geranos), touch.section)
+            assertEquals(context.getString(R.string.settings_section_rumble), vibration.section)
+            stream.write(touch, if (key == GeranosPrefs.FEEL) "GENTLE" else 140)
+            assertEquals("one value", stream.value(touch), stream.value(vibration))
+            // In the vibration section the strength rests with the fallback for gamepads off, which is not about touch play
+            assertTrue(stream.enabled(touch, null))
+        }
+        assertEquals(140, prefs.getInt(GeranosPrefs.STRENGTH, 0))
+        assertEquals(com.limelight.utils.RumblePresets.GENTLE, com.limelight.utils.RumblePreferences.activePreset(prefs))
+        prefs.edit().putBoolean("checkbox_enable_rumble", false).commit()
+        assertTrue(catalog.visible.filter { it.key == GeranosPrefs.RUMBLE || it.row in GeranosPrefs.PLACES }.none { stream.enabled(it, null) })
+        stream.close()
+        assertTrue(GeranosPrefs.RUMBLE in search("game vibration"))
+    }
+
+    @Test fun aFeelTheMotorCannotPlaySaysWhy() {
+        val caps = SettingsCapabilities(emptyList(), 1920, 60f, false, false, false, false, emptySet(), rumble = com.limelight.utils.RumbleCapabilities(1, false))
+        val why = context.getString(R.string.rumble_unavailable_no_amplitude)
+        assertTrue(why in caps.note(context.resources, GeranosPrefs.FEEL, mapOf(GeranosPrefs.FEEL to "PULSE_25"))!!)
+        assertNull(caps.note(context.resources, GeranosPrefs.FEEL, mapOf(GeranosPrefs.FEEL to "GENTLE")))
     }
 
     @Test fun rumbleFeelIsDerivedFromTheRumbleKeysAndAppliesThePresetPath() {

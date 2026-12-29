@@ -88,7 +88,7 @@ internal fun ControlSheetPage(sheet: ControlSheet, model: ControlsModel, stats: 
         ControlSheet.COMMANDS -> CommandsSheet(model, toaster, onBack)
         ControlSheet.MOUSE -> MouseSheet(model, onBack) { onOpen(ControlSheet.MAIN_TOUCH) }
         ControlSheet.MAIN_TOUCH -> MainTouchSheet(model, onBack)
-        ControlSheet.TOUCH_CONTROLS -> TouchControlsSheet(model, onBack)
+        ControlSheet.TOUCH_CONTROLS -> TouchControlsSheet(model, toaster, onBack)
         ControlSheet.PICTURE_FIT -> PictureFitSheet(model, onBack)
         ControlSheet.RUMBLE -> RumbleSheet(model, toaster, onBack)
         ControlSheet.GYRO_AIM -> GyroAimSheet(model, onBack)
@@ -444,12 +444,14 @@ private fun MainTouchSheet(model: ControlsModel, onBack: () -> Unit) {
 
 /** DELOS Geranos: the rows of its page in the stream menu, one control to a line, its switches last. */
 @Composable
-private fun TouchControlsSheet(model: ControlsModel, onBack: () -> Unit) {
+private fun TouchControlsSheet(model: ControlsModel, toaster: CompanionToaster, onBack: () -> Unit) {
     val res = textResources()
     val context = LocalContext.current
-    val specs = remember(res) { SettingsCatalog(context).all.filter { it.key in GeranosPrefs.KEYS }.associateBy { it.key } }
+    val specs = remember(res) { SettingsCatalog(context).all.associateBy { it.key } }
+    val menu = model.menu
     val values = model.state.touchControls
-    val lines = touchControlLines(GeranosPrefs.rows(values), specs)
+    val lines = touchControlLines(GeranosPrefs.rows(values, menu.touchControlsHidden), specs)
+    fun acts(key: String) = menu.gameRumbleOn || (key != GeranosPrefs.RUMBLE && key !in GeranosPrefs.PLACES.values)
     fun set(key: String, value: Any) = model.run { model.menu.setTouchControl(key, value) }
     PagedSheet(
         stringResource(R.string.stream_menu_tile_touch), Symbols.DELOS_GERANOS, onBack, lines.size, { 1 }, LINE_HEIGHT, gap = 24, fixed = true,
@@ -465,9 +467,16 @@ private fun TouchControlsSheet(model: ControlsModel, onBack: () -> Unit) {
             val line = lines.getOrNull(index) ?: continue
             val spec = line.first()
             val current = values.getValue(spec.key)
-            when (spec.kind) {
-                SettingKind.TOGGLE -> ChoiceRow(line.map { toggle -> Choice(toggle.label, toggle.icon, values[toggle.key] == true) { set(toggle.key, values[toggle.key] != true) } }, Modifier.height(LINE_HEIGHT.px))
-                SettingKind.SLIDER -> PageSlider(spec.label, current as Int, spec.min, spec.max, spec.step, { if (spec.unit == "%") percent(it) else "$it${spec.unit}" }, { it() }, { set(spec.key, it) }, beside = true)
+            if (spec.key == GeranosPrefs.FEEL) ControlLine(spec.label, enabled = acts(spec.key)) {
+                OptionRow(RumblePresets.values().toList(), model.state.rumble, { it?.label(res).orEmpty() }, { preset ->
+                    if (preset != null) {
+                        model.run { menu.selectRumblePreset(preset) }
+                        menu.rumbleProblemText(res, preset)?.let(toaster::show)
+                    }
+                }, Modifier.weight(1f).fillMaxHeight(), enabled = acts(spec.key), size = 28)
+            } else when (spec.kind) {
+                SettingKind.TOGGLE -> ChoiceRow(line.map { toggle -> Choice(toggle.label, toggle.icon, values[toggle.key] == true, enabled = acts(toggle.key)) { set(toggle.key, values[toggle.key] != true) } }, Modifier.height(LINE_HEIGHT.px))
+                SettingKind.SLIDER -> PageSlider(spec.label, current as Int, spec.min, spec.max, spec.step, { if (spec.unit == "%") percent(it) else "$it${spec.unit}" }, { it() }, { set(spec.key, it) }, enabled = acts(spec.key), beside = true)
                 else -> ControlLine(spec.label) {
                     OptionRow(spec.choices, spec.choices.firstOrNull { it.value == current }, { it?.label.orEmpty() }, { choice -> choice?.let { set(spec.key, it.value) } }, Modifier.weight(1f).fillMaxHeight(), size = 28)
                 }

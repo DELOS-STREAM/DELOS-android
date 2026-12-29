@@ -49,5 +49,7 @@
     <string name="title_checkbox_geranos_toggle">Утримувати LT, LB і L3 дотиком</string>
     <string name="help_checkbox_geranos_toggle">Дотик утримує кнопку натиснутою, доки ти не торкнешся її знову, тож можна прицілюватися й одночас повертати камеру. Утримання працює як завжди. У розташуваннях Чисте та Усі кнопки.</string>
     <string name="title_checkbox_geranos_haptics">Вібрація при дотику</string>
-    <string name="help_checkbox_geranos_haptics">Коротка вібрація, коли ти натискаєш кнопку на екрані. Під час гри із сенсорним керуванням цей пристрій також вібрує за гру.</string>
+    <string name="help_checkbox_geranos_haptics">Коротка вібрація, коли ти натискаєш кнопку на екрані.</string>
+    <string name="title_checkbox_geranos_rumble">Вібрація гри</string>
+    <string name="help_checkbox_geranos_rumble">Цей пристрій вібрує за гру, поки ти граєш із сенсорним керуванням. Якщо підключено контролер, вібрує контролер.</string>
 </resources>

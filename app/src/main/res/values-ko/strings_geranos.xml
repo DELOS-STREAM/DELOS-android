@@ -49,5 +49,7 @@
     <string name="title_checkbox_geranos_toggle">탭하면 LT, LB, L3 유지</string>
     <string name="help_checkbox_geranos_toggle">탭하면 다시 탭할 때까지 버튼이 눌린 상태로 유지되어, 조준하면서 카메라를 돌릴 수 있어요. 길게 누르기는 평소처럼 작동해요. 깔끔한 레이아웃과 모든 버튼 레이아웃에서 사용해요.</string>
     <string name="title_checkbox_geranos_haptics">터치할 때 진동</string>
-    <string name="help_checkbox_geranos_haptics">화면의 버튼을 누르면 짧게 진동해요. 터치 컨트롤로 플레이하는 동안에는 게임의 진동도 이 기기에서 울려요.</string>
+    <string name="help_checkbox_geranos_haptics">화면의 버튼을 누르면 짧게 진동해요.</string>
+    <string name="title_checkbox_geranos_rumble">게임 진동</string>
+    <string name="help_checkbox_geranos_rumble">터치 컨트롤로 플레이하는 동안 게임의 진동이 이 기기에서 울려요. 게임패드가 연결되어 있으면 게임패드가 대신 진동해요.</string>
 </resources>

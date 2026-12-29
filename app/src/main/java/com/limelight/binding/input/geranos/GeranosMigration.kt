@@ -73,7 +73,11 @@ object GeranosMigration {
             if (stored[scope + GeranosPrefs.ENABLED] != true && stored[GeranosPrefs.ENABLED] != true) {
                 (stored[scope + SHOWN] as? Boolean)?.let { take(GeranosPrefs.ENABLED, it) }
                 opacity?.let { take(GeranosPrefs.OPACITY, it) }
-                (stored[scope + VIBRATION] as? Boolean)?.takeIf { game || !it }?.let { take(GeranosPrefs.HAPTICS, it) }
+                (stored[scope + VIBRATION] as? Boolean)?.takeIf { game || !it }?.let {
+                    // One switch was both the tick of a button and the game's rumble
+                    take(GeranosPrefs.HAPTICS, it)
+                    take(GeranosPrefs.RUMBLE, it)
+                }
             }
             if (!game) {
                 opacity?.let { take(PreferenceConfiguration.KEY_GRID_OPACITY, it) }

@@ -95,16 +95,24 @@ cloud). The key grid does the same.
 
 ### In the stream menu (`MenuPage.TOUCH`)
 
-The **Touch** tile (touchscreens only) opens the same rows as Settings (`GeranosPrefs.rows` and `SettingsCatalog`), applied to the running controls at once and
+The **Touch** tile (touchscreens only) opens the same rows as Settings (`GeranosPrefs.rows` and `SettingsCatalog`; Rumble feel opens the presets' page, `MenuPage.TOUCH_RUMBLE`), applied to the running controls at once and
 kept for the game, or in the PlayStation settings on a console. The stream stays sharp behind the page, so the player sees the change. Its switch
 shows and hides the controls of the running stream. More has no row of its own for them.
 
 ### Settings (`GeranosPrefs`, Settings → Controls → Touch controls, the first section)
 
 The switch **DELOS Geranos** turns the touch gamepad on and shows its rows: layout, always visible buttons (Clean), large button, camera, sensitivity,
-vertical inversion, the game's dead zone (right stick only), size, opacity (also in the stream menu), tap to hold and vibration on touch. All of them can differ per
-game. A stream that starts with a gamepad connected starts without the controls; the stream menu shows and hides them for the running stream. **Vibrate on
-touch** is also the switch of the game's rumble on this device while no gamepad is there (`ControllerHandler.handleRumble`). The settings of a console have no
+vertical inversion, the game's dead zone (right stick only), size, opacity (also in the stream menu), tap to hold and vibration. All of them can differ per
+game. A stream that starts with a gamepad connected starts without the controls; the stream menu shows and hides them for the running stream.
+
+**Vibration** (owner, 2026-12-29), the last rows, the same in Settings and in the stream menu: **Vibrate on touch** is the tick of a button alone, **Game
+vibration** the game's rumble on this device while no gamepad is there. While it is on, **Rumble feel** and **Device rumble strength** follow it: the settings of
+the vibration section themselves, one stored value in two places (`GeranosPrefs.PLACES`, `SettingSpec.row`). A device without a motor has none of the three, one
+without amplitude control no strength; with Gamepad rumble off they rest. `ControllerHandler.rumbleDevice` plays it through the feel (docs/RUMBLE.md) and the
+strength; a change of the switch or the strength reaches a rumble the game holds at once, a new feel the game's next value. The tick is left out while the motor plays
+the game's rumble: it would end it.
+
+The settings of a console have no
 rows for the touch controls; there the stream menu's page keeps them.
 
 ### What came over from the old on-screen gamepad (`GeranosMigration`)
@@ -116,7 +124,7 @@ second run changes nothing.
 | Stored for the old gamepad | Becomes |
 |---|---|
 | On or off, in a profile or for one game | DELOS Geranos on or off, unless that is stored already |
-| Opacity and vibration the player had changed (a game's own always count) | DELOS Geranos' opacity and vibration on touch, unless stored already or DELOS Geranos was on |
+| Opacity and vibration the player had changed (a game's own always count) | DELOS Geranos' opacity, and vibration on touch and of the game, unless stored already or DELOS Geranos was on |
 | Opacity and floating sticks, which the key grid used too | The key grid's own `seekbar_key_grid_opacity`, `checkbox_key_grid_free_stick` |
 | Hide with a gamepad, only L3 and R3, Guide button, floating stick background, moved buttons | Deleted |
 

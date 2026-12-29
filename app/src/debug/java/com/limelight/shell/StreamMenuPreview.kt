@@ -59,6 +59,7 @@ internal object StreamMenuPreview {
             "upscaler" -> MenuPage.UPSCALER
             "mouse" -> MenuPage.MOUSE
             "rumble" -> MenuPage.RUMBLE
+            "touch_rumble" -> MenuPage.TOUCH_RUMBLE
             "frame_gen" -> MenuPage.FRAME_GEN
             "touch" -> MenuPage.TOUCH
             "input" -> MenuPage.INPUT
@@ -186,9 +187,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawGameScene() {
 internal class FakeStreamMenuHost(initialUpscalerMode: Int = 2, private val longLists: Boolean = false) : StreamMenuHost {
     /** A touchscreen's dock with the Touch tile (`--ez preview_touch true`; on with `--es preview_geranos <layout>`). */
     var touch = false
-    private var touchValues by mutableStateOf(com.limelight.binding.input.geranos.GeranosPrefs.DEFAULTS)
+    private var touchValues by mutableStateOf(com.limelight.binding.input.geranos.GeranosPrefs.DEFAULTS + (com.limelight.binding.input.geranos.GeranosPrefs.STRENGTH to 100))
     override val touchControlsAvailable get() = touch
-    override val touchControlValues get() = touchValues
+    override val touchControlValues get() = touchValues + (com.limelight.binding.input.geranos.GeranosPrefs.FEEL to (rumblePreset?.value ?: "CUSTOM"))
     override fun setTouchControl(key: String, value: Any) { touchValues = touchValues + (key to value) }
     override fun takeScreenshot(onPicture: (android.graphics.Bitmap, android.graphics.Rect) -> Unit, onSaved: (Boolean) -> Unit) { onSaved(true) }
     var onDismiss: () -> Unit = {}

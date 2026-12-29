@@ -101,6 +101,7 @@ internal object SearchAliases {
         "seekbar_keyboard_axi_opacity" to "virtual full keyboard opacity",
         "checkbox_disable_warnings" to "disable warning messages",
         // The touch gamepad: what it goes by, and the name of the one before it
+        "checkbox_geranos_rumble" to "rumble haptics touch controls",
         "checkbox_geranos" to "on-screen controls onscreen gamepad virtual controller osc",
         "checkbox_enable_clear_default_special_button" to "disable default special keys",
         "checkbox_vibrate_keyboard" to "enable vibration",

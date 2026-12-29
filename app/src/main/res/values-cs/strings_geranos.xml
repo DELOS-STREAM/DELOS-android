@@ -49,5 +49,7 @@
     <string name="title_checkbox_geranos_toggle">Klepnutím držet LT, LB a L3</string>
     <string name="help_checkbox_geranos_toggle">Po klepnutí zůstane tlačítko zmáčknuté, dokud na něj neklepneš znovu, takže můžeš mířit a přitom otáčet kamerou. Podržení funguje jako obvykle. Platí v rozloženích Čisté a Všechna tlačítka.</string>
     <string name="title_checkbox_geranos_haptics">Vibrace při dotyku</string>
-    <string name="help_checkbox_geranos_haptics">Krátké ťuknutí, když zmáčkneš tlačítko na obrazovce. Když hraješ dotykem, přehrává tohle zařízení i vibrace ze hry.</string>
+    <string name="help_checkbox_geranos_haptics">Krátké ťuknutí, když zmáčkneš tlačítko na obrazovce.</string>
+    <string name="title_checkbox_geranos_rumble">Vibrace ze hry</string>
+    <string name="help_checkbox_geranos_rumble">Když hraješ dotykem, přehrává vibrace ze hry tohle zařízení. S připojeným gamepadem vibruje místo něj gamepad.</string>
 </resources>

@@ -2,6 +2,7 @@ package com.limelight.shell.settings
 
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.SharedPreferences
+import com.limelight.binding.input.geranos.GeranosPrefs
 import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.shell.data.ProfileStore
 import com.limelight.utils.RumblePreferences
@@ -113,8 +114,11 @@ class GameSettingsStore(private val base: SharedPreferences, pc: String, appId: 
         val TABS = listOf(SettingsTab.STREAM, SettingsTab.DISPLAY, SettingsTab.AUDIO, SettingsTab.CONTROLS)
 
         /** A tab's per-game rows: every row of it in the global settings ([SettingsLayout], same sections and order) but the [APP_WIDE] ones. */
-        fun rowKeys(tab: SettingsTab): List<String> =
+        fun rows(tab: SettingsTab): List<String> =
             SettingsLayout.sections.filter { it.tab == tab }.flatMap { it.keys }.filter { it !in APP_WIDE }
+
+        /** The settings of a tab's [rows], each once: a second place ([GeranosPrefs.PLACES]) is no setting of its own. */
+        fun rowKeys(tab: SettingsTab): List<String> = rows(tab).filter { it !in GeranosPrefs.PLACES }
 
         val STREAM_KEYS = rowKeys(SettingsTab.STREAM)
         val DISPLAY_KEYS = rowKeys(SettingsTab.DISPLAY)

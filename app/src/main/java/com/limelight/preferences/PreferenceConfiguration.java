@@ -245,6 +245,8 @@ public class PreferenceConfiguration {
     public boolean geranos;
     public com.limelight.binding.input.geranos.GeranosSettings geranosSettings;
     public boolean geranosHaptics;
+    /** The game's rumble on this device while playing by touch. */
+    public volatile boolean geranosRumble;
     public int geranosOpacity;
     /** The stored rows of DELOS Geranos ({@link com.limelight.binding.input.geranos.GeranosPrefs#DEFAULTS}), as this stream has them now. */
     public java.util.Map<String, Object> geranosValues;
@@ -255,6 +257,7 @@ public class PreferenceConfiguration {
         geranos = Boolean.TRUE.equals(values.get(com.limelight.binding.input.geranos.GeranosPrefs.ENABLED));
         geranosSettings = com.limelight.binding.input.geranos.GeranosPrefs.read(values);
         geranosHaptics = Boolean.TRUE.equals(values.get(com.limelight.binding.input.geranos.GeranosPrefs.HAPTICS));
+        geranosRumble = Boolean.TRUE.equals(values.get(com.limelight.binding.input.geranos.GeranosPrefs.RUMBLE));
         geranosOpacity = (Integer) values.get(com.limelight.binding.input.geranos.GeranosPrefs.OPACITY);
     }
     public boolean enableBatteryReport;
@@ -352,7 +355,7 @@ public class PreferenceConfiguration {
     public boolean preferLowerDelays;
 
     public boolean vibrateFallbackToDevice;
-    public int vibrateFallbackToDeviceStrength;
+    public volatile int vibrateFallbackToDeviceStrength;
     public boolean touchscreenTrackpad;
     public MoonBridge.AudioConfiguration audioConfiguration;
     /** Surround is "Auto": the stream start picks the channels from the device's output (SurroundAuto). */

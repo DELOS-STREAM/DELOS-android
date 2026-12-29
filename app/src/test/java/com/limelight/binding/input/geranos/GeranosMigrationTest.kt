@@ -65,7 +65,7 @@ class GeranosMigrationTest {
 
     @Test fun whatThePlayerChangedIsTakenOver() {
         assertEquals(
-            mapOf(GeranosPrefs.ENABLED to true, GeranosPrefs.OPACITY to 40, GeranosPrefs.HAPTICS to false, PreferenceConfiguration.KEY_GRID_OPACITY to 40),
+            mapOf(GeranosPrefs.ENABLED to true, GeranosPrefs.OPACITY to 40, GeranosPrefs.HAPTICS to false, GeranosPrefs.RUMBLE to false, PreferenceConfiguration.KEY_GRID_OPACITY to 40),
             after(defaults + mapOf(shown to true, opacity to 40, vibration to false)),
         )
     }
@@ -86,7 +86,7 @@ class GeranosMigrationTest {
         assertEquals(
             mapOf(
                 GeranosPrefs.ENABLED to false, game("list_fps") to "30", game(GeranosPrefs.ENABLED) to true, game(GeranosPrefs.OPACITY) to 90,
-                game(GeranosPrefs.ENABLED, 8) to false, game(GeranosPrefs.HAPTICS, 8) to true,
+                game(GeranosPrefs.ENABLED, 8) to false, game(GeranosPrefs.HAPTICS, 8) to true, game(GeranosPrefs.RUMBLE, 8) to true,
             ),
             after(stored),
         )

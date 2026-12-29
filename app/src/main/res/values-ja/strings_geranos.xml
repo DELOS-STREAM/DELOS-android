@@ -49,5 +49,7 @@
     <string name="title_checkbox_geranos_toggle">タップで LT、LB、L3 を保持</string>
     <string name="help_checkbox_geranos_toggle">タップすると、もう一度タップするまでボタンが押されたままになり、照準を合わせながらカメラを回せます。長押しはいつものように動きます。すっきりとすべてのボタンのレイアウトで使えます。</string>
     <string name="title_checkbox_geranos_haptics">タッチで振動</string>
-    <string name="help_checkbox_geranos_haptics">画面のボタンを押すと短く振動します。タッチコントロールで遊んでいる間は、ゲームの振動もこのデバイスで再現します。</string>
+    <string name="help_checkbox_geranos_haptics">画面のボタンを押すと短く振動します。</string>
+    <string name="title_checkbox_geranos_rumble">ゲームの振動</string>
+    <string name="help_checkbox_geranos_rumble">タッチコントロールで遊んでいる間、ゲームの振動をこのデバイスで再現します。コントローラーを接続しているときは、コントローラーが振動します。</string>
 </resources>

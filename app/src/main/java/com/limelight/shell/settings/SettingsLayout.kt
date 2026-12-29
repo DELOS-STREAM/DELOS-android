@@ -104,6 +104,10 @@ internal object SettingsLayout {
             "seekbar_geranos_opacity",
             "checkbox_geranos_toggle",
             "checkbox_geranos_haptics",
+            "checkbox_geranos_rumble",
+            // Rumble feel and the device's strength of the vibration section once more (GeranosPrefs.PLACES)
+            "geranos_rumble_feel",
+            "geranos_vibrate_strength",
         )),
         Section(SettingsTab.CONTROLS, R.string.settings_section_controllers, listOf(
             "checkbox_multi_controller",

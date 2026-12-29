@@ -35,15 +35,20 @@ class GeranosPrefsTest {
     }
 
     @Test fun offOnlyItsSwitchShows() {
-        val own = listOf(GeranosPrefs.LAYOUT, GeranosPrefs.PINS, GeranosPrefs.MAIN, GeranosPrefs.CAMERA, GeranosPrefs.DEAD_ZONE, GeranosPrefs.SIZE, GeranosPrefs.OPACITY, GeranosPrefs.HAPTICS)
-        val both = listOf(GeranosPrefs.ENABLED, "list_resolution")
+        val own = listOf(GeranosPrefs.LAYOUT, GeranosPrefs.PINS, GeranosPrefs.MAIN, GeranosPrefs.CAMERA, GeranosPrefs.DEAD_ZONE, GeranosPrefs.SIZE, GeranosPrefs.OPACITY, GeranosPrefs.HAPTICS,
+            GeranosPrefs.RUMBLE, GeranosPrefs.FEEL_ROW, GeranosPrefs.STRENGTH_ROW)
+        val both = listOf(GeranosPrefs.ENABLED, "list_resolution", GeranosPrefs.FEEL, GeranosPrefs.STRENGTH)
         assertEquals(both, shown(own + both))
         assertEquals(own + both, shown(own + both, GeranosPrefs.ENABLED to true))
     }
 
     @Test fun theStreamMenusRowsAreTheSettingsRows() {
         assertEquals(listOf(GeranosPrefs.ENABLED), GeranosPrefs.rows(GeranosPrefs.DEFAULTS))
-        assertEquals(GeranosPrefs.KEYS.toList(), GeranosPrefs.rows(GeranosPrefs.DEFAULTS + (GeranosPrefs.ENABLED to true)))
+        val on = GeranosPrefs.DEFAULTS + (GeranosPrefs.ENABLED to true)
+        val vibration = listOf(GeranosPrefs.HAPTICS, GeranosPrefs.RUMBLE, GeranosPrefs.FEEL, GeranosPrefs.STRENGTH)
+        assertEquals("last, in this order", vibration, GeranosPrefs.rows(on).takeLast(4))
+        assertEquals("the game's vibration is off", vibration.take(2), GeranosPrefs.rows(on + (GeranosPrefs.RUMBLE to false)).takeLast(2))
+        assertEquals("no motor", GeranosPrefs.HAPTICS, GeranosPrefs.rows(on, vibration.drop(1).toSet()).last())
     }
 
     @Test fun aRowShowsOnlyWhereItDoesSomething() {

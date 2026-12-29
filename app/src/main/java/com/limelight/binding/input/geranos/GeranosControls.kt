@@ -161,7 +161,10 @@ class GeranosControls(
             val room = width - insetLeft - (cutout?.right ?: 0)
             val layout = GeranosLayout(room / pxPerMm, (height - (cutout?.bottom ?: 0)) / pxPerMm, settings, topRoom / pxPerMm, leastRoom / pxPerMm)
             glided = 1f
-            val next = GeranosTouch(layout) { if (haptics) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }
+            val next = GeranosTouch(layout) {
+                // The motor plays one vibration at a time: a tick would end the game's rumble, which lasts until its next value
+                if (haptics && pad?.isGameRumbling != true) performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            }
             touch = next
             visible = FloatArray(layout.controls.size) { if (next.shown(layout.controls[it])) 1f else 0f }
             findPlaces(anew = true)

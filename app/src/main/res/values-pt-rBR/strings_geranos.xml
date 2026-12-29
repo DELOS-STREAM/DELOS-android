@@ -49,5 +49,7 @@
     <string name="title_checkbox_geranos_toggle">Manter LT, LB e L3 ao tocar</string>
     <string name="help_checkbox_geranos_toggle">Um toque mantém o botão pressionado até você tocar de novo, então dá para mirar e girar a câmera ao mesmo tempo. Segurar funciona como sempre. Nos layouts Limpo e Todos os botões.</string>
     <string name="title_checkbox_geranos_haptics">Vibrar ao tocar</string>
-    <string name="help_checkbox_geranos_haptics">Uma vibração curta quando você pressiona um botão na tela. Enquanto você joga com os controles por toque, este dispositivo também vibra com o jogo.</string>
+    <string name="help_checkbox_geranos_haptics">Uma vibração curta quando você pressiona um botão na tela.</string>
+    <string name="title_checkbox_geranos_rumble">Vibração do jogo</string>
+    <string name="help_checkbox_geranos_rumble">Este dispositivo vibra com o jogo enquanto você joga com os controles por toque. Com um controle conectado, é o controle que vibra.</string>
 </resources>

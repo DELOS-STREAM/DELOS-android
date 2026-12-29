@@ -156,7 +156,7 @@ class StreamMenuCategoriesTest {
     }
 
     @Test fun theStreamShowsSharpOnlyWhileAPageChangesThePicture() {
-        assertEquals(setOf(MenuPage.UPSCALER, MenuPage.VISUALS, MenuPage.TOUCH), MenuPage.entries.filter { it.showsStreamSharp }.toSet())
+        assertEquals(setOf(MenuPage.UPSCALER, MenuPage.VISUALS, MenuPage.TOUCH, MenuPage.TOUCH_RUMBLE), MenuPage.entries.filter { it.showsStreamSharp }.toSet())
     }
 
     @Test fun everyEmptyCategoryIsHiddenAndFilteringPreservesOrder() {

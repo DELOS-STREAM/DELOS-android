@@ -67,6 +67,8 @@ data class SettingSpec(
     val unit: String = "",
     val dependency: String? = null,
     val url: String? = null,
+    /** The name of the row that lists it: its key, or the id of a second place ([GeranosPrefs.PLACES]). */
+    val row: String = key,
 ) {
     val icon: String get() = settingIcon(key) ?: tab.icon
 }
@@ -158,6 +160,7 @@ fun settingIcon(key: String): String? = when (key) {
     GeranosPrefs.SIZE -> Symbols.GERANOS_SIZE
     GeranosPrefs.TOGGLES -> Symbols.GERANOS_TOGGLES
     GeranosPrefs.HAPTICS -> Symbols.GERANOS_HAPTICS
+    GeranosPrefs.RUMBLE -> Symbols.DEVICE_VIBRATION
     "checkbox_vibrate_keyboard" -> Symbols.KEYBOARD_HAPTICS
     "checkbox_enable_device_rumble" -> Symbols.DEVICE_FORCE
     "seekbar_vibrate_fallback_strength" -> Symbols.STRENGTH
@@ -237,7 +240,7 @@ class SettingsCatalog(context: Context) {
     /** Every row of the XML catalogue, in the language of the last build. */
     val all: List<SettingSpec> get() = rows.all
 
-    /** Presentation-ordered rows for settings and search, without the [PhoneOnlySettings] items. */
+    /** Presentation-ordered rows for settings and search, without the [PhoneOnlySettings] items; a setting with a second place is there twice. */
     val visible: List<SettingSpec> get() = rows.visible
 
     /** Rebuilds the rows for the language of [resources] when it differs from the one they were built for. */
@@ -247,8 +250,13 @@ class SettingsCatalog(context: Context) {
 
     private fun build(resources: ShellText): Rows {
         val all = read(resources)
+        val touch = all.first { it.key == GeranosPrefs.ENABLED }
+        // The touch controls decide whether these show and act, not what they depend on in their own section
+        val places = GeranosPrefs.PLACES.map { (row, key) ->
+            all.first { it.key == key }.copy(row = row, category = touch.category, section = touch.section, tab = touch.tab, dependency = null)
+        }
         return Rows(resources.configuration.locales, all,
-            all.filterNot { PhoneOnlySettings.isHidden(it.key) }.sortedBy { SettingsLayout.order(it.key) })
+            (all.filterNot { PhoneOnlySettings.isHidden(it.key) } + places).sortedBy { SettingsLayout.order(it.row) })
     }
 
     private fun read(resources: ShellText): List<SettingSpec> {

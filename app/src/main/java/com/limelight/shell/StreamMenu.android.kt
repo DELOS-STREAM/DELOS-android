@@ -1,5 +1,6 @@
 package com.limelight.shell
 
+import com.limelight.binding.input.geranos.GeranosPrefs
 import com.limelight.shell.platform.ShellKeys
 import android.graphics.Color as AndroidColor
 import android.graphics.drawable.ColorDrawable
@@ -618,7 +619,18 @@ class StreamMenu(private val game: DelosStreamActivity) {
         override fun toggleZoom() { game.pointerHandler.toggleZoomMode() }
         override val touchControlsAvailable get() = touchscreen
         override val touchControlValues: Map<String, Any> get() =
-            prefs.geranosValues + (com.limelight.binding.input.geranos.GeranosPrefs.ENABLED to game.areTouchControlsShown())
+            prefs.geranosValues + mapOf(GeranosPrefs.ENABLED to game.areTouchControlsShown(),
+                GeranosPrefs.FEEL to RumblePreferences.feelValue(rumbleSettings), GeranosPrefs.STRENGTH to prefs.vibrateFallbackToDeviceStrength)
+        // As Settings hides them (SettingsCapabilities)
+        override val touchControlsHidden: Set<String> by lazy {
+            val motor = game.getSystemService(android.os.Vibrator::class.java)
+            when {
+                motor?.hasVibrator() != true -> setOf(GeranosPrefs.RUMBLE, GeranosPrefs.FEEL, GeranosPrefs.STRENGTH)
+                !motor.hasAmplitudeControl() -> setOf(GeranosPrefs.STRENGTH)
+                else -> emptySet()
+            }
+        }
+        override val gameRumbleOn get() = prefs.enableRumble
         override fun setTouchControl(key: String, value: Any) {
             game.setTouchControl(key, value)
             if (console) saveConsole(mapOf(key to value)) else keepSetting(mapOf(key to value))
