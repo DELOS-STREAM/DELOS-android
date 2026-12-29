@@ -523,8 +523,9 @@ fun LogoMark(size: Float = 40f) {
         val stroke = 3f * k
         drawCircle(colors.accent, radius = this.size.minDimension / 2f - stroke / 2f, style = Stroke(stroke))
         val moon = Offset(this.size.width - 1.5f * k, 7.5f * k)
-        drawCircle(colors.accent2.copy(alpha = .35f), radius = 9f * k, center = moon)
-        drawCircle(colors.accent2, radius = 5.5f * k, center = moon)
+        val light = if (colors.gold != null) colors.accent3 else colors.accent2
+        drawCircle(light.copy(alpha = .35f), radius = 9f * k, center = moon)
+        drawCircle(light, radius = 5.5f * k, center = moon)
     })
 }
 

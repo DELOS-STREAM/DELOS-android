@@ -49,6 +49,7 @@ import com.limelight.shell.ui.LocalStage
 import com.limelight.shell.ui.SIDE_MENU_PADDING
 import com.limelight.shell.ui.Unbounded
 import com.limelight.shell.ui.px
+import com.limelight.shell.ui.shownIn
 import com.limelight.shell.ui.sideMenuWidth
 import com.limelight.shell.ui.staggerEntrance
 import com.limelight.shell.ui.textResources
@@ -98,8 +99,8 @@ fun sideMenuHeaderNeed(playtime: Playtime): Float {
     val k = stage.dpPerPx * LocalDensity.current.density
     val colors = LocalDelosColors.current
     val eyebrow = eyebrowStyle(colors.text3, shadow = null)
-    val number = valueStyle(colors.text, 31, FontWeight.Bold, shadow = null)
-    val unit = valueStyle(colors.text2, 21, FontWeight.SemiBold, shadow = null)
+    val number = valueStyle(colors.shownIn(colors.text), 31, FontWeight.Bold, shadow = null)
+    val unit = valueStyle(colors.shownIn(colors.text2), 21, FontWeight.SemiBold, shadow = null)
     val last = valueStyle(colors.text2, 24, FontWeight.SemiBold, shadow = null)
     fun w(text: String, style: TextStyle) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width / k
     val time = maxOf(w(texts.eyebrowTime, eyebrow) + eyebrowTrail(), w(texts.full.number, number) + 8f + w(texts.full.unit, unit))
@@ -167,8 +168,8 @@ fun SideMenuHeader(avatar: @Composable BoxScope.() -> Unit, name: String, pc: Si
             Column(verticalArrangement = Arrangement.spacedBy(6.px)) {
                 Eyebrow(texts.eyebrowTime, colors.accentText, shadow = null, size = eyebrow)
                 Row(Modifier.height(StatLines.value.px), horizontalArrangement = Arrangement.spacedBy(8.px)) {
-                    BasicText(texts.full.number, Modifier.alignByBaseline(), style = valueStyle(colors.text, 31, FontWeight.Bold, shadow = null), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
-                    BasicText(texts.full.unit, Modifier.alignByBaseline(), style = valueStyle(colors.text2, 21, FontWeight.SemiBold, shadow = null), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
+                    BasicText(texts.full.number, Modifier.alignByBaseline(), style = valueStyle(colors.shownIn(colors.text), 31, FontWeight.Bold, shadow = null), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
+                    BasicText(texts.full.unit, Modifier.alignByBaseline(), style = valueStyle(colors.shownIn(colors.text2), 21, FontWeight.SemiBold, shadow = null), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
                 }
             }
             StatDivider()
