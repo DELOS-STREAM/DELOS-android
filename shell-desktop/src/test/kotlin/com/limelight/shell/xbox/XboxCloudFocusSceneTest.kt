@@ -2,6 +2,7 @@ package com.limelight.shell.xbox
 
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -14,6 +15,11 @@ import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
@@ -38,13 +44,18 @@ import com.limelight.shell.platform.LocalBackDispatcher
 import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.ShellText
 import com.limelight.shell.settings.Appearance
+import com.limelight.shell.ui.ControllerGlyphs
 import com.limelight.shell.ui.Feedback
+import com.limelight.shell.ui.InputKind
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalFeedback
 import com.limelight.shell.ui.LocalReducedMotion
 import com.limelight.shell.ui.LocalStage
+import com.limelight.shell.ui.PillButton
 import com.limelight.shell.ui.StageMetrics
+import com.limelight.shell.ui.TvLook
 import com.limelight.shell.ui.delosColors
+import com.limelight.shell.ui.rowFirstNavigation
 import com.limelight.xbox.CloudAccess
 import com.limelight.xbox.CloudDetails
 import com.limelight.xbox.CloudFacts
@@ -65,6 +76,7 @@ import com.limelight.xbox.XboxTarget
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -135,6 +147,7 @@ class XboxCloudFocusSceneTest {
     private var menu by mutableStateOf(false)
     private var card by mutableStateOf<XboxCloudSheet?>(null)
     private var inCard = false
+    private var inBar = false
     private lateinit var focus: FocusManager
     private lateinit var scene: ImageComposeScene
     private var time = 0L
@@ -142,6 +155,7 @@ class XboxCloudFocusSceneTest {
     @BeforeTest
     fun open() {
         SceneMain.open()
+        ControllerGlyphs.preview(InputKind.CONTROLLER)
         XboxWorld.previewLibrary = Games
         XboxWorld.preview = NoSource
         state.zone = CloudZone.GRID
@@ -153,8 +167,12 @@ class XboxCloudFocusSceneTest {
                 LocalFeedback provides Feedback().apply { soundsEnabled = false }, LocalStage provides StageMetrics(dpPerPx = 1f), LocalReducedMotion provides true,
             ) {
                 focus = LocalFocusManager.current
-                XboxCloudScreen(Appearance())
-                Box(Modifier.onFocusChanged { inCard = it.hasFocus }) { XboxCloudLayer(card) { card = null } }
+                Box(Modifier.rowFirstNavigation()) {
+                    XboxCloudScreen(Appearance())
+                    // The status bar's buttons
+                    Box(Modifier.offset(900.dp, 20.dp).onFocusChanged { inBar = it.hasFocus }) { PillButton("bar", null, {}) }
+                }
+                Box(Modifier.onFocusChanged { inCard = it.hasFocus }) { XboxCloudLayer((shell.layer as? Layer.XboxCloud)?.sheet ?: card) { card = null } }
                 if (menu) Box(Modifier.size(10.dp).focusRequester(menuRow).focusable())
             }
         }
@@ -172,6 +190,8 @@ class XboxCloudFocusSceneTest {
         state.setColumns(XboxCloudLayout.kind(StageMetrics(dpPerPx = 1f)), 6)
         scene.close()
         SceneMain.close()
+        ControllerGlyphs.preview(InputKind.TOUCH)
+        TvLook.preview = false
         Games.answer.value = null
         Games.state.value = Games.whole
         XboxWorld.previewLibrary = null
@@ -388,6 +408,211 @@ class XboxCloudFocusSceneTest {
         // The message's button has the focus and brings the games back
         state.filter { it.copy(genres = emptySet()) }
         frames()
+        assertEquals(state.page.games[1].id, right())
+    }
+
+    // ---- Unless on a TV, a controller skips the row of tabs and tools (owner, 2026-12-29) ----
+
+    /** One press of the D-pad, as the shell gets it. */
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class)
+    private fun press(key: Key) {
+        for (type in listOf(KeyEventType.KeyDown, KeyEventType.KeyUp)) scene.sendKeyEvent(KeyEvent(key, type))
+        frames(20)
+    }
+
+    /** Eight games were played last; the focus is on the first cover. */
+    private fun playedLast() {
+        Games.state.value = Games.whole.copy(recent = Games.whole.games.filter { it.playable }.take(8).map { CloudPlayed(it.id, 5) })
+        frames(10)
+        state.settle()
+        frames(20)
+        toFirst()
+    }
+
+    /** [playedLast], and a second tab with nine new games. */
+    private fun withNew() {
+        playedLast()
+        Games.state.value = Games.state.value.copy(new = Games.whole.games.filter { it.playable }.takeLast(9).map { it.id })
+        frames(10)
+        state.settle()
+        frames()
+    }
+
+    /** From anywhere in the covers to the first one. */
+    private fun toFirst() {
+        back.back()
+        frames(60)
+        if (state.zone == CloudZone.BOX) {
+            assertEquals(0, state.recent, "B goes to the first card, whichever was used last")
+            press(Key.DirectionDown)
+            // On a TV the tabs and tools lie between
+            if (state.zone == CloudZone.BAR) press(Key.DirectionDown)
+        }
+        assertEquals(CloudZone.GRID, state.zone)
+        // On a TV it is the one under the tool
+        if (!TvLook.preview) assertEquals(state.page.games[0].id, state.focused)
+    }
+
+    @Test
+    fun `up from the covers goes to the nearest card and down back to the cover, one press each`() {
+        state.recent = 1
+        playedLast()
+        repeat(4) { right() }
+        val cover = state.page.games[4].id
+        assertEquals(cover, state.focused)
+        press(Key.DirectionUp)
+        assertEquals(CloudZone.BOX, state.zone)
+        val card = state.recent
+        val layout = state.page.layout!!
+        val middle = layout.left + 4 * (layout.coverWidth + layout.gapX) + layout.coverWidth / 2
+        assertEquals((0..7).minBy { abs(layout.left + it * (layout.cardWidth + layout.cardGap) + layout.cardWidth / 2 - middle) }, card)
+        press(Key.DirectionDown)
+        assertEquals(CloudZone.GRID to cover, state.zone to state.focused)
+        press(Key.DirectionUp)
+        assertEquals(CloudZone.BOX to card, state.zone to state.recent, "and to the same card again: the row does not wander")
+        press(Key.DirectionDown)
+        focus.moveFocus(FocusDirection.Left)
+        frames()
+        assertEquals(state.page.games[3].id, state.focused, "the focus is really there")
+    }
+
+    @Test
+    fun `without games played last up shows the page's head and the focus stays`() {
+        toFirst()
+        state.page.grid.requestScrollToItem(0, 40)
+        frames()
+        inBar = false
+        press(Key.DirectionUp)
+        assertEquals(CloudZone.GRID to state.page.games[0].id, state.zone to state.focused)
+        assertEquals(false, inBar)
+        assertEquals(0, state.page.grid.firstVisibleItemScrollOffset)
+        press(Key.DirectionUp)
+        assertEquals(true, inBar, "the head is there: on to the status bar's buttons")
+        press(Key.DirectionDown)
+        assertEquals(false, inBar)
+        assertEquals(CloudZone.GRID, state.zone)
+    }
+
+    /** On a TV nothing is skipped, with a remote as with a pad: the arrows alone reach every tab, tool and game (owner, 2026-12-29). */
+    @Test
+    fun `on a TV the arrows reach every part of the page`() {
+        scene.close()
+        TvLook.preview = true
+        open()
+        withNew()
+        val tabs = CloudShelf.entries.count { it.tab && it in state.catalog.shelves(false) }
+        assertEquals(2, tabs)
+        press(Key.DirectionUp)
+        assertEquals(CloudZone.BAR, state.zone)
+        val stops = HashSet<Any?>()
+        for (way in listOf(FocusDirection.Right, FocusDirection.Left)) repeat(tabs + 3) {
+            stops += tracker.bounds()?.center?.x?.toInt()?.div(8)
+            focus.moveFocus(way)
+            frames(20)
+        }
+        assertEquals(tabs + 3, stops.size, "the tabs and the three tools: $stops")
+        press(Key.DirectionUp)
+        assertEquals(CloudZone.BOX, state.zone)
+        press(Key.DirectionDown)
+        assertEquals(CloudZone.BAR, state.zone)
+        shell.onScreenX!!()
+        frames(40)
+        assertEquals("", state.search, "X searches from the row, as before")
+        back.back()
+        frames(40)
+        if (state.search != null) back.back()
+        frames(40)
+        assertEquals(CloudZone.GRID, state.zone)
+    }
+
+    @Test
+    fun `a keyboard follows the controller's rule`() {
+        playedLast()
+        ControllerGlyphs.preview(InputKind.KEYBOARD)
+        frames(5)
+        press(Key.DirectionUp)
+        assertEquals(CloudZone.BOX, state.zone)
+    }
+
+    /** A finger or the mouse presses the tools, and the pad goes on from the covers. */
+    @Test
+    fun `the tools still take a tap and never the focus`() {
+        playedLast()
+        ControllerGlyphs.preview(InputKind.TOUCH)
+        val layout = state.page.layout!!
+        // The covers have the focus, so the row stands under the status bar
+        fun tap(fromEnd: Int) {
+            val at = Offset(layout.left + layout.width - 30f - fromEnd * 76f, layout.top + XboxCloudLayout.TABS_HEIGHT / 2)
+            scene.sendPointerEvent(PointerEventType.Press, at, timeMillis = time)
+            frames(3)
+            scene.sendPointerEvent(PointerEventType.Release, at, timeMillis = time)
+            frames(40)
+        }
+        tap(0)
+        assertEquals(Layer.XboxCloud(XboxCloudSheet.Filter), shell.layer, "the filter")
+        assertEquals(CloudZone.GRID, state.zone)
+        shell.closeLayer()
+        frames()
+        assertEquals(true, shell.restoreScreenFocus?.invoke())
+        ControllerGlyphs.preview(InputKind.CONTROLLER)
+        frames()
+        assertEquals(state.page.games[1].id, right())
+        ControllerGlyphs.preview(InputKind.TOUCH)
+        tap(1)
+        assertEquals("", state.search, "the search")
+    }
+
+    @Test
+    fun `an empty list keeps the focus on its button`() {
+        // The cards give the message their room here
+        playedLast()
+        state.filter { it.copy(genres = setOf("none")) }
+        frames(40)
+        press(Key.DirectionUp)
+        assertEquals(true, inBar, "nothing lies between it and the status bar's buttons")
+        press(Key.DirectionDown)
+        assertEquals(false to CloudZone.MESSAGE, inBar to state.zone)
+        press(Key.Enter)
+        assertEquals(false, state.page.games.isEmpty(), "its button still has the focus")
+    }
+
+    @Test
+    fun `the shoulders turn the tabs from the covers and from the box`() {
+        withNew()
+        shell.onShoulder!!(1)
+        frames(40)
+        assertEquals(CloudShelf.NEW, state.filter.shelf)
+        assertEquals(state.page.games[1].id, right())
+        press(Key.DirectionUp)
+        assertEquals(CloudZone.BOX, state.zone)
+        shell.onShoulder!!(-1)
+        frames(40)
+        assertEquals(CloudShelf.ALL to CloudZone.BOX, state.filter.shelf to state.zone)
+        press(Key.DirectionDown)
+        assertEquals(CloudZone.GRID, state.zone)
+    }
+
+    @Test
+    fun `the filter's title line opens the search and the covers have the focus after it`() {
+        playedLast()
+        shell.onSettingsSearch!!()
+        frames(60)
+        assertEquals(true, inCard)
+        val first = tracker.bounds()
+        press(Key.DirectionUp)
+        press(Key.DirectionDown)
+        assertEquals(first, tracker.bounds(), "Down goes back to the first question")
+        press(Key.DirectionUp)
+        press(Key.Enter)
+        frames(40)
+        assertEquals(null, shell.layer)
+        assertEquals("" to CloudZone.SEARCH, state.search to state.zone)
+        back.back()
+        frames(40)
+        if (state.search != null) back.back()
+        frames(60)
+        assertEquals(null, state.search)
+        assertEquals(CloudZone.GRID, state.zone)
         assertEquals(state.page.games[1].id, right())
     }
 }

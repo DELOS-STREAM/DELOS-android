@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -159,6 +160,7 @@ private fun Modifier.layerPanel(shape: RoundedCornerShape): Modifier {
 private fun FilterSheet(state: XboxCloudState, open: Boolean) {
     val stage = LocalStage.current
     val feedback = LocalFeedback.current
+    val shell = LocalShell.current
     val colors = LocalDelosColors.current
     val shape = RoundedCornerShape(40.px)
     val first = remember { FocusRequester() }
@@ -175,16 +177,42 @@ private fun FilterSheet(state: XboxCloudState, open: Boolean) {
     val catalog = state.catalog
     val layout = remember(stage, state.columnsVersion) { XboxCloudLayout(stage, true, state.columns(XboxCloudLayout.kind(stage))) }
     val area = stage.contentArea(ScreenHeader.STATUS_BAR, ScreenFooter.HINT_BAR)
+    val sheet = minOf(if (layout.flat) 760f else 690f, layout.width)
+    val room = sheet - 2 * SHEET_SIDE
     Column(Modifier.padding(top = area.top.px, bottom = area.bottom.px, end = StatusBarLayout.edge(stage.safe.right).px)
-        .width(minOf(if (layout.flat) 760f else 690f, layout.width).px).height(area.height.px)
+        .width(sheet.px).height(area.height.px)
         .onFocusChanged { if (held && !it.hasFocus) losses++; held = it.hasFocus }.focusTrap(open)
         .layerPanel(shape)
-        .padding(start = 38.px, end = 38.px, top = 32.px, bottom = 26.px), verticalArrangement = Arrangement.spacedBy(14.px)) {
+        .padding(start = SHEET_SIDE.px, end = SHEET_SIDE.px, top = 32.px, bottom = 26.px), verticalArrangement = Arrangement.spacedBy(14.px)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            BasicText(stringResource(R.string.shell_hint_filter), Modifier.weight(1f), style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 38.tpx))
+            val title = stringResource(R.string.shell_hint_filter)
+            val search = stringResource(R.string.shell_hint_search)
+            val titleStyle = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 38.tpx)
+            val countStyle = TextStyle(color = if (filter.count > 0) colors.accentText else colors.text2, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 24.tpx)
+            val whole = catalog.library.games.size
+            val longest = pluralStringResource(R.plurals.xbox_cloud_games, whole, groupedNumber(whole))
+            val measurer = rememberTextMeasurer()
+            val k = stageUnit()
+            // By the largest number there can be, so a choice does not change the button
+            val words = remember(title, search, longest, titleStyle, k, room) {
+                fun width(text: String, style: TextStyle) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width / k
+                width(title, titleStyle) + width(search, countStyle) + width(longest, countStyle) + SEARCH_SIDES + 2 * FocusSpacing.AIR <= room
+            }
+            BasicText(title, maxLines = 1, softWrap = false, style = titleStyle)
+            // A pad skips the magnifier over the covers unless on a TV (owner, 2026-12-29): this is its way to the search. It takes no height: the
+            // questions start where they would without it
+            Box(Modifier.padding(start = FocusSpacing.AIR.px).height(0.px).wrapContentHeight(unbounded = true)) {
+                CloudTool(Symbols.SEARCH, search, on = false, Modifier, words = words, onFocused = {}, cue = Cue.OPEN) {
+                    // The field takes the focus, not the cover the sheet was opened from
+                    shell.takeReturnFocus()
+                    shell.closeLayer()
+                    state.zone = CloudZone.SEARCH
+                    state.search("")
+                }
+            }
+            Spacer(Modifier.weight(1f))
             val count = state.page.games.size
-            BasicText(pluralStringResource(R.plurals.xbox_cloud_games, count, groupedNumber(count)),
-                style = TextStyle(color = if (filter.count > 0) colors.accentText else colors.text2, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 24.tpx))
+            BasicText(pluralStringResource(R.plurals.xbox_cloud_games, count, groupedNumber(count)), maxLines = 1, softWrap = false, style = countStyle)
         }
         val scroll = rememberScrollState()
         val k = stageUnit()
@@ -233,6 +261,10 @@ private fun FilterSheet(state: XboxCloudState, open: Boolean) {
             Modifier.alpha(if (changed) 1f else .4f).then(if (changed) Modifier else Modifier.focusProperties { canFocus = false }), compact = true, glyph = Glyph.X)
     }
 }
+
+/** The filter's padding at each side; and what the search button adds to its word: its own padding, the magnifier and the gap after it. */
+private const val SHEET_SIDE = 38f
+private const val SEARCH_SIDES = 2 * 24f + 30f + 12f
 
 private fun <T> Set<T>.toggle(value: T): Set<T> = if (value in this) this - value else this + value
 

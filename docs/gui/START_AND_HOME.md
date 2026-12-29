@@ -334,7 +334,12 @@ Behind the same switches as the tab. Components: [DESIGN_SYSTEM.md](../DESIGN_SY
    On a short stage the cards get smaller, down to 104 high; where still no covers would show the page opens one block down, and Up from the cards brings the player back. A card is never too narrow for twelve letters of its game's name, so a low one gets wider than 16:9; without games played last their row is not there.
 2. Only what the service said shows. It never names the day the hours renew, so the page says how often they do and never a date.
 3. **L1 / R1** turn the tabs, **L2 / R2** the covers a row (of 3 to 6 those whose covers fill the row: 4 to 6 on 16:9; a phone offers one number and no hint; kept for each kind of stage; the grid zooms as one sheet round the focused cover), **Y** opens the
-   filter, **X** the focused game's info, or the search from the bar. **B** goes from deep in the grid to the top, then out.
+   filter, whose title line has the search, **X** the focused game's info. **B** goes from deep in the grid to the top, then out.
+   The D-pad and the stick move only between the games played last and the covers: Up from the first row goes to the card nearest to the
+   cover, Down back to the cover left last; without games played last Up shows the head of the page and the focus
+   stays, and from there Up goes to the status bar's buttons. The tabs and the
+   tools are for touch and the mouse. A keyboard follows the controller. On a TV everything takes the focus, whatever is used there: the
+   covers, the tabs and tools, the games played last, one press each, and **X** in the row of tools searches.
 4. A **filter**'s answers to one question add up, the questions narrow each other. Every choice carries the number of games it would leave.
    The search looks through the whole catalogue, also at games outside the plan.
 5. What a check of the library changes never moves the page under the player's hand: the bottom line says what waits, and it settles once he

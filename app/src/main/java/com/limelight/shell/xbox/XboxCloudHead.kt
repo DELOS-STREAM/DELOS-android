@@ -52,7 +52,7 @@ import com.limelight.xbox.XboxPlanPicture
 
 /**
  * Who plays, on which plan and how much time is left. What the service did not give is not there. It takes no focus: A would have nothing to do
- * on it, and one press up from the games leads to the bar's buttons.
+ * on it.
  */
 @Composable
 internal fun CloudPlayerStrip(player: XboxPlayer, library: CloudLibrary, playable: Int, layout: XboxCloudLayout, modifier: Modifier) {

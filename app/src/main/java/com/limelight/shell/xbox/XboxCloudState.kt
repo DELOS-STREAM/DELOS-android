@@ -55,6 +55,9 @@ internal class XboxCloudState(val library: XboxLibrary, private val columnsKept:
     /** The focused game of the grid; it keeps the focus in another list while it is there. */
     var focused by mutableStateOf<String?>(null)
 
+    /** The first-row cover that Down from the box went to: Up goes back to the same card, until another cover has the focus. */
+    var camePast: String? = null
+
     /** The card of the box the focus was on last. */
     var recent by mutableIntStateOf(0)
 

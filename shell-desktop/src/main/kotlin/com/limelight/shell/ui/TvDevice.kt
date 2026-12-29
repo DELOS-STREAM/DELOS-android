@@ -9,7 +9,7 @@ import kotlin.math.hypot
  * turns on the TV look and TV defaults as Android's leanback check does. Big Picture on a handheld's or a monitor's screen is no TV.
  */
 @Suppress("UNUSED_PARAMETER")
-fun isTvDevice(context: Context): Boolean = DesktopTv.on
+fun isTvDevice(context: Context): Boolean = TvLook.preview || DesktopTv.on
 
 internal object DesktopTv {
     /** Read once: the session and its screen do not change while DELOS runs. */
