@@ -1,29 +1,30 @@
 package com.limelight.xbox
 
 import com.limelight.shell.data.PlaytimeStore
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.IOException
 
 /**
  * The real [XboxLibrary]. Everything here runs on [scope]'s thread, the main one; the blocking calls and the disk on [io]. One check at a time brings the
@@ -56,6 +57,42 @@ internal class XboxLiveLibrary(
     /** [opening] only reads what is kept: the dashboard does not take it for its own. */
     private var light = false
     private var glancedAt: Long? = null
+    /** The last glance was answered: it holds as long as a check does. */
+    private var glanced = false
+    private var glance: Job? = null
+    /** A game was streamed since the hours and the games played last were asked for. */
+    private var streamed = false
+
+    init {
+        scope.launch {
+            playedStore.changes.drop(1).collect {
+                streamed = true
+                afterGame()
+            }
+        }
+    }
+
+    /** Asks for what a stream changed, however old the last check is; the service counts the time a moment later. */
+    private fun afterGame() {
+        if (!streamed || opened == null || streaming()) return
+        streamed = false
+        work.launch {
+            rest(COUNTED_MS)
+            check?.join()
+            try {
+                val logins = blocking { cloud.logins(anew = false) }
+                val time = optional("play time", flow.value.time) { playTime().time(market) }
+                val recent = recent(logins, flow.value.byId.keys, flow.value.recent)
+                flow.update { it.copy(time = time, recent = recent) }
+                keep()
+            } catch (e: XboxException) {
+                log.line("library: nothing new after the game, ${e.message}")
+            }
+        }
+    }
+
+    private suspend fun recent(logins: List<XboxCloudLogin>, known: Set<String>, before: List<CloudPlayed>) =
+        optional("recent titles", before) { grants(logins).flatMap(cloud::recent).filter { it.productId in known }.distinctBy { it.productId }.map { CloudPlayed(it.productId, it.lastPlayed) } }
 
     private suspend fun <T> blocking(call: () -> T): T = try {
         runInterruptible(io, call)
@@ -83,7 +120,10 @@ internal class XboxLiveLibrary(
 
     // ---- Opening and checking ----
 
-    override fun shown() = begin(wish = false)
+    override fun shown() {
+        begin(wish = false)
+        afterGame()
+    }
     override fun refresh() = begin(wish = true)
 
     /** Reads what is kept and goes on fetching ahead, without asking the service for anything new: for the start of the app. */
@@ -99,9 +139,11 @@ internal class XboxLiveLibrary(
         light = true
         opening = scope.launch {
             before?.join()
-            if (!open() || !due() || glancedAt?.let { clock.now() - it < AGAIN_MS } == true) return@launch
+            if (!open() || !due() || glancedAt?.let { clock.now() - it < if (glanced) FRESH_MS else AGAIN_MS } == true) return@launch
             glancedAt = clock.now()
-            work.launch { planAndHours() }
+            glanced = false
+            // Not in [work], which a refusal ends
+            glance = scope.launch { planAndHours() }
         }
     }
 
@@ -110,11 +152,12 @@ internal class XboxLiveLibrary(
         try {
             val logins = blocking { cloud.logins(anew = false) }
             val open = logins.filter { it.grant != null }
-            if (open.isEmpty()) { if (flow.value.games.isEmpty()) refused(logins); return }
+            if (open.isEmpty()) { if (flow.value.games.isEmpty()) { refused(logins); glanced = true }; return }
             val subscriptions = open.flatMap { blocking { cloud.titles(it.offering) } }.flatMapTo(HashSet()) { it.subscriptions }
             val where = open.firstNotNullOfOrNull { it.grant?.market } ?: market
             val time = optional("play time", flow.value.time) { playTime().time(where) }
             flow.update { it.copy(access = CloudAccess.ALLOWED, plan = plan(subscriptions) ?: it.plan, time = time) }
+            glanced = true
         } catch (e: XboxException) {
             log.line("library: plan not there, ${e.message}")
         }
@@ -126,7 +169,11 @@ internal class XboxLiveLibrary(
         light = false
         opening = scope.launch {
             before?.join()
-            if (!open()) return@launch
+            if (!open()) {
+                // Signed out meanwhile: the page would wait for good
+                flow.value = CloudLibrary(failure = XboxFailure.SIGNED_OUT)
+                return@launch
+            }
             if (wish || due()) check = scope.launch { check() }
             goAhead()
         }
@@ -196,7 +243,7 @@ internal class XboxLiveLibrary(
             log.line("library: ${games.size} games of ${titles.size} titles, ${games.count { it.playable }} playable")
 
             val known = games.mapTo(HashSet()) { it.id }
-            val recent = optional("recent titles", old.recent) { grants(logins).flatMap(cloud::recent).filter { it.productId in known }.distinctBy { it.productId }.map { CloudPlayed(it.productId, it.lastPlayed) } }
+            val recent = recent(logins, known, old.recent)
             suspend fun shelf(id: String, before: List<String>) = optional("shelf", before) { catalog.shelf(id).filter(known::contains) }
             val new = shelf(XboxCatalog.NEW, old.new)
             val leaving = shelf(XboxCatalog.LEAVING, old.leaving)
@@ -220,7 +267,7 @@ internal class XboxLiveLibrary(
             goAhead()
         } catch (e: XboxException) {
             log.line("library: ${e.message}")
-            flow.update { it.copy(opening = null, checking = false, failure = e.failure) }
+            flow.update { it.copy(checking = false, failure = e.failure) }
             // Microsoft no longer accepts the sign-in: its lists are nobody's
             if (e.failure == XboxFailure.SIGNED_OUT) scope.launch {
                 forget()
@@ -241,7 +288,8 @@ internal class XboxLiveLibrary(
     private suspend fun refused(logins: List<XboxCloudLogin>) {
         val refusals = logins.mapNotNull { it.refusal }
         val access = when {
-            refusals.any { it.failure == XboxFailure.SERVICE_DOWN } -> throw refusals.first { it.failure == XboxFailure.SERVICE_DOWN }
+            // One offering's word is not the other's: the plan is only known when both gave theirs
+            !refusals.all(::definite) -> throw refusals.first { !definite(it) }
             refusals.any { it.code == "OfferingAccessDenied" } -> CloudAccess.NO_PLAN
             refusals.all { it.status == 404 } -> CloudAccess.NOT_IN_COUNTRY
             else -> throw refusals.first()
@@ -555,7 +603,8 @@ internal class XboxLiveLibrary(
             }
         }
         others = open?.map { (offering, session) -> offering to session.address }
-        val (offering, session) = open?.firstOrNull() ?: return null
+        if (open == null) return null
+        val (offering, session) = open.firstOrNull() ?: return CloudRunning(null, 0)
         return CloudRunning(session.title?.let { title -> flow.value.games.firstOrNull { it.target == XboxTarget(offering, title) } }, open.size)
     }
 
@@ -581,12 +630,14 @@ internal class XboxLiveLibrary(
 
     /** The account signs out, or another one signs in: nothing of its lists stays. */
     suspend fun forget() {
-        for (job in listOf(opening, check, ahead)) job?.cancelAndJoin()
+        for (job in listOf(opening, check, glance, ahead)) job?.cancelAndJoin()
         endWork()
         blocking { files.forget() }
         facts.forget()
         opened = null
         triedAt = null
+        glancedAt = null
+        streamed = false
         others = null
         broken.clear()
         unreached.clear()
@@ -600,6 +651,8 @@ internal class XboxLiveLibrary(
         const val FRESH_MS = 10 * 60_000L
         /** After a failed check, when the dashboard is shown again. */
         const val AGAIN_MS = 60_000L
+        /** After a stream, before its time is asked for. */
+        const val COUNTED_MS = 5_000L
         const val NAMES_FRESH_MS = 24 * 60 * 60_000L
         const val RECORD_FRESH_MS = 7 * 24 * 60 * 60_000L
         /** 2933 names came in 10 s this way, 100 covers in 2 to 8 s. */

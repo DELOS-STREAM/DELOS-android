@@ -418,6 +418,7 @@ internal class XboxConnection(
             XboxFailure.SIGNED_OUT -> XboxProblem.SIGN_IN
             XboxFailure.CONSOLE_OFFLINE, XboxFailure.REMOTE_FEATURES_OFF, XboxFailure.CONSOLE_BUSY -> XboxProblem.UNREACHABLE
             XboxFailure.NO_NETWORK, XboxFailure.SERVICE_DOWN -> if (started) null else XboxProblem.SERVICE
+            XboxFailure.REFUSED, XboxFailure.CANNOT_START -> if (started) null else if (e.code == "other_session") XboxProblem.RUNNING else XboxProblem.CLOUD
             XboxFailure.ENDED_BY_SERVICE -> when (e.code) {
                 "KickByNewSession" -> XboxProblem.OTHER_DEVICE
                 "KickForBeingIdle" -> XboxProblem.IDLE

@@ -63,7 +63,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.limelight.R
 import com.limelight.shell.ContextMenu
 import com.limelight.shell.Layer
@@ -84,14 +87,19 @@ import com.limelight.shell.screens.NoAutoScroll
 import com.limelight.shell.screens.SHOULDER_OUTSET
 import com.limelight.shell.screens.SettingsLayout
 import com.limelight.shell.screens.ShoulderLabel
+import com.limelight.shell.screens.TabFocus
 import com.limelight.shell.screens.TabPill
+import com.limelight.shell.screens.rememberTabTurn
+import com.limelight.shell.screens.tabSwipe
 import com.limelight.shell.settings.Appearance
 import com.limelight.shell.ui.*
 import com.limelight.xbox.CloudGame
 import com.limelight.xbox.CloudPause
 import com.limelight.xbox.CloudPicture
+import com.limelight.xbox.XboxFailure
 import com.limelight.xbox.XboxLibrary
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -147,7 +155,19 @@ internal fun XboxCloudScreen(appearance: Appearance) {
     val library = rememberXboxLibrary()
     val now by library.state.collectAsStateWithLifecycle()
     val state = remember(library, locale) { XboxCloudState.of(context, library, locale) }
-    LaunchedEffect(library) { library.shown() }
+    // Also when the player comes back from a stream or another app. While a check fails the page tries again by itself
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(library, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            // What changed settles when the player comes back to the page
+            state.settle()
+            library.shown()
+            while (true) {
+                delay(TRIES_AGAIN)
+                if (library.state.value.failure != null) library.shown()
+            }
+        }
+    }
     DisposableEffect(Unit) {
         XboxCloudBackdrop.shown = true
         onDispose {
@@ -248,6 +268,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
     val top by remember(grid) { derivedStateOf { grid.firstVisibleItemIndex == 0 && grid.firstVisibleItemScrollOffset == 0 } }
     LaunchedEffect(now) { state.take(now) { top && state.zone != CloudZone.GRID } }
     LaunchedEffect(top, zone) { if (top && zone != CloudZone.GRID) state.settle() }
+    LaunchedEffect(recents) { if (zone == CloudZone.BOX && state.recent < recents.size) rowAnchor.anchor(state.recent, true) }
     LaunchedEffect(grid, layout) {
         snapshotFlow { grid.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? String } to state.focused }.distinctUntilChanged().collectLatest { (shown, focused) ->
             delay(60)
@@ -278,7 +299,14 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
 
     // Another list: the focus goes along into it where it was in the grid. The tools and a layer keep theirs
     var turned by remember { mutableStateOf(page.number) }
-    LaunchedEffect(page.number) {
+    var laid by remember { mutableStateOf(layout.columns) }
+    LaunchedEffect(page.number, layout.columns) {
+        val other = laid != layout.columns
+        if (turned == page.number && !other) return@LaunchedEffect
+        laid = layout.columns
+        // Its game may stand far down in the new list: only a cover in sight can take the focus, now or once a layer over the page closes
+        val at = games.indexOfFirst { it.id == state.focused }
+        if (zone == CloudZone.GRID && !searching && (if (other) at >= 0 else at >= layout.columns)) jump(layout.rest(at / layout.columns, scrolled() / k, games.size))
         if (turned == page.number) return@LaunchedEffect
         turned = page.number
         if (zone != CloudZone.GRID && zone != CloudZone.MESSAGE || shell.layer != null) return@LaunchedEffect
@@ -289,17 +317,29 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
         }
     }
     fun leaveGrid() { if (zone == CloudZone.GRID || zone == CloudZone.MESSAGE) transfer.request() }
+    /** The same list again ([before] is still its number): what [leaveGrid] took comes back. */
+    fun regain(before: Int) {
+        if (state.page.number != before || state.zone != CloudZone.GRID && state.zone != CloudZone.MESSAGE) return
+        scope.launch {
+            withFrameNanos { }
+            feedback.silenceNextFocus()
+            runCatching { (if (state.page.games.isEmpty()) message else enter).requestFocus() }
+        }
+    }
     fun shelf(shelf: CloudShelf) {
+        if (shelf == state.filter.shelf) return
+        val before = state.page.number
         val tabs = catalog.shelves
         val from = tabs.indexOf(state.filter.shelf)
         leaveGrid()
         val keep = if (scrolled() >= fold * k - 1f) (fold * k).roundToInt() else 0
         state.focused = null
         state.filter(travel = if (tabs.indexOf(shelf) > from) 1 else -1, scroll = keep) { it.copy(shelf = shelf) }
+        regain(before)
     }
     val openFilter = { shell.openLayer(Layer.XboxCloud(XboxCloudSheet.Filter), tracker) }
     fun openSearch() { feedback.play(Cue.OPEN); leaveGrid(); state.zone = CloudZone.SEARCH; state.search("") }
-    fun closeSearch() { feedback.play(Cue.BACK); state.zone = CloudZone.GRID; state.search(null) }
+    fun closeSearch() { feedback.play(Cue.BACK); state.zone = CloudZone.GRID; val before = state.page.number; state.search(null); regain(before) }
 
     val active = state.info == null && shell.layer == null
     if (active) {
@@ -308,18 +348,11 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
             val to = (layout.columns - step).coerceIn(layout.choices)
             if (to != layout.columns && !searching) {
                 feedback.play(Cue.TAB)
-                val at = games.indexOfFirst { it.id == state.focused }
                 state.setColumns(XboxCloudLayout.kind(stage), to)
-                val next = XboxCloudLayout(stage, recents.isNotEmpty(), to)
-                if (zone == CloudZone.GRID && at >= 0) scope.launch {
-                    val y = next.rest(at / to, scrolled() / k, games.size)
-                    val index = (y / next.pitch).toInt()
-                    grid.scrollToItem(index * to, ((y - index * next.pitch) * k).roundToInt())
-                }
                 shell.showToast(res.getString(R.string.xbox_cloud_columns_tip, to), Symbols.GRID_VIEW)
             }
         }
-        val x by rememberUpdatedState { if (searching) Unit else if ((zone == CloudZone.GRID || zone == CloudZone.BOX) && current != null) info(current) else openSearch() }
+        val x by rememberUpdatedState { if ((zone == CloudZone.GRID && games.isNotEmpty() || zone == CloudZone.BOX) && current != null) info(current) else if (!searching) openSearch() }
         val y by rememberUpdatedState { if (!searching) { feedback.play(Cue.OPEN); openFilter() } }
         CloudKeys(shell, { shoulder(it) }, { columns(it) }, { x() }, { y() })
     }
@@ -348,6 +381,10 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
         }
     }
 
+    // The list itself turns (FadeThrough); the swipe only leads to the next one and follows the finger
+    val swipe = rememberTabTurn(Unit, { 0 }, 1)
+    val swiped = if (tv) Modifier else Modifier.tabSwipe(swipe, canStep = { !searching && state.shelf(it) != null }) { step -> state.shelf(step)?.let { feedback.play(Cue.TAB); shelf(it) } }
+
     // Holding Down through the names shows where one is
     var held by remember { mutableStateOf(0) }
     // Everything here is brought into view by the page itself; a focused card would otherwise move the grid it can be dragged with
@@ -360,25 +397,26 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
             FocusTransferTarget(transfer)
             CloudHeadShade(appearance)
             val vertical = Modifier.scrollable(grid, Orientation.Vertical, reverseDirection = true)
-            FadeThrough(page, Modifier.fillMaxSize(), travel = { _, to -> if (reduced || tv) 0 else to.travel }, contentKey = { it.number }, label = "cloudGrid") { shown ->
+            FadeThrough(page, Modifier.fillMaxSize().then(swiped), travel = { _, to -> if (reduced || tv) 0 else to.travel }, contentKey = { it.number }, label = "cloudGrid") { shown ->
                 val current = shown.number == state.page.number
-                val reach = XboxCloudLayout.reach(layout.coverHeight) + 8f
-                val from = minOf(layout.pinnedY, layout.gridY) - reach
-                val until = layout.bottom + 12f
+                // The covers and their focus live between the tabs and the content area's end, and are gone there
+                val reach = ceil(XboxCloudLayout.COVER.reach(layout.coverHeight))
+                val from = layout.pinnedY - reach
+                val until = layout.bottom
                 val state0 = shown.grid
                 // The covers fade under the tabs once they stand still, and over the hints while more of them follow
-                val fading: () -> Float = { ((scrolled(state0) / k - fold + if (fold > 0f) 40f else 0f) * 1.4f / XboxCloudLayout.FADE).coerceIn(0f, 1f) }
+                val fading: () -> Float = { ((scrolled(state0) / k - fold) * 1.4f / layout.fadeTop.coerceAtLeast(1f)).coerceIn(0f, 1f) }
                 val fades = if (tv) {
                     val under by remember(shown) { derivedStateOf { fading() > 0f } }
-                    Modifier.pageEdgeFade(stage, FadeSpec.Fixed(0f, if (under) XboxCloudLayout.FADE else 0f, if (state0.canScrollForward) 84f else 0f, 0f))
-                } else Modifier.fadeMask(stage, vertical = true, startClear = 0f, startSolid = XboxCloudLayout.FADE, endSolid = 84f, endClear = 0f, dissolve = false,
+                    Modifier.pageEdgeFade(stage, FadeSpec.Fixed(0f, if (under) layout.fadeTop else 0f, if (state0.canScrollForward) layout.fadeEnd else 0f, 0f))
+                } else Modifier.fadeMask(stage, vertical = true, startClear = 0f, startSolid = layout.fadeTop, endSolid = layout.fadeEnd, endClear = 0f, dissolve = false,
                     startShow = fading, endShow = { if (state0.canScrollForward) 1f else 0f })
                 EntranceScope {
                     LazyVerticalGrid(
                         GridCells.Fixed(layout.columns), state = state0,
                         modifier = Modifier.offset(y = from.px).height((until - from).px).width(stage.stageWidth.px).smoothWheelScrolling(state0).then(fades).rowNavGrid(),
                         contentPadding = PaddingValues(start = layout.left.px, end = (stage.stageWidth - layout.left - layout.width).px, top = (layout.gridY - from).px,
-                            bottom = (until - layout.bottom + reach).px),
+                            bottom = reach.px),
                         horizontalArrangement = Arrangement.spacedBy(layout.gapX.px), verticalArrangement = Arrangement.spacedBy(layout.gapY.px),
                     ) {
                         itemsIndexed(shown.games, key = { _, game -> game.id }) { i, game ->
@@ -405,7 +443,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
                 Box(Modifier.offset { IntOffset(0, (layout.top * k - scrolled()).roundToInt()) }.then(vertical)) {
                     if (layout.stripHeight > 0f) CloudPlayerStrip(player, now, catalog.library.playable.size, layout, Modifier.offset(x = layout.left.px).staggerEntrance(0).graphicsLayer { alpha = leaving(0f, layout.stripHeight) })
                     if (recents.isNotEmpty()) {
-                        CloudRecentBox(layout, row, recents.size, Modifier.offset(layout.left.px, layout.boxY.px).staggerEntrance(1).graphicsLayer { alpha = leaving(layout.boxY, layout.boxHeight) }) { i ->
+                        CloudRecentBox(layout, row, recents.map { it.id }, Modifier.offset(layout.left.px, layout.boxY.px).staggerEntrance(1).graphicsLayer { alpha = leaving(layout.boxY, layout.boxHeight) }) { i ->
                             val game = recents[i]
                             val time = rememberPlayed(library, game.id)
                             val played = state.lastPlayed(game.id, time)?.let { LastStreamed.format(res, it) }
@@ -421,7 +459,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
                     }
                 }
                 CloudTabs(state, layout, Modifier.offset { IntOffset(0, (max(layout.top, layout.tabsY - scrolled() / k) * k).roundToInt()) }.then(vertical), bar, box.takeIf { recents.isNotEmpty() }, under = { fromEnd -> under(layout.columns - 1 - fromEnd) },
-                    onFocused = { if (zone != CloudZone.BAR) { state.zone = CloudZone.BAR; rest(0f) } }, onShelf = ::shelf, onScope = { state.filter { it.copy(everything = !it.everything) } },
+                    onFocused = { if (zone != CloudZone.BAR) { state.zone = CloudZone.BAR; if (ControllerGlyphs.kind == InputKind.CONTROLLER || ControllerGlyphs.kind == InputKind.KEYBOARD) rest(0f) } }, onShelf = ::shelf, onScope = { state.filter { it.copy(everything = !it.everything) } },
                     onSearch = ::openSearch, onFilter = openFilter)
             } else CloudSearchField(state, layout, onDone = { if (games.isNotEmpty()) runCatching { enter.requestFocus() } }, onFocused = { state.zone = CloudZone.SEARCH })
             if (games.isEmpty()) CloudNothing(state, layout, message, onFocused = { state.zone = CloudZone.MESSAGE })
@@ -478,28 +516,34 @@ private fun CloudHeadShade(appearance: Appearance) {
     })
 }
 
-/** The tabs and the tools at their end. Tabs give way to the tools: the shoulder badges go first, then the others' counts. */
+/** The tabs and the tools at their end. What does not fit gives way ([CloudTabsFit]); a tab is never cut. */
 @Composable
 private fun CloudTabs(state: XboxCloudState, layout: XboxCloudLayout, modifier: Modifier, bar: FocusRequester, above: FocusRequester?, under: (fromEnd: Int) -> FocusRequester, onFocused: () -> Unit,
                       onShelf: (CloudShelf) -> Unit, onScope: () -> Unit, onSearch: () -> Unit, onFilter: () -> Unit) {
     val filter = state.filter
     val catalog = state.catalog
     val tabs = catalog.shelves.filter { it.tab }
-    val badges = !layout.narrow && !rememberTv()
     val scope = stringResource(if (layout.narrow) R.string.xbox_cloud_only_mine_short else R.string.xbox_cloud_only_mine)
-    // A narrow stage where long names leave the switch's words no room shows its mark alone; the tabs are never cut
-    val worded = !layout.narrow || run {
-        val measurer = rememberTextMeasurer()
-        val label = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = SettingsLayout.TAB_LABEL.tpx)
-        val names = tabs.map { stringResource(it.label) }
-        val count = groupedNumber(catalog.count(filter))
-        val k = stageUnit()
-        remember(names, count, scope, label, k, layout) {
-            fun width(text: String) = measurer.measure(text, label).size.width / k
-            val row = names.sumOf { (width(it) + 32f).toDouble() }.toFloat() + 10f + width(count)
-            row + TOOLS_GAP + 48f + 42f + width(scope) + 2 * (12f + 60f) <= layout.width
-        }
+    val tv = rememberTv()
+    val names = tabs.map { stringResource(it.label) }
+    val counts = tabs.map { shelf -> groupedNumber(remember(catalog, filter, shelf) { catalog.count(filter.copy(shelf = shelf)) }) }
+    val chosen = tabs.indexOf(filter.shelf).coerceAtLeast(0)
+    val padding = if (layout.narrow) 16f else 24f
+    val gap = if (layout.narrow) 12f else 16f
+    val measurer = rememberTextMeasurer()
+    val k = stageUnit()
+    val label = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = SettingsLayout.TAB_LABEL.tpx)
+    val number = TextStyle(fontFamily = Figtree, fontSize = 22.tpx)
+    val words = label.copy(fontSize = 24.tpx)
+    val badge = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = SettingsLayout.TAB_SHOULDER.tpx)
+    val family = ControllerGlyphs.family
+    val look = remember(names, counts, chosen, scope, label, k, layout, tv, family) {
+        fun width(text: String, style: TextStyle) = measurer.measure(text, style).size.width / k
+        val shoulders = listOf(GlyphRole.LEFT_SHOULDER, GlyphRole.RIGHT_SHOULDER).map { (width(family.shoulderName(it), badge) + 28f + 2 * SHOULDER_OUTSET) }.sum()
+        CloudTabsFit.of(layout.width, names.map { width(it, label) + 2 * (padding + if (tv) TabFocus.TV_PAD else 0f) }, counts.map { 10f + width(it, number) }, chosen,
+            badges = shoulders.takeUnless { layout.narrow || tv }, everyCount = !layout.compact, words = 90f + width(scope, words), tools = 2 * (gap + 60f))
     }
+    val badges = look.badges
 
     fun beside(fromEnd: Int) = Modifier.focusProperties {
         if (above != null) up = above
@@ -510,24 +554,19 @@ private fun CloudTabs(state: XboxCloudState, layout: XboxCloudLayout, modifier: 
         // The badge's border stands on the content's edge
         SelectionPillHost(Modifier.weight(1f, fill = false).offset(x = if (!badges) 0.px else (-SHOULDER_OUTSET).px).height(XboxCloudLayout.TABS_HEIGHT.px)) {
             if (badges) ShoulderLabel(GlyphRole.LEFT_SHOULDER)
-            tabs.forEach { shelf ->
-                val selected = shelf == filter.shelf || shelf == CloudShelf.ALL && !filter.shelf.tab
-                val count = remember(catalog, filter, shelf) { catalog.count(filter.copy(shelf = shelf)) }
-                TabPill(null, stringResource(shelf.label), selected, Modifier, note = groupedNumber(count).takeIf { selected || !layout.compact }, padding = if (layout.narrow) 16f else 24f) { onShelf(shelf) }
+            tabs.forEachIndexed { i, shelf ->
+                TabPill(null, names[i], i == chosen, Modifier, note = counts[i].takeIf { i == chosen || look.counts }, padding = padding) { onShelf(shelf) }
             }
             if (badges) ShoulderLabel(GlyphRole.RIGHT_SHOULDER)
         }
-        FocusRow(FocusSpacing.PILL, if (layout.narrow) 12f else 16f, anchor = BreathAnchor.END) {
+        FocusRow(FocusSpacing.PILL, gap, anchor = BreathAnchor.END) {
             CloudTool(if (filter.everything) Symbols.CLOUD else Symbols.CHECK, scope, on = !filter.everything,
-                beside(1).focusRequester(bar), words = worded, onFocused = onFocused, onClick = onScope)
+                beside(1).focusRequester(bar), words = look.words, switch = true, onFocused = onFocused, onClick = onScope)
             CloudTool(Symbols.SEARCH, stringResource(R.string.shell_hint_search), on = false, beside(0), onFocused = onFocused, cue = Cue.OPEN, onClick = onSearch)
             CloudTool(Symbols.FILTER, stringResource(R.string.shell_hint_filter), on = filter.count > 0, beside(0), count = filter.count, onFocused = onFocused, cue = Cue.OPEN, onClick = onFilter)
         }
     }
 }
-
-/** The least room between the tabs and the tools. */
-private const val TOOLS_GAP = 16f
 
 /** Nothing to show: which question left nothing, and the way back. */
 @Composable
@@ -537,7 +576,7 @@ private fun CloudNothing(state: XboxCloudState, layout: XboxCloudLayout, first: 
     val outside = if (state.search != null || filter.everything) 0 else remember(state.catalog, filter) { state.catalog.count(filter.copy(everything = true)) }
     if (state.search?.isBlank() == true) return
     val top = if (state.search != null) layout.pinnedY else layout.gridY
-    Column(Modifier.offset(layout.left.px, top.px).width(layout.width.px).height((layout.bottom - top).px),
+    Column(Modifier.offset(layout.left.px, top.px).width(layout.width.px).height((layout.bottom - top).px).staggerEntrance(1),
         verticalArrangement = Arrangement.spacedBy(16.px, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
         val title = when {
             state.search != null -> stringResource(R.string.xbox_cloud_search_none)
@@ -595,7 +634,7 @@ private fun CloudSearchField(state: XboxCloudState, layout: XboxCloudLayout, onD
     LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collectLatest { state.search(it) } }
     // Its growth and its ring keep to the content area
     val width = (layout.width - 2 * (FIELD_LOOK.outset + FIELD_LOOK.band)) / FIELD_LOOK.scale
-    TextFieldPill(field, Symbols.SEARCH, Modifier.offset((layout.left + (layout.width - width) / 2).px, (layout.top - (FIELD_HEIGHT - XboxCloudLayout.TABS_HEIGHT) / 2).px).zoneFocus(onFocused),
+    TextFieldPill(field, Symbols.SEARCH, Modifier.offset((layout.left + (layout.width - width) / 2).px, layout.fieldY.px).staggerEntrance(0).zoneFocus(onFocused),
         placeholder = stringResource(R.string.xbox_cloud_search_field), maxLength = 60, width = width, onDone = onDone, opened = true)
 }
 
@@ -603,11 +642,11 @@ private fun CloudSearchField(state: XboxCloudState, layout: XboxCloudLayout, onD
 @Composable
 private fun CloudBarTexts(state: XboxCloudState, layout: XboxCloudLayout, zone: CloudZone, game: CloudGame?, ahead: com.limelight.xbox.CloudAhead?, inRows: Boolean) {
     val res = textResources()
-    val failed = state.library.state.collectAsStateWithLifecycle().value.failure != null
+    val failure = state.library.state.collectAsStateWithLifecycle().value.failure
     val onGame = zone == CloudZone.GRID && state.page.games.isNotEmpty() || zone == CloudZone.BOX
     val hints = listOfNotNull(
         Hint(Glyph.A, res.getString(if (onGame) R.string.shell_hint_start else R.string.shell_hint_select)),
-        if (state.search != null) null else Hint(Glyph.X, res.getString(if (onGame) R.string.overview_game_info else R.string.shell_hint_search)),
+        if (state.search != null && !onGame) null else Hint(Glyph.X, res.getString(if (onGame) R.string.overview_game_info else R.string.shell_hint_search)),
         if (state.search != null) null else Hint(Glyph.Y, res.getString(R.string.shell_hint_filter)),
         if (state.search != null || !onGame) null else Hint(Glyph.L2, res.getString(R.string.xbox_cloud_hint_size), pair = Glyph.R2),
         if (onGame) Hint(Glyph.MENU_RIGHT, res.getString(R.string.shell_hint_options)) else null,
@@ -616,7 +655,8 @@ private fun CloudBarTexts(state: XboxCloudState, layout: XboxCloudLayout, zone: 
     val changes = state.changes
     val games = state.page.games.size
     val note = when {
-        failed -> CloudNote(null, stringResource(R.string.xbox_cloud_offline_note), Symbols.WIFI_OFF, warns = true)
+        failure == XboxFailure.NO_NETWORK -> CloudNote(null, stringResource(R.string.xbox_cloud_offline_note), Symbols.WIFI_OFF, warns = true)
+        failure != null -> CloudNote(null, stringResource(R.string.xbox_cloud_failed_note), Symbols.WARNING, warns = true)
         ahead != null -> CloudNote(null, stringResource(R.string.xbox_cloud_covers, groupedNumber(ahead.kept), groupedNumber(ahead.total)), busy = true)
         changes.any -> CloudNote(
             listOfNotNull(changes.came.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.xbox_cloud_came, it, it) }, changes.going.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.xbox_cloud_going, it, it) }).joinToString(" · "),
@@ -631,6 +671,9 @@ private fun CloudBarTexts(state: XboxCloudState, layout: XboxCloudLayout, zone: 
         XboxCloudBar.note = note
     }
 }
+
+/** After a failed check the page asks again this often; the library itself holds it to once a minute. */
+private const val TRIES_AGAIN = 30_000L
 
 /** The focus rests this long before the background follows it. */
 private const val HERO_RESTS = 260L

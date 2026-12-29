@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,9 +60,8 @@ internal fun Modifier.cloudPanel(): Modifier {
 internal fun CloudPlayerStrip(player: XboxPlayer, library: CloudLibrary, playable: Int, layout: XboxCloudLayout, modifier: Modifier) {
     val colors = LocalDelosColors.current
     val small = layout.compact || layout.flat
-    val pad = (if (small) 18 else 20).px
-    Row(modifier.width(layout.width.px).height(layout.stripHeight.px).cloudPanel().padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically) {
-        val disc = if (small) 60f else 72f
+    Row(modifier.width(layout.width.px).height(layout.stripHeight.px).cloudPanel().padding(horizontal = FocusSpacing.AIR.px), verticalAlignment = Alignment.CenterVertically) {
+        val disc = layout.stripHeight - 2 * FocusSpacing.AIR
         Part(small, first = true, player.gamertag ?: stringResource(R.string.xbox_account), {
             player.gamerscore?.let { ScoreLine(it, small) }
         }) { PlayerPicture(player, disc) }
@@ -72,8 +73,9 @@ internal fun CloudPlayerStrip(player: XboxPlayer, library: CloudLibrary, playabl
             val low = !time.unlimited && time.leftMinutes < LOW_MINUTES
             val title = when {
                 time.unlimited -> stringResource(if (layout.narrow) R.string.xbox_cloud_hours_free_short else R.string.xbox_cloud_hours_free)
-                time.leftMinutes <= 0 -> stringResource(R.string.xbox_cloud_hours_none)
+                // "0 h 0 min" in the warning's colour: the words have no room there
                 layout.narrow -> xboxTime(time.leftMinutes)
+                time.leftMinutes <= 0 -> stringResource(R.string.xbox_cloud_hours_none)
                 else -> stringResource(R.string.xbox_cloud_hours_left, xboxTime(time.leftMinutes))
             }
             Part(small, first = false, title, { renewal(time, layout.narrow)?.let { PartNote(stringResource(it), small) } }, if (low) StatusColors.warnText(colors.dark) else colors.text) {
@@ -85,8 +87,8 @@ internal fun CloudPlayerStrip(player: XboxPlayer, library: CloudLibrary, playabl
 
 /** How often the hours are full again, never a day: the service names none. Null when it does not say how often either. */
 internal fun renewal(time: CloudTime, narrow: Boolean): Int? = if (time.unlimited) R.string.xbox_cloud_hours_month else when (time.resets) {
-    CloudReset.DAILY -> R.string.xbox_cloud_hours_renew_day
-    CloudReset.WEEKLY -> R.string.xbox_cloud_hours_renew_week
+    CloudReset.DAILY -> if (narrow) R.string.xbox_cloud_hours_renew_day_short else R.string.xbox_cloud_hours_renew_day
+    CloudReset.WEEKLY -> if (narrow) R.string.xbox_cloud_hours_renew_week_short else R.string.xbox_cloud_hours_renew_week
     CloudReset.MONTHLY -> if (narrow) R.string.xbox_cloud_hours_renew_short else R.string.xbox_cloud_hours_renew
     null -> null
 }
@@ -142,7 +144,7 @@ private fun TimeRing(time: CloudTime, side: Float, low: Boolean) {
 
 /** The games played last ("Continue playing"): a row that scrolls in its box, the focused card at its start. */
 @Composable
-internal fun CloudRecentBox(layout: XboxCloudLayout, row: LazyListState, count: Int, modifier: Modifier, card: @Composable (Int) -> Unit) {
+internal fun CloudRecentBox(layout: XboxCloudLayout, row: LazyListState, ids: List<String>, modifier: Modifier, card: @Composable (Int) -> Unit) {
     val colors = LocalDelosColors.current
     Box(modifier.width(layout.width.px).height(layout.boxHeight.px).cloudPanel()) {
         Box(Modifier.offset(layout.boxPad.px, layout.boxTitleY.px).height(layout.boxTitleHeight.px), contentAlignment = Alignment.CenterStart) {
@@ -152,8 +154,9 @@ internal fun CloudRecentBox(layout: XboxCloudLayout, row: LazyListState, count: 
             modifier = Modifier.offset(y = (layout.cardY - ROOM).px).fillMaxWidth().height((layout.cardHeight + 2 * ROOM).px)
                 .cloudRowFade(LocalStage.current, row, layout.cardWidth * .5f).smoothWheelScrolling(row, vertical = false),
             contentPadding = PaddingValues(horizontal = layout.boxPad.px, vertical = ROOM.px),
-            horizontalArrangement = Arrangement.spacedBy(XboxCloudLayout.CARD_GAP.px)) {
-            itemsIndexed(List(count) { it }) { i, _ -> card(i) }
+            horizontalArrangement = Arrangement.spacedBy(layout.cardGap.px)) {
+            // By game: a check that puts another one in front takes no card from under the thumb
+            itemsIndexed(ids, key = { _, id -> id }) { i, _ -> card(i) }
         }
     }
 }
@@ -165,13 +168,16 @@ private fun Modifier.cloudRowFade(stage: StageMetrics, row: LazyListState, end: 
     return fadeMask(stage, vertical = false, startClear = 0f, startSolid = AnchorRow.START_SOLID, endSolid = end, endClear = 0f, startShow = shows.start, endShow = shows.end)
 }
 
-/** One of the bar's round buttons or pills at the tabs' end. [on]: it is switched on; [count]: a number at its corner. */
+/** One of the bar's round buttons or pills at the tabs' end. [on]: it is switched on; [count]: a number at its corner; [switch]: read out as one. */
 @Composable
-internal fun CloudTool(icon: String, label: String, on: Boolean, modifier: Modifier, words: Boolean = false, count: Int = 0, onFocused: () -> Unit, cue: Cue = Cue.SELECT, onClick: () -> Unit) {
+internal fun CloudTool(icon: String, label: String, on: Boolean, modifier: Modifier, words: Boolean = false, count: Int = 0, switch: Boolean = false, onFocused: () -> Unit, cue: Cue = Cue.SELECT, onClick: () -> Unit) {
     val colors = LocalDelosColors.current
     Box(modifier.focusEffects(onClick, 999f, focusScale = FocusSpacing.PILL.scale, ring = RING, glow = FocusGlow(8f, 26f, -8f), clickCue = cue, onFocusChange = { if (it) onFocused() })) {
         Row(Modifier.glassHalo(CircleShape).clip(CircleShape).glass(GlassRole.CONTROL, colors.surface, RoundedCornerShape(999f)).border(1.px, colors.pillLine, CircleShape)
-            .height(60.px).then(if (words) Modifier.padding(horizontal = 24.px) else Modifier.width(60.px)).semantics { contentDescription = label },
+            .height(60.px).then(if (words) Modifier.padding(horizontal = 24.px) else Modifier.width(60.px)).semantics {
+                contentDescription = if (count > 0) "$label, $count" else label
+                if (switch) toggleableState = ToggleableState(on)
+            },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px, Alignment.CenterHorizontally)) {
             Symbol(icon, 30.tpx, if (on) colors.accentText else colors.text, filled = on && !words)
             if (words) BasicText(label, maxLines = 1, style = TextStyle(color = colors.text, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 24.tpx))

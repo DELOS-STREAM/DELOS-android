@@ -28,7 +28,7 @@ import java.time.LocalDate
  * - `no_plan`, `not_here`: the account may not play; `none`: it may, but has no game.
  * - `hours_low`, `hours_none`, `unlimited`, `no_hours`: the time left. `no_shelves`: the service gave no shelf and nothing was played.
  * - `ahead`, `ahead_paused`: covers of the catalogue on their way, or waiting for a network that is not metered; missing covers come after a moment.
- * - `wait_short`, `wait_long`: 4 and 12 minutes of wait for every game. `other_game`: another game of the account still runs; `other_several`: two of them; `signed_out`: the sign-in has expired; `other_unknown`: the
+ * - `wait_short`, `wait_long`: 4 and 12 minutes of wait for every game. `other_game`: another game of the account still runs; `other_several`: two of them; `same_game`: the first game itself, on another device; `signed_out`: the sign-in has expired; `other_unknown`: the
  *   same, and the service does not say which.
  * Ratings, time to beat and time played: every sixth game has no sure match, others only one value; the first eight of "recent" were played. `bare`: none.
  * - `no_pictures`: no picture ever comes. `bare`: full records with the name alone.
@@ -138,10 +138,11 @@ internal class XboxLibraryFake(context: Context, private val name: String?) : Xb
         return when (name) { "wait_short" -> 4; "wait_long" -> 12; "offline" -> null; else -> 0 }
     }
 
-    private var other = name == "other_game" || name == "other_unknown" || name == "other_several"
+    private var other = name == "other_game" || name == "other_unknown" || name == "other_several" || name == "same_game"
     override suspend fun running(): CloudRunning? {
         delay(300)
-        return if (other) CloudRunning(games[7].takeIf { name == "other_game" }, if (name == "other_several") 2 else 1) else null
+        if (name == "offline") return null
+        return if (other) CloudRunning(if (name == "other_game") games[7] else if (name == "same_game") games[0] else null, if (name == "other_several") 2 else 1) else CloudRunning(null, 0)
     }
     override suspend fun endRunning(): Boolean {
         delay(600)

@@ -1,8 +1,16 @@
 package com.limelight.shell.xbox
 
+import com.limelight.shell.ui.FIELD_HEIGHT
+import com.limelight.shell.ui.FIELD_LOOK
+import com.limelight.shell.ui.FocusSpacing
+import com.limelight.shell.ui.ScreenFooter
+import com.limelight.shell.ui.ScreenHeader
+import com.limelight.shell.ui.ScreenInsets
 import com.limelight.shell.ui.StageInsets
 import com.limelight.shell.ui.StageMetrics
 import com.limelight.shell.ui.StageShape
+import com.limelight.shell.ui.contentArea
+import kotlin.math.max
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,7 +38,7 @@ class XboxCloudLayoutTest {
             val layout = XboxCloudLayout(stage, true, wish)
             assertTrue("$name: $wish gives ${layout.columns}", layout.columns in layout.choices && layout.columns in XboxCloudLayout.COLUMNS)
             assertEquals("$name fills its width", layout.width, layout.columns * layout.coverWidth + (layout.columns - 1) * layout.gapX, .01f)
-            assertTrue("$name: two focused neighbours do not touch", layout.gapX >= 2 * XboxCloudLayout.reach(layout.coverWidth))
+            assertTrue("$name: two focused neighbours do not touch", layout.gapX >= XboxCloudLayout.COVER.minGap(layout.coverWidth) - .5f)
             assertTrue("$name: a whole cover fits under the tabs", layout.pinnedY + layout.coverHeight <= layout.bottom)
         }
     }
@@ -58,8 +66,12 @@ class XboxCloudLayoutTest {
                 y = layout.rest(row, y, count)
                 val at = layout.gridY + row * layout.pitch - y
                 assertTrue("$name $columns, row $row folded: $y", y == 0f || y >= layout.fold)
-                assertTrue("$name $columns, row $row starts at $at", at >= layout.pinnedY - 1f)
-                assertTrue("$name $columns, row $row ends at ${at + layout.coverHeight}", at + layout.coverHeight <= layout.bottom + 1f)
+                val ring = XboxCloudLayout.COVER.reach(layout.coverHeight)
+                val tabs = max(layout.top, layout.tabsY - y) + XboxCloudLayout.TABS_HEIGHT
+                assertTrue("$name $columns, row $row: its focus at ${at - ring} under tabs that end at $tabs", at - ring >= tabs + FocusSpacing.AIR - .5f)
+                val from = layout.pinnedY - ring
+                if (y > layout.fold && y < layout.end(count)) assertTrue("$name $columns, row $row: no fade dims its focus", at - ring >= from + layout.fadeTop - 1.5f && at + layout.coverHeight + ring <= layout.bottom - layout.fadeEnd + 1.5f)
+                assertTrue("$name $columns, row $row: its focus ends at ${at + layout.coverHeight + ring}", at + layout.coverHeight + ring <= layout.bottom + .5f)
             }
         }
     }
@@ -88,6 +100,44 @@ class XboxCloudLayoutTest {
             val gap = stage.stageWidth - 2 * fit.side - fit.cover - fit.column
             assertTrue("$name: $gap between cover and text", gap in 30f..90f)
             assertTrue("$name: ${fit.column} for the text", fit.column >= 560f)
+        }
+    }
+
+    @Test fun theTabsGiveWayStepByStepAndNeverOverlapTheTools() {
+        fun fit(room: Float, badges: Float? = 100f, every: Boolean = true) = CloudTabsFit.of(room, listOf(150f, 100f, 200f), listOf(50f, 20f, 20f), chosen = 0, badges, every, words = 300f, tools = 150f)
+        // Tabs 450, counts 90 (the chosen one 50), least gap 16, tools 150
+        assertEquals(CloudTabsFit(badges = true, counts = true, words = true), fit(1106f))
+        assertEquals(CloudTabsFit(badges = false, counts = true, words = true), fit(1105f))
+        assertEquals(CloudTabsFit(badges = false, counts = false, words = true), fit(1005f))
+        assertEquals(CloudTabsFit(badges = false, counts = false, words = false), fit(965f))
+        assertEquals("a compact stage counts only the chosen one", CloudTabsFit(badges = false, counts = false, words = true), fit(2000f, badges = null, every = false))
+    }
+
+    /** L1, L2, L11 and L13 with the focus' extent, on every shape and at every interface size (a larger one is a smaller stage). */
+    @Test fun everyGapKeepsItsRulesMinimum() {
+        for ((name, base) in shapes) for (scale in listOf(1f, 1.2f, 1.3f)) for (recent in listOf(true, false)) {
+            val stage = base.copy(stageWidth = base.stageWidth / scale, stageHeight = base.stageHeight / scale)
+            val at = "$name at $scale"
+            val area = stage.contentArea(ScreenHeader.STATUS_BAR, ScreenFooter.HINT_BAR)
+            val layout = XboxCloudLayout(stage, recent)
+            assertEquals("$at: the covers are gone 56 above the hints", stage.stageHeight - ScreenInsets.footerContent(ScreenFooter.HINT_BAR, 0f) - 56f, layout.bottom, .01f)
+            assertEquals("$at: 64 under the status bar", area.top, layout.top, 0f)
+            val cover = XboxCloudLayout.COVER.reach(layout.coverHeight)
+            assertTrue("$at: tabs to the focused row", layout.gridY - cover >= layout.tabsY + XboxCloudLayout.TABS_HEIGHT + FocusSpacing.AIR - .01f)
+            val tool = XboxCloudLayout.TOOL.reach(XboxCloudLayout.TABS_HEIGHT)
+            assertTrue("$at: a focused tool to the box over it", layout.gap - tool >= FocusSpacing.AIR - .01f)
+            assertTrue("$at: a focused tool to the covers", layout.gridY - layout.tabsY - XboxCloudLayout.TABS_HEIGHT - tool >= FocusSpacing.AIR - .01f)
+            if (recent) {
+                val high = XboxCloudLayout.CARD.reach(layout.cardHeight)
+                assertTrue("$at: the title to the focused card", layout.cardY - high >= layout.boxTitleY + layout.boxTitleHeight + FocusSpacing.AIR - .01f)
+                assertTrue("$at: the focused card to the box's end", layout.boxHeight - layout.cardY - layout.cardHeight - high >= FocusSpacing.AIR - .01f)
+                assertTrue("$at: and to its side", layout.boxPad - XboxCloudLayout.CARD.reach(layout.cardWidth) >= FocusSpacing.AIR - .5f)
+                assertTrue("$at: and to its neighbour", layout.cardGap >= XboxCloudLayout.CARD.minGap(layout.cardWidth) - .5f)
+            }
+            val found = XboxCloudLayout(stage, false, searching = true)
+            val field = FIELD_LOOK.reach(FIELD_HEIGHT)
+            assertTrue("$at: the field's focus under the status bar", found.fieldY - field >= area.top - .01f)
+            assertTrue("$at: the field to the results", found.gridY - maxOf(field, XboxCloudLayout.COVER.reach(found.coverHeight)) >= found.fieldY + FIELD_HEIGHT + FocusSpacing.AIR - .01f)
         }
     }
 }

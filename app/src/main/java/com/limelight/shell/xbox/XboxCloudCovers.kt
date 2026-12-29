@@ -36,11 +36,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import com.limelight.R
 import com.limelight.shell.ContextMenu
@@ -81,6 +83,9 @@ internal enum class CloudMark(val label: Int, val icon: String, val warns: Boole
 /** A game's key in [HeroBitmaps]: its cover's hues and its background. */
 internal fun cloudKey(id: String) = "xbox/$id"
 
+/** Whether [key] is a cloud game's ([cloudKey]). */
+internal fun isCloudKey(key: String?) = key?.startsWith("xbox/") == true
+
 /** The hue of the placeholder art of the game [id]: always the same one. */
 internal fun cloudHue(id: String): Float = Math.floorMod(id.hashCode(), 360).toFloat()
 
@@ -92,7 +97,7 @@ internal fun CloudCoverArt(library: XboxLibrary, game: CloudGame, width: Float, 
     // The hues of the background and of the info page's tags
     LaunchedEffect(game.id, cover) { cover?.let { withContext(ArtDecode.dispatcher) { HeroBitmaps.analyzeCover(cloudKey(game.id), it) } } }
     // The name on a cover without a picture makes way for the chip under it
-    val lift by animateFloatAsState(if (lifted) 50f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "coverTitle")
+    val lift by animateFloatAsState(if (lifted) 60f else 0f, tween(Motion.FADE, easing = Motion.Ease), label = "coverTitle")
     Crossfade(cover, modifier, animationSpec = tween(400), label = "cloudCover") { picture ->
         if (picture != null) Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else {
@@ -117,6 +122,12 @@ internal fun CloudCover(
     var look by remember { mutableStateOf(false) }
     val small = layout.coverWidth < SMALL
     val art = remember { HazeState() }
+    // The chip keeps the same room to the cover's sides as to its lower edge, or it leaves its words out
+    val measurer = rememberTextMeasurer()
+    val info = stringResource(R.string.overview_game_info)
+    val k = stageUnit()
+    val chip = TextStyle(fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 22.tpx)
+    val words = remember(info, layout, k, chip) { measurer.measure(info, chip).size.width / k + CHIP_EXTRA + 2 * FocusSpacing.AIR <= layout.coverWidth }
     val shape = RoundedCornerShape(CORNER.px)
     Box(modifier
         .graphicsLayer { alpha = if (lent) 0f else 1f }
@@ -133,7 +144,7 @@ internal fun CloudCover(
             if (mark != null) CoverPill(mark.icon, stringResource(mark.label).takeUnless { small }, if (mark.warns) Amber else Lime)
             if (!game.playable) CoverPill(Symbols.PLAN, outside.takeIf { look && !small }, Amber)
         }
-        CloudInfoHint(look && hint, layout.coverWidth >= WORDS, art, onInfo, Modifier.align(Alignment.BottomCenter).padding(bottom = 14.px))
+        CloudInfoHint(look && hint, words, art, onInfo, Modifier.align(Alignment.BottomCenter).padding(bottom = FocusSpacing.AIR.px))
     }
 }
 
@@ -190,19 +201,22 @@ internal fun CloudRecentCard(library: XboxLibrary, game: CloudGame, played: Stri
     val k = stageUnit()
     val words = remember(played, label, width, k, line) {
         fun wide(text: String, style: TextStyle) = measurer.measure(text, style).size.width / k
-        20f + wide(played.orEmpty(), line) + 16f + 62f + wide(label, line.copy(fontWeight = FontWeight.SemiBold)) + 14f <= width
+        2 * FocusSpacing.AIR + wide(played.orEmpty(), line) + 16f + CHIP_EXTRA + wide(label, line.copy(fontWeight = FontWeight.SemiBold)) <= width
     }
     Box(modifier
         .graphicsLayer { alpha = if (lent) 0f else 1f }
         .focusEffects(onClick, CORNER, focusScale = 1.03f, ring = RING, glow = GLOW, clickCue = Cue.OPEN, contextMenu = menu, onFocusChange = { if (it) onFocused() }, onLookChange = { look = it }, onTouchTap = { it })
         .size(width.px, height.px)
         .clip(RoundedCornerShape(CORNER.px))
-        .semantics { contentDescription = game.name }) {
+        .semantics {
+            contentDescription = game.name
+            customActions = listOf(CustomAccessibilityAction(label) { onInfo(); true })
+        }) {
         Crossfade(wide, Modifier.matchParentSize().then(if (look && !TvLook.on) Modifier.hazeSource(art) else Modifier), animationSpec = tween(400), label = "cloudWide") { picture ->
             if (picture != null) Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else cloudHue(game.id).let { PlaceholderArt(it, (it + 40f) % 360f, Symbols.CLOUD, Modifier.fillMaxSize(), glyphSize = height) }
         }
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(CAPTION).padding(start = 20.px, end = 20.px, top = 54.px, bottom = 13.px), verticalArrangement = Arrangement.spacedBy(10.px)) {
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(CAPTION).padding(start = FocusSpacing.AIR.px, end = FocusSpacing.AIR.px, top = 46.px, bottom = FocusSpacing.AIR.px), verticalArrangement = Arrangement.spacedBy(10.px)) {
             BasicText(game.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = Color.White, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 24.tpx))
             // As high as the chip that comes beside it at the line's end: a clear gap stays under the name
             Box(Modifier.height(CARD_CHIP.px), contentAlignment = Alignment.CenterStart) {
@@ -214,7 +228,7 @@ internal fun CloudRecentCard(library: XboxLibrary, game: CloudGame, played: Stri
                 }
             }
         }
-        CloudInfoHint(look, words, art, onInfo, Modifier.align(Alignment.BottomEnd).padding(end = 14.px, bottom = 13.px), CARD_CHIP)
+        CloudInfoHint(look, words, art, onInfo, Modifier.align(Alignment.BottomEnd).padding(end = FocusSpacing.AIR.px, bottom = FocusSpacing.AIR.px), CARD_CHIP)
     }
 }
 
@@ -228,8 +242,8 @@ private const val TILE_SCALE = 1.055f
 /** Covers narrower than this say their marks with the icon alone. */
 private const val SMALL = 215f
 
-/** From here the info chip has room for its words. */
-private const val WORDS = 212f
+/** The info chip without its words: the cap, the gap and the padding. */
+private const val CHIP_EXTRA = 66f
 private const val HINT_RESTS = 240L
 
 /** The chip on a wide card, in the line under the name. */

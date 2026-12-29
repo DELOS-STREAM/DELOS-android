@@ -330,13 +330,16 @@ Behind the same switches as the tab. Components: [DESIGN_SYSTEM.md](../DESIGN_SY
 4. A **filter**'s answers to one question add up, the questions narrow each other. Every choice carries the number of games it would leave.
    The search looks through the whole catalogue, also at games outside the plan.
 5. What a check of the library changes never moves the page under the player's hand: the bottom line says what waits, and it settles once he
-   is at the top or turns to another list (`XboxCloudState.take`, `settle`).
+   is at the top, turns to another list or comes back to the page (`XboxCloudState.take`, `settle`). The focus stays on its game: another
+   filter, another number of covers a row or a card that moved in the box scrolls to it.
 6. **A** opens the start card: the expected wait, the hours left, or why the game cannot start (outside the plan, no hours, no connection).
-   A session that still runs elsewhere is named, and ends only when the player says so.
+   A session that still runs elsewhere is named, the same game on another device too, and ends only when the player says so. Without an
+   answer the card offers to try again; only its own question says that there is no connection, never an older check.
 7. **Game info** has the parts of the PC library's: ratings and time to beat (only for the opened game), time streamed and last played,
    the text, the facts, pictures and trailers in the same viewer. What is not known leaves its place out.
 8. The first opening shows its three steps with real numbers (the list, the names, the covers) and lets the player in once the first covers are
-   there. The rest comes ahead in the background; the settings (XBOX, Account) say how much room the covers take and delete them.
+   there; when it fails it says at which step. While a check fails the page asks again by itself. After a stream the hours left and the games
+   played last are asked for anew. The rest comes ahead in the background; the settings (XBOX, Account) say how much room the covers take and delete them.
 
 ## 5. Home
 

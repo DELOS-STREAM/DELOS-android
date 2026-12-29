@@ -39,9 +39,7 @@
     <string name="xbox_cloud_touch_tag">タッチ対応</string>
     <string name="xbox_cloud_clear">フィルターを解除</string>
     <string name="xbox_cloud_covers">カバーをダウンロード中 · %1$s / %2$s</string>
-    <string name="xbox_cloud_offline">インターネットなし</string>
     <string name="xbox_cloud_offline_note">インターネットなし。ゲームは見られます。起動は接続後にできます。</string>
-    <string name="xbox_cloud_offline_text">クラウドのゲームには接続が必要です。</string>
     <string name="xbox_cloud_settles">一番上に戻ると並びます</string>
     <string name="xbox_cloud_empty_shelf">%1$s：該当なし</string>
     <string name="xbox_cloud_empty">このフィルターに合うゲームはありません</string>
@@ -71,6 +69,13 @@
     <string name="xbox_cloud_other_text">終了し、保存していない内容は失われます。</string>
     <string name="xbox_cloud_other_several">複数のゲームがまだ実行中です</string>
     <string name="xbox_cloud_other_several_text">終了すると、保存していない内容は失われます。</string>
+    <string name="xbox_cloud_same">このゲームは別のデバイスで実行中です</string>
+    <string name="xbox_cloud_same_text">そちらで終了し、保存していない内容は失われます。</string>
+    <string name="xbox_cloud_running_title">クラウドのゲームがまだ実行中です</string>
+    <string name="xbox_cloud_running">クラウドで実行できるゲームは、すべてのデバイスを合わせて1本だけです。続けると、もう一方を終了してプレイできます。</string>
+    <string name="xbox_cloud_failed_note">Microsoftが応答しません。前回のゲームを表示しています。</string>
+    <string name="xbox_cloud_hours_renew_day_short">毎日更新</string>
+    <string name="xbox_cloud_hours_renew_week_short">毎週更新</string>
     <string name="xbox_cloud_other_go">終了して開始</string>
     <string name="xbox_cloud_other_failed">別のゲームを終了できませんでした。少し待ってからお試しください。</string>
     <string name="xbox_cloud_step_titles">遊べるゲームを確認中</string>
@@ -78,7 +83,6 @@
     <string name="xbox_cloud_step_covers">カバーをダウンロード中</string>
     <string name="xbox_cloud_asking">Microsoft に Game Pass を確認しています</string>
     <string name="xbox_cloud_failed">接続が切れました</string>
-    <string name="xbox_cloud_failed_kept">%2$s件中%1$s件は取得済みで、そのまま残ります。</string>
     <string name="xbox_cloud_not_here">ここではクラウドゲーミングを利用できません</string>
     <string name="xbox_cloud_not_here_note">お住まいの国ではまだ提供されていません。自分の本体からは遊べます。</string>
     <string name="xbox_cloud_no_games">クラウドのゲームがありません</string>
