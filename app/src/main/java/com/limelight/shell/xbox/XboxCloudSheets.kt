@@ -196,12 +196,12 @@ private fun FilterSheet(state: XboxCloudState, open: Boolean) {
             // By the largest number there can be, so a choice does not change the button
             val words = remember(title, search, longest, titleStyle, k, room) {
                 fun width(text: String, style: TextStyle) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width / k
-                width(title, titleStyle) + width(search, countStyle) + width(longest, countStyle) + SEARCH_SIDES + 2 * FocusSpacing.AIR <= room
+                width(title, titleStyle) + width(search, countStyle) + width(longest, countStyle) + SEARCH_SIDES + 2 * SEARCH_AIR <= room
             }
             BasicText(title, maxLines = 1, softWrap = false, style = titleStyle)
             // A pad skips the magnifier over the covers unless on a TV (owner, 2026-12-29): this is its way to the search. It takes no height: the
             // questions start where they would without it
-            Box(Modifier.padding(start = FocusSpacing.AIR.px).height(0.px).wrapContentHeight(unbounded = true)) {
+            Box(Modifier.padding(start = SEARCH_AIR.px).height(0.px).wrapContentHeight(unbounded = true)) {
                 CloudTool(Symbols.SEARCH, search, on = false, Modifier, words = words, onFocused = {}, cue = Cue.OPEN) {
                     // The field takes the focus, not the cover the sheet was opened from
                     shell.takeReturnFocus()
@@ -265,6 +265,8 @@ private fun FilterSheet(state: XboxCloudState, open: Boolean) {
 /** The filter's padding at each side; and what the search button adds to its word: its own padding, the magnifier and the gap after it. */
 private const val SHEET_SIDE = 38f
 private const val SEARCH_SIDES = 2 * 24f + 30f + 12f
+/** Beside the search button: the focus air from its ring, at its usual width. */
+private val SEARCH_AIR = kotlin.math.ceil(FocusSpacing.AIR + XboxCloudLayout.TOOL.reach(190f))
 
 private fun <T> Set<T>.toggle(value: T): Set<T> = if (value in this) this - value else this + value
 

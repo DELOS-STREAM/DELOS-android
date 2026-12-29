@@ -171,8 +171,8 @@ class XboxCloudFocusSceneTest {
                     XboxCloudScreen(Appearance())
                     // The status bar's buttons
                     Box(Modifier.offset(900.dp, 20.dp).onFocusChanged { inBar = it.hasFocus }) { PillButton("bar", null, {}) }
+                    Box(Modifier.onFocusChanged { inCard = it.hasFocus }) { XboxCloudLayer((shell.layer as? Layer.XboxCloud)?.sheet ?: card) { card = null } }
                 }
-                Box(Modifier.onFocusChanged { inCard = it.hasFocus }) { XboxCloudLayer((shell.layer as? Layer.XboxCloud)?.sheet ?: card) { card = null } }
                 if (menu) Box(Modifier.size(10.dp).focusRequester(menuRow).focusable())
             }
         }
@@ -600,6 +600,7 @@ class XboxCloudFocusSceneTest {
         assertEquals(true, inCard)
         val first = tracker.bounds()
         press(Key.DirectionUp)
+        check(tracker.bounds() != first) { "Up goes to the search" }
         press(Key.DirectionDown)
         assertEquals(first, tracker.bounds(), "Down goes back to the first question")
         press(Key.DirectionUp)
