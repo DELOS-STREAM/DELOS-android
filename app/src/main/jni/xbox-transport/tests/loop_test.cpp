@@ -5,6 +5,7 @@
 
 #include <rtc/rtc.hpp>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -378,9 +379,42 @@ int main() {
     CHECK(feedback->bitrate == 20000000);
     CHECK(feedback->repeated >= leftOut);
 
+    // A keyframe that waited for a repaired packet keeps its own size although a keyframe of another size came meanwhile
+    const std::vector<uint8_t> small = {0x67, 0x42, 0x80, 0x1f, 0xda, 0x01, 0x40, 0x16, 0xe8, 0x06, 0xd0, 0xa1, 0x35};
+    { std::lock_guard<std::mutex> l(client.mutex); client.pictures.clear(); client.slowMs = 0; }
+    const auto key = [&](const std::vector<uint8_t> &format, int from) {
+        for (int i = from; i < 4; i++) {
+            slice[0] = 0x65;
+            videoTrack->send(videoPacket(uint16_t(next + i), uint32_t(next / 4) * 1500, i == 3, i == 0 ? format : i == 1 ? pps : slice, 127, 42));
+        }
+        next += 4;
+    };
+    feedback->hole = next;                       // the frame before them is on its way for 60 ms
+    next += 4;
+    key(small, 0);
+    key(sps, 0);
+    std::this_thread::sleep_for(60ms);
+    feedback->hole = -1;
+    CHECK(until([&] { std::lock_guard<std::mutex> l(client.mutex); return client.pictures.size() >= 2 && client.pictures.back().width == 1920; }, 2000ms));
+    {
+        std::lock_guard<std::mutex> l(client.mutex);
+        bool found = false;
+        for (const auto &p : client.pictures) found = found || (p.idr && p.width == 1280 && p.sps == small.size() + 4);
+        for (const auto &p : client.pictures) if (p.idr) CHECK((p.width == 1280) == (p.sps == small.size() + 4));
+        CHECK(found);
+    }
+
+    // Without the input channel nothing the player presses arrives: the stream is over, whatever else still runs
+    CHECK(!client.has(XS_DISCONNECTED));
+    {
+        std::lock_guard<std::mutex> lock(consoleMutex);
+        for (const auto &channel : channels) if (channel->label() == "input") channel->close();
+    }
+    CHECK(until([&] { return client.has(XS_DISCONNECTED); }, 3000ms));
+
     // The console goes away; closing ends all events
     console->close();
-    CHECK(until([&] { return client.has(XS_DISCONNECTED) || client.has(XS_CLOSED); }, 5000ms));
+    CHECK(until([&] { std::lock_guard<std::mutex> l(client.mutex); return std::count(client.states.begin(), client.states.end(), XS_DISCONNECTED) > 1 || std::count(client.states.begin(), client.states.end(), XS_CLOSED) > 0; }, 5000ms));
     xs_destroy(transport);
     const size_t before = client.states.size() + client.seconds.size();
     std::this_thread::sleep_for(1200ms);

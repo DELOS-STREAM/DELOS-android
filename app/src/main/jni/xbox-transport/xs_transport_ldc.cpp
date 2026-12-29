@@ -63,6 +63,8 @@ size_t copyText(const std::string &text, char *out, size_t capacity) {
     return text.size();
 }
 
+constexpr size_t kStartCode = 4; // before a parameter set in xs_h264
+
 // Hands whole pictures to the decoder on a thread of its own, so that a slow decoder never holds up the network thread
 class PictureQueue {
 public:
@@ -83,6 +85,9 @@ public:
     bool offer(xs_h264 &frame, const xs_sps &format, uint32_t number, uint32_t timestamp, int64_t firstUs) {
         {
             Lock lock(mutex);
+            // The decoder refused one that this may refer to; a keyframe is what it asked for
+            if (frame.idr) refused = false;
+            else if (refused) return false;
             // Behind is a decoder whose oldest picture has waited for more than [depth] pictures' time, not one that gets many at once: the
             // pictures behind a repaired packet all come together, and each has the time of those that came with it before it. A keyframe may set up the decoder first, which takes longer than that
             const bool behind = !inKeyframe && waiting.size() >= depth
@@ -421,7 +426,10 @@ private:
         if (number > 1 && ticks < 90000 * 60) gapMost = std::max(gapMost, ticks / 90);
         lastTimestamp = timestamp;
         if (whole && frame.idr) waiting = false;
-        if (!whole || waiting || !pictures->offer(frame, video.totals.sps, number, timestamp, firstMs * 1000)) missPictures();
+        // Of its own parameter set: a newer one may have come while this picture waited for a repaired packet
+        xs_sps format = video.totals.sps;
+        if (whole && frame.idr) xs_sps_parse(frame.sps.data + kStartCode, frame.sps.size - kStartCode, &format);
+        if (!whole || waiting || !pictures->offer(frame, format, number, timestamp, firstMs * 1000)) missPictures();
     }
 
     void fitRoundTrip() {
@@ -741,6 +749,8 @@ static void connectEvents(xs_transport &t) {
         channel->onOpen([events, label = label] {
             events->with([&](const xs_events &e, void *user) { e.channel_open(user, label.c_str()); });
         });
+        // Without it no button works any more, and nothing else would say so. What the others' end alone means is not known
+        if (label == "input") channel->onClosed([state] { state(XS_DISCONNECTED); });
         channel->onMessage([&t, events, isInput = label == "input"](rtc::binary data) {
             xs_input_feedback feedback;
             if (!isInput || !xs_input_read(reinterpret_cast<const uint8_t *>(data.data()), data.size(), &feedback) || !feedback.has_rumble) return;
