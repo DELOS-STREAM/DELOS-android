@@ -402,9 +402,21 @@ internal class XboxLiveLibrary(
         }
     }
 
+    // The state is another with every cover that is told of, the list mostly the same
+    private var byId = emptyMap<String, CloudGame>()
+    private var byIdOf: List<CloudGame>? = null
+    private fun byId(): Map<String, CloudGame> {
+        val games = flow.value.games
+        if (byIdOf !== games) {
+            byIdOf = games
+            byId = flow.value.byId
+        }
+        return byId
+    }
+
     /** What is on the screen first, then the order of the list. */
     private fun nextCover(): String? {
-        val games = flow.value.byId
+        val games = byId()
         val next = visible.firstNotNullOfOrNull { games[it]?.cover?.takeIf(wanted::contains) } ?: wanted.firstOrNull() ?: return null
         wanted -= next
         return next

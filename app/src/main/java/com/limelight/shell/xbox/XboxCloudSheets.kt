@@ -176,26 +176,27 @@ private fun FilterSheet(state: XboxCloudState, open: Boolean) {
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(CHIP_GAP.px), verticalArrangement = Arrangement.spacedBy(CHIP_GAP.px)) { chips() }
                     }
-                    @Composable fun Chip(label: String, on: Boolean, change: (CloudFilter) -> CloudFilter, modifier: Modifier = Modifier, counted: Boolean = true, alone: CloudFilter = change(filter)) =
-                        FilterChip(label, on, { state.filter(change = change) }, modifier, count = if (counted) remember(catalog, alone) { catalog.count(alone) } else null)
+                    @Composable fun Chip(label: String, on: Boolean, change: (CloudFilter) -> CloudFilter, modifier: Modifier = Modifier, count: Int? = null) =
+                        FilterChip(label, on, { state.filter(change = change) }, modifier, count = count)
+                    val counts = remember(catalog, filter) { catalog.counts(filter) }
                     Group(Symbols.CLOUD, R.string.xbox_cloud_filter_scope) {
-                        Chip(stringResource(R.string.xbox_cloud_scope_mine), !filter.everything, { it.copy(everything = false) }, if (!filter.everything) Modifier.focusRequester(first) else Modifier)
-                        Chip(stringResource(R.string.xbox_cloud_scope_all), filter.everything, { it.copy(everything = true) }, if (filter.everything) Modifier.focusRequester(first) else Modifier)
+                        Chip(stringResource(R.string.xbox_cloud_scope_mine), !filter.everything, { it.copy(everything = false) }, if (!filter.everything) Modifier.focusRequester(first) else Modifier, counts.mine)
+                        Chip(stringResource(R.string.xbox_cloud_scope_all), filter.everything, { it.copy(everything = true) }, if (filter.everything) Modifier.focusRequester(first) else Modifier, counts.everything)
                     }
                     if (catalog.shelves.size > 1) Group(Symbols.SPARKLE, R.string.xbox_cloud_filter_shelf) {
                         catalog.shelves.forEach { shelf ->
-                            Chip(stringResource(shelf.label), shelf == filter.shelf, { it.copy(shelf = if (it.shelf == shelf) CloudShelf.ALL else shelf) }, alone = filter.copy(shelf = shelf))
+                            Chip(stringResource(shelf.label), shelf == filter.shelf, { it.copy(shelf = if (it.shelf == shelf) CloudShelf.ALL else shelf) }, count = counts.shelves[shelf])
                         }
                     }
                     val genres = remember(catalog, filter) { catalog.genres(filter) }
                     if (genres.isNotEmpty()) Group(Symbols.GENRE_UNKNOWN, R.string.xbox_cloud_filter_genre) {
-                        genres.forEach { (genre, _) -> Chip(genre, genre in filter.genres, { it.copy(genres = it.genres.toggle(genre)) }, alone = filter.copy(genres = setOf(genre))) }
+                        genres.forEach { (genre, games) -> Chip(genre, genre in filter.genres, { it.copy(genres = it.genres.toggle(genre)) }, count = games) }
                     }
                     Group(Symbols.SWITCH_ACCOUNT, R.string.xbox_cloud_filter_players) {
-                        CloudPlayers.entries.forEach { players -> Chip(stringResource(players.label), players in filter.players, { it.copy(players = it.players.toggle(players)) }, alone = filter.copy(players = setOf(players))) }
+                        CloudPlayers.entries.forEach { players -> Chip(stringResource(players.label), players in filter.players, { it.copy(players = it.players.toggle(players)) }, count = counts.players[players]) }
                     }
-                    Group(Symbols.TOUCH_APP, R.string.xbox_cloud_filter_controls) { Chip(stringResource(R.string.xbox_cloud_touch), filter.touch, { it.copy(touch = !it.touch) }, alone = filter.copy(touch = true)) }
-                    Group(Symbols.SORT, R.string.xbox_cloud_filter_sort) { CloudSort.entries.forEach { sort -> Chip(stringResource(sort.label), sort == filter.sort, { it.copy(sort = sort) }, counted = false) } }
+                    Group(Symbols.TOUCH_APP, R.string.xbox_cloud_filter_controls) { Chip(stringResource(R.string.xbox_cloud_touch), filter.touch, { it.copy(touch = !it.touch) }, count = counts.touch) }
+                    Group(Symbols.SORT, R.string.xbox_cloud_filter_sort) { CloudSort.entries.forEach { sort -> Chip(stringResource(sort.label), sort == filter.sort, { it.copy(sort = sort) }) } }
                     if (layout.choices.first < layout.choices.last) Group(Symbols.GRID_VIEW, R.string.xbox_cloud_filter_columns) {
                         layout.choices.forEach { n -> FilterChip("$n", n == layout.columns, { state.setColumns(XboxCloudLayout.kind(stage), n) }) }
                     }

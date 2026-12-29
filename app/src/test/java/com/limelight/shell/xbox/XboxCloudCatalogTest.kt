@@ -56,6 +56,20 @@ class XboxCloudCatalogTest {
         }
     }
 
+    @Test fun theFiltersCountsAreWhatEachAnswerWouldLeave() {
+        val answers = listOf(CloudFilter(), CloudFilter(genres = setOf("Akce")), CloudFilter(players = setOf(CloudPlayers.ONLINE)), CloudFilter(touch = true),
+            CloudFilter(genres = setOf("Rolové"), shelf = CloudShelf.POPULAR), CloudFilter(players = setOf(CloudPlayers.SOLO), shelf = CloudShelf.RECENT))
+        for (filter in answers + answers.map { it.copy(everything = true) }) {
+            val counts = catalog.counts(filter)
+            assertEquals("$filter", catalog.count(filter.copy(everything = false)), counts.mine)
+            assertEquals("$filter", catalog.count(filter.copy(everything = true)), counts.everything)
+            assertEquals("$filter", CloudShelf.entries.associateWith { catalog.count(filter.copy(shelf = it)) }, counts.shelves)
+            assertEquals("$filter", CloudPlayers.entries.associateWith { catalog.count(filter.copy(players = setOf(it))) }, counts.players)
+            assertEquals("$filter", catalog.count(filter.copy(touch = true)), counts.touch)
+            for ((genre, games) in catalog.genres(filter)) assertEquals("$filter, $genre", catalog.count(filter.copy(genres = setOf(genre))), games)
+        }
+    }
+
     @Test fun anEmptyShelfIsNotOffered() {
         assertFalse(CloudShelf.LEAVING in catalog.shelves)
         assertTrue(CloudShelf.NEW in catalog.shelves && CloudShelf.RECENT in catalog.shelves)

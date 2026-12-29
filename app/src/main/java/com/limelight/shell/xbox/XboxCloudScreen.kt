@@ -31,6 +31,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +90,7 @@ import com.limelight.shell.screens.TabPill
 import com.limelight.shell.settings.Appearance
 import com.limelight.shell.ui.*
 import com.limelight.xbox.CloudGame
+import com.limelight.xbox.CloudLibrary
 import com.limelight.xbox.CloudPause
 import com.limelight.xbox.CloudPicture
 import com.limelight.xbox.XboxLibrary
@@ -137,6 +139,13 @@ internal fun CloudNoteLook(note: CloudNote, all: Boolean) {
 /** The line at the bottom left: a name or a count in the text's own colour, what is said of it, and a mark before them. */
 internal data class CloudNote(val strong: String?, val text: String?, val icon: String? = null, val busy: Boolean = false, val warns: Boolean = false)
 
+/** What the page shows of the [library]; how far the covers are changes every second while they come, and is the bar's alone ([CloudBarTexts]). */
+@Composable
+private fun rememberCloudLists(library: XboxLibrary): State<CloudLibrary> {
+    val whole = library.state.collectAsStateWithLifecycle()
+    return remember(library) { derivedStateOf { whole.value.copy(ahead = null) } }
+}
+
 /**
  * The cloud's games (owner, 2026-12-28; prototype C): the player's strip, the box with the games played last, the tabs and the grid of covers.
  * Its first opening is [XboxCloudOpening]. What is on the device shows in the first frame.
@@ -147,7 +156,7 @@ internal fun XboxCloudScreen(appearance: Appearance) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val library = rememberXboxLibrary()
-    val now by library.state.collectAsStateWithLifecycle()
+    val now by rememberCloudLists(library)
     val state = remember(library, locale) { XboxCloudState.of(context, library, locale) }
     LaunchedEffect(library) { library.shown() }
     DisposableEffect(Unit) {
@@ -202,7 +211,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
     val tv = rememberTv()
     val k = stageUnit()
     val library = state.library
-    val now by library.state.collectAsStateWithLifecycle()
+    val now by rememberCloudLists(library)
     val source = rememberXbox()
     val account by source.account.collectAsStateWithLifecycle()
     val player = source.player.collectAsStateWithLifecycle().value ?: account.player()
@@ -450,7 +459,7 @@ private fun CloudDashboard(state: XboxCloudState, appearance: Appearance) {
         if (zone == CloudZone.GRID && at >= 0) jump(layout.rest(at / layout.columns, scrolled() / k, games.size))
     }
 
-    if (state.info == null) CloudBarTexts(state, zone, ::current, now.ahead?.takeIf { !it.finished && it.pause != CloudPause.STREAM && it.pause != CloudPause.METERED && now.failure == null }, inRows)
+    if (state.info == null) CloudBarTexts(state, zone, ::current, inRows)
 }
 
 /** The background follows the focus once it rests, a TV's too; only then the picture is fetched and decoded. */
@@ -614,7 +623,7 @@ private fun CloudSearchField(state: XboxCloudState, layout: XboxCloudLayout, onD
 
 /** Writes the hint bar's buttons and its note ([XboxCloudBar]). */
 @Composable
-private fun CloudBarTexts(state: XboxCloudState, zone: CloudZone, current: () -> CloudGame?, ahead: com.limelight.xbox.CloudAhead?, inRows: Boolean) {
+private fun CloudBarTexts(state: XboxCloudState, zone: CloudZone, current: () -> CloudGame?, inRows: Boolean) {
     val res = textResources()
     // One frame after the move: the bar's texts are laid out anew while the covers already run
     val latest by rememberUpdatedState(current)
@@ -625,7 +634,9 @@ private fun CloudBarTexts(state: XboxCloudState, zone: CloudZone, current: () ->
             game = it
         }
     }
-    val failed = state.library.state.collectAsStateWithLifecycle().value.failure != null
+    val library by state.library.state.collectAsStateWithLifecycle()
+    val failed = library.failure != null
+    val ahead = library.ahead?.takeIf { !it.finished && it.pause != CloudPause.STREAM && it.pause != CloudPause.METERED }
     val onGame = zone == CloudZone.GRID && state.page.games.isNotEmpty() || zone == CloudZone.BOX
     val hints = listOfNotNull(
         Hint(Glyph.A, res.getString(if (onGame) R.string.shell_hint_start else R.string.shell_hint_select)),

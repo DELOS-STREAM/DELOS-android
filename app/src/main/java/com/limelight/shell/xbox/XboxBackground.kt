@@ -97,7 +97,8 @@ internal fun XboxBackground(appearance: Appearance, modifier: Modifier = Modifie
     LaunchedEffect(target) {
         val from = greens
         if (still || from.dark != target.dark) greens = target
-        else if (from !== target) Animatable(0f).animateTo(1f, tween(XboxCloudBackdrop.TURNS, easing = LinearEasing)) { greens = from.towards(target, value) }
+        // In the wave's own frames: each step of the colours draws the whole program again
+        else if (from !== target) inEffectFrames(EffectPace.slow) { Animatable(0f).animateTo(1f, tween(XboxCloudBackdrop.TURNS, easing = LinearEasing)) { greens = from.towards(target, value) } }
     }
     var size by remember { mutableStateOf(IntSize.Zero) }
     var picture by remember { mutableStateOf(state.still?.takeIf { !cloud && it.greens === own }?.image) }
