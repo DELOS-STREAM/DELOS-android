@@ -15,16 +15,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsContext
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.unit.IntSize
 import dev.chrisbanes.haze.HazeEffectDrawScope
@@ -36,6 +41,7 @@ import dev.chrisbanes.haze.HazeSampling
 import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.sqrt
 
 /**
@@ -55,6 +61,8 @@ internal data class LensStyle(
     val tintUnderLight: Boolean = false,
     /** Whether it bends the picture and has its own edge light; false for a card's box, which a contour cuts ([CaretCardGlass]). */
     val edges: Boolean = true,
+    /** Where it stands in its window; [lensGlass] gives it. */
+    val place: GlassPlace? = null,
     /** The darkest tone it shows ([LensGlass.floor]), 0: none. */
     val floor: Float = 0f,
 )
@@ -69,7 +77,8 @@ internal const val GLASS_POINT = 1.433f
  */
 internal const val LENS_GLASS_SHADER = """
     uniform shader content;
-    uniform float2 origin;
+    uniform float2 origin;    // the glass's corner in the captured picture, outside it where the window cuts the glass
+    uniform float2 captured;  // the picture's size in whole pixels
     uniform float2 size;
     uniform float radius;
     uniform float2 lens;      // depth, pull
@@ -85,6 +94,8 @@ internal const val LENS_GLASS_SHADER = """
     uniform float soft;       // half the width of a sharp picture's one-pixel softness
     uniform float4 press;     // a finger: x, y, radius, how far it is down
 
+    // Outside the window there is no picture: its last pixel goes on
+    half4 look(float2 at) { return content.eval(clamp(at, float2(.5), max(captured - .5, float2(.5)))); }
     float sd(float2 p, float r) {
         float2 q = abs(p - size * .5) - size * .5 + r;
         return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
@@ -117,8 +128,8 @@ internal const val LENS_GLASS_SHADER = """
         half4 c = half4(0.0);
         if (count < 1.5) {
             float2 from = p - dir * pull(max(s, 0.0)) + origin;
-            c = soft <= 0.0 ? content.eval(from) : (content.eval(from + float2(soft, soft)) + content.eval(from + float2(-soft, soft)) +
-                content.eval(from + float2(soft, -soft)) + content.eval(from + float2(-soft, -soft))) * .25;
+            c = soft <= 0.0 ? look(from) : (look(from + float2(soft, soft)) + look(from + float2(-soft, soft)) +
+                look(from + float2(soft, -soft)) + look(from + float2(-soft, -soft))) * .25;
         } else {
             float2 across = float2(-n.y, n.x) * soft;
             for (int i = 0; i < 10; i++) {
@@ -126,7 +137,7 @@ internal const val LENS_GLASS_SHADER = """
                 if (k >= count) break;
                 float d = mix(near, far, (k + .5) / count);
                 float2 from = p + n * (s - d) - dir * pull(d) + origin;
-                c += content.eval(from + (mod(k, 2.0) < .5 ? across : -across));
+                c += look(from + (mod(k, 2.0) < .5 ? across : -across));
             }
             c /= half(count);
         }
@@ -159,7 +170,7 @@ internal const val LENS_GLASS_SHADER = """
 
 /** What [LENS_GLASS_SHADER] takes. */
 internal class LensUniforms(
-    val origin: Offset, val size: Size, val radius: Float, val depth: Float, val pull: Float, val oblique: Float, val unit: Float,
+    val origin: Offset, val captured: Size, val size: Size, val radius: Float, val depth: Float, val pull: Float, val oblique: Float, val unit: Float,
     val curve: FloatArray, val chroma: FloatArray, val edge: FloatArray, val axis: Offset, val floor: Float, val tint: Color, val over: Float,
     val soft: Float, val press: FloatArray,
 )
@@ -255,15 +266,21 @@ private class LensGlassRenderer : HazeEffectRenderer<LensStyle> {
     private val layers = ArrayList<GraphicsLayer>()
     private var key: Any? = null
 
+    /**
+     * Haze captures only what the window shows of the glass: the layer starts at the window's edge where that cuts the glass, and [modifierBounds]
+     * then starts outside it. This scope still starts at the glass, so the finished layer is moved back by as much.
+     */
     override fun HazeEffectDrawScope.draw(style: LensStyle) {
         val graphics = currentValueOf(LocalGraphicsContext)
         context = graphics
-        val whole = IntSize(ceil(size.width).toInt(), ceil(size.height).toInt())
+        val seen = style.place?.window() ?: size.toRect()
+        val captured = Size(minOf(size.width, seen.right) + modifierBounds.left, minOf(size.height, seen.bottom) + modifierBounds.top)
+        val whole = IntSize(ceil(captured.width).toInt(), ceil(captured.height).toInt())
         if (whole.width <= 0 || whole.height <= 0) return
         // Read while drawing: a tilt or a finger redraws, never recomposes
         val at = style.light.position.value
         val finger = style.press?.now()
-        val next = listOf(style, modifierBounds, whole, at, finger)
+        val next = listOf(style, modifierBounds, captured, at, finger)
         if (key != next) {
             key = next
             val bounds = modifierBounds
@@ -272,21 +289,26 @@ private class LensGlassRenderer : HazeEffectRenderer<LensStyle> {
             while (layers.size > passes.size) graphics.releaseGraphicsLayer(layers.removeAt(layers.lastIndex))
             while (layers.size < passes.size) layers += graphics.createGraphicsLayer()
             passes.forEachIndexed { i, pass ->
-                layers[i].renderEffect = lensGlassEffect(uniforms(style, bounds, m, pass, at, finger), pass.sigma * style.unit)
+                layers[i].renderEffect = lensGlassEffect(uniforms(style, bounds, captured, m, pass, at, finger), pass.sigma * style.unit)
                 layers[i].alpha = pass.alpha
                 layers[i].blendMode = pass.blend
             }
         }
         for (layer in layers) {
-            layer.record(size = whole) { this@draw.drawInput() }
-            drawLayer(layer)
+            layer.record(size = whole) {
+                // Cut between two pixels, the last one is half empty and the blur would spread that: the picture moved by one lies under it
+                if (whole.width > captured.width && seen.right < size.width || whole.height > captured.height && seen.bottom < size.height)
+                    this@draw.translate(1f, 1f) { this@draw.drawInput() }
+                this@draw.drawInput()
+            }
+            translate(-modifierBounds.left, -modifierBounds.top) { drawLayer(layer) }
         }
     }
 
-    private fun HazeEffectDrawScope.uniforms(style: LensStyle, bounds: Rect, m: Float, pass: LensGlass.Pass, at: Offset, finger: GlassPress.Now?): LensUniforms {
+    private fun HazeEffectDrawScope.uniforms(style: LensStyle, bounds: Rect, captured: Size, m: Float, pass: LensGlass.Pass, at: Offset, finger: GlassPress.Now?): LensUniforms {
         val far = at.getDistance()
         return LensUniforms(
-            origin = bounds.topLeft, size = bounds.size, radius = style.shape.topStart.toPx(bounds.size, this).coerceAtMost(bounds.size.minDimension / 2f),
+            origin = bounds.topLeft, captured = Size(floor(captured.width), floor(captured.height)), size = bounds.size, radius = style.shape.topStart.toPx(bounds.size, this).coerceAtMost(bounds.size.minDimension / 2f),
             depth = LensGlass.depth(style.large, m) * style.unit,
             pull = if (style.edges) LensGlass.pull(style.large, m) * style.unit * (1f + .08f * (finger?.down ?: 0f)) else 0f,
             oblique = if (style.large) .85f else 0f, unit = style.unit,
@@ -307,6 +329,14 @@ private class LensGlassRenderer : HazeEffectRenderer<LensStyle> {
     }
 }
 
+/** Where a glass stands in its window, asked while drawing: a moving or scaled glass has no value of its own to keep. */
+internal class GlassPlace {
+    var coordinates: LayoutCoordinates? = null
+
+    /** The window's bounds as the glass sees them, in its own pixels; null before it is placed. */
+    fun window(): Rect? = coordinates?.takeIf { it.isAttached }?.let { it.localBoundingBoxOf(it.findRootCoordinates(), clipBounds = false) }
+}
+
 /** A finger on glass that reacts to touch: the glass lights up round it and bends a little more, and lets go softly. Never consumes the touch. */
 internal class GlassPress {
     private val down = Animatable(0f)
@@ -325,7 +355,9 @@ internal class GlassPress {
 /** [LensGlass] of [style] over [input]: put it inside the element's clip, which cuts its outline. */
 @Composable
 internal fun Modifier.lensGlass(style: LensStyle, input: HazeInput): Modifier {
-    val glass = hazeEffect(factory = LensGlass, input = input, style = style, sampling = HazeSampling.FullResolution, expandLayerBounds = false)
+    val place = remember { GlassPlace() }
+    val glass = onPlaced { place.coordinates = it }
+        .hazeEffect(factory = LensGlass, input = input, style = remember(style) { style.copy(place = place) }, sampling = HazeSampling.FullResolution, expandLayerBounds = false)
     val press = style.press ?: return glass
     val scope = rememberCoroutineScope()
     return glass.pointerInput(press) {
