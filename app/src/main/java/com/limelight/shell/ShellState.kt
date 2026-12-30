@@ -375,7 +375,7 @@ class FocusTracker {
      * take it (it left the screen meanwhile), [screen] (the screen's own element, [ShellState.restoreScreenFocus]) takes it.
      * Returns whether an element took it.
      */
-    fun returnFocus(screen: (() -> Boolean)?, to: FocusRequester? = requester): Boolean =
+    fun returnFocus(to: FocusRequester? = requester, screen: (() -> Boolean)?): Boolean =
         to?.let { runCatching { it.requestFocus() }.getOrDefault(false) } == true ||
             runCatching { screen?.invoke() == true }.getOrDefault(false)
 

@@ -29,7 +29,7 @@ internal class ScreenFocus(private val shell: ShellState, private val tracker: F
     /** [to], the element that had the focus, else the screen's own ([ShellState.restoreScreenFocus]). Returns whether one took it. */
     private fun give(to: FocusRequester?): Boolean {
         feedback.silenceNextFocus()
-        return tracker.returnFocus(shell.restoreScreenFocus, to)
+        return tracker.returnFocus(to, shell.restoreScreenFocus)
     }
 
     /** A press of the D-pad: with nothing focused it only brings the focus back. Returns whether it did. */
