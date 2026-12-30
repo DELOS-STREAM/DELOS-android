@@ -135,6 +135,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * (`iris`, `rose`, ...); what is drawn over the video also `--es preview_picture white|black`: a plain picture instead of the game scene.
  * All of them but `loader`, `result`, the stream ones and [LayerPreviews] run the real `Shell` in a [PreviewWorld] (docs/GUI.md, "Screen previews");
  * `loader`, `result` and `stream_stats` draw `LaunchScene`, `StreamResultLayer` and `StreamStatsPanel` alone. Any other name is not handled here.
+ * Every shell preview takes `--ez preview_film true`: the world of the showcase film ([PreviewFixtures.film]).
  * Every preview of `ShellActivity` takes `--ei preview_interface_size 80…120` and `--es preview_locale <tag>` ([Variant]).
  */
 /** `--es preview_input controller|keyboard|pointer|touch` (every preview of the shell): as if that input was used last (an emulator has no pad). */
@@ -150,6 +151,8 @@ internal val LocalPreviewSize = androidx.compose.runtime.staticCompositionLocalO
 internal object ScreenPreviews {
     fun from(intent: Intent, @Suppress("UNUSED_PARAMETER") shell: ShellState): (@Composable () -> Unit)? {
         resetHooks()
+        PreviewFixtures.film = intent.getBooleanExtra("preview_film", false)
+        FirstUseHintPreview.off = PreviewFixtures.film
         PreviewFixtures.pairedPcs = intent.getIntExtra("preview_pcs", 0)
         PreviewFixtures.geranos = intent.getStringExtra("preview_geranos")
         // What the demo of Settings → About shows
