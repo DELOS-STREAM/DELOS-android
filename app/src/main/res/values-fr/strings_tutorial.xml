@@ -35,7 +35,6 @@
     <string name="tutorial_stream_chord_body">Pendant le jeu, appuie sur %1$s ensemble, puis relâche les boutons pour ouvrir le menu du stream : clavier, overlay de performances, débit et plus encore. Guide va à ton PC.</string>
     <string name="tutorial_stream_chord_try">Appuyer sur %1$s ensemble, puis relâcher</string>
     <string name="hint_guide_title">Guide sur ton PC</string>
-    <string name="hint_guide_handheld">Appuie sur Guide ou maintiens Retour une demi-seconde pour envoyer Guide au PC : l’overlay Steam ou la Game Bar.</string>
     <string name="hint_guide_back">Appuie sur Guide ou brièvement sur Retour pour envoyer Guide au PC : l’overlay Steam ou la Game Bar. Maintiens l’un ou l’autre pour la Vue des tâches sous Windows.</string>
     <string name="tutorial_leave_title">Déconnecter ou quitter</string>
     <string name="tutorial_leave_body">Déconnecter laisse le jeu tourner sur ton PC pour que tu puisses reprendre plus tard. Quitter l’appli ferme le jeu sur ton PC, sans confirmation.</string>

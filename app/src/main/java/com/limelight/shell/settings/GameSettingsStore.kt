@@ -3,7 +3,6 @@ package com.limelight.shell.settings
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.SharedPreferences
 import com.limelight.binding.input.geranos.GeranosPrefs
-import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.shell.data.ProfileStore
 import com.limelight.utils.RumblePreferences
 import java.util.UUID
@@ -96,14 +95,14 @@ class GameSettingsStore(private val base: SharedPreferences, pc: String, appId: 
 
     companion object {
         /**
-         * Rows that stay app-wide (owner, 2026-11-29): interface sounds and haptics, how the stream menu opens (its buttons, the
-         * swipe and Back opens the game bar, whose help depends on the buttons), the second screen of this device, actions and
+         * Rows that stay app-wide (owner, 2026-11-29): interface sounds and haptics, how the stream menu opens (its buttons and the
+         * swipe), the second screen of this device, actions and
          * links, and the hidden key-layout settings. "Use external display" and "Claim all USB devices" describe the device, not a
          * game, and are read where no game is known (the launch choosing a screen, the USB driver service), so they stay app-wide
          * too.
          */
         val APP_WIDE: Set<String> = setOf(
-            "ui_sounds", "ui_haptics", "ui_stream_menu_buttons", "ui_stream_menu_swipe", PreferenceConfiguration.BACK_GAME_BAR_PREF_STRING,
+            "ui_sounds", "ui_haptics", "ui_stream_menu_buttons", "ui_stream_menu_swipe",
             "display_second_role", "display_main_screen", "display_companion_dim", "display_companion_dim_minutes",
             "checkbox_enable_fullexdisplay", "checkbox_usb_bind_all",
             "link_test", "link_use_recommended", "import_special_button_file", "option_help_custom_keys",

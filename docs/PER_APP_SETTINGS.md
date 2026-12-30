@@ -156,7 +156,7 @@ control screen of an external display): `PreferenceConfiguration.readPreferences
 intensity and the statistics corner.
 
 App-wide, never per app (`GameSettingsStore.APP_WIDE`): `ui_sounds`, `ui_haptics`, `ui_stream_menu_buttons`,
-`ui_stream_menu_swipe`, `checkbox_back_game_bar` (how the menu opens; its help depends on the menu buttons), the second
+`ui_stream_menu_swipe` (how the menu opens), the second
 screen rows (`display_second_role`, `display_main_screen`, `display_companion_dim`, `display_companion_dim_minutes`), the
 device's screens and USB (`checkbox_enable_fullexdisplay`, `checkbox_usb_bind_all`: the launch picks the screen and the USB
 driver service claims devices where no game is known), the actions and links (`link_test`, `link_use_recommended`,

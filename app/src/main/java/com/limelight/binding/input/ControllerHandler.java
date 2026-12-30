@@ -3112,9 +3112,6 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             case GUIDE_TAP:
                 tapHold.pulseGuide(context);
                 break;
-            case TAP_MENU:
-                gestures.showGameMenu();
-                break;
             default:
                 break;
             }
@@ -3368,7 +3365,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         // Delos: on a console Guide/Home and Back are its own button from the press. On a PC stream both are decided on release (a tap: Guide) or
-        // after the hold time (Task View); Back with the preference off as in issue #102 (a tap: the stream menu, a hold: Guide)
+        // after the hold time (Task View)
         TapHoldButton tapHold = context.tapHold(keyCode);
         if (tapHold != null) {
             final boolean home = keyCode == KeyEvent.KEYCODE_BUTTON_MODE;
@@ -3381,7 +3378,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 if (tapHold.gesture.pressGuide(event.getEventTime())) refreshGuideState(context);
                 return true;
             }
-            tapHold.press(context, event.getEventTime(), home || prefConfig.backGameBar);
+            tapHold.press(event.getEventTime());
             return true;
         }
 
@@ -3780,7 +3777,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     /** Delos: a USB controller's Guide/PS button went down, as handleButtonDown. */
     private void usbGuideDown(InputDeviceContext context) {
         final long now = SystemClock.uptimeMillis();
-        if (!homeFromThePress) context.guideTapHold.press(context, now, true);
+        if (!homeFromThePress) context.guideTapHold.press(now);
         else if (context.guideTapHold.gesture.pressGuide(now)) refreshGuideState(context);
     }
 
@@ -3962,19 +3959,14 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         volatile Runnable timer;
         volatile Runnable pulseRelease;
 
-        /** The button went down on a PC stream: the release or the hold time decides. {@code windows}: Guide and Task View. */
-        void press(InputDeviceContext context, long at, boolean windows) {
-            if (!gesture.onDown(at, windows)) return;
+        /** The button went down on a PC stream: the release or the hold time decides. */
+        void press(long at) {
+            if (!gesture.onDown(at)) return;
             timer = () -> {
                 timer = null;
-                GuideTapHold.Action action = gesture.onHoldTimeout(SystemClock.uptimeMillis());
-                if (action == GuideTapHold.Action.GUIDE_DOWN) {
-                    refreshGuideState(context);
-                } else if (action == GuideTapHold.Action.TASK_VIEW) {
-                    StreamKeyHandler.sendKeys(conn, TASK_VIEW_KEYS);
-                }
+                if (gesture.onHoldTimeout(SystemClock.uptimeMillis()) == GuideTapHold.Action.TASK_VIEW) StreamKeyHandler.sendKeys(conn, TASK_VIEW_KEYS);
             };
-            mainThreadHandler.postAtTime(timer, at + gesture.holdMs());
+            mainThreadHandler.postAtTime(timer, at + GuideTapHold.HOLD_MS);
         }
 
         boolean holdsGuide() { return gesture.isGuideDown() || pulseRelease != null; }

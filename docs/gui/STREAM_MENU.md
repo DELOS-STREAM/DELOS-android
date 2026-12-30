@@ -283,7 +283,7 @@ The design is "Console tiles" (prototype B, approved):
   `ControllerHandler.menuShortcut`, also over the Full keyboard. `ControllerHandler.button` reads a Select or Start that arrives as another key.
 - **Back is the stream's own button** (owner, 2026-12-28; before that a tap opened the menu, issue
   [#102](https://github.com/DELOS-STREAM/DELOS-android/issues/102)). It concerns the Back **key** of a handheld or a controller:
-  - PC: a tap is a short Guide pulse, a hold Task View (`checkbox_back_game_bar`, on by default; off: a tap opens the menu, a hold is Guide).
+  - PC: a tap is a short Guide pulse, a hold Task View, always (owner, 2026-12-30: no setting; an earlier `checkbox_back_game_bar` in a profile is not read).
     `GuideTapHold` decides, `ControllerHandler` keeps one per button and the hold timer.
   - PlayStation and XBOX (off in releases): the PS or XBOX button itself, down with the press and up with the release.
   - A handheld whose Back is an input device of its own counts too (`ControllerHandler.isHandheldBack`); a TV's internal Back does not.

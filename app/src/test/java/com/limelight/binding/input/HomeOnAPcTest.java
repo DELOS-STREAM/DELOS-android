@@ -28,7 +28,7 @@ import java.util.List;
 @Config(sdk = 33, shadows = {ShadowMoonBridge.class, ShadowGameManager.class})
 public class HomeOnAPcTest extends PadOnAStream {
     private static final int GUIDE = ControllerPacket.SPECIAL_BUTTON_FLAG, A = ControllerPacket.A_FLAG, B = ControllerPacket.B_FLAG;
-    private static final int HOLD = GuideTapHold.WINDOWS_HOLD_MS + 20;
+    private static final int HOLD = GuideTapHold.HOLD_MS + 20;
 
     private void taskView(boolean opened) {
         verify(conn, opened ? atLeastOnce() : never()).sendKeyboardInput(anyShort(), anyByte(), anyByte(), anyByte());
@@ -36,7 +36,6 @@ public class HomeOnAPcTest extends PadOnAStream {
 
     @Test
     public void aTapIsOneGuidePress() throws Exception {
-        prefs.backGameBar = false;
         start(NvConnection.class);
         down(KeyEvent.KEYCODE_BUTTON_MODE);
         assertEquals("undecided", List.of(), told());

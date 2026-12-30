@@ -465,7 +465,6 @@ com/limelight/shell/screens/TutorialParts.kt
 com/limelight/shell/screens/TutorialPress.kt
 com/limelight/shell/screens/TutorialScreen.kt
 com/limelight/shell/screens/WelcomeIntro.kt
-com/limelight/shell/settings/BackGameBarSettings.kt
 com/limelight/shell/settings/GameSettingsStore.kt
 com/limelight/shell/settings/MenuAutoSave.kt
 com/limelight/shell/settings/CameraCutout.kt

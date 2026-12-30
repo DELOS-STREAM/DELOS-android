@@ -184,7 +184,6 @@ internal object SettingsLayout {
             "checkbox_hide_clipboard_content",
         )),
         Section(SettingsTab.CONTROLS, R.string.settings_native_section_stream_menu, listOf(
-            "checkbox_back_game_bar",
             "ui_stream_menu_buttons",
             "ui_stream_menu_swipe",
         )),
