@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.em
 import com.limelight.R
 import com.limelight.shell.data.Pc
 import com.limelight.shell.data.Playtime
@@ -49,6 +51,7 @@ import com.limelight.shell.data.PlaytimeStore
 import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.ShellText
+import com.limelight.shell.platform.stringResource
 import com.limelight.shell.ui.Figtree
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalReducedMotion
@@ -97,15 +100,15 @@ fun rememberProfilePlaytime(profiles: ProfileStore): Playtime {
     return remember(store, current, changes, resumes) { store.total(ProfileStore.currentId(context)) }
 }
 
-/** The card's first reading: an accent [eyebrow] over its amount, each number large with its smaller unit after it. */
+/** The card's first reading: its amount, each number strong with its quieter unit after it, over a small [caption]. */
 @Immutable
-internal data class SideLead(val eyebrow: String, val amount: List<PlaytimeFormat.Parts>)
+internal data class SideLead(val caption: String, val amount: List<PlaytimeFormat.Parts>)
 
-/** The card's second reading: a quiet [eyebrow] over a line of text; with [score] the Gamerscore's mark stands before it. */
+/** The card's second reading: a short text over its [caption]; with [score] the Gamerscore's mark stands before it. */
 @Immutable
-internal data class SideAside(val eyebrow: String, val text: String, val score: Boolean = false)
+internal data class SideAside(val caption: String, val text: String, val score: Boolean = false)
 
-/** What the header's card says: two readings with the divider between them, one alone without it, or no card at all. */
+/** What the header's card says: two readings beside each other, one alone, or no card at all. */
 @Immutable
 internal data class SideStats(val lead: SideLead?, val aside: SideAside?)
 
@@ -113,53 +116,71 @@ internal data class SideStats(val lead: SideLead?, val aside: SideAside?)
 @Composable
 internal fun playtimeStats(playtime: Playtime): SideStats {
     val texts = rememberPlaytimeTexts(playtime, rememberResumes())
-    return remember(texts) { SideStats(SideLead(texts.eyebrowTime, listOf(texts.full)), SideAside(texts.eyebrowLast, texts.last)) }
+    val time = stringResource(R.string.playtime_eyebrow_time)
+    val last = stringResource(R.string.playtime_eyebrow_last)
+    return remember(texts, time, last) { SideStats(SideLead(time, listOf(texts.full)), SideAside(last, texts.last)) }
 }
 
-/** Between a number and its unit, between two amounts of one reading, on each side of the divider, and the Gamerscore's mark: stage pixels. */
+/** Between a number and its unit, between two amounts of one reading, and the Gamerscore's mark: stage pixels. */
 private const val UNIT_GAP = 8f
 private const val AMOUNT_GAP = 12f
-private const val DIVIDER_GAP = 28f
-private const val SCORE_MARK = 22f
+private const val SCORE_MARK = 26f
+private const val MARK_GAP = 10f
 
-/** The card's air: at its sides, over the capitals and under the values (about 28 to the eye on both), and between an eyebrow and its value. */
-private const val CARD_SIDE = 30f
-private const val CARD_TOP = 31f
-private const val CARD_BOTTOM = 24f
-private const val READING_GAP = 14f
+/** The card (owner, 2026-12-30, prototype `build/statistiky-1`, 1): its margin and air, between the two readings, and between a value and its caption. */
+private const val CARD_MARGIN = 12f
+private const val CARD_SIDE = 28f
+private const val CARD_AIR = 22f
+private const val READINGS_GAP = 28f
+private const val CAPTION_GAP = 5f
+private const val VALUE = 28f
+private const val CAPTION = 22f
 
-/**
- * The width the header's stat card needs for its texts on one line at their full size, stage pixels from the card's outer edges (its
- * margin included): the side menu widens to it (`ui/Layers.kt · sideMenuWidth`) instead of shrinking or cutting a reading. 0 without a card.
- */
 @Composable
-internal fun sideMenuHeaderNeed(stats: SideStats): Float {
+private fun numberStyle(quiet: Boolean = false) = LocalDelosColors.current.let {
+    TextStyle(color = if (quiet) it.text2 else it.text, fontFamily = Figtree, fontWeight = if (quiet) FontWeight.Medium else FontWeight.SemiBold, fontSize = VALUE.tpx, lineHeight = 1.15.em, fontFeatureSettings = "tnum")
+}
+
+@Composable
+private fun captionStyle() = TextStyle(color = LocalDelosColors.current.text3, fontFamily = Figtree, fontSize = CAPTION.tpx, lineHeight = 1.2.em)
+
+/** How wide the two readings are on one line each at their full size, stage pixels; 0 for one that is not there. */
+@Composable
+private fun readingWidths(stats: SideStats): Pair<Float, Float> {
     val measurer = rememberTextMeasurer()
     val stage = LocalStage.current
     val k = stage.dpPerPx * LocalDensity.current.density
-    val colors = LocalDelosColors.current
-    val eyebrow = eyebrowStyle(colors.text3, shadow = null)
-    val number = valueStyle(colors.text, 31, FontWeight.Bold, shadow = null)
-    val unit = valueStyle(colors.text2, 21, FontWeight.SemiBold, shadow = null)
-    val last = valueStyle(colors.text2, 24, FontWeight.SemiBold, shadow = null)
+    val number = numberStyle()
+    val unit = numberStyle(quiet = true)
+    val caption = captionStyle()
+    // One more for the rounding of the measured widths
     fun w(text: String, style: TextStyle) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width / k
-    val trail = eyebrowTrail()
     val lead = stats.lead?.let { s ->
-        maxOf(w(s.eyebrow, eyebrow) + trail, s.amount.map { w(it.number, number) + UNIT_GAP + w(it.unit, unit) }.sum() + AMOUNT_GAP * (s.amount.size - 1))
-    }
-    val aside = stats.aside?.let { s -> maxOf(w(s.eyebrow, eyebrow) + trail, w(s.text, last) + if (s.score) stage.textPx(SCORE_MARK) + UNIT_GAP else 0f) }
-    if (lead == null && aside == null) return 0f
-    // margin 12 + padding [CARD_SIDE] on each side, the two gaps around the 2 px divider; +1 for rounding of the measured widths
-    return 2 * (12f + CARD_SIDE) + (lead ?: 0f) + (if (lead != null && aside != null) 2 * DIVIDER_GAP + 2f else 0f) + (aside ?: 0f) + 1f
+        maxOf(w(s.caption, caption), s.amount.map { w(it.number, number) + UNIT_GAP + w(it.unit, unit) }.sum() + AMOUNT_GAP * (s.amount.size - 1)) + 1f
+    } ?: 0f
+    val aside = stats.aside?.let { s -> maxOf(w(s.caption, caption), w(s.text, number) + if (s.score) stage.textPx(SCORE_MARK) + MARK_GAP else 0f) + 1f } ?: 0f
+    return lead to aside
 }
 
 /**
- * The size of the card's two eyebrows, stage pixels, on a stage whose panel stops growing [over] stage pixels before their texts fit
- * ([sideMenuWidth]; Thor's lower screen, the Pocket Micro): what is left of the smallest text [size] at which they are [width] wide together,
- * never under their design size. Null: they fit.
+ * The width the header's stat card needs for its readings beside each other at their full size, stage pixels from the card's outer edges (its
+ * margin included): the side menu widens to it (`ui/SideMenuStyle.kt · sideMenuWidth`) instead of shrinking or cutting a reading. 0 without a card.
  */
-internal fun sideMenuEyebrow(size: Float, width: Float, over: Float): Float? =
-    if (over <= 0f) null else maxOf(EYEBROW_SIZE, size * (1f - over / width))
+@Composable
+internal fun sideMenuHeaderNeed(stats: SideStats): Float {
+    val (lead, aside) = readingWidths(stats)
+    if (lead == 0f && aside == 0f) return 0f
+    return 2 * (CARD_MARGIN + CARD_SIDE) + lead + (if (lead > 0f && aside > 0f) READINGS_GAP else 0f) + aside
+}
+
+/**
+ * How wide the first reading's column is in a card with [room] for both: half of it, as wide as its text where that is more, and never so wide
+ * that the second one would not fit. Null: they do not fit beside each other and stand one under the other.
+ */
+internal fun sideLeadColumn(room: Float, lead: Float, aside: Float): Float? {
+    val free = room - READINGS_GAP
+    return if (lead + aside > free) null else maxOf(lead, minOf(free / 2f, free - aside))
+}
 
 /** The line under the header's name: [text], with a [state] its live dot before it, and what the dot means after it where [text] does not say it. */
 data class SideLine(val text: String, val state: SidePcState? = null, val label: String? = null)
@@ -181,7 +202,7 @@ internal fun SideMenuHeader(avatar: @Composable BoxScope.() -> Unit, name: Strin
     val lead = stats.lead
     val aside = stats.aside
     val spoken = listOfNotNull(name, listOfNotNull(line.text, line.label).joinToString(" · "), // l10n-ignore: the status lines' separator
-        lead?.let { (listOf(it.eyebrow) + it.amount.flatMap { a -> listOf(a.number, a.unit) }).joinToString(" ") }, aside?.let { "${it.eyebrow} ${it.text}" }).joinToString()
+        lead?.let { (listOf(it.caption) + it.amount.flatMap { a -> listOf(a.number, a.unit) }).joinToString(" ") }, aside?.let { "${it.caption} ${it.text}" }).joinToString()
     Column(Modifier.staggerEntrance().fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }) {
         Row(
             Modifier.padding(horizontal = 12.px),
@@ -214,55 +235,51 @@ internal fun SideMenuHeader(avatar: @Composable BoxScope.() -> Unit, name: Strin
 private fun StatCard(stats: SideStats, still: Boolean) {
     val colors = LocalDelosColors.current
     val stage = LocalStage.current
-    val measurer = rememberTextMeasurer()
-    val eyebrowStyle = eyebrowStyle(colors.text3, shadow = null)
-    val eyebrowsWidth = listOfNotNull(stats.lead?.eyebrow, stats.aside?.eyebrow).sumOf { measurer.measure(it, eyebrowStyle).size.width } / (stage.dpPerPx * LocalDensity.current.density)
-    val need = sideMenuHeaderNeed(stats)
-    val eyebrow = sideMenuEyebrow(stage.textPx(EYEBROW_SIZE), eyebrowsWidth, need - (SideMenuStyle.frame(stage, need).width - 2 * SIDE_MENU_PADDING))
+    val (lead, aside) = readingWidths(stats)
+    val room = SideMenuStyle.frame(stage, sideMenuHeaderNeed(stats)).width - 2 * (SIDE_MENU_PADDING + CARD_MARGIN + CARD_SIDE)
+    val both = stats.lead != null && stats.aside != null
+    val column = if (both) sideLeadColumn(room, lead, aside) else null
     val enter = if (still) EnterTransition.None else fadeIn(tween(Motion.FADE, easing = Motion.Ease)) + expandHorizontally(tween(Motion.FADE, easing = Motion.Ease))
-    Row(
-        Modifier
-            .padding(start = 12.px, end = 12.px, top = 28.px)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.px))
-            .background(colors.surface)
-            .border(1.px, colors.line, RoundedCornerShape(24.px))
-            .padding(start = CARD_SIDE.px, end = CARD_SIDE.px, top = CARD_TOP.px, bottom = CARD_BOTTOM.px),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AnimatedVisibility(stats.lead != null, enter = enter, exit = ExitTransition.None) { stats.lead?.let { LeadReading(it, eyebrow) } }
-        AnimatedVisibility(stats.lead != null && stats.aside != null, enter = enter, exit = ExitTransition.None) {
-            Box(Modifier.padding(horizontal = DIVIDER_GAP.px)) { StatDivider() }
-        }
-        AnimatedVisibility(stats.aside != null, enter = enter, exit = ExitTransition.None) { stats.aside?.let { AsideReading(it, eyebrow) } }
+    val card = Modifier
+        .padding(start = CARD_MARGIN.px, end = CARD_MARGIN.px, top = 24.px)
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(24.px))
+        .background(colors.surface)
+        .border(1.px, colors.line, RoundedCornerShape(24.px))
+        .padding(horizontal = CARD_SIDE.px, vertical = CARD_AIR.px)
+    val first: @Composable () -> Unit = {
+        AnimatedVisibility(stats.lead != null, enter = enter, exit = ExitTransition.None) { stats.lead?.let { LeadReading(it, if (column == null) Modifier else Modifier.width((column + READINGS_GAP).px)) } }
     }
+    val second: @Composable () -> Unit = {
+        AnimatedVisibility(stats.aside != null, enter = enter, exit = ExitTransition.None) { stats.aside?.let { AsideReading(it) } }
+    }
+    if (both && column == null) Column(card, verticalArrangement = Arrangement.spacedBy(16.px)) { first(); second() }
+    else Row(card) { first(); second() }
 }
 
 @Composable
-private fun LeadReading(lead: SideLead, eyebrow: Float?) {
-    val colors = LocalDelosColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(READING_GAP.px)) {
-        Eyebrow(lead.eyebrow, colors.accentText, shadow = null, size = eyebrow)
-        Row(Modifier.height(StatLines.value.px), horizontalArrangement = Arrangement.spacedBy(AMOUNT_GAP.px)) {
+private fun LeadReading(lead: SideLead, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(CAPTION_GAP.px)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(AMOUNT_GAP.px)) {
             lead.amount.forEach { amount ->
-                Row(Modifier.alignByBaseline(), horizontalArrangement = Arrangement.spacedBy(UNIT_GAP.px)) {
-                    BasicText(amount.number, Modifier.alignByBaseline(), style = valueStyle(colors.text, 31, FontWeight.Bold, shadow = null), maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
-                    BasicText(amount.unit, Modifier.alignByBaseline(), style = valueStyle(colors.text2, 21, FontWeight.SemiBold, shadow = null), maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
+                Row(horizontalArrangement = Arrangement.spacedBy(UNIT_GAP.px)) {
+                    BasicText(amount.number, style = numberStyle(), maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
+                    BasicText(amount.unit, style = numberStyle(quiet = true), maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
                 }
             }
         }
+        BasicText(lead.caption, style = captionStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
-private fun AsideReading(aside: SideAside, eyebrow: Float?) {
-    val colors = LocalDelosColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(READING_GAP.px)) {
-        Eyebrow(aside.eyebrow, colors.text3, shadow = null, size = eyebrow)
-        Row(Modifier.height(StatLines.value.px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UNIT_GAP.px)) {
+private fun AsideReading(aside: SideAside) {
+    Column(verticalArrangement = Arrangement.spacedBy(CAPTION_GAP.px)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MARK_GAP.px)) {
             if (aside.score) ScoreMark(SCORE_MARK)
-            BasicText(aside.text, style = valueStyle(colors.text2, 24, FontWeight.SemiBold, shadow = null), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(aside.text, style = numberStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        BasicText(aside.caption, style = captionStyle(), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

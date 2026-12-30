@@ -97,8 +97,8 @@ class XboxSideMenuTest {
         show(XboxFakes("no_hours")); val score = need
         show(XboxFakes("no_score")); val hours = need
         show(XboxFakes("bare")); assertEquals(0f, need, 0f)
-        // The card's margins once, the divider with its gaps once
-        assertEquals(both, score + hours - 85f + 58f, 1f)
+        // The card's margins once, the gap between the readings once
+        assertEquals(both, score + hours - 80f + 28f, 1f)
     }
 
     /** They can come while the menu is open. */
@@ -109,7 +109,7 @@ class XboxSideMenuTest {
         assertEquals("NocniMeiton, Microsoft account", spoken(view))
         source.player.value = XboxFakes("ready").player.value
         time.run(100)
-        assertEquals("Klára Dvořáková, Game Pass Starter Edition, CLOUD TIME LEFT 11 h 20 min, GAMERSCORE 48,250", spoken(view))
+        assertEquals("Klára Dvořáková, Game Pass Starter Edition, Cloud time left 11 h 20 min, Gamerscore 48,250", spoken(view))
         source.signOut()
         time.run(100)
         assertEquals("XBOX, No Microsoft account signed in", spoken(view))

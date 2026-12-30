@@ -52,10 +52,9 @@ internal fun xboxSideStats(): SideStats {
         }
     }
     val (left, score) = known
-    val locale = PlaytimeFormat.localeOf(textResources())
     return SideStats(
-        left?.let { SideLead(stringResource(R.string.xbox_side_left).uppercase(locale), amountsOf(xboxTime(it))) },
-        score?.let { SideAside("Gamerscore".uppercase(locale), groupedNumber(it), score = true) }, // l10n-ignore
+        left?.let { SideLead(stringResource(R.string.xbox_side_left), amountsOf(xboxTime(it))) },
+        score?.let { SideAside("Gamerscore", groupedNumber(it), score = true) }, // l10n-ignore
     )
 }
 

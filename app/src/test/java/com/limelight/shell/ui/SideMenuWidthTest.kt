@@ -1,6 +1,6 @@
 package com.limelight.shell.ui
 
-import com.limelight.shell.screens.sideMenuEyebrow
+import com.limelight.shell.screens.sideLeadColumn
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -28,12 +28,12 @@ class SideMenuWidthTest {
         assertEquals(680f, sideMenuWidth(need = 900f, stageWidth = 1000f), 0f)
     }
 
-
-    /** The panel stops growing on a small stage: only the capitals over the two values give way, never under their design size. */
+    /** Two equal columns, the first as wide as its text needs; one under the other where both do not fit. */
     @Test
-    fun theCardsCapitalsGiveWayWhereThePanelCannotGrow() {
-        assertNull(sideMenuEyebrow(size = 25f, width = 500f, over = -20f))
-        assertEquals(20f, sideMenuEyebrow(size = 25f, width = 500f, over = 100f)!!, .001f)
-        assertEquals(14f, sideMenuEyebrow(size = 25f, width = 500f, over = 400f)!!, 0f)
+    fun theReadingsShareTheCard() {
+        assertEquals(256f, sideLeadColumn(room = 540f, lead = 200f, aside = 180f)!!, 0f)
+        assertEquals("a long time", 320f, sideLeadColumn(room = 540f, lead = 320f, aside = 180f)!!, 0f)
+        assertEquals("a long second one", 212f, sideLeadColumn(room = 540f, lead = 200f, aside = 300f)!!, 0f)
+        assertNull(sideLeadColumn(room = 400f, lead = 200f, aside = 180f))
     }
 }
