@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.LayoutCoordinates
 import com.limelight.shell.platform.LocalContext
+import kotlinx.coroutines.flow.first
 
 /**
  * The one clock of every focus border that moves ([Mercury]). It runs only while a border is drawn: a border that draws says so ([seen]), and
@@ -71,8 +72,15 @@ internal class FocusClock {
         return true
     }
 
-    suspend fun run() = snapshotFlow { running }.collect { on ->
-        if (on) inEffectFrames { while (true) if (!withFrameNanos(::tick)) break }
+    /**
+     * Runs for good, asleep while no border is drawn. It asks anew each time it stopped: a border drawn in the very frame it gave up has it
+     * [running] again already, which a flow of its changes would never tell (every border stood still from then on; owner, 2026-12-30).
+     */
+    suspend fun run(): Nothing {
+        while (true) {
+            snapshotFlow { running }.first { it }
+            inEffectFrames { while (withFrameNanos(::tick)) Unit }
+        }
     }
 
     private companion object {

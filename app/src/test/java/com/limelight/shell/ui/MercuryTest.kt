@@ -1,8 +1,15 @@
 package com.limelight.shell.ui
 
+import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.snapshots.Snapshot
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -289,6 +296,42 @@ class MercuryTest {
         assertFalse(clock.running)
         clock.seen()
         assertTrue(clock.running && clock.tick(2_000_000_000L))
+    }
+
+    /**
+     * One border goes and the next is drawn in the very frame the clock gives up: every border of the app stood still from then on, until a
+     * restart (owner, 2026-12-30, in Game info and after a console's start he had cancelled).
+     */
+    @Test
+    fun aBorderDrawnAsTheClockStopsStartsItAgain() {
+        // The main thread's queue: what a frame resumes goes on only after the frame
+        val queue = ArrayDeque<Runnable>()
+        val main = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) { queue += block }
+        }
+        fun runCurrent() { while (queue.isNotEmpty()) queue.removeFirst().run() }
+        val frames = BroadcastFrameClock()
+        val clock = FocusClock()
+        val job = CoroutineScope(main + frames).launch { clock.run() }
+        var nanos = 0L
+        fun frame(drawn: Boolean) {
+            nanos += 20_000_000L
+            frames.sendFrame(nanos)
+            // The frame's drawing, before the clock's own coroutine goes on
+            if (drawn) clock.seen()
+            Snapshot.sendApplyNotifications()
+            runCurrent()
+        }
+        runCurrent()
+        for (gap in 1..8) {
+            repeat(5) { frame(drawn = true) }
+            repeat(gap) { frame(drawn = false) }
+            repeat(3) { frame(drawn = true) }
+            val before = clock.now
+            repeat(3) { frame(drawn = true) }
+            assertTrue("after $gap frames without a border it runs: $before to ${clock.now}", clock.now > before)
+        }
+        job.cancel()
     }
 
     @Test
