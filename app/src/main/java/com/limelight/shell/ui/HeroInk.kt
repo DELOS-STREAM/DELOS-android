@@ -92,6 +92,18 @@ internal fun rememberTagInk(content: Color, surface: Color, fill: Color = Color.
     } to ink
 }
 
+/** A tag's rim ([rim], the look's own) with its words in [ink]: where they turned to the opposite ink the rim turns with them, a quiet line of the same ink. */
+@Composable
+internal fun tagRim(rim: Color, ink: Color): Color {
+    val turned = !TvLook.on && if (LocalDelosColors.current.dark) ink.luminance() < TURNED else ink.luminance() > 1f - TURNED
+    val shown by animateColorAsState(if (turned) ink.copy(alpha = RIM) else rim, if (LocalReducedMotion.current) snap() else tween(INK_MS / 2, easing = Motion.Ease), label = "tagRim")
+    return shown
+}
+
+/** The luminance under which a dark theme's words have turned dark, and the rim's share of the ink then. */
+private const val TURNED = .2f
+private const val RIM = .32f
+
 /** The steps in which a tag's place counts, and a tag's height, stage px. */
 private const val STEP = 48f
 private const val PILL = 40f

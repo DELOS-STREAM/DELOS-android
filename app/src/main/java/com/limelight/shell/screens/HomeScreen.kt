@@ -1719,7 +1719,7 @@ internal fun Pill(entries: List<PillEntry>, words: Color, icons: Color, fill: Mo
             .then(measured)
             .clip(CircleShape)
             .then(fill)
-            .border(1.px, border, CircleShape)
+            .border(1.px, com.limelight.shell.ui.tagRim(border, textColor), CircleShape)
             .padding(horizontal = 16.px, vertical = 6.px),
         verticalAlignment = Alignment.CenterVertically,
     ) {

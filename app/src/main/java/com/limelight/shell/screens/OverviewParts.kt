@@ -61,6 +61,7 @@ import com.limelight.shell.ui.backdropBlur
 import com.limelight.shell.ui.hsl
 import com.limelight.shell.ui.px
 import com.limelight.shell.ui.rememberTagInk
+import com.limelight.shell.ui.tagRim
 import com.limelight.shell.ui.stageUnit
 import com.limelight.shell.ui.glass
 import com.limelight.shell.ui.glassHalo
@@ -107,7 +108,7 @@ internal fun OverviewTag(icon: String?, label: String, look: TagLook = TagLook.P
     Row(
         // A TV draws the pill's plate in its shape, without a clip per tag (docs/gui/PERFORMANCE.md)
         measured.height(40.px).then(if (com.limelight.shell.ui.TvLook.on) Modifier.background(com.limelight.shell.ui.tvPlate(fill), CircleShape) else Modifier.glassHalo(CircleShape).clip(CircleShape).glass(GlassRole.BADGE, fill, CircleShape))
-            .border(1.px, border, CircleShape).padding(horizontal = 16.px),
+            .border(1.px, if (onHero) tagRim(border, content) else border, CircleShape).padding(horizontal = 16.px),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.px),
     ) {
         if (icon != null) Symbol(icon, 23.tpx, if (genre || content != words) content else colors.accent2Text)
