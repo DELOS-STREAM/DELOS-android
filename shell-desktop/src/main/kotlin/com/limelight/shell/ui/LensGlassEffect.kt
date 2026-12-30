@@ -16,6 +16,7 @@ private val lensGlassRuntime by lazy { RuntimeEffect.makeForShader(LENS_GLASS_SH
 internal fun lensGlassEffect(u: LensUniforms, sigma: Float): RenderEffect? {
     val b = RuntimeShaderBuilder(lensGlassRuntime)
     b.uniform("origin", u.origin.x, u.origin.y)
+    b.uniform("captured", u.captured.width, u.captured.height)
     b.uniform("size", u.size.width, u.size.height)
     b.uniform("radius", u.radius)
     b.uniform("lens", u.depth, u.pull)

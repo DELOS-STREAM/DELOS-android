@@ -22,6 +22,7 @@ private object LensGlassShader {
     fun effect(u: LensUniforms, sigma: Float): RenderEffect {
         val s = shader
         s.setFloatUniform("origin", u.origin.x, u.origin.y)
+        s.setFloatUniform("captured", u.captured.width, u.captured.height)
         s.setFloatUniform("size", u.size.width, u.size.height)
         s.setFloatUniform("radius", u.radius)
         s.setFloatUniform("lens", u.depth, u.pull)
