@@ -192,7 +192,6 @@ object Symbols {
     const val CLIPBOARD_PRIVACY = "\uE308"
     const val WIDTH = "\uE534"
     const val HEIGHT = "\uE536"
-    const val ALIGNMENT = "\uE50A"
     const val STICKY_KEYS = "\uE3E2"
     const val DELOS_GERANOS = "\uF169"
     const val GERANOS_LAYOUT = "\uE1FC"
