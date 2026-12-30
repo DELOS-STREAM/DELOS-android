@@ -1164,7 +1164,7 @@ fun Shell(
                     }
                 }
 
-                if (com.limelight.shell.xbox.XBOX_BUILT) com.limelight.shell.xbox.XboxCloudLayer((shell.layer as? Layer.XboxCloud)?.sheet) {
+                if (com.limelight.shell.xbox.XBOX_BUILT) com.limelight.shell.xbox.XboxCloudLayer((shell.layer as? Layer.XboxCloud)?.sheet, haze) {
                     feedback.play(Cue.BACK)
                     shell.closeLayer()
                 }

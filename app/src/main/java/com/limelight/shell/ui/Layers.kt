@@ -72,6 +72,7 @@ import androidx.compose.ui.graphics.addOutline
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeSourceSelection
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
@@ -164,7 +165,7 @@ enum class GlassRole(internal val large: Boolean, internal val pressable: Boolea
     /** Small and read only (badges, info pills, chips over cover art, PIN digit boxes): clear glass. */
     BADGE(large = false, pressable = false),
 
-    /** Large (hint bubbles, help panels and docks, cards, dialogs, sheets, menus, the side menu, the top navigation): regular glass. */
+    /** Large (hint bubbles, help panels and docks, cards, windows, sheets, menus, the side menu, the top navigation): regular glass. */
     PANEL(large = true, pressable = false),
 }
 
@@ -411,6 +412,19 @@ fun Modifier.glass(
 internal fun Modifier.glassPanel(tint: Color, shape: RoundedCornerShape, source: HazeState? = LocalBackdropHaze.current): Modifier =
     if (rememberTv()) background(tvPlate(tint), shape) else glassHalo(shape, source).clip(shape).glass(GlassRole.PANEL, tint, shape, source)
 
+/** The glass of a window over the screen's content (a dialog, a filter, an offer, a sheet, the side menu) in [shape] over [source], in the one tint of them all ([windowTint]). */
+@Composable
+internal fun Modifier.glassWindow(shape: RoundedCornerShape, source: HazeState?, still: Color = LocalDelosColors.current.surface3): Modifier =
+    glassPanel(windowTint(still), shape, source)
+
+/**
+ * The tint of a window's glass, one for all of them: `surface3`, the side menu's (owner, 2026-12-30: its colour is right). Over glass that sees
+ * the dim it is the darker, more coloured and more readable one: every palette tint is raised to [GLASS_LIFT_LARGE], so `surface`, the thinner
+ * token, only lets more of the picture's own colour through. Where no live glass runs, the [still] token the window always had.
+ */
+@Composable
+internal fun windowTint(still: Color = LocalDelosColors.current.surface3): Color = if (windowLook() == GlassLook.GLASS) LocalDelosColors.current.surface3 else still
+
 /**
  * Liquid Glass's bezel on the iPad: a soft light band along the inside of the edge, brightest where the edge faces the light
  * ([GlassLight]: the top and bottom at rest), never dark. Haze widens its rim light only through its edge softness, which also fades the
@@ -569,10 +583,16 @@ private const val RIM_SIDES = .2f
 private const val RIM_WIDTH = EDGE_LIGHT_WIDTH
 
 /**
- * Large glass's blur (owner, 2026-12-19: the help panel blurred so strongly nothing behind it could be recognised; the iPad's shows the
- * background's lines as soft shapes). Haze's Regular grows it with the surface to 25 dp; 2 dp matches the iPad's help panel on the Odin.
+ * Regular glass's blur (Haze's radius) by its shortest side, both in stage px, level before the first and after the last point (owner, 2026-12-30:
+ * Apple's rule for all glass). Measured on his iPad: the sigma is 0 at 64 pt, rises evenly to 8.7 pt at 160 pt and stays there; 1 pt is 1.433
+ * stage px, a sigma .577 of Haze's radius and half a pixel. One curve for every regular glass; no kind and no element has a blur of its own: a
+ * fixed 2 dp, once the help panel's, had left the filter and the side menu as clear as a pill.
  */
-private val PANEL_BLUR = 2.dp
+internal val PANEL_BLUR = listOf(92f to .6f, 109f to 3.4f, 120f to 4.3f, 143f to 7.1f, 181f to 13.5f, 209f to 18f, 229f to 20.7f)
+
+/** [PANEL_BLUR] for Haze, at [dpPerPx] dp a stage px. */
+private fun panelBlur(dpPerPx: Float): OpticalSizeValue<androidx.compose.ui.unit.Dp> =
+    OpticalSizeValue.Responsive(PANEL_BLUR.map { (side, radius) -> dev.chrisbanes.haze.glass.OpticalSizePoint((side * dpPerPx).dp, (radius * dpPerPx).dp) })
 
 /** Clear glass's edge lens, calmer than Haze's (.85, 56 dp): the background bends at the rim without bright loops. */
 private const val CLEAR_REFRACTION = .5f
@@ -597,7 +617,8 @@ internal fun glassStyle(role: GlassRole, tint: Color, shape: RoundedCornerShape,
         specularIntensity(if (role.large) GLASS_SPECULAR_LARGE else GLASS_SPECULAR)
         specularExponent(GLASS_SPECULAR_EXPONENT)
         lightPosition(light)
-        if (role.large) optics { copy(blurRadius = OpticalSizeValue.Fixed(PANEL_BLUR)) }
+        // Blurred alone (depth 1): Haze's Regular lays a third of the sharp picture over a small one's blur
+        if (role.large) optics { copy(blurRadius = panelBlur(dpPerPx), depth = OpticalSizeValue.Fixed(1f)) }
         ambientResponse(GLASS_AMBIENT)
         // The iPad's glass is nowhere darker inside its edge (measured, 2026-12-29)
         edgeShadow(Color.Transparent)
@@ -628,30 +649,53 @@ internal fun tvPlate(tint: Color): Color {
 }
 
 /**
- * Dims and slightly blurs the screen under a menu (`#scrim`); a tap outside closes the menu. The [light] scrim of the
- * context menu only dims (26 %, no blur): the tiles beside its card stay readable. While a touch drag moves the side menu,
- * [progress] is its opening progress: the scrim follows it instead of fading in and out.
+ * Dims the screen under a menu or a window (`#scrim`); a tap outside closes it. The screen stays sharp: only the window's own glass blurs
+ * (owner, 2026-12-30: a glass that blurs what is behind it over a screen that is blurred as a whole made no sense), and that glass sees the
+ * dim ([WindowDim]). The [light] scrim of the context menu dims less (26 %): the tiles beside its card stay readable. While a touch drag moves
+ * the side menu, [progress] is its opening progress: the scrim follows it instead of fading in and out. A TV keeps its dense plate.
  */
 @Composable
 fun Scrim(visible: Boolean, light: Boolean, haze: HazeState, progress: (() -> Float)? = null, onDismiss: () -> Unit) {
-    val colors = LocalDelosColors.current
+    val scrim = LocalDelosColors.current.scrim
     // The scrim that fades out is the one that faded in
     var shownLight by remember { mutableStateOf(light) }
     if (visible) shownLight = light
-    AnimatedVisibility(
-        visible,
-        enter = if (progress != null) EnterTransition.None else fadeIn(tween(Motion.SCRIM, easing = Motion.Ease)),
-        exit = if (progress != null) ExitTransition.None else fadeOut(tween(Motion.EXIT, easing = Motion.Ease)),
-    ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .then(if (progress != null) Modifier.graphicsLayer { alpha = progress().coerceIn(0f, 1f) } else Modifier)
-                .then(if (shownLight) Modifier.background(LightScrim) else Modifier.backdropBlur(haze, 6f, colors.scrim))
-                .pointerInput(Unit) { detectTapGestures { onDismiss() } },
-        )
-    }
+    val color = if (shownLight) LightScrim else if (rememberTv()) tvPlate(scrim) else scrim
+    WindowDim(visible, haze.takeUnless { shownLight }, color, Motion.SCRIM, Motion.EXIT, progress, Modifier.pointerInput(Unit) { detectTapGestures { onDismiss() } })
 }
+
+/** What a window over the screen's content draws here (its glass over the screen's haze). */
+@Composable
+internal fun windowLook(): GlassLook {
+    val context = com.limelight.shell.platform.LocalContext.current
+    val tv = rememberTv()
+    return glassLook(tv, hasSource = true, live = !tv && liveBlurAllowed(context))
+}
+
+/**
+ * The dim of [color] over the whole screen under a window, and a layer of what the window's glass sees: with the dim outside its source ([haze])
+ * the glass showed the screen undimmed while everything round it was dark, a window lighter than its surroundings (owner, 2026-12-30: the
+ * filter "too light"). It is drawn in the strength it has, never faded by a layer round it, so the glass follows it in every frame. [progress]:
+ * a drag's, in place of its own fade. Put it before the window, never round it: a glass does not see the layer it stands in.
+ */
+@Composable
+internal fun WindowDim(visible: Boolean, haze: HazeState?, color: Color, fadeIn: Int, fadeOut: Int, progress: (() -> Float)? = null, modifier: Modifier = Modifier) {
+    val fade = androidx.compose.animation.core.animateFloatAsState(
+        if (visible) 1f else 0f,
+        if (progress != null) androidx.compose.animation.core.snap() else tween(if (visible) fadeIn else fadeOut, easing = Motion.Ease), label = "windowDim",
+    )
+    val gone by remember { androidx.compose.runtime.derivedStateOf { fade.value <= 0f } }
+    if (!visible && (gone || progress != null)) return
+    val seen = haze != null && windowLook() == GlassLook.GLASS
+    Box(
+        modifier.fillMaxSize()
+            .then(if (seen) Modifier.hazeSource(haze!!, zIndex = DIM_LAYER) else Modifier)
+            .drawBehind { drawRect(color, alpha = (progress?.invoke() ?: fade.value).coerceIn(0f, 1f)) },
+    )
+}
+
+/** Above the screen (0) in the source of a window's glass. */
+private const val DIM_LAYER = 1f
 
 private val LightScrim = Color(4, 8, 16).copy(alpha = .26f)
 
@@ -753,7 +797,7 @@ fun SideMenuLayer(
                 Modifier
                     .fillMaxSize()
                     .focusTrap(visible)
-                    .glass(GlassRole.PANEL, colors.surface3, SquareShape, haze)
+                    .glass(GlassRole.PANEL, windowTint(), SquareShape, haze)
                     .padding(start = overhang + (SIDE_MENU_PADDING + stage.safe.left).px, end = SIDE_MENU_PADDING.px, top = area.top.px,
                         bottom = (area.bottom - panelBottom).px),
                 verticalArrangement = Arrangement.spacedBy(10.px),
@@ -814,7 +858,7 @@ private fun androidx.compose.animation.AnimatedVisibilityScope.SideMenuBox(
                 renderEffect = if (radius > .5f) androidx.compose.ui.graphics.BlurEffect(radius, radius, androidx.compose.ui.graphics.TileMode.Decal) else null
             })
             .focusTrap(visible)
-            .glassPanel(colors.surface, shape, backdrop)
+            .glassWindow(shape, backdrop, still = colors.surface)
             .border(1.px, colors.line, shape),
     ) {
         Column(

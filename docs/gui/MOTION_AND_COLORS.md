@@ -275,7 +275,7 @@ centres it between the status bar and the hint bar.
 | Element | Value |
 |---|---|
 | Corner | 38 |
-| Fill | `surface` over a real 24 px blur of the screen under the card (the shell's screen haze, [GUI.md, "Glass"](../GUI.md#glass)) |
+| Fill | A window's glass, `surface3` (the shell's screen haze under its dim, [GUI.md, "Glass"](../GUI.md#glass)) |
 | Border | 1 px `line` |
 | Padding | 48 px (38 on a compact stage) |
 | Gap between its parts | 24 px |
@@ -303,7 +303,7 @@ shows the old note.
 
 ### 3.2 Behavior
 
-- The card is not a dialog: no scrim, no confirmation. Only what lies under the card is blurred.
+- The card is not a dialog: no confirmation, and its 38 % dim takes no input. Only what lies under the card is blurred.
 - It shows only while no layer, portal, launch loader or stream result is up and the shell is on Start or Home
   (`ShellState.offerShown`). The result screen of a failed stream comes first and the card follows it.
 

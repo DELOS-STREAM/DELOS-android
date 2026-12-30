@@ -174,6 +174,8 @@ import com.limelight.shell.ui.focusEffects
 import com.limelight.shell.ui.glass
 import com.limelight.shell.ui.glassHalo
 import com.limelight.shell.ui.glassPanel
+import com.limelight.shell.ui.glassWindow
+import com.limelight.shell.ui.LocalBackdropHaze
 import com.limelight.shell.ui.popEnter
 import com.limelight.shell.ui.popExit
 import com.limelight.shell.ui.px
@@ -1081,7 +1083,7 @@ private fun FilterSheetLayer(
             ArtworkLayout.SHEET_HEADER.gap,
             Modifier
                 .width((stage.stageWidth - 2 * margin).px)
-                .glassPanel(colors.surface3, shape).border(1.px, colors.line, shape)
+                .glassWindow(shape, LocalBackdropHaze.current).border(1.px, colors.line, shape)
                 .padding(start = 40.cpx, end = 40.cpx, top = padTop.px, bottom = padBottom.px)
                 .onFocusChanged { panelFocused = it.hasFocus }
                 .focusProperties { onExit = { if (open) cancelFocusChange() } }
