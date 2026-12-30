@@ -363,13 +363,6 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
         }
     }
 
-    // If the element that had the focus before a menu opened is gone, the focused game takes it back. Keyed on this PC's requesters: a
-    // restorer made for an earlier PC would ask that PC's map, whose requesters no cover of this row uses
-    val currentFocused by rememberUpdatedState(focused)
-    DisposableEffect(shell, requesters) {
-        shell.restoreScreenFocus = { runCatching { requester(currentFocused).requestFocus() }.getOrDefault(false) }
-        onDispose { shell.restoreScreenFocus = null }
-    }
 
     // Tile callbacks are remembered, so moving the focus recomposes only the two tiles whose focus changed
     val reducedMotion by rememberUpdatedState(appearance.reducedMotion)
@@ -416,6 +409,13 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
 
     // The game overview below the dashboard (docs/gui/GAME_INFO.md, "Game overview"): Down, a swipe up on the cover or the hint opens it
     val overview = remember(pc.uuid) { OverviewController(scope) }
+    // If the element that had the focus before a menu opened is gone, the open overview or the focused game takes it back. Keyed on this PC's
+    // requesters: a restorer made for an earlier PC would ask that PC's map, whose requesters no cover of this row uses
+    val currentFocused by rememberUpdatedState(focused)
+    DisposableEffect(shell, requesters, overview) {
+        shell.restoreScreenFocus = { runCatching { if (overview.app != null && !overview.leaving) overview.takeFocus?.invoke() == true else requester(currentFocused).requestFocus() }.getOrDefault(false) }
+        onDispose { shell.restoreScreenFocus = null }
+    }
     val actions = LocalGameActions.current
     val tracker = LocalFocusTracker.current
     val k = stage.dpPerPx * LocalDensity.current.density

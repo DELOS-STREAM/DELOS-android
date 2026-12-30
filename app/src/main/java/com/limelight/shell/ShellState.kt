@@ -371,12 +371,12 @@ class FocusTracker {
     internal fun anchor(): LayoutCoordinates? = if (held != null) heldCoordinates else coordinates
 
     /**
-     * The focus goes back to the tracked element (the game that was started, after its launch or stream); when that element cannot
+     * The focus goes back to [to], the tracked element (the game that was started, after its launch or stream); when that element cannot
      * take it (it left the screen meanwhile), [screen] (the screen's own element, [ShellState.restoreScreenFocus]) takes it.
      * Returns whether an element took it.
      */
-    fun returnFocus(screen: (() -> Boolean)?): Boolean =
-        requester?.let { runCatching { it.requestFocus() }.getOrDefault(false) } == true ||
+    fun returnFocus(screen: (() -> Boolean)?, to: FocusRequester? = requester): Boolean =
+        to?.let { runCatching { it.requestFocus() }.getOrDefault(false) } == true ||
             runCatching { screen?.invoke() == true }.getOrDefault(false)
 
     /** Performs the focused control's semantic click without manufacturing a key event. */

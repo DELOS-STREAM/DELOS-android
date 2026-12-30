@@ -340,6 +340,7 @@ com/limelight/shell/DeviceFlows.kt
 com/limelight/shell/LiveBackdrop.kt
 com/limelight/shell/StreamGlass.kt
 com/limelight/shell/ScreenshotEffect.kt
+com/limelight/shell/ScreenFocus.kt
 com/limelight/shell/Shell.kt
 com/limelight/shell/ShellHost.kt
 com/limelight/shell/ShellLink.kt
