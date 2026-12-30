@@ -369,7 +369,7 @@ data class KeyboardMetrics(
 
         /** The keys' focus spacing: no lift, the ring ([KeyRing]) inside the key, so [GAP] stays clear (the key's size does not matter). */
         val KEYS = com.limelight.shell.ui.FocusGap(
-            com.limelight.shell.ui.FocusLook(scale = 1f, outset = KeyRing.gap, band = KeyRing.width), size = 0f, gap = GAP,
+            com.limelight.shell.ui.FocusLook(scale = 1f, outset = KeyRing.gap, band = KeyRing.width, drops = KeyRing.drops), size = 0f, gap = GAP,
         )
         const val SIDE = 24f
         const val TOP_PAD = 22f

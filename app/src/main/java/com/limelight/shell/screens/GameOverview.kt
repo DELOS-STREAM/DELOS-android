@@ -693,6 +693,7 @@ internal fun GameOverview(
                             Spacer(Modifier.height((stage.contentArea(ScreenHeader.STATUS_BAR, ScreenFooter.HINT_BAR).bottom + END_ROOM + OverviewScroll.END_PAD).px))
                         }
                     }
+                    focus.wave = com.limelight.shell.ui.rememberFocusWave()
                     Spacer(Modifier.matchParentSize().graphicsLayer().drawBehind {
                         // The carousels scroll under the ring: reading their state redraws it with them
                         track.firstVisibleItemScrollOffset; similarRow.firstVisibleItemScrollOffset
@@ -835,6 +836,8 @@ private fun Header(
             // in it keeps its proportions (one scale, cropped to the frame), and the card as the row drew it ([card]: its own art,
             // a wide card's too, the current frame of its animation) crossfades into it on the way
             val pose = remember { CoverPose() }
+            val wave = com.limelight.shell.ui.rememberFocusWave()
+            androidx.compose.runtime.DisposableEffect(wave) { onDispose { wave?.land() } }
             Box(
                 Modifier
                     .size(fit.cover.px, fit.coverHeight.px)
@@ -862,7 +865,8 @@ private fun Header(
                         onDrawWithContent {
                             drawContent()
                             // The card's focus ring flies with it and fades out on the way (a finger sees the card's ring too)
-                            if (controller.opening || controller.closing) {
+                            if (!controller.opening && !controller.closing) wave?.land()
+                            else {
                                 val p = pose.update(controller, size.width, size.height, pull(), k)
                                 if (p.alpha <= 0f) return@onDrawWithContent
                                 val amount = (1f - controller.flight.value).coerceIn(0f, 1f)
@@ -876,8 +880,13 @@ private fun Header(
                                 drawRoundRect(colors.bg.copy(alpha = amount * p.alpha), Offset(left - g, top - g), Size(right - left + gap, bottom - top + gap),
                                     CornerRadius(corner + g), style = gapStroke)
                                 val o = gap + band / 2f
-                                ring.draw(this, left - o, top - o, right + o, bottom + o, corner + o, colors.accent.copy(alpha = amount * p.alpha),
+                                ring.draw(this, left - o, top - o, right + o, bottom + o, corner + o,
+                                    if (wave != null) Color.Transparent else colors.accent.copy(alpha = amount * p.alpha),
                                     colors.glow.copy(alpha = colors.glow.alpha * amount * p.alpha))
+                                // The card's drops fly along and are handed back where they are then
+                                wave?.fly()
+                                wave?.draw(this, left - o, top - o, right - left + 2f * o, bottom - top + 2f * o, corner + o, look.width, unit,
+                                    look.drops / HomeCompact.FOCUS_SCALE, amount * p.alpha, colors.accent)
                             }
                         }
                     }
@@ -1340,8 +1349,8 @@ internal fun OverviewButton(
                 scaleX = s
                 scaleY = s
             }
-            // The shared ring's 4 px band sits 2..6 px outside the pill (b.html `inset: -6px`), with the capsule's own radius
-            .overviewTarget(id, requester, HEAD, group = "buttons", locked = true, ring = RingStyle(2f, 999f),
+            // The shared ring's 4 px band sits 3..7 px outside the pill, inside Play's sweep, with the capsule's own radius
+            .overviewTarget(id, requester, HEAD, group = "buttons", locked = true, ring = RingStyle.BUTTON,
                 visualMotion = { scale.value + pulse.amount }),
     ) {
         if (primary) PlayEffect(effectShown, effectShown && effectRunning && foreground && window.isWindowFocused, reduced)

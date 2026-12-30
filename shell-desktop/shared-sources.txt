@@ -659,3 +659,5 @@ com/limelight/xbox/XboxTransport.kt
 com/limelight/xbox/XboxVideo.kt
 com/limelight/xbox/XboxFirstLight.kt
 com/limelight/shell/ui/TunnelScenes.android.kt
+com/limelight/shell/ui/FocusWave.kt
+com/limelight/shell/ui/Mercury.kt

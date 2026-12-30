@@ -329,6 +329,7 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
                             Spacer(Modifier.height((area.bottom + END_ROOM).px))
                         }
                     }
+                    focus.wave = com.limelight.shell.ui.rememberFocusWave()
                     Spacer(Modifier.matchParentSize().graphicsLayer().drawBehind {
                         track.firstVisibleItemScrollOffset
                         playAt

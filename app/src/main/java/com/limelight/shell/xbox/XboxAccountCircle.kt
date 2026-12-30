@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -25,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.SubcomposeLayout
@@ -216,15 +213,6 @@ internal fun ScoreMark(size: Float) {
     val colors = LocalDelosColors.current
     Box(Modifier.size(LocalStage.current.textPx(size).px).clip(CircleShape).background(colors.accent), contentAlignment = Alignment.Center) {
         BasicText("G", style = TextStyle(color = colors.onAccent, fontFamily = Unbounded, fontWeight = FontWeight.Bold, fontSize = (size * .6f).tpx)) // l10n-ignore
-    }
-}
-
-/** How much of the month's hours is left: the fill's green running into the progress colour. */
-@Composable
-internal fun PlaytimeBar(share: Float, modifier: Modifier = Modifier) {
-    val colors = LocalDelosColors.current
-    Box(modifier.height(8.px).clip(CircleShape).background(colors.text.copy(alpha = .16f))) {
-        Box(Modifier.fillMaxWidth(share).height(8.px).clip(CircleShape).background(Brush.horizontalGradient(listOf(colors.fill, colors.progress))))
     }
 }
 

@@ -1,9 +1,15 @@
 package com.limelight.shell.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -27,32 +34,36 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import com.limelight.shell.platform.LocalContext
 import com.limelight.R
 import com.limelight.shell.data.Pc
 import com.limelight.shell.data.Playtime
+import com.limelight.shell.data.PlaytimeFormat
 import com.limelight.shell.data.PlaytimeStore
 import com.limelight.shell.data.ProfileStore
+import com.limelight.shell.platform.LocalContext
+import com.limelight.shell.platform.ShellText
 import com.limelight.shell.ui.Figtree
-import com.limelight.shell.ui.rememberEffectLoop
-import com.limelight.shell.ui.dotGlow
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.LocalReducedMotion
 import com.limelight.shell.ui.LocalStage
+import com.limelight.shell.ui.Motion
 import com.limelight.shell.ui.SIDE_MENU_PADDING
 import com.limelight.shell.ui.Unbounded
+import com.limelight.shell.ui.dotGlow
 import com.limelight.shell.ui.px
+import com.limelight.shell.ui.rememberEffectLoop
 import com.limelight.shell.ui.sideMenuWidth
 import com.limelight.shell.ui.staggerEntrance
 import com.limelight.shell.ui.textResources
 import com.limelight.shell.ui.tpx
+import com.limelight.shell.xbox.ScoreMark
 
 /** The live state of the PC whose library is open, as the side menu's header shows it: a dot and a word ([label]). */
 enum class SidePcState(val label: Int) {
@@ -86,13 +97,37 @@ fun rememberProfilePlaytime(profiles: ProfileStore): Playtime {
     return remember(store, current, changes, resumes) { store.total(ProfileStore.currentId(context)) }
 }
 
+/** The card's first reading: an accent [eyebrow] over its amount, each number large with its smaller unit after it. */
+@Immutable
+internal data class SideLead(val eyebrow: String, val amount: List<PlaytimeFormat.Parts>)
+
+/** The card's second reading: a quiet [eyebrow] over a line of text; with [score] the Gamerscore's mark stands before it. */
+@Immutable
+internal data class SideAside(val eyebrow: String, val text: String, val score: Boolean = false)
+
+/** What the header's card says: two readings with the divider between them, one alone without it, or no card at all. */
+@Immutable
+internal data class SideStats(val lead: SideLead?, val aside: SideAside?)
+
+/** The profile's whole streaming time and its last stream: the card of the PC and PlayStation sides. */
+@Composable
+internal fun playtimeStats(playtime: Playtime): SideStats {
+    val texts = rememberPlaytimeTexts(playtime, rememberResumes())
+    return remember(texts) { SideStats(SideLead(texts.eyebrowTime, listOf(texts.full)), SideAside(texts.eyebrowLast, texts.last)) }
+}
+
+/** Between a number and its unit, between two amounts of one reading, on each side of the divider, and the Gamerscore's mark: stage pixels. */
+private const val UNIT_GAP = 8f
+private const val AMOUNT_GAP = 12f
+private const val DIVIDER_GAP = 28f
+private const val SCORE_MARK = 22f
+
 /**
  * The width the header's stat card needs for its texts on one line at their full size, stage pixels from the card's outer edges (its
- * margin included): the side menu widens to it (`ui/Layers.kt · sideMenuWidth`) instead of shrinking or cutting the streaming time.
+ * margin included): the side menu widens to it (`ui/Layers.kt · sideMenuWidth`) instead of shrinking or cutting a reading. 0 without a card.
  */
 @Composable
-fun sideMenuHeaderNeed(playtime: Playtime): Float {
-    val texts = rememberPlaytimeTexts(playtime, rememberResumes())
+internal fun sideMenuHeaderNeed(stats: SideStats): Float {
     val measurer = rememberTextMeasurer()
     val stage = LocalStage.current
     val k = stage.dpPerPx * LocalDensity.current.density
@@ -102,10 +137,14 @@ fun sideMenuHeaderNeed(playtime: Playtime): Float {
     val unit = valueStyle(colors.text2, 21, FontWeight.SemiBold, shadow = null)
     val last = valueStyle(colors.text2, 24, FontWeight.SemiBold, shadow = null)
     fun w(text: String, style: TextStyle) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width / k
-    val time = maxOf(w(texts.eyebrowTime, eyebrow) + eyebrowTrail(), w(texts.full.number, number) + 8f + w(texts.full.unit, unit))
-    val lastWidth = maxOf(w(texts.eyebrowLast, eyebrow) + eyebrowTrail(), w(texts.last, last))
-    // margin 12 + padding 24 on each side, the two gaps of 28 around the 2 px divider; +1 for rounding of the measured widths
-    return 2 * (12f + 24f) + time + 28f + 2f + 28f + lastWidth + 1f
+    val trail = eyebrowTrail()
+    val lead = stats.lead?.let { s ->
+        maxOf(w(s.eyebrow, eyebrow) + trail, s.amount.map { w(it.number, number) + UNIT_GAP + w(it.unit, unit) }.sum() + AMOUNT_GAP * (s.amount.size - 1))
+    }
+    val aside = stats.aside?.let { s -> maxOf(w(s.eyebrow, eyebrow) + trail, w(s.text, last) + if (s.score) stage.textPx(SCORE_MARK) + UNIT_GAP else 0f) }
+    if (lead == null && aside == null) return 0f
+    // margin 12 + padding 24 on each side, the two gaps around the 2 px divider; +1 for rounding of the measured widths
+    return 2 * (12f + 24f) + (lead ?: 0f) + (if (lead != null && aside != null) 2 * DIVIDER_GAP + 2f else 0f) + (aside ?: 0f) + 1f
 }
 
 /**
@@ -116,28 +155,27 @@ fun sideMenuHeaderNeed(playtime: Playtime): Float {
 internal fun sideMenuEyebrow(size: Float, width: Float, over: Float): Float? =
     if (over <= 0f) null else maxOf(EYEBROW_SIZE, size * (1f - over / width))
 
-/** The PC in the side menu's header: its name and live state. */
-data class SidePc(val name: String, val state: SidePcState)
+/** The line under the header's name: [text], with a [state] its live dot before it, and what the dot means after it where [text] does not say it. */
+data class SideLine(val text: String, val state: SidePcState? = null, val label: String? = null)
+
+/** The open [pc]'s line: its name and live state, or that none is connected. */
+internal fun pcLine(res: ShellText, pc: Pc?, connecting: Boolean): SideLine {
+    val state = SidePcState.of(pc ?: return SideLine(res.getString(R.string.shell_side_not_connected)), connecting)
+    return SideLine(pc.name, state, res.getString(state.label))
+}
 
 /**
- * The side menu's header (prototype A, "Status card", `.a-head` / `.a-card`): the profile's [avatar] and [name], under the name the PC with
- * its live dot and state (or "Not connected"), then a card in the stat-block language of the home screen with the profile's whole
- * streaming time ([playtime]) and its last stream, and the rule above the rows.
+ * The side menu's header on every side (prototype A, "Status card", `.a-head` / `.a-card`; the XBOX side too, owner, 2026-12-30): the
+ * [avatar] and [name], under the name a [line] with its live dot, then a card in the stat-block language of the home screen with the two
+ * readings of [stats], and the rule above the rows. A reading that comes while the menu is open opens its room; one that is there stands.
  */
 @Composable
-fun SideMenuHeader(avatar: @Composable BoxScope.() -> Unit, name: String, pc: SidePc?, playtime: Playtime) {
+internal fun SideMenuHeader(avatar: @Composable BoxScope.() -> Unit, name: String, line: SideLine, stats: SideStats) {
     val colors = LocalDelosColors.current
-    val res = textResources()
-    val texts = rememberPlaytimeTexts(playtime, rememberResumes())
-    val stage = LocalStage.current
-    val measurer = rememberTextMeasurer()
-    val eyebrowStyle = eyebrowStyle(colors.text3, shadow = null)
-    val eyebrowsWidth = (measurer.measure(texts.eyebrowTime, eyebrowStyle).size.width + measurer.measure(texts.eyebrowLast, eyebrowStyle).size.width) /
-        (stage.dpPerPx * LocalDensity.current.density)
-    val need = sideMenuHeaderNeed(playtime)
-    val eyebrow = sideMenuEyebrow(stage.textPx(EYEBROW_SIZE), eyebrowsWidth, need - (sideMenuWidth(need, stage.stageWidth, 0f) - 2 * SIDE_MENU_PADDING))
-    val pcText = pc?.let { "${it.name} · ${res.getString(it.state.label)}" } ?: res.getString(R.string.shell_side_not_connected)
-    val spoken = "$name, $pcText, ${texts.eyebrowTime} ${texts.full.number} ${texts.full.unit}, ${texts.eyebrowLast} ${texts.last}"
+    val lead = stats.lead
+    val aside = stats.aside
+    val spoken = listOfNotNull(name, listOfNotNull(line.text, line.label).joinToString(" · "), // l10n-ignore: the status lines' separator
+        lead?.let { (listOf(it.eyebrow) + it.amount.flatMap { a -> listOf(a.number, a.unit) }).joinToString(" ") }, aside?.let { "${it.eyebrow} ${it.text}" }).joinToString()
     Column(Modifier.staggerEntrance().fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }) {
         Row(
             Modifier.padding(horizontal = 12.px),
@@ -150,58 +188,95 @@ fun SideMenuHeader(avatar: @Composable BoxScope.() -> Unit, name: String, pc: Si
                     name, style = TextStyle(color = colors.text, fontFamily = Unbounded, fontWeight = FontWeight.SemiBold, fontSize = 28.tpx),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-                PcLine(pc)
+                StatusLine(line)
             }
         }
-        Row(
-            Modifier
-                .padding(start = 12.px, end = 12.px, top = 22.px, bottom = 24.px)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.px))
-                .background(colors.surface)
-                .border(1.px, colors.line, RoundedCornerShape(24.px))
-                .padding(horizontal = 24.px, vertical = 18.px),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(28.px),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.px)) {
-                Eyebrow(texts.eyebrowTime, colors.accentText, shadow = null, size = eyebrow)
-                Row(Modifier.height(StatLines.value.px), horizontalArrangement = Arrangement.spacedBy(8.px)) {
-                    BasicText(texts.full.number, Modifier.alignByBaseline(), style = valueStyle(colors.text, 31, FontWeight.Bold, shadow = null), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
-                    BasicText(texts.full.unit, Modifier.alignByBaseline(), style = valueStyle(colors.text2, 21, FontWeight.SemiBold, shadow = null), maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
-                }
-            }
-            StatDivider()
-            Column(verticalArrangement = Arrangement.spacedBy(6.px)) {
-                Eyebrow(texts.eyebrowLast, colors.text3, shadow = null, size = eyebrow)
-                Box(Modifier.height(StatLines.value.px), contentAlignment = Alignment.CenterStart) {
-                    BasicText(
-                        texts.last, style = valueStyle(colors.text2, 24, FontWeight.SemiBold, shadow = null),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
+        val still = LocalReducedMotion.current
+        AnimatedVisibility(
+            lead != null || aside != null,
+            enter = if (still) EnterTransition.None else fadeIn(tween(Motion.FADE, easing = Motion.Ease)) + expandVertically(tween(Motion.FADE, easing = Motion.Ease)),
+            exit = ExitTransition.None,
+        ) { StatCard(stats, still) }
+        Box(Modifier.height(24.px))
         Box(Modifier.fillMaxWidth().height(1.px).background(colors.line))
         Box(Modifier.height(14.px))
     }
 }
 
-/** The PC's dot, name and state, or "Not connected" (`.a-pc`): 21 px, the name in the second text color, the state in the third. */
+/** The card with the readings of [stats]; one that comes later opens its room beside the other, at once with [still]. */
 @Composable
-private fun PcLine(pc: SidePc?) {
+private fun StatCard(stats: SideStats, still: Boolean) {
     val colors = LocalDelosColors.current
-    val res = textResources()
+    val stage = LocalStage.current
+    val measurer = rememberTextMeasurer()
+    val eyebrowStyle = eyebrowStyle(colors.text3, shadow = null)
+    val eyebrowsWidth = listOfNotNull(stats.lead?.eyebrow, stats.aside?.eyebrow).sumOf { measurer.measure(it, eyebrowStyle).size.width } / (stage.dpPerPx * LocalDensity.current.density)
+    val need = sideMenuHeaderNeed(stats)
+    val eyebrow = sideMenuEyebrow(stage.textPx(EYEBROW_SIZE), eyebrowsWidth, need - (sideMenuWidth(need, stage.stageWidth, 0f) - 2 * SIDE_MENU_PADDING))
+    val enter = if (still) EnterTransition.None else fadeIn(tween(Motion.FADE, easing = Motion.Ease)) + expandHorizontally(tween(Motion.FADE, easing = Motion.Ease))
+    Row(
+        Modifier
+            .padding(start = 12.px, end = 12.px, top = 22.px)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.px))
+            .background(colors.surface)
+            .border(1.px, colors.line, RoundedCornerShape(24.px))
+            .padding(horizontal = 24.px, vertical = 18.px),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AnimatedVisibility(stats.lead != null, enter = enter, exit = ExitTransition.None) { stats.lead?.let { LeadReading(it, eyebrow) } }
+        AnimatedVisibility(stats.lead != null && stats.aside != null, enter = enter, exit = ExitTransition.None) {
+            Box(Modifier.padding(horizontal = DIVIDER_GAP.px)) { StatDivider() }
+        }
+        AnimatedVisibility(stats.aside != null, enter = enter, exit = ExitTransition.None) { stats.aside?.let { AsideReading(it, eyebrow) } }
+    }
+}
+
+@Composable
+private fun LeadReading(lead: SideLead, eyebrow: Float?) {
+    val colors = LocalDelosColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.px)) {
+        Eyebrow(lead.eyebrow, colors.accentText, shadow = null, size = eyebrow)
+        Row(Modifier.height(StatLines.value.px), horizontalArrangement = Arrangement.spacedBy(AMOUNT_GAP.px)) {
+            lead.amount.forEach { amount ->
+                Row(Modifier.alignByBaseline(), horizontalArrangement = Arrangement.spacedBy(UNIT_GAP.px)) {
+                    BasicText(amount.number, Modifier.alignByBaseline(), style = valueStyle(colors.text, 31, FontWeight.Bold, shadow = null), maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
+                    BasicText(amount.unit, Modifier.alignByBaseline(), style = valueStyle(colors.text2, 21, FontWeight.SemiBold, shadow = null), maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AsideReading(aside: SideAside, eyebrow: Float?) {
+    val colors = LocalDelosColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(6.px)) {
+        Eyebrow(aside.eyebrow, colors.text3, shadow = null, size = eyebrow)
+        Row(Modifier.height(StatLines.value.px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UNIT_GAP.px)) {
+            if (aside.score) ScoreMark(SCORE_MARK)
+            BasicText(aside.text, style = valueStyle(colors.text2, 24, FontWeight.SemiBold, shadow = null), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** The dot and the texts of [line] (`.a-pc`): 21 px, the text in the second text color, its label in the third, as a line without a dot is. */
+@Composable
+private fun StatusLine(line: SideLine) {
+    val colors = LocalDelosColors.current
     val style = TextStyle(color = colors.text3, fontFamily = Figtree, fontSize = 22.tpx)
-    if (pc == null) {
-        BasicText(res.getString(R.string.shell_side_not_connected), style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val state = line.state
+    if (state == null) {
+        BasicText(line.text, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
         return
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.px)) {
-        SidePcDot(pc.state)
-        BasicText(pc.name, Modifier.weight(1f, fill = false), style = style.copy(color = colors.text2), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        BasicText("·", style = style, maxLines = 1) // l10n-ignore
-        BasicText(res.getString(pc.state.label), style = style, maxLines = 1, softWrap = false)
+        SidePcDot(state)
+        BasicText(line.text, Modifier.weight(1f, fill = false), style = style.copy(color = colors.text2), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (line.label != null) {
+            BasicText("·", style = style, maxLines = 1) // l10n-ignore
+            BasicText(line.label, style = style, maxLines = 1, softWrap = false)
+        }
     }
 }
 

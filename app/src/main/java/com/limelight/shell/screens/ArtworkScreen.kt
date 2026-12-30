@@ -879,7 +879,7 @@ private fun FilterStrip(
 ) {
     val colors = LocalDelosColors.current
     RowGlideHost(
-        ring = FocusRing(ChipFocus.LOOK.band, ChipFocus.LOOK.outset), corner = 999f, focusScale = ChipFocus.LOOK.scale, fill = null, glow = null,
+        ring = ChipFocus.LOOK.ring, corner = 999f, focusScale = ChipFocus.LOOK.scale, fill = null, glow = null,
         modifier = modifier,
     ) {
         val line: @Composable RowScope.() -> Unit = {
@@ -918,7 +918,7 @@ private fun FilterStripChip(label: String, icon: String, modifier: Modifier, onC
     val colors = LocalDelosColors.current
     Row(
         modifier
-            .focusEffects(onClick = onClick, corner = 999f, focusScale = ChipFocus.LOOK.scale, ring = FocusRing(ChipFocus.LOOK.band, ChipFocus.LOOK.outset), glow = null, glide = true)
+            .focusEffects(onClick = onClick, corner = 999f, focusScale = ChipFocus.LOOK.scale, ring = ChipFocus.LOOK.ring, glow = null, glide = true)
             .glassHalo(CircleShape).clip(CircleShape).glass(GlassRole.CONTROL, colors.surface2, CircleShape).border(1.px, colors.line, CircleShape)
             .height(ArtworkLayout.STRIP_HEIGHT.px).padding(horizontal = 20.px),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px),
@@ -1127,7 +1127,7 @@ private fun FilterSheetLayer(
             val k = stage.dpPerPx * LocalDensity.current.density
             val optionsIntoView = rememberMarginBringIntoView(optionsScroll, before = 24f * k, after = 40f * k, stagePx = k)
             RowGlideHost(
-                ring = FocusRing(ChipFocus.LOOK.band, ChipFocus.LOOK.outset), corner = 999f, focusScale = ChipFocus.LOOK.scale, fill = null, glow = null,
+                ring = ChipFocus.LOOK.ring, corner = 999f, focusScale = ChipFocus.LOOK.scale, fill = null, glow = null,
                 modifier = if (compactSheet) Modifier.heightIn(max = optionsMax.px).focusRoom(horizontal = 12.px).fadeEdges(stage, optionsScroll, 16f, 32f) else Modifier,
             ) {
                 CompositionLocalProvider(LocalBringIntoViewSpec provides optionsIntoView) {
@@ -1286,7 +1286,7 @@ private fun Tile(
     Box(
         modifier
             .focusEffects(
-                onClick, corner = 20f, focusScale = ArtGridLayout.LOOK.scale, ring = FocusRing(ArtGridLayout.LOOK.band, ArtGridLayout.LOOK.outset),
+                onClick, corner = 20f, focusScale = ArtGridLayout.LOOK.scale, ring = ArtGridLayout.LOOK.ring,
                 glow = FocusGlow(ArtGridLayout.GLOW_OFFSET, ArtGridLayout.GLOW_BLUR, ArtGridLayout.GLOW_SPREAD), clickCue = null,
                 onFocusChange = { if (it) onFocused() },
             )

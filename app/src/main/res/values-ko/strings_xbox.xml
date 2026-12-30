@@ -80,7 +80,7 @@
     <string name="xbox_side_refresh">콘솔 새로고침</string>
     <string name="xbox_account">Microsoft 계정</string>
     <string name="xbox_account_none">Microsoft 계정에 로그인하지 않음</string>
-    <string name="xbox_side_left">클라우드, 이번 달 남은 시간</string>
+    <string name="xbox_side_left">클라우드 남은 시간</string>
     <string name="xbox_sign_out">로그아웃</string>
     <string name="xbox_signed_out">Microsoft 계정에서 로그아웃했어요</string>
     <string name="xbox_problem_off_title">꺼진 콘솔은 깨울 수 없어요</string>

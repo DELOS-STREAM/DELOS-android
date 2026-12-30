@@ -782,10 +782,10 @@ private const val IMPACT_ROW_MIN_HEIGHT = 120
 /** The look of a focused settings row, shared by [SettingRow] and the focus plate of a [SettingRowList]. */
 private const val ROW_CORNER = 24f
 private const val ROW_FOCUS_SCALE = 1.02f
-private val ROW_RING = FocusRing(width = 3f, gap = 0f)
+private val ROW_RING = FocusRing(width = 3f, gap = 0f, drops = Mercury.ROW)
 
 /** A focused row of a [SettingRowList]: it grows by [ROW_FOCUS_SCALE] and the plate draws [ROW_RING] around the grown bounds. */
-val SETTING_ROW_LOOK = FocusLook(ROW_FOCUS_SCALE, outset = ROW_RING.gap, band = ROW_RING.width, ringScales = false)
+val SETTING_ROW_LOOK = FocusLook(ROW_FOCUS_SCALE, outset = ROW_RING.gap, band = ROW_RING.width, ringScales = false, drops = ROW_RING.drops)
 
 /**
  * Between two rows of a [SettingRowList] (settings, their search results, per game, debug info, the side menu): the plate's reach on the

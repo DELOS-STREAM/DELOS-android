@@ -321,7 +321,11 @@ Layouts and components: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Start screen l
 10. Options of a console: Rename; a new list; take it off the start screen (with Undo). Rename is the PlayStation side's dialog (`openConsoleRename`): the
    name stays in DELOS on this device, for this account and console (`XboxKept.own`), wherever the console is named; Microsoft's name goes on being followed
    underneath and comes back with an empty name. Undo brings the name back too; signing out, or another account, forgets it.
-11. The side menu over this side has the player, the hours left and three rows: refresh, XBOX settings, sign out (with Undo).
+11. The side menu over this side looks as on the PC and PlayStation sides (owner, 2026-12-30; `SideMenuHeader`): the player's picture and name, the plan or
+   "Microsoft account" with the green dot (signed out: "No Microsoft account signed in", no dot), and the card with the cloud's time left this month and the
+   Gamerscore, only what the service gave. Then every side's rows (theme, Material You, background, sounds, haptics), and set off by a rule its own: refresh,
+   XBOX settings, sign out (with Undo), or signed out XBOX settings and sign in. Material You and the background change the PC side and what follows it, not this
+   side, whose colours and background are its own, as the PlayStation's are.
 
 ### 4.2 The cloud dashboard
 
