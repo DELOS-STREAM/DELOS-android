@@ -55,11 +55,11 @@ import com.limelight.shell.ui.LocalReducedMotion
 import com.limelight.shell.ui.LocalStage
 import com.limelight.shell.ui.Motion
 import com.limelight.shell.ui.SIDE_MENU_PADDING
+import com.limelight.shell.ui.SideMenuStyle
 import com.limelight.shell.ui.Unbounded
 import com.limelight.shell.ui.dotGlow
 import com.limelight.shell.ui.px
 import com.limelight.shell.ui.rememberEffectLoop
-import com.limelight.shell.ui.sideMenuWidth
 import com.limelight.shell.ui.staggerEntrance
 import com.limelight.shell.ui.textResources
 import com.limelight.shell.ui.tpx
@@ -212,7 +212,7 @@ private fun StatCard(stats: SideStats, still: Boolean) {
     val eyebrowStyle = eyebrowStyle(colors.text3, shadow = null)
     val eyebrowsWidth = listOfNotNull(stats.lead?.eyebrow, stats.aside?.eyebrow).sumOf { measurer.measure(it, eyebrowStyle).size.width } / (stage.dpPerPx * LocalDensity.current.density)
     val need = sideMenuHeaderNeed(stats)
-    val eyebrow = sideMenuEyebrow(stage.textPx(EYEBROW_SIZE), eyebrowsWidth, need - (sideMenuWidth(need, stage.stageWidth, 0f) - 2 * SIDE_MENU_PADDING))
+    val eyebrow = sideMenuEyebrow(stage.textPx(EYEBROW_SIZE), eyebrowsWidth, need - (SideMenuStyle.frame(stage, need).width - 2 * SIDE_MENU_PADDING))
     val enter = if (still) EnterTransition.None else fadeIn(tween(Motion.FADE, easing = Motion.Ease)) + expandHorizontally(tween(Motion.FADE, easing = Motion.Ease))
     Row(
         Modifier

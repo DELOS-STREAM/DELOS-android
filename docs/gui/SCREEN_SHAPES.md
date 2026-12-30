@@ -94,7 +94,7 @@ the same as Apple TV's (owner, 2026-12-24). No other device has the frame; its s
    cutout at the sides. Their side margins grow by `StageMetrics.frame` alone.
 3. These run to the screen's edges: the backdrop and the game picture, the scrims, the launch art, the stream's video, Home's
    covers and the media rows of Game info (they start at the margin and are not clipped).
-4. The side menu's box stands 48 px inside the deepest edge of the frame on all three sides (`SideMenuStyle.gap`).
+4. The side menu's box stands 48 px inside the deepest edge of the frame on all three sides (`SideMenuStyle.frame`).
 5. The stream menu's dock takes the whole stage: its cards stand between the margins inside the frame, and it is lifted until
    its caption ends 16 px above the frame (`DockGeometry.forStage`).
 6. The Artwork grid fills the content's width exactly (`ArtGridLayout.fitted`), without a wide tablet's overhang.

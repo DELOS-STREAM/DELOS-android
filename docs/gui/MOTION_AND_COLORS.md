@@ -72,7 +72,7 @@ Nothing ever delays a control:
 | `animateKnobScale` | A focused slider's knob grows. | To 1.18 |
 | `popEnter` / `popExit` | Grow from an anchor. | |
 | `dialogEnter` / `dialogExit` | The entrance and exit of a dialog. | |
-| `sideEnter` / `sideExit` | The entrance and exit of the side menu. | |
+| `sideBoxEnter` / `sideBoxExit` | The entrance and exit of the side menu. | |
 | `screenTransition` | The central crossfade of `Shell`: the new screen fades in while it settles from a zoom, and the old one leaves. | From a 1.035 zoom; the old screen leaves in 240 ms |
 
 The gliding ring of `GlideRingHost` follows these rules:

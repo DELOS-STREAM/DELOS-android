@@ -912,6 +912,10 @@ fun Shell(
     CompositionLocalProvider(
         LocalShell provides shell, LocalFocusTracker provides tracker, LocalGameActions provides actions, LocalDeviceActions provides devices,
         LocalFocusWaves provides pageWaves, com.limelight.shell.ui.LocalHintLifts provides hintLifts, com.limelight.shell.keyboard.LocalTextEntry provides shell.textEntry,
+        com.limelight.shell.ui.LocalShownHero provides {
+            if (shell.screen != Screen.Home || !appearance.heroBackground || appearance.heroOpacity <= 0) null
+            else shell.hero?.let { com.limelight.shell.ui.ShownHero(it.id, appearance.heroOpacity / 100f) }
+        },
         LocalBackdropHaze provides backdropHaze.takeUnless { tv }, LocalBackdropMirror provides backdropMirror, LocalLibrary provides library, LocalImeAvoidance provides imeAvoidance,
         com.limelight.shell.screens.LocalLinkTests provides linkTests, com.limelight.shell.ui.LocalStatusBarEdges provides statusEdges,
         // Touch: a focused choice or slider row's tap opens its popup at the row (issue #92)
@@ -1099,7 +1103,6 @@ fun Shell(
                     shell.layer == Layer.Side,
                     haze,
                     sideNeed,
-                    backdrop = backdropHaze.takeUnless { tv },
                     drag = if (sideDrag.engaged) ({ sideDrag.progress }) else null,
                     header = {
                         if (xboxSide) com.limelight.shell.xbox.XboxSideHeader(sideStats)

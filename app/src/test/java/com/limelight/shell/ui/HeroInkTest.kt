@@ -1,0 +1,46 @@
+package com.limelight.shell.ui
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Which ink the status bar takes over a game background. */
+class HeroInkTest {
+    private val sky = Color(0xFFBDC0B4)
+
+    @Test fun whiteGivesWayOnlyWhereItMelts() {
+        assertTrue(Legibility.givesWay(Color.White, sky.luminance(), other = false))
+        assertFalse(Legibility.givesWay(Color.White, Color(0xFF2A4458).luminance(), other = false))
+        // Between the two limits it stays what it is
+        val between = 1.05f / 3.2f - .05f
+        assertFalse(Legibility.givesWay(Color.White, between, other = false))
+        assertTrue(Legibility.givesWay(Color.White, between, other = true))
+        assertTrue("a light theme's dark ink over a dark picture", Legibility.givesWay(Color(0xFF101828), .02f, other = false))
+    }
+
+    @Test fun theOtherInkReadsAndKeepsAHintOfThePicture() {
+        for (picture in listOf(sky, Color(0xFFFFC040), Color(0xFF80D0FF), Color(0xFFFFFFFF), Color(0xFF9AA08F))) {
+            val behind = picture.luminance()
+            if (!Legibility.givesWay(Color.White, behind, other = false)) continue
+            val ink = Legibility.otherInk(picture, behind, darkTheme = true)
+            assertTrue("$picture", Legibility.contrast(ink.luminance(), behind) >= Legibility.MIN_CONTRAST)
+            assertTrue("never colorful", ink.hsl().second <= 35f)
+            assertTrue("never black", ink != Color.Black)
+        }
+        assertEquals("the picture's hue", Color(0xFF80D0FF).hsl().first, Legibility.otherInk(Color(0xFF80D0FF), .56f, darkTheme = true).hsl().first, 4f)
+    }
+
+    @Test fun thePictureIsMeasuredWhereTheSignsStand() {
+        // Dark on the left, a bright sky on the right, nothing at the bottom
+        val w = 48; val h = 24
+        val luma = HeroLuma.of(IntArray(w * h) { i -> if (i / w >= 12) 0 else if (i % w < 24) 0xFF101820.toInt() else 0xFFBDC0B4.toInt() }, w, h)
+        val right = luma.color(.5f, 0f, 1f, .5f)!!
+        assertEquals(sky.red, right.red, .01f); assertEquals(sky.green, right.green, .01f); assertEquals(sky.blue, right.blue, .01f)
+        assertEquals(sky.luminance(), luma.over(.5f, 0f, 1f, .5f, under = 0f, opacity = 1f), .01f)
+        assertNull(luma.color(0f, .5f, 1f, 1f))
+    }
+}

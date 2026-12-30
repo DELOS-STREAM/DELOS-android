@@ -81,6 +81,26 @@ object Legibility {
         return if (worst(ink) >= MIN_MARK) ink else listOf(Color.White, hsl(hue, 60f, 12f), Color.Black).maxBy(::worst)
     }
 
+    /**
+     * Whether the theme's ink [text] gives way to the other one ([otherInk]) over a picture of luminance [background]: when it holds less than
+     * [GIVES_WAY], and back only from [COMES_BACK] on ([other]: it has given way), so a picture near the limit does not make it flicker.
+     */
+    fun givesWay(text: Color, background: Float, other: Boolean): Boolean = contrast(text.luminance(), background) < if (other) COMES_BACK else GIVES_WAY
+
+    /**
+     * The ink opposite to the theme's over a picture whose mean color there is [picture], its luminance [background]: very dark (in a light theme
+     * very light) with a breath of the picture's own hue, never black, never colorful, and as far as it needs to read.
+     */
+    fun otherInk(picture: Color, background: Float, darkTheme: Boolean): Color {
+        val (hue, sat) = picture.hsl()
+        return lifted(hsl(hue, sat.coerceAtMost(INK_SATURATION), if (darkTheme) 14f else 94f), background, lighter = !darkTheme)
+    }
+
+    /** Large bold signs over a picture: under this the ink changes, above that it changes back. */
+    const val GIVES_WAY = 2.8f
+    const val COMES_BACK = 3.6f
+    private const val INK_SATURATION = 34f
+
     /** The lightness step of [lifted], percent: under what the eye tells apart. */
     private const val STEP = .5f
 }
