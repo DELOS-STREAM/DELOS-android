@@ -48,3 +48,4 @@ There is no recorded test with Apollo, Sunshine or a Linux host.
 | The welcome screen's prompt for the input the device has (TV remote, keyboard, touch only) | Added on release day, not yet seen on a device | Unit tests (`WelcomePromptTest`) |
 | Controller Select on an Nvidia Shield TV | No Shield TV | Tested by the contributor on a Shield TV Pro with a PS4 controller and a GameSir G8+ |
 | DELOS Tide's planned display times in HDR without Phase lock: even frames in a PS5 stream, especially at 30 fps | Not yet run in a PS5 stream | Unit tests (`TideDecisionsTest`, `TideAnchorPacerTest`) |
+| The notice that the PC does not allow an input of this device | Not yet run against an Apollo or Vibepollo that withholds a permission | Unit tests with a local stand-in for the host (`InputPermissionTest`); the notice itself on an emulator |

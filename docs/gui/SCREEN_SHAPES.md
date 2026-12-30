@@ -740,7 +740,7 @@ extra is:
 | `stream_stats` | Takes `--es preview_state <full\|compact>` and `--es preview_position <TOP_LEFT\|…>` |
 | `stream_video` | Draws the stream's own geometry ([section 9](#9-the-stream-on-other-shapes)) |
 | `volume_hud` | `--es preview_state <speaker\|headphones\|bluetooth\|muted>`, `--ez preview_ps true` |
-| `stream_toast` | The stream window's toast host over the game |
+| `stream_toast` | The stream window's toast host over the game; `--es preview_state <controller\|touch\|pen\|mouse\|keyboard>`: the notice that the PC does not allow that input |
 | `stream_exit_window` | `--es preview_state <quit\|disconnect>`: the background and portal the stream's exit settles on |
 | `overview_viewer` | Game overview media viewer |
 
