@@ -57,24 +57,6 @@ class GlassLookTest {
         assertEquals(1.5f, deck.glassLinePx(2.3f, .4f), 0f)
     }
 
-    @Test fun aDarkPaletteTintIsLiftedInItsOwnHueALightOneStaysAsItIs() {
-        // The iPad calibration: a dark navy surface over Haze glass is laid lighter and quieter, same hue and share
-        val dark = hsl(222f, 20f, 14f, .72f)
-        val over = GlassRole.CONTROL.paletteOverTint(dark)
-        assertEquals(.72f * GLASS_TINT_SHARE, over.alpha, .005f)
-        val up = lifted(dark, GLASS_LIFT_SMALL).copy(alpha = 1f)
-        val expected = hsl(222f, 20f * GLASS_LIFT_SATURATION, GLASS_LIFT_SMALL * 100f)
-        assertEquals(expected.red, up.red, .01f)
-        assertEquals(expected.blue, up.blue, .01f)
-        assertEquals(up, over.copy(alpha = 1f))
-        // A light theme's surface is lighter than any lift and keeps its colour
-        val light = hsl(222f, 60f, 99f, .74f)
-        assertEquals(light.copy(alpha = 1f), GlassRole.PANEL.paletteOverTint(light).copy(alpha = 1f))
-        // A grey keeps no hue
-        val grey = lifted(Color(30, 30, 30), .5f)
-        assertEquals(grey.red, grey.blue, .005f)
-    }
-
     /** The iPad's rule (owner, 2026-12-30): a small regular glass is nearly sharp, a window and the side menu blur what they stand over. */
     @Test fun regularGlassBlursBySizeAloneAndNeverLessForALargerOne() {
         assertEquals("the sides rise", PANEL_BLUR.map { it.first }, PANEL_BLUR.map { it.first }.distinct().sorted())
@@ -85,17 +67,30 @@ class GlassLookTest {
         for (side in listOf(SIDE_MENU_WIDTH, 760f, 520f)) assertTrue("$side", side >= PANEL_BLUR.last().first)
     }
 
-    /**
-     * Texts read on a dark window's glass in every palette, over a white picture dimmed by the scrim the glass sees; Haze's own tone, which darkens
-     * it further, is left out. A light theme's glass is lightened by that tone (.56 of luminance measured over a black picture, .22 without it), so
-     * only a rendered picture says how it reads.
-     */
-    @Test fun textsReadOnADarkWindowOverAWhitePicture() {
-        for (side in com.limelight.shell.side.PlatformSide.entries) for (palette in com.limelight.shell.settings.Palette.entries) {
-            val c = side.colors(com.limelight.shell.settings.Appearance(dark = true, palette = palette), null)
-            val under = GlassRole.PANEL.paletteOverTint(c.surface3).compositeOver(c.scrim.compositeOver(Color.White)).luminance()
-            val contrast = Legibility.contrast(c.text.luminance(), under)
-            assertTrue("$side $palette: $contrast", contrast >= Legibility.MIN_CONTRAST)
+    /** The luma and colour of regular glass with its [tint] over a flat grey [ground], as the shader and the refitted Haze lay it. */
+    private fun panel(ground: Float, dark: Boolean, tint: Color, text2: Color): Color {
+        val over = GlassRole.PANEL.overTint(tint)
+        val tone = LensGlass.tone(large = true, dark, m = 300f, ground, if (dark) 0f else LensGlass.floor(over, text2))
+        return over.compositeOver(Color(tone, tone, tone))
+    }
+
+    private fun everyPalette(dark: Boolean, check: (String, DelosColors) -> Unit) {
+        for (side in com.limelight.shell.side.PlatformSide.entries) for (palette in com.limelight.shell.settings.Palette.entries)
+            check("$side $palette", side.colors(com.limelight.shell.settings.Appearance(dark = dark, palette = palette), null))
+    }
+
+    @Test fun textsReadOnADarkPanelOverAnyGround() = everyPalette(dark = true) { name, c ->
+        for (tint in listOf(c.surface, c.surface2, c.surface3)) for (ground in 0..10) {
+            val contrast = Legibility.contrast(c.text.luminance(), panel(ground / 10f, true, tint, c.text2).luminance())
+            assertTrue("$name over $ground: $contrast", contrast >= Legibility.MIN_CONTRAST)
+        }
+    }
+
+    /** The measured glass alone left the second text at 3.2 over a dark picture ([LensGlass.floor]). */
+    @Test fun bothTextsReadOnALightPanelOverADarkPicture() = everyPalette(dark = false) { name, c ->
+        for (tint in listOf(c.surface, c.surface2, c.surface3)) for (ground in 0..10) for (text in listOf(c.text, c.text2)) {
+            val contrast = Legibility.contrast(text.luminance(), panel(ground / 10f, false, tint, c.text2).luminance())
+            assertTrue("$name over $ground: $contrast", contrast >= Legibility.MIN_CONTRAST)
         }
     }
 }
