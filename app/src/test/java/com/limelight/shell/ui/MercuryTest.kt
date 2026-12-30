@@ -243,6 +243,26 @@ class MercuryTest {
         }
     }
 
+    /** Game info's Play stood still for good once the cover's flight had ended without landing (owner, 2026-12-30). */
+    @Test
+    fun aFlightThatIsNoLongerDrawnHoldsNoOtherBorder() {
+        val clock = FocusClock()
+        val wave = FocusWave(FocusWaves(clock) { false })
+        assertTrue("it takes off", clock.fly(wave))
+        var nanos = 0L
+        repeat(60) {
+            clock.seen()
+            clock.tick(nanos++)
+            assertFalse("still the same flight", clock.fly(wave))
+            assertTrue(clock.flight === wave)
+        }
+        repeat(3) { clock.seen(); clock.tick(nanos++) }
+        assertTrue("over without landing", clock.flight == null)
+        assertTrue("the next one takes off again", clock.fly(wave))
+        wave.land()
+        assertTrue(clock.flight == null)
+    }
+
     @Test
     fun theDropsStartWhereTheFocusComesFrom() {
         val shape = MercuryShape().apply { outline(300f, 100f, 50f) }
