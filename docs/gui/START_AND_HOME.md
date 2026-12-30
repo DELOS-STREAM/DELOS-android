@@ -318,7 +318,9 @@ Layouts and components: [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "Start screen l
    player decides there, DELOS presses nothing. A start that failed or was cancelled before has sent no command; a refused command is said and the stream goes on. Try again after
    a stream that ran only connects. What is installed (`XboxConsoleGames`, entries of the type Game) is asked for when the start card or Game info opens and kept for a minute in
    memory; without an answer it is not known, which is never shown as "not installed".
-10. Options of a console: a new list; take it off the start screen (with Undo).
+10. Options of a console: Rename; a new list; take it off the start screen (with Undo). Rename is the PlayStation side's dialog (`openConsoleRename`): the
+   name stays in DELOS on this device, for this account and console (`XboxKept.own`), wherever the console is named; Microsoft's name goes on being followed
+   underneath and comes back with an empty name. Undo brings the name back too; signing out, or another account, forgets it.
 11. The side menu over this side has the player, the hours left and three rows: refresh, XBOX settings, sign out (with Undo).
 
 ### 4.2 The cloud dashboard

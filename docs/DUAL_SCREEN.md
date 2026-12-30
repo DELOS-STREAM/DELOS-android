@@ -383,7 +383,7 @@ console is on until it asks, so there is no status dot. `ConsoleStepPage` is a s
 console, sign-in, code, paired. The digits of the code stay on the main display.
 
 `CompanionXboxPages.kt`. `XboxConsolePage` shows the focused console's model and state (with a status dot: the service says whether it is
-on); Play now, Settings. `XboxCardPage` puts the cloud half's account in words, a subscription that is not known included. `XboxStepPage` is a step of the sign-in or a problem with that
+on); Play now, Settings, Rename. `XboxCardPage` puts the cloud half's account in words, a subscription that is not known included. `XboxStepPage` is a step of the sign-in or a problem with that
 step's own button; the code itself stays on the main display.
 
 ### The game page
