@@ -233,7 +233,7 @@ private fun DetailsToggle(expanded: Boolean, modifier: Modifier, onClick: () -> 
 private const val RESULT_GAP = 24f
 
 /** The Details toggle's focus look: 1.06, a 3 px ring 3 px out, no glow; about [DETAILS_HEIGHT] tall (12 + 12 around its 22 px line). */
-internal val DETAILS_LOOK = FocusLook(1.06f, outset = 3f, band = 3f, drops = .9f)
+internal val DETAILS_LOOK = FocusLook(1.06f, outset = 3f, band = 3f)
 internal const val DETAILS_HEIGHT = 51f
 
 /** From the actions (pills) to the Details toggle at rest, its value before the focus air; the gap breathes (docs/DESIGN_SYSTEM.md, "Breathing row"). */

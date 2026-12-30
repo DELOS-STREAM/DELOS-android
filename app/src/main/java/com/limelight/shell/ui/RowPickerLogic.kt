@@ -124,7 +124,7 @@ internal object PickerLayout {
     const val GAP = 4f
 
     /** A focused option: it does not grow, its [OPTION_RING] lies around its edge. */
-    val OPTION_RING = FocusRing(width = 3f, gap = 0f, drops = .36f)
+    val OPTION_RING = FocusRing(width = 3f, gap = 0f, drops = .33f)
     val OPTION_LOOK = FocusLook(1f, outset = OPTION_RING.gap, band = OPTION_RING.width, drops = OPTION_RING.drops)
 
     /** Between two options: both rings (3 px each) and the clear space. [GAP] stays the room under the title. */

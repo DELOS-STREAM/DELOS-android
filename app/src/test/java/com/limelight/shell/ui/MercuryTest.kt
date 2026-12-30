@@ -126,6 +126,74 @@ class MercuryTest {
         assertTrue("$counts", counts.min() == Mercury.LEAST_DROPS && counts.max() >= 10)
     }
 
+    /** How far the drops ran in each of [frames] on an outline [length] long, px; [each] is called before a frame. */
+    private fun MercuryMotion.run(frames: Int, length: Float, each: (Int) -> Unit = {}): List<Float> = (0 until frames).map { frame ->
+        each(frame)
+        place(length)
+        val before = at.copyOf(drops)
+        advance(1 / 60f, length)
+        place(length)
+        assertEquals("the same drops", before.size, drops)
+        // The way of the slowest: forwards at the shortest, so a step back would be nearly a whole round
+        before.indices.minOf { (at[it] - before[it]).mod(length) }.also { way ->
+            val longest = before.indices.maxOf { (at[it] - before[it]).mod(length) }
+            assertTrue("frame $frame: a drop went back or jumped ($way to $longest px)", way > 0f && longest < length / 6f)
+        }
+    }
+
+    private fun steady(length: Float) = MercuryMotion().apply { arrive(.3f); repeat(600) { advance(1 / 60f, length) } }
+
+    /** A move within one screen: the border glides on from element to element and never appears anew (the owner saw no rush there, 2026-12-30). */
+    @Test
+    fun aGlidingBordersDropsRushOnEveryMoveTheSameWayAndComeBackToTheirSpeed() {
+        for (length in listOf(280f, 830f, 1500f, 3400f)) {
+            val wave = FocusWave(FocusWaves(FocusClock()) { false })
+            wave.motion.takeOver(steady(length))
+            val plain = steady(length).run(240, length)
+            val ways = wave.motion.run(240, length) { if (it == 0) wave.moved(null) }
+            assertTrue("$length: no slower than without a move", ways.indices.all { ways[it] >= plain[it] - .01f })
+            assertTrue("$length: it is seen: ${ways[0]} against ${plain[0]}", ways[0] > 3f * plain[0])
+            val extra = ways.indices.map { ways[it] - plain[it] }
+            assertTrue("$length: it only eases off", extra.zipWithNext().all { (a, b) -> b <= a + .01f })
+            // Half of it is gone in about .3 s, as at the opening
+            assertTrue("$length: ${extra.indexOfFirst { it < extra[0] / 2f }}", extra.indexOfFirst { it < extra[0] / 2f } in 14..20)
+            assertEquals("$length: back at the steady speed", plain.last(), ways.last(), .02f * plain.last() + .01f)
+        }
+    }
+
+    @Test
+    fun movesInARowNeverAddUp() {
+        val once = steady(830f).run(1, 830f)[0]
+        val first = steady(830f).apply { rush() }.run(1, 830f)[0]
+        val held = steady(830f)
+        // A held direction: a move every 150 ms, then in every frame
+        val ways = held.run(120, 830f) { if (it % 9 == 0 || it > 90) held.rush() }
+        assertTrue("$once, $first: ${ways.max()}", ways.max() < first + once)
+        assertTrue("it stays up between the moves: ${ways.take(90).min()}", ways.take(90).min() > 3f * once)
+    }
+
+    @Test
+    fun noDropEverGoesBackNotEvenWhenTheyPartOrTheirNumberChanges() {
+        val motion = MercuryMotion().apply { arrive(.12f); advance(0f, 1500f) }
+        motion.run(240, 1500f) { if (it == 100) motion.rush() }
+        for (length in listOf(560f, 3500f, 900f, 280f, 2000f)) {
+            // The change of the outline itself moves every place on it; from then on all go one way
+            motion.advance(1 / 60f, length)
+            var before: FloatArray? = null
+            repeat(120) {
+                motion.advance(1 / 60f, length)
+                motion.place(length)
+                val now = motion.at.copyOf(motion.drops)
+                val was = before
+                if (was != null && was.size == now.size) for (i in now.indices) {
+                    val way = (now[i] - was[i]).mod(length)
+                    assertTrue("$length px, drop $i: $way", way in 0.0001f..(length / 3f))
+                }
+                before = now
+            }
+        }
+    }
+
     @Test
     fun anotherBorderTakesTheDropsOverWhereTheyAre() {
         val card = MercuryMotion().apply { arrive(.5f) }

@@ -329,11 +329,11 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
                             Spacer(Modifier.height((area.bottom + END_ROOM).px))
                         }
                     }
-                    val wave = com.limelight.shell.ui.rememberFocusWave()
+                    focus.wave = com.limelight.shell.ui.rememberFocusWave()
                     Spacer(Modifier.matchParentSize().graphicsLayer().drawBehind {
                         track.firstVisibleItemScrollOffset
                         playAt
-                        with(focus) { drawRing(ringColors, k, shown = if (leaving) 0f else 1f, wave) }
+                        with(focus) { drawRing(ringColors, k, shown = if (leaving) 0f else 1f) }
                     })
                 }
             }

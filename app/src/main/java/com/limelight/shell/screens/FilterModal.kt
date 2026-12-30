@@ -427,7 +427,7 @@ private fun FilterDivider() {
  * the scaled chip. Its drops fit in the [ChipFocus.ROW_ROOM] a scrolling row keeps for them.
  */
 internal object ChipFocus {
-    val LOOK = FocusLook(scale = 1.05f, outset = 3f, band = 3f, ringScales = false, drops = .4f)
+    val LOOK = FocusLook(scale = 1.05f, outset = 3f, band = 3f, ringScales = false, drops = .36f)
 
     /** A [FilterChip]'s least height. */
     const val HEIGHT = 60f

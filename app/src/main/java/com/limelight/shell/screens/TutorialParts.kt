@@ -457,7 +457,7 @@ internal fun TutorialStartButton(label: String, icon: String, onClick: () -> Uni
                     drawRoundRect(colors.bg, Offset(-pad / 2f, -pad / 2f), androidx.compose.ui.geometry.Size(size.width + pad, size.height + pad),
                         androidx.compose.ui.geometry.CornerRadius(r - pad / 2f), style = Stroke(pad))
                     val out = pad + w / 2f
-                    if (wave != null) wave.draw(this, -out, -out, size.width + 2f * out, size.height + 2f * out, r + w / 2f, 4f, stagePx(1f, stage), 1f / 1.06f, 1f, colors.accent)
+                    if (wave != null) wave.draw(this, -out, -out, size.width + 2f * out, size.height + 2f * out, r + w / 2f, 4f, stagePx(1f, stage), com.limelight.shell.ui.Mercury.fitting(4f) / 1.06f, 1f, colors.accent)
                     else drawRoundRect(colors.accent, Offset(-out, -out),
                         androidx.compose.ui.geometry.Size(size.width + 2f * out, size.height + 2f * out),
                         androidx.compose.ui.geometry.CornerRadius(r + w / 2f), style = Stroke(w))

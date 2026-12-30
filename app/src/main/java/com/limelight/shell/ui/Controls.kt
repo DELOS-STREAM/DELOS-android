@@ -839,7 +839,7 @@ val OnlineGreen = Color(0xFF3DDC84)
 /** A [TextFieldPill]'s height and its focus look: 1.05 and a 4 px band 4 px outside, drawn in its scaled layer. Its drops
  * are low: a dialog's text stands closer to its field than the focus air. */
 const val FIELD_HEIGHT = 84f
-val FIELD_LOOK = FocusLook(1.05f, outset = 4f, band = 4f, drops = .35f)
+val FIELD_LOOK = FocusLook(1.05f, outset = 4f, band = 4f, drops = .32f)
 
 /**
  * `.field`: a pill-shaped text field, the one text input of the whole app (dialogs, the profile name, the
@@ -887,7 +887,7 @@ fun TextFieldPill(
     val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val wave = rememberFocusWave()
     val ownLayer = if (wave != null) Modifier.graphicsLayer() else Modifier
-    androidx.compose.runtime.LaunchedEffect(focused, wave) { if (focused) wave?.arrive(coordinates[0]) }
+    androidx.compose.runtime.LaunchedEffect(focused, wave) { if (focused) if (ring > 0f) wave?.moved(coordinates[0]) else wave?.arrive(coordinates[0]) }
     val fieldFocus = remember { FocusRequester() }
     // With a controller the field is typed into with the DELOS keyboard; the system's never starts then (keyboard/TextEntry.kt)
     val entry = LocalTextEntry.current

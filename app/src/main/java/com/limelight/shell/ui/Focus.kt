@@ -113,7 +113,7 @@ fun menuDimCoverFilter(open: Float): ColorFilter {
  * is filled with the background color). Tiles use 5 / 5, list rows 3 / 0. Its drops ([Mercury]) are [drops] of their size.
  */
 @Immutable
-data class FocusRing(val width: Float = 5f, val gap: Float = 5f, val drops: Float = 1f)
+data class FocusRing(val width: Float = 5f, val gap: Float = 5f, val drops: Float = Mercury.fitting(width))
 
 /** The accent glow under a focused element: CSS box-shadow 0 [offsetY] [blur] [spread], stage pixels. */
 @Immutable
@@ -321,7 +321,8 @@ fun Modifier.focusEffects(
             if (it.isFocused != focused) {
                 focused = it.isFocused
                 if (focused) {
-                    wave?.arrive(position[0])
+                    // Back while the border still stands (a menu held it, or it fades): it goes on, and does not start anew
+                    if (ringAlpha > 0f) wave?.moved(position[0]) else wave?.arrive(position[0])
                     feedback.focusMoved()
                     tracker.focused(
                         requester,

@@ -37,7 +37,7 @@ object FocusSpacing {
  * Sizes in stage pixels.
  */
 @Immutable
-data class FocusLook(val scale: Float, val outset: Float = 0f, val band: Float = 0f, val ringScales: Boolean = true, val drops: Float = 1f) {
+data class FocusLook(val scale: Float, val outset: Float = 0f, val band: Float = 0f, val ringScales: Boolean = true, val drops: Float = Mercury.fitting(band)) {
     /** Its ring, as [focusEffects] and the hosts draw it. */
     val ring: FocusRing get() = FocusRing(band, outset, drops)
 

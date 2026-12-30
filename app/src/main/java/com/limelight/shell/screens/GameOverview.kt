@@ -693,11 +693,11 @@ internal fun GameOverview(
                             Spacer(Modifier.height((stage.contentArea(ScreenHeader.STATUS_BAR, ScreenFooter.HINT_BAR).bottom + END_ROOM + OverviewScroll.END_PAD).px))
                         }
                     }
-                    val wave = com.limelight.shell.ui.rememberFocusWave()
+                    focus.wave = com.limelight.shell.ui.rememberFocusWave()
                     Spacer(Modifier.matchParentSize().graphicsLayer().drawBehind {
                         // The carousels scroll under the ring: reading their state redraws it with them
                         track.firstVisibleItemScrollOffset; similarRow.firstVisibleItemScrollOffset
-                        with(focus) { drawRing(colors, k, OverviewMotion.buttonsRing(controller.clock.value, controller.opening, controller.reduced), wave) }
+                        with(focus) { drawRing(colors, k, OverviewMotion.buttonsRing(controller.clock.value, controller.opening, controller.reduced)) }
                     })
                     }
                 }

@@ -96,7 +96,7 @@ internal fun rememberFocusWave(): FocusWave? {
 
 internal class FocusWave(private val waves: FocusWaves) {
     private val clock get() = waves.clock
-    private val motion = MercuryMotion()
+    internal val motion = MercuryMotion()
     private var last = Long.MIN_VALUE
     private var pending = true
     private var cameFrom: Offset? = null
@@ -113,18 +113,24 @@ internal class FocusWave(private val waves: FocusWaves) {
         val from = clock.focusedAt
         cameFrom = if (from != null && place?.isAttached == true) from - place.localToRoot(Offset.Zero) else null
         pending = true
-        moved(place)
+        goesTo(place)
     }
 
-    /** The border goes on to the element at [place]. */
+    /** The border glides on to the element at [place], and its drops rush. */
     fun moved(place: LayoutCoordinates?) {
+        motion.rush()
+        goesTo(place)
+    }
+
+    private fun goesTo(place: LayoutCoordinates?) {
         if (place?.isAttached == true) clock.focusedAt = place.localToRoot(Offset(place.size.width / 2f, place.size.height / 2f))
     }
 
-    /** The cover flies with this border: it goes on from the one drawn last, and until [land] the card's under it goes along. */
+    /** The cover flies with this border: it goes on from the one drawn last, and until [land] the card's under it goes along. The drops rush. */
     fun fly() {
         if (clock.flight === this) return
         clock.latest?.takeIf { it !== this }?.let(::takeOver)
+        motion.rush()
         clock.flight = this
     }
 
