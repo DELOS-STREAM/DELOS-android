@@ -116,13 +116,36 @@ cloud). The key grid does the same.
 
 The **Touch** tile (touchscreens only) opens the same rows as Settings (`GeranosPrefs.rows` and `SettingsCatalog`; Rumble feel opens the presets' page, `MenuPage.TOUCH_RUMBLE`), applied to the running controls at once and
 kept for the game, or in the PlayStation settings on a console. The stream stays sharp behind the page, so the player sees the change. Its switch
-shows and hides the controls of the running stream. More has no row of its own for them.
+shows and hides the controls of the running stream, see the next section. More has no row of its own for them.
+
+### With and without a gamepad (`GeranosPresence`, `GeranosOnStream`)
+
+**Only without a gamepad** (owner, 2026-12-30; `checkbox_geranos_only_without_controller`, on unless changed) stands right under the switch. On, the controls are over the stream
+while no gamepad is there, on every platform and all the time, not only at the start; off, they are there whenever DELOS Geranos is on.
+
+| What happens | What the controls do |
+|---|---|
+| A gamepad comes | They let everything go, then shrink away at once |
+| The last gamepad goes | They grow in after 2 s (`GeranosPresence.SETTLE_MS`). One that is back by then changes nothing: the DELOS USB driver takes a gamepad over from Android, Bluetooth drops for a moment |
+| The stream starts with a USB gamepad only the DELOS driver can run | They wait the same 2 s for it |
+| The stream menu's switch, with a gamepad there | It shows them at once, until the next time a gamepad comes or goes. Hiding them again leaves the stored switch on, so they still come without the gamepad |
+| The rule itself is changed in the stream menu | It counts at once |
+| Picture-in-Picture | They stay away and follow the rule afterwards |
+
+A gamepad is an input device with a joystick's X and Y axes or one the DELOS USB driver runs (`ControllerHandler.getControllers`); a keyboard, a remote, a mouse, a touchpad and a
+sensor that only claims a gamepad's buttons are none.
+
+**Player 1.** The controls are player 1. A gamepad that comes while they are takes him over, and until its first input the PC is still told that player 1 is there. When it goes and
+the controls follow, he stays as well, so the PC neither loses nor doubles him. Where another gamepad plays on, the place is free as without DELOS Geranos.
+
+The entrance is the drawer's: every control grows from 70 % of its size as it fades in, about 200 ms, and the exit is the way back. On the way out they take no finger and no
+room, so the statistics are free at once. With reduced motion both happen at once.
 
 ### Settings (`GeranosPrefs`, Settings → Controls → DELOS Geranos)
 
-The switch **DELOS Geranos** turns the touch gamepad on and shows its rows: layout, always visible buttons (Clean), large button, camera, sensitivity,
+The switch **DELOS Geranos** turns the touch gamepad on and shows its rows: only without a gamepad, layout, always visible buttons (Clean), large button, camera, sensitivity,
 vertical inversion, the game's dead zone (right stick only), size, opacity (also in the stream menu), tap to hold and vibration. All of them can differ per
-game. A stream that starts with a gamepad connected starts without the controls; the stream menu shows and hides them for the running stream.
+game.
 
 **Vibration** (owner, 2026-12-29), the last rows, the same in Settings and in the stream menu: **Vibrate on touch** is the tick of a button alone, **Game
 vibration** the game's rumble on this device while no gamepad is there. While it is on, **Rumble feel** and **Device rumble strength** follow it: the settings of
@@ -157,6 +180,8 @@ stays as large in the hand on this device's screen, to the slider's nearest step
 | Touch rules, camera, latches, drawer, the touchpad's finger, layouts on six shapes and three sizes | `GeranosTouchTest` |
 | The size on thirteen real windows, L3 and R3 beside the fan, every other control where it stood, the group under the statistics, where the menu's swipe begins | `GeranosReachTest` |
 | Which rows show | `GeranosPrefsTest` |
+| A gamepad that comes, goes, is back in time or stays beside them; the menu's switch, Picture-in-Picture | `GeranosPresenceTest`, `GeranosOnStreamTest`; the entrance, the exit and what is let go: `GeranosControlsTest` |
+| What counts as a gamepad, the USB driver's takeover, who player 1 is | `TouchControlsPlayerTest` |
 | What came over from the old on-screen gamepad: on, off, never set, already set, per game, a second run, a backup of an older version, consoles | `GeranosMigrationTest` |
 | The statistics beside the controls: every layout, size and corner on ten screens, the room for the compact ones and its steps | `StatsPlaceTest`; `GeranosControlsTest` for what the controls tell and that a held one stays held |
 | The same on an emulator, with the real overlay | `StatsBenchActivity` with `--es overlay full\|compact --es geranos clean\|action\|gamepad` (its comment lists the rest) |
@@ -165,6 +190,8 @@ stays as large in the hand on this device's screen, to the slider's nearest step
 
 ### Not verified
 
+- Real gamepads that come and go in a stream: how long a USB takeover and a Bluetooth drop last, and whether a game notices anything of player 1. The PC may keep the kind of
+  gamepad it made for the touch controls, so a gamepad that takes over could be without its gyroscope until the next stream.
 - Reach and the menu's swipe in a hand on a real tablet; the sizes between a phone and a 13 inch iPad are a straight line between two that were tried.
 - A foldable carries a set size over for the display it was started on.
 - How the camera feels in games with their own acceleration or a large dead zone.

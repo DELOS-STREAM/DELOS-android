@@ -205,12 +205,12 @@ internal interface StreamMenuHost {
     fun toggleZoom()
     /**
      * DELOS Geranos, the touch controls: its tile and page, on a touchscreen. [touchControlValues] are its rows as the stream has them now
-     * (what `GeranosPrefs.rows` may list, the switch on only while the controls are up), [touchControlsHidden] those this device has no use for;
-     * [setTouchControl] applies one at once and keeps it. The rumble feel is [selectRumblePreset]'s.
+     * (the switch on only while the controls are up), [touchControlRows] those it lists: all of them also while only a controller keeps the
+     * controls away. [setTouchControl] applies one at once and keeps it. The rumble feel is [selectRumblePreset]'s.
      */
     val touchControlsAvailable: Boolean get() = false
     val touchControlValues: Map<String, Any> get() = com.limelight.binding.input.geranos.GeranosPrefs.DEFAULTS
-    val touchControlsHidden: Set<String> get() = emptySet()
+    val touchControlRows: List<String> get() = com.limelight.binding.input.geranos.GeranosPrefs.rows(touchControlValues)
 
     /** Whether anything of a game vibrates (Gamepad rumble): off, the touch controls' rows for it rest. */
     val gameRumbleOn: Boolean get() = true

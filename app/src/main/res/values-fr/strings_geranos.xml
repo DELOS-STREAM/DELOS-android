@@ -3,7 +3,9 @@
     <!-- DELOS Geranos, the touch controls (Settings, Controls; docs/gui/GERANOS.md) -->
     <string name="title_checkbox_geranos">DELOS Geranos</string>
     <string name="subtitle_geranos">Commandes tactiles</string>
-    <string name="help_checkbox_geranos">Commandes tactiles (bêta) : un stick et des boutons à l’écran pour jouer sans manette. Le stick apparaît sous le pouce gauche, un glissement du côté droit tourne la caméra et un glissement sur un bouton ne l’appuie jamais. Elles se masquent tant qu’une manette est connectée ; le menu du stream peut les afficher ou les masquer.</string>
+    <string name="help_checkbox_geranos">Commandes tactiles (bêta) : un stick et des boutons à l’écran pour jouer sans manette. Le stick apparaît sous le pouce gauche, un glissement du côté droit tourne la caméra et un glissement sur un bouton ne l’appuie jamais. Le menu du stream peut les afficher ou les masquer.</string>
+    <string name="title_checkbox_geranos_only_without_controller">Seulement sans manette</string>
+    <string name="help_checkbox_geranos_only_without_controller">Les commandes tactiles apparaissent tant qu’aucune manette n’est connectée, ni intégrée, ni en USB ou Bluetooth, et disparaissent dès que tu en connectes une. Désactivé, elles restent aussi avec une manette. Le menu du stream peut les afficher jusqu’à la prochaine connexion ou déconnexion d’une manette.</string>
     <string name="title_list_geranos_layout">Disposition</string>
     <string name="help_list_geranos_layout">Quels boutons sont à l’écran et où.</string>
     <string name="geranos_layout_clean">Épuré</string>

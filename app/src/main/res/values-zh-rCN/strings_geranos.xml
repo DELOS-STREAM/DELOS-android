@@ -3,7 +3,9 @@
     <!-- DELOS Geranos, the touch controls (Settings, Controls; docs/gui/GERANOS.md) -->
     <string name="title_checkbox_geranos">DELOS Geranos</string>
     <string name="subtitle_geranos">触摸控制</string>
-    <string name="help_checkbox_geranos">触摸控制（测试版）：屏幕上的摇杆和按键，无需手柄即可游玩。摇杆出现在左手拇指下方，在屏幕右侧滑动可转动视角，在按钮上滑动则不会按下它。连接手柄时会隐藏；也可以在串流菜单中显示或隐藏。</string>
+    <string name="help_checkbox_geranos">触摸控制（测试版）：屏幕上的摇杆和按键，无需手柄即可游玩。摇杆出现在左手拇指下方，在屏幕右侧滑动可转动视角，在按钮上滑动则不会按下它。可以在串流菜单中显示或隐藏。</string>
+    <string name="title_checkbox_geranos_only_without_controller">仅无手柄时</string>
+    <string name="help_checkbox_geranos_only_without_controller">没有连接任何手柄（内置、USB 或蓝牙）时显示触摸控制，一旦连接手柄就会隐藏。关闭后，连接手柄时也会保留。在串流菜单中显示后，会保持到下次连接或断开手柄为止。</string>
     <string name="title_list_geranos_layout">布局</string>
     <string name="help_list_geranos_layout">屏幕上有哪些按钮以及它们的位置。</string>
     <string name="geranos_layout_clean">简洁</string>

@@ -94,6 +94,7 @@ internal object ControlsPages {
         SettingsPage(GERANOS, R.string.title_checkbox_geranos, Symbols.DELOS_GERANOS, R.string.settings_page_geranos_help, listOf(
             SettingsPage.Group(null,
                 "checkbox_geranos",
+                "checkbox_geranos_only_without_controller",
                 "list_geranos_layout",
                 "list_geranos_pins",
                 "list_geranos_main",

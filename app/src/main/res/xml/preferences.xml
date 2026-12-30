@@ -681,6 +681,12 @@
             android:summary="@string/help_checkbox_geranos"
             android:title="@string/title_checkbox_geranos"
             app:iconSpaceReserved="false" />
+        <CheckBoxPreference
+            android:defaultValue="true"
+            android:key="checkbox_geranos_only_without_controller"
+            android:summary="@string/help_checkbox_geranos_only_without_controller"
+            android:title="@string/title_checkbox_geranos_only_without_controller"
+            app:iconSpaceReserved="false" />
         <ListPreference
             android:defaultValue="clean"
             android:entries="@array/geranos_layout_names"

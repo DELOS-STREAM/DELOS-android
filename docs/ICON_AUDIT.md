@@ -224,6 +224,7 @@ The header pills. The per-app settings tab pills use the same glyphs.
 | Keyboard opacity | `drop` | `OPACITY` | repeat: same property on three rows |
 | Sticky modifier keys | `push-pin` | `STICKY_KEYS` |  |
 | DELOS Geranos | local `delos-geranos` (U+F169, "Two cranes, one print") | `DELOS_GERANOS` | two cranes in a fingerprint = touch controls named after the crane dance |
+| Only without a gamepad | `plugs` | `DISCONNECT_APP` | the controller is unplugged |
 | Layout | `dots-nine` | `GERANOS_LAYOUT` | DELOS Geranos |
 | Always visible buttons | `push-pin-simple` | `GERANOS_PINS` | DELOS Geranos |
 | Large button | `record` | `GERANOS_MAIN` | DELOS Geranos |

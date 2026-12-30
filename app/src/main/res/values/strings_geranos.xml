@@ -3,7 +3,9 @@
     <!-- DELOS Geranos, the touch controls (Settings, Controls; docs/gui/GERANOS.md) -->
     <string name="title_checkbox_geranos">DELOS Geranos</string>
     <string name="subtitle_geranos">Touch controls</string>
-    <string name="help_checkbox_geranos">Touch controls (beta): a stick and buttons on the screen for playing without a gamepad. The stick appears under your left thumb, a swipe on the right turns the camera, and a swipe over a button never presses it. They hide while a controller is connected; the stream menu can show or hide them.</string>
+    <string name="help_checkbox_geranos">Touch controls (beta): a stick and buttons on the screen for playing without a gamepad. The stick appears under your left thumb, a swipe on the right turns the camera, and a swipe over a button never presses it. The stream menu can show or hide them.</string>
+    <string name="title_checkbox_geranos_only_without_controller">Only without a gamepad</string>
+    <string name="help_checkbox_geranos_only_without_controller">The touch controls appear while no gamepad is connected, neither built in nor over USB or Bluetooth, and leave as soon as one is. Off, they stay with a gamepad too. The stream menu can show them until the next time a gamepad comes or goes.</string>
     <string name="title_list_geranos_layout">Layout</string>
     <string name="help_list_geranos_layout">Which buttons are on the screen and where.</string>
     <string name="geranos_layout_clean">Clean</string>

@@ -3,7 +3,9 @@
     <!-- DELOS Geranos, the touch controls (Settings, Controls; docs/gui/GERANOS.md) -->
     <string name="title_checkbox_geranos">DELOS Geranos</string>
     <string name="subtitle_geranos">Controles táctiles</string>
-    <string name="help_checkbox_geranos">Controles táctiles (beta): un stick y botones en la pantalla para jugar sin mando. El stick aparece bajo el pulgar izquierdo, un deslizamiento en el lado derecho gira la cámara y un deslizamiento sobre un botón nunca lo pulsa. Se ocultan mientras hay un mando conectado; el menú del stream permite mostrarlos u ocultarlos.</string>
+    <string name="help_checkbox_geranos">Controles táctiles (beta): un stick y botones en la pantalla para jugar sin mando. El stick aparece bajo el pulgar izquierdo, un deslizamiento en el lado derecho gira la cámara y un deslizamiento sobre un botón nunca lo pulsa. El menú del stream permite mostrarlos u ocultarlos.</string>
+    <string name="title_checkbox_geranos_only_without_controller">Solo sin mando</string>
+    <string name="help_checkbox_geranos_only_without_controller">Los controles táctiles aparecen mientras no hay ningún mando conectado, ni integrado ni por USB o Bluetooth, y desaparecen en cuanto conectas uno. Desactivado, se quedan también con un mando. El menú del stream puede mostrarlos hasta que se conecte o desconecte un mando.</string>
     <string name="title_list_geranos_layout">Distribución</string>
     <string name="help_list_geranos_layout">Qué botones hay en la pantalla y dónde.</string>
     <string name="geranos_layout_clean">Limpio</string>

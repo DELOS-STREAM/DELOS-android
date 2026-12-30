@@ -88,7 +88,7 @@ internal object SettingScopes {
             "checkbox_enable_rumble", RumblePreferences.FEEL, RumblePreferences.INTENSITY, PreferenceConfiguration.DEVICE_VIBRATION_PREF_STRING,
             "seekbar_vibrate_fallback_strength",
             "checkbox_gamepad_motion_sensors", PreferenceConfiguration.DEVICE_MOTION_PREF_STRING, "seekbar_gyro_smoothing", "checkbox_gamepad_motion_other_pads",
-            GeranosPrefs.ENABLED, GeranosPrefs.LAYOUT, GeranosPrefs.PINS, GeranosPrefs.MAIN, GeranosPrefs.SENSITIVITY, GeranosPrefs.INVERT, GeranosPrefs.DEAD_ZONE,
+            GeranosPrefs.ENABLED, GeranosPrefs.ONLY_WITHOUT, GeranosPrefs.LAYOUT, GeranosPrefs.PINS, GeranosPrefs.MAIN, GeranosPrefs.SENSITIVITY, GeranosPrefs.INVERT, GeranosPrefs.DEAD_ZONE,
             GeranosPrefs.SIZE, GeranosPrefs.OPACITY, GeranosPrefs.TOGGLES, GeranosPrefs.HAPTICS, GeranosPrefs.RUMBLE,
             "checkbox_disable_warnings",
         ) + GeranosPrefs.PLACES.keys + AmbientSettings.KEYS)
