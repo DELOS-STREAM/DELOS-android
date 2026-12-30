@@ -2676,6 +2676,13 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     }
 
     @Override
+    public void takeStreamScreenshot() {
+        // Before the first picture there is none to save, and an input-only stream has none at all
+        if (inputBlocked || inputOnly || isStreamMenuOpen() || !firstPictureShown() || visibleFullKeyboard() != null) return;
+        streamMenu.takeScreenshot();
+    }
+
+    @Override
     public boolean isStreamHintOpen() {
         return streamMenu != null && streamMenu.getHintOpen();
     }

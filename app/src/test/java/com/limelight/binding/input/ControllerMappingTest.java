@@ -168,7 +168,7 @@ public class ControllerMappingTest {
         table.put(KeyEvent.KEYCODE_DPAD_UP_LEFT, ControllerPacket.UP_FLAG | ControllerPacket.LEFT_FLAG);
         table.put(KeyEvent.KEYCODE_DPAD_DOWN_RIGHT, ControllerPacket.DOWN_FLAG | ControllerPacket.RIGHT_FLAG);
         table.put(KeyEvent.KEYCODE_DPAD_CENTER, ControllerPacket.A_FLAG);
-        table.put(KeyEvent.KEYCODE_MEDIA_RECORD, ControllerPacket.MISC_FLAG);
+        // Share (KEYCODE_MEDIA_RECORD) is DELOS' own screenshot (ShareIsScreenshotTest)
         table.put(KeyEvent.KEYCODE_BUTTON_1, ControllerPacket.TOUCHPAD_FLAG);
 
         for (Map.Entry<Integer, Integer> row : table.entrySet()) {

@@ -125,6 +125,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     private final InputDeviceContext defaultContext = new InputDeviceContext();
     /** Delos: the player's own buttons for the stream menu as a USB controller sends them ([menuFlags]); 0: none. */
     private final int ownMenuButtons;
+    /** The controller's Share is DELOS' own screenshot on every stream (owner, 2026-12-30), unless the player recorded it for the stream menu. */
+    private final boolean shareIsScreenshot;
     private final GameGestures gestures;
     private final InputManager inputManager;
     private final Vibrator deviceVibrator;
@@ -166,7 +168,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         this.conn = conn;
         this.gestures = gestures;
         this.prefConfig = prefConfig;
-        this.ownMenuButtons = menuFlags(com.limelight.shell.settings.StreamMenuSettings.additionalButtons(activityContext));
+        final java.util.Set<Integer> recorded = com.limelight.shell.settings.StreamMenuSettings.additionalButtons(activityContext);
+        this.ownMenuButtons = menuFlags(recorded);
+        this.shareIsScreenshot = !recorded.contains(KeyEvent.KEYCODE_MEDIA_RECORD);
 		
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             this.deviceVibratorManager = (VibratorManager) activityContext.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
@@ -3094,6 +3098,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return true;
         }
 
+        if (isScreenshotButton(context, keyCode)) return true;
+
         // If the button hasn't been down long enough, sleep for a bit before sending the up event
         // This allows "instant" button presses (like OUYA's virtual menu button) to work. This
         // path should not be triggered during normal usage.
@@ -3368,6 +3374,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return true;
         }
 
+        if (isScreenshotButton(context, keyCode)) {
+            if (event.getRepeatCount() == 0 && !inputSuspended) gestures.takeStreamScreenshot();
+            return true;
+        }
+
         switch (keyCode) {
         case KeyEvent.KEYCODE_BUTTON_START:
         case KeyEvent.KEYCODE_MENU:
@@ -3576,6 +3587,12 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         return true;
     }
 
+    /** Whether the key is a Share that takes DELOS' screenshot; a PlayStation pad has none (its Create is Select). */
+    private boolean isScreenshotButton(InputDeviceContext context, int keyCode) {
+        return shareIsScreenshot && keyCode == KeyEvent.KEYCODE_MEDIA_RECORD
+                && (context.inputDevice == null || controllerType(context.inputDevice) != MoonBridge.LI_CTYPE_PS);
+    }
+
     public void reportOscState(int buttonFlags,
                                short leftStickX, short leftStickY,
                                short rightStickX, short rightStickY,
@@ -3607,6 +3624,13 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         // Delos: Android sees none of this controller's input. The open stream menu gets it as keys (below), the closed one its buttons, which
         // open it on every stream, over the Full keyboard too
         final boolean menuOpen = gestures.isStreamMenuOpen();
+        // A DualSense's bit is its mute button, which is the host's
+        if (shareIsScreenshot && context.device.getType() != MoonBridge.LI_CTYPE_PS) {
+            final boolean share = (buttonFlags & ControllerPacket.MISC_FLAG) != 0;
+            if (share && !context.usbShareDown && !menuOpen && !inputSuspended) mainThreadHandler.post(gestures::takeStreamScreenshot);
+            context.usbShareDown = share;
+            buttonFlags &= ~ControllerPacket.MISC_FLAG;
+        }
         if (!menuOpen) {
             final int triggers = (leftTrigger > TRIGGER_PULLED ? L2_PULLED : 0) | (rightTrigger > TRIGGER_PULLED ? R2_PULLED : 0);
             final int all = buttonFlags | triggers & ownMenuButtons;
@@ -4027,6 +4051,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public boolean hasMode;
         /** Delos: the Guide/PS button of a USB controller (reportControllerState) is down. */
         public boolean usbGuideDown;
+        /** Delos: its Share is down. */
+        public boolean usbShareDown;
         /** Delos: a USB controller's buttons as the stream menu last heard them (menuKeys), and those kept from the host for it (menuShortcut). */
         public int menuFlags, menuKept;
         public boolean hasPaddles;

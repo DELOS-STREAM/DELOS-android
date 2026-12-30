@@ -234,6 +234,15 @@ instead of written as washed-out code values; highlights above SDR white roll of
 `Pictures/DELOS`, published only after a successful save. Android's normal screenshot gesture is unchanged and captures
 everything.
 
+**Without the menu** (owner, 2026-12-30): on every stream, consoles too, a controller's **Share** (`MISC_FLAG`, `KEYCODE_MEDIA_RECORD`: an XBOX Series pad's, a Kishi's
+viewfinder, a Switch pad's Capture) takes the same screenshot, once per press, and does not reach the PC or the console, whose Create or View is the pad's Select (`GameGestures.takeStreamScreenshot`, test
+`ShareIsScreenshotTest`). The same effect runs over the whole stream with the camera's sound (`StreamShotOverlay`, test `StreamShotOverlayTest`): from the middle of the picture,
+sharp, the motes to every side; a second press starts it again. It is a view of the stream's own window under the toasts, there only while it runs, without
+a window, a surface or a blur of its own, and takes no input. A toast says "Screenshot saved" (`stream_screenshot_saved`, the Companion Screen's too). Reduced motion: only the sound and the toast; a TV: no lens, as in the menu.
+The Companion Screen's Screenshot tile shows it too while the menu is closed. Nothing happens with the menu or the Full keyboard open, while the input is
+blocked, before the first picture and in an input-only stream. Share stays what it was when it is recorded for the stream menu, on
+DELOS Geranos (its Create) and on a PlayStation pad, which has none: its Create is Select, and over USB the bit is the mute button. Where a controller or Android keeps the button, DELOS never sees it.
+
 ### 2.1 Design
 
 The design is "Console tiles" (prototype B, approved):
