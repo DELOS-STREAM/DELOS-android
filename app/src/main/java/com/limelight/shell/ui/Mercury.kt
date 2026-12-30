@@ -47,11 +47,14 @@ internal object Mercury {
 
     /**
      * The rush (owner, 2026-12-30): with every change of the focus the drops run fast for a moment and ease back to their speed, always the same
-     * way round. Where a border appears, they part from the place the focus arrived at; where it glides on, all of them run [RUSH] of the outline
-     * ahead, as far as parting takes them on average. Both ease off alike: [PART] seconds (of the tempo) are its time constant.
+     * way round, like a flywheel that gets a push: they gather speed softly ([RISE]), are fastest about .15 s later, as the border lands, and
+     * coast down for long ([PART]). Both are time constants in seconds of the tempo. All drops run [RUSH] of the outline ahead; where a border
+     * appears, they part from the place the focus arrived at, which is [PARTING] of that way on average.
      */
-    const val PART = .7f
-    const val RUSH = .45f
+    const val RISE = .1f
+    const val PART = 1f
+    const val RUSH = 1.15f
+    const val PARTING = .45f
 
     /** Seconds (of the tempo) in which a drop comes or goes. */
     const val FADE = .5f
@@ -94,9 +97,9 @@ internal class MercuryMotion {
     private val taken = BooleanArray(Mercury.MOST_DROPS)
     private val weight = FloatArray(Mercury.MOST_DROPS)
 
-    /** What is left to run of the last move's rush, in outlines: the speed it adds goes with it. */
-    var rush = 0f
-        private set
+    /** The last move's rush, in outlines: the push still to come, and the swing it became, whose speed goes with what is left of it. */
+    private var push = 0f
+    private var swing = 0f
 
     /** The drops as [place] leaves them: where, how long ahead and behind, how high. */
     val at = FloatArray(Mercury.MOST_DROPS)
@@ -115,11 +118,12 @@ internal class MercuryMotion {
         goal.fill(0f)
         stays.fill(false)
         weight.fill(0f)
-        rush = 0f
+        push = Mercury.RUSH - Mercury.PARTING
+        swing = 0f
     }
 
-    /** The focus moved on: the drops rush ahead. A next move while they do starts it anew and adds nothing up. */
-    fun rush() { rush = Mercury.RUSH }
+    /** The focus moved on: the drops rush ahead. A next move while they do keeps their speed and fills the way up again; nothing adds up. */
+    fun rush() { push = Mercury.RUSH - swing }
 
     /** Goes on exactly where [other] is: one border takes over from another. */
     fun takeOver(other: MercuryMotion) {
@@ -127,7 +131,8 @@ internal class MercuryMotion {
         turn = other.turn
         age = other.age
         count = other.count
-        rush = other.rush
+        push = other.push
+        swing = other.swing
         other.apart.copyInto(apart)
         other.goal.copyInto(goal)
         other.stays.copyInto(stays)
@@ -139,10 +144,14 @@ internal class MercuryMotion {
         val dt = seconds * Mercury.TEMPO
         time += dt
         age += dt
-        val part = 1f - exp(-dt / Mercury.PART)
-        // The way is summed up, never set: the drops' places have no jump
-        val ahead = rush * part
-        rush -= ahead
+        val pushed = push * (1f - exp(-dt / Mercury.RISE))
+        push -= pushed
+        swing += pushed
+        // The way is summed up, never set: the drops' places have no jump, and through the swing their speed has none either
+        val ahead = swing * (1f - exp(-dt / Mercury.PART))
+        swing -= ahead
+        // Parting gathers speed the same way
+        val part = 1f - exp(-dt / Mercury.PART * (1f - exp(-age / Mercury.RISE)))
         turn += Mercury.SPEED * scale(length) * dt / length + ahead
         val wanted = (length / Mercury.SPACING + .5f).toInt().coerceIn(Mercury.LEAST_DROPS, Mercury.MOST_DROPS / 2)
         if (count == 0) for (i in 0 until wanted) {

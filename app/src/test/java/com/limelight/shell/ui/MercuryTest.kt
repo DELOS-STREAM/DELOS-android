@@ -152,24 +152,30 @@ class MercuryTest {
             val plain = steady(length).run(240, length)
             val ways = wave.motion.run(240, length) { if (it == 0) wave.moved(null) }
             assertTrue("$length: no slower than without a move", ways.indices.all { ways[it] >= plain[it] - .01f })
-            assertTrue("$length: it is seen: ${ways[0]} against ${plain[0]}", ways[0] > 3f * plain[0])
             val extra = ways.indices.map { ways[it] - plain[it] }
-            assertTrue("$length: it only eases off", extra.zipWithNext().all { (a, b) -> b <= a + .01f })
-            // Half of it is gone in about .3 s, as at the opening
-            assertTrue("$length: ${extra.indexOfFirst { it < extra[0] / 2f }}", extra.indexOfFirst { it < extra[0] / 2f } in 14..20)
-            assertEquals("$length: back at the steady speed", plain.last(), ways.last(), .02f * plain.last() + .01f)
+            val top = extra.indices.maxBy { extra[it] }
+            assertTrue("$length: it is seen: ${ways[top]} against ${plain[top]}", ways[top] > 3f * plain[top])
+            // A flywheel: it gathers speed softly, is fastest as the border lands, and coasts down for long
+            assertTrue("$length: fastest in frame $top", top in 6..12)
+            assertTrue("$length: a soft start: ${extra[0]} of ${extra[top]}", extra[0] < .35f * extra[top])
+            assertTrue("$length: one rise", extra.take(top + 1).zipWithNext().all { (a, b) -> b >= a - .01f })
+            assertTrue("$length: one fall", extra.drop(top).zipWithNext().all { (a, b) -> b <= a + .01f })
+            val half = extra.drop(top).indexOfFirst { it < extra[top] / 2f }
+            assertTrue("$length: half of it is gone $half frames after the top", half in 24..36)
+            assertEquals("$length: it runs its way", Mercury.RUSH * length, extra.sum(), .02f * length)
+            assertEquals("$length: back at the steady speed", plain.last(), ways.last(), .0005f * length)
         }
     }
 
     @Test
     fun movesInARowNeverAddUp() {
         val once = steady(830f).run(1, 830f)[0]
-        val first = steady(830f).apply { rush() }.run(1, 830f)[0]
+        val most = Mercury.RUSH / Mercury.PART * Mercury.TEMPO / 60f * 830f
         val held = steady(830f)
         // A held direction: a move every 150 ms, then in every frame
         val ways = held.run(120, 830f) { if (it % 9 == 0 || it > 90) held.rush() }
-        assertTrue("$once, $first: ${ways.max()}", ways.max() < first + once)
-        assertTrue("it stays up between the moves: ${ways.take(90).min()}", ways.take(90).min() > 3f * once)
+        assertTrue("$once, $most: ${ways.max()}", ways.max() < most + 1.5f * once)
+        assertTrue("it stays up between the moves: ${ways.subList(9, 90).min()}", ways.subList(9, 90).min() > 3f * once)
     }
 
     @Test
