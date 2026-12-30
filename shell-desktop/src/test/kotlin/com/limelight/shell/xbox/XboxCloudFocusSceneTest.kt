@@ -105,7 +105,7 @@ class XboxCloudFocusSceneTest {
         override fun kept(address: String, kind: CloudPicture) = null
         override suspend fun picture(address: String, kind: CloudPicture) = null
         override suspend fun details(id: String): CloudDetails? = null
-        override suspend fun facts(id: String): CloudFacts? = null
+        override suspend fun facts(id: String, early: (CloudFacts?) -> Unit): CloudFacts? = null
         override fun played(id: String): CloudPlayTime? = null
         /** What the start card is told; nothing yet: it waits. */
         val answer = MutableStateFlow<CloudAnswer?>(null)
