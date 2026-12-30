@@ -232,7 +232,7 @@ fun SettingRow(
     /** Whose value it is (a subpage's entry: whose values it holds): a badge behind the name. */
     scopes: List<ValueScope> = emptyList(),
     /** What the row's popup adds to its values, asked when it opens; with it a switch has a popup too, and holding the row opens it. */
-    more: (() -> RowMore)? = null,
+    more: (() -> RowMore?)? = null,
 ) {
     val colors = LocalDelosColors.current
     val feedback = LocalFeedback.current
@@ -277,13 +277,13 @@ fun SettingRow(
     // The popup of the row: a tap on a slider ([touch]) opens its value at once, its Options what it offers besides
     fun popup(touch: Boolean): RowPopup? {
         val more = if (touch && value is RowValue.Slider) null else more?.invoke()
-        val actions = listOfNotNull(more?.action, resetAction)
+        val actions = listOfNotNull(resetAction)
         return when {
             value is RowValue.Toggle && more != null -> RowPopup.Options(label, listOf(res.getString(R.string.common_on), res.getString(R.string.common_off)), if (value.on) 0 else 1,
-                { value.onChange(it == 0) }, actions, more.note)
-            value is RowValue.Slider && more?.action != null -> RowPopup.Options(label, emptyList(), -1, {},
-                listOf(RowAction(Symbols.TUNE, res.getString(R.string.shell_hint_adjust)) { picker?.invoke(RowPopup.Value(label, value)) }) + actions)
-            else -> rowPopupFor(label, value, actions, more?.note)
+                { value.onChange(it == 0) }, actions, more)
+            value is RowValue.Slider && more != null -> RowPopup.Options(label, emptyList(), -1, {},
+                listOf(RowAction(Symbols.TUNE, res.getString(R.string.shell_hint_adjust)) { picker?.invoke(RowPopup.Value(label, value)) }) + actions, more)
+            else -> rowPopupFor(label, value, actions, more)
         }
     }
     // Touch (issue #92): a first tap focuses and shows the help; the focused row's tap changes it, or opens its options list / its slider popup

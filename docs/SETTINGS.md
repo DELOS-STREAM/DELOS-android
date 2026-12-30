@@ -89,8 +89,9 @@ Video quality starts with resolution, frame rate, bitrate and codec; PyroWave's 
 PyroWave is selected, then HDR, **Test link** and **Use recommended bitrate**, then the custom resolution, frame rate and
 bitrate editors in the same order, the metered bitrate and **Show all frame rates** (`checkbox_unlock_fps`, formerly
 *Higher frame rates*). That switch adds the rates above the screen's own to Video frame rate, including 144, 165 and
-240 FPS, so it adds choices on 120 Hz screens too; a 144, 165 or 240 Hz screen's own rate keeps its Native entry in place
-of the preset with the same rate. Display joins statistics position to visibility and compact mode.
+240 FPS, so it adds choices on 120 Hz screens too. The screen's highest rate reads "Native (120 FPS)" in place of the preset with
+the same rate, whichever it is (owner, 2026-12-30; a 59.94 Hz screen is a 60 one), on the consoles and in one app's settings too; a
+console's resolution that is a size of this screen reads "Native (1920 × 1080)" as the PC's does (`SettingsCapabilities.named`). Display joins statistics position to visibility and compact mode.
 Appearance separates colors, backgrounds and interface options. Devices places management/pairing before startup;
 About places Debug Info and debug-only tools beside diagnostic logs rather than update controls.
 
@@ -195,9 +196,11 @@ A PC app's own settings can still override a global row of the stream (statistic
 entry in Controls carries one or both. The help says it in a sentence under the name (`SettingsScopes`), the companion screen as well; the search
 results have the badges too. One app's settings have none: every row there is the app's or its profile's. An app build with one platform shows none.
 
-**Use for the others too.** Holding A (touch: holding the row; also the Options button) opens the row's list, which ends with "Use for PlayStation and XBOX too"
-(`ScopeCopy`). It writes the value where the same row is the platform's own, offers the same value (a choice the platform lists, a slider's range) and holds
-another one; a PlayStation is both its files. The toast has Undo, which restores every key it changed. Where nothing can be done, the list says why.
+**Use it also for.** Holding A (touch: holding the row; also the Options button) opens the row's list. Under "Use 1080p also for" it names every
+other place with a row of its own for it (`ScopeCopy`) and what that place holds: "PlayStation 4 · now 720p" gives it this value; "PC · 1080p" with
+the check has it already; "PlayStation does not offer 1440p" is dimmed (a choice the platform does not list, a value past a slider's range). With two
+or more to give it to, "Use everywhere" comes first. A place is one file: the PC's profile, each PlayStation model, the XBOX. The models are two
+places when both are paired or have settings already (`ScopeCopy.models`), else the one is "PlayStation". The toast has Undo, which restores every key it changed.
 Rows of one meaning kept under different keys (`list_resolution` and `xbox_resolution`, the metered bitrate, sound on this device, USB DualSense) are one row for this.
 
 ## Console settings

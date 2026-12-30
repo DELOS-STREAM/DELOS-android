@@ -275,9 +275,9 @@
     <string name="settings_scope_hold">Утримуй {A}, щоб застосувати його й там.</string>
     <string name="settings_scope_hold_touch">Утримуй рядок, щоб застосувати його й там.</string>
     <string name="settings_scope_mixed">Дещо діє лише для %1$s, дещо для всіх платформ.</string>
-    <string name="settings_scope_copy">Застосувати й для %1$s</string>
+    <string name="settings_scope_use_for">Застосувати %1$s і для</string>
+    <string name="settings_scope_everywhere">Застосувати всюди</string>
+    <string name="settings_scope_now">зараз %1$s</string>
+    <string name="settings_scope_refuses">%1$s не пропонує %2$s</string>
     <string name="settings_scope_copied">%1$s: %2$s і для %3$s</string>
-    <string name="settings_scope_has_same">%1$s має те саме значення</string>
-    <string name="settings_scope_have_same">%1$s мають те саме значення</string>
-    <string name="settings_scope_not_offered">Інші платформи не мають цього значення</string>
 </resources>

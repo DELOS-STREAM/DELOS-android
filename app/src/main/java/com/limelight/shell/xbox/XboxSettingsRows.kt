@@ -21,6 +21,7 @@ import com.limelight.shell.Screen
 import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.SharedPreferences
+import com.limelight.shell.platform.ShellText
 import com.limelight.shell.ps.ConsoleBitrate
 import com.limelight.shell.ps.ConsoleSettingsKind
 import com.limelight.shell.ps.PsSettingsLogic
@@ -28,7 +29,11 @@ import com.limelight.shell.ps.addConsoleRow
 import com.limelight.shell.ps.consoleSettings
 import com.limelight.shell.screens.SettingsContent
 import com.limelight.shell.screens.SettingsItem
+import com.limelight.shell.screens.rememberCapabilities
 import com.limelight.shell.screens.settingsItem
+import com.limelight.shell.settings.ScopeCopy
+import com.limelight.shell.settings.SettingChoice
+import com.limelight.shell.settings.SettingsCapabilities
 import com.limelight.shell.settings.XBOX_FORMAT
 import com.limelight.shell.settings.XBOX_HOURS
 import com.limelight.shell.settings.XBOX_PICTURES
@@ -101,7 +106,8 @@ private const val ENTERED = 700L
 @Composable
 private fun streamRows(values: Map<String, *>, prefs: SharedPreferences, best: XboxPlanPicture?): List<SettingsItem> {
     val res = textResources()
-    val names = XboxPrefs.SIZES.map { if (it == XboxPrefs.AUTO) res.getString(R.string.xbox_settings_resolution_auto) else "${it}p" } // l10n-ignore
+    val caps = rememberCapabilities()
+    val names = remember(res, caps, values) { sizeNames(res, caps, values) }
     val size = PsSettingsLogic.choiceIndex(XboxPrefs.SIZES, values[XboxPrefs.SIZE] as? String ?: XboxPrefs.AUTO)
     fun pick(index: Int) = XboxPrefs.setSize(prefs, XboxPrefs.SIZES[index])
     val help = res.getString(R.string.xbox_settings_resolution_help)
@@ -112,6 +118,12 @@ private fun streamRows(values: Map<String, *>, prefs: SharedPreferences, best: X
             detail = listOfNotNull(names[size], help, planHelp(best)?.let { res.getString(it, best?.lines ?: 0) }).joinToString("\n\n")),
         settingsItem(res, XBOX_FORMAT, Symbols.MONITOR, res.getString(R.string.xbox_settings_format), format, RowValue.Info("H.264 · SDR")), // l10n-ignore
     )
+}
+
+/** The sizes an XBOX is asked for; the one that is this screen's own says so, as in the PC's list. */
+internal fun sizeNames(res: ShellText, caps: SettingsCapabilities?, values: Map<String, *>): List<String> = XboxPrefs.SIZES.map { size ->
+    val plain = SettingChoice("${size}p", ScopeCopy.translate(XboxPrefs.SIZE, "list_resolution", size) as? String ?: "") // l10n-ignore
+    if (size == XboxPrefs.AUTO) res.getString(R.string.xbox_settings_resolution_auto) else (caps?.named(res, listOf(plain), values)?.single() ?: plain).label
 }
 
 /** What the resolution's help says of the cloud; null in an app without it. */

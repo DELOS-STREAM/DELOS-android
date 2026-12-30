@@ -263,7 +263,7 @@ fun SettingsScreen(
     val all = (native + content.rows).filter { com.limelight.shell.settings.SettingScopes.on(it.key, side) }
         .sortedBy { com.limelight.shell.settings.SettingsLayout.order(it.key) }
     val profile by profiles.profiles.collectAsStateWithLifecycle()
-    val scopes = rememberSettingsScopes(side, all, values, profiles, profile.currentId)
+    val scopes = rememberSettingsScopes(side, all, values, profiles, profile.currentId, (screen as? Screen.PsSettings)?.ps5)
     val place = at.place
     // Hold focus while a tab's eager list is replaced, then assign its intended row silently.
     val focusTransfer = rememberFocusTransfer()
@@ -467,7 +467,7 @@ private fun FocusedRow(rows: List<SettingsItem>, focusedKey: State<String?>, con
 }
 
 @Composable
-private fun SettingsItemRow(item: SettingsItem, modifier: Modifier = Modifier, hint: String? = null, scopes: List<com.limelight.shell.ui.ValueScope> = emptyList(), more: (() -> com.limelight.shell.ui.RowMore)? = null, focused: () -> Unit = {}) {
+private fun SettingsItemRow(item: SettingsItem, modifier: Modifier = Modifier, hint: String? = null, scopes: List<com.limelight.shell.ui.ValueScope> = emptyList(), more: (() -> com.limelight.shell.ui.RowMore?)? = null, focused: () -> Unit = {}) {
     if (item.attached) return AttachedRow(item, modifier, scopes, focused)
     SettingRow(item.icon, item.label, item.value, if (more == null) modifier else modifier.holdsOptions(item.key),
         description = hint, enabled = item.enabled, onFocused = focused, impact = item.impact,

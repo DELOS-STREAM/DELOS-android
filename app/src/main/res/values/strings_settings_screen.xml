@@ -312,9 +312,9 @@
     <string name="settings_scope_hold">Hold {A} to use it there too.</string>
     <string name="settings_scope_hold_touch">Hold the row to use it there too.</string>
     <string name="settings_scope_mixed">Some of it applies only to %1$s, some to every platform.</string>
-    <string name="settings_scope_copy">Use for %1$s too</string>
+    <string name="settings_scope_use_for">Use %1$s also for</string>
+    <string name="settings_scope_everywhere">Use everywhere</string>
+    <string name="settings_scope_now">now %1$s</string>
+    <string name="settings_scope_refuses">%1$s does not offer %2$s</string>
     <string name="settings_scope_copied">%1$s: %2$s for %3$s too</string>
-    <string name="settings_scope_has_same">%1$s has the same value</string>
-    <string name="settings_scope_have_same">%1$s have the same value</string>
-    <string name="settings_scope_not_offered">No other platform offers this value</string>
 </resources>

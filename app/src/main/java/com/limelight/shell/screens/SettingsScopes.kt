@@ -32,6 +32,7 @@ import com.limelight.shell.ui.InputKind
 import com.limelight.shell.ui.LocalDelosColors
 import com.limelight.shell.ui.RowAction
 import com.limelight.shell.ui.RowMore
+import com.limelight.shell.ui.RowPlace
 import com.limelight.shell.ui.ValueScope
 import com.limelight.shell.ui.RowValue
 import com.limelight.shell.ui.Symbol
@@ -45,22 +46,24 @@ import com.limelight.shell.ui.tpx
 internal data class ScopeLine(val scope: ValueScope, val text: String, val hold: String? = null)
 
 /** The platforms [sides] as one phrase. */
-internal fun platformNames(res: ShellText, sides: List<PlatformSide>): String = sides.map { res.getString(it.label) }.let { names ->
-    when (names.size) {
-        2 -> res.getString(R.string.settings_scope_two, names[0], names[1])
-        3 -> res.getString(R.string.settings_scope_three, names[0], names[1], names[2])
-        else -> names.firstOrNull().orEmpty()
-    }
+internal fun platformNames(res: ShellText, sides: List<PlatformSide>): String = joined(res, sides.map { res.getString(it.label) })
+
+private fun joined(res: ShellText, names: List<String>): String = when (names.size) {
+    2 -> res.getString(R.string.settings_scope_two, names[0], names[1])
+    3 -> res.getString(R.string.settings_scope_three, names[0], names[1], names[2])
+    else -> names.firstOrNull().orEmpty()
 }
 
 /**
  * Whose values the rows [all] of the settings of [side] hold: the badges behind their names, the sentence in their help and what holding a row
- * offers ([SettingScopes], [ScopeCopy]). [values]: what the rows are set to. An app with one platform says nothing of it.
+ * offers ([SettingScopes], [ScopeCopy]). [values]: what the rows are set to; [ps5]: the PlayStation model they are of. An app with one platform says nothing of it.
  */
 internal class SettingsScopes(
     private val res: ShellText, private val shell: ShellState, private val side: PlatformSide, private val all: List<SettingsItem>, private val values: Map<String, *>,
-    private val profiles: ProfileStore, private val copy: ScopeCopy?, private val shown: List<PlatformSide> = PlatformSide.shown,
+    private val profiles: ProfileStore, private val copy: ScopeCopy?, private val shown: List<PlatformSide> = PlatformSide.shown, ps5: Boolean = true,
 ) {
+    /** The place these settings are. */
+    private val place = copy?.at(side, ps5)
     private val own = ValueScope(false, side)
     private val global = ValueScope(true, side)
     private val pages = ControlsPages.on(side)
@@ -94,36 +97,40 @@ internal class SettingsScopes(
                     others.isEmpty() -> ScopeLine(own, if (fact) res.getString(R.string.settings_scope_only_in, name) else "$only ${res.getString(R.string.settings_scope_nowhere_else)}")
                     fact -> ScopeLine(own, only)
                     else -> ScopeLine(own, only + " " + res.getString(if (others.size > 1) R.string.settings_scope_have_own else R.string.settings_scope_has_own, platformNames(res, others)),
-                        if (!copyable(item) || targets(item).isEmpty()) null
+                        if (!copyable(item) || lines(item).none { it.answer == ScopeCopy.Answer.TAKES }) null
                         else res.getString(if (ControllerGlyphs.kind == InputKind.TOUCH) R.string.settings_scope_hold_touch else R.string.settings_scope_hold))
                 }
             }
         }
     }
 
-    /** What holding [item] offers: its value for the other platforms, or why not; null: a row without a value of its own. */
-    fun more(item: SettingsItem): (() -> RowMore)? = if (!copyable(item)) null else ({
-        val key = setting(item.key)
-        val value = stored(key)
-        val targets = targets(item)
-        val offering = value?.let { copy?.offering(key, side, it) }.orEmpty()
-        when {
-            value != null && targets.isNotEmpty() -> platformNames(res, targets).let { names ->
-                RowMore(RowAction(Symbols.COPY_SUMMARY, res.getString(R.string.settings_scope_copy, names)) {
-                    val undo = copy!!.copy(key, side, value)
-                    shell.showToast(res.getString(R.string.settings_scope_copied, item.label, settingValue(res, item.value).orEmpty(), names), Symbols.CHECK_CIRCLE,
-                        ToastAction(res.getString(R.string.settings_game_undo), undo))
-                })
+    /** What holding [item] offers: every other place with a row of its own for it, and this value for those that take it; null: a row without a value of its own. */
+    fun more(item: SettingsItem): (() -> RowMore?)? = if (!copyable(item)) null else ({
+        val lines = lines(item)
+        if (lines.isEmpty()) null else {
+            val key = setting(item.key)
+            val text = place?.let { copy?.text(res, it, key, stored(key), item.value) } ?: settingValue(res, item.value).orEmpty()
+            fun give(to: List<ScopeCopy.Line>) {
+                val undo = copy!!.copy(to)
+                shell.showToast(res.getString(R.string.settings_scope_copied, item.label, text, joined(res, to.map { it.place.name })), Symbols.CHECK_CIRCLE,
+                    ToastAction(res.getString(R.string.settings_game_undo), undo))
             }
-            offering.isNotEmpty() -> RowMore(null, res.getString(if (offering.size > 1) R.string.settings_scope_have_same else R.string.settings_scope_has_same, platformNames(res, offering)))
-            else -> RowMore(null, res.getString(if (copy?.others(key, side).isNullOrEmpty()) R.string.settings_scope_nowhere_else else R.string.settings_scope_not_offered))
+            val takers = lines.filter { it.answer == ScopeCopy.Answer.TAKES }
+            RowMore(res.getString(R.string.settings_scope_use_for, text), if (takers.size < 2) null else RowAction(Symbols.COPY_SUMMARY, res.getString(R.string.settings_scope_everywhere)) { give(takers) },
+                lines.map { line ->
+                    when (line.answer) {
+                        ScopeCopy.Answer.TAKES -> RowPlace(line.place.name, res.getString(R.string.settings_scope_now, copy!!.text(res, line.place, line.key, line.held, item.value)), false) { give(listOf(line)) }
+                        ScopeCopy.Answer.SAME -> RowPlace(line.place.name, text, true, null)
+                        ScopeCopy.Answer.REFUSES -> RowPlace(res.getString(R.string.settings_scope_refuses, line.place.name, text), null, false, null)
+                    }
+                })
         }
     })
 
     private fun copyable(item: SettingsItem): Boolean = shown.size > 1 && item.enabled && SettingScopes.of(item.key, side) == SettingScopes.Scope.OWN &&
         (item.value is RowValue.Toggle || item.value is RowValue.Choice || item.value is RowValue.Slider)
 
-    private fun targets(item: SettingsItem): List<PlatformSide> = setting(item.key).let { key -> stored(key)?.let { copy?.targets(key, side, it) }.orEmpty() }
+    private fun lines(item: SettingsItem): List<ScopeCopy.Line> = setting(item.key).let { key -> stored(key)?.let { copy?.lines(key, place, it) }.orEmpty() }
 
     /** The setting behind a row in a second place. */
     private fun setting(key: String): String = GeranosPrefs.PLACES[key] ?: key
@@ -133,14 +140,14 @@ internal class SettingsScopes(
 
 /** The [SettingsScopes] of the screen's rows; the other platforms' settings are read once, and again for another profile. */
 @Composable
-internal fun rememberSettingsScopes(side: PlatformSide, all: List<SettingsItem>, values: Map<String, *>, profiles: ProfileStore, profile: String?): SettingsScopes {
+internal fun rememberSettingsScopes(side: PlatformSide, all: List<SettingsItem>, values: Map<String, *>, profiles: ProfileStore, profile: String?, ps5: Boolean?): SettingsScopes {
     val context = LocalContext.current
     val res = textResources()
     val shell = LocalShell.current
     val caps = rememberCapabilities()
-    val copy = remember(profiles, profile, caps, res) { if (PlatformSide.shown.size > 1) ScopeCopy.of(context, profiles, res, caps) else null }
+    val copy = remember(profiles, profile, caps, res, ps5) { if (PlatformSide.shown.size > 1) ScopeCopy.of(context, profiles, res, caps, ps5 = ps5) else null }
     DisposableEffect(copy) { onDispose { copy?.close() } }
-    return SettingsScopes(res, shell, side, all, values, profiles, copy)
+    return SettingsScopes(res, shell, side, all, values, profiles, copy, ps5 = ps5 ?: true)
 }
 
 /** [line] under a row's name in its help. */

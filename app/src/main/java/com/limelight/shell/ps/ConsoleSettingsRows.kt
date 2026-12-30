@@ -110,7 +110,16 @@ internal class ConsoleSettingsKind(
     val bitrate: ConsoleBitrate,
     @param:StringRes val gyroAimHeld: Int,
     val internetPlay: Boolean,
+    /** Of a PlayStation: its model. */
+    val ps5: Boolean? = null,
 ) {
+    /** The names of the values of the rows only a console has, in their order. */
+    val choices: Map<String, Map<String, Int>> = mapOf(
+        PsPrefs.VIDEO_QUEUE to linkedMapOf("few" to R.string.ps_settings_video_queue_few, "normal" to R.string.ps_settings_video_queue_normal, "many" to R.string.ps_settings_video_queue_many),
+        PsPrefs.AUDIO_BUFFER to linkedMapOf("low" to R.string.ps_settings_audio_buffer_low, "normal" to R.string.ps_settings_audio_buffer_normal, "high" to R.string.ps_settings_audio_buffer_high),
+        PsPrefs.GYRO_AIM to linkedMapOf("off" to R.string.ps_settings_gyro_aim_off, "aim" to gyroAimHeld, "always" to R.string.ps_settings_gyro_aim_always),
+    )
+
     /** Whether a stream of this console takes [value] for [key], which its row or that row's slider then shows; [prefs]: its settings. */
     fun offers(key: String, value: Any, prefs: SharedPreferences): Boolean = when (key) {
         BITRATE_KEY -> value is Int && value in PsPrefs.MIN_BITRATE_KBPS..bitrate.most(prefs.getBoolean(PsPrefs.UNLOCK_BITRATE, false))
@@ -121,7 +130,7 @@ internal class ConsoleSettingsKind(
     companion object {
         fun playStation(ps5: Boolean) = ConsoleSettingsKind(PlatformSide.PLAYSTATION, R.string.ps_settings_note, if (ps5) emptySet() else PsPrefs.PS5_ONLY, PsSettingsLogic.codecs(ps5), PsSettingsLogic.allowed, PsSettingsLogic.help,
             bitrate = ConsoleBitrate(PsSettingsLogic::maxBitrate, PsPrefs::idealBitrateKbps, PsPrefs::autoCeilingKbps),
-            gyroAimHeld = R.string.ps_settings_gyro_aim_l2, internetPlay = ps5)
+            gyroAimHeld = R.string.ps_settings_gyro_aim_l2, internetPlay = ps5, ps5 = ps5)
     }
 }
 
@@ -152,8 +161,8 @@ private fun consoleRows(
             val spec = kind.help[pcSpec.key]?.let { pcSpec.copy(description = res.getString(it)) } ?: pcSpec
             val current = values[spec.key] ?: spec.default
             // A console streams its own 16:9 sizes whatever this screen's shape: the resolution row does not take the device's sizes
-            // (on a 16:10 Steam Deck they hold no 1920 x 1080, which then showed as unavailable)
-            val device = if (spec.kind == SettingKind.CHOICE && spec.key != "list_resolution") caps?.choices(res, spec, values) ?: spec.choices else spec.choices
+            // (on a 16:10 Steam Deck they hold no 1920 x 1080, which then showed as unavailable), only their name for one that is this screen's own
+            val device = if (spec.kind != SettingKind.CHOICE || caps == null) spec.choices else if (spec.key == "list_resolution") caps.named(res, spec.choices, values) else caps.choices(res, spec, values)
             val decoded = PsSettingsLogic.decoded(values, VideoCodec.HEVC in kind.codecs)
             val choices = (kind.allowed[spec.key]?.let { allowed -> device.filter { it.value in allowed } } ?: device)
                 .let { caps?.decodable(spec.key, it, decoded) ?: it }
@@ -244,12 +253,12 @@ private fun ownRows(kind: ConsoleSettingsKind, values: Map<String, *>, prefs: Sh
         return settingsItem(res, key, icon, res.getString(label), res.getString(description),
             RowValue.Toggle(on) { prefs.edit().putBoolean(key, it).apply() })
     }
-    fun <T> choice(
-        key: String, icon: String, @StringRes label: Int, @StringRes description: Int, options: List<T>, current: T, names: List<String>,
-        write: (com.limelight.shell.platform.SharedPreferencesEditor, T) -> Unit,
-    ): SettingsItem {
-        val index = PsSettingsLogic.choiceIndex(options, current)
-        fun pick(i: Int) = prefs.edit().also { write(it, options[i]) }.apply()
+    fun choice(key: String, icon: String, @StringRes label: Int, @StringRes description: Int): SettingsItem {
+        val choices = kind.choices.getValue(key)
+        val options = choices.keys.toList()
+        val names = choices.values.map { res.getString(it) }
+        val index = PsSettingsLogic.choiceIndex(options, values[key] as? String ?: options[0])
+        fun pick(i: Int) = prefs.edit().putString(key, options[i]).apply()
         val text = res.getString(description)
         return settingsItem(res, key, icon, res.getString(label), text,
             RowValue.Choice(names[index], { dir -> pick(PsSettingsLogic.nextChoice(index, dir, options.size)) }, options = names, selected = index, onPick = ::pick), "${names[index]}\n\n$text")
@@ -264,16 +273,10 @@ private fun ownRows(kind: ConsoleSettingsKind, values: Map<String, *>, prefs: Sh
     return listOf(
             toggle(PsPrefs.KEYFRAME_ON_LOSS, Symbols.REFRESH, R.string.ps_settings_keyframe_title, R.string.ps_settings_keyframe_description),
             toggle(PsPrefs.VISIBLE_LOSS, Symbols.HIGH_QUALITY, R.string.ps_settings_visible_loss_title, R.string.ps_settings_visible_loss_description),
-            choice(PsPrefs.VIDEO_QUEUE, Symbols.HOURGLASS_TOP, R.string.ps_settings_video_queue_title, R.string.ps_settings_video_queue_description,
-                listOf("few", "normal", "many"), values[PsPrefs.VIDEO_QUEUE] as? String ?: "few",
-                listOf(R.string.ps_settings_video_queue_few, R.string.ps_settings_video_queue_normal, R.string.ps_settings_video_queue_many).map { res.getString(it) },
-            ) { editor, v -> editor.putString(PsPrefs.VIDEO_QUEUE, v) },
+            choice(PsPrefs.VIDEO_QUEUE, Symbols.HOURGLASS_TOP, R.string.ps_settings_video_queue_title, R.string.ps_settings_video_queue_description),
             toggle(PsPrefs.SOUND_ON_DEVICE, Symbols.PLAYER_VOLUME_LOW, R.string.title_checkbox_sound_on_device,
                 R.string.summary_checkbox_sound_on_device),
-            choice(PsPrefs.AUDIO_BUFFER, Symbols.TIMER, R.string.ps_settings_audio_buffer_title, R.string.ps_settings_audio_buffer_description,
-                listOf("low", "normal", "high"), values[PsPrefs.AUDIO_BUFFER] as? String ?: "low",
-                listOf(R.string.ps_settings_audio_buffer_low, R.string.ps_settings_audio_buffer_normal, R.string.ps_settings_audio_buffer_high).map { res.getString(it) },
-            ) { editor, v -> editor.putString(PsPrefs.AUDIO_BUFFER, v) },
+            choice(PsPrefs.AUDIO_BUFFER, Symbols.TIMER, R.string.ps_settings_audio_buffer_title, R.string.ps_settings_audio_buffer_description),
             toggle(PsPrefs.SWAP_CHANNELS, Symbols.SWAP_HORIZ, R.string.ps_settings_swap_channels_title, R.string.ps_settings_swap_channels_description),
             run {
                 val on = values[PsPrefs.MICROPHONE] as? Boolean ?: false
@@ -287,10 +290,7 @@ private fun ownRows(kind: ConsoleSettingsKind, values: Map<String, *>, prefs: Sh
                 R.string.ps_settings_dualsense_usb_description),
             toggle(PsPrefs.TOUCHSCREEN_TOUCHPAD, Symbols.PAD_DUALSENSE_TOUCHPAD, R.string.ps_settings_touchscreen_touchpad_title,
                 R.string.ps_settings_touchscreen_touchpad_description),
-            choice(PsPrefs.GYRO_AIM, Symbols.GYRO_AIM, R.string.ps_settings_gyro_aim_title, kind.texts[PsPrefs.GYRO_AIM] ?: R.string.ps_settings_gyro_aim_description,
-                listOf("off", "aim", "always"), values[PsPrefs.GYRO_AIM] as? String ?: "off",
-                listOf(R.string.ps_settings_gyro_aim_off, kind.gyroAimHeld, R.string.ps_settings_gyro_aim_always).map { res.getString(it) },
-            ) { editor, v -> editor.putString(PsPrefs.GYRO_AIM, v) },
+            choice(PsPrefs.GYRO_AIM, Symbols.GYRO_AIM, R.string.ps_settings_gyro_aim_title, kind.texts[PsPrefs.GYRO_AIM] ?: R.string.ps_settings_gyro_aim_description),
             slider(PsPrefs.GYRO_AIM_H, R.string.ps_settings_gyro_aim_h_title, R.string.ps_settings_gyro_aim_h_description, PsPrefs.GYRO_AIM_H_DEFAULT),
             slider(PsPrefs.GYRO_AIM_V, R.string.ps_settings_gyro_aim_v_title, R.string.ps_settings_gyro_aim_v_description, PsPrefs.GYRO_AIM_V_DEFAULT),
     ).filter { SettingScopes.on(it.key, kind.side) }
