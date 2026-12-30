@@ -58,6 +58,7 @@ ui/EdgeDissolveEffects.android.kt | blur | 1 | off: dissolveDeviceBlock ("off: T
 ui/EdgeDissolveEffects.android.kt | shader | 3 | off: the same gate
 ui/EffectPace.kt | endless animation | 2 | absent: the frame clock every effect runs in and the loop rememberEffectLoop; each effect has a line of its own
 ui/Focus.kt | shadow | 1 | off: glowShadow is null on TvLook.on
+ui/FocusWave.kt | endless animation | 1 | off: LocalFocusWaves is null on TvLook.on (focusBordersMove): the still band; elsewhere the clock stops when no border is drawn
 ui/HeroDraw.android.kt | offscreen layer | 2 | bounded: draws the hero's bitmap once per game, on a background thread
 ui/HeroLoop.kt | endless animation | 1 | off: animated heroes are not loaded on a TV (SteamGridDb.kt)
 ui/HeroLoop.kt | offscreen layer | 1 | off: the same gate

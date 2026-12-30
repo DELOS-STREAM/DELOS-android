@@ -423,6 +423,9 @@ internal fun TutorialStartButton(label: String, icon: String, onClick: () -> Uni
     var focused by remember { mutableStateOf(false) }
     val pulse = rememberPressPulse()
     val scale = animateFocusScale(focused, pulse.pressed, 1.06f)
+    val wave = com.limelight.shell.ui.rememberFocusWave()
+    val ownLayer = if (wave != null) Modifier.graphicsLayer() else Modifier
+    val glow = remember { BlurredRoundRect() }
     // Room round the capsule for the ring, its glow, the halo and the sweep (they reach ~40 px out; [room] 0: the caller's content area
     // counts the ring's reach)
     Box(Modifier.padding(room.px)) {
@@ -431,7 +434,11 @@ internal fun TutorialStartButton(label: String, icon: String, onClick: () -> Uni
                 .focusEffects(
                     onClick = onClick, corner = 999f, focusScale = 1f, press = false, pressPulse = pulse,
                     ring = null, glow = null, focusRequester = requester,
-                    onFocusChange = { focused = it }, onTouchTap = { it },
+                    onFocusChange = {
+                        focused = it
+                        if (it) wave?.arrive(null)
+                    },
+                    onTouchTap = { it },
                 )
                 .pressInput(pulse)
                 .graphicsLayer {
@@ -439,17 +446,21 @@ internal fun TutorialStartButton(label: String, icon: String, onClick: () -> Uni
                     scaleX = s
                     scaleY = s
                 }
+                .then(ownLayer)
                 .drawBehind {
                     if (!focused) return@drawBehind
                     // The overview's ring: RingStyle(2f, 999f), a 4 px band and its 30 px glow
                     val w = stagePx(4f, stage)
                     val pad = stagePx(2f, stage)
                     val r = size.height / 2f + pad
-                    BlurredRoundRect().draw(this, -pad - w, -pad - w, size.width + pad + w, size.height + pad + w, r + w, colors.glow, stagePx(30f, stage), strokeWidth = w * 2f)
-                    drawRoundRect(colors.accent, Offset(-pad - w / 2f, -pad - w / 2f),
-                        androidx.compose.ui.geometry.Size(size.width + 2f * pad + w, size.height + 2f * pad + w),
+                    glow.draw(this, -pad - w, -pad - w, size.width + pad + w, size.height + pad + w, r + w, colors.glow, stagePx(30f, stage), strokeWidth = w * 2f)
+                    val out = pad + w / 2f
+                    if (wave != null) wave.draw(this, -out, -out, size.width + 2f * out, size.height + 2f * out, r + w / 2f, 4f, stagePx(1f, stage), 1f / 1.06f, 1f, colors.accent)
+                    else drawRoundRect(colors.accent, Offset(-out, -out),
+                        androidx.compose.ui.geometry.Size(size.width + 2f * out, size.height + 2f * out),
                         androidx.compose.ui.geometry.CornerRadius(r + w / 2f), style = Stroke(w))
-                },
+                }
+                .then(ownLayer),
         ) {
             PlayEffect(focused, focused, reduced)
             Row(

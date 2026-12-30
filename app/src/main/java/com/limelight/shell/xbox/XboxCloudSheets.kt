@@ -217,7 +217,7 @@ private fun FilterSheet(state: XboxCloudState, open: Boolean) {
         val scroll = rememberScrollState()
         val k = stageUnit()
         val intoView = rememberMarginBringIntoView(scroll, before = 90f * k, after = 76f * k, stagePx = k)
-        RowGlideHost(FocusRing(ChipFocus.LOOK.band, ChipFocus.LOOK.outset), corner = 999f, focusScale = ChipFocus.LOOK.scale, fill = null, glow = null,
+        RowGlideHost(ChipFocus.LOOK.ring, corner = 999f, focusScale = ChipFocus.LOOK.scale, fill = null, glow = null,
             modifier = Modifier.weight(1f).focusRoom(horizontal = 12.px).fadeEdges(stage, scroll, 46f, 46f)) {
             CompositionLocalProvider(LocalBringIntoViewSpec provides intoView) {
                 Column(Modifier.smoothWheelScrolling(scroll).verticalScroll(scroll).padding(horizontal = 12.px, vertical = 12.px), verticalArrangement = Arrangement.spacedBy(LibraryFilterLayout.SECTION_GAP.px)) {

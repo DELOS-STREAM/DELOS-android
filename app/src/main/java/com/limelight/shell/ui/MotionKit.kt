@@ -71,6 +71,7 @@ import androidx.compose.ui.modifier.modifierLocalOf
 import androidx.compose.ui.modifier.modifierLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.offset
+import androidx.compose.ui.zIndex
 import com.limelight.shell.platform.SystemClock
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -637,6 +638,9 @@ class GlideRing internal constructor(private val scope: CoroutineScope) {
     private var holderCoordinates: LayoutCoordinates? = null
     private var job: Job? = null
 
+    /** The ring's drops: they run on from element to element. Kept up to date by the host; null: a still ring. */
+    internal var wave: FocusWave? = null
+
     /** Whether a new focus may glide from the ring's place (set by the host: the ring is visible, motion is not reduced, the screen has settled). */
     internal var canGlide: () -> Boolean = { false }
 
@@ -684,6 +688,7 @@ class GlideRing internal constructor(private val scope: CoroutineScope) {
         // Where the ring is drawn right now: the old element's bounds as they are on screen this moment, plus what is left of the carry
         val from = (holderCoordinates?.let { bounds(it) } ?: last)?.let { trail(it) }
         val glide = from != null && canGlide()
+        if (glide) wave?.moved(coordinates) else wave?.arrive(coordinates)
         holder = key
         holderCoordinates = coordinates
         entrance = visibility
@@ -774,6 +779,8 @@ fun GlideRingHost(
     val reduced = LocalReducedMotion.current
     val scope = rememberCoroutineScope()
     val state = remember { GlideRing(scope) }
+    val wave = rememberFocusWave()
+    state.wave = wave
     val alpha = remember { Animatable(0f) }
     // Read in a derived state: the bounds move with every scrolled frame, whether there is a target is all the composition needs
     val placed by remember(state) { derivedStateOf { state.target != null } }
@@ -820,7 +827,7 @@ fun GlideRingHost(
                 scale(s, s, pivot = r.center)
             }) {
                 inset(r.left, r.top, size.width - r.right, size.height - r.bottom) {
-                    drawFocusRing(ring, min(stagePx(corner, stage), this.size.minDimension / 2f), a, colors, stage)
+                    drawFocusRing(ring, min(stagePx(corner, stage), this.size.minDimension / 2f), a, colors, stage, wave = wave)
                 }
             }
         }
@@ -829,10 +836,12 @@ fun GlideRingHost(
         Box(
             modifier
                 .modifierLocalConsumer { state.entranceBoundary = ModifierLocalEntrance.current }
-                .onGloballyPositioned { state.attach(it) }
-                .then(if (inFront) Modifier.drawWithContent { drawContent(); drawRing() } else Modifier.drawBehind(drawRing)),
-            content = { content() },
-        )
+                .onGloballyPositioned { state.attach(it) },
+        ) {
+            // The ring in a layer of its own: its drops redraw it alone, not the elements
+            Box(Modifier.matchParentSize().zIndex(if (inFront) 2f else 0f).then(if (wave != null) Modifier.graphicsLayer() else Modifier).drawBehind(drawRing))
+            content()
+        }
     }
 }
 

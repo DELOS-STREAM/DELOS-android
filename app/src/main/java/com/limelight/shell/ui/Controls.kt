@@ -836,9 +836,10 @@ fun ScrollRow(
 /** The green of an online PC (`.status-dot`). */
 val OnlineGreen = Color(0xFF3DDC84)
 
-/** A [TextFieldPill]'s height and its focus look: 1.05 and a 4 px band 4 px outside, drawn in its scaled layer. */
+/** A [TextFieldPill]'s height and its focus look: 1.05 and a 4 px band 4 px outside, drawn in its scaled layer. Its drops
+ * are low: a dialog's text stands closer to its field than the focus air. */
 const val FIELD_HEIGHT = 84f
-val FIELD_LOOK = FocusLook(1.05f, outset = 4f, band = 4f)
+val FIELD_LOOK = FocusLook(1.05f, outset = 4f, band = 4f, drops = .35f)
 
 /**
  * `.field`: a pill-shaped text field, the one text input of the whole app (dialogs, the profile name, the
@@ -883,11 +884,14 @@ fun TextFieldPill(
     var engaged by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (focused) FIELD_LOOK.scale else 1f, tween(Motion.FOCUS, easing = EaseSpring), label = "fieldScale")
     val ring by animateFloatAsState(if (focused) 1f else 0f, tween(Motion.FOCUS, easing = EaseOut), label = "fieldRing")
+    val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val wave = rememberFocusWave()
+    val ownLayer = if (wave != null) Modifier.graphicsLayer() else Modifier
+    androidx.compose.runtime.LaunchedEffect(focused, wave) { if (focused) wave?.arrive(coordinates[0]) }
     val fieldFocus = remember { FocusRequester() }
     // With a controller the field is typed into with the DELOS keyboard; the system's never starts then (keyboard/TextEntry.kt)
     val entry = LocalTextEntry.current
     val language = com.limelight.shell.platform.LocalConfiguration.current.locales[0].toLanguageTag()
-    val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
     fun openEntry(): Boolean {
         val place = coordinates[0]?.takeIf { it.isAttached }
         if (entry == null || place == null || !entry.canOpen(ControllerGlyphs.kind, language)) return false
@@ -946,8 +950,9 @@ fun TextFieldPill(
             }
             .drawWithContent {
                 drawContent()
-                if (ring > 0f) drawFocusRing(FocusRing(FIELD_LOOK.band, FIELD_LOOK.outset), size.height / 2f, ring, colors, stage)
+                if (ring > 0f) drawFocusRing(FIELD_LOOK.ring, size.height / 2f, ring, colors, stage, wave = wave, dropScale = 1f / FIELD_LOOK.scale)
             }
+            .then(ownLayer)
             .onFocusChanged {
                 if (it.isFocused != focused) {
                     focused = it.isFocused

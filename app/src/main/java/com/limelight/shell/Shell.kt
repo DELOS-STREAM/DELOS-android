@@ -127,6 +127,7 @@ import com.limelight.shell.ui.LocalBackdropMirror
 import com.limelight.shell.ui.backdropMirrorSource
 import com.limelight.shell.ui.rememberBackdropMirror
 import com.limelight.shell.ui.LocalDelosColors
+import com.limelight.shell.ui.LocalFocusWaves
 import com.limelight.shell.ui.LocalFeedback
 import com.limelight.shell.ui.NavButton
 import com.limelight.shell.ui.LocalRowPicker
@@ -898,9 +899,19 @@ fun Shell(
     val statusEdges = remember { com.limelight.shell.ui.StatusBarEdges() }
     // The elements a first-use hint points at, lifted above its scrim (Modifier.hintLift)
     val hintLifts = remember { com.limelight.shell.ui.HintLifts() }
+    // The focus border moves only on the level on top: under a layer, the launch or a card it stands still as it is (ui/FocusWave.kt)
+    val waves = LocalFocusWaves.current
+    val currentUpdateShown by rememberUpdatedState(updateShown)
+    val pageWaves = remember(waves) {
+        waves?.under {
+            shell.layer != null || shell.picker != null || shell.launch != null || shell.portal != null || shell.result != null || shell.buttonCapture != null ||
+                shell.offerShown || shell.hint != null || currentUpdateShown
+        }
+    }
+    val layerWaves = remember(waves) { waves?.under { shell.picker != null } }
     CompositionLocalProvider(
         LocalShell provides shell, LocalFocusTracker provides tracker, LocalGameActions provides actions, LocalDeviceActions provides devices,
-        com.limelight.shell.ui.LocalHintLifts provides hintLifts, com.limelight.shell.keyboard.LocalTextEntry provides shell.textEntry,
+        LocalFocusWaves provides pageWaves, com.limelight.shell.ui.LocalHintLifts provides hintLifts, com.limelight.shell.keyboard.LocalTextEntry provides shell.textEntry,
         LocalBackdropHaze provides backdropHaze.takeUnless { tv }, LocalBackdropMirror provides backdropMirror, LocalLibrary provides library, LocalImeAvoidance provides imeAvoidance,
         com.limelight.shell.screens.LocalLinkTests provides linkTests, com.limelight.shell.ui.LocalStatusBarEdges provides statusEdges,
         // Touch: a focused choice or slider row's tap opens its popup at the row (issue #92)
@@ -1078,7 +1089,7 @@ fun Shell(
             }
 
             // Overlays sit on their own glass: controls in them must not blur the background through it
-            CompositionLocalProvider(LocalBackdropHaze provides null) {
+            CompositionLocalProvider(LocalBackdropHaze provides null, LocalFocusWaves provides layerWaves) {
                 // While a touch drag moves the side menu, the scrim follows its progress (also as it leaves after a drag closed it)
                 val sideProgress: (() -> Float)? = if (sideDrag.engaged && (shell.layer == Layer.Side || shell.layer == null)) ({ sideDrag.progress }) else null
                 Scrim(shell.layer != null, light = shell.layer is Layer.Context, haze, progress = sideProgress) {
@@ -1156,7 +1167,7 @@ fun Shell(
                 FilterModalLayer(shell.layer == Layer.Filters, library as? Library.Ready, filterDraft, haze, appearance.reducedMotion) { confirmFilters() }
 
                 // The popup of a settings row (touch, issue #92): over every layer, the side menu's rows open it too
-                RowPickerLayer(shell.picker, haze) { shell.closePicker() }
+                CompositionLocalProvider(LocalFocusWaves provides waves) { RowPickerLayer(shell.picker, haze) { shell.closePicker() } }
 
                 // Fully there from the first frame: the stream window's portal already ended on this very background
                 val cover by animateFloatAsState(if (shell.exitCover) 1f else 0f, if (shell.exitCover) snap() else tween(350, easing = EaseOut), label = "exitCover")
@@ -1207,16 +1218,18 @@ fun Shell(
                 instantExit = launchExitInstant.value,
                 onCancel = ::cancelLaunch,
             ) }
-            ProblemOfferCard(if (shell.offerShown) shell.problem else null, haze, appearance.reducedMotion, onReport = { reportProblem(ReportMode.UPLOAD) }, onSaveToDownloads = { reportProblem(ReportMode.DOWNLOADS) }, onDismiss = ::dismissProblem)
-            UpdateOfferCard(
-                if (updateShown) updateState else null, haze, appearance.reducedMotion,
-                onUpdate = { updates.accept() }, onAllow = updates::openPermissionSettings, onCancel = ::updateBack, onLater = ::updateBack,
-                // A release without an install of its own (DELOS for Linux): its page opens in the browser and the card goes away as with Later
-                onOpenPage = { url ->
-                    runCatching { com.limelight.shell.screens.openUrl(activityContext, url) }
-                    updateBack()
-                },
-            )
+            CompositionLocalProvider(LocalFocusWaves provides waves) {
+                ProblemOfferCard(if (shell.offerShown) shell.problem else null, haze, appearance.reducedMotion, onReport = { reportProblem(ReportMode.UPLOAD) }, onSaveToDownloads = { reportProblem(ReportMode.DOWNLOADS) }, onDismiss = ::dismissProblem)
+                UpdateOfferCard(
+                    if (updateShown) updateState else null, haze, appearance.reducedMotion,
+                    onUpdate = { updates.accept() }, onAllow = updates::openPermissionSettings, onCancel = ::updateBack, onLater = ::updateBack,
+                    // A release without an install of its own (DELOS for Linux): its page opens in the browser and the card goes away as with Later
+                    onOpenPage = { url ->
+                        runCatching { com.limelight.shell.screens.openUrl(activityContext, url) }
+                        updateBack()
+                    },
+                )
+            }
             // The second panel of a dual-screen device shows the launch, the portal, the result and the problem too, with the callbacks of these layers
             com.limelight.shell.companion.PublishCompanionOverlays(
                 launchParameters, ::cancelLaunch, devices::cancelPortal, ::retryStream, ::dismissResult, { reportProblem(ReportMode.UPLOAD) }, ::dismissProblem,

@@ -218,7 +218,7 @@ private fun DetailsToggle(expanded: Boolean, modifier: Modifier, onClick: () -> 
     val colors = LocalDelosColors.current
     Row(
         modifier
-            .focusEffects(onClick = onClick, corner = 999f, focusScale = DETAILS_LOOK.scale, ring = FocusRing(DETAILS_LOOK.band, DETAILS_LOOK.outset), glow = null)
+            .focusEffects(onClick = onClick, corner = 999f, focusScale = DETAILS_LOOK.scale, ring = DETAILS_LOOK.ring, glow = null)
             .clip(CircleShape)
             .padding(horizontal = 26.px, vertical = 12.px),
         verticalAlignment = Alignment.CenterVertically,
@@ -233,7 +233,7 @@ private fun DetailsToggle(expanded: Boolean, modifier: Modifier, onClick: () -> 
 private const val RESULT_GAP = 24f
 
 /** The Details toggle's focus look: 1.06, a 3 px ring 3 px out, no glow; about [DETAILS_HEIGHT] tall (12 + 12 around its 22 px line). */
-internal val DETAILS_LOOK = FocusLook(1.06f, outset = 3f, band = 3f)
+internal val DETAILS_LOOK = FocusLook(1.06f, outset = 3f, band = 3f, drops = .9f)
 internal const val DETAILS_HEIGHT = 51f
 
 /** From the actions (pills) to the Details toggle at rest, its value before the focus air; the gap breathes (docs/DESIGN_SYSTEM.md, "Breathing row"). */
