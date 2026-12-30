@@ -3,7 +3,7 @@
     <!-- Toasts and short messages that belong to no single screen -->
     <!-- %1$s: file name -->
     <string name="shell_report_saved">Protokoll als %1$s in Downloads gespeichert. Hänge es an das Issue an.</string>
-    <string name="shell_report_save_failed">Das Protokoll konnte nicht gespeichert werden. Teile es über Einstellungen → Über → Debug-Info.</string>
+    <string name="shell_report_save_failed">Das Protokoll konnte nicht gespeichert werden. Teile es über Einstellungen → Über → Diagnose.</string>
     <string name="shell_report_no_browser">Kein Browser verfügbar</string>
     <!-- %1$s: PC name -->
     <string name="shell_retry_unreachable">%1$s ist nicht erreichbar</string>

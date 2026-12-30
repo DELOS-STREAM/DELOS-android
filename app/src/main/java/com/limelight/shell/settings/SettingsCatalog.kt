@@ -6,6 +6,7 @@ import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.ShellText
 import com.limelight.shell.platform.LocaleList
 import androidx.annotation.StringRes
+import com.limelight.BuildConfig
 import com.limelight.R
 import com.limelight.shell.ui.Symbols
 
@@ -18,6 +19,8 @@ enum class SettingsTab(@StringRes val labelRes: Int, val icon: String, @StringRe
     APPEARANCE(R.string.settings_tab_appearance, Symbols.APPEARANCE, R.string.settings_tab_appearance_description),
     COVERS(R.string.settings_tab_covers, Symbols.PHOTO_LIBRARY, R.string.settings_tab_covers_description),
     DEVICES(R.string.settings_tab_devices, Symbols.DESKTOP_WINDOWS, R.string.settings_tab_devices_description),
+    /** An XBOX's alone, before About. */
+    ACCOUNT(R.string.xbox_settings_tab_account, Symbols.ACCOUNT_CIRCLE, R.string.xbox_settings_note),
     ABOUT(R.string.settings_tab_about, Symbols.INFO, R.string.settings_tab_about_description);
 
     fun label(res: ShellText): String = res.getString(labelRes)
@@ -26,6 +29,9 @@ enum class SettingsTab(@StringRes val labelRes: Int, val icon: String, @StringRe
 }
 
 enum class SettingKind { TOGGLE, CHOICE, SLIDER, TEXT, ACTION }
+
+/** Opens Debug info; only a debug build has it (owner, 2026-12-30). */
+internal const val DEBUG_INFO = "pref_debug_info"
 
 data class SettingChoice(val label: String, val value: String)
 
@@ -212,7 +218,7 @@ fun settingIcon(key: String): String? = when (key) {
     "ui_stats_position" -> Symbols.STATS_POSITION
     "list_languages" -> Symbols.LANGUAGE
     "option_help_custom_keys" -> Symbols.HELP
-    "pref_debug_info" -> Symbols.DEBUG
+    DEBUG_INFO -> Symbols.TERMINAL
     else -> null
 }
 
@@ -232,7 +238,7 @@ class SettingsCatalog(context: Context) {
     /** Every row of the XML catalogue, in the language of the last build. */
     val all: List<SettingSpec> get() = rows.all
 
-    /** Presentation-ordered rows for settings and search, without the [PhoneOnlySettings] items; a setting with a second place is there twice. */
+    /** Presentation-ordered rows for settings and search, without the [PhoneOnlySettings] items and, in a release build, Debug info; a setting with a second place is there twice. */
     val visible: List<SettingSpec> get() = rows.visible
 
     /** Rebuilds the rows for the language of [resources] when it differs from the one they were built for. */
@@ -248,7 +254,7 @@ class SettingsCatalog(context: Context) {
             all.first { it.key == key }.copy(row = row, category = touch.category, section = resources.getString(SettingsLayout.section(row)!!.title), tab = touch.tab, dependency = null)
         }
         return Rows(resources.configuration.locales, all,
-            (all.filterNot { PhoneOnlySettings.isHidden(it.key) } + places).sortedBy { SettingsLayout.order(it.row) })
+            (all.filterNot { PhoneOnlySettings.isHidden(it.key) || !BuildConfig.DEBUG && it.key == DEBUG_INFO } + places).sortedBy { SettingsLayout.order(it.row) })
     }
 
     private fun read(resources: ShellText): List<SettingSpec> {

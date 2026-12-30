@@ -3,6 +3,9 @@ package com.limelight.shell.ui
 import com.limelight.shell.platform.shellKeyEvent
 import com.limelight.shell.platform.LocalConfiguration
 import com.limelight.shell.platform.stringResource
+import androidx.annotation.StringRes
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import com.limelight.shell.side.PlatformSide
 import com.limelight.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FiniteAnimationSpec
@@ -226,6 +229,10 @@ fun SettingRow(
     danger: Boolean = false,
     /** What a game has of its own behind this row (a subpage's entry): the CUSTOM badge with this after it. */
     custom: String? = null,
+    /** Whose value it is (a subpage's entry: whose values it holds): a badge behind the name. */
+    scopes: List<ValueScope> = emptyList(),
+    /** What the row's popup adds to its values, asked when it opens; with it a switch has a popup too, and holding the row opens it. */
+    more: (() -> RowMore?)? = null,
 ) {
     val colors = LocalDelosColors.current
     val feedback = LocalFeedback.current
@@ -265,9 +272,23 @@ fun SettingRow(
         is RowValue.Text -> value.onClick
         is RowValue.Info -> ({})
     }
+    val res = textResources()
+    val resetAction = popupReset?.let { RowAction(Symbols.RESET, stringResource(R.string.settings_game_reset_menu), it) }
+    // The popup of the row: a tap on a slider ([touch]) opens its value at once, its Options what it offers besides
+    fun popup(touch: Boolean): RowPopup? {
+        val more = if (touch && value is RowValue.Slider) null else more?.invoke()
+        val actions = listOfNotNull(resetAction)
+        return when {
+            value is RowValue.Toggle && more != null -> RowPopup.Options(label, listOf(res.getString(R.string.common_on), res.getString(R.string.common_off)), if (value.on) 0 else 1,
+                { value.onChange(it == 0) }, actions, more)
+            value is RowValue.Slider && more != null -> RowPopup.Options(label, emptyList(), -1, {},
+                listOf(RowAction(Symbols.TUNE, res.getString(R.string.shell_hint_adjust)) { picker?.invoke(RowPopup.Value(label, value)) }) + actions, more)
+            else -> rowPopupFor(label, value, actions, more)
+        }
+    }
     // Touch (issue #92): a first tap focuses and shows the help; the focused row's tap changes it, or opens its options list / its slider popup
     val touchTap: (Boolean) -> Boolean = { wasFocused ->
-        val popup = rowPopupFor(label, value, popupReset)
+        val popup = popup(touch = true)
         when (rowTouch(value, wasFocused, enabled, picker != null && popup != null)) {
             RowTouch.ACTIVATE -> true
             RowTouch.PICK, RowTouch.ADJUST -> {
@@ -281,7 +302,7 @@ fun SettingRow(
     }
     // Options (the right menu button): the popup a tap opens, so a controller sees every value at once
     val options: (() -> Unit)? = if (picker == null || !enabled || (value is RowValue.Slider && popupReset != null)) null
-        else rowPopupFor(label, value, popupReset)?.let { popup -> { feedback.play(Cue.MENU_OPEN); picker(popup) } }
+        else if (more == null && rowPopupFor(label, value) == null) null else ({ popup(touch = false)?.let { feedback.play(Cue.MENU_OPEN); picker(it) } })
     // A tap on a part of the value that changes it directly (a choice's arrows, the switch): focus the row too, for its help
     val partTap: (() -> Unit) -> Unit = { change ->
         requester.requestFocus()
@@ -312,6 +333,10 @@ fun SettingRow(
                 }
                 true
             }
+            .then(if (more == null || options == null) Modifier else Modifier.onHold {
+                requester.requestFocus()
+                options()
+            })
             .rowGlideTarget(focused, press, if (danger) StatusColors.danger else null)
             .focusEffects(
                 onClick = { if (enabled) activate() else feedback.play(Cue.ERROR) },
@@ -393,13 +418,20 @@ fun SettingRow(
                 (impact ?: lastImpact[0])?.let { ImpactChips(it, focused, Modifier.padding(bottom = 2.px)) }
             }
         }
+        // BETA and the scope's badge stand behind the name; they go a line lower only where the name leaves no room
+        val badges: @Composable () -> Unit = {
+            if (beta) BetaBadge()
+            scopes.forEach { ScopeBadge(it) }
+        }
+        val badged = beta || scopes.isNotEmpty()
         // A switch's or a chevron's row never stacks: its long name wraps beside it on up to two lines (RowValueFit.NAME_LINES), the rest keep
         // one line that scrolls while focused
-        val nameLine: @Composable () -> Unit = if (value is RowValue.Toggle || value is RowValue.Action) {
+        val nameText: @Composable () -> Unit = if (value is RowValue.Toggle || value is RowValue.Action) {
             { BasicText(label, style = nameStyle, maxLines = RowValueFit.NAME_LINES, overflow = TextOverflow.Ellipsis) }
         } else {
             { MarqueeText(label, active = focused, style = nameStyle) }
         }
+        val nameLine: @Composable () -> Unit = if (badged) ({ BadgedName(nameText, badges) }) else nameText
         val subtitleLine: @Composable () -> Unit = {
             if (subtitle != null) BasicText(
                 subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -409,7 +441,6 @@ fun SettingRow(
         }
         val title: @Composable () -> Unit = { nameLine(); subtitleLine() }
         val notes: @Composable () -> Unit = {
-            if (beta) BetaBadge(Modifier.padding(top = 6.px))
             val customLine = override?.profileLine ?: custom
             if (customLine != null) {
                 Row(Modifier.padding(top = 4.px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.px)) {
@@ -596,6 +627,80 @@ internal fun Modifier.desaturated(): Modifier = drawWithContent {
         canvas.saveLayer(androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, size), paint)
         drawContent()
         canvas.restore()
+    }
+}
+
+/**
+ * [name] with its [badges] behind it, centred on its line; those that do not fit there go under it, on its left edge. The name's lines are the
+ * whole's ([FirstBaseline], [LastBaseline]).
+ */
+@Composable
+private fun BadgedName(name: @Composable () -> Unit, badges: @Composable () -> Unit) {
+    val gapDp = BADGE_GAP.px
+    val underDp = BADGE_UNDER.px
+    Layout(listOf(name, badges)) { (names, marks), c ->
+        val gap = gapDp.roundToPx()
+        val under = underDp.roundToPx()
+        val m = marks.map { it.measure(Constraints()) }
+        val whole = names.first().maxIntrinsicWidth(Constraints.Infinity)
+        // As many badges as the name leaves room for on its line; a name of two lines keeps them all under it
+        var beside = 0
+        var used = whole
+        while (beside < m.size && used + gap + m[beside].width <= c.maxWidth) used += gap + m[beside++].width
+        val n = names.first().measure(Constraints(maxWidth = c.maxWidth))
+        val rest = m.drop(beside)
+        val lineHeight = maxOf(n.height, m.take(beside).maxOfOrNull { it.height } ?: 0)
+        val nameTop = (lineHeight - n.height) / 2
+        val restHeight = rest.maxOfOrNull { it.height } ?: 0
+        val lines = buildMap<AlignmentLine, Int> {
+            for (line in listOf(FirstBaseline, LastBaseline)) n[line].takeIf { it != AlignmentLine.Unspecified }?.let { put(line, it + nameTop) }
+        }
+        layout(if (c.hasBoundedWidth) c.maxWidth else maxOf(used, rest.sumOf { it.width + gap }), lineHeight + if (rest.isEmpty()) 0 else under + restHeight, lines) {
+            n.place(0, nameTop)
+            var x = minOf(whole, n.width) + gap
+            for (badge in m.take(beside)) { badge.place(x, (lineHeight - badge.height) / 2); x += badge.width + gap }
+            x = 0
+            for (badge in rest) { badge.place(x, lineHeight + under); x += badge.width + gap }
+        }
+    }
+}
+
+/** From the name to a badge behind it, and from its line to the badges under it, stage px. */
+private const val BADGE_GAP = 14f
+private const val BADGE_UNDER = 4f
+
+/** Whose value a settings row holds: the player's one for every platform ([global]) or that of [side] alone. */
+@Immutable
+data class ValueScope(val global: Boolean, val side: PlatformSide) {
+    val icon: String get() = if (global) Symbols.PUBLIC else if (side == PlatformSide.PC) Symbols.MONITOR else side.logo
+    @get:StringRes val label: Int get() = if (global) R.string.settings_scope_global else side.label
+}
+
+/** The badge of [scope]: a globe on the accent's tint, or the platform's mark in a thin outline. */
+@Composable
+internal fun ScopeBadge(scope: ValueScope, modifier: Modifier = Modifier) {
+    val colors = LocalDelosColors.current
+    val color = if (scope.global) colors.accentText else colors.text2
+    Row(
+        modifier.height(maxOf(26f, LocalStage.current.textPx(16f) + 7f).px)
+            .then(if (scope.global) Modifier.clip(CircleShape).background(colors.accent.copy(alpha = .18f)) else Modifier.border(1.5.px, colors.text3.copy(alpha = .42f), CircleShape))
+            .padding(start = 8.px, end = 11.px),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.px),
+    ) {
+        Symbol(scope.icon, 21.tpx, color, filled = true)
+        BasicText(stringResource(scope.label), maxLines = 1, softWrap = false, style = TextStyle(color = color, fontFamily = Figtree, fontWeight = FontWeight.Bold, fontSize = 16.tpx))
+    }
+}
+
+/** Touch: a finger that stays on the element runs [hold]; the tap's own handling is not reached after it. */
+@Composable
+private fun Modifier.onHold(hold: () -> Unit): Modifier {
+    val now by rememberUpdatedState(hold)
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            if (awaitLongPressOrCancellation(down.id) != null) now()
+        }
     }
 }
 

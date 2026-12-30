@@ -983,9 +983,9 @@ public class PreferenceConfiguration {
         config.rumbleTranslatorEnabled = RumblePreferences.isEnabled(prefs);
         config.rumbleProfile = RumblePreferences.readProfile(prefs);
         config.rumblePreset = RumblePreferences.activePreset(prefs);
-        // The user profile's own settings with this game's launch values over them (a PlayStation stream has none)
-        config.controllerRumbleIntensity = RumblePreferences.intensity(com.limelight.shell.settings.GameSettingsStore.overlay(
-                context, com.limelight.shell.data.ProfileStore.Companion.currentSettings(context)));
+        // A console's own; for a PC the user profile's with this game's launch values over it
+        config.controllerRumbleIntensity = RumblePreferences.intensity(com.limelight.shell.settings.ConsoleStorage.isConsole(prefs) ? prefs
+                : com.limelight.shell.settings.GameSettingsStore.overlay(context, com.limelight.shell.data.ProfileStore.Companion.currentSettings(context)));
         config.preventPacketLoss = prefs.getBoolean(PREVENT_PACKET_LOSS_PREF_STRING, DEFAULT_PREVENT_PACKET_LOSS);
 
         // Read custom values

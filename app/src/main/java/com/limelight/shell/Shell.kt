@@ -980,8 +980,8 @@ fun Shell(
                     CompositionLocalProvider(com.limelight.shell.ui.LocalScreenLeaving provides (screen != shell.screen), LocalStage provides screenStage) {
                     when (screen) {
                         Screen.Home -> HomeScreen(library, appearance, repo, profileStore, openMetadata)
-                        Screen.Settings -> SettingsScreen(appearance, update, startup, startupStore::update, pcs, profileStore)
-                        Screen.SettingsSearch -> SettingsScreen(appearance, update, startup, startupStore::update, pcs, profileStore, search = true)
+                        Screen.Settings, Screen.SettingsSearch, is Screen.PsSettings, is Screen.PsSettingsSearch, is Screen.XboxSettings, Screen.XboxSettingsSearch ->
+                            SettingsScreen(screen, appearance, update, startup, startupStore::update, pcs, profileStore)
                         Screen.Profile -> ProfileScreen(profiles, profileStore, pcs.firstOrNull { it.uuid == startup.defaultPc }?.name)
                         Screen.Devices -> DevicesScreen(pcs, pc?.uuid, startup.defaultPc)
                         Screen.Start -> StartScreen(profiles, profileStore, pcs, startup, repo)
@@ -1032,19 +1032,15 @@ fun Shell(
                         is Screen.DeviceBenchmark -> com.limelight.shell.screens.DeviceBenchmarkScreen(screen)
                         is Screen.PairPc -> PairPcScreen(screen, pcs, startup.defaultPc)
                         is Screen.PairPs -> com.limelight.shell.ps.PsPairScreen(screen)
-                        is Screen.PsSettings -> com.limelight.shell.ps.PsSettingsScreen(profileStore, appearance, update, screen.ps5, screen.startTab, screen.startRow)
-                        is Screen.PsSettingsSearch -> com.limelight.shell.ps.PsSettingsScreen(profileStore, appearance, update, screen.ps5, search = true)
                         is Screen.Xbox -> if (com.limelight.shell.xbox.XBOX_BUILT) com.limelight.shell.xbox.XboxScreen(screen)
                         Screen.XboxCloud -> if (com.limelight.shell.xbox.XBOX_BUILT) com.limelight.shell.xbox.XboxCloudScreen(appearance)
-                        is Screen.XboxSettings -> if (com.limelight.shell.xbox.XBOX_BUILT) com.limelight.shell.xbox.XboxSettingsScreen(profileStore, appearance, update, screen.startTab, screen.startRow)
-                        is Screen.XboxSettingsSearch -> if (com.limelight.shell.xbox.XBOX_BUILT) com.limelight.shell.xbox.XboxSettingsScreen(profileStore, appearance, update, search = true)
                         is Screen.Artwork -> ArtworkScreen(screen)
                         is Screen.GameSettings -> GameSettingsScreen(screen, profileStore, appearance)
-                        Screen.DebugInfo -> DebugInfoScreen()
-                        Screen.DeviceDetails -> com.limelight.shell.screens.DeviceDetailsScreen()
+                        is Screen.DebugInfo -> DebugInfoScreen(screen)
+                        is Screen.DeviceDetails -> com.limelight.shell.screens.DeviceDetailsScreen()
                         Screen.PhoneKey -> com.limelight.shell.screens.PhoneKeyScreen { shell.back() }
                         is Screen.ReportCode -> com.limelight.shell.screens.ReportCodeScreen(screen.code) { shell.back() }
-                        Screen.OscPreview -> OscPreviewScreen()
+                        is Screen.OscPreview -> OscPreviewScreen()
                         is Screen.Pin -> PinScreen(
                             screen, repo, setup,
                             onFailed = { message ->
@@ -1058,7 +1054,7 @@ fun Shell(
                     }
                 }
                 // The on-screen controls preview is full screen like a stream
-                if (shell.screen != Screen.OscPreview) com.limelight.shell.ui.ZoomedBar {
+                if (shell.screen !is Screen.OscPreview) com.limelight.shell.ui.ZoomedBar {
                     // The back button (no controller in use) does what B does: the same back dispatch, so a screen's own handler wins as for B
                     val goBack = rememberSystemBack()
                     // The game overview's screenshot viewer covers the whole screen, the status bar too; so do the intro film and the tutorial
@@ -1083,7 +1079,7 @@ fun Shell(
                                 Screen.Settings -> res.getString(R.string.devices_pc_settings)
                                 is Screen.PsSettings -> res.getString(R.string.ps_settings_model, com.limelight.shell.ps.PsModel.of(s.ps5).fullName)
                                 is Screen.PsSettingsSearch -> res.getString(R.string.ps_settings_model, com.limelight.shell.ps.PsModel.of(s.ps5).fullName)
-                                is Screen.XboxSettings, is Screen.XboxSettingsSearch -> res.getString(R.string.xbox_settings_title)
+                                is Screen.XboxSettings, Screen.XboxSettingsSearch -> res.getString(R.string.xbox_settings_title)
                                 else -> null
                             },
                             section = if (shell.screen == Screen.XboxCloud) "XBOX Game Pass" else null, // l10n-ignore
@@ -1418,8 +1414,8 @@ private fun hints(res: ShellText, shell: ShellState, adjustable: Boolean, option
                     )
                 }
             }
-            Screen.Settings -> adjust + listOfNotNull(hint(Glyph.L1, R.string.shell_hint_previous_tab), hint(Glyph.R1, R.string.shell_hint_next_tab), hint(Glyph.Y, R.string.shell_hint_search), hint(Glyph.A, if (shell.pageEntry != null) R.string.shell_hint_open else R.string.shell_hint_change), optionsHint, hint(Glyph.B, R.string.shell_hint_back))
-            Screen.SettingsSearch, is Screen.PsSettingsSearch, is Screen.XboxSettingsSearch -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back))
+            Screen.Settings, is Screen.PsSettings, is Screen.XboxSettings -> adjust + listOfNotNull(hint(Glyph.L1, R.string.shell_hint_previous_tab), hint(Glyph.R1, R.string.shell_hint_next_tab), hint(Glyph.Y, R.string.shell_hint_search), hint(Glyph.A, if (shell.pageEntry != null) R.string.shell_hint_open else R.string.shell_hint_change), optionsHint, hint(Glyph.B, R.string.shell_hint_back))
+            Screen.SettingsSearch, is Screen.PsSettingsSearch, Screen.XboxSettingsSearch -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back))
             Screen.Start -> listOfNotNull(hint(Glyph.A, com.limelight.shell.screens.StartFocus.aHint(shell.startFocus)), hint(Glyph.MENU_LEFT, R.string.shell_hint_menu), optionsHint)
             is Screen.Boot -> emptyList() // The intro says what to press itself
             is Screen.Tutorial -> emptyList() // Each page owns its input-aware hints
@@ -1429,15 +1425,13 @@ private fun hints(res: ShellText, shell: ShellState, adjustable: Boolean, option
             Screen.XboxCloud -> shell.overviewViewer?.let { viewerHints(res, it) } ?: com.limelight.shell.xbox.XboxCloudBar.hints
             is Screen.Xbox -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back))
             is Screen.PairPs -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back))
-            is Screen.PsSettings, is Screen.XboxSettings -> adjust + listOfNotNull(hint(Glyph.L1, R.string.shell_hint_previous_tab), hint(Glyph.R1, R.string.shell_hint_next_tab), hint(Glyph.Y, R.string.shell_hint_search), hint(Glyph.A, if (shell.pageEntry != null) R.string.shell_hint_open else R.string.shell_hint_change),
-                optionsHint, hint(Glyph.B, R.string.shell_hint_back))
             is Screen.Pin -> listOf(hint(Glyph.B, R.string.shell_hint_cancel))
-            Screen.DebugInfo -> adjust + listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back))
+            is Screen.DebugInfo -> adjust + listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back))
             Screen.PhoneKey, is Screen.ReportCode -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, R.string.shell_hint_back))
-            Screen.DeviceDetails -> listOfNotNull(hint(Glyph.DPAD_HORIZONTAL, R.string.overview_hint_browse).takeIf { shell.deviceDetailsPages },
+            is Screen.DeviceDetails -> listOfNotNull(hint(Glyph.DPAD_HORIZONTAL, R.string.overview_hint_browse).takeIf { shell.deviceDetailsPages },
                 hint(Glyph.A, R.string.device_details_ok), hint(Glyph.B, R.string.shell_hint_back))
             // Like a stream: nothing over the controls
-            Screen.OscPreview -> emptyList()
+            is Screen.OscPreview -> emptyList()
             is Screen.Artwork -> if (BundledArtwork.kind(screen.app) != null) listOf(hint(Glyph.A, R.string.shell_hint_back), hint(Glyph.B, R.string.shell_hint_back))
                 else if (shell.artworkSheetOpen) listOf(hint(Glyph.A, R.string.shell_hint_choose), hint(Glyph.X, R.string.shell_hint_reset_filters, R.string.shell_hint_reset), hint(Glyph.Y, R.string.shell_hint_done), hint(Glyph.B, R.string.shell_hint_close))
                 else listOf(hint(Glyph.L1, R.string.shell_hint_previous_tab), hint(Glyph.R1, R.string.shell_hint_next_tab), hint(Glyph.A, R.string.shell_hint_use_image, R.string.shell_hint_choose), hint(Glyph.X, R.string.shell_hint_search_name, R.string.shell_hint_search), hint(Glyph.Y, R.string.shell_hint_filter), hint(Glyph.B, R.string.shell_hint_back))

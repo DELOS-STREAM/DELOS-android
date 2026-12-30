@@ -108,7 +108,7 @@
     <string name="xbox_problem_playtime_title">This month\'s hours are used up</string>
     <string name="xbox_problem_playtime">The cloud ended the stream. You can go on playing from your own console.</string>
     <string name="xbox_problem_playtime_action">Play from the console</string>
-    <string name="xbox_settings_note">These settings apply to every XBOX stream. Your other settings stay unchanged.</string>
+    <string name="xbox_settings_note">XBOX streams use these settings. A global one is the same on every platform.</string>
     <string name="xbox_settings_tab_account">Account</string>
     <string name="xbox_settings_resolution_help">The size of the picture DELOS asks the console for. Automatic leaves it to the console. 1440p needs an XBOX Series X or Series S whose output is set to 1440p or 4K.</string>
     <string name="xbox_settings_resolution_auto">Automatic</string>

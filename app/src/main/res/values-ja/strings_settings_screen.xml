@@ -49,7 +49,9 @@
     <string name="settings_native_section_stream_menu">ストリームメニュー</string>
     <string name="settings_native_section_statistics">統計</string>
     <string name="settings_native_section_startup">起動</string>
-    <string name="settings_native_section_paired_pcs">ペアリング済みのPC</string>
+    <string name="settings_native_section_paired_devices">ペアリング済みのデバイス</string>
+    <string name="settings_console_add_description">スタート画面の最初のタイルと同じように、本体の検索を開きます。</string>
+    <string name="settings_native_section_xbox_account">XBOX アカウント</string>
     <string name="settings_native_section_diagnostics">診断</string>
     <string name="settings_native_section_game_data">ゲームデータ</string>
     <string name="settings_native_no_browser_toast">利用できるブラウザがありません</string>
@@ -144,12 +146,10 @@
 
     <string name="settings_native_version_title">バージョン</string>
     <string name="settings_native_version_description">インストールされている DELOS のバージョンを表示します。問題を報告する際は、該当するビルドを特定できるようこのバージョンを含めてください。</string>
-    <string name="settings_native_based_title">ベース</string>
-    <string name="settings_native_based_description">DELOS のベースとなっているオープンソースのゲームストリーミングプロジェクトを示します。これらのコードは GNU General Public License バージョン3 の下で配布されています。</string>
     <string name="settings_native_welcome_title">ウェルカム画面を再表示</string>
     <string name="settings_native_welcome_description">紹介とコントローラーのチュートリアルをもう一度表示します。操作方法を確認したいときに使います。プロフィール、設定、ペアリング済みのPCはリセットされません。</string>
     <string name="settings_native_diag_logs_title">診断ログを保存</string>
-    <string name="settings_native_diag_logs_description">トラブルシューティング用に、最近のイベントとエラーを小さなローカルログに記録します。自動でアップロードされることはありません。オフにすると新しい記録は止まります。必要なときはデバッグ情報からログを共有してください。</string>
+    <string name="settings_native_diag_logs_description">トラブルシューティング用に、最近のイベントとエラーを小さなローカルログに記録します。自動でアップロードされることはありません。オフにすると新しい記録は止まります。必要なときは下の項目からログを共有してください。</string>
     <string name="settings_native_igdb_title">ゲームのメタデータ · IGDB</string>
     <string name="settings_native_igdb_description">IGDBを、 DELOS に表示されるゲーム情報とジャンルの情報源として示します。これらの情報はゲームの説明であり、現在のストリームの機能を示すものではありません。</string>
     <string name="settings_native_pcgw_title">技術データ · PCGamingWiki</string>
@@ -219,13 +219,13 @@
     <string name="settings_game_saved_note">自動保存されます · 次回のストリームから適用</string>
     <string name="settings_native_section_displays">ディスプレイ</string>
     <string name="settings_native_second_display_title">セカンドディスプレイ</string>
-    <string name="settings_native_second_display_description">2 つ目の画面を外部モニターとして扱うか、内蔵のコンパニオンパネルとして扱うかを設定します。デバッグ情報で画面が正しく判別されていない場合を除き、検出は自動のままにしてください。</string>
+    <string name="settings_native_second_display_description">2 つ目の画面を外部モニターとして扱うか、内蔵のコンパニオンパネルとして扱うかを設定します。DELOSが両者を取り違える場合を除き、検出は自動のままにしてください。</string>
     <string name="settings_native_second_display_automatic">自動</string>
     <string name="settings_native_second_display_external">外部ディスプレイ</string>
     <string name="settings_native_second_display_built_in">本体の一部</string>
-    <string name="settings_native_help_second_display_automatic">モニターやテレビと、デバイスに内蔵されたパネルを自動的に区別します。デバッグ情報で 2 つ目の画面が正しく表示されている場合は、これを選択したままにしてください。</string>
-    <string name="settings_native_help_second_display_external">2 つ目の画面をモニターまたはテレビとして扱い、外部ディスプレイモードでストリーミングできるようにします。デバッグ情報でモニターが誤って内蔵パネルと判定される場合に選択してください。</string>
-    <string name="settings_native_help_second_display_built_in">2 つ目の画面をこのデバイスの一部として扱い、外部のストリーミング先にはしません。デバッグ情報で内蔵パネルが誤ってモニターやテレビと判定される場合に選択してください。</string>
+    <string name="settings_native_help_second_display_automatic">モニターやテレビと、デバイスに内蔵されたパネルを自動的に区別します。DELOSが両者を取り違えないかぎり、これを選択したままにしてください。</string>
+    <string name="settings_native_help_second_display_external">2 つ目の画面をモニターまたはテレビとして扱い、外部ディスプレイモードでストリーミングできるようにします。DELOSがモニターを誤って内蔵パネルと判定する場合に選択してください。</string>
+    <string name="settings_native_help_second_display_built_in">2 つ目の画面をこのデバイスの一部として扱い、外部のストリーミング先にはしません。DELOSが内蔵パネルを誤ってモニターやテレビと判定する場合に選択してください。</string>
     <string name="settings_native_main_screen_title">メイン画面</string>
     <string name="settings_native_main_screen_description">デュアルスクリーンのデバイスで、ライブラリとストリーミング中のゲームを表示する内蔵パネルを選択します。もう一方のパネルにはコンパニオンコントロールと情報が表示されます。これは外部モニターの設定ではありません。</string>
     <string name="settings_native_main_screen_automatic">自動</string>
@@ -254,4 +254,22 @@
     <string name="discord_presence_pairing">デバイスをペアリング中</string>
     <string name="discord_presence_setup">DELOSをセットアップ中</string>
     <string name="discord_presence_via">DELOS経由</string>
+    <string name="settings_scope_global">共通</string>
+    <string name="settings_scope_two">%1$s と %2$s</string>
+    <string name="settings_scope_three">%1$s、%2$s、%3$s</string>
+    <string name="settings_scope_for">%1$s に適用されます。</string>
+    <string name="settings_scope_same_for">%1$s で同じです。</string>
+    <string name="settings_scope_only_for">%1$s だけに適用されます。</string>
+    <string name="settings_scope_nowhere_else">ほかのプラットフォームにこの設定はありません。</string>
+    <string name="settings_scope_only_in">%1$s の設定だけにあります。</string>
+    <string name="settings_scope_has_own">%1$s には別の値があります。</string>
+    <string name="settings_scope_have_own">%1$s にはそれぞれ別の値があります。</string>
+    <string name="settings_scope_hold">{A} を長押しすると、そこでも使えます。</string>
+    <string name="settings_scope_hold_touch">行を長押しすると、そこでも使えます。</string>
+    <string name="settings_scope_mixed">%1$s だけの設定と、すべてのプラットフォーム共通の設定があります。</string>
+    <string name="settings_scope_use_for">%1$s をほかでも使う</string>
+    <string name="settings_scope_everywhere">すべてで使う</string>
+    <string name="settings_scope_now">現在 %1$s</string>
+    <string name="settings_scope_refuses">%1$s では %2$s を選べません</string>
+    <string name="settings_scope_copied">%1$s: %2$s を %3$s でも使います</string>
 </resources>

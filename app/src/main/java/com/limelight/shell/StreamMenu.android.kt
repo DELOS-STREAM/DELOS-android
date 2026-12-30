@@ -438,7 +438,13 @@ class StreamMenu(private val game: DelosStreamActivity) {
     }
 
     /** Keeps a menu change of a setting as this game's own value (MenuSaveRule); the profile only without a game. */
-    private fun keepSetting(values: Map<String, Any>) = MenuSaveRule.save(ProfileStore.currentSettings(game), gameStore, values)
+    private fun keepSetting(values: Map<String, Any>) {
+        MenuSaveRule.save(ProfileStore.currentSettings(game), gameStore, values)
+        if (gameStore == null) {
+            com.limelight.shell.settings.StreamProfileStore.keep(game, values.keys)
+            com.limelight.shell.settings.ConsoleStorage.settle(game, values.keys)
+        }
+    }
 
     /** The same for a setting a console stream reads from the PlayStation settings and the menu did not keep there: a PC stream only. */
     private fun keepPcSetting(key: String, value: Any) {
@@ -697,7 +703,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
         }
         override val controllerRumbleIntensity get() = prefs.controllerRumbleIntensity
         override fun setControllerRumbleIntensity(percent: Int) {
-            game.setControllerRumbleIntensity(RumblePreferences.saveIntensity(savedIn(RumblePreferences.INTENSITY), percent))
+            game.setControllerRumbleIntensity(RumblePreferences.saveIntensity(if (console) rumbleSettings else savedIn(RumblePreferences.INTENSITY), percent))
         }
         override val videoScaleMode get() = prefs.videoScaleMode
         override fun setVideoScaleMode(mode: com.limelight.preferences.PreferenceConfiguration.ScaleMode) {

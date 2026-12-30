@@ -7,15 +7,11 @@
     <string name="settings_section_touchscreen">Dotyková obrazovka</string>
     <string name="settings_page_gamepad_help">Tlačítka, páčky a připojení gamepadu přes USB.</string>
     <string name="settings_page_rumble_help">Vibrace ze hry v gamepadu a v tomto zařízení a odezva při procházení aplikace DELOS.</string>
-    <string name="settings_page_rumble_console_help">Vibrace ze hry v gamepadu a v tomto zařízení.</string>
     <string name="settings_page_gyroscope_help">Míření pohybem gamepadu nebo tohoto zařízení.</string>
-    <string name="settings_page_gyroscope_console_help">Míření pohybem tohoto zařízení.</string>
     <string name="settings_page_geranos_help">Dotykové ovládání: páčka a tlačítka na obrazovce pro hraní bez gamepadu.</string>
     <string name="settings_page_mouse_help">Co dělá dotyk na obrazovce, myš a trackpad.</string>
     <string name="settings_page_keyboard_help">Klávesnice na obrazovce i fyzická, vlastní zkratky a schránka.</string>
     <string name="settings_page_menu_help">Čím se při hře otevře menu streamu.</string>
-    <string name="settings_page_gamepad_playstation_help">Páčky, tlačítka a DualSense přes USB.</string>
-    <string name="settings_page_gamepad_xbox_help">Páčky a tlačítka.</string>
     <string name="settings_page_advanced_help">Ukáže volby, které většina hráčů nepotřebuje:</string>
     <string name="settings_page_now">Teď: %1$s</string>
     <string name="settings_page_line_dead_zone">Mrtvá zóna %1$s</string>
@@ -40,4 +36,5 @@
         <item quantity="many">%d hodnoty</item>
         <item quantity="other">%d hodnot</item>
     </plurals>
+    <string name="settings_page_keyboard_console_help">Klávesnice na obrazovce.</string>
 </resources>

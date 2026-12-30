@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -17,6 +18,7 @@ import com.limelight.shell.LocalShell
 import com.limelight.shell.companion.settingValue
 import com.limelight.shell.platform.ShellText
 import com.limelight.shell.settings.ControlsPages
+import com.limelight.shell.settings.SettingsLayout as Layout
 import com.limelight.shell.settings.SettingsPage
 import com.limelight.shell.settings.SettingsPlace
 import com.limelight.preferences.PreferenceConfiguration
@@ -73,17 +75,20 @@ internal class PagedRows<R>(
 
 /**
  * The rows of a settings list ([laidOut] of [rows]' list so far), each section under its [heading], the advanced ones in an inset group that
- * opens under their switch ([open]); [row] draws one.
+ * opens under their switch ([open]); [row] draws one. [focused]: the key of the row with the focus.
  */
 @Composable
 internal fun <R> ColumnScope.SettingsRows(
-    rows: PagedRows<R>, key: (R) -> String, heading: (R) -> String?, open: Boolean, laidOut: Int, row: @Composable (R, Modifier) -> Unit,
+    rows: PagedRows<R>, key: (R) -> String, heading: (R) -> RowHeading?, open: Boolean, laidOut: Int, focused: () -> String?, row: @Composable (R, Modifier) -> Unit,
 ) {
-    var previous: String? = null
+    var previous: RowHeading? = null
+    var headings = 0
+    // The section the focus is in is alive
+    val alive = remember(rows) { derivedStateOf { focused()?.let { now -> rows.list.firstOrNull { key(it) == now } }?.let(heading) } }
     rows.list.take(laidOut).forEach { item ->
         val id = key(item)
         val title = heading(item)
-        if (title != null && title != previous) key("section-$title") { SectionHeading(title) }
+        if (title != null && title != previous) headings++.let { index -> key("section-${title.label}") { SettingsHeading(title, index) { alive.value == title } } }
         previous = title
         key(id) {
             if (SettingsPage.isEntry(id)) row(item, Modifier.namesOpen(id))
@@ -113,8 +118,15 @@ private fun Modifier.namesOpen(id: String): Modifier {
 /** From the switch to its group. */
 private const val ADVANCED_GAP = 8f
 
+/** The rows of [keys] that stand right under a heading ([heading]: a row's). */
+internal fun firstOfSections(keys: List<String>, heading: (String) -> RowHeading?): Set<String> =
+    keys.filterIndexedTo(HashSet()) { i, key -> heading(key).let { it != null && (i == 0 || it != heading(keys[i - 1])) } }
+
+/** The heading of the row [key] in a tab: its section's. */
+internal fun sectionHeading(res: ShellText, key: String): RowHeading? = Layout.section(key)?.let { RowHeading(res.getString(it.title), Layout.icon(it.title)) }
+
 /** The heading of the row [key] on [page]. */
-internal fun pageHeading(res: ShellText, page: SettingsPage, key: String): String? = page.heading(key)?.let { res.getString(it) }
+internal fun pageHeading(res: ShellText, page: SettingsPage, key: String): RowHeading? = page.heading(key)?.let { RowHeading(res.getString(it), Layout.icon(it)) }
 
 /** Where the row [key] stands inside its tab, for the search: its page and whether it is one of the advanced rows; null outside [pages]. */
 internal fun pageWay(res: ShellText, pages: List<SettingsPage>, key: String): String? = pages.firstOrNull { key in it.keys }?.let { page ->

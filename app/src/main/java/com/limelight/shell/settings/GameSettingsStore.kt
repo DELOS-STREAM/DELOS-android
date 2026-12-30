@@ -4,6 +4,7 @@ import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.SharedPreferences
 import com.limelight.binding.input.geranos.GeranosPrefs
 import com.limelight.shell.data.ProfileStore
+import com.limelight.shell.side.PlatformSide
 import com.limelight.utils.RumblePreferences
 import java.util.UUID
 
@@ -114,7 +115,7 @@ class GameSettingsStore(private val base: SharedPreferences, pc: String, appId: 
 
         /** A tab's per-game rows: every row of it in the global settings ([SettingsLayout], same sections and order) but the [APP_WIDE] ones. */
         fun rows(tab: SettingsTab): List<String> =
-            SettingsLayout.sections.filter { it.tab == tab }.flatMap { it.keys }.filter { it !in APP_WIDE }
+            SettingsLayout.rows(tab, PlatformSide.PC).filter { it !in APP_WIDE }
 
         /** The settings of a tab's [rows], each once: a second place ([GeranosPrefs.PLACES]) is no setting of its own. */
         fun rowKeys(tab: SettingsTab): List<String> = rows(tab).filter { it !in GeranosPrefs.PLACES }

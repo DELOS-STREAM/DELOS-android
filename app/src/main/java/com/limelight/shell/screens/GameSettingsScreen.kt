@@ -122,7 +122,7 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
     // The header, L1 / R1 and taps follow the selected tab at once; the content, its focus and its help the one it shows, which turns
     // to the selected one (TabTurn)
     var selected by rememberSaveable { mutableIntStateOf(0) }
-    val place = rememberSaveable(saver = SettingsPlace.saver(ControlsPages.PC)) { SettingsPlace() }
+    val place = rememberSaveable(saver = SettingsPlace.saver(PAGES)) { SettingsPlace() }
     val turn = rememberSettingsTurn(selected, place.page, { it }, GameSettingsStore.TABS.size)
     val shown = turn.shown
     val tab = shown.tab
@@ -133,7 +133,7 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
         gameSettingRows(res, profiles.catalog, GameSettingsStore.TABS[tab], caps?.hidden ?: emptySet(), touchscreen, shownFor)
     }
     // Text rows (custom resolution, refresh rate, bitrate) open the global settings' dialog, writing this game's values
-    val act = settingsActions(profiles, stream)
+    val act = settingsActions(profiles, stream, screen)
     var focusedKey by remember(shown) { mutableStateOf<String?>(null) }
     val autoAudio = com.limelight.shell.settings.rememberAutoAudio()
     val transfer = rememberFocusTransfer()
@@ -157,12 +157,12 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
             SettingKind.ACTION -> RowValue.Action {
                 transfer.request()
                 landing = null
-                ControlsPages.PC.firstOrNull { it.entry == spec.key }?.let(place::open)
+                PAGES.firstOrNull { it.entry == spec.key }?.let(place::open)
             }
         }
     }
     // Controls lists its subpages, as in Settings; an app-wide row and a page of nothing else are not here
-    val pages = if (GameSettingsStore.TABS[tab] == SettingsTab.CONTROLS) ControlsPages.PC else emptyList()
+    val pages = if (GameSettingsStore.TABS[tab] == SettingsTab.CONTROLS) PAGES else emptyList()
     val paged = PagedRows(all, { it.row }, pages, shown.page, place.advanced, { page, own ->
         val line = pageLine(res, page) { key -> own.firstOrNull { it.key == key }?.let(::valueOf) }
         SettingSpec(page.entry, res.getString(page.label), pageHelp(res, page, line), "", line, SettingsTab.CONTROLS, SettingKind.ACTION, null, symbol = page.icon)
@@ -188,7 +188,7 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
     val tabCustom = customCounts(custom)
     // How many of the rows behind an entry or the advanced rows' switch are this game's own
     fun customInside(spec: SettingSpec): String? {
-        val page = ControlsPages.PC.firstOrNull { it.entry == spec.key }
+        val page = PAGES.firstOrNull { it.entry == spec.key }
         val count = customCount(custom, page?.keys ?: if (spec.key == SettingsPage.ADVANCED) paged.page?.advanced.orEmpty() else return null)
         return if (count == 0) null else res.getQuantityString(R.plurals.settings_page_custom_values, count, count)
     }
@@ -199,7 +199,9 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
     val k = stage.dpPerPx * LocalDensity.current.density
     val compact = stage.shape == StageShape.COMPACT
     val room = SettingsLayout.listRoom(compact) * k
-    val bringIntoView = rememberMarginBringIntoView(scroll, before = room, after = room, stagePx = k, toEnds = true)
+    fun heading(key: String): RowHeading? = if (pages.isEmpty()) sectionHeading(res, key) else paged.page?.let { pageHeading(res, it, key) }
+    val headed = firstOfSections(paged.list.map { it.row }, ::heading)
+    val bringIntoView = rememberMarginBringIntoView(scroll, before = room, after = room, stagePx = k, toEnds = true) { if (focusedKey in headed) SettingsLayout.headingRoom(compact) * k else 0f }
     fun changeTab(next: Int) {
         if (next == selected) return
         transfer.request()
@@ -357,8 +359,8 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
                             verticalArrangement = Arrangement.spacedBy(SETTING_ROWS.gap.px)) {
                             val laidOut = com.limelight.shell.ui.stagedRows(shown, paged.list.size, 0)
                             // The global settings' section headings, over the first row of each section
-                            SettingsRows(paged, { it.row }, { spec -> if (pages.isEmpty()) spec.section else paged.page?.let { pageHeading(res, it, spec.row) } },
-                                place.advanced, laidOut) { spec, at ->
+                            SettingsRows(paged, { it.row }, { spec -> heading(spec.row) },
+                                place.advanced, laidOut, { focusedKey }) { spec, at ->
                                 val choices = choicesOf(spec)
                                 val value = valueOf(spec)
                                 val isCustom = spec.key in custom
@@ -397,6 +399,9 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
         }
     }
 }
+
+/** A game is a PC's. */
+private val PAGES = ControlsPages.on(com.limelight.shell.side.PlatformSide.PC)
 
 /**
  * Where the per-game screen puts its banner, header row, list and panel (stage px; docs/GUI.md). The header row ([SettingsHeader]: the

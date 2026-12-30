@@ -7,15 +7,11 @@
     <string name="settings_section_touchscreen">触摸屏</string>
     <string name="settings_page_gamepad_help">按键、摇杆以及通过USB连接手柄。</string>
     <string name="settings_page_rumble_help">手柄和本设备上的游戏震动，以及操作 DELOS 时的反馈。</string>
-    <string name="settings_page_rumble_console_help">手柄和本设备上的游戏震动。</string>
     <string name="settings_page_gyroscope_help">通过移动手柄或本设备来瞄准。</string>
-    <string name="settings_page_gyroscope_console_help">通过移动本设备来瞄准。</string>
     <string name="settings_page_geranos_help">触摸控制：无需手柄即可游玩的屏幕摇杆和按键。</string>
     <string name="settings_page_mouse_help">触摸屏幕、鼠标和触控板的作用。</string>
     <string name="settings_page_keyboard_help">屏幕键盘和实体键盘、自定义快捷键以及剪贴板。</string>
     <string name="settings_page_menu_help">游戏时用什么打开串流菜单。</string>
-    <string name="settings_page_gamepad_playstation_help">摇杆、按键以及通过USB连接的DualSense。</string>
-    <string name="settings_page_gamepad_xbox_help">摇杆和按键。</string>
     <string name="settings_page_advanced_help">显示大多数玩家不需要的选项：</string>
     <string name="settings_page_now">当前：%1$s</string>
     <string name="settings_page_line_dead_zone">死区 %1$s</string>
@@ -37,4 +33,5 @@
     <plurals name="settings_page_custom_values">
         <item quantity="other">%d 项</item>
     </plurals>
+    <string name="settings_page_keyboard_console_help">屏幕键盘。</string>
 </resources>

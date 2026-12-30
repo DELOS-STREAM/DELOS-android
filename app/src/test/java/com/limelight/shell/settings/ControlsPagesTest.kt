@@ -8,12 +8,11 @@ import com.limelight.shadows.ShadowGameManager
 import com.limelight.shadows.ShadowMoonBridge
 import com.limelight.shell.Screen
 import com.limelight.shell.ShellState
-import com.limelight.shell.ps.PsSettingsTab
 import com.limelight.shell.screens.PagedRows
 import com.limelight.shell.screens.pageLine
 import com.limelight.shell.screens.pageWay
+import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.ui.RowValue
-import com.limelight.shell.xbox.XboxSettingsTab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -28,57 +27,54 @@ import org.robolectric.annotation.Config
 @Config(sdk = [33], shadows = [ShadowMoonBridge::class, ShadowGameManager::class])
 class ControlsPagesTest {
     private val res = ApplicationProvider.getApplicationContext<Context>().resources
-    private fun page(id: String) = ControlsPages.PC.first { it.id == id }
+    private val pages = ControlsPages.on(PlatformSide.PC)
+    private fun page(id: String) = pages.first { it.id == id }
 
     private fun rows(all: List<String>, page: SettingsPage?, open: Boolean) =
-        PagedRows(all, { it }, ControlsPages.PC, page, open, { one, _ -> one.entry }, { SettingsPage.ADVANCED })
+        PagedRows(all, { it }, pages, page, open, { one, _ -> one.entry }, { SettingsPage.ADVANCED })
 
     @Test fun everyControlOfTheCatalogStandsOnExactlyOnePage() {
-        val keys = ControlsPages.PC.flatMap { it.keys }
+        val keys = ControlsPages.ALL.flatMap { it.keys }
         assertEquals(keys.size, keys.toSet().size)
         val catalog = SettingsCatalog(ApplicationProvider.getApplicationContext()).visible.filter { it.tab == SettingsTab.CONTROLS }.map { it.row }
         assertEquals(emptyList<String>(), catalog - keys.toSet())
-        assertEquals(ControlsPages.CONSOLE.flatMap { it.keys }, PsSettingsTab.CONTROLLER.sections.flatMap { it.keys })
-        val xbox = XboxSettingsTab.CONTROLS
-        assertEquals(xbox.sections.flatMap { it.keys }, xbox.pages.flatMap { it.keys })
-        assertFalse("ps_dualsense_usb" in xbox.pages.flatMap { it.keys })
     }
 
     @Test fun aSearchResultOpensItsPageAndItsAdvancedRows() {
         val place = SettingsPlace()
-        for (page in ControlsPages.PC) for (key in page.keys) {
-            place.reveal(key, ControlsPages.PC)
+        for (page in pages) for (key in page.keys) {
+            place.reveal(key, pages)
             assertEquals(key, page, place.page)
-            assertTrue("$key is walked to", key in rows(ControlsPages.PC.flatMap { it.keys }, place.page, place.advanced).shown)
+            assertTrue("$key is walked to", key in rows(pages.flatMap { it.keys }, place.page, place.advanced).shown)
         }
         // An entry itself and a row of another tab: no page
-        place.reveal(page(ControlsPages.MOUSE).entry, ControlsPages.PC)
+        place.reveal(page(ControlsPages.MOUSE).entry, pages)
         assertNull(place.page)
-        place.reveal("list_fps", ControlsPages.PC)
+        place.reveal("list_fps", pages)
         assertNull(place.page)
         assertFalse(place.advanced)
     }
 
     @Test fun theSearchSaysTheWayToARow() {
-        assertEquals("Gyroscope", pageWay(res, ControlsPages.PC, "seekbar_gyro_smoothing"))
-        assertEquals("Gyroscope · Advanced", pageWay(res, ControlsPages.PC, "checkbox_gamepad_motion_other_pads"))
-        assertNull(pageWay(res, ControlsPages.PC, "list_fps"))
+        assertEquals("Gyroscope", pageWay(res, pages, "seekbar_gyro_smoothing"))
+        assertEquals("Gyroscope · Advanced", pageWay(res, pages, "checkbox_gamepad_motion_other_pads"))
+        assertNull(pageWay(res, pages, "list_fps"))
     }
 
     @Test fun backClosesAPageOnItsEntryBeforeItLeavesTheScreen() {
         val state = ShellState(Screen.Settings)
-        val place = state.settingsPlace
+        val place = state.settings(PlatformSide.PC).place
         place.open(page(ControlsPages.KEYBOARD))
         place.advanced = true
         // What the screen registers while a page is open (PageBack)
         state.onPageBack = {
-            state.settingsFocus = place.close()
+            state.settings(PlatformSide.PC).focus = place.close()
             state.onPageBack = null
         }
         assertTrue(state.back())
         assertEquals(Screen.Settings, state.screen)
-        assertEquals(page(ControlsPages.KEYBOARD).entry, state.settingsFocus)
-        assertTrue(state.settingsFocus in rows(page(ControlsPages.KEYBOARD).keys, place.page, place.advanced).shown)
+        assertEquals(page(ControlsPages.KEYBOARD).entry, state.settings(PlatformSide.PC).focus)
+        assertTrue(state.settings(PlatformSide.PC).focus in rows(page(ControlsPages.KEYBOARD).keys, place.page, place.advanced).shown)
         assertFalse(place.advanced)
         state.back()
         assertEquals(Screen.Home, state.screen)
@@ -86,13 +82,13 @@ class ControlsPagesTest {
 
     @Test fun settingsOpenedAnewStartsAtTheEntriesAndItsSearchKeepsThePage() {
         val state = ShellState(Screen.Settings)
-        state.settingsPlace.open(page(ControlsPages.MOUSE))
+        state.settings(PlatformSide.PC).place.open(page(ControlsPages.MOUSE))
         state.navigate(Screen.SettingsSearch)
         state.back()
-        assertEquals(page(ControlsPages.MOUSE), state.settingsPlace.page)
+        assertEquals(page(ControlsPages.MOUSE), state.settings(PlatformSide.PC).place.page)
         state.navigate(Screen.Home)
         state.navigate(Screen.Settings)
-        assertNull(state.settingsPlace.page)
+        assertNull(state.settings(PlatformSide.PC).place.page)
     }
 
     @Test fun onlyPagesWithARowAreListedAndTheAdvancedRowsWaitForTheirSwitch() {
@@ -105,8 +101,8 @@ class ControlsPagesTest {
     }
 
     @Test fun aPlaceComesBackAfterTheScreenIsMadeAnew() {
-        val saver = SettingsPlace.saver(ControlsPages.PC)
-        val place = SettingsPlace().apply { reveal("checkbox_force_qwerty", ControlsPages.PC) }
+        val saver = SettingsPlace.saver(pages)
+        val place = SettingsPlace().apply { reveal("checkbox_force_qwerty", pages) }
         val back = saver.restore(with(saver) { SaverScope { true }.save(place) }!!)!!
         assertEquals(page(ControlsPages.KEYBOARD), back.page)
         assertTrue(back.advanced)

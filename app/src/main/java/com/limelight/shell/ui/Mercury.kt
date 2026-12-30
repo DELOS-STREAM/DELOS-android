@@ -226,7 +226,7 @@ internal class MercuryMotion {
  * outside, each with the colour the prototype's stacked shapes add up to there. One draw, no blur, no layer, nothing painted twice. The
  * buffers are shared by every border, as only one is drawn at a time, and grow to the largest.
  */
-internal class MercuryShape {
+internal class MercuryShape : Mesh {
     private var x = FloatArray(0)
     private var y = FloatArray(0)
     private var nx = FloatArray(0)
@@ -245,14 +245,14 @@ internal class MercuryShape {
     private var r = Float.NaN
 
     /** x, y of each vertex, pixels; its colour; three of them to a triangle. */
-    var vertices = FloatArray(0)
+    override var vertices = FloatArray(0)
         private set
-    var colors = IntArray(0)
+    override var colors = IntArray(0)
         private set
-    var indices = ShortArray(0)
+    override var indices = ShortArray(0)
         private set
-    val vertexCount get() = (points + 1) * ACROSS
-    val indexCount get() = points * (ACROSS - 1) * 6
+    override val vertexCount get() = (points + 1) * ACROSS
+    override val indexCount get() = points * (ACROSS - 1) * 6
 
     /** The centre line of a border [width] × [height] with [corner], clockwise from the end of the corner at the top left. */
     fun outline(width: Float, height: Float, corner: Float) {

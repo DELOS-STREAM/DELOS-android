@@ -6,14 +6,14 @@ import org.jetbrains.skia.BlendMode
 import org.jetbrains.skia.Paint
 import org.jetbrains.skia.VertexMode
 
-/** Draws a [MercuryShape]. Skiko takes whole arrays, so the buffers are cut to the border's size and kept while that stays. */
+/** Draws a [Mesh]. Skiko takes whole arrays, so the buffers are cut to the border's size and kept while that stays. */
 internal class MeshPainter {
     private val paint = Paint()
     private var vertices = FloatArray(0)
     private var colors = IntArray(0)
     private var indices = ShortArray(0)
 
-    fun draw(scope: DrawScope, shape: MercuryShape) {
+    fun draw(scope: DrawScope, shape: Mesh) {
         if (vertices.size != shape.vertexCount * 2) {
             vertices = FloatArray(shape.vertexCount * 2)
             colors = IntArray(shape.vertexCount)

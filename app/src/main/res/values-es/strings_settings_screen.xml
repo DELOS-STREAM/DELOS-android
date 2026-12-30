@@ -50,7 +50,9 @@
     <string name="settings_native_section_stream_menu">Menú del stream</string>
     <string name="settings_native_section_statistics">Estadísticas</string>
     <string name="settings_native_section_startup">Inicio</string>
-    <string name="settings_native_section_paired_pcs">PC emparejados</string>
+    <string name="settings_native_section_paired_devices">Dispositivos emparejados</string>
+    <string name="settings_console_add_description">Abre la búsqueda de una consola, como el primer mosaico de la pantalla de inicio.</string>
+    <string name="settings_native_section_xbox_account">Cuenta de XBOX</string>
     <string name="settings_native_section_diagnostics">Diagnóstico</string>
     <string name="settings_native_section_game_data">Datos de juegos</string>
     <string name="settings_native_no_browser_toast">No hay ningún navegador disponible</string>
@@ -147,12 +149,10 @@
 
     <string name="settings_native_version_title">Versión</string>
     <string name="settings_native_version_description">Muestra la versión instalada de DELOS. Incluye esta versión al informar de un problema para poder identificar la compilación afectada.</string>
-    <string name="settings_native_based_title">Basado en</string>
-    <string name="settings_native_based_description">Indica los proyectos de streaming de juegos de código abierto en los que se basa DELOS. Su código se distribuye bajo la Licencia Pública General de GNU versión 3.</string>
     <string name="settings_native_welcome_title">Repetir la bienvenida</string>
     <string name="settings_native_welcome_description">Vuelve a mostrar la introducción y el tutorial del mando. Úsalo para repasar las instrucciones de navegación; tus perfiles, ajustes y PC emparejados no se restablecen.</string>
     <string name="settings_native_diag_logs_title">Conservar registros de diagnóstico</string>
-    <string name="settings_native_diag_logs_description">Guarda eventos y errores recientes en un pequeño registro local para solucionar problemas. No se sube nada automáticamente. Al desactivarlo se dejan de añadir entradas; comparte tú un registro desde Información de depuración cuando lo necesites.</string>
+    <string name="settings_native_diag_logs_description">Guarda eventos y errores recientes en un pequeño registro local para solucionar problemas. No se sube nada automáticamente. Al desactivarlo se dejan de añadir entradas; comparte tú un registro con las filas de abajo cuando lo necesites.</string>
     <string name="settings_native_igdb_title">Metadatos de juegos · IGDB</string>
     <string name="settings_native_igdb_description">Indica que IGDB es una fuente de la información y los géneros de juegos que se muestran en DELOS. Estos datos describen el juego, no las capacidades de tu stream actual.</string>
     <string name="settings_native_pcgw_title">Datos técnicos · PCGamingWiki</string>
@@ -224,13 +224,13 @@
     <string name="settings_game_saved_note">Guardado automáticamente · se aplica en el próximo stream</string>
     <string name="settings_native_section_displays">Pantallas</string>
     <string name="settings_native_second_display_title">Segunda pantalla</string>
-    <string name="settings_native_second_display_description">Controla si una segunda pantalla se trata como monitor externo o como panel complementario integrado. Deja la detección automática salvo que la Información de depuración clasifique mal la pantalla.</string>
+    <string name="settings_native_second_display_description">Controla si una segunda pantalla se trata como monitor externo o como panel complementario integrado. Deja la detección automática salvo que DELOS confunda una con el otro.</string>
     <string name="settings_native_second_display_automatic">Automático</string>
     <string name="settings_native_second_display_external">Pantalla externa</string>
     <string name="settings_native_second_display_built_in">Parte del dispositivo</string>
-    <string name="settings_native_help_second_display_automatic">Distingue automáticamente un monitor o TV de un panel integrado en el dispositivo. Déjalo seleccionado si la Información de depuración identifica bien la segunda pantalla.</string>
-    <string name="settings_native_help_second_display_external">Clasifica la segunda pantalla como monitor o TV, para que el modo de pantalla externa pueda transmitir en ella. Elígelo si la Información de depuración identifica por error tu monitor como panel integrado.</string>
-    <string name="settings_native_help_second_display_built_in">Clasifica la segunda pantalla como parte de este dispositivo, nunca como destino externo del stream. Elígelo si la Información de depuración identifica por error un panel integrado como monitor o TV.</string>
+    <string name="settings_native_help_second_display_automatic">Distingue automáticamente un monitor o TV de un panel integrado en el dispositivo. Déjalo seleccionado salvo que DELOS los confunda.</string>
+    <string name="settings_native_help_second_display_external">Clasifica la segunda pantalla como monitor o TV, para que el modo de pantalla externa pueda transmitir en ella. Elígelo si DELOS toma por error tu monitor por un panel integrado.</string>
+    <string name="settings_native_help_second_display_built_in">Clasifica la segunda pantalla como parte de este dispositivo, nunca como destino externo del stream. Elígelo si DELOS toma por error un panel integrado por un monitor o TV.</string>
     <string name="settings_native_main_screen_title">Pantalla principal</string>
     <string name="settings_native_main_screen_description">Elige qué panel integrado muestra la biblioteca y el juego transmitido en un dispositivo de doble pantalla. El otro panel ofrece controles e información complementarios; no es el ajuste del monitor externo.</string>
     <string name="settings_native_main_screen_automatic">Automático</string>
@@ -259,4 +259,22 @@
     <string name="discord_presence_pairing">Emparejando un dispositivo</string>
     <string name="discord_presence_setup">Configurando DELOS</string>
     <string name="discord_presence_via">vía DELOS</string>
+    <string name="settings_scope_global">Global</string>
+    <string name="settings_scope_two">%1$s y %2$s</string>
+    <string name="settings_scope_three">%1$s, %2$s y %3$s</string>
+    <string name="settings_scope_for">Vale para %1$s.</string>
+    <string name="settings_scope_same_for">Igual para %1$s.</string>
+    <string name="settings_scope_only_for">Vale solo para %1$s.</string>
+    <string name="settings_scope_nowhere_else">Las otras plataformas no tienen este ajuste.</string>
+    <string name="settings_scope_only_in">Solo en los ajustes de %1$s.</string>
+    <string name="settings_scope_has_own">%1$s tiene su propio valor.</string>
+    <string name="settings_scope_have_own">%1$s tienen sus propios valores.</string>
+    <string name="settings_scope_hold">Mantén {A} para usarlo también allí.</string>
+    <string name="settings_scope_hold_touch">Mantén pulsada la fila para usarlo también allí.</string>
+    <string name="settings_scope_mixed">Una parte vale solo para %1$s y otra para todas las plataformas.</string>
+    <string name="settings_scope_use_for">Usar %1$s también para</string>
+    <string name="settings_scope_everywhere">Usar en todas</string>
+    <string name="settings_scope_now">ahora %1$s</string>
+    <string name="settings_scope_refuses">%1$s no ofrece %2$s</string>
+    <string name="settings_scope_copied">%1$s: %2$s también para %3$s</string>
 </resources>

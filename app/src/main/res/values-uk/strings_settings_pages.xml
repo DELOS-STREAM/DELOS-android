@@ -7,15 +7,11 @@
     <string name="settings_section_touchscreen">Сенсорний екран</string>
     <string name="settings_page_gamepad_help">Кнопки, стіки й підключення контролера через USB.</string>
     <string name="settings_page_rumble_help">Ігрова вібрація в контролері та в цьому пристрої, а також відгук під час роботи з DELOS.</string>
-    <string name="settings_page_rumble_console_help">Ігрова вібрація в контролері та в цьому пристрої.</string>
     <string name="settings_page_gyroscope_help">Прицілювання рухом контролера або цього пристрою.</string>
-    <string name="settings_page_gyroscope_console_help">Прицілювання рухом цього пристрою.</string>
     <string name="settings_page_geranos_help">Сенсорне керування: стік і кнопки на екрані для гри без контролера.</string>
     <string name="settings_page_mouse_help">Що роблять дотик до екрана, миша й трекпад.</string>
     <string name="settings_page_keyboard_help">Екранна й фізична клавіатура, власні сполучення клавіш і буфер обміну.</string>
     <string name="settings_page_menu_help">Чим відкривається меню стріму під час гри.</string>
-    <string name="settings_page_gamepad_playstation_help">Стіки, кнопки та DualSense через USB.</string>
-    <string name="settings_page_gamepad_xbox_help">Стіки та кнопки.</string>
     <string name="settings_page_advanced_help">Показує параметри, які більшості гравців не потрібні:</string>
     <string name="settings_page_now">Зараз: %1$s</string>
     <string name="settings_page_line_dead_zone">Мертва зона %1$s</string>
@@ -40,4 +36,5 @@
         <item quantity="many">%d значень</item>
         <item quantity="other">%d значення</item>
     </plurals>
+    <string name="settings_page_keyboard_console_help">Екранна клавіатура.</string>
 </resources>

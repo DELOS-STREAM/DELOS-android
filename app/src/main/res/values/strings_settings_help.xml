@@ -49,7 +49,7 @@
     <string name="help_checkbox_enable_audiofx">Allows Android\'s equalizer and audio effects to process the stream sound. Use it if you need those system effects; processing may add audio delay.</string>
     <string name="help_checkbox_host_audio">Keeps the streamed app audible on the PC as well as this device. Turn it off if you want to hear the game here without also playing it through the PC speakers.</string>
     <string name="help_seekbar_deadzone">Ignores small stick movements around the center so a drifting stick does not move the game by itself. Larger values need more movement before input starts. Negative values compensate for a controller\'s existing dead zone.</string>
-    <string name="help_checkbox_multi_controller">Reports gamepad connections and disconnections to the PC. When disabled, one virtual gamepad remains connected even without a physical controller, which can help games that check for a gamepad only at startup.</string>
+    <string name="help_checkbox_multi_controller">Follows gamepads as they connect and disconnect. When off, one virtual gamepad stays connected even without a real one, which can help games that look for a gamepad only at startup.</string>
     <string name="help_checkbox_usb_driver">Uses the DELOS USB driver for supported wired XBOX and Nintendo Switch Pro controllers that Android cannot handle on its own. Android may ask permission to access the USB device.</string>
     <string name="help_checkbox_usb_bind_all">Lets the DELOS USB driver take over supported controllers even when Android already handles them. Requires USB gamepad driver. Use this as a compatibility workaround, not when normal Android input already works correctly.</string>
     <string name="help_checkbox_mouse_emulation">Allows holding Start during a stream to switch the gamepad between normal game controls and PC mouse control. Enable it when you need to use desktop menus without a physical mouse.</string>
@@ -122,7 +122,7 @@
     <string name="help_import_special_button_file">Imports custom key combinations for Send keys and special-key controls, replacing this profile\'s current custom commands. Use the documented file format so the commands can be read correctly.</string>
     <string name="help_option_help_custom_keys">Opens instructions for writing a custom-key command file. After creating the file, use Import custom keys to load its commands into this profile.</string>
     <string name="help_pref_debug_info">Opens diagnostics without starting a stream: device details, controller identifiers and sensors, a vibration test and a control preview. Use it to inspect hardware support or gather information about a problem.</string>
-    <string name="help_about_diag_logs">Keeps a rolling record of events and errors, up to 2 MB, on this device. Nothing is sent automatically. Share it from Debug info for troubleshooting; exported names and addresses are removed. Turning it off stops recording new entries.</string>
+    <string name="help_about_diag_logs">Keeps a rolling record of events and errors, up to 2 MB, on this device. Nothing is sent automatically. For troubleshooting share it with the rows below; exported names and addresses are removed. Turning it off stops recording new entries.</string>
     <string name="help_ui_match_game_colors">Colors the DELOS background using three colors from the selected app\'s cover, with PC artwork as a fallback. Turn Material You colors off first. This changes the interface background, not the streamed game.</string>
     <!-- Explanations of one choice -->
     <string name="help_frame_pacing_latency">Shows the newest decoded frame immediately to minimize delay. The default choice for responsive play; uneven frame arrival can look less smooth.</string>
@@ -160,7 +160,7 @@
     <string name="help_list_rumble_feel_gentle">Softens and weakens game rumble for a gentler feel.</string>
     <string name="help_list_rumble_feel_kick_only">Starts each game rumble with a strong short kick, then normal strength.</string>
     <string name="help_list_rumble_feel_pulse_25">Turns game rumble into slow pulses for a deeper feel.</string>
-    <string name="help_list_rumble_feel_custom">Uses your custom game rumble values from About → Debug info.</string>
+    <string name="help_list_rumble_feel_custom">Uses the rumble values you set yourself.</string>
     <string name="help_analog_scrolling_none">Neither stick scrolls while Gamepad as mouse is active. Choose it to avoid accidental scrolling.</string>
     <string name="help_analog_scrolling_right">Uses the right stick to scroll while Gamepad as mouse is active. Choose it for right-thumb scrolling.</string>
     <string name="help_analog_scrolling_left">Uses the left stick to scroll while Gamepad as mouse is active. Choose it for left-thumb scrolling.</string>

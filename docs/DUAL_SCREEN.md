@@ -102,7 +102,7 @@ Settings > Display > **Second display** overrides the classification. The key is
 
 | Place | Content |
 |---|---|
-| **Settings > About > Debug info > Displays** | One row per display with its name and the role as the value. The panel on the right shows the id, size, density, refresh rate, state, flags, the two raw signals (the type text and the product info sink type) and the reason for the role. The list follows displays that come and go. |
+| **Settings > About > Debug info > Displays** (debug builds) | One row per display with its name and the role as the value. The panel on the right shows the id, size, density, refresh rate, state, flags, the two raw signals (the type text and the product info sink type) and the reason for the role. The list follows displays that come and go. |
 | **Diagnostic log** (tag `Display`) | One line per display at process start and one for every display added, changed (only when the line differs) or removed. It enters every shared report. |
 
 An example of a diagnostic log line, as written on the emulator:

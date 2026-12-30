@@ -9,7 +9,6 @@ import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 
-import androidx.preference.PreferenceManager;
 
 import com.limelight.R;
 import com.limelight.SensitivityBean;
@@ -130,11 +129,10 @@ public final class StreamPointerHandler {
         }
     }
 
-    /** Saves the zoom and pan for the next stream when the user keeps them. */
-    public void saveZoomAndPan() {
+    /** Saves the zoom and pan for the next stream when the user keeps them, into the [prefs] that stream reads them from. */
+    public void saveZoomAndPan(SharedPreferences prefs) {
         if (prefConfig.rememberZoomPan) {
-            SharedPreferences basePrefs = PreferenceManager.getDefaultSharedPreferences(context);
-            basePrefs.edit()
+            prefs.edit()
                     .putFloat("number_zoom_scale", panZoomHandler.getScaleFactor())
                     .putFloat("number_pan_offset_x", panZoomHandler.getChildX())
                     .putFloat("number_pan_offset_y", panZoomHandler.getChildY())

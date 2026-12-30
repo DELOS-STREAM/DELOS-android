@@ -7,15 +7,11 @@
     <string name="settings_section_touchscreen">タッチスクリーン</string>
     <string name="settings_page_gamepad_help">ボタン、スティック、USBでのコントローラー接続。</string>
     <string name="settings_page_rumble_help">コントローラーとこの端末でのゲームの振動と、DELOSの操作時の反応。</string>
-    <string name="settings_page_rumble_console_help">コントローラーとこの端末でのゲームの振動。</string>
     <string name="settings_page_gyroscope_help">コントローラーまたはこの端末を動かして狙います。</string>
-    <string name="settings_page_gyroscope_console_help">この端末を動かして狙います。</string>
     <string name="settings_page_geranos_help">タッチコントロール：コントローラーなしで遊ぶための画面上のスティックとボタン。</string>
     <string name="settings_page_mouse_help">画面へのタッチ、マウス、トラックパッドの動作。</string>
     <string name="settings_page_keyboard_help">画面上のキーボードと物理キーボード、自分のショートカット、クリップボード。</string>
     <string name="settings_page_menu_help">ゲーム中にストリームメニューを開く方法。</string>
-    <string name="settings_page_gamepad_playstation_help">スティック、ボタン、USB接続のDualSense。</string>
-    <string name="settings_page_gamepad_xbox_help">スティックとボタン。</string>
     <string name="settings_page_advanced_help">多くの人には必要のない項目を表示します：</string>
     <string name="settings_page_now">現在：%1$s</string>
     <string name="settings_page_line_dead_zone">デッドゾーン %1$s</string>
@@ -37,4 +33,5 @@
     <plurals name="settings_page_custom_values">
         <item quantity="other">%d件</item>
     </plurals>
+    <string name="settings_page_keyboard_console_help">画面上のキーボードです。</string>
 </resources>

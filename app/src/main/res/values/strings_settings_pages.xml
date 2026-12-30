@@ -8,15 +8,11 @@
     <string name="settings_section_touchscreen">Touchscreen</string>
     <string name="settings_page_gamepad_help">Buttons, sticks and connecting a gamepad over USB.</string>
     <string name="settings_page_rumble_help">Game rumble in the gamepad and in this device, and the feedback while you move through DELOS.</string>
-    <string name="settings_page_rumble_console_help">Game rumble in the gamepad and in this device.</string>
     <string name="settings_page_gyroscope_help">Aiming by moving the gamepad or this device.</string>
-    <string name="settings_page_gyroscope_console_help">Aiming by moving this device.</string>
     <string name="settings_page_geranos_help">Touch controls: a stick and buttons on the screen for playing without a gamepad.</string>
     <string name="settings_page_mouse_help">What a touch on the screen, a mouse and a trackpad do.</string>
     <string name="settings_page_keyboard_help">The on-screen and the physical keyboard, your own shortcuts and the clipboard.</string>
     <string name="settings_page_menu_help">What opens the stream menu during a game.</string>
-    <string name="settings_page_gamepad_playstation_help">Sticks, buttons and a DualSense over USB.</string>
-    <string name="settings_page_gamepad_xbox_help">Sticks and buttons.</string>
     <string name="settings_page_advanced_help">Shows the options most players do not need:</string>
     <string name="settings_page_now">Now: %1$s</string>
     <string name="settings_page_line_dead_zone">Dead zone %1$s</string>
@@ -39,4 +35,5 @@
         <item quantity="one">%d value</item>
         <item quantity="other">%d values</item>
     </plurals>
+    <string name="settings_page_keyboard_console_help">The on-screen keyboard.</string>
 </resources>

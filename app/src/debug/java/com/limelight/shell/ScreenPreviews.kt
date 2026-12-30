@@ -39,6 +39,7 @@ import com.limelight.shell.screens.appArt
 import com.limelight.shell.settings.Appearance
 import com.limelight.shell.settings.InterfaceSize
 import com.limelight.shell.settings.SettingsTab
+import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.ui.Backdrop
 import com.limelight.shell.ui.DelosColors
 import com.limelight.shell.ui.HANDOFF_PROGRESS
@@ -185,18 +186,17 @@ internal object ScreenPreviews {
             "artwork" -> shellPreview(ShellRoute { world -> artworkScreen(world) })
             "artwork_filter" -> shellPreview(ShellRoute(presses = listOf(KeyEvent.KEYCODE_BUTTON_Y)) { world -> artworkScreen(world) })
             "devices" -> shellPreview(ShellRoute { Screen.Devices })
-            "settings" -> shellPreview(ShellRoute(after = settingsTab(intent), presses = keys(intent)) { Screen.Settings })
+            "settings" -> shellPreview(ShellRoute(after = settingsTab(intent, PlatformSide.PC), presses = keys(intent)) { Screen.Settings })
             "row_picker" -> shellPreview(ShellRoute(after = {
-                it.shell.settingsTab = SettingsTab.STREAM
-                it.shell.settingsFocus = if (state == "slider") "seekbar_bitrate_kbps" else "list_resolution"
+                it.shell.settings(PlatformSide.PC).open(if (state == "slider") "seekbar_bitrate_kbps" else "list_resolution")
             }, presses = listOf(KeyEvent.KEYCODE_BUTTON_START)) { Screen.Settings })
             "button_capture" -> shellPreview(ShellRoute(after = {
-                it.shell.settingsTab = SettingsTab.CONTROLS
+                it.shell.settings(PlatformSide.PC).tab = SettingsTab.CONTROLS
                 it.shell.buttonCapture = { buttons -> Log.i("ScreenPreviews", "captured $buttons") }
             }) { Screen.Settings })
             "settings_search" -> shellPreview(ShellRoute { Screen.SettingsSearch })
-            "debug_info" -> shellPreview(ShellRoute { Screen.DebugInfo })
-            "device_details" -> shellPreview(ShellRoute { Screen.DeviceDetails })
+            "debug_info" -> shellPreview(ShellRoute { Screen.DebugInfo() })
+            "device_details" -> shellPreview(ShellRoute { Screen.DeviceDetails() })
             "benchmark" -> {
                 val preview = com.limelight.shell.screens.DeviceBenchmarkPreview
                 when (state) {
@@ -221,8 +221,9 @@ internal object ScreenPreviews {
             })
             "pair_ps" -> pairPs(state)
             "ps_settings" -> {
-                val tab = intent.getStringExtra("preview_tab")?.uppercase()
-                shellPreview(ShellRoute(after = playStation(consoles = true)) { Screen.PsSettings(ps5 = !intent.getBooleanExtra("preview_ps4", false), startTab = tab, startRow = intent.getStringExtra("preview_row")) })
+                shellPreview(ShellRoute(after = { playStation(consoles = true)(it); settingsTab(intent, PlatformSide.PLAYSTATION)(it) }) {
+                    Screen.PsSettings(ps5 = !intent.getBooleanExtra("preview_ps4", false))
+                })
             }
             "xbox_sign_in" -> shellPreview(ShellRoute(after = xbox(state ?: "setup", intent)) {
                 val want = if (intent.getBooleanExtra("preview_cloud_entry", false)) com.limelight.shell.xbox.XboxWant.CLOUD else com.limelight.shell.xbox.XboxWant.CONSOLE
@@ -235,21 +236,22 @@ internal object ScreenPreviews {
             })
             "xbox_settings" -> shellPreview(ShellRoute(after = { world ->
                 xbox(state ?: "ready", intent)(world)
+                settingsTab(intent, PlatformSide.XBOX)(world)
                 val library = com.limelight.xbox.XboxLibraryFake(world.context, "ready")
                 // One kept cover, so the row that deletes them shows
                 library.state.value.games.firstNotNullOf { it.cover }.let { kotlinx.coroutines.runBlocking { library.picture(it, com.limelight.xbox.CloudPicture.COVER) } }
                 com.limelight.shell.xbox.XboxWorld.previewLibrary = library
                 // `--es preview_servers later|chosen|gone|refused`; `--es preview_keys 23` on `--es preview_row xbox_server` opens their list
                 com.limelight.shell.xbox.XboxWorld.previewServers = XboxFakes.servers(intent.getStringExtra("preview_servers") ?: "all")
-            }, presses = keys(intent)) { Screen.XboxSettings(intent.getStringExtra("preview_tab")?.uppercase(), intent.getStringExtra("preview_row")) })
-            "xbox_settings_search" -> shellPreview(ShellRoute(after = xbox("ready", intent)) { Screen.XboxSettingsSearch() })
-            "phone_key" -> shellPreview(ShellRoute(after = { it.shell.settingsTab = SettingsTab.COVERS }) { Screen.PhoneKey })
+            }, presses = keys(intent)) { Screen.XboxSettings() })
+            "xbox_settings_search" -> shellPreview(ShellRoute(after = xbox("ready", intent)) { Screen.XboxSettingsSearch })
+            "phone_key" -> shellPreview(ShellRoute(after = { it.shell.settings(PlatformSide.PC).tab = SettingsTab.COVERS }) { Screen.PhoneKey })
             "report_code" -> shellPreview(ShellRoute {
                 val link = "https://reports.example/r/AbCdEfGhIjKlMnOpQrStUv"
                 val code = if (state == "log") link else com.limelight.diag.IssueUrl.forCode("?title=Crash%3A%20IllegalStateException&area=Other", link)
-                Screen.ReportCode(com.limelight.diag.ReportCode(code, draft = state != "log"), back = Screen.DebugInfo)
+                Screen.ReportCode(com.limelight.diag.ReportCode(code, draft = state != "log"), back = Screen.DebugInfo())
             })
-            "osc_preview" -> shellPreview(ShellRoute { Screen.OscPreview })
+            "osc_preview" -> shellPreview(ShellRoute { Screen.OscPreview(Screen.DebugInfo()) })
             "filter" -> shellPreview(ShellRoute(layer = Layer.Filters) { Screen.Home })
             "dialog" -> shellPreview(ShellRoute(after = { it.shell.openLayer(Layer.Dialog(dialog(it, state)), FocusTracker()) }) { Screen.Home })
             "side_menu" -> shellPreview(ShellRoute(layer = Layer.Side) { Screen.Home })
@@ -390,13 +392,10 @@ internal object ScreenPreviews {
         }
     }
 
-    private fun settingsTab(intent: Intent): (PreviewWorld) -> Unit = { world ->
+    private fun settingsTab(intent: Intent, side: PlatformSide): (PreviewWorld) -> Unit = { world ->
         intent.getStringExtra("preview_tab")?.let { tab -> SettingsTab.entries.firstOrNull { it.name.equals(tab, ignoreCase = true) } }
-            ?.let { world.shell.settingsTab = it }
-        intent.getStringExtra("preview_row")?.let {
-            world.shell.settingsFocus = it
-            world.shell.settingsPlace.reveal(it, com.limelight.shell.settings.ControlsPages.PC)
-        }
+            ?.let { world.shell.settings(side).tab = it }
+        intent.getStringExtra("preview_row")?.let(world.shell.settings(side)::open)
     }
 
     /** `--es preview_keys 103,23`: the key codes pressed one after the other once the screen is in. */
@@ -475,7 +474,7 @@ internal object ScreenPreviews {
         // Digits typed on a keyboard go into the PIN's boxes; five of the eight, so it does not pair
         val presses = if (state == "pin_typed") listOf(KeyEvent.KEYCODE_4, KeyEvent.KEYCODE_8, KeyEvent.KEYCODE_2, KeyEvent.KEYCODE_6, KeyEvent.KEYCODE_1) else emptyList()
         return shellPreviewOf(ShellRoute(after = playStation(consoles = false), presses = presses) {
-            Screen.PairPs(step, back = if (step is PsPairStep.InternetSignIn) Screen.PsSettings(ps5 = true, startTab = "NETWORK") else Screen.Start)
+            Screen.PairPs(step, back = if (step is PsPairStep.InternetSignIn) Screen.PsSettings(ps5 = true, row = com.limelight.ps.PsPrefs.INTERNET_PLAY) else Screen.Start)
         })
     }
 

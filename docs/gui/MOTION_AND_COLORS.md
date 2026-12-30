@@ -13,7 +13,7 @@ the toast (the console notification), the problem report card and the roles of t
 | Motion rules, building blocks and where each screen uses them | Stream menu motion that is particular to the dock: [STREAM_MENU.md](STREAM_MENU.md) |
 | Toasts: kinds, text, Undo, time, motion, cost, accessibility, hosts, preview | Settings row focus: [MENUS_AND_SETTINGS.md](MENUS_AND_SETTINGS.md) |
 | Problem report card: look, place, controller, motion, Report | Logic, markers and privacy rules of the problem report: [DIAGNOSTICS.md](../DIAGNOSTICS.md) |
-| The Diagnostics rows of Debug info and the Keep diagnostic logs switch | Design principles and the list of GUI documents: [GUI.md](../GUI.md) |
+| The Diagnostics rows of Settings and the Keep diagnostic logs switch | Design principles and the list of GUI documents: [GUI.md](../GUI.md) |
 | Color roles of `accent`, `accent2`, `accent3` and the rules of the eight palettes | |
 
 ## 1. Motion
@@ -327,17 +327,17 @@ shows the old note.
 
 ### 3.3 Diagnostics rows
 
-**Debug info → Diagnostics** is the first section after the device rows (`DebugInfoScreen`):
+**Settings → About → Diagnostics** (`DiagnosticsActions`), under *Keep diagnostic logs*. A debug build's Debug info has the same rows and three more:
 
 | Row | Notes |
 |---|---|
-| *Diagnostic log* | An info row with the size and line count of what Share sends. Its panel previews the scrubbed text. |
+| *Diagnostic log* | Debug info only. An info row with the size and line count of what Share sends. Its panel previews the scrubbed text. |
 | *Report a problem* | Only with the report service. An action row with the report icon; its help is the note of the card. Starts the same report as the card, without a detected problem. |
-| *Save the log to Downloads instead* | Only with the report service. An action row with the download icon; saves the log and opens the draft, uploads nothing. |
-| *Share diagnostic log* | |
-| *Copy diagnostic summary* | |
+| *Save the report* | Only with the report service. An action row with the download icon; saves the log and opens the draft, uploads nothing. |
+| *Share diagnostic log* | While the text is made, the row shows its progress. |
+| *Copy diagnostic summary* | Debug info only. |
 | *Clear diagnostic logs* | |
-| *Trigger test crash* | In debug builds only. |
+| *Trigger test crash* | Debug info only. |
 
 The on/off switch of the diagnostic logs is in [Settings](#settings).
 
@@ -431,7 +431,7 @@ quarter, the accent the rest and fainter.
 | `ToastPreview` in `src/debug` | The debug preview of the toast. |
 | `ui/ProblemOfferCard.kt` | The problem report card. |
 | `ShellState.offerShown` | The condition under which the problem report card shows. |
-| `DebugInfoScreen` | Holds the Diagnostics section of Debug info. |
+| `DiagnosticsActions` | The diagnostics rows of Settings → About and of Debug info. |
 | `ui/Colors.kt` | The accent colors and their derived colors. |
 | `settings/AppearanceStore.kt` (`Palette`) | The eight palettes. |
 

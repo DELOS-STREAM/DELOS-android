@@ -5,6 +5,7 @@ import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.ps.PsPrefs
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.SharedPreferences
+import com.limelight.shell.settings.ConsoleStorage
 import com.limelight.shell.settings.ControlsMigration
 
 /**
@@ -50,10 +51,11 @@ internal object XboxPrefs {
     /** The pacing modes of a console stream, the PlayStation's. */
     val PACING_MODES = PsPrefs.FRAME_PACING
 
-    /** The settings file, with what a console streams written the first time (the classic keys' own defaults are a PC's). */
+    /** The settings file, with what a console streams written the first time (the classic keys' own defaults are a PC's), and the profile's shared rows ([ConsoleStorage]). */
     fun prefs(context: Context): SharedPreferences {
         val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        if (!prefs.contains(SIZE)) prefs.edit()
+        val fresh = !prefs.contains(SIZE)
+        if (fresh) prefs.edit()
             .putString(SIZE, AUTO)
             .putString(RESOLUTION, classicSize(AUTO))
             .putString(FPS, "60")
@@ -69,7 +71,7 @@ internal object XboxPrefs {
         PsPrefs.migratePacing(prefs)
         GeranosMigration.migrate(prefs)
         ControlsMigration.migrate(prefs)
-        return prefs
+        return ConsoleStorage.open(context, prefs, fresh)
     }
 
     fun size(prefs: SharedPreferences): String = prefs.getString(SIZE, null)?.takeIf { it in SIZES } ?: AUTO

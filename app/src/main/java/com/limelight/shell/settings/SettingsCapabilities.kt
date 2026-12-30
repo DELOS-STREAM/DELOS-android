@@ -60,6 +60,11 @@ data class SettingsCapabilities(
     fun natives(values: Map<String, *>): List<NativeResolution> =
         if (besideCutout(values)) mutableListOf<NativeResolution>().also { addResolution(it, cutoutWidth, cutoutHeight) } else resolutions
 
+    /** [choices] of a console's own sizes: one that is a size of this screen says so, as in the PC's list. */
+    fun named(res: ShellText, choices: List<SettingChoice>, values: Map<String, *>): List<SettingChoice> = natives(values).let { own ->
+        choices.map { choice -> own.firstOrNull { it.value == choice.value }?.let { choice.copy(label = it.label(res)) } ?: choice }
+    }
+
     /** The shape of the Device native aspect ratio for [values]: the largest mode, or the panel without the cutout's band. */
     fun nativeSize(values: Map<String, *>): Pair<Int, Int> =
         if (besideCutout(values)) cutoutWidth to cutoutHeight else nativeWidth to nativeHeight
@@ -134,9 +139,8 @@ data class SettingsCapabilities(
         "list_fps" -> {
             val filtered = spec.choices.filter { values["checkbox_unlock_fps"] == true || (it.value.toFloatOrNull() ?: 0f) <= max(60f, maxFps + 2f) }
             val native = SettingChoice(res.getString(R.string.settings_fps_native, maxFps.roundToInt()), maxFps.roundToInt().toString())
-            // A screen above 120 Hz (144, 165, 240) keeps its "native" label in place of the preset with the same rate; 60 and
-            // 120 keep their plain preset labels (the same rule as DELOS for Apple)
-            val base = if (maxFps.roundToInt() > 120) filtered.map { if (it.value == native.value) native else it } else filtered
+            // The rate that is the screen's highest says so, whether it is a preset or not; a 59.94 or 119.88 Hz screen is a 60 or 120 one
+            val base = filtered.map { if (it.value == native.value) native else it }
             val custom = (values["custom_refresh_rate"] as? String)?.takeIf { it.toFloatOrNull()?.let { f -> f.isFinite() && f > 0 } == true }
             (base + native + listOfNotNull(custom?.let { SettingChoice(res.getString(R.string.settings_fps_custom, it), it) })).distinctBy { it.value }
         }

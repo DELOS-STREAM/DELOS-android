@@ -252,11 +252,11 @@ PlayStation registration credentials also rely on private preferences rather tha
 
 - Delos keeps a small rolling log and, after a crash, a crash file on the device. "Keep diagnostic logs" in
   Settings → About switches both off.
-- **Nothing is uploaded automatically.** A log leaves the device only when the user shares it from Debug info or
-  chooses "Report this problem" (or "Report a problem" in Debug info). In a build that has the report service (below)
+- **Nothing is uploaded automatically.** A log leaves the device only when the user shares it from Settings → About or
+  chooses "Report this problem" (or "Report a problem" in Settings → About). In a build that has the report service (below)
   that uploads the cleaned log and opens a GitHub issue draft with its link in the browser for the user to read and
   submit. An Android TV, which has no browser or app to share with, uploads for "Share diagnostic log" too and shows the
-  log or the draft as a QR code for the phone. "Save the log to Downloads instead", and a build without the service, save a file to Downloads for the user to
+  log or the draft as a QR code for the phone. "Save the log to Downloads instead" ("Save the report" in Settings), and a build without the service, save a file to Downloads for the user to
   attach.
 - Shared logs pass through the scrubber: IP and MAC addresses, PC and account names, console names, PSN account
   IDs, registration keys, other IDs, keys and tokens are replaced. Known gaps: app (game) titles are not removed,

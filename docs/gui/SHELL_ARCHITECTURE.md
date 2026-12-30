@@ -106,7 +106,7 @@ The library performance constraints are kept:
 | B | Goes back. |
 | Select | Opens the side menu. |
 | Start / X | Opens the focused element's context menu (if it has one). |
-| L1 / R1 | Dispatch to `shell.onShoulder` while no layer is open. `SettingsScreen`, `GameSettingsScreen`, `ArtworkScreen`, `PsSettingsScreen` and the start screen register handlers; the start screen selects PC or PlayStation. |
+| L1 / R1 | Dispatch to `shell.onShoulder` while no layer is open. `SettingsScreen`, `GameSettingsScreen`, `ArtworkScreen` and the start screen register handlers; the start screen selects PC or PlayStation. |
 | Y | Opens search. |
 | System HOME / BACK / APP_SWITCH | Remain Android functions. |
 
