@@ -220,10 +220,6 @@ The header pills. The per-app settings tab pills use the same glyphs.
 | Clipboard toast | `notification` | `NOTIFICATIONS` |  |
 | Hide clipboard content | `lock-simple` | `CLIPBOARD_PRIVACY` |  |
 | Keyboard opacity | `drop` | `OPACITY` | repeat: same property on three rows |
-| Keyboard autofit | `corners-in` | `FIT_SCREEN` |  |
-| Keyboard height | `arrows-out-line-vertical` | `HEIGHT` |  |
-| Keyboard width | `arrows-out-line-horizontal` | `WIDTH` |  |
-| Keyboard alignment | `align-center-horizontal` | `ALIGNMENT` |  |
 | Sticky modifier keys | `push-pin` | `STICKY_KEYS` |  |
 | DELOS Geranos | local `delos-geranos` (U+F169, "Two cranes, one print") | `DELOS_GERANOS` | two cranes in a fingerprint = touch controls named after the crane dance |
 | Layout | `dots-nine` | `GERANOS_LAYOUT` | DELOS Geranos |

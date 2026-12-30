@@ -13,9 +13,6 @@
     <string name="help_loading_title">Перегляд довідки</string>
     <string name="help_loading_msg">Завантаження довідки…</string>
 
-    <string name="align_left">Ліворуч</string>
-    <string name="align_center">По центру</string>
-    <string name="align_right">Праворуч</string>
 
     <string name="nettest_title_waiting">Перевірка мережі</string>
     <string name="nettest_text_waiting">DELOS перевіряє твоє мережеве з’єднання, щоб з’ясувати, чи не заблоковано потрібні порти.\n\nЦе може тривати кілька секунд…</string>
@@ -299,14 +296,6 @@
     <string name="title_joyconfix">Виправлення Joy-Con</string>
     <string name="summary_joyconfix">Якщо JoyCon не працює або кнопки розпізнаються неправильно, спробуй увімкнути цю функцію. Для Android 10 і новіших</string>
     <string name="title_keyboard_opacity">Непрозорість клавіатури</string>
-    <string name="title_onscreen_keyboard_autofit">Ручний розмір клавіатури</string>
-    <string name="title_onscreen_keyboard_height">Висота клавіатури</string>
-    <string name="title_onscreen_keyboard_width">Ширина клавіатури</string>
-    <string name="title_onscreen_keyboard_align_mode">Положення клавіатури</string>
-    <string name="summary_onscreen_keyboard_height">Зміни висоту віртуальної повної клавіатури</string>
-    <string name="summary_onscreen_keyboard_autofit">Не змінювати розмір і позицію клавіатури автоматично та дозволити власний розмір</string>
-    <string name="summary_onscreen_keyboard_width">Зміни ширину віртуальної повної клавіатури</string>
-    <string name="summary_onscreen_keyboard_align_mode">Як віртуальна повна клавіатура вирівнюється відносно області перегляду</string>
     <string name="title_key_grid_free_stick">Плаваючі стіки</string>
     <string name="title_fullexdisplay_mode">Режим зовнішнього екрана</string>
     <string name="summary_fullexdisplay_mode">Дозволяє повністю занурений режим додаткового екрана з автоматичним підбором частоти оновлення й роздільної здатності. Ручні налаштування в цьому режимі не діють. Може працювати не на кожному пристрої чи екрані.</string>

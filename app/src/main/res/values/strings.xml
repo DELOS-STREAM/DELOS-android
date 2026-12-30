@@ -15,9 +15,6 @@
     <string name="help_loading_msg">Loading help page…</string>
 
     <!-- Alignments -->
-    <string name="align_left">Left</string>
-    <string name="align_center">Center</string>
-    <string name="align_right">Right</string>
 
     <!-- PC view menu entries -->
 
@@ -335,14 +332,6 @@
     <string name="title_joyconfix">Joy-Con fix</string>
     <string name="summary_joyconfix">If your JoyCon cannot be used or has key recognition issues, you can try to enable this feature. Adapted for Android 10 and above</string>
     <string name="title_keyboard_opacity">Keyboard opacity</string>
-    <string name="title_onscreen_keyboard_autofit">Manual keyboard size</string>
-    <string name="title_onscreen_keyboard_height">Keyboard height</string>
-    <string name="title_onscreen_keyboard_width">Keyboard width</string>
-    <string name="title_onscreen_keyboard_align_mode">Keyboard position</string>
-    <string name="summary_onscreen_keyboard_height">Adjust the height of the virtual full keyboard</string>
-    <string name="summary_onscreen_keyboard_autofit">Dont adjust the size and position of the keyboard automatically and allows custom size </string>
-    <string name="summary_onscreen_keyboard_width">Adjust the width of the virtual full keyboard</string>
-    <string name="summary_onscreen_keyboard_align_mode">How the virtual full keyboard aligns to the view port</string>
     <string name="title_key_grid_free_stick">Floating sticks</string>
     <string name="title_fullexdisplay_mode">External display mode</string>
     <string name="summary_fullexdisplay_mode">Allows full immersive secondary screen mode with automatically matched refresh rate and resolution. Manual settings won\'t apply in this mode. May not work with every device or display.</string>

@@ -13,9 +13,6 @@
     <string name="help_loading_title">Visionneuse d’aide</string>
     <string name="help_loading_msg">Chargement de la page d’aide…</string>
 
-    <string name="align_left">Gauche</string>
-    <string name="align_center">Centre</string>
-    <string name="align_right">Droite</string>
 
     <string name="nettest_title_waiting">Test de la connexion réseau</string>
     <string name="nettest_text_waiting">DELOS teste ta connexion réseau pour savoir si des ports nécessaires sont bloqués.\n\nCela peut prendre quelques secondes…</string>
@@ -303,14 +300,6 @@
     <string name="title_joyconfix">Correctif Joy-Con</string>
     <string name="summary_joyconfix">Si ton JoyCon ne fonctionne pas ou si ses touches sont mal reconnues, essaie d’activer cette option. Adapté à Android 10 et plus</string>
     <string name="title_keyboard_opacity">Opacité du clavier</string>
-    <string name="title_onscreen_keyboard_autofit">Taille manuelle du clavier</string>
-    <string name="title_onscreen_keyboard_height">Hauteur du clavier</string>
-    <string name="title_onscreen_keyboard_width">Largeur du clavier</string>
-    <string name="title_onscreen_keyboard_align_mode">Position du clavier</string>
-    <string name="summary_onscreen_keyboard_height">Règle la hauteur du clavier complet virtuel</string>
-    <string name="summary_onscreen_keyboard_autofit">N’ajuste pas automatiquement la taille et la position du clavier et permet une taille personnalisée</string>
-    <string name="summary_onscreen_keyboard_width">Règle la largeur du clavier complet virtuel</string>
-    <string name="summary_onscreen_keyboard_align_mode">Comment le clavier complet virtuel s’aligne sur la zone d’affichage</string>
     <string name="title_key_grid_free_stick">Sticks flottants</string>
     <string name="title_fullexdisplay_mode">Mode écran externe</string>
     <string name="summary_fullexdisplay_mode">Active un mode immersif complet sur le second écran, avec fréquence et résolution ajustées automatiquement. Les réglages manuels ne s’appliquent pas dans ce mode. Peut ne pas fonctionner avec tous les appareils ou écrans.</string>

@@ -78,10 +78,6 @@
     <string name="help_checkbox_smart_clipboard_sync_toast">クリップボードの自動転送が成功または失敗したときに短い通知を表示します。通知のみを制御する設定で、クリップボードの自動同期は別途有効にする必要があります。</string>
     <string name="help_checkbox_hide_clipboard_content">PCのクリップボードから受信したテキストを機密としてマークし、システムがクリップボードのプレビューを非表示にできるようにします。テキストは通常どおり転送され、暗号化やクリップボード同期の無効化は行われません。</string>
     <string name="help_seekbar_keyboard_axi_opacity">映像に重ねて表示するフルキーボードの不透明度を設定します。低くすると背後のゲームがよく見え、高くするとキーが見やすくなります。仮想コントローラーの不透明度は別の設定です。</string>
-    <string name="help_onscreen_keyboard_autofit">画面上のフルキーボードの自動調整を無効にし、幅・高さ・位置を自分で設定できるようにします。自動サイズが画面に合わない場合にのみ有効にしてください。</string>
-    <string name="help_seekbar_onscreen_keyboard_height">キーボードサイズの手動設定が有効なときのフルキーボードの高さを設定します。高くするとキーが大きくなりますが、ストリーム映像を覆う範囲も広がります。</string>
-    <string name="help_seekbar_onscreen_keyboard_width">キーボードサイズの手動設定が有効なときのフルキーボードの幅を設定します。広くするとキーの間隔が広がり、狭くすると操作部に指が届きやすくなります。</string>
-    <string name="help_list_onscreen_keyboard_align_mode">キーボードサイズの手動設定時に、画面上のフルキーボードの横位置を設定します。手が届きやすい側を選んでください。キーボード配列や送信されるキーは変わりません。</string>
     <string name="help_checkbox_system_text_keyboard">コントローラーやテレビのリモコンを使うと、入力欄で方向キー向けの DELOS キーボードが開きます。デバイスのキーボードを使いたい場合はオンにしてください。タッチでの入力と、日本語・韓国語・中国語では、常にデバイスのキーボードを使います。</string>
     <string name="help_checkbox_enable_sticky_modifier_key_virtual_keyboard">画面上のShift、Ctrl、Altなどの修飾キーを、タップした後も有効なままにします。複数の仮想キーを同時に押さずに、ショートカットを1キーずつ入力できます。</string>
     <string name="help_checkbox_disable_warnings">ストリーム上の接続品質に関する警告メッセージを非表示にします。ネットワークの問題は解決されず、統計パネルも非表示になりません。トラブルシューティング中は警告を表示したままにしてください。</string>
@@ -165,9 +161,6 @@
     <string name="help_mouse_mode_list_3">マウス照準ゲーム用トラックパッド。</string>
     <string name="help_mouse_mode_list_4">タッチ無効。ペンと端スワイプは有効。</string>
     <string name="help_mouse_mode_list_5">タッチで照準、クリック左右逆。</string>
-    <string name="help_list_onscreen_keyboard_align_mode_left">手動でサイズ設定したフル画面キーボードを左端に配置します。左側から操作しやすくしたい場合に選択してください。自動サイズ調整はオフにする必要があります。</string>
-    <string name="help_list_onscreen_keyboard_align_mode_center">手動でサイズ設定したフル画面キーボードを水平方向の中央に配置します。左右どちらからも操作しやすくしたい場合に選択してください。自動サイズ調整はオフにする必要があります。</string>
-    <string name="help_list_onscreen_keyboard_align_mode_right">手動でサイズ設定したフル画面キーボードを右端に配置します。右側から操作しやすくしたい場合に選択してください。自動サイズ調整はオフにする必要があります。</string>
 
     <string name="help_dynamic_resolution">%1$s ピクセルの映像を要求します。大きいサイズほど細部を保てますが、より多くの帯域とデコード性能が必要です。小さいサイズはストリーミングしやすくなります。PCが要求したサイズに対応している必要があります。</string>
     <string name="help_dynamic_fps">PCに毎秒 %1$s フレームを要求します。高いレートほど動きが滑らかになりますが、PCとデコーダーの負荷が増えます。画面に表示できるのはリフレッシュレートまでです。ワープモードでは要求レートが倍増されます。</string>

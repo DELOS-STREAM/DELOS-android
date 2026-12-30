@@ -45,6 +45,17 @@ class GameSettingsTest {
     private fun game(pc: String = "pc-a", id: Int = 1) = GameSettingsStore(profiles.settings(), pc, id)
     private fun spec(key: String) = profiles.catalog.all.first { it.key == key }
 
+    /** The Full keyboard's manual size is gone (2026-12-30): what an old profile still holds of it is no setting, for the profile or for a game. */
+    @Test fun anOldProfilesKeyboardSizeIsNoSettingAnyMore() {
+        val old = mapOf("onscreen_keyboard_autofit" to true, "seekbar_onscreen_keyboard_height" to 380, "seekbar_onscreen_keyboard_width" to 300,
+            "list_onscreen_keyboard_align_mode" to "left")
+        profiles.settings().edit().apply { for ((key, value) in old) putSetting(key, value) }.commit()
+        profiles.settings().edit().apply { for ((key, value) in old) putSetting(GameSettingsStore.GAME_PREFIX + "0".repeat(36) + "_1_" + key, value) }.commit()
+        assertTrue(profiles.catalog.all.none { it.key in old })
+        assertTrue(GameSettingsStore.KEYS.none { it in old })
+        assertEquals(0, GameSettingsStore.overriddenGameCount(profiles.settings().all))
+    }
+
     @Test fun qualityChangesPreserveInheritedAndCustomNonPyroWaveBitrates() {
         val selected = game()
         val stream = StreamSettingsStore(profiles.catalog) { selected.preferences }

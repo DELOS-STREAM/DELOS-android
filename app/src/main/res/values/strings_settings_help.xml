@@ -86,10 +86,6 @@
     <string name="help_checkbox_smart_clipboard_sync_toast">Shows a short notification when automatic clipboard transfer succeeds or fails. This only controls feedback; automatic clipboard sync must be enabled separately.</string>
     <string name="help_checkbox_hide_clipboard_content">Marks text received from the PC clipboard as sensitive so the system can hide its clipboard preview. The text is still transferred normally; this does not encrypt it or disable clipboard sync.</string>
     <string name="help_seekbar_keyboard_axi_opacity">Sets how opaque the full on-screen keyboard appears over the video. Lower opacity shows more of the game behind it; higher opacity makes keys easier to see. Virtual gamepad opacity is separate.</string>
-    <string name="help_onscreen_keyboard_autofit">Disables automatic fitting of the full on-screen keyboard so you can set its width, height and position yourself. Enable it only when the automatic size does not suit your screen.</string>
-    <string name="help_seekbar_onscreen_keyboard_height">Sets the full keyboard\'s height when Manual keyboard size is enabled. A taller keyboard has larger keys but covers more of the streamed picture.</string>
-    <string name="help_seekbar_onscreen_keyboard_width">Sets the full keyboard\'s width when Manual keyboard size is enabled. Make it wider for more space between keys, or narrower to keep the controls within reach.</string>
-    <string name="help_list_onscreen_keyboard_align_mode">Positions the full on-screen keyboard horizontally when using Manual keyboard size. Choose the side that is easiest to reach; this does not change the keyboard layout or keys sent.</string>
     <string name="help_checkbox_system_text_keyboard">With a controller or a TV remote, text fields in DELOS open the DELOS keyboard, made for a D-pad. Turn this on if you prefer the keyboard installed on your device. Typing by touch, and Japanese, Korean and Chinese, always use the device’s keyboard.</string>
     <string name="help_checkbox_enable_sticky_modifier_key_virtual_keyboard">Keeps on-screen modifiers such as Shift, Ctrl and Alt active after you tap them. This lets you enter a shortcut one key at a time instead of holding several virtual keys together.</string>
     <string name="help_checkbox_disable_warnings">Hides connection-quality warning messages over the stream. It does not fix network problems or hide the statistics panel; leave warnings visible while troubleshooting.</string>
@@ -173,9 +169,6 @@
     <string name="help_mouse_mode_list_3">Touch trackpad for mouse-aimed games.</string>
     <string name="help_mouse_mode_list_4">Touch off; stylus and edge swipe still work.</string>
     <string name="help_mouse_mode_list_5">Touch aims mouse; clicks swapped.</string>
-    <string name="help_list_onscreen_keyboard_align_mode_left">Places the manually sized full on-screen keyboard at the left edge. Choose it for easier access from the left; automatic sizing must be off.</string>
-    <string name="help_list_onscreen_keyboard_align_mode_center">Centers the manually sized full on-screen keyboard horizontally. Choose it for balanced access from both sides; automatic sizing must be off.</string>
-    <string name="help_list_onscreen_keyboard_align_mode_right">Places the manually sized full on-screen keyboard at the right edge. Choose it for easier access from the right; automatic sizing must be off.</string>
 
     <!-- Explanations of choices that are not fixed -->
     <!-- %1$s: a resolution such as 2560 × 1600 -->

@@ -200,7 +200,7 @@ class GameSettingsStore(private val base: SharedPreferences, pc: String, appId: 
 
         /** Whether a snapshot [value] has the type the stream reads [key] with; anything else is ignored. */
         private fun validType(key: String, value: Any?): Boolean = when (key) {
-            "pref_low_latency_frame_balance", "onscreen_keyboard_autofit", RumblePreferences.ENABLED -> value is Boolean
+            "pref_low_latency_frame_balance", RumblePreferences.ENABLED -> value is Boolean
             RumblePreferences.INTENSITY, RumblePreferences.MIN_AMPLITUDE, RumblePreferences.KICK_MS,
             RumblePreferences.PULSE_ON_MS, RumblePreferences.PULSE_OFF_MS -> value is Int
             RumblePreferences.GAIN, RumblePreferences.CURVE, RumblePreferences.LOW_WEIGHT, RumblePreferences.HIGH_WEIGHT,

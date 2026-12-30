@@ -165,10 +165,6 @@ internal object SettingsLayout {
         )),
         Section(SettingsTab.CONTROLS, R.string.settings_section_onscreen_keyboard, listOf(
             "checkbox_system_text_keyboard",
-            "onscreen_keyboard_autofit",
-            "seekbar_onscreen_keyboard_height",
-            "seekbar_onscreen_keyboard_width",
-            "list_onscreen_keyboard_align_mode",
             "seekbar_keyboard_axi_opacity",
             "checkbox_vibrate_keyboard",
             "checkbox_enable_sticky_modifier_key_virtual_keyboard",
