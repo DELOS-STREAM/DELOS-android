@@ -585,7 +585,7 @@ dies, reads "Unavailable" too, without the toast; on the PlayStation side its ro
    icon, and a collapsed tab shows its label while focused. On every other device rules 1 to 7 hold unchanged.
 9. The start screen's `PC | PlayStation` switch on the status bar's line follows rules 1 to 8 like every tab row: L1 / R1, a
    tap or a click switch it and the D-pad never stops on it; Up from the circles keeps the focus on the circles (the shell's
-   root takes a press toward nothing, `keepDirectionalFocus`, so the focus is never lost). A desktop window's buttons on the
+   root takes a press toward nothing, `keepDirectionalFocus`, so the focus is never lost; should nothing have it all the same, a press gives it back, `ScreenFocus`). A desktop window's buttons on the
    same line are pointer only (`WindowControls.Buttons`), so Up never moves the focus to an element that draws no ring.
 
 ### 9.2 Tab pill

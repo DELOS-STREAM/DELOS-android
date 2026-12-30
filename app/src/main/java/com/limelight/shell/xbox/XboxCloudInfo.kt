@@ -76,6 +76,7 @@ import com.limelight.R
 import com.limelight.shell.LocalFocusTracker
 import com.limelight.shell.LocalShell
 import com.limelight.shell.data.DetailAgeRating
+import com.limelight.shell.covered
 import com.limelight.shell.data.LastStreamed
 import com.limelight.shell.platform.BackHandler
 import com.limelight.shell.platform.LocalConfiguration
@@ -236,20 +237,25 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
     val lead = ways?.let { all -> (all.firstOrNull { it.id == begins && it.open } ?: all.firstOrNull { it.goes } ?: all.first { it.open }).let(::part) } ?: "play"
     val leads by rememberUpdatedState(lead)
     DisposableEffect(state, focus) {
-        val back = { focus.targets[leads]?.requester?.requestFocus() == true }
+        // The part that had it, else where the page begins
+        val back = { (focus.targets[focus.focused] ?: focus.targets[leads])?.requester?.requestFocus() == true }
         state.infoFocus = back
         onDispose { if (state.infoFocus === back) state.infoFocus = null }
     }
-    val opens = ways?.filter { it.open }?.map(::part)
-    val drawn = remember { arrayOf(opens) }
-    DisposableEffect(opens) {
-        // The button that closed is gone by now, and nothing else on the page can lose the focus here
-        if (opens != null && drawn[0] != opens && viewer == null && !leaving && focus.focused.let { it == null || it !in focus.targets }) {
+    // An answer can close the focused button, or lay the buttons out anew (the hours left after a stream take another room): it is gone from the page
+    // then, and its successor registers with the frame that draws it
+    val lost = focus.focused == null
+    val begun = remember(game.id) { booleanArrayOf(false) }
+    LaunchedEffect(lost) {
+        if (!lost) begun[0] = true
+        if (!lost || !begun[0]) return@LaunchedEffect
+        snapshotFlow { viewer == null && !shell.covered }.first { it }
+        repeat(LOST_FRAMES) {
+            if (leaving) return@LaunchedEffect
             feedback.silenceNextFocus()
-            runCatching { focus.targets[lead]?.requester?.requestFocus() }
+            if (runCatching { focus.targets[leads]?.requester?.requestFocus() }.getOrNull() == true) return@LaunchedEffect
+            withFrameNanos { }
         }
-        drawn[0] = opens
-        onDispose { }
     }
     fun go(way: CloudWay) {
         if (way.console != null) {
@@ -647,6 +653,9 @@ internal fun cloudStory(details: CloudDetails?): String? {
 
 private const val OPENS = 610
 private const val LEAVES = 240
+
+/** How many frames a button that was built anew may take to be there for the focus. */
+private const val LOST_FRAMES = 120
 
 /** How high the ratings and the times are: the places kept for them. */
 private const val RATINGS_ROW = 104f
