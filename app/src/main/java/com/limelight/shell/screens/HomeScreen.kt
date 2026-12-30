@@ -1706,13 +1706,17 @@ internal fun Chip(icon: String, label: String, iconTint: Color? = null) {
 }
 
 /**
- * The shape and size of every info pill; [fill] is what lies behind its content, [border] its 1 px outline. The
+ * The shape and size of every info pill; [fill] is what lies behind its content, [tint] the color in it over the glass, [border] its 1 px outline. The
  * [entries] (icon and label each) sit in one pill, set apart by a thin vertical bar in the text color.
  */
 @Composable
-internal fun Pill(entries: List<PillEntry>, textColor: Color, iconColor: Color, fill: Modifier, border: Color) {
+internal fun Pill(entries: List<PillEntry>, words: Color, icons: Color, fill: Modifier, border: Color, tint: Color = Color.Transparent) {
+    val (measured, textColor) = com.limelight.shell.ui.rememberTagInk(words, LocalDelosColors.current.surface, tint)
+    // The icon keeps a color of its own while the words keep theirs
+    val iconColor = if (icons == words || textColor != words) textColor else icons
     Row(
         Modifier
+            .then(measured)
             .clip(CircleShape)
             .then(fill)
             .border(1.px, border, CircleShape)

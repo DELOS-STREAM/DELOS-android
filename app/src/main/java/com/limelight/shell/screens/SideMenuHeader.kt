@@ -122,6 +122,12 @@ private const val AMOUNT_GAP = 12f
 private const val DIVIDER_GAP = 28f
 private const val SCORE_MARK = 22f
 
+/** The card's air: at its sides, over the capitals and under the values (about 28 to the eye on both), and between an eyebrow and its value. */
+private const val CARD_SIDE = 30f
+private const val CARD_TOP = 31f
+private const val CARD_BOTTOM = 24f
+private const val READING_GAP = 14f
+
 /**
  * The width the header's stat card needs for its texts on one line at their full size, stage pixels from the card's outer edges (its
  * margin included): the side menu widens to it (`ui/Layers.kt · sideMenuWidth`) instead of shrinking or cutting a reading. 0 without a card.
@@ -143,8 +149,8 @@ internal fun sideMenuHeaderNeed(stats: SideStats): Float {
     }
     val aside = stats.aside?.let { s -> maxOf(w(s.eyebrow, eyebrow) + trail, w(s.text, last) + if (s.score) stage.textPx(SCORE_MARK) + UNIT_GAP else 0f) }
     if (lead == null && aside == null) return 0f
-    // margin 12 + padding 24 on each side, the two gaps around the 2 px divider; +1 for rounding of the measured widths
-    return 2 * (12f + 24f) + (lead ?: 0f) + (if (lead != null && aside != null) 2 * DIVIDER_GAP + 2f else 0f) + (aside ?: 0f) + 1f
+    // margin 12 + padding [CARD_SIDE] on each side, the two gaps around the 2 px divider; +1 for rounding of the measured widths
+    return 2 * (12f + CARD_SIDE) + (lead ?: 0f) + (if (lead != null && aside != null) 2 * DIVIDER_GAP + 2f else 0f) + (aside ?: 0f) + 1f
 }
 
 /**
@@ -197,7 +203,7 @@ internal fun SideMenuHeader(avatar: @Composable BoxScope.() -> Unit, name: Strin
             enter = if (still) EnterTransition.None else fadeIn(tween(Motion.FADE, easing = Motion.Ease)) + expandVertically(tween(Motion.FADE, easing = Motion.Ease)),
             exit = ExitTransition.None,
         ) { StatCard(stats, still) }
-        Box(Modifier.height(24.px))
+        Box(Modifier.height(28.px))
         Box(Modifier.fillMaxWidth().height(1.px).background(colors.line))
         Box(Modifier.height(14.px))
     }
@@ -216,12 +222,12 @@ private fun StatCard(stats: SideStats, still: Boolean) {
     val enter = if (still) EnterTransition.None else fadeIn(tween(Motion.FADE, easing = Motion.Ease)) + expandHorizontally(tween(Motion.FADE, easing = Motion.Ease))
     Row(
         Modifier
-            .padding(start = 12.px, end = 12.px, top = 22.px)
+            .padding(start = 12.px, end = 12.px, top = 28.px)
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.px))
             .background(colors.surface)
             .border(1.px, colors.line, RoundedCornerShape(24.px))
-            .padding(horizontal = 24.px, vertical = 18.px),
+            .padding(start = CARD_SIDE.px, end = CARD_SIDE.px, top = CARD_TOP.px, bottom = CARD_BOTTOM.px),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AnimatedVisibility(stats.lead != null, enter = enter, exit = ExitTransition.None) { stats.lead?.let { LeadReading(it, eyebrow) } }
@@ -235,7 +241,7 @@ private fun StatCard(stats: SideStats, still: Boolean) {
 @Composable
 private fun LeadReading(lead: SideLead, eyebrow: Float?) {
     val colors = LocalDelosColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.px)) {
+    Column(verticalArrangement = Arrangement.spacedBy(READING_GAP.px)) {
         Eyebrow(lead.eyebrow, colors.accentText, shadow = null, size = eyebrow)
         Row(Modifier.height(StatLines.value.px), horizontalArrangement = Arrangement.spacedBy(AMOUNT_GAP.px)) {
             lead.amount.forEach { amount ->
@@ -251,7 +257,7 @@ private fun LeadReading(lead: SideLead, eyebrow: Float?) {
 @Composable
 private fun AsideReading(aside: SideAside, eyebrow: Float?) {
     val colors = LocalDelosColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.px)) {
+    Column(verticalArrangement = Arrangement.spacedBy(READING_GAP.px)) {
         Eyebrow(aside.eyebrow, colors.text3, shadow = null, size = eyebrow)
         Row(Modifier.height(StatLines.value.px), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(UNIT_GAP.px)) {
             if (aside.score) ScoreMark(SCORE_MARK)

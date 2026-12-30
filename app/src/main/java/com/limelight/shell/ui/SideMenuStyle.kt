@@ -47,7 +47,7 @@ object SideMenuStyle {
     const val BLUR = 24f
 
     /** Under this height the header leaves the rows less than two and a half places, so it scrolls with them. */
-    const val HEADER_STANDS = 560f
+    const val HEADER_STANDS = 600f
 
     /** The shorter side in dp from which a window is large, a tablet's (`Stage.swift · largeWindow`). */
     private const val LARGE_WINDOW_DP = 600f

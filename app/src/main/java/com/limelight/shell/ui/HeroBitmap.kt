@@ -31,6 +31,17 @@ class HeroLuma(val columns: Int, val rows: Int, private val premultiplied: Float
         return opacity * covered + (1f - opacity) * under
     }
 
+    /** The color that shows there: the background at [opacity] over [under], the theme color. */
+    fun seen(left: Float, top: Float, right: Float, bottom: Float, under: Color, opacity: Float): Color {
+        val sum = FloatArray(3)
+        var a = 0f
+        var n = 0
+        cells(left, top, right, bottom) { i -> a += alpha[i]; n++; for (k in 0..2) sum[k] += rgb[3 * i + k] }
+        val rest = 1f - opacity * a / n
+        fun mix(k: Int, u: Float) = (opacity * sum[k] / n + rest * u).coerceIn(0f, 1f)
+        return Color(mix(0, under.red), mix(1, under.green), mix(2, under.blue))
+    }
+
     /** The background's own mean color there; null where it does not cover anything. */
     fun color(left: Float, top: Float, right: Float, bottom: Float): Color? {
         val sum = FloatArray(3)

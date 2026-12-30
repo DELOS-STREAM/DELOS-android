@@ -1031,8 +1031,8 @@ private fun HeaderTags(pc: Pc, app: App, candidate: com.limelight.shell.data.Met
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(OverviewGaps.TAG_GAP.px), verticalArrangement = Arrangement.spacedBy(OverviewGaps.TAG_GAP.px)) {
         var index = 0
         fun next() = chip(index++)
-        genres.forEach { Box(next()) { OverviewTag(genreIcon(it.id), genreName(res, it), TagLook.GENRE, hue) } }
-        themes.forEach { Box(next()) { OverviewTag(themeIcon(it.id), themeName(res, it)) } }
+        genres.forEach { Box(next()) { OverviewTag(genreIcon(it.id), genreName(res, it), TagLook.GENRE, hue, onHero = true) } }
+        themes.forEach { Box(next()) { OverviewTag(themeIcon(it.id), themeName(res, it), onHero = true) } }
         when (hdr) {
             NativeHdr.HDR -> Box(next()) { NativeHdrChip() }
             NativeHdr.SDR -> Box(next()) { Chip(Symbols.SDR, "SDR") }

@@ -43,4 +43,18 @@ class HeroInkTest {
         assertEquals(sky.luminance(), luma.over(.5f, 0f, 1f, .5f, under = 0f, opacity = 1f), .01f)
         assertNull(luma.color(0f, .5f, 1f, 1f))
     }
+
+    /** Every tint a tag may have, over every grey and a few colors: its words read, in both themes. */
+    @Test fun aTagsWordsReadOverEveryPicture() {
+        for (dark in listOf(true, false)) for (hue in 0 until 360 step 45) for (level in 0..10) {
+            val behind = (level / 10f).let { Color(it, it, it) }.luminance()
+            val words = if (dark) hsl(hue.toFloat(), 56f, 80f, .9f) else hsl(hue.toFloat(), 56f, 26f, .92f)
+            for (other in listOf(false, true)) {
+                val ink = Legibility.readable(words, behind, dark, other)
+                if (ink != words) assertTrue("$dark $hue $level", Legibility.contrast(ink.luminance(), behind) >= Legibility.MIN_CONTRAST)
+            }
+        }
+        val words = hsl(20f, 56f, 80f)
+        assertEquals("over a dark picture nothing changes", words, Legibility.readable(words, .02f, darkTheme = true, other = false))
+    }
 }

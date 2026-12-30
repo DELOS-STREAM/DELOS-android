@@ -98,7 +98,7 @@ class XboxSideMenuTest {
         show(XboxFakes("no_score")); val hours = need
         show(XboxFakes("bare")); assertEquals(0f, need, 0f)
         // The card's margins once, the divider with its gaps once
-        assertEquals(both, score + hours - 73f + 58f, 1f)
+        assertEquals(both, score + hours - 85f + 58f, 1f)
     }
 
     /** They can come while the menu is open. */

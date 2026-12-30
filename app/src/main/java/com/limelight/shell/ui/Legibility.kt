@@ -96,6 +96,22 @@ object Legibility {
         return lifted(hsl(hue, sat.coerceAtMost(INK_SATURATION), if (darkTheme) 14f else 94f), background, lighter = !darkTheme)
     }
 
+    /**
+     * [content], a tag's words, readable over [background]: itself where it reads, else lighter (in a light theme darker) in its own hue; where
+     * not even that reads, the opposite ink of its hue. [other]: it is that already, and stays so until the theme's side reads clearly.
+     */
+    fun readable(content: Color, background: Float, darkTheme: Boolean, other: Boolean): Color {
+        // What white (in a light theme black) would hold: whether this side can read at all, with room to spare on the way back
+        val own = contrast(if (darkTheme) 1f else 0f, background)
+        val opposite = contrast(if (darkTheme) 0f else 1f, background)
+        if (own >= MIN_CONTRAST && (!other || own >= MIN_CONTRAST * 1.2f || opposite < MIN_CONTRAST)) {
+            val lift = lifted(content.copy(alpha = 1f), background, lighter = darkTheme)
+            return if (lift == content.copy(alpha = 1f)) content else lift
+        }
+        val (hue, sat) = content.hsl()
+        return lifted(hsl(hue, sat.coerceAtMost(60f), if (darkTheme) 16f else 92f), background, lighter = !darkTheme)
+    }
+
     /** Large bold signs over a picture: under this the ink changes, above that it changes back. */
     const val GIVES_WAY = 2.8f
     const val COMES_BACK = 3.6f

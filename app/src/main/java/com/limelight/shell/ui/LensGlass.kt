@@ -220,6 +220,13 @@ internal object LensGlass : HazeEffectFactory<LensStyle> {
         else -> floatArrayOf(1.206f, -.06f)
     }
 
+    /** What clear glass shows of a flat ground of color [behind], before its tint. */
+    fun clear(behind: Color): Color {
+        val l = .2126f * behind.red + .7152f * behind.green + .0722f * behind.blue
+        val more = tone(large = false, dark = true, m = 40f, behind = l, floor = 0f) - l
+        return Color((behind.red + more).coerceIn(0f, 1f), (behind.green + more).coerceIn(0f, 1f), (behind.blue + more).coerceIn(0f, 1f))
+    }
+
     /** The luma the glass shows of a flat ground of luma [behind] before its tint, as the shader draws it (0 to 1, as screen values). */
     fun tone(large: Boolean, dark: Boolean, m: Float, behind: Float, floor: Float): Float {
         val c = curve(large, dark, m)
