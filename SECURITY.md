@@ -92,7 +92,8 @@ The paired PC or registered console sends video and audio and receives the user'
   PlayStation tokens are. Microsoft replaces it on use and the new one is stored at once; its reported lifetime is about 90 days. It is deleted by
   **Sign out** (its Undo can take it back from the running app's memory, nothing stays on the device), when Microsoft refuses it (`invalid_grant`), when its key cannot be used, and with the app. Signing out does
   not revoke it at Microsoft. The player's gamertag, his real name where Microsoft gives it to his own account, and his Gamerscore are kept sealed the same way and his picture as a file in the app's cache (`XboxProfileCache`); they go with the
-  sign-in. Access, user, XSTS, streaming and transfer tokens stay in memory only. Nothing of these, nor codes, names, console ids
+  sign-in. The names and ids of the consoles on the start screen, and the name the player gives one, are in the app's private preferences, which no backup holds; the given name is never
+  sent anywhere and goes with **Sign out**. Access, user, XSTS, streaming and transfer tokens stay in memory only. Nothing of these, nor codes, names, console ids
   or addresses, is logged (`XboxLog`). DELOS declares itself to the service as Microsoft's web client on Windows; this is not an official XBOX feature.
 - DELOS for Linux updates itself only after the user presses **Update** ([docs/UPDATES.md](docs/UPDATES.md#delos-for-linux)):
   the release file comes over HTTPS from the DELOS-STREAM/DELOS-linux release and is installed only when its SHA-256 matches
