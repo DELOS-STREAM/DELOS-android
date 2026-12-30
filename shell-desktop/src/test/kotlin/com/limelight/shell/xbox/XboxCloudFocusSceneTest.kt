@@ -183,7 +183,7 @@ class XboxCloudFocusSceneTest {
                     XboxCloudScreen(Appearance())
                     // The status bar's buttons
                     Box(Modifier.offset(900.dp, 20.dp).onFocusChanged { inBar = it.hasFocus }) { PillButton("bar", null, {}) }
-                    Box(Modifier.onFocusChanged { inCard = it.hasFocus }) { XboxCloudLayer((shell.layer as? Layer.XboxCloud)?.sheet ?: card) { card = null } }
+                    Box(Modifier.onFocusChanged { inCard = it.hasFocus }) { XboxCloudLayer((shell.layer as? Layer.XboxCloud)?.sheet ?: card, dev.chrisbanes.haze.rememberHazeState()) { card = null } }
                     PortalOverlay(shell.portal, burst = false, haze = null, reducedMotion = true)
                 }
                 if (menu) Box(Modifier.size(10.dp).focusRequester(menuRow).focusable())

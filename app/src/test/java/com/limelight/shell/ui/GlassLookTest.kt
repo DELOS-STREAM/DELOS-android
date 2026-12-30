@@ -1,8 +1,11 @@
 package com.limelight.shell.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Density
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -70,5 +73,29 @@ class GlassLookTest {
         // A grey keeps no hue
         val grey = lifted(Color(30, 30, 30), .5f)
         assertEquals(grey.red, grey.blue, .005f)
+    }
+
+    /** The iPad's rule (owner, 2026-12-30): a small regular glass is nearly sharp, a window and the side menu blur what they stand over. */
+    @Test fun regularGlassBlursBySizeAloneAndNeverLessForALargerOne() {
+        assertEquals("the sides rise", PANEL_BLUR.map { it.first }, PANEL_BLUR.map { it.first }.distinct().sorted())
+        assertEquals("so does the blur", PANEL_BLUR.map { it.second }, PANEL_BLUR.map { it.second }.distinct().sorted())
+        // A pill's height is as clear as the smallest point says
+        assertTrue(PANEL_BLUR.first().first >= PILL_HEIGHT && PANEL_BLUR.first().second < 1f)
+        // Every window, the side menu and the help panel are past the last point on their shorter side: one blur, that does not change as they grow
+        for (side in listOf(SIDE_MENU_WIDTH, 760f, 520f)) assertTrue("$side", side >= PANEL_BLUR.last().first)
+    }
+
+    /**
+     * Texts read on a dark window's glass in every palette, over a white picture dimmed by the scrim the glass sees; Haze's own tone, which darkens
+     * it further, is left out. A light theme's glass is lightened by that tone (.56 of luminance measured over a black picture, .22 without it), so
+     * only a rendered picture says how it reads.
+     */
+    @Test fun textsReadOnADarkWindowOverAWhitePicture() {
+        for (side in com.limelight.shell.side.PlatformSide.entries) for (palette in com.limelight.shell.settings.Palette.entries) {
+            val c = side.colors(com.limelight.shell.settings.Appearance(dark = true, palette = palette), null)
+            val under = GlassRole.PANEL.paletteOverTint(c.surface3).compositeOver(c.scrim.compositeOver(Color.White)).luminance()
+            val contrast = Legibility.contrast(c.text.luminance(), under)
+            assertTrue("$side $palette: $contrast", contrast >= Legibility.MIN_CONTRAST)
+        }
     }
 }
