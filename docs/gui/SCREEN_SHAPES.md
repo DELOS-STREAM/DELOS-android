@@ -349,7 +349,7 @@ Further rules:
 
 `SideMenuScroll`: the scroll area and its fade layer reach 40 px sideways and 56 px up and down beyond their place
 (`overdraw`, the content padded by the same), so the focused row's scale, ring and glow are never cut. A fade exists
-only at an edge with more to scroll to.
+only at an edge with more to scroll to. The header stays; the rows of the XBOX side go on below the edge on most shapes.
 
 ### 6.8 Context menu on a compact stage
 

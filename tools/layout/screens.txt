@@ -152,6 +152,8 @@ xbox-start-setup | --es preview_screen start --ez preview_xbox true --es preview
 xbox-start-no-cloud | --es preview_screen start --ez preview_xbox true --es preview_state ready --ez preview_cloud false | 5
 xbox-setup-no-cloud | --es preview_screen start --ez preview_xbox true --es preview_state setup --ez preview_cloud false | 5
 xbox-menu      | --es preview_screen start --ez preview_xbox true --es preview_state menu | 5
+xbox-menu-setup | --es preview_screen start --ez preview_xbox true --es preview_state setup --ez preview_side_menu true | 5
+ps-menu        | --es preview_screen start --ez preview_ps true --ez preview_side_menu true | 4
 xbox-sign-in   | --es preview_screen xbox_sign_in                   | 4
 xbox-code      | --es preview_screen xbox_sign_in --es preview_state code | 4
 xbox-refused   | --es preview_screen xbox_sign_in --es preview_state refused | 4

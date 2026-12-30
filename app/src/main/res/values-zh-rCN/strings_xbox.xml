@@ -80,7 +80,7 @@
     <string name="xbox_side_refresh">刷新主机</string>
     <string name="xbox_account">Microsoft账户</string>
     <string name="xbox_account_none">未登录Microsoft账户</string>
-    <string name="xbox_side_left">云端，本月剩余</string>
+    <string name="xbox_side_left">云端剩余时间</string>
     <string name="xbox_sign_out">退出登录</string>
     <string name="xbox_signed_out">已退出Microsoft账户</string>
     <string name="xbox_problem_off_title">无法唤醒已关机的主机</string>

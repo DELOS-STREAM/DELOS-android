@@ -80,7 +80,7 @@
     <string name="xbox_side_refresh">Actualiser les consoles</string>
     <string name="xbox_account">Compte Microsoft</string>
     <string name="xbox_account_none">Aucun compte Microsoft connecté</string>
-    <string name="xbox_side_left">Cloud, reste ce mois-ci</string>
+    <string name="xbox_side_left">Cloud restant</string>
     <string name="xbox_sign_out">Se déconnecter</string>
     <string name="xbox_signed_out">Déconnexion du compte Microsoft effectuée</string>
     <string name="xbox_problem_off_title">Une console éteinte ne peut pas être réveillée</string>

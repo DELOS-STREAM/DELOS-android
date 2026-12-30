@@ -141,13 +141,16 @@ import com.limelight.shell.ui.FocusedListNavigation
 import com.limelight.shell.ui.focusedListRow
 import com.limelight.shell.ui.rememberFocusedListNavigation
 import com.limelight.shell.screens.SideMenuHeader
-import com.limelight.shell.screens.SidePc
-import com.limelight.shell.screens.SidePcState
+import com.limelight.shell.screens.pcLine
+import com.limelight.shell.screens.playtimeStats
 import com.limelight.shell.screens.rememberProfilePlaytime
 import com.limelight.shell.screens.sideMenuHeaderNeed
 import com.limelight.shell.ui.SideMenuLayer
 import com.limelight.shell.ui.SideMenuScroll
 import com.limelight.shell.xbox.XboxSideRows
+import com.limelight.shell.xbox.xboxSideRows
+import com.limelight.shell.ui.SIDE_MENU_PADDING
+import com.limelight.shell.ui.SIDE_MENU_WIDTH
 import com.limelight.shell.ui.px
 import com.limelight.shell.ui.StatusBar
 import com.limelight.shell.ui.Symbols
@@ -660,7 +663,11 @@ fun Shell(
     val sideDrag = remember { SideMenuDrag() }
     // The side menu widens for its header's texts (the streaming time never shrinks or gets cut)
     val sidePlaytime = rememberProfilePlaytime(profileStore)
-    val sideNeed = sideMenuHeaderNeed(sidePlaytime)
+    val xboxSide = com.limelight.shell.xbox.xboxSideMenu(shell)
+    val sideStats = if (xboxSide) com.limelight.shell.xbox.xboxSideStats() else playtimeStats(sidePlaytime)
+    // A reading that comes while the menu is open lets the panel grow, never jump; under the least width nothing changes
+    val sideNeed by androidx.compose.animation.core.animateFloatAsState(maxOf(sideMenuHeaderNeed(sideStats), SIDE_MENU_WIDTH - 2 * SIDE_MENU_PADDING),
+        if (shell.layer == Layer.Side && !appearance.reducedMotion) tween(Motion.FADE, easing = Motion.Ease) else androidx.compose.animation.core.snap(), label = "sideNeed")
     val sideWidth by rememberUpdatedState(sideMenuTravelPx(sideNeed))
     val density = LocalDensity.current
     val sideFling by rememberUpdatedState(with(density) { SideMenuSwipe.FLING_DP_PER_S.dp.toPx() })
@@ -1105,27 +1112,24 @@ fun Shell(
                     backdrop = backdropHaze.takeUnless { tv },
                     drag = if (sideDrag.engaged) ({ sideDrag.progress }) else null,
                     header = {
-                        if (com.limelight.shell.xbox.xboxSideMenu(shell)) com.limelight.shell.xbox.XboxSideHeader()
+                        if (xboxSide) com.limelight.shell.xbox.XboxSideHeader(sideStats)
                         else SideMenuHeader(
                             avatar = { profile?.let { AvatarBadge(it.look, 72f, 40f) } },
                             name = profile?.name ?: "Delos", // l10n-ignore
-                            pc = pc?.let { SidePc(it.name, SidePcState.of(it, connecting = shell.launch?.pc?.uuid == it.uuid)) },
-                            playtime = sidePlaytime,
+                            line = pcLine(res, pc, connecting = pc != null && shell.launch?.pc?.uuid == pc.uuid),
+                            stats = sideStats,
                         )
                     },
                 ) { first ->
-                    if (com.limelight.shell.xbox.xboxSideMenu(shell)) {
-                        XboxSideRows(first)
-                        return@SideMenuLayer
-                    }
                     val hiddenCount = (library as? Library.Ready)?.hiddenCount ?: 0
                     val hiddenRow = showsHiddenRow(shell.screen, library, showHidden)
                     val hapticsRow = com.limelight.shell.ui.uiHapticsAvailable()
-                    val rowKeys = remember(hiddenRow, hapticsRow, tv) {
+                    val xboxRows = if (xboxSide) xboxSideRows() else emptyList()
+                    val rowKeys = remember(hiddenRow, hapticsRow, tv, xboxRows) {
                         // A TV has no wallpaper colors to take over, as an Apple TV
                         (if (tv) listOf("theme", "background") else listOf("theme", "material-you", "background")) + listOf("sounds") +
                             (if (hapticsRow) listOf("haptics") else emptyList()) +
-                            if (hiddenRow) listOf("show-hidden") else emptyList()
+                            (if (hiddenRow) listOf("show-hidden") else emptyList()) + xboxRows.map { it.key }
                     }
                     val navigation = rememberFocusedListNavigation(rowKeys, allowUpExit = false)
                     SideMenuScroll(navigation) {
@@ -1137,6 +1141,7 @@ fun Shell(
                                 description = pc?.let { res.getString(R.string.shell_side_hidden_on, hiddenCount, it.name) } ?: res.getString(R.string.shell_side_hidden_on_this_pc, hiddenCount), compact = true,
                             )
                         }
+                        if (xboxRows.isNotEmpty()) XboxSideRows(xboxRows, navigation)
                     }
                 }
 
@@ -1389,7 +1394,7 @@ private fun hints(res: ShellText, shell: ShellState, adjustable: Boolean, option
     }
     return when (shell.layer) {
         is Layer.Context -> listOf(hint(Glyph.A, R.string.shell_hint_select), hint(Glyph.B, if (shell.menuPath.isEmpty()) R.string.shell_hint_close else R.string.shell_hint_back))
-        Layer.Side -> adjust + listOf(hint(Glyph.A, if (com.limelight.shell.xbox.xboxSideMenu(shell)) R.string.shell_hint_select else R.string.shell_hint_change), hint(Glyph.B, R.string.shell_hint_close))
+        Layer.Side -> adjust + listOf(hint(Glyph.A, if (shell.sideRowOpens) R.string.shell_hint_select else R.string.shell_hint_change), hint(Glyph.B, R.string.shell_hint_close))
         // Space toggles a chip and Return applies the choices (FilterChip), so the keyboard's hints name those keys
         Layer.Filters -> if (ControllerGlyphs.kind == InputKind.KEYBOARD) listOf(
             Hint(Glyph.Cap(InputCap.SPACE), res.getString(R.string.shell_hint_select)), Hint(Glyph.Cap(InputCap.RETURN), res.getString(R.string.shell_hint_apply)),
