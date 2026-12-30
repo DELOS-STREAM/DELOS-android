@@ -26,6 +26,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import com.limelight.utils.DelosToast
+import com.limelight.utils.ToastKind
 import kotlin.math.roundToInt
 import com.limelight.DelosStreamActivity
 import com.limelight.binding.input.KeyboardTranslator
@@ -214,14 +216,43 @@ class StreamMenu(private val game: DelosStreamActivity) {
     private var feedbackOrNull: Feedback? = null
     private val feedback: Feedback get() = feedbackOrNull ?: Feedback(game).also { feedbackOrNull = it }
 
+    private fun capture(onPicture: (android.graphics.Bitmap, android.graphics.Rect) -> Unit, onSaved: (Boolean) -> Unit) {
+        game.captureScreenshot({ bitmap, where -> onPicture(bitmap, where) }) { saved ->
+            onSaved(saved)
+            if (!saved) DelosToast.show(game, com.limelight.R.string.stream_screenshot_failed, DelosToast.SHORT, ToastKind.ERROR)
+        }
+    }
+
+    private val shotOverlay = StreamShotOverlay(game)
+
+    /** The controller's Share (ControllerHandler): the camera's screenshot without the menu. What the camera's "Saved" says is a toast here. */
+    fun takeScreenshot() = captureOverStream { saved ->
+        if (saved) DelosToast.show(game, com.limelight.R.string.stream_screenshot_saved, DelosToast.SHORT, ToastKind.SUCCESS)
+    }
+
+    /** The screenshot with the camera's sound and, over the stream, its effect; with reduced motion no effect, as in the menu. */
+    private fun captureOverStream(onSaved: (Boolean) -> Unit) {
+        val appearance = AppearanceStore { ProfileStore.currentSettings(game) }.appearance.value
+        feedback.also { it.hapticsEnabled = appearance.haptics; it.soundsEnabled = appearance.sounds; it.view = game.window.decorView }
+            .play(com.limelight.shell.ui.Cue.SCREENSHOT)
+        val video = game.streamPictureView()
+        if (!appearance.reducedMotion && video != null) {
+            val at = IntArray(2).also(video::getLocationInWindow)
+            shotOverlay.play(android.graphics.Rect(at[0], at[1], at[0] + video.width, at[1] + video.height), appearance.stageSize)
+        }
+        capture(shotOverlay::show, onSaved)
+    }
+
     /** Frees the menu's sounds: the stream activity is going away. */
     fun release() {
+        shotOverlay.end()
         feedbackOrNull?.release()
         feedbackOrNull = null
     }
 
     fun show() {
         if (isOpen || game.isFinishing) return
+        shotOverlay.end()
         hints.menuOpened()
         inputOnly?.menuOpen = true
         val appearance = AppearanceStore { ProfileStore.currentSettings(game) }.appearance.value
@@ -540,11 +571,10 @@ class StreamMenu(private val game: DelosStreamActivity) {
         override fun toggleSystemKeyboard() { game.toggleKeyboard() }
         // A saved picture shows on the camera itself (a check and "Saved"); only a failure shows the usual toast
         override fun takeScreenshot(onPicture: (android.graphics.Bitmap, android.graphics.Rect) -> Unit, onSaved: (Boolean) -> Unit) {
-            game.captureScreenshot({ bitmap, where -> onPicture(bitmap, where) }) { saved ->
-                onSaved(saved)
-                if (!saved) com.limelight.utils.DelosToast.show(game, com.limelight.R.string.stream_screenshot_failed,
-                    com.limelight.utils.DelosToast.SHORT, com.limelight.utils.ToastKind.ERROR)
-            }
+            capture(onPicture, onSaved)
+        }
+        override fun takeScreenshotOutside(onSaved: (Boolean) -> Unit) {
+            if (isOpen) capture({ _, _ -> }, onSaved) else captureOverStream(onSaved)
         }
 
         override val brightnessPercent get() = this@StreamMenu.brightnessPercent()

@@ -140,6 +140,9 @@ internal interface StreamMenuHost {
      */
     fun takeScreenshot(onPicture: (com.limelight.shell.platform.StreamBitmap, com.limelight.shell.platform.StreamRect) -> Unit, onSaved: (Boolean) -> Unit)
 
+    /** The same from outside the menu (the Companion Screen): with the menu closed the capture effect runs over the stream, and its sound plays. */
+    fun takeScreenshotOutside(onSaved: (Boolean) -> Unit) = takeScreenshot({ _, _ -> }, onSaved)
+
     // Brightness
     val brightnessPercent: Int
     fun setBrightness(percent: Int)

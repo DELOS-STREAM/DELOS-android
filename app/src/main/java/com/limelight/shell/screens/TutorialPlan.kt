@@ -31,8 +31,7 @@ enum class TutorialRun { FIRST, RETURNING, REPLAY }
 
 /**
  * The device the tutorial runs on: a TV ([tv]), whether it has a touch screen and a keyboard or mouse, the controller kind ([pad]),
- * whether the player has a system Back to press (a phone's gesture, a handheld's key: [deviceBack]), what a handheld's Back key
- * does ([windowsBack]: it is the stream's own button, as from the start; without it a tap opens the stream menu on a PC stream).
+ * whether the player has a system Back to press (a phone's gesture, a handheld's key: [deviceBack]; in a stream a handheld's is the host's).
  */
 internal data class TutorialDevice(
     val tv: Boolean = false,
@@ -42,7 +41,6 @@ internal data class TutorialDevice(
     val keyboardConnected: Boolean = false,
     val pad: PadKind = PadKind.XBOX,
     val deviceBack: Boolean = true,
-    val windowsBack: Boolean = true,
 )
 
 /** The five lessons, in their order. */
@@ -104,7 +102,7 @@ internal object TutorialPlan {
     const val CONTINUE_AFTER_MS = 6000L
     const val CONTINUE_AFTER_WRONG = 2
 
-    /** How long Y (or F) is held to skip the whole tutorial, the stream's hold (GuideTapHold.HOLD_MS). */
+    /** How long Y (or F) is held to skip the whole tutorial, a hold like any other here ([TUTORIAL_HOLD_MS]). */
     const val SKIP_HOLD_MS = TUTORIAL_HOLD_MS
 
     /**
@@ -170,9 +168,9 @@ internal object TutorialPlan {
                 StreamControl(emptyList(), R.string.tutorial_stream_body_deck, R.string.tutorial_stream_try_deck, R.string.hint_stream_deck,
                     key = ShellKeys.KEYCODE_DECK_R4)
             // Every other pad: Select + Start held together, which every player has (one's own buttons beside it need no lesson). Back
-            // too where it still does: a phone's gesture, a handheld's key only without the Windows Back preference
+            // too where it does: a phone's gesture, not a handheld's key, which is the host's
             else -> {
-                val back = !device.tv && if (device.pad == PadKind.HANDHELD) !device.windowsBack else device.deviceBack
+                val back = !device.tv && device.pad != PadKind.HANDHELD && device.deviceBack
                 StreamControl(emptyList(), R.string.tutorial_stream_chord_body, R.string.tutorial_stream_chord_try, R.string.hint_stream_chord,
                     chord = StreamMenuSettings.DEFAULT_BUTTONS, extra = if (back) R.string.tutorial_stream_back_gesture else null, backIsAction = back)
             }

@@ -471,7 +471,7 @@ class GameSettingsTest {
         assertTrue(GameSettingsStore.STREAM_KEYS.containsAll(listOf("list_resolution", "edit_diy_w_h", "seekbar_metered_bitrate_kbps", "checkbox_prevent_packet_loss")))
         // The rows keep the global settings' order
         assertEquals(GameSettingsStore.ROW_KEYS, GameSettingsStore.ROW_KEYS.sortedBy { SettingsLayout.order(it) })
-        val appWide = listOf("ui_sounds", "ui_haptics", "ui_stream_menu_buttons", "ui_stream_menu_swipe", "checkbox_back_game_bar",
+        val appWide = listOf("ui_sounds", "ui_haptics", "ui_stream_menu_buttons", "ui_stream_menu_swipe",
             "display_second_role", "display_main_screen", "display_companion_dim", "display_companion_dim_minutes", "link_test", "link_use_recommended",
             "import_special_button_file", "option_help_custom_keys", "seekbar_key_grid_opacity", "keyboard_axi_list", "checkbox_enable_keyboard",
             "ui_dark", "ui_default_pc", "about_diag_logs",

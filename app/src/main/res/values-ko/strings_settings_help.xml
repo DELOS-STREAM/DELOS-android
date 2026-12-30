@@ -49,8 +49,8 @@
     <string name="help_checkbox_flip_face_buttons">게임 입력에서 A와 B, X와 Y를 바꿔 Nintendo 버튼 배치에 맞춰요. DELOS 메뉴 탐색과 터치 컨트롤은 바뀌지 않아요.</string>
     <string name="help_checkbox_gamepad_touchpad_as_mouse">컨트롤러 터치패드를 항상 PC 마우스 움직임으로 변환해요. PC와 게임이 지원할 때 기본 터치패드 입력을 보내려면 끄세요.</string>
     <string name="help_checkbox_gamepad_motion_sensors">외부 게임패드의 자이로스코프와 가속도계 값을 PC로 보내요. 시스템이 읽을 수 있는 컨트롤러 센서가 필요해요. 게임에서 모션 입력을 사용하지 않는다면 불필요한 센서 트래픽을 막기 위해 끄세요.</string>
-    <string name="help_checkbox_gamepad_motion_other_pads">기본값은 꺼짐이에요. PlayStation 컨트롤러만 모션 센서를 보내므로 PC는 다른 모든 게임패드를 XBOX 컨트롤러로 유지해요. 다른 게임패드의 자이로스코프를 쓰려면 켜세요. PC가 그 게임패드를 PlayStation 컨트롤러로 인식하고 PlayStation 버튼이 표시돼요.</string>
-    <string name="help_checkbox_gamepad_motion_fallback">연결된 게임패드에 읽을 수 있는 모션 센서가 없으면 이 기기의 자이로스코프와 가속도계를 사용해요. 이 경우 휴대용 기기를 움직여 모션 입력을 보내며, 게임에서는 PlayStation 컨트롤러로 인식될 수 있어요.</string>
+    <string name="help_checkbox_gamepad_motion_other_pads">기본값은 꺼짐이에요. PlayStation 컨트롤러만 모션 센서를 보내므로 PC는 다른 모든 게임패드를 XBOX 컨트롤러로 유지해요. 다른 게임패드의 자이로스코프를 쓰려면 켜세요. PC가 그 게임패드를 PlayStation 컨트롤러로 인식하고 PlayStation 버튼이 표시돼요. 이때 Select는 터치패드 버튼(대부분의 게임에서 지도나 메뉴)이 되고, Select + L1은 만들기예요.</string>
+    <string name="help_checkbox_gamepad_motion_fallback">연결된 게임패드에 읽을 수 있는 모션 센서가 없으면 이 기기의 자이로스코프와 가속도계를 사용해요. 이 경우 휴대용 기기를 움직여 모션 입력을 보내며, 게임에서는 PlayStation 컨트롤러로 인식될 수 있어요. 이때 Select는 터치패드 버튼(대부분의 게임에서 지도나 메뉴)이 되고, Select + L1은 만들기예요.</string>
     <string name="help_checkbox_force_device_motion">외부 게임패드에 작동하는 센서가 있어도 항상 이 기기에서 모션 입력을 받아요. 기기 내장 자이로스코프도 켜세요. 컨트롤러 대신 휴대용 기기를 움직여 조준하고 싶을 때 사용하세요.</string>
     <string name="help_seekbar_gyro_smoothing">작은 센서 떨림을 걸러 자이로 조준을 안정시켜요. 0으로 설정하면 스무딩이 꺼져요. 값이 높을수록 느린 움직임은 더 안정되지만 약간의 지연이 생기며, 빠른 플릭은 그대로 반응해요. 설정은 다음 스트림부터 적용되고, 스트림 메뉴의 더 보기에서는 바로 변경돼요.</string>
     <string name="help_checkbox_enable_joyconfix">버튼이 없거나 잘못 매핑된 Joy-Con에 호환성 수정을 적용해요. Joy-Con이 이미 올바른 조작을 보고한다면 꺼 두세요.</string>
@@ -231,7 +231,6 @@
     <string name="stream_help_rumble_feel">호스트 럼블의 느낌을 바로 고르고 저장해요. 열린 상태로 유지되니 다시 골라 비교해 보세요. %1$s로 뒤로 가요.</string>
     <string name="stream_help_format_keys">%1$s을(를) PC로 한 번 보낸 뒤 스트림으로 돌아가요.</string>
     <string name="stream_help_format_command">호스트에 정의된 명령 %1$s을(를) PC에서 바로 실행해요. Vibepollo 또는 Apollo에서 설정해요.</string>
-    <string name="help_checkbox_back_game_bar">PC 스트림에서 뒤로를 짧게 누르면 Guide(Steam 오버레이, Game Bar), 길게 누르면 Windows 작업 보기(Win+Tab)예요. 끄면 짧게 눌러 스트림 메뉴를 열고 길게 눌러 Guide를 보내요. 휴대용 게임기나 컨트롤러의 뒤로 버튼에 적용돼요. 휴대전화의 뒤로 제스처와 TV 리모컨은 항상 스트림 메뉴를 열어요. PlayStation에서 뒤로는 항상 PS 버튼이에요.</string>
     <string name="help_checkbox_dualsense_usb">USB로 연결한 DualSense에서 게임의 적응형 트리거와 라이트 바를 사용해요. Android가 USB 사용 권한을 한 번 요청해요. 끄면 Android가 기본 진동을 제어해요. PC의 오디오 햅틱은 지원하지 않아요.</string>
     <string name="help_checkbox_sound_on_device">USB로 DualSense를 연결하면 스트림 소리를 컨트롤러가 아닌 기기의 스피커나 헤드폰으로 재생해요. 볼륨 키로 스트림 볼륨을 조절할 수 있어요.</string>
     <string name="stream_help_take_screenshot">영상만 Pictures/DELOS 에 저장해요.</string>

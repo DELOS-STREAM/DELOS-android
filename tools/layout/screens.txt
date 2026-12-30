@@ -113,7 +113,6 @@ tutorial-side  | --es preview_screen tutorial --es preview_page lesson_side --ez
 tutorial-switch | --es preview_screen tutorial --es preview_page lesson_switch --ez preview_touch false | 4
 tutorial-stream | --es preview_screen tutorial --es preview_page lesson_stream --ez preview_touch false | 4
 tutorial-hold-guide | --es preview_screen tutorial --es preview_page lesson_hold_guide --ez preview_touch false | 4
-tutorial-windows-back | --es preview_screen tutorial --es preview_page lesson_windows_back --ez preview_touch false | 4
 tutorial-leave | --es preview_screen tutorial --es preview_page lesson_leave --ez preview_touch false | 4
 tutorial-ps-buttons | --es preview_screen tutorial --es preview_page lesson_ps_buttons --ez preview_touch false | 4
 tutorial-swipe | --es preview_screen tutorial --es preview_page lesson_swipe --ez preview_touch true | 4
