@@ -78,10 +78,6 @@
     <string name="help_checkbox_smart_clipboard_sync_toast">자동 클립보드 전송이 성공하거나 실패하면 짧은 알림을 표시해요. 알림만 제어하며, 자동 클립보드 동기화는 따로 켜야 해요.</string>
     <string name="help_checkbox_hide_clipboard_content">PC 클립보드에서 받은 텍스트를 민감한 정보로 표시해 시스템이 클립보드 미리보기를 숨길 수 있게 해요. 텍스트는 평소처럼 전송되며, 암호화되거나 클립보드 동기화가 꺼지지는 않아요.</string>
     <string name="help_seekbar_keyboard_axi_opacity">영상 위에 표시되는 전체 화면 키보드의 불투명도를 설정해요. 불투명도가 낮으면 뒤의 게임이 더 많이 보이고, 높으면 키가 더 잘 보여요. 가상 게임패드 불투명도는 따로 설정해요.</string>
-    <string name="help_onscreen_keyboard_autofit">전체 화면 키보드의 자동 맞춤을 꺼서 너비, 높이, 위치를 직접 설정할 수 있게 해요. 자동 크기가 화면에 맞지 않을 때만 켜 주세요.</string>
-    <string name="help_seekbar_onscreen_keyboard_height">수동 키보드 크기가 켜져 있을 때 전체 키보드의 높이를 설정해요. 키보드가 높을수록 키가 커지지만 스트리밍 화면을 더 많이 가려요.</string>
-    <string name="help_seekbar_onscreen_keyboard_width">수동 키보드 크기가 켜져 있을 때 전체 키보드의 너비를 설정해요. 키 사이 간격을 넓히려면 넓게, 컨트롤이 손에 닿게 하려면 좁게 설정하세요.</string>
-    <string name="help_list_onscreen_keyboard_align_mode">수동 키보드 크기를 사용할 때 전체 화면 키보드의 가로 위치를 정해요. 손이 가장 잘 닿는 쪽을 선택하세요. 키보드 레이아웃이나 보내는 키는 바뀌지 않아요.</string>
     <string name="help_checkbox_system_text_keyboard">컨트롤러나 TV 리모컨을 쓰면 입력란에서 방향 패드에 맞춘 DELOS 키보드가 열려요. 기기에 설치된 키보드가 더 편하면 켜세요. 터치로 입력할 때와 일본어, 한국어, 중국어에서는 항상 기기 키보드를 사용해요.</string>
     <string name="help_checkbox_enable_sticky_modifier_key_virtual_keyboard">Shift, Ctrl, Alt 같은 화면 보조 키를 탭한 뒤에도 활성 상태로 유지해요. 여러 가상 키를 함께 누르지 않고 단축키를 한 키씩 입력할 수 있어요.</string>
     <string name="help_checkbox_disable_warnings">스트림 위에 표시되는 연결 품질 경고 메시지를 숨겨요. 네트워크 문제를 해결하거나 통계 패널을 숨기지는 않아요. 문제를 해결하는 동안에는 경고를 표시해 두세요.</string>
@@ -165,9 +161,6 @@
     <string name="help_mouse_mode_list_3">마우스 조준 게임용 터치 트랙패드</string>
     <string name="help_mouse_mode_list_4">터치 끔, 스타일러스와 가장자리 스와이프는 작동</string>
     <string name="help_mouse_mode_list_5">터치로 마우스 조준, 클릭 반전</string>
-    <string name="help_list_onscreen_keyboard_align_mode_left">직접 크기를 지정한 전체 화면 키보드를 왼쪽 가장자리에 배치해요. 왼쪽에서 쉽게 사용하려면 선택하세요. 자동 크기 조정은 꺼져 있어야 해요.</string>
-    <string name="help_list_onscreen_keyboard_align_mode_center">직접 크기를 지정한 전체 화면 키보드를 가로 중앙에 배치해요. 양쪽에서 고르게 사용하려면 선택하세요. 자동 크기 조정은 꺼져 있어야 해요.</string>
-    <string name="help_list_onscreen_keyboard_align_mode_right">직접 크기를 지정한 전체 화면 키보드를 오른쪽 가장자리에 배치해요. 오른쪽에서 쉽게 사용하려면 선택하세요. 자동 크기 조정은 꺼져 있어야 해요.</string>
 
     <string name="help_dynamic_resolution">%1$s 픽셀 영상을 요청해요. 크기가 클수록 세부 묘사를 더 잘 살릴 수 있지만 대역폭과 디코딩 성능이 더 필요하고, 작을수록 스트리밍이 쉬워요. PC가 요청한 크기를 지원해야 해요.</string>
     <string name="help_dynamic_fps">PC에 초당 %1$s프레임을 요청해요. 높을수록 움직임이 부드러워질 수 있지만 PC와 디코더 부담이 커지고, 화면은 주사율까지만 표시할 수 있어요. Warp 모드는 요청한 프레임 레이트를 배로 늘려요.</string>

@@ -79,10 +79,6 @@
     <string name="help_checkbox_smart_clipboard_sync_toast">Zobrazí krátké oznámení, když automatický přenos schránky uspěje nebo selže. Ovládá jen zpětnou vazbu; automatickou synchronizaci schránky je třeba zapnout zvlášť.</string>
     <string name="help_checkbox_hide_clipboard_content">Označí text přijatý ze schránky PC jako citlivý, aby systém mohl skrýt jeho náhled ve schránce. Text se přenáší normálně; nešifruje se a synchronizace schránky se nevypíná.</string>
     <string name="help_seekbar_keyboard_axi_opacity">Určuje neprůhlednost celé klávesnice na obrazovce nad videem. Nižší neprůhlednost ukáže víc hry za ní; vyšší usnadní čtení kláves. Neprůhlednost virtuálního gamepadu se nastavuje zvlášť.</string>
-    <string name="help_onscreen_keyboard_autofit">Vypne automatické přizpůsobení celé klávesnice na obrazovce, abys mohl(a) sám nastavit její šířku, výšku a polohu. Zapni to jen, když automatická velikost tvé obrazovce nesedí.</string>
-    <string name="help_seekbar_onscreen_keyboard_height">Určuje výšku celé klávesnice, když je zapnutá „Ruční velikost klávesnice“. Vyšší klávesnice má větší klávesy, ale zakryje víc streamovaného obrazu.</string>
-    <string name="help_seekbar_onscreen_keyboard_width">Určuje šířku celé klávesnice, když je zapnutá „Ruční velikost klávesnice“. Rozšiř ji pro víc místa mezi klávesami, nebo zúž, aby ovládání zůstalo na dosah.</string>
-    <string name="help_list_onscreen_keyboard_align_mode">Umístí celou klávesnici na obrazovce vodorovně při „Ruční velikosti klávesnice“. Vyber stranu, na kterou nejlépe dosáhneš; rozložení ani odesílané klávesy se nemění.</string>
     <string name="help_checkbox_system_text_keyboard">S ovladačem nebo dálkovým ovládáním televize otevřou textová pole klávesnici aplikace DELOS, která se ovládá křížkem. Zapni tohle, pokud máš raději klávesnici nainstalovanou v zařízení. Při psaní dotykem a pro japonštinu, korejštinu a čínštinu se vždy použije klávesnice zařízení.</string>
     <string name="help_checkbox_enable_sticky_modifier_key_virtual_keyboard">Nechá modifikátory na obrazovce jako Shift, Ctrl a Alt aktivní i po klepnutí. Zkratku tak zadáš po jedné klávese, místo abys držel(a) několik virtuálních kláves najednou.</string>
     <string name="help_checkbox_disable_warnings">Skryje varování o kvalitě spojení nad streamem. Neřeší problémy se sítí ani neskrývá panel statistik; při hledání problémů nech varování zobrazená.</string>
@@ -167,9 +163,6 @@
     <string name="help_mouse_mode_list_3">Touchpad pro hry mířené myší.</string>
     <string name="help_mouse_mode_list_4">Dotyk vyp.; stylus a okraj fungují.</string>
     <string name="help_mouse_mode_list_5">Dotyk míří; tlačítka prohozena.</string>
-    <string name="help_list_onscreen_keyboard_align_mode_left">Umístí ručně zvětšenou plnou klávesnici na obrazovce k levému okraji. Vyber pro snazší přístup zleva; automatická velikost musí být vypnutá.</string>
-    <string name="help_list_onscreen_keyboard_align_mode_center">Vycentruje ručně zvětšenou plnou klávesnici na obrazovce vodorovně. Vyber pro vyvážený přístup z obou stran; automatická velikost musí být vypnutá.</string>
-    <string name="help_list_onscreen_keyboard_align_mode_right">Umístí ručně zvětšenou plnou klávesnici na obrazovce k pravému okraji. Vyber pro snazší přístup zprava; automatická velikost musí být vypnutá.</string>
 
     <!-- Explanations of choices that are not fixed -->
     <string name="help_dynamic_resolution">Požaduje video v rozlišení %1$s pixelů. Větší rozlišení zachová jemnější detaily, ale potřebuje víc šířky pásma a výkonu pro dekódování; menší se streamuje snáz. PC musí požadované rozlišení podporovat.</string>

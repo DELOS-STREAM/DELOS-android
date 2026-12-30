@@ -15,9 +15,6 @@
     <string name="help_loading_msg">Načítám nápovědu…</string>
 
     <!-- Alignments -->
-    <string name="align_left">Vlevo</string>
-    <string name="align_center">Na střed</string>
-    <string name="align_right">Vpravo</string>
 
     <!-- Network test strings -->
     <string name="nettest_title_waiting">Testování síťového připojení</string>
@@ -313,14 +310,6 @@
     <string name="title_joyconfix">Oprava Joy-Conů</string>
     <string name="summary_joyconfix">Pokud tvůj JoyCon nefunguje nebo má potíže s rozpoznáním kláves, zkus tuto funkci zapnout. Určeno pro Android 10 a novější</string>
     <string name="title_keyboard_opacity">Neprůhlednost klávesnice</string>
-    <string name="title_onscreen_keyboard_autofit">Ruční velikost klávesnice</string>
-    <string name="title_onscreen_keyboard_height">Výška klávesnice</string>
-    <string name="title_onscreen_keyboard_width">Šířka klávesnice</string>
-    <string name="title_onscreen_keyboard_align_mode">Poloha klávesnice</string>
-    <string name="summary_onscreen_keyboard_height">Upraví výšku plné virtuální klávesnice</string>
-    <string name="summary_onscreen_keyboard_autofit">Nepřizpůsobovat velikost a polohu klávesnice automaticky a povolit vlastní velikost</string>
-    <string name="summary_onscreen_keyboard_width">Upraví šířku plné virtuální klávesnice</string>
-    <string name="summary_onscreen_keyboard_align_mode">Jak se plná virtuální klávesnice zarovná k oblasti zobrazení</string>
     <string name="title_key_grid_free_stick">Plovoucí sticky</string>
     <string name="title_fullexdisplay_mode">Režim externího displeje</string>
     <string name="summary_fullexdisplay_mode">Umožní plný imerzivní režim na druhé obrazovce s automaticky přizpůsobenou obnovovací frekvencí a rozlišením. V tomto režimu se ruční nastavení neuplatní. Nemusí fungovat na každém zařízení nebo displeji.</string>

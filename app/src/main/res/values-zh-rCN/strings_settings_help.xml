@@ -80,10 +80,6 @@
     <string name="help_checkbox_smart_clipboard_sync_toast">自动剪贴板传输成功或失败时显示简短通知。此项只控制提示；自动剪贴板同步需单独启用。</string>
     <string name="help_checkbox_hide_clipboard_content">将从电脑剪贴板接收的文本标记为敏感，以便系统隐藏剪贴板预览。文本仍会正常传输；此项不会加密文本，也不会关闭剪贴板同步。</string>
     <string name="help_seekbar_keyboard_axi_opacity">设置完整屏幕键盘在画面上的不透明度。不透明度越低，越能看到后面的游戏；越高，按键越容易看清。虚拟手柄的不透明度单独设置。</string>
-    <string name="help_onscreen_keyboard_autofit">关闭完整屏幕键盘的自动适配，以便自行设置宽度、高度和位置。仅在自动尺寸不适合屏幕时启用。</string>
-    <string name="help_seekbar_onscreen_keyboard_height">启用手动键盘尺寸时，设置完整键盘的高度。键盘越高，按键越大，但遮挡的串流画面也越多。</string>
-    <string name="help_seekbar_onscreen_keyboard_width">启用手动键盘尺寸时，设置完整键盘的宽度。加宽可增大按键间距，缩窄可让按键更易触及。</string>
-    <string name="help_list_onscreen_keyboard_align_mode">使用手动键盘尺寸时，设置完整屏幕键盘的水平位置。选择最容易触及的一侧；这不会改变键盘布局或发送的按键。</string>
     <string name="help_checkbox_system_text_keyboard">使用手柄或电视遥控器时，文本框会打开专为方向键设计的 DELOS 键盘。如果更喜欢设备上安装的键盘，请开启此项。触控输入以及日语、韩语和中文始终使用设备的键盘。</string>
     <string name="help_checkbox_enable_sticky_modifier_key_virtual_keyboard">点按 Shift、Ctrl、Alt 等屏幕修饰键后保持其激活。这样可以逐个按键输入快捷键，而不必同时按住多个虚拟按键。</string>
     <string name="help_checkbox_disable_warnings">隐藏串流画面上的连接质量警告。这不会解决网络问题，也不会隐藏统计信息面板；排查问题时请保留警告。</string>
@@ -166,9 +162,6 @@
     <string name="help_mouse_mode_list_3">用于鼠标瞄准游戏的触控板。</string>
     <string name="help_mouse_mode_list_4">关闭触控；手写笔和边缘滑动仍可用。</string>
     <string name="help_mouse_mode_list_5">触控定位鼠标；左右键互换。</string>
-    <string name="help_list_onscreen_keyboard_align_mode_left">将手动调整大小的完整屏幕键盘放在左边缘。适合从左侧操作；需关闭自动调整大小。</string>
-    <string name="help_list_onscreen_keyboard_align_mode_center">将手动调整大小的完整屏幕键盘水平居中。两侧操作更均衡；需关闭自动调整大小。</string>
-    <string name="help_list_onscreen_keyboard_align_mode_right">将手动调整大小的完整屏幕键盘放在右边缘。适合从右侧操作；需关闭自动调整大小。</string>
     <string name="help_dynamic_resolution">请求%1$s像素的视频。较大尺寸可保留更多细节，但需要更多带宽和解码性能；较小尺寸更易于串流。电脑必须支持所请求的尺寸。</string>
     <!-- %1$s: a resolution such as 2560 × 1600 -->
     <!-- %1$s: a frame rate such as 59.94 -->

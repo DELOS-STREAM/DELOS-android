@@ -13,9 +13,6 @@
     <string name="help_loading_title">Visor de ayuda</string>
     <string name="help_loading_msg">Cargando la página de ayuda…</string>
 
-    <string name="align_left">Izquierda</string>
-    <string name="align_center">Centro</string>
-    <string name="align_right">Derecha</string>
 
     <string name="nettest_title_waiting">Probando la conexión de red</string>
     <string name="nettest_text_waiting">DELOS está probando tu conexión de red para determinar si hay algún puerto necesario bloqueado.\n\nPuede tardar unos segundos…</string>
@@ -299,14 +296,6 @@
     <string name="title_joyconfix">Corrección para Joy-Con</string>
     <string name="summary_joyconfix">Si tu JoyCon no funciona o tiene problemas de reconocimiento de teclas, puedes probar a activar esta función. Adaptado para Android 10 y posteriores</string>
     <string name="title_keyboard_opacity">Opacidad del teclado</string>
-    <string name="title_onscreen_keyboard_autofit">Tamaño manual del teclado</string>
-    <string name="title_onscreen_keyboard_height">Altura del teclado</string>
-    <string name="title_onscreen_keyboard_width">Anchura del teclado</string>
-    <string name="title_onscreen_keyboard_align_mode">Posición del teclado</string>
-    <string name="summary_onscreen_keyboard_height">Ajusta la altura del teclado completo virtual</string>
-    <string name="summary_onscreen_keyboard_autofit">No ajusta automáticamente el tamaño y la posición del teclado y permite un tamaño personalizado</string>
-    <string name="summary_onscreen_keyboard_width">Ajusta la anchura del teclado completo virtual</string>
-    <string name="summary_onscreen_keyboard_align_mode">Cómo se alinea el teclado completo virtual con el área visible</string>
     <string name="title_key_grid_free_stick">Sticks flotantes</string>
     <string name="title_fullexdisplay_mode">Modo de pantalla externa</string>
     <string name="summary_fullexdisplay_mode">Permite un modo inmersivo completo en la pantalla secundaria, con frecuencia de actualización y resolución ajustadas automáticamente. Los ajustes manuales no se aplican en este modo. Puede no funcionar con todos los dispositivos o pantallas.</string>

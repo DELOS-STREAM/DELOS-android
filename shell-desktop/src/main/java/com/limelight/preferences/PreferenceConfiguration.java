@@ -98,7 +98,6 @@ public class PreferenceConfiguration {
     private static final String ENABLE_RUMBLE_PREF_STRING = "checkbox_enable_rumble";
     private static final String PREVENT_PACKET_LOSS_PREF_STRING = "checkbox_prevent_packet_loss";
 
-    private static final String LIST_ONSCREEN_KEYBOARD_ALIGN_MODE = "list_onscreen_keyboard_align_mode";
 
     private static final String CHECKBOX_ENABLE_BATTERY_REPORT = "checkbox_gamepad_enable_battery_report";
     private static final String CHECKBOX_FORCE_QWERTY = "checkbox_force_qwerty";
@@ -192,7 +191,6 @@ public class PreferenceConfiguration {
     private static final int DEFAULT_TRACKPAD_DRAG_DROP_THRESHOLD = 250;
     private static final boolean DEFAULT_TRACKPAD_SWAP_AXIS = false;
     private static final boolean DEFAULT_ENABLE_COMMIT_TEXT = false;
-    private static final String DEFAULT_ONSCREEN_KEYBOARD_ALIGN_MODE = "center";
 
     private static final boolean DEFAULT_REMEMBER_ZOOM_PAN = false;
     private static final float DEFAULT_ZOOM_SCALE = 1.0f;
@@ -227,10 +225,6 @@ public class PreferenceConfiguration {
     public int deadzonePercentage;
     public int keyGridOpacity;
     public int oscKeyboardOpacity;
-    public int onscreenKeyboardHeight;
-    public boolean onscreenKeyboardAutoFitDisabled;
-    public int onscreenKeyboardWidth;
-    public String onscreenKeyboardAlignMode;
     public boolean enforceDisplayMode, useVirtualDisplay, playHostAudio, disableWarnings;
     public ScaleMode videoScaleMode;
     /** The Variable refresh rate setting: {@code auto}, {@code on} or {@code off} ({@link com.limelight.binding.video.VrrMode}). */
@@ -936,10 +930,6 @@ public class PreferenceConfiguration {
         // Full keyboard opacity
         config.oscKeyboardOpacity = prefs.getInt("seekbar_keyboard_axi_opacity",DEFAULT_OPACITY);
 
-        config.onscreenKeyboardHeight = prefs.getInt("seekbar_onscreen_keyboard_height",200);
-        config.onscreenKeyboardAutoFitDisabled = prefs.getBoolean("onscreen_keyboard_autofit",false);
-        config.onscreenKeyboardWidth = prefs.getInt("seekbar_onscreen_keyboard_width",1000);
-        config.onscreenKeyboardAlignMode = prefs.getString(LIST_ONSCREEN_KEYBOARD_ALIGN_MODE, DEFAULT_ONSCREEN_KEYBOARD_ALIGN_MODE);
 
         config.keyGridFreeStick = prefs.getBoolean(KEY_GRID_FREE_STICK, false);
 

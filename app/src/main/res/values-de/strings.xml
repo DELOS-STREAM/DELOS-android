@@ -15,9 +15,6 @@
     <string name="help_loading_msg">Hilfeseite wird geladen…</string>
 
     <!-- Alignments -->
-    <string name="align_left">Links</string>
-    <string name="align_center">Mitte</string>
-    <string name="align_right">Rechts</string>
 
     <!-- PC view menu entries -->
 
@@ -328,14 +325,6 @@
     <string name="title_joyconfix">Joy-Con-Fix</string>
     <string name="summary_joyconfix">Wenn dein JoyCon nicht funktioniert oder Tasten falsch erkannt werden, kannst du diese Funktion aktivieren. Angepasst für Android 10 und neuer</string>
     <string name="title_keyboard_opacity">Deckkraft der Tastatur</string>
-    <string name="title_onscreen_keyboard_autofit">Tastaturgröße manuell</string>
-    <string name="title_onscreen_keyboard_height">Tastaturhöhe</string>
-    <string name="title_onscreen_keyboard_width">Tastaturbreite</string>
-    <string name="title_onscreen_keyboard_align_mode">Tastaturposition</string>
-    <string name="summary_onscreen_keyboard_height">Passt die Höhe der virtuellen Volltastatur an</string>
-    <string name="summary_onscreen_keyboard_autofit">Passt Größe und Position der Tastatur nicht automatisch an und erlaubt eine eigene Größe</string>
-    <string name="summary_onscreen_keyboard_width">Passt die Breite der virtuellen Volltastatur an</string>
-    <string name="summary_onscreen_keyboard_align_mode">Wie sich die virtuelle Volltastatur am Ansichtsbereich ausrichtet</string>
     <string name="title_key_grid_free_stick">Schwebende Sticks</string>
     <string name="title_fullexdisplay_mode">Externer Display-Modus</string>
     <string name="summary_fullexdisplay_mode">Erlaubt einen vollständig immersiven Zweitbildschirm-Modus mit automatisch angepasster Bildwiederholrate und Auflösung. Manuelle Einstellungen gelten in diesem Modus nicht. Funktioniert evtl. nicht mit jedem Gerät oder Display.</string>

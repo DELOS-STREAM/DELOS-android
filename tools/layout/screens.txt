@@ -238,7 +238,6 @@ stream-menu-commands | --es preview_screen stream_menu --es preview_page command
 stream-menu-mouse | --es preview_screen stream_menu --es preview_page mouse | 4
 stream-menu-rumble | --es preview_screen stream_menu --es preview_page rumble | 4
 full-keyboard  | --es preview_screen full_keyboard                  | 3
-full-keyboard-small | --es preview_screen full_keyboard --ez preview_custom_size true --ei preview_height 140 --ei preview_width 600 --es preview_align left | 3
 stream-stats-full    | --es preview_screen stream_stats --es preview_state full    | 3
 stream-stats-compact | --es preview_screen stream_stats --es preview_state compact | 3
 stream-stats-full-br | --es preview_screen stream_stats --es preview_state full --es preview_position BOTTOM_RIGHT | 3
