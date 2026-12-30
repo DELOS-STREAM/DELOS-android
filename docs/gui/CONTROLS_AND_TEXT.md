@@ -129,7 +129,7 @@ pointer, touch) is what the hints and the input-dependent controls are drawn for
   `PillGlyph`: the update and problem cards, the artwork search, filter and sheet pills) shows only for a kind that has that
   button (a key cap on the keyboard: O for X, F for Y) and gives way like `InputKindVisibility`, the pill narrowing with it.
   The toast's Y chip shows its Y only for a controller; the settings rows' reset pill shows X's glyph for the input (O on a
-  keyboard, none for touch and the pointer), and the per-app settings show the round reset button on every custom row while a
+  keyboard, none for touch and the pointer; where its word would lie over the row's name it is the icon and the glyph alone), and the per-app settings show the round reset button on every custom row while a
   finger or a mouse is the input.
 - **`InputKindVisibility`** (`shell/ui/InputKindVisibility.kt`) is the one component for chrome that depends on the kind
   (`InputKindRule.WITHOUT_CONTROLLER` / `WITH_CONTROLLER`, and `visible` for the screen's own condition): it fades with a
