@@ -144,7 +144,7 @@
     <string name="settings_native_welcome_title">Revoir l’accueil</string>
     <string name="settings_native_welcome_description">Relance l\'introduction et le tutoriel manette. Utile pour revoir les instructions de navigation ; tes profils, réglages et PC associés ne sont pas réinitialisés.</string>
     <string name="settings_native_diag_logs_title">Conserver les journaux de diagnostic</string>
-    <string name="settings_native_diag_logs_description">Enregistre les événements et erreurs récents dans un petit journal local pour le dépannage. Rien n\'est envoyé automatiquement. Désactiver cette option arrête les nouvelles entrées ; partage toi-même un journal depuis Infos de débogage si besoin.</string>
+    <string name="settings_native_diag_logs_description">Enregistre les événements et erreurs récents dans un petit journal local pour le dépannage. Rien n\'est envoyé automatiquement. Désactiver cette option arrête les nouvelles entrées ; partage toi-même un journal avec les lignes ci-dessous si besoin.</string>
     <string name="settings_native_igdb_title">Métadonnées de jeu · IGDB</string>
     <string name="settings_native_igdb_description">Indique qu\'IGDB est une source des informations et genres de jeux affichés dans l\'app DELOS. Ces détails décrivent le jeu, pas les capacités de ton stream actuel.</string>
     <string name="settings_native_pcgw_title">Données techniques · PCGamingWiki</string>
@@ -214,13 +214,13 @@
     <string name="settings_game_saved_note">Enregistré automatiquement · s’applique au prochain stream</string>
     <string name="settings_native_section_displays">Écrans</string>
     <string name="settings_native_second_display_title">Second écran</string>
-    <string name="settings_native_second_display_description">Détermine si un second écran est traité comme un moniteur externe ou comme un panneau compagnon intégré. Laisse la détection automatique, sauf si les infos de débogage classent mal l\'écran.</string>
+    <string name="settings_native_second_display_description">Détermine si un second écran est traité comme un moniteur externe ou comme un panneau compagnon intégré. Laisse la détection automatique, sauf si DELOS prend l\'un pour l\'autre.</string>
     <string name="settings_native_second_display_automatic">Automatique</string>
     <string name="settings_native_second_display_external">Écran externe</string>
     <string name="settings_native_second_display_built_in">Partie de l’appareil</string>
-    <string name="settings_native_help_second_display_automatic">Distingue automatiquement un moniteur ou une TV d\'un panneau intégré à l\'appareil. Laisse cette option si les infos de débogage identifient correctement le second écran.</string>
-    <string name="settings_native_help_second_display_external">Classe le second écran comme moniteur ou TV, pour que le mode écran externe puisse y streamer. Choisis-la si les infos de débogage prennent à tort ton moniteur pour un panneau intégré.</string>
-    <string name="settings_native_help_second_display_built_in">Classe le second écran comme faisant partie de cet appareil, jamais comme cible de stream externe. Choisis-la si les infos de débogage prennent à tort un panneau intégré pour un moniteur ou une TV.</string>
+    <string name="settings_native_help_second_display_automatic">Distingue automatiquement un moniteur ou une TV d\'un panneau intégré à l\'appareil. Laisse cette option sauf si DELOS les confond.</string>
+    <string name="settings_native_help_second_display_external">Classe le second écran comme moniteur ou TV, pour que le mode écran externe puisse y streamer. Choisis-la si DELOS prend à tort ton moniteur pour un panneau intégré.</string>
+    <string name="settings_native_help_second_display_built_in">Classe le second écran comme faisant partie de cet appareil, jamais comme cible de stream externe. Choisis-la si DELOS prend à tort un panneau intégré pour un moniteur ou une TV.</string>
     <string name="settings_native_main_screen_title">Écran principal</string>
     <string name="settings_native_main_screen_description">Choisit le panneau intégré qui affiche la bibliothèque et le jeu streamé sur un appareil à double écran. L\'autre panneau fournit des commandes et des infos complémentaires ; ce n\'est pas le réglage du moniteur externe.</string>
     <string name="settings_native_main_screen_automatic">Automatique</string>

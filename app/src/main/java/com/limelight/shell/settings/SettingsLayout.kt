@@ -181,6 +181,10 @@ internal object SettingsLayout {
         )),
         Section(SettingsTab.ABOUT, R.string.settings_native_section_diagnostics, listOf(
             "about_diag_logs",
+            "diag_report",
+            "diag_report_save",
+            "diag_share",
+            "diag_clear",
             "pref_debug_info",
             "about_ps_remote_play_debug",
             "about_xbox_debug",

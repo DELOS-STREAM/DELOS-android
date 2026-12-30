@@ -154,7 +154,7 @@
     <string name="settings_native_welcome_title">Показати вітання знову</string>
     <string name="settings_native_welcome_description">Повторно показує вступ і навчання з контролером. Скористайся, щоб пригадати навігацію; твої профілі, налаштування та спарені ПК не скидаються.</string>
     <string name="settings_native_diag_logs_title">Вести журнали діагностики</string>
-    <string name="settings_native_diag_logs_description">Записує недавні події та помилки в невеликий локальний журнал для усунення проблем. Нічого не надсилається автоматично. Вимкнення зупиняє нові записи; за потреби поділися журналом сам у розділі «Інформація для налагодження».</string>
+    <string name="settings_native_diag_logs_description">Записує недавні події та помилки в невеликий локальний журнал для усунення проблем. Нічого не надсилається автоматично. Вимкнення зупиняє нові записи; за потреби поділися журналом сам за допомогою рядків нижче.</string>
     <string name="settings_native_igdb_title">Метадані ігор · IGDB</string>
     <string name="settings_native_igdb_description">Вказує IGDB як джерело інформації про ігри та жанрів, показаних у застосунку DELOS. Ці дані описують гру, а не можливості твого поточного стріму.</string>
     <string name="settings_native_pcgw_title">Технічні дані · PCGamingWiki</string>
@@ -227,13 +227,13 @@
     <string name="settings_game_saved_note">Зберігається автоматично · застосується в наступному стрімі</string>
     <string name="settings_native_section_displays">Екрани</string>
     <string name="settings_native_second_display_title">Другий екран</string>
-    <string name="settings_native_second_display_description">Визначає, чи вважати другий екран зовнішнім монітором або вбудованою допоміжною панеллю. Залиш автоматичне визначення, якщо тільки «Інформація для налагодження» не класифікує екран неправильно.</string>
+    <string name="settings_native_second_display_description">Визначає, чи вважати другий екран зовнішнім монітором або вбудованою допоміжною панеллю. Залиш автоматичне визначення, якщо тільки DELOS не плутає одне з іншим.</string>
     <string name="settings_native_second_display_automatic">Автоматично</string>
     <string name="settings_native_second_display_external">Зовнішній екран</string>
     <string name="settings_native_second_display_built_in">Частина пристрою</string>
-    <string name="settings_native_help_second_display_automatic">Автоматично розрізняє монітор чи телевізор і панель, вбудовану в пристрій. Залиш цей варіант, якщо «Інформація для налагодження» правильно показує другий екран.</string>
-    <string name="settings_native_help_second_display_external">Вважає другий екран монітором або телевізором, тож режим зовнішнього екрана може транслювати стрім на нього. Обери це, якщо «Інформація для налагодження» помилково називає твій монітор вбудованою панеллю.</string>
-    <string name="settings_native_help_second_display_built_in">Вважає другий екран частиною цього пристрою, а не зовнішнім екраном для стріму. Обери це, якщо «Інформація для налагодження» помилково називає вбудовану панель монітором або телевізором.</string>
+    <string name="settings_native_help_second_display_automatic">Автоматично розрізняє монітор чи телевізор і панель, вбудовану в пристрій. Залиш цей варіант, якщо тільки DELOS їх не плутає.</string>
+    <string name="settings_native_help_second_display_external">Вважає другий екран монітором або телевізором, тож режим зовнішнього екрана може транслювати стрім на нього. Обери це, якщо DELOS помилково вважає твій монітор вбудованою панеллю.</string>
+    <string name="settings_native_help_second_display_built_in">Вважає другий екран частиною цього пристрою, а не зовнішнім екраном для стріму. Обери це, якщо DELOS помилково вважає вбудовану панель монітором або телевізором.</string>
     <string name="settings_native_main_screen_title">Головний екран</string>
     <string name="settings_native_main_screen_description">Визначає, яка вбудована панель показує бібліотеку та гру в стрімі на пристрої з двома екранами. Інша панель надає допоміжні елементи керування й інформацію; це не параметр зовнішнього монітора.</string>
     <string name="settings_native_main_screen_automatic">Автоматично</string>

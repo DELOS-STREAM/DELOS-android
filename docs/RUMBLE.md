@@ -41,7 +41,7 @@ preset that no longer exists; picking a choice replaces it. The stored identitie
 
 ## Rumble laboratory
 
-Open **Settings → About → Debug info**, then scroll to **Rumble laboratory**.
+In a debug build open **Settings → About → Debug info**, then scroll to **Rumble laboratory**.
 Use up/down to focus a preset and A to select it; B returns. Touch works through the
 same setting rows. Selection saves all parameters, marks the active row, and immediately
 plays the same short **Test** sample: a 60 ms tap, 1 second of steady 50% input, a ramp,
@@ -73,7 +73,7 @@ A on a preset applies and saves it exactly like the laboratory (same `RumblePref
 event, so the new preset is used from the next rumble the game sends (the previous output is canceled
 when the preset changes; a rumble the game keeps holding stays silent until its next update).
 
-The Debug laboratory (Settings > About > Debug info) stays as a developer tool for tuning the parameters.
+The Debug laboratory (debug builds: Settings > About > Debug info) stays as a developer tool for tuning the parameters.
 
 ## Presets
 

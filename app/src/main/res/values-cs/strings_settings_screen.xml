@@ -165,7 +165,7 @@
     <string name="settings_native_welcome_title">Zopakovat uvítání</string>
     <string name="settings_native_welcome_description">Znovu přehraje úvod a tutoriál pro gamepad. Použij ho, když si chceš připomenout pokyny k navigaci; profily, nastavení ani spárovaná PC se neresetují.</string>
     <string name="settings_native_diag_logs_title">Ukládat diagnostické záznamy</string>
-    <string name="settings_native_diag_logs_description">Zaznamenává nedávné události a chyby do malého místního logu pro řešení problémů. Nic se automaticky neodesílá. Vypnutím se přestanou ukládat nové záznamy; log můžeš v případě potřeby sdílet sám v Informacích pro ladění.</string>
+    <string name="settings_native_diag_logs_description">Zaznamenává nedávné události a chyby do malého místního logu pro řešení problémů. Nic se automaticky neodesílá. Vypnutím se přestanou ukládat nové záznamy; log můžeš v případě potřeby sdílet pomocí řádků níž.</string>
     <string name="settings_native_igdb_title">Metadata her · IGDB</string>
     <string name="settings_native_igdb_description">Uvádí IGDB jako zdroj informací o hrách a žánrů zobrazených v aplikaci DELOS. Tyto údaje popisují hru, ne možnosti tvého aktuálního streamu.</string>
     <string name="settings_native_pcgw_title">Technická data · PCGamingWiki</string>
@@ -240,13 +240,13 @@
     <string name="settings_game_saved_note">Ukládá se automaticky · platí od příštího streamu</string>
     <string name="settings_native_section_displays">Displeje</string>
     <string name="settings_native_second_display_title">Druhý displej</string>
-    <string name="settings_native_second_display_description">Určuje, zda se druhá obrazovka bere jako externí monitor, nebo jako vestavěný doprovodný panel. Nech automatickou detekci, pokud „Ladicí informace“ neurčují obrazovku chybně.</string>
+    <string name="settings_native_second_display_description">Určuje, zda se druhá obrazovka bere jako externí monitor, nebo jako vestavěný doprovodný panel. Nech automatickou detekci, pokud si je DELOS neplete.</string>
     <string name="settings_native_second_display_automatic">Automaticky</string>
     <string name="settings_native_second_display_external">Externí displej</string>
     <string name="settings_native_second_display_built_in">Součást zařízení</string>
-    <string name="settings_native_help_second_display_automatic">Automaticky rozliší monitor nebo TV od panelu vestavěného v zařízení. Nech vybráno, pokud „Ladicí informace“ hlásí druhou obrazovku správně.</string>
-    <string name="settings_native_help_second_display_external">Určí druhou obrazovku jako monitor nebo TV, takže na ni může streamovat režim externího displeje. Vyber, pokud „Ladicí informace“ chybně označují tvůj monitor za vestavěný panel.</string>
-    <string name="settings_native_help_second_display_built_in">Určí druhou obrazovku jako součást tohoto zařízení, nikdy jako externí cíl streamu. Vyber, pokud „Ladicí informace“ chybně označují vestavěný panel za monitor nebo TV.</string>
+    <string name="settings_native_help_second_display_automatic">Automaticky rozliší monitor nebo TV od panelu vestavěného v zařízení. Nech vybráno, pokud si je DELOS neplete.</string>
+    <string name="settings_native_help_second_display_external">Určí druhou obrazovku jako monitor nebo TV, takže na ni může streamovat režim externího displeje. Vyber, pokud DELOS tvůj monitor mylně bere jako vestavěný panel.</string>
+    <string name="settings_native_help_second_display_built_in">Určí druhou obrazovku jako součást tohoto zařízení, nikdy jako externí cíl streamu. Vyber, pokud DELOS vestavěný panel mylně bere jako monitor nebo TV.</string>
     <string name="settings_native_main_screen_title">Hlavní obrazovka</string>
     <string name="settings_native_main_screen_description">Vybírá, který vestavěný panel na zařízení se dvěma obrazovkami zobrazuje knihovnu a streamovanou hru. Druhý panel nabízí doprovodné ovládání a informace; nejde o nastavení externího monitoru.</string>
     <string name="settings_native_main_screen_automatic">Automaticky</string>

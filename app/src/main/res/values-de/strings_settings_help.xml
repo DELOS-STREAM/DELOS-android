@@ -122,7 +122,7 @@
     <string name="help_import_special_button_file">Importiert eigene Tastenkombinationen für „Tasten senden“ und Sondertasten und ersetzt damit die aktuellen eigenen Befehle dieses Profils. Nutze das dokumentierte Dateiformat, damit die Befehle korrekt gelesen werden.</string>
     <string name="help_option_help_custom_keys">Öffnet eine Anleitung zum Erstellen einer Datei mit eigenen Tastenbefehlen. Lade die Befehle danach mit „Eigene Tasten importieren“ in dieses Profil.</string>
     <string name="help_pref_debug_info">Öffnet die Diagnose, ohne einen Stream zu starten: Gerätedetails, Controller-Kennungen und Sensoren, ein Vibrationstest und eine Steuerungsvorschau. Nutze sie, um die Hardware-Unterstützung zu prüfen oder Informationen zu einem Problem zu sammeln.</string>
-    <string name="help_about_diag_logs">Führt auf diesem Gerät ein fortlaufendes Protokoll mit Ereignissen und Fehlern, bis zu 2 MB. Nichts wird automatisch gesendet. Teile es zur Fehlersuche über die Debug-Infos. Namen und Adressen werden beim Export entfernt. Ausschalten beendet die Aufzeichnung neuer Einträge.</string>
+    <string name="help_about_diag_logs">Führt auf diesem Gerät ein fortlaufendes Protokoll mit Ereignissen und Fehlern, bis zu 2 MB. Nichts wird automatisch gesendet. Teile es zur Fehlersuche über die Zeilen darunter. Namen und Adressen werden beim Export entfernt. Ausschalten beendet die Aufzeichnung neuer Einträge.</string>
     <string name="help_ui_match_game_colors">Färbt den DELOS-Hintergrund mit drei Farben aus dem Cover der gewählten App, ersatzweise aus dem PC-Artwork. Schalte zuerst die Material You-Farben aus. Das ändert den Hintergrund der Oberfläche, nicht das gestreamte Spiel.</string>
 
     <!-- Explanations of one choice -->
@@ -161,7 +161,7 @@
     <string name="help_list_rumble_feel_gentle">Macht Spiel-Rumble weicher und schwächer.</string>
     <string name="help_list_rumble_feel_kick_only">Startet Spiel-Rumble mit kurzem, starkem Stoß, dann normal.</string>
     <string name="help_list_rumble_feel_pulse_25">Macht Spiel-Rumble zu langsamen, tieferen Pulsen.</string>
-    <string name="help_list_rumble_feel_custom">Nutzt eigene Rumble-Werte aus Über → Debug-Infos.</string>
+    <string name="help_list_rumble_feel_custom">Nutzt die Rumble-Werte, die du selbst eingestellt hast.</string>
     <string name="help_analog_scrolling_none">Kein Stick scrollt, während Gamepad als Maus aktiv ist. Wähle das, um versehentliches Scrollen zu vermeiden.</string>
     <string name="help_analog_scrolling_right">Scrollt mit dem rechten Stick, während Gamepad als Maus aktiv ist. Wähle das, um mit dem rechten Daumen zu scrollen.</string>
     <string name="help_analog_scrolling_left">Scrollt mit dem linken Stick, während Gamepad als Maus aktiv ist. Wähle das, um mit dem linken Daumen zu scrollen.</string>

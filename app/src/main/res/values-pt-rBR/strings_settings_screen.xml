@@ -152,7 +152,7 @@
     <string name="settings_native_welcome_title">Rever as boas-vindas</string>
     <string name="settings_native_welcome_description">Reproduz novamente a introdução e o tutorial do controle. Use para rever as instruções de navegação; seus perfis, configurações e PCs pareados não são redefinidos.</string>
     <string name="settings_native_diag_logs_title">Manter logs de diagnóstico</string>
-    <string name="settings_native_diag_logs_description">Registra eventos e erros recentes em um pequeno log local para solução de problemas. Nada é enviado automaticamente. Desativar impede novos registros; compartilhe um log você mesmo em Informações de depuração quando precisar.</string>
+    <string name="settings_native_diag_logs_description">Registra eventos e erros recentes em um pequeno log local para solução de problemas. Nada é enviado automaticamente. Desativar impede novos registros; compartilhe um log você mesmo pelas linhas abaixo quando precisar.</string>
     <string name="settings_native_igdb_title">Metadados dos jogos · IGDB</string>
     <string name="settings_native_igdb_description">Identifica o IGDB como fonte das informações e gêneros de jogos exibidos no app DELOS. Esses detalhes descrevem o jogo, não os recursos da sua transmissão atual.</string>
     <string name="settings_native_pcgw_title">Dados técnicos · PCGamingWiki</string>
@@ -224,13 +224,13 @@
     <string name="settings_game_saved_note">Salvo automaticamente · vale no próximo stream</string>
     <string name="settings_native_section_displays">Telas</string>
     <string name="settings_native_second_display_title">Segunda tela</string>
-    <string name="settings_native_second_display_description">Define se uma segunda tela é tratada como monitor externo ou como painel auxiliar integrado. Deixe a detecção automática, a menos que as Informações de depuração classifiquem a tela incorretamente.</string>
+    <string name="settings_native_second_display_description">Define se uma segunda tela é tratada como monitor externo ou como painel auxiliar integrado. Deixe a detecção automática, a menos que o DELOS confunda um com o outro.</string>
     <string name="settings_native_second_display_automatic">Automático</string>
     <string name="settings_native_second_display_external">Tela externa</string>
     <string name="settings_native_second_display_built_in">Parte do dispositivo</string>
-    <string name="settings_native_help_second_display_automatic">Diferencia automaticamente um monitor ou TV de um painel integrado ao dispositivo. Deixe selecionado quando as Informações de depuração identificarem a segunda tela corretamente.</string>
-    <string name="settings_native_help_second_display_external">Classifica a segunda tela como monitor ou TV, para que o modo de tela externa possa transmitir para ela. Escolha se as Informações de depuração identificarem seu monitor como painel integrado por engano.</string>
-    <string name="settings_native_help_second_display_built_in">Classifica a segunda tela como parte deste dispositivo, nunca como destino externo da transmissão. Escolha se as Informações de depuração identificarem um painel integrado como monitor ou TV por engano.</string>
+    <string name="settings_native_help_second_display_automatic">Diferencia automaticamente um monitor ou TV de um painel integrado ao dispositivo. Deixe selecionado a menos que o DELOS confunda os dois.</string>
+    <string name="settings_native_help_second_display_external">Classifica a segunda tela como monitor ou TV, para que o modo de tela externa possa transmitir para ela. Escolha se o DELOS confundir seu monitor com um painel integrado.</string>
+    <string name="settings_native_help_second_display_built_in">Classifica a segunda tela como parte deste dispositivo, nunca como destino externo da transmissão. Escolha se o DELOS confundir um painel integrado com um monitor ou TV.</string>
     <string name="settings_native_main_screen_title">Tela principal</string>
     <string name="settings_native_main_screen_description">Escolhe qual painel integrado mostra a biblioteca e o jogo transmitido em um dispositivo com duas telas. O outro painel oferece controles e informações auxiliares; esta não é a configuração de monitor externo.</string>
     <string name="settings_native_main_screen_automatic">Automático</string>

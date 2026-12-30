@@ -415,6 +415,7 @@ com/limelight/shell/xbox/XboxWave.kt
 com/limelight/shell/screens/ArtworkScreen.kt
 com/limelight/shell/screens/DashboardArt.kt
 com/limelight/shell/screens/DebugInfoScreen.kt
+com/limelight/shell/screens/DiagnosticsActions.kt
 com/limelight/shell/screens/DeviceScreens.kt
 com/limelight/shell/screens/FamilyLayout.kt
 com/limelight/shell/screens/FilterModal.kt

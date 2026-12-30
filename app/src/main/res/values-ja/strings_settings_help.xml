@@ -114,7 +114,7 @@
     <string name="help_import_special_button_file">「キーを送信」と特殊キーコントロール用のカスタムキーの組み合わせをインポートし、このプロフィールの現在のカスタムコマンドを置き換えます。コマンドを正しく読み込めるよう、説明されているファイル形式を使用してください。</string>
     <string name="help_option_help_custom_keys">カスタムキーのコマンドファイルの書き方を表示します。ファイルを作成したら、「カスタムキーをインポート」でコマンドをこのプロフィールに読み込んでください。</string>
     <string name="help_pref_debug_info">ストリームを開始せずに診断画面を開きます。デバイスの詳細、コントローラーの識別子とセンサー、振動テスト、コントロールのプレビューを確認できます。ハードウェアの対応状況を調べたり、問題の情報を集めたりするのに使います。</string>
-    <string name="help_about_diag_logs">イベントとエラーの記録を、最大2 MBまでこのデバイスに順次保存します。自動的に送信されることはありません。トラブルシューティングにはデバッグ情報から共有してください。エクスポート時に名前とアドレスは削除されます。オフにすると新しい記録が停止します。</string>
+    <string name="help_about_diag_logs">イベントとエラーの記録を、最大2 MBまでこのデバイスに順次保存します。自動的に送信されることはありません。トラブルシューティングには下の項目から共有してください。エクスポート時に名前とアドレスは削除されます。オフにすると新しい記録が停止します。</string>
     <string name="help_ui_match_game_colors">選択したアプリのカバーから3色を使って DELOS の背景に色を付けます。カバーがない場合はPCのアートワークを使います。先にMaterial Youの色をオフにしてください。変わるのはインターフェースの背景で、ストリーミング中のゲームではありません。</string>
 
     <string name="help_frame_pacing_latency">最新のデコード済みフレームをすぐに表示し、遅延を最小限に抑えます。応答性を重視したプレイの標準設定です。フレームの到着が不均一だと、滑らかさが損なわれることがあります。</string>
@@ -152,7 +152,7 @@
     <string name="help_list_rumble_feel_gentle">ゲームの振動を弱め、やさしい感触にします。</string>
     <string name="help_list_rumble_feel_kick_only">ゲームの振動を短く強い一撃で始め、その後は通常の強さにします。</string>
     <string name="help_list_rumble_feel_pulse_25">ゲームの振動をゆっくりした脈動にし、深い感触にします。</string>
-    <string name="help_list_rumble_feel_custom">バージョン情報 → デバッグ情報のカスタム振動値を使います。</string>
+    <string name="help_list_rumble_feel_custom">自分で設定した振動値を使います。</string>
     <string name="help_analog_scrolling_none">「コントローラーをマウスとして使用」が有効な間、どちらのスティックでもスクロールしません。誤ってスクロールするのを防ぎたい場合に選択してください。</string>
     <string name="help_analog_scrolling_right">「コントローラーをマウスとして使用」が有効な間、右スティックでスクロールします。右手の親指でスクロールしたい場合に選択してください。</string>
     <string name="help_analog_scrolling_left">「コントローラーをマウスとして使用」が有効な間、左スティックでスクロールします。左手の親指でスクロールしたい場合に選択してください。</string>

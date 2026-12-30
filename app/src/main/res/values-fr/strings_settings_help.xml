@@ -114,7 +114,7 @@
     <string name="help_import_special_button_file">Importe des combinaisons de touches personnalisées pour Envoyer des touches et les commandes de touches spéciales, en remplaçant les commandes personnalisées actuelles de ce profil. Utilise le format de fichier documenté pour que les commandes soient lues correctement.</string>
     <string name="help_option_help_custom_keys">Ouvre les instructions pour écrire un fichier de commandes de touches personnalisées. Une fois le fichier créé, utilise Importer des touches personnalisées pour charger ses commandes dans ce profil.</string>
     <string name="help_pref_debug_info">Ouvre les diagnostics sans lancer de stream : infos sur l\'appareil, identifiants et capteurs des manettes, test de vibration et aperçu des commandes. Utilise-les pour vérifier la prise en charge du matériel ou recueillir des informations sur un problème.</string>
-    <string name="help_about_diag_logs">Conserve sur cet appareil un journal continu des événements et des erreurs, jusqu\'à 2 Mo. Rien n\'est envoyé automatiquement. Partage-le depuis Infos de débogage pour le dépannage ; les noms et adresses sont retirés à l\'export. La désactivation arrête l\'enregistrement de nouvelles entrées.</string>
+    <string name="help_about_diag_logs">Conserve sur cet appareil un journal continu des événements et des erreurs, jusqu\'à 2 Mo. Rien n\'est envoyé automatiquement. Pour le dépannage, partage-le avec les lignes ci-dessous ; les noms et adresses sont retirés à l\'export. La désactivation arrête l\'enregistrement de nouvelles entrées.</string>
     <string name="help_ui_match_game_colors">Colore l\'arrière-plan DELOS avec trois couleurs tirées de la jaquette de l\'appli sélectionnée, ou à défaut des visuels du PC. Désactive d\'abord les couleurs Material You. Cela modifie l\'arrière-plan de l\'interface, pas le jeu streamé.</string>
     <string name="help_frame_pacing_latency">Affiche immédiatement la dernière image décodée pour réduire le délai au minimum. C\'est le choix par défaut pour un jeu réactif ; une arrivée irrégulière des images peut paraître moins fluide.</string>
     <string name="help_frame_pacing_balanced">Cale les images sur la fréquence d’écran pour équilibrer fluidité et délai. Essaie-le si Latence minimale paraît irrégulier.</string>
@@ -151,7 +151,7 @@
     <string name="help_list_rumble_feel_gentle">Adoucit et atténue la vibration du jeu.</string>
     <string name="help_list_rumble_feel_kick_only">Lance chaque vibration par une impulsion forte, puis normale.</string>
     <string name="help_list_rumble_feel_pulse_25">Change la vibration en pulsations lentes, plus profondes.</string>
-    <string name="help_list_rumble_feel_custom">Utilise tes valeurs de vibration (À propos → Infos debug).</string>
+    <string name="help_list_rumble_feel_custom">Utilise les valeurs de vibration que tu as réglées.</string>
     <string name="help_analog_scrolling_none">Aucun stick ne fait défiler quand Manette comme souris est actif. Choisis cette option pour éviter les défilements involontaires.</string>
     <string name="help_analog_scrolling_right">Utilise le stick droit pour faire défiler quand Manette comme souris est actif. Choisis cette option pour défiler avec le pouce droit.</string>
     <string name="help_analog_scrolling_left">Utilise le stick gauche pour faire défiler quand Manette comme souris est actif. Choisis cette option pour défiler avec le pouce gauche.</string>

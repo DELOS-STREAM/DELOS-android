@@ -114,7 +114,7 @@
     <string name="help_import_special_button_file">키 보내기와 특수 키 컨트롤용 사용자 지정 키 조합을 가져와 이 프로필의 현재 사용자 지정 명령을 대체해요. 명령을 올바르게 읽을 수 있도록 문서화된 파일 형식을 사용하세요.</string>
     <string name="help_option_help_custom_keys">사용자 지정 키 명령 파일 작성 방법을 열어요. 파일을 만든 뒤 사용자 지정 키 가져오기로 명령을 이 프로필에 불러오세요.</string>
     <string name="help_pref_debug_info">스트림을 시작하지 않고 진단 화면을 열어요. 기기 정보, 컨트롤러 식별자와 센서, 진동 테스트, 컨트롤 미리보기를 볼 수 있어요. 하드웨어 지원을 확인하거나 문제 정보를 수집할 때 사용하세요.</string>
-    <string name="help_about_diag_logs">이벤트와 오류 기록을 최대 2MB까지 이 기기에 순환 저장해요. 자동으로 전송되는 것은 없어요. 문제 해결을 위해 디버그 정보에서 공유하세요. 내보낼 때 이름과 주소는 제거돼요. 끄면 새 항목 기록을 중지해요.</string>
+    <string name="help_about_diag_logs">이벤트와 오류 기록을 최대 2MB까지 이 기기에 순환 저장해요. 자동으로 전송되는 것은 없어요. 문제 해결을 위해 아래 항목에서 공유하세요. 내보낼 때 이름과 주소는 제거돼요. 끄면 새 항목 기록을 중지해요.</string>
     <string name="help_ui_match_game_colors">선택한 앱 커버의 세 가지 색으로 DELOS 배경을 칠하고, 없으면 PC 아트워크를 사용해요. 먼저 Material You 색상을 꺼 주세요. 스트리밍되는 게임이 아니라 인터페이스 배경만 바뀌어요.</string>
 
     <string name="help_frame_pacing_latency">지연을 최소화하도록 가장 최근에 디코딩된 프레임을 즉시 표시해요. 반응성 좋은 플레이를 위한 기본 선택이에요. 프레임 도착이 고르지 않으면 덜 부드러워 보일 수 있어요.</string>
@@ -152,7 +152,7 @@
     <string name="help_list_rumble_feel_gentle">게임 럼블을 부드럽고 약하게 해요.</string>
     <string name="help_list_rumble_feel_kick_only">럼블마다 짧고 강하게 시작한 뒤 보통 세기로 진동해요.</string>
     <string name="help_list_rumble_feel_pulse_25">게임 럼블을 느린 펄스로 바꿔 묵직하게 해요.</string>
-    <string name="help_list_rumble_feel_custom">정보 → 디버그 정보의 사용자 럼블 값을 사용해요.</string>
+    <string name="help_list_rumble_feel_custom">직접 설정한 럼블 값을 사용해요.</string>
     <string name="help_analog_scrolling_none">게임패드를 마우스로 사용하는 동안 어느 스틱으로도 스크롤하지 않아요. 실수로 스크롤되는 것을 막으려면 선택하세요.</string>
     <string name="help_analog_scrolling_right">게임패드를 마우스로 사용하는 동안 오른쪽 스틱으로 스크롤해요. 오른손 엄지로 스크롤하려면 선택하세요.</string>
     <string name="help_analog_scrolling_left">게임패드를 마우스로 사용하는 동안 왼쪽 스틱으로 스크롤해요. 왼손 엄지로 스크롤하려면 선택하세요.</string>

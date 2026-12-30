@@ -168,7 +168,7 @@
     <string name="settings_native_welcome_title">Willkommen erneut ansehen</string>
     <string name="settings_native_welcome_description">Spielt die Einführung und das Controller-Tutorial erneut ab. Nutze das, um dir die Navigationshinweise noch einmal anzusehen. Deine Profile, Einstellungen und gekoppelten PCs werden nicht zurückgesetzt.</string>
     <string name="settings_native_diag_logs_title">Diagnoseprotokolle behalten</string>
-    <string name="settings_native_diag_logs_description">Zeichnet aktuelle Ereignisse und Fehler zur Fehlersuche in einem kleinen lokalen Protokoll auf. Nichts wird automatisch hochgeladen. Wenn du das ausschaltest, kommen keine neuen Einträge hinzu. Teile ein Protokoll bei Bedarf selbst über die Debug-Infos.</string>
+    <string name="settings_native_diag_logs_description">Zeichnet aktuelle Ereignisse und Fehler zur Fehlersuche in einem kleinen lokalen Protokoll auf. Nichts wird automatisch hochgeladen. Wenn du das ausschaltest, kommen keine neuen Einträge hinzu. Teile ein Protokoll bei Bedarf selbst über die Zeilen darunter.</string>
     <string name="settings_native_igdb_title">Spiel-Metadaten · IGDB</string>
     <string name="settings_native_igdb_description">Nennt IGDB als Quelle der Spielinformationen und Genres, die in DELOS angezeigt werden. Diese Angaben beschreiben das Spiel, nicht die Fähigkeiten deines aktuellen Streams.</string>
     <string name="settings_native_pcgw_title">Technische Daten · PCGamingWiki</string>
@@ -249,13 +249,13 @@
     <string name="settings_game_saved_note">Automatisch gespeichert · gilt ab dem nächsten Stream</string>
     <string name="settings_native_section_displays">Displays</string>
     <string name="settings_native_second_display_title">Zweites Display</string>
-    <string name="settings_native_second_display_description">Legt fest, ob ein zweiter Bildschirm als externer Monitor oder als eingebautes Begleitdisplay behandelt wird. Lass die Erkennung auf automatisch, außer die Debug-Infos ordnen den Bildschirm falsch ein.</string>
+    <string name="settings_native_second_display_description">Legt fest, ob ein zweiter Bildschirm als externer Monitor oder als eingebautes Begleitdisplay behandelt wird. Lass die Erkennung auf automatisch, außer DELOS verwechselt die beiden.</string>
     <string name="settings_native_second_display_automatic">Automatisch</string>
     <string name="settings_native_second_display_external">Externes Display</string>
     <string name="settings_native_second_display_built_in">Teil des Geräts</string>
-    <string name="settings_native_help_second_display_automatic">Unterscheidet automatisch zwischen Monitor oder TV und einem im Gerät eingebauten Display. Lass dies ausgewählt, wenn die Debug-Infos den zweiten Bildschirm korrekt melden.</string>
-    <string name="settings_native_help_second_display_external">Stuft den zweiten Bildschirm als Monitor oder TV ein, sodass der externe Anzeigemodus dorthin streamen kann. Wähle dies, wenn die Debug-Infos deinen Monitor fälschlich als eingebautes Display angeben.</string>
-    <string name="settings_native_help_second_display_built_in">Stuft den zweiten Bildschirm als Teil dieses Geräts ein, nie als externes Stream-Ziel. Wähle dies, wenn die Debug-Infos ein eingebautes Display fälschlich als Monitor oder TV angeben.</string>
+    <string name="settings_native_help_second_display_automatic">Unterscheidet automatisch zwischen Monitor oder TV und einem im Gerät eingebauten Display. Lass dies ausgewählt, außer DELOS verwechselt die beiden.</string>
+    <string name="settings_native_help_second_display_external">Stuft den zweiten Bildschirm als Monitor oder TV ein, sodass der externe Anzeigemodus dorthin streamen kann. Wähle dies, wenn DELOS deinen Monitor fälschlich für ein eingebautes Display hält.</string>
+    <string name="settings_native_help_second_display_built_in">Stuft den zweiten Bildschirm als Teil dieses Geräts ein, nie als externes Stream-Ziel. Wähle dies, wenn DELOS ein eingebautes Display fälschlich für einen Monitor oder TV hält.</string>
     <string name="settings_native_main_screen_title">Hauptbildschirm</string>
     <string name="settings_native_main_screen_description">Legt fest, welches eingebaute Display auf einem Dual-Screen-Gerät die Bibliothek und das gestreamte Spiel zeigt. Das andere Display bietet Begleitsteuerung und Infos; dies ist nicht die Einstellung für externe Monitore.</string>
     <string name="settings_native_main_screen_automatic">Automatisch</string>

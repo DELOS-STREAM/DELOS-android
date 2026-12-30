@@ -116,7 +116,7 @@
     <string name="help_import_special_button_file">为“发送按键”和特殊按键控件导入自定义组合键，替换此个人资料当前的自定义命令。请使用文档中的文件格式，以便正确读取命令。</string>
     <string name="help_option_help_custom_keys">打开编写自定义按键命令文件的说明。创建文件后，使用“导入自定义按键”将其命令加载到此个人资料。</string>
     <string name="help_pref_debug_info">无需开始串流即可打开诊断：设备详情、手柄标识符和传感器、震动测试以及控件预览。可用于检查硬件支持或收集问题信息。</string>
-    <string name="help_about_diag_logs">在此设备上滚动记录事件和错误，最多2 MB。不会自动发送任何内容。可在“调试信息”中分享以排查问题；导出时会移除名称和地址。关闭后将停止记录新条目。</string>
+    <string name="help_about_diag_logs">在此设备上滚动记录事件和错误，最多2 MB。不会自动发送任何内容。可用下方各项分享以排查问题；导出时会移除名称和地址。关闭后将停止记录新条目。</string>
     <string name="help_ui_match_game_colors">使用所选应用封面中的三种颜色为 DELOS 背景着色，无封面时使用电脑图片。请先关闭Material You颜色。此项改变的是界面背景，而非串流的游戏画面。</string>
     <string name="help_frame_pacing_latency">立即显示最新解码的帧，以尽量减少延迟。追求响应速度时的默认选择；帧到达不均匀时画面可能不够流畅。</string>
     <string name="help_frame_pacing_balanced">根据屏幕刷新安排帧时序，兼顾流畅度与延迟。若“最低延迟”画面不均匀，可以试试。</string>
@@ -153,7 +153,7 @@
     <string name="help_list_rumble_feel_gentle">柔化并减弱游戏震动，手感更温和。</string>
     <string name="help_list_rumble_feel_kick_only">每次游戏震动先短促强震，再恢复正常强度。</string>
     <string name="help_list_rumble_feel_pulse_25">将游戏震动变为慢速脉冲，手感更深沉。</string>
-    <string name="help_list_rumble_feel_custom">使用“关于 > 调试信息”中的自定义震动值。</string>
+    <string name="help_list_rumble_feel_custom">使用你自己设置的震动值。</string>
     <string name="help_analog_scrolling_none">启用“手柄模拟鼠标”时，两个摇杆都不滚动。选择此项可避免误滚动。</string>
     <string name="help_analog_scrolling_right">启用“手柄模拟鼠标”时，用右摇杆滚动。适合用右手拇指滚动。</string>
     <string name="help_analog_scrolling_left">启用“手柄模拟鼠标”时，用左摇杆滚动。适合用左手拇指滚动。</string>

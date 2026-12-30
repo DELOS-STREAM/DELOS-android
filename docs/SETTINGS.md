@@ -114,9 +114,9 @@ one scrolls to and focuses the actual setting, including disabled dependencies.
 **About → Diagnostics → Keep diagnostic logs** (native row `about_diag_logs`, Phosphor `notebook`, default on) switches the rolling on-device
 log and the crash file on or off for this device (not per profile; stored as `diag_logs_enabled` in the default preferences, applied at once).
 It is not a catalog setting and has no per-app override. What is logged, how it is scrubbed and shared: [DIAGNOSTICS.md](DIAGNOSTICS.md).
-The Debug info screen has the matching Diagnostics section (preview, Share, Copy summary, Clear).
+Under it stand Report a problem and Save the report (only with the report service), Share diagnostic log and Clear diagnostic logs.
 
-The **About → Debug info** screen also contains an opt-in [rumble laboratory](RUMBLE.md)
+**About → Debug info** (`pref_debug_info`) exists in debug builds only (owner, 2026-12-30). It also contains an opt-in [rumble laboratory](RUMBLE.md)
 with profile-scoped translation parameters, fixed test patterns and a live amplitude readout.
 Translation is off by default. The four presets chosen there are offered in the normal Controls tab as the
 **Rumble feel** row (Original, Soft, Kick-start, Pulsing; Controls → Rumble, below *Enable Rumble*, hidden

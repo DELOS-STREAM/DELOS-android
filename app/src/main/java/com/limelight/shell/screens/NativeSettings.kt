@@ -659,6 +659,7 @@ internal fun nativeSettings(
         DiagLog.setEnabled(context, on)
     }, res.getString(R.string.settings_native_diag_logs_description),
         tab = SettingsTab.ABOUT, section = res.getString(R.string.settings_native_section_diagnostics))
+    rememberDiagnosticsActions(back) { shell.settings(side).focus = it }.rows().forEach { row(it.key, it.icon, it.label, it.value, it.description, tab = SettingsTab.ABOUT) }
     row("about_igdb", Symbols.PROVIDER_IGDB, res.getString(R.string.settings_native_igdb_title),
         RowValue.Action { providerWebsite("https://www.igdb.com/") },
         res.getString(R.string.settings_native_igdb_description), tab = SettingsTab.ABOUT, section = gameDataSection)
