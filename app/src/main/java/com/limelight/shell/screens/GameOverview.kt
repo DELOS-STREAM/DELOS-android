@@ -456,6 +456,11 @@ internal fun GameOverview(
         feedback.silenceNextFocus()
         runCatching { playRequester.requestFocus() }
     }
+    DisposableEffect(controller, focus) {
+        val take = { (focus.targets[focus.focused]?.requester ?: playRequester).requestFocus() }
+        controller.takeFocus = take
+        onDispose { if (controller.takeFocus === take) controller.takeFocus = null }
+    }
     // A debug screen preview focuses a section's first part (in page order) once the sections are there
     LaunchedEffect(app.id) {
         val wanted = OverviewPreview.section?.name ?: return@LaunchedEffect

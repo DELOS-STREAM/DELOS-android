@@ -216,6 +216,7 @@ fun Shell(
     val colors = LocalDelosColors.current
     val feedback = LocalFeedback.current
     val tracker = remember { FocusTracker() }
+    val screenFocus = rememberScreenFocus(shell, tracker)
     val haze = rememberHazeState()
     // Only the animated background, for glass that is always on (the focused row, the top bar). None on a TV: the glass is
     // its tint alone there, because blurring the game background under every pill on every frame of a focus move cost the
@@ -416,8 +417,7 @@ fun Shell(
         ProblemMonitor.resolve(p)
         scope.launch {
             delay(400)
-            feedback.silenceNextFocus()
-            runCatching { shell.restoreScreenFocus?.invoke() }
+            screenFocus.giveSoon()
         }
     }
     // Report: upload the cleaned log to the report service and open the prefilled GitHub issue with its link; when the upload is
@@ -468,8 +468,7 @@ fun Shell(
         if (updateState is UpdateState.Downloading) updates.cancel() else updates.later()
         scope.launch {
             delay(400)
-            feedback.silenceNextFocus()
-            runCatching { shell.restoreScreenFocus?.invoke() }
+            screenFocus.giveSoon()
         }
     }
     fun dismissResult() {
@@ -479,8 +478,7 @@ fun Shell(
             // A failed stream is followed by the report card, which took the focus when it appeared: the library must not take it back,
             // or the card cannot be reached with a controller (found on the 1.0.0 release candidate)
             if (shell.offerShown) return@launch
-            feedback.silenceNextFocus()
-            runCatching { shell.restoreScreenFocus?.invoke() }
+            screenFocus.giveSoon()
         }
     }
     // Try again: the same game on the same PC, started the way Home starts it (the per-game settings are read again);
@@ -620,9 +618,6 @@ fun Shell(
             shell.launch = null
             shell.diving = false
             repo.refresh()
-            // The game that was started takes the focus again, else the screen's element (its cover may have left the row meanwhile)
-            feedback.silenceNextFocus()
-            tracker.returnFocus(shell.restoreScreenFocus)
         }
     }
     val wifi by rememberWifiStatus()
@@ -836,8 +831,6 @@ fun Shell(
         if (shell.diving) StreamLoader.cancelFromShell()
         shell.launch = null
         shell.diving = false
-        feedback.silenceNextFocus()
-        tracker.returnFocus(shell.restoreScreenFocus)
     }
     BackHandler(enabled = shell.launch != null) { cancelLaunch() }
     // B on the result overlay is Back to library (registered last, so it wins while the overlay is shown)
@@ -865,7 +858,7 @@ fun Shell(
         val previous = shell.takeReturnFocus() ?: return@LaunchedEffect
         feedback.silenceNextFocus()
         val restored = runCatching { previous.requestFocus() }.getOrDefault(false)
-        if (!restored) runCatching { shell.restoreScreenFocus?.invoke() }
+        if (!restored) screenFocus.giveSoon()
         // The held element has the focus again by now (it let go of its hold then); otherwise the hold must not outlive the menu
         delay(150)
         tracker.release()
@@ -877,7 +870,7 @@ fun Shell(
         val previous = shell.takePickerReturn() ?: return@LaunchedEffect
         feedback.silenceNextFocus()
         val restored = runCatching { previous.requestFocus() }.getOrDefault(false)
-        if (!restored) runCatching { shell.restoreScreenFocus?.invoke() }
+        if (!restored) screenFocus.giveSoon()
         delay(150)
         tracker.release()
     }
@@ -938,6 +931,7 @@ fun Shell(
         Box(
             Modifier
                 .fillMaxSize()
+                .keepScreenFocus(screenFocus, shell, tracker, keys)
                 .keepDirectionalFocus()
                 .then(if (sideSwipeOpens()) Modifier.excludeSystemGestures { coordinates ->
                     val band = SideMenuSwipe.exclusion(coordinates.size.height.toFloat(), sideEdge, sideExclusionMax)
