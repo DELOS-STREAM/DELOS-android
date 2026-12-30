@@ -521,6 +521,9 @@ class ShellState(initial: Screen) {
     /** Focus to return to when the current layer closes. */
     private var returnFocus: FocusRequester? = null
 
+    /** The side menu's focused row opens or does something instead of changing a setting: the hint's word for A. */
+    var sideRowOpens by mutableStateOf(false)
+
     /**
      * The popup of a settings row (an options list or a slider's popup, issue #92), open over the screen and over whatever layer is open: a
      * row of the side menu opens one too. It is its own state, not a [Layer], so the layer under it stays open.

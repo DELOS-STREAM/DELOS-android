@@ -111,7 +111,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * - `result`: the stream result card of a stream that could not start, over the plain background; a real second display shows the problem page of it.
  *   `--es preview_state lost`: a stream whose connection was lost, with blocked ports; `--ez preview_details true` opens its details;
  *   `--ez preview_ps true`: over the PlayStation side.
- * - `side_menu`: the side menu open over Home. `home_context`: Home with the game menu of the focused game, opened by the
+ * - `side_menu`: the side menu open over Home; `start --ez preview_side_menu true`: over the start screen, whatever its side and state. `home_context`: Home with the game menu of the focused game, opened by the
  *   Start key 3 s after the start. `problem`: Home with the problem report card. `stream_exit`: Home under the exit portal ("Closing Elden Ring").
  * - `boot`, `create_profile` (`--ez preview_editing true`: choosing another avatar for the current profile), `pair_pc`: the first-launch screens,
  *   and the PC pairing list.
@@ -172,6 +172,7 @@ internal object ScreenPreviews {
         val state = intent.getStringExtra("preview_state")
         FirstUseHintPreview.kind = intent.getStringExtra("preview_hint")?.let { k -> com.limelight.shell.ui.HintKind.entries.firstOrNull { it.key == k } }
         val menu = if (intent.getBooleanExtra("preview_menu", false)) listOf(KeyEvent.KEYCODE_BUTTON_START) else emptyList()
+        val side = if (intent.getBooleanExtra("preview_side_menu", false)) Layer.Side else null
         fun shellPreview(route: ShellRoute) = shellPreviewOf(ShellRoute(route.layer, route.after, route.presses + menu, route.screen))
         return when (name) {
             "home" -> shellPreview(ShellRoute(after = homeState(state)) { Screen.Home })
@@ -210,9 +211,9 @@ internal object ScreenPreviews {
             }
             "profile" -> shellPreview(ShellRoute { Screen.Profile })
             "game_options" -> shellPreview(ShellRoute(presses = keys(intent)) { world -> Screen.GameSettings(world.library.pc, world.library.apps.first { it.name == ARTWORK_GAME }) })
-            "start" -> if (intent.getBooleanExtra("preview_xbox", false)) shellPreview(ShellRoute(layer = Layer.Side.takeIf { state == "menu" }, after = xbox(state, intent)) { Screen.Start })
-                else if (intent.getBooleanExtra("preview_ps", false)) shellPreview(ShellRoute(after = playStation(consoles = state != "empty")) { Screen.Start })
-                else shellPreview(ShellRoute { Screen.Start })
+            "start" -> if (intent.getBooleanExtra("preview_xbox", false)) shellPreview(ShellRoute(layer = side ?: Layer.Side.takeIf { state == "menu" }, after = xbox(state, intent)) { Screen.Start })
+                else if (intent.getBooleanExtra("preview_ps", false)) shellPreview(ShellRoute(layer = side, after = playStation(consoles = state != "empty")) { Screen.Start })
+                else shellPreview(ShellRoute(layer = side) { Screen.Start })
             "ps_model" -> shellPreview(ShellRoute(layer = Layer.PsModel, after = playStation(consoles = true)) { Screen.Start })
             "pair" -> shellPreview(ShellRoute {
                 val otp = if (state == "otp") Otp("7395", "correct-horse-battery") else null

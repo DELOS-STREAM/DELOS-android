@@ -80,7 +80,7 @@
     <string name="xbox_side_refresh">Obnovit konzole</string>
     <string name="xbox_account">Účet Microsoft</string>
     <string name="xbox_account_none">Nepřihlášený účet Microsoft</string>
-    <string name="xbox_side_left">Cloud, zbývá tento měsíc</string>
+    <string name="xbox_side_left">Zbývá v cloudu</string>
     <string name="xbox_sign_out">Odhlásit se</string>
     <string name="xbox_signed_out">Odhlášeno z účtu Microsoft</string>
     <string name="xbox_problem_off_title">Vypnutou konzoli nejde probudit</string>
