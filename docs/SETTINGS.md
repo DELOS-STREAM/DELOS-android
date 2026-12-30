@@ -164,6 +164,29 @@ default preferences, the profiles with their per-app overrides, the linked strea
 
 A choice that is already stored wins, and the old keys are deleted, so a second run changes nothing.
 
+## One value or one per platform
+
+`SettingScopes` says for every row whether it is **global** (one value for PC, PlayStation and XBOX) or **own** (a value per platform), and which
+platforms leave it out. Global is what belongs to the device (screens, camera cutout, benchmark limits, USB driver, detection of gamepads) or to the
+player's habits (theme, interface size, statistics' size and corner, stream menu shortcuts, language); own is what shapes a platform's picture, sound and
+game. **Every new row gets an entry there**; `SettingScopesTest` fails without one.
+
+Global rows and a PC's own live in the user profile. A console's own live in its file (`ps_settings`, `ps_settings_ps4`, `xbox_settings`).
+`PsPrefs.prefs`, `PsPrefs.forConsole` and `XboxPrefs.prefs` return a `ConsoleStorage` view of that file in which the global rows are read from and
+written to the profile, so a console's stream, its menu and its settings see one value; nothing else opens those files for a setting.
+
+An update changes nobody's stream. A console file without the mark `ui_shared_settings` (an older version's, also one restored from a backup) is
+carried over when it is opened:
+
+| In the console's file | Becomes |
+|---|---|
+| Camera cutout, benchmark limits, statistics size, automatic gamepad detection, Joy-Con fix; the console's value (stored or default) equals the profile's | Removed: the profile's value counts |
+| The same, but the console's value differs | Kept in the file and used by that console until the row is changed on any platform; that change is the one value for all |
+| USB driver and USB driver for every gamepad | Removed: the driver always followed the profile |
+| `controller_rumble_intensity` | The profile's value, which every stream used until now; from then on the console's own |
+
+A PC app's own settings can still override a global row of the stream (statistics size, USB driver) as before.
+
 ## PlayStation settings
 
 `shell/ps/PsSettingsScreen.kt` uses separate Stream, Picture, Network, Controls, Audio and Appearance tabs.

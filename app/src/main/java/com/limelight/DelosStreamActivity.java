@@ -481,7 +481,8 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
             windowController.lockLandscape();
         } else {
             boolean portraitMode = windowController.chooseOrientation() == Configuration.ORIENTATION_PORTRAIT;
-            shouldInvertDecoderResolution = portraitMode && prefConfig.autoInvertVideoResolution;
+            // A console sends the same picture whichever way the device is held
+            shouldInvertDecoderResolution = portraitMode && prefConfig.autoInvertVideoResolution && !isConsole();
 
             displayWidth = shouldInvertDecoderResolution ? prefConfig.height : prefConfig.width;
             displayHeight = shouldInvertDecoderResolution ? prefConfig.width : prefConfig.height;
@@ -1564,7 +1565,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
 
         // Save zoom/pan before other cleanup
         if (prefConfig != null && pointerHandler != null) {
-            pointerHandler.saveZoomAndPan();
+            pointerHandler.saveZoomAndPan(isConsole() ? consoleSettings() : androidx.preference.PreferenceManager.getDefaultSharedPreferences(this));
         }
 
         if (connectedToUsbDriverService) {

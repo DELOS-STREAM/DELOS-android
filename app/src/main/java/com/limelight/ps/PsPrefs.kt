@@ -5,6 +5,7 @@ import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.SharedPreferences
 import com.limelight.shell.platform.psDefaultBitrate
+import com.limelight.shell.settings.ConsoleStorage
 import com.limelight.shell.settings.ControlsMigration
 
 /**
@@ -176,6 +177,10 @@ object PsPrefs {
      */
     const val INTERNET_HANDOVER = "ps_internet_handover"
 
+    /** The internet play switch and the row that signs out of PSN: neither is a setting of the file. */
+    const val INTERNET_PLAY = "ps_internet_play"
+    const val PSN_SIGN_OUT = "ps_psn_sign_out"
+
     private const val RESOLUTION = "list_resolution"
     private const val FPS = "list_fps"
     private const val FORMAT = "video_format"
@@ -193,23 +198,24 @@ object PsPrefs {
      * The settings file of a PS5 ([ps5]) or a PS4, with the PlayStation defaults written the first time: 1080p, 60 fps, HEVC and the
      * bitrate DELOS recommends for them (the classic keys' own defaults are a PC's). A PS4's starts as a copy of the PS5's, so
      * the controls, audio and look carry over, with what a PS4 streams: 720p (1080p needs a PS4 Pro), H.264, no HDR (#180).
+     * The rows shared by every platform are the profile's ([ConsoleStorage]).
      */
     fun prefs(context: Context, ps5: Boolean = true): SharedPreferences {
-        if (!ps5) {
-            val ps4 = context.applicationContext.getSharedPreferences(FILE_PS4, Context.MODE_PRIVATE)
-            if (!ps4.contains(RESOLUTION)) seedPs4(prefs(context, true), ps4)
-            return migrate(ps4)
-        }
-        val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        if (!prefs.contains(RESOLUTION)) {
-            prefs.edit()
+        val file = context.applicationContext.getSharedPreferences(if (ps5) FILE else FILE_PS4, Context.MODE_PRIVATE)
+        val fresh = !file.contains(RESOLUTION)
+        if (fresh && ps5) {
+            file.edit()
                 .putString(RESOLUTION, "1920x1080")
                 .putString(FPS, "60")
                 .putString(FORMAT, "forceh265")
                 .putInt(BITRATE, psDefaultBitrate().coerceIn(MIN_BITRATE_KBPS, MAX_BITRATE_KBPS))
                 .apply()
+        } else if (fresh) {
+            // The PS5's file as it is, carried over first: a value it still keeps for itself comes along
+            prefs(context, true)
+            seedPs4(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE), file)
         }
-        return migrate(prefs)
+        return ConsoleStorage.open(context, migrate(file), fresh)
     }
 
     /** Writes the PS4's first settings into [ps4]: everything of the PS5's [from], with a PS4's stream (#180). */

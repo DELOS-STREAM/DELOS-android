@@ -472,6 +472,8 @@ com/limelight/shell/settings/ControlsMigration.kt
 com/limelight/shell/settings/ControlsPages.kt
 com/limelight/shell/settings/SettingsPlace.kt
 com/limelight/shell/settings/StoredSettings.kt
+com/limelight/shell/settings/SettingScopes.kt
+com/limelight/shell/settings/ConsoleStorage.kt
 com/limelight/shell/settings/MenuAutoSave.kt
 com/limelight/shell/settings/CameraCutout.kt
 com/limelight/shell/settings/ProfileLayouts.kt
