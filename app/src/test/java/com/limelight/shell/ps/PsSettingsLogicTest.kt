@@ -64,7 +64,7 @@ class PsSettingsLogicTest {
             PsSettingsTab.PICTURE to listOf(R.string.settings_section_picture, R.string.settings_section_enhancement,
                 R.string.settings_native_section_displays, R.string.settings_native_section_statistics),
             PsSettingsTab.NETWORK to listOf(R.string.settings_section_network, R.string.ps_settings_section_internet),
-            PsSettingsTab.CONTROLLER to listOf(R.string.settings_section_controllers, R.string.settings_section_rumble, R.string.settings_section_motion),
+            PsSettingsTab.CONTROLLER to listOf(R.string.settings_page_gamepad, R.string.settings_section_rumble, R.string.settings_page_gyroscope),
             PsSettingsTab.AUDIO to listOf(R.string.settings_section_stream_audio),
             PsSettingsTab.APPEARANCE to listOf(R.string.title_ambient_mode, R.string.settings_native_section_interface),
         )
@@ -78,8 +78,7 @@ class PsSettingsLogicTest {
             "list_frame_generation", "gpu_benchmark_run", "checkbox_ignore_gpu_fit",
             "list_video_scale_mode", "list_display_cutout", "checkbox_enable_perf_overlay", "checkbox_enable_perf_overlay_lite", "seekbar_stats_size",
             "checkbox_prevent_packet_loss", "checkbox_enable_pip", "checkbox_enable_rumble", "list_rumble_feel",
-            "controller_rumble_intensity", "checkbox_vibrate_fallback", "seekbar_deadzone", "checkbox_gamepad_motion_fallback",
-            "checkbox_force_device_motion", "seekbar_gyro_smoothing", "checkbox_flip_face_buttons",
+            "controller_rumble_intensity", "list_device_vibration", "seekbar_deadzone", "list_device_motion", "seekbar_gyro_smoothing", "checkbox_flip_face_buttons",
             "ps_auto_bitrate", "ps_unlock_bitrate", "ps_metered_bitrate", "ps_metered_auto_bitrate", "ps_internet_play", "ps_internet_handover", "ps_psn_sign_out", "ps_keyframe_on_loss", "ps_visible_loss", "ps_video_queue",
             "ps_sound_on_device", "ps_audio_buffer", "ps_swap_channels", "ps_microphone", "ps_dualsense_usb",
             "ps_touchscreen_touchpad", "ps_gyro_aim", "ps_gyro_aim_h", "ps_gyro_aim_v",
@@ -117,8 +116,8 @@ class PsSettingsLogicTest {
         assertTrue(picture.order("checkbox_sgsr") < picture.order("list_sgsr_quality"))
         assertTrue(picture.order("checkbox_enable_perf_overlay") < picture.order("checkbox_enable_perf_overlay_lite"))
         val controls = PsSettingsTab.CONTROLLER
-        assertTrue(controls.order("checkbox_enable_rumble") < controls.order("checkbox_vibrate_fallback"))
-        assertTrue(controls.order("checkbox_gamepad_motion_fallback") < controls.order("checkbox_force_device_motion"))
+        assertTrue(controls.order("checkbox_enable_rumble") < controls.order("list_device_vibration"))
+        assertTrue(controls.order("list_device_motion") < controls.order("seekbar_gyro_smoothing"))
         assertTrue(controls.order("ps_gyro_aim") < controls.order("ps_gyro_aim_h"))
         assertTrue(controls.order("ps_gyro_aim") < controls.order("ps_gyro_aim_v"))
     }

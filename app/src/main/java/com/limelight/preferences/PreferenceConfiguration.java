@@ -75,7 +75,13 @@ public class PreferenceConfiguration {
     private static final String ANALOG_SCROLLING_PREF_STRING = "analog_scrolling";
     private static final String MOUSE_NAV_BUTTONS_STRING = "checkbox_mouse_nav_buttons";
     static final String UNLOCK_FPS_STRING = "checkbox_unlock_fps";
-    private static final String VIBRATE_FALLBACK_PREF_STRING = "checkbox_vibrate_fallback";
+    /** When this device's own motor plays the game's rumble, and when its motion sensors answer the game: a DEVICE_* value each. */
+    public static final String DEVICE_VIBRATION_PREF_STRING = "list_device_vibration";
+    public static final String DEVICE_MOTION_PREF_STRING = "list_device_motion";
+    public static final String DEVICE_OFF = "off";
+    /** Where the gamepad cannot. */
+    public static final String DEVICE_FALLBACK = "fallback";
+    public static final String DEVICE_ALWAYS = "always";
     private static final String VIBRATE_FALLBACK_STRENGTH_PREF_STRING = "seekbar_vibrate_fallback_strength";
     private static final String FLIP_FACE_BUTTONS_PREF_STRING = "checkbox_flip_face_buttons";
 //    static final String TOUCHSCREEN_TRACKPAD_PREF_STRING = "checkbox_touchscreen_trackpad";
@@ -88,8 +94,6 @@ public class PreferenceConfiguration {
     private static final String GAMEPAD_TOUCHPAD_AS_MOUSE_PREF_STRING = "checkbox_gamepad_touchpad_as_mouse";
     private static final String GAMEPAD_MOTION_SENSORS_PREF_STRING = "checkbox_gamepad_motion_sensors";
     private static final String GAMEPAD_MOTION_OTHER_PADS_PREF_STRING = "checkbox_gamepad_motion_other_pads";
-    private static final String GAMEPAD_MOTION_FALLBACK_PREF_STRING = "checkbox_gamepad_motion_fallback";
-    private static final String FORCE_MOTION_SENSORS_FALLBACK_PREF_STRING = "checkbox_force_device_motion";
     public static final String GYRO_SMOOTHING_PREF_STRING = "seekbar_gyro_smoothing";
 
     private static final String ENABLE_RUMBLE_PREF_STRING = "checkbox_enable_rumble";
@@ -123,8 +127,7 @@ public class PreferenceConfiguration {
 
     // Touchscreen sensitivity
     private static final String SEEKBAR_TOUCH_SENSITIVITY = "seekbar_touch_sensitivity_opacity_x";
-    private static final String SEEKBAR_TRACKPAD_SENSITIVITY_X = "seekbar_trackpad_sensitivity_x";
-    private static final String SEEKBAR_TRACKPAD_SENSITIVITY_Y = "seekbar_trackpad_sensitivity_y";
+    private static final String SEEKBAR_TRACKPAD_SENSITIVITY = "seekbar_trackpad_sensitivity_x";
     private static final String CHECKBOX_TRACKPAD_DRAG_DROP_VIBRATION = "checkbox_trackpad_drag_drop_vibration";
     private static final String SEEKBAR_TRACKPAD_DRAG_DROP_THRESHOLD = "seekbar_trackpad_drag_drop_threshold";
     private static final String CHECKBOX_TRACKPAD_SWAP_AXIS = "checkbox_trackpad_swap_axis";
@@ -157,7 +160,6 @@ public class PreferenceConfiguration {
     private static final String DEFAULT_ANALOG_STICK_FOR_SCROLLING = "right";
     private static final boolean DEFAULT_MOUSE_NAV_BUTTONS = false;
     private static final boolean DEFAULT_UNLOCK_FPS = false;
-    private static final boolean DEFAULT_VIBRATE_FALLBACK = false;
     private static final int DEFAULT_VIBRATE_FALLBACK_STRENGTH = 100;
     private static final boolean DEFAULT_FLIP_FACE_BUTTONS = false;
     private static final boolean DEFAULT_TOUCHSCREEN_TRACKPAD = true;
@@ -171,8 +173,6 @@ public class PreferenceConfiguration {
     private static final boolean DEFAULT_GAMEPAD_MOTION_SENSORS = true;
     // Off: a pad that is not a PlayStation pad and announced motion would be shown by the PC as a PlayStation pad (PadArrival)
     private static final boolean DEFAULT_GAMEPAD_MOTION_OTHER_PADS = false;
-    private static final boolean DEFAULT_GAMEPAD_MOTION_FALLBACK = false;
-    private static final boolean DEFAULT_FORCE_MOTION_SENSORS_FALLBACK = false;
     public static final int DEFAULT_GYRO_SMOOTHING = 0;
     private static final boolean DEFAULT_ENABLE_RUMBLE = true;
     private static final boolean DEFAULT_PREVENT_PACKET_LOSS = false;
@@ -184,8 +184,7 @@ public class PreferenceConfiguration {
     private static final boolean DEFAULT_SMART_CLIPBOARD_SYNC_TOAST = true;
     private static final boolean DEFAULT_HIDE_CLIPBOARD_CONTENT = true;
     private static final boolean DEFAULT_ENABLE_STICKY_MODIFIER_KEY_VIRTUAL_KEYBOARD = true;
-    private static final int DEFAULT_TRACKPAD_SENSITIVITY_X = 100;
-    private static final int DEFAULT_TRACKPAD_SENSITIVITY_Y = 100;
+    private static final int DEFAULT_TRACKPAD_SENSITIVITY = 100;
     private static final boolean DEFAULT_TRACKPAD_DRAG_DROP_VIBRATION = false;
     private static final int DEFAULT_TRACKPAD_DRAG_DROP_THRESHOLD = 250;
     private static final boolean DEFAULT_TRACKPAD_SWAP_AXIS = false;
@@ -290,8 +289,7 @@ public class PreferenceConfiguration {
     public boolean cutoutBeside;
 
     // Touchscreen sensitivity
-    public int touchSensitivityX;
-    public int touchSensitivityY;
+    public int touchSensitivity;
     // Re-center automatically when leaving the bounds
     public boolean touchSensitivityRotationAuto;
 
@@ -303,8 +301,6 @@ public class PreferenceConfiguration {
 
     // Trackpad mode sensitivity
     public int touchPadSensitivity;
-
-    public int touchPadYSensitity;
 
     // Multi-touch mode
     public boolean enableMultiTouchScreen;
@@ -329,8 +325,7 @@ public class PreferenceConfiguration {
 
     // Official virtual button style
 
-    public int trackpadSensitivityX;
-    public int trackpadSensitivityY;
+    public int trackpadSensitivity;
     public boolean trackpadDragDropVibration;
     public int trackpadDragDropThreshold;
     public boolean trackpadSwapAxis;
@@ -942,7 +937,9 @@ public class PreferenceConfiguration {
         config.mouseEmulation = prefs.getBoolean(MOUSE_EMULATION_STRING, DEFAULT_MOUSE_EMULATION);
         config.mouseNavButtons = prefs.getBoolean(MOUSE_NAV_BUTTONS_STRING, DEFAULT_MOUSE_NAV_BUTTONS);
         config.unlockFps = prefs.getBoolean(UNLOCK_FPS_STRING, DEFAULT_UNLOCK_FPS);
-        config.vibrateFallbackToDevice = prefs.getBoolean(VIBRATE_FALLBACK_PREF_STRING, DEFAULT_VIBRATE_FALLBACK);
+        String deviceVibration = prefs.getString(DEVICE_VIBRATION_PREF_STRING, DEVICE_OFF);
+        config.enableDeviceRumble = DEVICE_ALWAYS.equals(deviceVibration);
+        config.vibrateFallbackToDevice = config.enableDeviceRumble || DEVICE_FALLBACK.equals(deviceVibration);
         config.vibrateFallbackToDeviceStrength = prefs.getInt(VIBRATE_FALLBACK_STRENGTH_PREF_STRING, DEFAULT_VIBRATE_FALLBACK_STRENGTH);
         config.flipFaceButtons = prefs.getBoolean(FLIP_FACE_BUTTONS_PREF_STRING, DEFAULT_FLIP_FACE_BUTTONS);
 //        config.touchscreenTrackpad = prefs.getBoolean(TOUCHSCREEN_TRACKPAD_PREF_STRING, DEFAULT_TOUCHSCREEN_TRACKPAD);
@@ -969,9 +966,7 @@ public class PreferenceConfiguration {
         config.cutoutBeside = com.limelight.shell.settings.CameraCutout.BESIDE.equals(
                 prefs.getString(com.limelight.shell.settings.CameraCutout.KEY, com.limelight.shell.settings.CameraCutout.WHOLE));
 
-        config.touchSensitivityX =prefs.getInt(SEEKBAR_TOUCH_SENSITIVITY,100);
-
-        config.touchSensitivityY=prefs.getInt("seekbar_touch_sensitivity_opacity_y",100);
+        config.touchSensitivity = prefs.getInt(SEEKBAR_TOUCH_SENSITIVITY, 100);
 
         config.touchSensitivityRotationAuto=prefs.getBoolean("checkbox_enable_touch_sensitivity_rotation_auto",true);
 
@@ -986,18 +981,13 @@ public class PreferenceConfiguration {
 
         config.disableDefaultExtraKeys =prefs.getBoolean("checkbox_enable_clear_default_special_button", false);
 
-        config.enableDeviceRumble=prefs.getBoolean("checkbox_enable_device_rumble", false);
-
         config.enableCommitText = prefs.getBoolean(CHECKBOX_ENABLE_COMMIT_TEXT, DEFAULT_ENABLE_COMMIT_TEXT);
 
         config.enableKeyboardSquare=prefs.getBoolean("checkbox_enable_keyboard_square",false);
 
         config.touchPadSensitivity=prefs.getInt("seekbar_touchpad_sensitivity_opacity",100);
 
-        config.touchPadYSensitity=prefs.getInt("seekbar_touchpad_sensitivity_y_opacity",100);
-
-        config.trackpadSensitivityX = prefs.getInt(SEEKBAR_TRACKPAD_SENSITIVITY_X, DEFAULT_TRACKPAD_SENSITIVITY_X);
-        config.trackpadSensitivityY = prefs.getInt(SEEKBAR_TRACKPAD_SENSITIVITY_Y, DEFAULT_TRACKPAD_SENSITIVITY_Y);
+        config.trackpadSensitivity = prefs.getInt(SEEKBAR_TRACKPAD_SENSITIVITY, DEFAULT_TRACKPAD_SENSITIVITY);
         config.trackpadDragDropVibration = prefs.getBoolean(CHECKBOX_TRACKPAD_DRAG_DROP_VIBRATION, DEFAULT_TRACKPAD_DRAG_DROP_VIBRATION);
         config.trackpadDragDropThreshold = prefs.getInt(SEEKBAR_TRACKPAD_DRAG_DROP_THRESHOLD, DEFAULT_TRACKPAD_DRAG_DROP_THRESHOLD);
         config.trackpadSwapAxis = prefs.getBoolean(CHECKBOX_TRACKPAD_SWAP_AXIS, DEFAULT_TRACKPAD_SWAP_AXIS);
@@ -1018,8 +1008,9 @@ public class PreferenceConfiguration {
         config.gamepadTouchpadAsMouse = prefs.getBoolean(GAMEPAD_TOUCHPAD_AS_MOUSE_PREF_STRING, DEFAULT_GAMEPAD_TOUCHPAD_AS_MOUSE);
         config.gamepadMotionSensors = prefs.getBoolean(GAMEPAD_MOTION_SENSORS_PREF_STRING, DEFAULT_GAMEPAD_MOTION_SENSORS);
         config.gamepadMotionOtherPads = prefs.getBoolean(GAMEPAD_MOTION_OTHER_PADS_PREF_STRING, DEFAULT_GAMEPAD_MOTION_OTHER_PADS);
-        config.gamepadMotionSensorsFallbackToDevice = prefs.getBoolean(GAMEPAD_MOTION_FALLBACK_PREF_STRING, DEFAULT_GAMEPAD_MOTION_FALLBACK);
-        config.forceMotionSensorsFallbackToDevice = prefs.getBoolean(FORCE_MOTION_SENSORS_FALLBACK_PREF_STRING, DEFAULT_FORCE_MOTION_SENSORS_FALLBACK);
+        String deviceMotion = prefs.getString(DEVICE_MOTION_PREF_STRING, DEVICE_OFF);
+        config.forceMotionSensorsFallbackToDevice = DEVICE_ALWAYS.equals(deviceMotion);
+        config.gamepadMotionSensorsFallbackToDevice = config.forceMotionSensorsFallbackToDevice || DEVICE_FALLBACK.equals(deviceMotion);
         config.gyroSmoothing = Math.max(0, Math.min(100, prefs.getInt(GYRO_SMOOTHING_PREF_STRING, DEFAULT_GYRO_SMOOTHING)));
         config.ambient = new com.limelight.binding.video.AmbientSettings(
                 prefs.getBoolean(com.limelight.binding.video.AmbientSettings.KEY_ENABLED, false),

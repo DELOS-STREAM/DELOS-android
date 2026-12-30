@@ -68,6 +68,13 @@ settings       | --es preview_screen settings                       | 5
 settings-display | --es preview_screen settings --es preview_tab display | 5
 settings-audio | --es preview_screen settings --es preview_tab audio | 5
 settings-controls | --es preview_screen settings --es preview_tab controls | 5
+settings-page-gamepad | --es preview_screen settings --es preview_tab controls --es preview_row seekbar_deadzone | 5
+settings-page-rumble | --es preview_screen settings --es preview_tab controls --es preview_row list_device_vibration | 5
+settings-page-gyroscope | --es preview_screen settings --es preview_tab controls --es preview_row checkbox_gamepad_motion_other_pads | 5
+settings-page-mouse | --es preview_screen settings --es preview_tab controls --es preview_row checkbox_mouse_nav_buttons | 5
+settings-page-keyboard | --es preview_screen settings --es preview_tab controls --es preview_row checkbox_force_qwerty | 5
+settings-page-menu | --es preview_screen settings --es preview_tab controls --es preview_row ui_stream_menu_swipe | 5
+settings-page-geranos | --es preview_screen settings --es preview_tab controls --es preview_row seekbar_geranos_scale --es preview_geranos gamepad | 5
 settings-appearance | --es preview_screen settings --es preview_tab appearance | 5
 settings-covers | --es preview_screen settings --es preview_tab covers | 5
 settings-devices | --es preview_screen settings --es preview_tab devices | 5
@@ -84,6 +91,7 @@ ps-settings-stream | --es preview_screen ps_settings --es preview_tab stream | 5
 ps-settings-picture | --es preview_screen ps_settings --es preview_tab picture | 5
 ps-settings-network | --es preview_screen ps_settings --es preview_tab network | 5
 ps-settings-controller | --es preview_screen ps_settings --es preview_tab controller | 5
+ps-settings-page-gyroscope | --es preview_screen ps_settings --es preview_tab controller --es preview_row ps_gyro_aim | 5
 ps-settings-audio | --es preview_screen ps_settings --es preview_tab audio | 5
 ps-settings-appearance | --es preview_screen ps_settings --es preview_tab appearance | 5
 ps4-settings-stream | --es preview_screen ps_settings --es preview_tab stream --ez preview_ps4 true | 5
@@ -91,6 +99,8 @@ profile        | --es preview_screen profile                        | 4
 game-options   | --es preview_screen game_options                   | 5
 game-settings  | --es preview_screen game_settings                  | 4
 game-settings-touch | --es preview_screen game_settings --ez preview_touch true | 4
+game-settings-controls | --es preview_screen game_options --es preview_keys 103,103,103 | 8
+game-settings-page | --es preview_screen game_options --es preview_keys 103,103,103,96,22,20,96 | 11
 settings-tabs  | --es preview_screen settings_tabs                  | 3
 settings-list  | --es preview_screen settings_list                  | 3
 top-menu       | --es preview_screen top_menu                       | 3
@@ -152,6 +162,7 @@ xbox-problem   | --es preview_screen xbox_problem --es preview_state unreachable
 xbox-problem-playtime | --es preview_screen xbox_problem --es preview_state playtime | 4
 xbox-settings  | --es preview_screen xbox_settings                  | 5
 xbox-settings-controls | --es preview_screen xbox_settings --es preview_tab controls | 5
+xbox-settings-page-rumble | --es preview_screen xbox_settings --es preview_tab controls --es preview_row list_device_vibration | 5
 xbox-settings-picture | --es preview_screen xbox_settings --es preview_tab picture | 5
 xbox-settings-network | --es preview_screen xbox_settings --es preview_tab network | 5
 xbox-settings-audio | --es preview_screen xbox_settings --es preview_tab audio | 5

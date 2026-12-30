@@ -34,6 +34,7 @@ public class DelosApplication extends Application {
         // Before anything reads the settings: what was set for the old on-screen gamepad becomes DELOS Geranos'
         com.limelight.binding.input.geranos.GeranosMigration.setBase(com.limelight.binding.input.geranos.GeranosControls.base(this));
         com.limelight.binding.input.geranos.GeranosMigration.run(this);
+        com.limelight.shell.settings.ControlsMigration.run(this);
     }
 
     @Override

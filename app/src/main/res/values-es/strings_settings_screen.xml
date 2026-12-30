@@ -244,12 +244,9 @@
     <string name="settings_section_enhancement">Mejora de imagen</string>
     <string name="settings_section_refresh">Frecuencia de actualización</string>
     <string name="settings_section_rumble">Vibración</string>
-    <string name="settings_section_motion">Sensores de movimiento</string>
-    <string name="settings_section_mouse">Ratón y táctil</string>
     <string name="settings_section_physical_keyboard">Teclado físico</string>
     <string name="settings_section_onscreen_keyboard">Teclado en pantalla</string>
     <string name="settings_section_send_keys">Enviar teclas</string>
-    <string name="settings_section_controllers">Mandos</string>
     <string name="settings_section_stream_audio">Audio del stream</string>
     <string name="settings_section_clipboard">Portapapeles</string>
     <string name="settings_section_colors">Tema y colores</string>

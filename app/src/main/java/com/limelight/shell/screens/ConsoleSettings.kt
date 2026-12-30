@@ -54,6 +54,9 @@ internal interface ConsoleTab {
     val icon: String
     val sections: List<ConsoleSection>
 
+    /** Its subpages, whose rows are the [sections]' (none: the tab lists its rows itself). */
+    val pages: List<SettingsPage> get() = emptyList()
+
     /** Its rows are settings, saved as they change; an account's are not, so its help has no autosave note. */
     val saves: Boolean get() = true
 
@@ -63,13 +66,14 @@ internal interface ConsoleTab {
 
 /**
  * The console settings search's entries: every row of every shown tab in [rowsByTab], found by its summary, help details and the
- * catalog's search [terms] (a row of the console alone has none); a result calls [open] with its own tab and row.
+ * catalog's search [terms] (a row of the console alone has none); [way]: where it stands in its tab; a result calls [open] with its own tab and row.
  */
 internal fun <T : ConsoleTab> consoleSearchEntries(
-    rowsByTab: Map<T, List<ConsoleRow>>, text: (Int) -> String, terms: (String) -> String?, open: (T, String) -> Unit,
+    rowsByTab: Map<T, List<ConsoleRow>>, text: (Int) -> String, terms: (String) -> String?, way: (T, String) -> String = { tab, key -> text(tab.section(key)) },
+    open: (T, String) -> Unit,
 ): List<SettingsSearchEntry> = rowsByTab.flatMap { (tab, rows) ->
     rows.map { row ->
-        SettingsSearchEntry(row.key, row.icon, row.label, text(tab.label), text(tab.section(row.key)),
+        SettingsSearchEntry(row.key, row.icon, row.label, text(tab.label), way(tab, row.key),
             "${row.summary} ${row.detail} ${terms(row.key).orEmpty()}") { open(tab, row.key) }
     }
 }
@@ -97,6 +101,8 @@ internal class ConsoleRow(
     val impact: SettingImpact? = null,
     /** DELOS Pearl's and DELOS Tide's rows: the background benchmark's result (the row's dot and its help's badge). */
     val gpuFit: com.limelight.shell.settings.GpuFitNote? = null,
+    /** The second line of a subpage's entry and of its advanced rows' switch. */
+    val line: String? = null,
 )
 
 /**
@@ -120,28 +126,45 @@ internal fun <T : ConsoleTab> ConsoleSettings(
     // The header, L1 / R1 and taps follow the selected tab at once; the content, its focus and its help the one it shows, which turns
     // to the selected one (TabTurn)
     val selected = tabs[tabIndex.coerceIn(0, tabs.lastIndex)]
-    val turn = rememberTabTurn(selected, { tabs.indexOf(it) }, tabs.size)
-    val tab = turn.shown
+    val allPages = remember(tabs) { tabs.flatMap { it.pages } }
+    // Back from a screen opened here (internet play's sign-in), and a search result: its tab, its subpage and its row
+    val place = rememberSaveable(saver = SettingsPlace.saver(allPages)) { SettingsPlace().apply { reveal(startRow, allPages) } }
+    val turn = rememberSettingsTurn(selected, place.page, { tabs.indexOf(it) }, tabs.size)
+    val shown = turn.shown
+    val tab = shown.tab
+    val transfer = rememberFocusTransfer()
+    var landing by remember { mutableStateOf(startRow) }
+    fun paged(tab: T, all: List<ConsoleRow>, page: SettingsPage?): PagedRows<ConsoleRow> = PagedRows(all, { it.key }, tab.pages, page, place.advanced, { one, _ ->
+        val line = pageLine(res, one) { key -> all.firstOrNull { it.key == key }?.value }
+        ConsoleRow(one.entry, one.icon, res.getString(one.label), res.getString(one.help), pageHelp(res, one, line), RowValue.Action {
+            transfer.request()
+            landing = null
+            place.open(one)
+        }, line = line.ifEmpty { null })
+    }) { hidden ->
+        val names = hidden.map { it.label }
+        ConsoleRow(SettingsPage.ADVANCED, Symbols.ADVANCED, res.getString(R.string.debug_advanced_label), advancedLine(names), advancedHelp(res, names),
+            RowValue.Toggle(place.advanced) { place.advanced = it }, line = advancedLine(names))
+    }
     if (search) {
-        val rowsByTab = tabs.associateWith { shown -> key(shown) { rowsOf(shown) } }
+        val rowsByTab = tabs.associateWith { shown -> key(shown) { rowsOf(shown).let { rows -> if (shown.pages.isEmpty()) rows else paged(shown, rows, null).list + rows } } }
         var found by remember { mutableStateOf<String?>(null) }
         rowsByTab.values.firstNotNullOfOrNull { rows -> rows.firstOrNull { it.key == found } }?.let { row ->
             PublishCompanionHelp(CompanionHelp(row.key, row.icon, row.label, row.detail, short = helpShort(row.summary, row.detail, row.label), side = side,
                 unavailable = !row.enabled, value = settingValue(res, row.value), impact = row.impact))
         }
         SettingsSearch(consoleSearchEntries(rowsByTab, { res.getString(it) },
-            terms) { shown, row -> shell.navigate(open(shown.name, row)) }, onFocused = { found = it })
+            terms, { shown, row -> if (shown.pages.isEmpty()) res.getString(shown.section(row)) else pageWay(res, shown.pages, row).orEmpty() },
+        ) { shown, row -> shell.navigate(open(shown.name, row)) }, onFocused = { found = it })
         return
     }
-    val rows = rowsOf(tab)
-    // Back from a screen opened here (internet play's sign-in): its tab and row again
-    var landing by remember { mutableStateOf(startRow) }
-    var focusedKey by remember(tab) { mutableStateOf<String?>(null) }
+    val paged = paged(tab, rowsOf(tab), shown.page)
+    val rows = paged.shown
+    var focusedKey by remember(shown) { mutableStateOf<String?>(null) }
     val focused = rows.firstOrNull { it.key == focusedKey }
-    val transfer = rememberFocusTransfer()
     val window = LocalWindowInfo.current
-    val scroll = remember(tab) { ScrollState(0) }
-    val navigation = key(tab) { rememberFocusedListNavigation(rows.map { it.key }) }
+    val scroll = remember(shown) { ScrollState(0) }
+    val navigation = key(shown) { rememberFocusedListNavigation(rows.map { it.key }) }
     val stage = LocalStage.current
     val k = stage.dpPerPx * LocalDensity.current.density
     val compact = stage.shape == StageShape.COMPACT
@@ -150,7 +173,13 @@ internal fun <T : ConsoleTab> ConsoleSettings(
     fun changeTab(next: Int) {
         if (next == tabIndex) return
         transfer.request()
+        place.leave()
+        landing = null
         tabIndex = next
+    }
+    PageBack(place.page) {
+        transfer.request()
+        landing = place.close()
     }
     DisposableEffect(shell, tabIndex, tabs) {
         val handler: (Int) -> Unit = { dir ->
@@ -160,8 +189,9 @@ internal fun <T : ConsoleTab> ConsoleSettings(
         shell.onShoulder = handler
         onDispose { if (shell.onShoulder === handler) shell.onShoulder = null }
     }
-    LaunchedEffect(tab, navigation, ready) {
-        if (!ready) return@LaunchedEffect
+    LaunchedEffect(shown, navigation, ready) {
+        // Closing a page: the row to land on is the next view's
+        if (!ready || shown != SettingsView(selected, place.page)) return@LaunchedEffect
         val first = landing?.takeIf { key -> rows.any { it.key == key } } ?: rows.firstOrNull()?.key ?: return@LaunchedEffect
         landing = null
         snapshotFlow { window.isWindowFocused }.first { it }
@@ -202,27 +232,20 @@ internal fun <T : ConsoleTab> ConsoleSettings(
     }
     val list: @Composable (Modifier) -> Unit = { listModifier ->
         // The rows stand on the side's background itself
-        CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView, LocalEntranceStagger provides rememberEntranceStagger(tab)) {
-            key(tab) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView, LocalEntranceStagger provides rememberEntranceStagger(shown)) {
+            key(shown) {
                 // One ring glides between the rows; the host carries the list's viewport, so the ring fades with the rows
                 SettingRowList(listModifier.settingListViewport(stage, scroll, SettingsLayout.listFade(compact))) {
                     Column(Modifier.fillMaxSize().focusedListBoundary(navigation).smoothWheelScrolling(scroll).verticalScroll(scroll)
                         .padding(start = (18f + SETTING_LIST_ROOM).px, end = (18f + SETTING_LIST_ROOM).px, top = 14.px, bottom = 140.px),
                         verticalArrangement = Arrangement.spacedBy(SETTING_ROWS.gap.px)) {
-                        var previousSection: Int? = null
-                        val laidOut = com.limelight.shell.ui.stagedRows(tab, rows.size, rows.indexOfFirst { it.key == landing })
-                        rows.take(laidOut).forEach { row ->
-                            val section = tab.section(row.key)
-                            if (section != previousSection) {
-                                key("section-$section") { SectionHeading(res.getString(section)) }
-                                previousSection = section
-                            }
-                            key(row.key) {
-                                SettingRow(row.icon, row.label, row.value, Modifier.focusedListRow(navigation, row.key),
-                                    enabled = row.enabled, impact = row.impact, beta = isBetaSetting(row.key),
-                                    danger = row.key == com.limelight.shell.settings.IGNORE_LIMITS_KEY,
-                                    subtitle = settingSubtitle(res, row.key), status = row.gpuFit?.takeIf { SettingsHelp.showsGpuFitDot(row.key) }?.state?.tone(), onFocused = { focusedKey = row.key })
-                            }
+                        val laidOut = com.limelight.shell.ui.stagedRows(shown, paged.list.size, rows.indexOfFirst { it.key == landing })
+                        SettingsRows(paged, { it.key }, { row -> if (tab.pages.isEmpty()) res.getString(tab.section(row.key)) else paged.page?.let { pageHeading(res, it, row.key) } },
+                            place.advanced, laidOut) { row, at ->
+                            SettingRow(row.icon, row.label, row.value, at.focusedListRow(navigation, row.key),
+                                enabled = row.enabled, impact = row.impact, beta = isBetaSetting(row.key),
+                                danger = row.key == com.limelight.shell.settings.IGNORE_LIMITS_KEY,
+                                subtitle = row.line ?: settingSubtitle(res, row.key), status = row.gpuFit?.takeIf { SettingsHelp.showsGpuFitDot(row.key) }?.state?.tone(), onFocused = { focusedKey = row.key })
                         }
                     }
                 }
@@ -234,7 +257,7 @@ internal fun <T : ConsoleTab> ConsoleSettings(
         FocusTransferTarget(transfer, holds = { turn.leaving })
         // "Settings", as on PC (#179): the status bar's badge says which ones
         SettingsHeader(SettingsLayout.top(stage), headerTabs, tabIndex.coerceIn(0, tabs.lastIndex), ::changeTab,
-            title = { HeaderTitle(stringResource(R.string.settings_screen_title)) }, buttonBreath = searchBreath, list = navigation) {
+            title = { SettingsTitle(place.page, res.getString(selected.label)) }, buttonBreath = searchBreath, list = navigation) {
             SearchCircle(searchBreath, navigation, { focusedKey }) { shell.onSettingsSearch?.invoke() }
         }
         if (compact) {
@@ -251,7 +274,7 @@ internal fun <T : ConsoleTab> ConsoleSettings(
                 list(Modifier.weight(1f).fillMaxWidth())
                 if (!hideDescription) {
                     val dockHeight = HelpDockLayout.height(stage.stageHeight, listTop + 14f, bottom, SettingsLayout.tallRow(stage))
-                    ConsoleSettingsPanel(tab, focused, Modifier.fillMaxWidth().heightIn(max = dockHeight.px), note, extra, dock = true, rows = rows)
+                    ConsoleSettingsPanel(tab, focused, Modifier.fillMaxWidth().heightIn(max = dockHeight.px), note, extra, dock = true, rows = paged.whole)
                 }
             }
         } else {

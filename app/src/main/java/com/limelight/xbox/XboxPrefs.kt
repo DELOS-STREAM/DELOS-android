@@ -1,9 +1,11 @@
 package com.limelight.xbox
 
 import com.limelight.binding.input.geranos.GeranosMigration
+import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.ps.PsPrefs
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.SharedPreferences
+import com.limelight.shell.settings.ControlsMigration
 
 /**
  * The XBOX stream settings, separate from every PC profile and from the PlayStation's: their own preferences file. The classic stream keys
@@ -59,13 +61,14 @@ internal object XboxPrefs {
             .putString("video_format", "neverh265")
             .putBoolean("checkbox_enable_hdr", false)
             // As on PlayStation: a handheld whose built-in controls announce no vibrator still plays the console's rumble
-            .putBoolean("checkbox_vibrate_fallback", true)
+            .putString(PreferenceConfiguration.DEVICE_VIBRATION_PREF_STRING, PreferenceConfiguration.DEVICE_FALLBACK)
             .apply()
         // An older file has another size there for "auto"
         val classic = classicSize(size(prefs))
         if (prefs.getString(RESOLUTION, null) != classic) prefs.edit().putString(RESOLUTION, classic).apply()
         PsPrefs.migratePacing(prefs)
         GeranosMigration.migrate(prefs)
+        ControlsMigration.migrate(prefs)
         return prefs
     }
 

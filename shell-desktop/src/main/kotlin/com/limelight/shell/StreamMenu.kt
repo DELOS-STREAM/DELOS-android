@@ -451,7 +451,7 @@ class StreamMenu(private val game: StreamSession) {
         override val gyroSmoothingAvailable get() = gyroSmoothingShown(com.limelight.shell.settings.gamepadSensorSdk, false)
         override val gyroSmoothingEnabled get() = com.limelight.shell.settings.gyroSourceEnabled(com.limelight.shell.settings.gamepadSensorSdk,
             mapOf("checkbox_gamepad_motion_sensors" to prefs.gamepadMotionSensors,
-                "checkbox_gamepad_motion_fallback" to prefs.gamepadMotionSensorsFallbackToDevice))
+                PreferenceConfiguration.DEVICE_MOTION_PREF_STRING to if (prefs.gamepadMotionSensorsFallbackToDevice) PreferenceConfiguration.DEVICE_FALLBACK else PreferenceConfiguration.DEVICE_OFF))
         override val gyroSmoothing get() = prefs.gyroSmoothing
         override fun setGyroSmoothing(percent: Int) {
             prefs.gyroSmoothing = percent.coerceIn(0, 100)

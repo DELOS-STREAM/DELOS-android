@@ -442,12 +442,12 @@ The tabs of settings, per-app settings and artwork are `TabPill` in `screens/Set
 
 ### 9.0 Header row and tab text
 
-Settings, the PlayStation settings and the per-game settings share ONE header row (owner, 2026-12-18; `screens/SettingsHeader.kt ·
+Settings, the consoles' settings and the per-game settings share ONE header row (owner, 2026-12-18; `screens/SettingsHeader.kt ·
 SettingsHeader`, Apple `SettingsHeader.swift`), at the content area's top on every shape:
 
 | Element | Value |
 |---|---|
-| Title | Left, exactly flush with the content's left edge (the margin: 150 on 16:9, 48 + cutout compact); Unbounded SemiBold 34 (was 46 on its own row). Per game: the eyebrow over the game's name (34), which keeps at least 240 px when the tabs need the room |
+| Title | Left, exactly flush with the content's left edge (the margin: 150 on 16:9, 48 + cutout compact); Unbounded SemiBold 34 (was 46 on its own row). Per game: the eyebrow over the game's name (34), which keeps at least 240 px when the tabs need the room. On a subpage: the tab's name (per game "the game · the tab") over the page's, in the same look, always whole |
 | Tabs | The L1 / R1 row between the title (32 px after it) and the button: centred on the stage while that keeps them in their room, else flush against the button; scrolling inside their room where wider |
 | Button | A round icon button (`CircleIconButton`, the tab row's height, 64 at least), exactly flush with the content's right edge: Search (Settings and the PlayStation settings; Y), per game Reset all with the custom count on it |
 | Breathing | While the button has the focus the tabs give way toward the start (`SettingsLayout.circleGive`) |
@@ -475,6 +475,21 @@ An alphabet with more rows (Czech, Korean, Japanese, Ukrainian) moves Delete and
 Space to the end of the keys, the keys as large as the room allows down to the 64 px target; where even that is too
 small, the keys keep their size and scroll up and down in their box (owner, 2026-12-15, prototype `build/audit-protos/search`,
 "B, then C"; `LetterPicker.fit`). The compact picker (two rows scrolling sideways) is unchanged.
+
+### Subpages of Controls
+
+Controls is a list of entries, each opening its own page (owner, 2026-12-31; [Settings subpage](../DESIGN_SYSTEM.md#settings-subpage)): Gamepad, Rumble,
+Gyroscope, DELOS Geranos, Mouse and trackpad, Keyboard, Stream menu; on a console Gamepad, Rumble and Gyroscope. `settings/ControlsPages.kt` is the
+one table; which row stands where: [Settings](../SETTINGS.md#controls).
+
+| Event | What happens |
+|---|---|
+| A or a tap on an entry | The page comes in from the right, the focus on its first row |
+| B on a page | Back to the entries, the focus on the page's entry; B there leaves the screen |
+| L1 / R1, a tab, a swipe | The next tab; Controls opens at its entries again |
+| Advanced | Its rows open under it, the focus stays on the switch |
+| A search result | Its page at the row, Advanced open when the row is one of its rows |
+| Settings opened anew | The entries |
 
 ### PlayStation settings tabs
 

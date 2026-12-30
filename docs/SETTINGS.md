@@ -27,7 +27,7 @@ visibility rule changes.
 | Stream | Aspect ratio (first; filters the resolutions), resolution, frame rate, bitrate, codec, HDR (under the codec), frame pacing, latency, Wi-Fi keep-alive |
 | Display | Scaling, orientation, display modes, variable refresh rate, virtual display, color range, DELOS Tide frame generation, Picture-in-Picture and performance overlay |
 | Audio | Channels, audio effects, playback on the PC and interface sounds |
-| Controls | Gamepad, mouse, touch, keyboard, clipboard, virtual controls, editable layouts and interface haptics |
+| Controls | Seven subpages: [Controls](#controls) |
 | Appearance | Theme (Auto, Light or Dark), wallpaper colors, backgrounds, interface size (Automatic or 80–120 %), animation and the remaining interface options |
 | Covers | PC and SteamGridDB artwork, API key (with **Scan QR code** attached under it, and **Use your phone (QR code)** in the key dialog: the key is entered on a phone over the local network), automatic and bulk downloads, per-app artwork selection |
 | Devices | Default PC, skipping the start screen, device management and pairing |
@@ -75,7 +75,7 @@ of nearest height and keeps any other. A PlayStation stream keeps its fixed 16:9
 | Stream | Video quality; Timing and decoding; Network |
 | Display | Picture; Image enhancement; Refresh rate; Displays; Statistics |
 | Audio | Stream audio; Interface |
-| Controls | Controllers; Rumble; Motion sensors; Mouse and touch; Physical keyboard; On-screen keyboard; Send keys; Clipboard; Stream menu; Interface |
+| Controls | Seven subpages: [Controls](#controls) |
 | Appearance | Theme and colors; Backgrounds; Ambient mode; Interface |
 | Covers | SteamGridDB |
 | Devices | Paired PCs; Startup |
@@ -86,8 +86,7 @@ PyroWave is selected, then HDR, **Test link** and **Use recommended bitrate**, t
 bitrate editors in the same order, the metered bitrate and **Show all frame rates** (`checkbox_unlock_fps`, formerly
 *Higher frame rates*). That switch adds the rates above the screen's own to Video frame rate, including 144, 165 and
 240 FPS, so it adds choices on 120 Hz screens too; a 144, 165 or 240 Hz screen's own rate keeps its Native entry in place
-of the preset with the same rate. Display joins statistics position to visibility and compact mode. Controls keeps USB compatibility,
-rumble, gyro, mouse, physical keyboard, on-screen keyboard, Send keys and clipboard in distinct groups, with dependencies after their parent.
+of the preset with the same rate. Display joins statistics position to visibility and compact mode.
 Appearance separates colors, backgrounds and interface options. Devices places management/pairing before startup;
 About places Debug Info and debug-only tools beside diagnostic logs rather than update controls.
 
@@ -129,7 +128,41 @@ preset keys through `RumblePreferences` (see [RUMBLE.md](RUMBLE.md)) and reads C
   - A TV has no Auto, and a stored one is Dark. A TV user cannot change the mode: the settings of Android TV and Google TV have no row for it (AOSP `TvSettings` 14; the Google TV 14 emulator image, Display & Sound and Accessibility), the system locks it (`config_lockDayNightMode`), and the fixed value differs (AOSP's default is light, Google TV's image says dark). Android's guide names Settings → Display → Theme, which a TV's settings do not have ([dark theme](https://developer.android.com/develop/ui/views/theming/darktheme)), and builds TV interfaces from dark themes ([TV color system](https://developer.android.com/design/ui/tv/guides/styles/color-system)).
   - DELOS for Linux: the host reads the desktop's colour scheme and tells `SystemTheme.update` (shell-desktop). The first frame of an Auto profile waits for its first answer, at most until 300 ms after it was asked at the start, so a light desktop does not see DELOS dark first. The desktop may still answer after the interface shows; the theme then fades and the row offers Auto from then on. No answer, or Steam's Game Mode: no Auto, and a stored one is Dark.
 - `ui_edge_blur` (Appearance → Interface, after Animations, and the PlayStation settings' Appearance → Interface: one value of the profile in `AppearanceStore`, a change in either row shows in the other; default Soft; no row on a TV): Off, Soft or Strong, the blur of an element's fading scroll edge (`settings/AppearanceStore.kt · EdgeBlur`, `ui/EdgeDissolve.kt`, `screens/NativeSettings.kt · edgeBlurValue`; owner, 2026-12-15). The row shows the words only; Soft is σ 8 and Strong σ 16 stage px at the fade's outer end. Always the plain fade on a TV, in Battery Saver, with Animations Reduced and below Android 12; the help names the last three (the TV has no row); DELOS for Linux also on Skiko's software renderer. Applied at once to every edge, including the stream menu's and the statistics'. Debug builds: `adb shell am start -S -n io.github.meitoncz.delos.debug/com.limelight.shell.ShellActivity --es debug_edge_blur OFF|SOFT|STRONG` sets it as the row does; `--ez debug_edge_blur_cost true` shows the cost line. Rule and drawing: [Design system](DESIGN_SYSTEM.md#effects).
-- `ui_haptics` (Controls → Interface, default on, app-wide in `AppearanceStore`): interface haptics. Every cue that buzzes has one of five feels (`CueHaptic`, `shell/ui/CueHaptics.kt`; owner, 2026-12-13), the same on both grips, rendered by each output as well as it can and differing in length, rhythm, pitch and envelope at once (owner, 2026-12-13: a bit stronger, and clearly different): a tick for moves, steps and menus (very short and sharp), a click for selections (a firm two-stage thunk), a soft click for going back (a long gentle low swell), a double for an error (two strong buzzes 200 ms apart, start to start) and a swipe for a tab switch (a longer sweep ramping up). A cue plays on the device (composed primitives on a proper haptic actuator, `primitivesFor`, else the system's touch feedback; on a plain rumble motor such as the Odin's motor pulses, `CueHaptics.buzzFor`: a tick 50 ms full, a click 70 ms full ringing on 40 ms at 44 %, a soft click a 160 ms swell 25-50-69-38 %, a double two full 70 ms pulses, a swipe a 130 ms ramp 38-63-82-100 %) and, on Android 12+, on every connected external game controller with a vibrator through `InputDevice.getVibratorManager()` (the same motor pulses), a wired DualSense's voice coils (`voiceCoilTones`: short tones, a gliding one for the swipe) and a wired Razer Kishi V3 Pro (XL) (`CueHaptics.kishiClicks`), whose haptics interface the cues hold while the shell or the stream menu is in front and the switch is on (`RazerHapticsOutput`, docs/RUMBLE.md). Toasts, undo, a controller coming or going and the end of a stream never buzz. Limit: a USB controller run by DELOS's own driver (`binding/input/driver`, e.g. a wired DualSense or Xbox pad with **Claim all USB devices**) is not an Android input device and belongs to the stream's `UsbDriverService`, which the shell does not bind, so it gets no interface haptics; built-in handheld controls are left to the device vibration. The desktop shell (DELOS for Linux) has no motor of its own: its cues go to the app's controllers (`CuePads`), and the Haptics rows (here and in the side menu) show only while one that can vibrate is connected (`uiHapticsAvailable`).
+- `ui_haptics` (Controls → Rumble, default on, app-wide in `AppearanceStore`): interface haptics. Every cue that buzzes has one of five feels (`CueHaptic`, `shell/ui/CueHaptics.kt`; owner, 2026-12-13), the same on both grips, rendered by each output as well as it can and differing in length, rhythm, pitch and envelope at once (owner, 2026-12-13: a bit stronger, and clearly different): a tick for moves, steps and menus (very short and sharp), a click for selections (a firm two-stage thunk), a soft click for going back (a long gentle low swell), a double for an error (two strong buzzes 200 ms apart, start to start) and a swipe for a tab switch (a longer sweep ramping up). A cue plays on the device (composed primitives on a proper haptic actuator, `primitivesFor`, else the system's touch feedback; on a plain rumble motor such as the Odin's motor pulses, `CueHaptics.buzzFor`: a tick 50 ms full, a click 70 ms full ringing on 40 ms at 44 %, a soft click a 160 ms swell 25-50-69-38 %, a double two full 70 ms pulses, a swipe a 130 ms ramp 38-63-82-100 %) and, on Android 12+, on every connected external game controller with a vibrator through `InputDevice.getVibratorManager()` (the same motor pulses), a wired DualSense's voice coils (`voiceCoilTones`: short tones, a gliding one for the swipe) and a wired Razer Kishi V3 Pro (XL) (`CueHaptics.kishiClicks`), whose haptics interface the cues hold while the shell or the stream menu is in front and the switch is on (`RazerHapticsOutput`, docs/RUMBLE.md). Toasts, undo, a controller coming or going and the end of a stream never buzz. Limit: a USB controller run by DELOS's own driver (`binding/input/driver`, e.g. a wired DualSense or Xbox pad with **Claim all USB devices**) is not an Android input device and belongs to the stream's `UsbDriverService`, which the shell does not bind, so it gets no interface haptics; built-in handheld controls are left to the device vibration. The desktop shell (DELOS for Linux) has no motor of its own: its cues go to the app's controllers (`CuePads`), and the Haptics rows (here and in the side menu) show only while one that can vibrate is connected (`uiHapticsAvailable`).
+
+## Controls
+
+Controls opens as a list of subpages (owner, 2026-12-31; the look and the way back: [gui/MENUS_AND_SETTINGS.md](gui/MENUS_AND_SETTINGS.md#subpages-of-controls)).
+`ControlsPages.kt` gives every row one page; the settings of one app show the same pages without the app-wide rows.
+
+| Page | Rows | Under Advanced |
+|---|---|---|
+| Gamepad | Stick dead zone, swap A/B and X/Y, USB driver, USB DualSense | Automatic detection, battery state, USB driver for every pad, Joy-Con fix |
+| Rumble | Gamepad rumble, rumble feel, its strength, **Device rumble**, its strength, interface haptics | |
+| Gyroscope | External gamepad gyroscope, **Device gyroscope**, gyro smoothing | Gyroscope on other gamepads |
+| DELOS Geranos | The switch and, while it is on, its rows | The game's dead zone; rumble feel and device strength once more |
+| Mouse and trackpad | Touchscreen: mode, **screen trackpad speed**, custom touch sensitivity, **touch sensitivity**, multi-touch gestures, remember zoom and pan. Mouse and trackpad: remote desktop mouse, **trackpad speed**. Gamepad as mouse: the switch, the scrolling stick, the pad's touchpad | Sensitivity on the whole screen, recenter at the edge, local cursor, Back and Forward buttons, swap axes, drag and drop vibration and hold |
+| Keyboard | On-screen keyboard, Physical keyboard, Send keys, Clipboard | Swipe and voice typing, QWERTY, generated key presses, hide the built-in keys, clipboard messages, hide the clipboard's content |
+| Stream menu | Extra button, swipe up | |
+
+A console's pages are Gamepad (dead zone, swapped buttons; PlayStation: USB DualSense, the touchscreen as a touchpad), Rumble (gamepad rumble, feel,
+strength, device rumble) and Gyroscope (gyro aiming and its two axes, device gyroscope, smoothing).
+
+**Merged rows.** The rows in bold replace two each. A speed has one value for every direction, kept under the key of the horizontal one
+(`seekbar_trackpad_sensitivity_x`, `seekbar_touchpad_sensitivity_opacity`, `seekbar_touch_sensitivity_opacity_x`). `list_device_vibration` and `list_device_motion` are
+`off`, `fallback` (where the gamepad cannot) or `always`. `ControlsMigration` carries over what an older version stored, at every start and in every place: the
+default preferences, the profiles with their per-app overrides, the linked stream profiles and the consoles' files.
+
+| Stored before | Becomes |
+|---|---|
+| A horizontal and a vertical speed | The horizontal one; a vertical one alone is dropped |
+| `checkbox_vibrate_fallback` off / on | `list_device_vibration` `off` / `fallback` |
+| `checkbox_enable_device_rumble` on, whatever the fallback | `always` (the device vibrated without the fallback as well) |
+| `checkbox_gamepad_motion_fallback` off / on | `list_device_motion` `off` / `fallback` |
+| `checkbox_force_device_motion` on | `always` with the fallback on, else `off` (it did nothing alone) |
+| An app's override of one switch of a pair | The app's own choice, from that switch and the profile's other one |
+
+A choice that is already stored wins, and the old keys are deleted, so a second run changes nothing.
 
 ## PlayStation settings
 
@@ -144,7 +177,7 @@ The same localized heading component groups every console row without adding foc
 | Stream | Video quality |
 | Picture | Picture; Image enhancement; Displays; Statistics |
 | Network | Network; Internet play (Android, PS5 only) |
-| Controls | Controllers; Rumble; Motion sensors |
+| Controls | Three subpages: Gamepad; Rumble; Gyroscope ([Controls](#controls)) |
 | Audio | Stream audio |
 | Appearance | Ambient mode (the console's own values); Interface: Edge blur (the profile's `ui_edge_blur`, the PC settings' row; no row on a TV, and a tab with no row left is not shown) |
 
@@ -162,7 +195,7 @@ Rumble and gyro dependents follow their parents. HDR sits in Stream → Video ri
 PiP moves from Network to Picture → Displays; keys, values, permissions and capability gates remain unchanged.
 
 The complete, unfiltered layout has only these intentional single-row sections: global Network (Wi-Fi keep-alive),
-global Audio → Interface (shell sounds), global Controls → Interface (shell haptics), and console Picture → Displays
+global Audio → Interface (shell sounds), three on the subpages of Controls (Physical keyboard, Clipboard, the gyroscope's Advanced), and console Picture → Displays
 (observer PiP, its only window-mode setting) and console Appearance → Interface (Edge blur). Conditional hardware filtering can leave a section with one row;
 that never removes or hides the surviving setting. Native OSC opacity shares Mouse and touch, not a standalone section.
 Covers keeps one complete SteamGridDB group; Devices keeps Paired PCs then Startup; About keeps app information,
@@ -273,18 +306,17 @@ its on/off, mode, sharpness and supersampling rows return all-`NONE` (dimmed chi
 
 ## Motion rows and Gyro smoothing (#77)
 
-The motion rows of Controls → Motion sensors keep their preference keys (stored values, profiles) and have these names:
+The motion rows are on Controls → Gyroscope:
 
 | Key | Row |
 |---|---|
 | `checkbox_gamepad_motion_sensors` | External gamepad gyroscope (was *Allow use of gamepad motion sensors*; Android 12+) |
 | `checkbox_gamepad_motion_other_pads` | **Gyroscope on other gamepads**, default off: a pad that is not a PlayStation pad sends its motion sensors too, and the PC then sees it as a PlayStation pad ([CONTROLLER_STATE.md](CONTROLLER_STATE.md#the-announced-type-padarrival-2026-12-05)) |
-| `checkbox_gamepad_motion_fallback` | Built-in device gyroscope (was *Emulate gamepad motion sensor support*) |
-| `checkbox_force_device_motion` | Always use built-in device gyroscope (was *Always use device's motion sensors*) |
+| `list_device_motion` | **Device gyroscope**: Off (default), When the gamepad has none, Always ([Controls](#controls)) |
 | `seekbar_gyro_smoothing` | **Gyro smoothing**, 0 to 100 %, default 0 = off |
 
 Search still finds the rows by their old names (the English aliases in `SearchAliases`, `screens/SettingsSearchAliases.kt`, next to the localized `settings_search_alias_*` synonyms). All four
-are per-app settings (App settings, Stream tab, after the codec rows; `GameSettingsStore.GYRO_KEYS`), with the same hiding and
+are per-app settings (App settings, Controls → Gyroscope), with the same hiding and
 enabling rules evaluated on the app's effective values. Gyro smoothing is hidden where there is no motion source at all (below Android 12 without an
 accelerometer or gyroscope feature; `SettingsCapabilities.motionHiddenKeys`) and disabled while both the external and the
 built-in source are off (`gyroSourceEnabled`). The Settings screen is not open during a stream, so a change made there applies to the next stream. The stream menu's
@@ -294,8 +326,8 @@ sensor threads) for this stream and keeps it automatically (`MenuAutoSave`, like
 ## Hidden key-layout settings
 
 The touch-mouse settings that issue #65 hid are visible again (handhelds have touchscreens):
-Controls → Mouse and touch lists the touchscreen mode, absolute mouse mode, trackpad and touch sensitivity, drag and drop,
-axis swap and remembered zoom and pan; Controls → Touch controls, the first section, lists DELOS Geranos ([gui/GERANOS.md](gui/GERANOS.md)). A touchscreen mode chosen in the stream menu applies at once and becomes the
+Controls → Mouse and trackpad lists the touchscreen mode, absolute mouse mode, trackpad speeds and touch sensitivity, drag and drop,
+axis swap and remembered zoom and pan; Controls → DELOS Geranos lists the touch gamepad ([gui/GERANOS.md](gui/GERANOS.md)). A touchscreen mode chosen in the stream menu applies at once and becomes the
 saved touchscreen mode (there is no separate "Remember mouse mode" switch any more).
 
 On a device without a touchscreen (Android TV; `PackageManager.FEATURE_TOUCHSCREEN`) the touch-only rows are hidden in

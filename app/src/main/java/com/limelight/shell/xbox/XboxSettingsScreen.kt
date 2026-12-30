@@ -38,7 +38,9 @@ import com.limelight.shell.screens.ConsoleSection
 import com.limelight.shell.screens.ConsoleSettings
 import com.limelight.shell.screens.ConsoleTab
 import com.limelight.shell.settings.Appearance
+import com.limelight.shell.settings.ControlsPages
 import com.limelight.shell.settings.SettingsCapabilities
+import com.limelight.shell.settings.SettingsPage
 import com.limelight.shell.settings.StreamSettingsStore
 import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.side.ShellSide
@@ -87,6 +89,10 @@ internal enum class XboxSettingsTab(@StringRes override val label: Int, override
     override val sections: List<ConsoleSection> = own ?: like!!.sections
         .map { it.copy(keys = it.keys.filter { key -> key !in LEFT_OUT }) }.filter { it.keys.isNotEmpty() }
     override val saves: Boolean get() = this != ACCOUNT
+
+    override val pages: List<SettingsPage> = like?.pages.orEmpty().mapNotNull {
+        if (it.id == ControlsPages.GAMEPAD) it.without(LEFT_OUT, R.string.settings_page_gamepad_xbox_help) else it.without(LEFT_OUT)
+    }
 
     companion object {
         /** An XBOX: 30 or 60 pictures of H.264 without HDR, whose bitrate ends where its quality tier does. */

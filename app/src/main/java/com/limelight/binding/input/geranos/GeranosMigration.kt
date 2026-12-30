@@ -1,20 +1,16 @@
 package com.limelight.binding.input.geranos
 
 import com.limelight.preferences.PreferenceConfiguration
-import com.limelight.profiles.ProfilesManager
 import com.limelight.shell.data.deletePreferences
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.PreferenceManager
 import com.limelight.shell.platform.SharedPreferences
-import com.limelight.shell.settings.GameSettingsStore
-import com.limelight.shell.settings.putSetting
+import com.limelight.shell.settings.StoredSettings
 import kotlin.math.roundToInt
-import org.json.JSONArray
 
 /**
- * Carries what was set for the free on-screen gamepad (until 1.7) over to DELOS Geranos and deletes it (owner, 2026-12-29). There is no
- * "done" flag: only the old keys say that something is left to do, so a second run changes nothing and a profile file brought back from a
- * backup of an older version is carried over as well. The size of DELOS Geranos itself went the same way when 100 % became what suits the screen
+ * Carries what was set for the free on-screen gamepad (until 1.7) over to DELOS Geranos and deletes it (owner, 2026-12-29;
+ * [StoredSettings]). The size of DELOS Geranos itself went the same way when 100 % became what suits the screen
  * (owner, 2026-12-30): a size the player had set stays as large in the hand, 100 stays 100.
  */
 object GeranosMigration {
@@ -41,29 +37,13 @@ object GeranosMigration {
     /** Everything of the PC side: the default preferences, every profile's, the linked stream profiles and the stored layouts. */
     @JvmStatic
     fun run(context: Context) {
-        val shared = PreferenceManager.getDefaultSharedPreferences(context)
-        migrate(shared)
+        StoredSettings.rewrite(context, ::changes)
         deletePreferences(context, LAYOUT)
-        for (id in profileIds(shared)) {
-            migrate(context.getSharedPreferences("ui_profile_$id", Context.MODE_PRIVATE))
-            deletePreferences(context, "ui_layout_${id}_$LAYOUT")
-        }
-        val manager = ProfilesManager.getInstance()
-        for (profile in manager.profiles) {
-            val options = profile.options ?: continue
-            val changes = changes(options)
-            if (changes.isEmpty()) continue
-            profile.options = LinkedHashMap(options).apply { for ((key, value) in changes) if (value == null) remove(key) else put(key, value) }
-            manager.update(profile)
-        }
+        for (id in StoredSettings.profileIds(PreferenceManager.getDefaultSharedPreferences(context))) deletePreferences(context, "ui_layout_${id}_$LAYOUT")
     }
 
     /** One file of settings: a profile's with its per-game overrides, or a console's. */
-    fun migrate(prefs: SharedPreferences) {
-        val changes = changes(prefs.all)
-        if (changes.isEmpty()) return
-        prefs.edit().apply { for ((key, value) in changes) putSetting(key, value) }.apply()
-    }
+    fun migrate(prefs: SharedPreferences) = StoredSettings.rewrite(prefs, ::changes)
 
     /**
      * What to write into [stored] settings, null for a key to delete. In the settings themselves and in every game's overrides: the old
@@ -73,13 +53,11 @@ object GeranosMigration {
      */
     internal fun changes(stored: Map<String, *>): Map<String, Any?> {
         val changes = LinkedHashMap<String, Any?>()
-        for ((key, value) in stored) {
-            val scope = scopeOf(key, SIZE) ?: continue
-            changes[key] = null
-            if (value is Number && scope + GeranosPrefs.SIZE !in stored) changes[scope + GeranosPrefs.SIZE] = sized(value.toInt())
+        for (scope in StoredSettings.scopes(stored, listOf(SIZE))) {
+            changes[scope + SIZE] = null
+            (stored[scope + SIZE] as? Number)?.let { if (scope + GeranosPrefs.SIZE !in stored) changes[scope + GeranosPrefs.SIZE] = sized(it.toInt()) }
         }
-        val scopes = stored.keys.mapNotNullTo(LinkedHashSet()) { key -> OLD_KEYS.firstNotNullOfOrNull { scopeOf(key, it) } }
-        for (scope in scopes) {
+        for (scope in StoredSettings.scopes(stored, OLD_KEYS)) {
             val game = scope.isNotEmpty()
             fun take(key: String, value: Any) { if (scope + key !in stored) changes[scope + key] = value }
             val opacity = (stored[scope + OPACITY] as? Number)?.toInt()?.coerceIn(0, 100)?.takeIf { game || it != OPACITY_DEFAULT }
@@ -104,14 +82,4 @@ object GeranosMigration {
     /** The old [percent] as one of [base], on the slider's steps and in its range. */
     private fun sized(percent: Int): Int =
         if (percent == 100) 100 else ((percent / base / 5).roundToInt() * 5).coerceIn(GeranosPrefs.SIZES)
-
-    /** What stands before the setting [name] in [key]: nothing in the settings themselves, a game's prefix in its overrides; null for any other key. */
-    private fun scopeOf(key: String, name: String): String? =
-        if (key.endsWith(name)) key.removeSuffix(name).takeIf { it.isEmpty() || it.startsWith(GameSettingsStore.GAME_PREFIX) } else null
-
-    /** The profiles, and those deleted in the last run, whose files go at this start. */
-    private fun profileIds(shared: SharedPreferences): Set<String> = runCatching {
-        val users = JSONArray(shared.getString("ui_profiles", "[]"))
-        (0 until users.length()).mapTo(HashSet()) { users.getJSONObject(it).getString("id") }
-    }.getOrDefault(emptySet<String>()) + shared.getStringSet("ui_profiles_deleted", emptySet()).orEmpty()
 }

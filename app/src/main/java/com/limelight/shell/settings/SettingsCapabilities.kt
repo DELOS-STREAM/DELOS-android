@@ -198,7 +198,7 @@ data class SettingsCapabilities(
             if (!device.usbHost) hidden += setOf("checkbox_usb_driver", "checkbox_usb_bind_all", "checkbox_dualsense_usb", "checkbox_sound_on_device",
                 com.limelight.ps.PsPrefs.SOUND_ON_DEVICE)
             if (!device.pictureInPicture || device.fireOs) hidden += "checkbox_enable_pip"
-            if (!device.vibrator) hidden += setOf("checkbox_vibrate_fallback", "seekbar_vibrate_fallback_strength", "checkbox_vibrate_keyboard", "checkbox_enable_device_rumble", "list_rumble_feel", GeranosPrefs.RUMBLE)
+            if (!device.vibrator) hidden += setOf(PreferenceConfiguration.DEVICE_VIBRATION_PREF_STRING, "seekbar_vibrate_fallback_strength", "checkbox_vibrate_keyboard", "list_rumble_feel", GeranosPrefs.RUMBLE)
             if (!device.amplitudeControl) hidden += "seekbar_vibrate_fallback_strength"
             val hdr10 = device.hdr10
             val main10 = device.main10
@@ -242,7 +242,7 @@ data class SettingsCapabilities(
          */
         internal fun motionHiddenKeys(sdk: Int, hasDeviceSensors: Boolean): Set<String> = buildSet {
             if (sdk < 31) addAll(setOf("checkbox_gamepad_motion_sensors", "checkbox_gamepad_motion_other_pads"))
-            if (!hasDeviceSensors) addAll(setOf("checkbox_force_device_motion", "checkbox_gamepad_motion_fallback"))
+            if (!hasDeviceSensors) add(PreferenceConfiguration.DEVICE_MOTION_PREF_STRING)
             if (sdk < 31 && !hasDeviceSensors) add("seekbar_gyro_smoothing")
         }
 

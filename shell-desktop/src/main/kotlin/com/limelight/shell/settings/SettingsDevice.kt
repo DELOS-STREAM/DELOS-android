@@ -91,7 +91,6 @@ internal val platformSdk: Int get() = 0
  */
 private val platformUnportedRows: Set<String> = setOf(
     "seekbar_trackpad_sensitivity_x",
-    "seekbar_trackpad_sensitivity_y",
     "checkbox_trackpad_swap_axis",
     "checkbox_trackpad_drag_drop_vibration",
     "seekbar_trackpad_drag_drop_threshold",

@@ -5,6 +5,7 @@ import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.SharedPreferences
 import com.limelight.shell.platform.psDefaultBitrate
+import com.limelight.shell.settings.ControlsMigration
 
 /**
  * The PlayStation stream settings, separate from every PC profile: their own preferences file. The classic stream keys
@@ -236,7 +237,9 @@ object PsPrefs {
     private fun migrate(prefs: SharedPreferences): SharedPreferences {
         // A handheld's built-in controls may announce themselves as an external pad without a vibrator (the Odin in Xbox mode):
         // the device vibrates for them, so a console's rumble and haptics are felt (owner, 2026-11-23). Written once, a setting.
-        if (!prefs.contains(VIBRATE_FALLBACK)) prefs.edit().putBoolean(VIBRATE_FALLBACK, true).apply()
+        ControlsMigration.migrate(prefs)
+        if (!prefs.contains(PreferenceConfiguration.DEVICE_VIBRATION_PREF_STRING))
+            prefs.edit().putString(PreferenceConfiguration.DEVICE_VIBRATION_PREF_STRING, PreferenceConfiguration.DEVICE_FALLBACK).apply()
         // The single gyro aiming sensitivity became one per axis: its value carries over (the vertical axis keeps its 1.8 boost)
         if (prefs.contains(GYRO_AIM_SENSITIVITY_OLD)) {
             val factor = when (prefs.getString(GYRO_AIM_SENSITIVITY_OLD, "normal")) { "low" -> .5f; "high" -> 2f; else -> 1f }
@@ -285,8 +288,6 @@ object PsPrefs {
     }
 
     private const val PACING = "frame_pacing"
-
-    private const val VIBRATE_FALLBACK = "checkbox_vibrate_fallback"
 
     /**
      * Audio frames (10 ms each) buffered before playback starts, and the most kept before the oldest are dropped; one more of

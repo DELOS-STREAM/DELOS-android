@@ -182,7 +182,7 @@ carry no controller index; multiple-controller support is outside this specifica
     release (owner, 2026-12-28); Select + Start opens the stream menu, as do a phone's Back gesture and a TV remote's Back. Fingers
     on the screen are the touchpad's touches (gestures, no click).
     The Odin's Home button never reaches apps. Rumble on a pad without a vibrator goes to the device (the PS settings default
-    `checkbox_vibrate_fallback` on).
+    `list_device_vibration` `fallback`).
 20. Gyro aiming (PS settings, Controls): the device's turn added to the right stick, always or while L2 is held. Each axis
     has its own sensitivity, 25–300 % in steps of 5 (`ps_gyro_aim_h` default 100, `ps_gyro_aim_v` default 180). The stream
     menu's More page switches gyro aiming (Off, While L2, Always) and changes the same two values live, for every game;
@@ -240,7 +240,7 @@ carry no controller index; multiple-controller support is outside this specifica
 `PsPrefs.prefs` owns the private `ps_settings` preferences file. The shared stream keys keep their usual names but read
 from this file, not a PC profile. First use writes `list_resolution = "1920x1080"`, `list_fps = "60"`,
 `video_format = "forceh265"` and `seekbar_bitrate_kbps` from `PreferenceConfiguration.getDefaultBitrate`, clamped to
-`PsPrefs.MIN_BITRATE_KBPS`–`MAX_BITRATE_KBPS`. It also initializes `checkbox_vibrate_fallback` to `true`.
+`PsPrefs.MIN_BITRATE_KBPS`–`MAX_BITRATE_KBPS`. It also initializes `list_device_vibration` to `fallback`.
 The shared `list_frame_generation` key defaults to `"1"` (off); see [FRAME_GENERATION.md](FRAME_GENERATION.md#settings).
 
 | Key | Values and units | Default | Behavior |

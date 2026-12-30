@@ -662,12 +662,12 @@ class GameSettingsTest {
     }
 
     @Test fun gyroRowsAreOverridableResetAndCountedOnTheControlsTab() {
-        val gyro = listOf("checkbox_gamepad_motion_sensors", "checkbox_gamepad_motion_fallback", "checkbox_force_device_motion", "seekbar_gyro_smoothing")
+        val gyro = listOf("checkbox_gamepad_motion_sensors", "list_device_motion", "seekbar_gyro_smoothing")
         assertTrue(GameSettingsStore.CONTROLS_KEYS.containsAll(gyro))
         gyro.forEach { assertFalse(it, game().isCustom(it)) }
-        game().preferences.edit().putInt("seekbar_gyro_smoothing", 40).putBoolean("checkbox_gamepad_motion_fallback", true).commit()
+        game().preferences.edit().putInt("seekbar_gyro_smoothing", 40).putString("list_device_motion", "fallback").commit()
         assertTrue(game().isCustom("seekbar_gyro_smoothing"))
-        assertTrue(game().isCustom("checkbox_gamepad_motion_fallback"))
+        assertTrue(game().isCustom("list_device_motion"))
         assertFalse(game(id = 2).isCustom("seekbar_gyro_smoothing"))
         assertEquals(setOf(1), GameSettingsStore.customAppIds(profiles.settings().all, "pc-a", listOf(1, 2)))
         assertEquals(2, com.limelight.shell.screens.customCount(game().customRows(), GameSettingsStore.CONTROLS_KEYS))
@@ -679,12 +679,12 @@ class GameSettingsTest {
     }
 
     @Test fun aLaunchReadsTheGamesGyroOverrideElseTheProfile() {
-        profiles.settings().edit().putInt("seekbar_gyro_smoothing", 20).putBoolean("checkbox_gamepad_motion_fallback", false).commit()
+        profiles.settings().edit().putInt("seekbar_gyro_smoothing", 20).putString("list_device_motion", "off").commit()
         val inherited = PreferenceConfiguration.readPreferences(launched())
         assertEquals(20, inherited.gyroSmoothing)
         assertFalse(inherited.gamepadMotionSensorsFallbackToDevice)
-        game().preferences.edit().putInt("seekbar_gyro_smoothing", 75).putBoolean("checkbox_gamepad_motion_fallback", true)
-            .putBoolean("checkbox_force_device_motion", true).putBoolean("checkbox_gamepad_motion_sensors", false).commit()
+        game().preferences.edit().putInt("seekbar_gyro_smoothing", 75).putString("list_device_motion", "always")
+            .putBoolean("checkbox_gamepad_motion_sensors", false).commit()
         val config = PreferenceConfiguration.readPreferences(launched())
         assertEquals(75, config.gyroSmoothing)
         assertTrue(config.gamepadMotionSensorsFallbackToDevice)
@@ -706,7 +706,7 @@ class GameSettingsTest {
         // The profile has the external gyroscope on; this game turns it off and the built-in one stays off
         selected.preferences.edit().putBoolean("checkbox_gamepad_motion_sensors", false).commit()
         assertFalse(stream.enabled(smoothing, null))
-        selected.preferences.edit().putBoolean("checkbox_gamepad_motion_fallback", true).commit()
+        selected.preferences.edit().putString("list_device_motion", "fallback").commit()
         assertTrue(stream.enabled(smoothing, null))
         // Another game follows the profile (external gyroscope on)
         assertTrue(StreamSettingsStore(profiles.catalog) { game(id = 2).preferences }.enabled(smoothing, null))

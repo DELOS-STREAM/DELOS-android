@@ -21,7 +21,7 @@ DualSense does not forward the stop. Select a DualShock 4 profile on the host un
 
 ## Rumble feel (Settings)
 
-**Settings → Controls → Gamepad** (next to *Enable Rumble*) has a **Rumble feel** row with four choices.
+**Settings → Controls → Rumble** (next to *Enable Rumble*) has a **Rumble feel** row with four choices.
 It is shown only where the other vibration settings are (not on a device without a vibration motor) and is
 dimmed while *Enable Rumble* is off. It applies from the next stream, is profile-scoped like the rumble
 keys and has **no per-app override** (the other rumble settings have none either).
@@ -58,7 +58,7 @@ a per-app override. It also affects external pads using those Android paths when
 
 ## Rumble feel in Settings and in the stream
 
-**Settings:** Controls > Gamepad > **Rumble feel** (see [SETTINGS.md](SETTINGS.md)).
+**Settings:** Controls > Rumble > **Rumble feel** (see [SETTINGS.md](SETTINGS.md)).
 
 The touch controls list the same row among their own, in Settings and in the stream menu ([gui/GERANOS.md](gui/GERANOS.md)).
 
@@ -251,7 +251,7 @@ reports that route, so the voice coils are not attenuated; app sound remains on 
 
 PlayStation haptics enter the same voice-coil output through `PsConnection`. When that output does not
 consume the PCM, `ps/PsStream.kt` converts its per-channel strength into rumble and clears it after silence.
-`ps/PsPrefs.kt` initializes `checkbox_vibrate_fallback` to true when unset, allowing device vibration
+`ps/PsPrefs.kt` initializes `list_device_vibration` to `fallback` when unset, allowing device vibration
 when controller motors are unavailable. The PlayStation USB setting is `ps_dualsense_usb`; the PC
 setting is `checkbox_dualsense_usb`. See [PS_REMOTE_PLAY.md](PS_REMOTE_PLAY.md).
 

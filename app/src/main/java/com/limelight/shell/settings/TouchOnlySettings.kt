@@ -10,7 +10,6 @@ object TouchOnlySettings {
     val KEYS: Set<String> = setOf(
         "mouse_mode_list",
         "seekbar_trackpad_sensitivity_x",
-        "seekbar_trackpad_sensitivity_y",
         "checkbox_trackpad_swap_axis",
         "checkbox_trackpad_drag_drop_vibration",
         "seekbar_trackpad_drag_drop_threshold",
@@ -18,9 +17,7 @@ object TouchOnlySettings {
         "checkbox_enable_global_touch_sensitivity",
         "checkbox_enable_touch_sensitivity_rotation_auto",
         "seekbar_touch_sensitivity_opacity_x",
-        "seekbar_touch_sensitivity_opacity_y",
         "seekbar_touchpad_sensitivity_opacity",
-        "seekbar_touchpad_sensitivity_y_opacity",
         "checkbox_remember_zoom_pan",
         "checkbox_multi_touch_gestures",
     )

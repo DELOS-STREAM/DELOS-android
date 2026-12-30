@@ -90,102 +90,11 @@ internal object SettingsLayout {
         Section(SettingsTab.AUDIO, R.string.settings_native_section_interface, listOf(
             "ui_sounds",
         )),
-        // The first thing in Controls (owner, 2026-12-22): on a phone the touch controls are the gamepad
-        Section(SettingsTab.CONTROLS, R.string.subtitle_geranos, listOf(
-            "checkbox_geranos",
-            "list_geranos_layout",
-            "list_geranos_pins",
-            "list_geranos_main",
-            "list_geranos_camera",
-            "seekbar_geranos_sensitivity",
-            "checkbox_geranos_invert",
-            "seekbar_geranos_dead_zone",
-            "seekbar_geranos_scale",
-            "seekbar_geranos_opacity",
-            "checkbox_geranos_toggle",
-            "checkbox_geranos_haptics",
-            "checkbox_geranos_rumble",
-            // Rumble feel and the device's strength of the vibration section once more (GeranosPrefs.PLACES)
-            "geranos_rumble_feel",
-            "geranos_vibrate_strength",
-        )),
-        Section(SettingsTab.CONTROLS, R.string.settings_section_controllers, listOf(
-            "checkbox_multi_controller",
-            "seekbar_deadzone",
-            "checkbox_flip_face_buttons",
-            "checkbox_usb_driver",
-            "checkbox_usb_bind_all",
-            "checkbox_dualsense_usb",
-            "checkbox_enable_joyconfix",
-            "checkbox_gamepad_enable_battery_report",
-        )),
-        Section(SettingsTab.CONTROLS, R.string.settings_section_rumble, listOf(
-            "checkbox_enable_rumble",
-            "list_rumble_feel",
-            "controller_rumble_intensity",
-            "checkbox_vibrate_fallback",
-            "checkbox_enable_device_rumble",
-            "seekbar_vibrate_fallback_strength",
-        )),
-        Section(SettingsTab.CONTROLS, R.string.settings_section_motion, listOf(
-            "checkbox_gamepad_motion_sensors",
-            "checkbox_gamepad_motion_other_pads",
-            "checkbox_gamepad_motion_fallback",
-            "checkbox_force_device_motion",
-            "seekbar_gyro_smoothing",
-        )),
-        Section(SettingsTab.CONTROLS, R.string.settings_section_mouse, listOf(
-            "checkbox_mouse_emulation",
-            "analog_scrolling",
-            "mouse_mode_list",
-            "checkbox_absolute_mouse_mode",
-            "seekbar_trackpad_sensitivity_x",
-            "seekbar_trackpad_sensitivity_y",
-            "checkbox_trackpad_swap_axis",
-            "checkbox_trackpad_drag_drop_vibration",
-            "seekbar_trackpad_drag_drop_threshold",
-            "checkbox_enable_touch_sensitivity",
-            "checkbox_enable_global_touch_sensitivity",
-            "checkbox_enable_touch_sensitivity_rotation_auto",
-            "seekbar_touch_sensitivity_opacity_x",
-            "seekbar_touch_sensitivity_opacity_y",
-            "seekbar_touchpad_sensitivity_opacity",
-            "seekbar_touchpad_sensitivity_y_opacity",
-            "checkbox_remember_zoom_pan",
-            "checkbox_gamepad_touchpad_as_mouse",
-            "checkbox_mouse_local_cursor",
-            "checkbox_mouse_nav_buttons",
-            "checkbox_multi_touch_gestures",
-        )),
-        Section(SettingsTab.CONTROLS, R.string.settings_section_physical_keyboard, listOf(
-            "checkbox_force_qwerty",
-            "checkbox_right_alt_as_meta",
-            "checkbox_ignore_synth_events",
-            "checkbox_enable_commit_text",
-        )),
-        Section(SettingsTab.CONTROLS, R.string.settings_section_onscreen_keyboard, listOf(
-            "checkbox_system_text_keyboard",
-            "seekbar_keyboard_axi_opacity",
-            "checkbox_vibrate_keyboard",
-            "checkbox_enable_sticky_modifier_key_virtual_keyboard",
-        )),
-        Section(SettingsTab.CONTROLS, R.string.settings_section_send_keys, listOf(
-            "checkbox_enable_clear_default_special_button",
-            "import_special_button_file",
-            "option_help_custom_keys",
-        )),
-        Section(SettingsTab.CONTROLS, R.string.settings_section_clipboard, listOf(
-            "checkbox_smart_clipboard_sync",
-            "checkbox_smart_clipboard_sync_toast",
-            "checkbox_hide_clipboard_content",
-        )),
-        Section(SettingsTab.CONTROLS, R.string.settings_native_section_stream_menu, listOf(
-            "ui_stream_menu_buttons",
-            "ui_stream_menu_swipe",
-        )),
-        Section(SettingsTab.CONTROLS, R.string.settings_native_section_interface, listOf(
-            "ui_haptics",
-        )),
+    ) + ControlsPages.PC.flatMap { page ->
+        // Controls is a list of subpages (ControlsPages): their groups in order, then the page's advanced rows
+        page.groups.map { Section(SettingsTab.CONTROLS, it.title ?: page.label, it.keys) } +
+            listOf(Section(SettingsTab.CONTROLS, R.string.debug_advanced_label, page.advanced)).filter { it.keys.isNotEmpty() }
+    } + listOf(
         Section(SettingsTab.APPEARANCE, R.string.settings_section_colors, listOf(
             "ui_dark",
             "ui_material_you",

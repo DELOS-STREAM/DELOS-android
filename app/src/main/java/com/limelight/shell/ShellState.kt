@@ -485,6 +485,15 @@ class ShellState(initial: Screen) {
     var artworkSheetOpen by mutableStateOf(false)
     var settingsTab by mutableStateOf(SettingsTab.STREAM)
     var settingsFocus by mutableStateOf<String?>(null)
+
+    /** Where Settings stands inside a tab with subpages; kept while its search and the screens it opens come and go. */
+    internal val settingsPlace = com.limelight.shell.settings.SettingsPlace()
+
+    /** The entry of a subpage that has the focus (its key): the hint bar's A opens it. */
+    var pageEntry by mutableStateOf<String?>(null)
+
+    /** B on an open subpage of a settings screen: back to its tab's entries. */
+    var onPageBack: (() -> Unit)? = null
     var onSettingsSearch: (() -> Unit)? = null
 
     /** The start screen's focused element (a PC's uuid, a console's id or a `StartFocus` key): the hint bar's A says what it does. */
@@ -548,6 +557,7 @@ class ShellState(initial: Screen) {
         if (to == Screen.Settings) {
             if (screen == Screen.Start) settingsFromStart = true
             else if (screen.main) settingsFromStart = false
+            if (screen == Screen.Start || screen.main) settingsPlace.leave()
         }
         if (to == Screen.Start || to == Screen.Home) fromCloud = false else if (screen == Screen.XboxCloud) fromCloud = true
         layer = null
@@ -568,6 +578,10 @@ class ShellState(initial: Screen) {
             // A submenu of the context menu goes back to its parent first
             if (layer is Layer.Context && menuPath.isNotEmpty()) menuPath = MenuPath.back(menuPath)
             else closeLayer()
+            return true
+        }
+        onPageBack?.let {
+            it()
             return true
         }
         val to = when {

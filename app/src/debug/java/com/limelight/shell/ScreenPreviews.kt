@@ -127,7 +127,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * - `overview_viewer`: the real viewer with public Hades Steam trailers and screenshots (network required).
  * - `update`, `launch`, `volume_hud`, `stream_toast`, `stream_exit_window`: single layers over a background, see [LayerPreviews].
  * Every shell preview takes `--ez preview_menu true`: Options (Start) 3 s after the start, the focused element's context menu (a PC's, a console's),
- * and `--es preview_geranos clean|action|gamepad`: DELOS Geranos on. `settings --es preview_row <key>` starts on that row.
+ * and `--es preview_geranos clean|action|gamepad`: DELOS Geranos on. `settings` and `ps_settings --es preview_row <key>` start on that row, on its subpage;
+ * `--es preview_keys <codes>` on them and `game_options` presses keys.
  * Every preview of `ShellActivity` takes `--es preview_theme light` (the light theme instead of the dark one), `--ez preview_reduced true`
  * (reduced motion: the picture stands still) and `--es preview_palette <name>`
  * (`iris`, `rose`, ...); what is drawn over the video also `--es preview_picture white|black`: a plain picture instead of the game scene.
@@ -183,7 +184,7 @@ internal object ScreenPreviews {
             "artwork" -> shellPreview(ShellRoute { world -> artworkScreen(world) })
             "artwork_filter" -> shellPreview(ShellRoute(presses = listOf(KeyEvent.KEYCODE_BUTTON_Y)) { world -> artworkScreen(world) })
             "devices" -> shellPreview(ShellRoute { Screen.Devices })
-            "settings" -> shellPreview(ShellRoute(after = settingsTab(intent)) { Screen.Settings })
+            "settings" -> shellPreview(ShellRoute(after = settingsTab(intent), presses = keys(intent)) { Screen.Settings })
             "row_picker" -> shellPreview(ShellRoute(after = {
                 it.shell.settingsTab = SettingsTab.STREAM
                 it.shell.settingsFocus = if (state == "slider") "seekbar_bitrate_kbps" else "list_resolution"
@@ -208,7 +209,7 @@ internal object ScreenPreviews {
                 shellPreview(ShellRoute { Screen.DeviceBenchmark(back = Screen.Start) })
             }
             "profile" -> shellPreview(ShellRoute { Screen.Profile })
-            "game_options" -> shellPreview(ShellRoute { world -> Screen.GameSettings(world.library.pc, world.library.apps.first { it.name == ARTWORK_GAME }) })
+            "game_options" -> shellPreview(ShellRoute(presses = keys(intent)) { world -> Screen.GameSettings(world.library.pc, world.library.apps.first { it.name == ARTWORK_GAME }) })
             "start" -> if (intent.getBooleanExtra("preview_xbox", false)) shellPreview(ShellRoute(layer = Layer.Side.takeIf { state == "menu" }, after = xbox(state, intent)) { Screen.Start })
                 else if (intent.getBooleanExtra("preview_ps", false)) shellPreview(ShellRoute(after = playStation(consoles = state != "empty")) { Screen.Start })
                 else shellPreview(ShellRoute { Screen.Start })
@@ -220,7 +221,7 @@ internal object ScreenPreviews {
             "pair_ps" -> pairPs(state)
             "ps_settings" -> {
                 val tab = intent.getStringExtra("preview_tab")?.uppercase()
-                shellPreview(ShellRoute(after = playStation(consoles = true)) { Screen.PsSettings(ps5 = !intent.getBooleanExtra("preview_ps4", false), startTab = tab) })
+                shellPreview(ShellRoute(after = playStation(consoles = true)) { Screen.PsSettings(ps5 = !intent.getBooleanExtra("preview_ps4", false), startTab = tab, startRow = intent.getStringExtra("preview_row")) })
             }
             "xbox_sign_in" -> shellPreview(ShellRoute(after = xbox(state ?: "setup", intent)) {
                 val want = if (intent.getBooleanExtra("preview_cloud_entry", false)) com.limelight.shell.xbox.XboxWant.CLOUD else com.limelight.shell.xbox.XboxWant.CONSOLE
@@ -239,7 +240,7 @@ internal object ScreenPreviews {
                 com.limelight.shell.xbox.XboxWorld.previewLibrary = library
                 // `--es preview_servers later|chosen|gone|refused`; `--es preview_keys 23` on `--es preview_row xbox_server` opens their list
                 com.limelight.shell.xbox.XboxWorld.previewServers = XboxFakes.servers(intent.getStringExtra("preview_servers") ?: "all")
-            }, presses = intent.getStringExtra("preview_keys")?.split(',')?.map { it.trim().toInt() }.orEmpty()) { Screen.XboxSettings(intent.getStringExtra("preview_tab")?.uppercase(), intent.getStringExtra("preview_row")) })
+            }, presses = keys(intent)) { Screen.XboxSettings(intent.getStringExtra("preview_tab")?.uppercase(), intent.getStringExtra("preview_row")) })
             "xbox_settings_search" -> shellPreview(ShellRoute(after = xbox("ready", intent)) { Screen.XboxSettingsSearch() })
             "phone_key" -> shellPreview(ShellRoute(after = { it.shell.settingsTab = SettingsTab.COVERS }) { Screen.PhoneKey })
             "report_code" -> shellPreview(ShellRoute {
@@ -391,8 +392,14 @@ internal object ScreenPreviews {
     private fun settingsTab(intent: Intent): (PreviewWorld) -> Unit = { world ->
         intent.getStringExtra("preview_tab")?.let { tab -> SettingsTab.entries.firstOrNull { it.name.equals(tab, ignoreCase = true) } }
             ?.let { world.shell.settingsTab = it }
-        intent.getStringExtra("preview_row")?.let { world.shell.settingsFocus = it }
+        intent.getStringExtra("preview_row")?.let {
+            world.shell.settingsFocus = it
+            world.shell.settingsPlace.reveal(it, com.limelight.shell.settings.ControlsPages.PC)
+        }
     }
+
+    /** `--es preview_keys 103,23`: the key codes pressed one after the other once the screen is in. */
+    private fun keys(intent: Intent): List<Int> = intent.getStringExtra("preview_keys")?.split(',')?.map { it.trim().toInt() }.orEmpty()
 
     /**
      * The XBOX side with the fixtures of [state] ([XboxFakes]); `--ez preview_cloud false`: as a build without the cloud shows it;
@@ -441,7 +448,7 @@ internal object ScreenPreviews {
                 "filter" -> world.shell.openLayer(Layer.XboxCloud(com.limelight.shell.xbox.XboxCloudSheet.Filter), FocusTracker())
                 "start" -> game?.let { world.shell.openLayer(Layer.XboxCloud(com.limelight.shell.xbox.XboxCloudSheet.Start(it, null)), FocusTracker()) }
             }
-        }, presses = intent.getStringExtra("preview_keys")?.split(',')?.map { it.trim().toInt() }.orEmpty()) { Screen.XboxCloud })
+        }, presses = keys(intent)) { Screen.XboxCloud })
     }
 
     /** The PlayStation side of the start screen (PlayStation colours), with the fake consoles paired or none. */

@@ -46,6 +46,7 @@ import com.limelight.shell.settings.EdgeBlur
 import com.limelight.shell.settings.Palette
 import com.limelight.shell.settings.SettingImpact
 import com.limelight.shell.settings.SettingSpec
+import com.limelight.shell.settings.ControlsPages
 import com.limelight.shell.settings.SettingsTab
 import com.limelight.shell.settings.SettingsHelp
 import com.limelight.shell.settings.Startup
@@ -78,6 +79,8 @@ internal data class SettingsItem(
     val attached: Boolean = false,
     /** DELOS Pearl's and DELOS Tide's rows: the background benchmark's result (the row's dot and its help's badge). */
     val gpuFit: com.limelight.shell.settings.GpuFitNote? = null,
+    /** The second line of a subpage's entry and of its advanced rows' switch. */
+    val line: String? = null,
 )
 
 /** The device's frame budget results ([com.limelight.shell.settings.FrameBudgetStore]) for the Settings screens' notes. */
@@ -299,7 +302,7 @@ internal class SettingsSearchEntry(
 
 /** A settings row as a search entry: its help, details and search terms are its [SettingsSearchEntry.text]. */
 internal fun SettingsItem.searchEntry(res: ShellText, open: () -> Unit) =
-    SettingsSearchEntry(key, icon, label, tab.label(res), section, "$description $detail $searchTerms", open)
+    SettingsSearchEntry(key, icon, label, tab.label(res), if (tab == SettingsTab.CONTROLS) pageWay(res, ControlsPages.PC, key).orEmpty() else section, "$description $detail $searchTerms", open)
 
 /** The entries whose texts contain every word of [query] ([searchSettings]). */
 internal fun searchEntries(res: ShellText, entries: List<SettingsSearchEntry>, query: String): List<SettingsSearchEntry> =

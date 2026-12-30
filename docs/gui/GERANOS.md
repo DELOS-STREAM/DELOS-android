@@ -118,7 +118,7 @@ The **Touch** tile (touchscreens only) opens the same rows as Settings (`Geranos
 kept for the game, or in the PlayStation settings on a console. The stream stays sharp behind the page, so the player sees the change. Its switch
 shows and hides the controls of the running stream. More has no row of its own for them.
 
-### Settings (`GeranosPrefs`, Settings → Controls → Touch controls, the first section)
+### Settings (`GeranosPrefs`, Settings → Controls → DELOS Geranos)
 
 The switch **DELOS Geranos** turns the touch gamepad on and shows its rows: layout, always visible buttons (Clean), large button, camera, sensitivity,
 vertical inversion, the game's dead zone (right stick only), size, opacity (also in the stream menu), tap to hold and vibration. All of them can differ per

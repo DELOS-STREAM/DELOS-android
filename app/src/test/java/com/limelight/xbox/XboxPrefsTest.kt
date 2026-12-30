@@ -24,7 +24,7 @@ class XboxPrefsTest {
     @Test fun aNewFileHoldsWhatAConsoleStreams() {
         assertEquals(listOf("auto", "2560x1440", "60", "neverh265"), listOf(XboxPrefs.SIZE, "list_resolution", "list_fps", "video_format").map { prefs.getString(it, null) })
         assertFalse(prefs.getBoolean("checkbox_enable_hdr", true))
-        assertTrue(prefs.getBoolean("checkbox_vibrate_fallback", false))
+        assertEquals("fallback", prefs.getString("list_device_vibration", null))
         assertEquals("nothing is asked of the console, and the bitrate follows the network",
             XboxStreamSettings(bitsPerSecond = 30_000_000, automaticBitrate = true, visibleLossOnly = true), XboxStreamSettings.of(prefs, metered = false))
     }

@@ -712,7 +712,7 @@ class StreamMenu(private val game: DelosStreamActivity) {
         })
         override val gyroSmoothingEnabled get() = com.limelight.shell.settings.gyroSourceEnabled(android.os.Build.VERSION.SDK_INT,
             mapOf("checkbox_gamepad_motion_sensors" to prefs.gamepadMotionSensors,
-                "checkbox_gamepad_motion_fallback" to prefs.gamepadMotionSensorsFallbackToDevice))
+                PreferenceConfiguration.DEVICE_MOTION_PREF_STRING to if (prefs.gamepadMotionSensorsFallbackToDevice) PreferenceConfiguration.DEVICE_FALLBACK else PreferenceConfiguration.DEVICE_OFF))
         override val gyroSmoothing get() = prefs.gyroSmoothing
         // Applies live and is kept like the upscaler (MenuAutoSave), as this game's own value
         override fun setGyroSmoothing(percent: Int) {

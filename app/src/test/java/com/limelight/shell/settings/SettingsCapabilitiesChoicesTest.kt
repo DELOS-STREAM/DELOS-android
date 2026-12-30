@@ -184,9 +184,9 @@ class SettingsCapabilitiesChoicesTest {
         assertEquals(setOf("list_vrr"), SettingsCapabilities.vrrHiddenKeys(29))
         assertTrue(SettingsCapabilities.vrrHiddenKeys(36).isEmpty())
         val old = SettingsCapabilities.motionHiddenKeys(30, hasDeviceSensors = false)
-        assertTrue("checkbox_gamepad_motion_sensors" in old && "seekbar_gyro_smoothing" in old && "checkbox_force_device_motion" in old)
+        assertTrue("checkbox_gamepad_motion_sensors" in old && "seekbar_gyro_smoothing" in old && "list_device_motion" in old)
         assertTrue(SettingsCapabilities.motionHiddenKeys(33, hasDeviceSensors = true).isEmpty())
-        assertEquals(setOf("checkbox_force_device_motion", "checkbox_gamepad_motion_fallback"), SettingsCapabilities.motionHiddenKeys(33, false))
+        assertEquals(setOf("list_device_motion"), SettingsCapabilities.motionHiddenKeys(33, false))
     }
 
     /** A 2340 x 1080 phone whose punch hole takes 96 px off a short edge in landscape (Camera cutout, #166). */

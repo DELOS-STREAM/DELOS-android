@@ -4,10 +4,17 @@ import androidx.annotation.StringRes
 import com.limelight.R
 import com.limelight.shell.screens.ConsoleSection
 import com.limelight.shell.screens.ConsoleTab
+import com.limelight.shell.settings.ControlsPages
+import com.limelight.shell.settings.SettingsPage
 import com.limelight.shell.ui.Symbols
 
 /** Settings → Appearance → Edge blur ([com.limelight.shell.settings.EdgeBlur]): the profile's one value, a row on both settings screens. */
 internal const val EDGE_BLUR_KEY = "ui_edge_blur"
+
+/** The rows of [pages] as the sections of their tab. */
+internal fun pageSections(pages: List<SettingsPage>): List<ConsoleSection> = pages.flatMap { page ->
+    page.groups.map { ConsoleSection(it.title ?: page.label, it.keys) } + ConsoleSection(R.string.debug_advanced_label, page.advanced)
+}.filter { it.keys.isNotEmpty() }
 
 /** Presentation only: console settings retain their own stores, capabilities and dependencies. */
 internal enum class PsSettingsTab(@StringRes override val label: Int, override val icon: String, override val sections: List<ConsoleSection>) : ConsoleTab {
@@ -69,28 +76,9 @@ internal enum class PsSettingsTab(@StringRes override val label: Int, override v
             "ps_psn_sign_out",
         )),
     )),
-    CONTROLLER(R.string.settings_tab_controls, Symbols.SPORTS_ESPORTS, listOf(
-        ConsoleSection(R.string.settings_section_controllers, listOf(
-            "seekbar_deadzone",
-            "checkbox_flip_face_buttons",
-            "ps_dualsense_usb",
-            "ps_touchscreen_touchpad",
-        )),
-        ConsoleSection(R.string.settings_section_rumble, listOf(
-            "checkbox_enable_rumble",
-            "list_rumble_feel",
-            "controller_rumble_intensity",
-            "checkbox_vibrate_fallback",
-        )),
-        ConsoleSection(R.string.settings_section_motion, listOf(
-            "checkbox_gamepad_motion_fallback",
-            "checkbox_force_device_motion",
-            "seekbar_gyro_smoothing",
-            "ps_gyro_aim",
-            "ps_gyro_aim_h",
-            "ps_gyro_aim_v",
-        )),
-    )),
+    CONTROLLER(R.string.settings_tab_controls, Symbols.SPORTS_ESPORTS, pageSections(ControlsPages.CONSOLE)) {
+        override val pages get() = ControlsPages.CONSOLE
+    },
     AUDIO(R.string.settings_tab_audio, Symbols.GRAPHIC_EQ, listOf(
         ConsoleSection(R.string.settings_section_stream_audio, listOf(
             "ps_sound_on_device",

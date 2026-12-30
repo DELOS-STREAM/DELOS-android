@@ -454,6 +454,7 @@ com/limelight/shell/screens/ProfileScreen.kt
 com/limelight/shell/screens/SettingsActions.kt
 com/limelight/shell/screens/SettingsFit.kt
 com/limelight/shell/screens/SettingsHeader.kt
+com/limelight/shell/screens/SettingsPages.kt
 com/limelight/shell/screens/SettingsScreen.kt
 com/limelight/shell/screens/SettingsSearchAliases.kt
 com/limelight/shell/screens/SettingsSearchText.kt
@@ -467,6 +468,10 @@ com/limelight/shell/screens/TutorialPress.kt
 com/limelight/shell/screens/TutorialScreen.kt
 com/limelight/shell/screens/WelcomeIntro.kt
 com/limelight/shell/settings/GameSettingsStore.kt
+com/limelight/shell/settings/ControlsMigration.kt
+com/limelight/shell/settings/ControlsPages.kt
+com/limelight/shell/settings/SettingsPlace.kt
+com/limelight/shell/settings/StoredSettings.kt
 com/limelight/shell/settings/MenuAutoSave.kt
 com/limelight/shell/settings/CameraCutout.kt
 com/limelight/shell/settings/ProfileLayouts.kt

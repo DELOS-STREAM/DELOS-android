@@ -85,11 +85,11 @@ class ShellSettingsTest {
             SettingsTab.DISPLAY to listOf(R.string.settings_section_picture, R.string.settings_section_enhancement,
                 R.string.settings_section_refresh, R.string.settings_native_section_displays, R.string.settings_native_section_statistics),
             SettingsTab.AUDIO to listOf(R.string.settings_section_stream_audio, R.string.settings_native_section_interface),
-            SettingsTab.CONTROLS to listOf(R.string.subtitle_geranos, R.string.settings_section_controllers, R.string.settings_section_rumble,
-                R.string.settings_section_motion, R.string.settings_section_mouse, R.string.settings_section_physical_keyboard,
-                R.string.settings_section_onscreen_keyboard, R.string.settings_section_send_keys,
-                R.string.settings_section_clipboard, R.string.settings_native_section_stream_menu,
-                R.string.settings_native_section_interface),
+            SettingsTab.CONTROLS to listOf(R.string.settings_page_gamepad, R.string.debug_advanced_label, R.string.settings_section_rumble,
+                R.string.settings_page_gyroscope, R.string.debug_advanced_label, R.string.title_checkbox_geranos, R.string.debug_advanced_label,
+                R.string.settings_section_touchscreen, R.string.settings_page_mouse, R.string.title_checkbox_mouse_emulation, R.string.debug_advanced_label,
+                R.string.settings_section_onscreen_keyboard, R.string.settings_section_physical_keyboard, R.string.settings_section_send_keys,
+                R.string.settings_section_clipboard, R.string.debug_advanced_label, R.string.settings_native_section_stream_menu),
             SettingsTab.APPEARANCE to listOf(R.string.settings_section_colors, R.string.settings_section_backgrounds, R.string.title_ambient_mode,
                 R.string.settings_native_section_interface),
             SettingsTab.COVERS to listOf(R.string.settings_native_section_steamgriddb),
@@ -101,7 +101,7 @@ class ShellSettingsTest {
         expected.forEach { (tab, titles) ->
             assertEquals(tab.name, titles, SettingsLayout.sections.filter { it.tab == tab }.map { it.title })
             val actual = catalog.visible.filter { it.tab == tab }.map { it.section }.distinct()
-            val localized = titles.map(context.resources::getString)
+            val localized = titles.map(context.resources::getString).distinct()
             assertEquals("Catalog section order for $tab", localized.filter { it in actual }, actual)
         }
     }
@@ -133,7 +133,10 @@ class ShellSettingsTest {
         val singletonSections = SettingsLayout.sections.filter { it.keys.size == 1 }.map { it.tab to it.title }.toSet()
         assertEquals(setOf(SettingsTab.STREAM to R.string.settings_section_network,
             SettingsTab.AUDIO to R.string.settings_native_section_interface,
-            SettingsTab.CONTROLS to R.string.settings_native_section_interface), singletonSections)
+            // The gyroscope's one advanced row
+            SettingsTab.CONTROLS to R.string.debug_advanced_label,
+            SettingsTab.CONTROLS to R.string.settings_section_physical_keyboard,
+            SettingsTab.CONTROLS to R.string.settings_section_clipboard), singletonSections)
     }
 
     @Test fun everyCatalogSettingAndChoiceHasSpecificHelp() {
@@ -670,7 +673,7 @@ class ShellSettingsTest {
         val prefs = context.getSharedPreferences("test-dependencies", Context.MODE_PRIVATE)
         val stream = StreamSettingsStore(catalog) { prefs }
         // The strength depends on emulated rumble, which depends on rumble itself
-        prefs.edit().putBoolean("checkbox_enable_rumble", false).putBoolean("checkbox_vibrate_fallback", true).commit()
+        prefs.edit().putBoolean("checkbox_enable_rumble", false).putString("list_device_vibration", "fallback").commit()
         assertFalse(stream.enabled(spec("seekbar_vibrate_fallback_strength"), null))
         prefs.edit().putBoolean("checkbox_enable_rumble", true).commit()
         assertTrue(stream.enabled(spec("seekbar_vibrate_fallback_strength"), null))
@@ -683,8 +686,8 @@ class ShellSettingsTest {
         prefs.edit().clear().putBoolean(GeranosPrefs.ENABLED, true).commit()
         val stream = StreamSettingsStore(catalog) { prefs }
         for (key in listOf(GeranosPrefs.FEEL, GeranosPrefs.STRENGTH)) {
-            val (touch, vibration) = catalog.visible.filter { it.key == key }
-            assertEquals(context.getString(R.string.subtitle_geranos), touch.section)
+            val (vibration, touch) = catalog.visible.filter { it.key == key }
+            assertEquals(context.getString(R.string.debug_advanced_label), touch.section)
             assertEquals(context.getString(R.string.settings_section_rumble), vibration.section)
             stream.write(touch, if (key == GeranosPrefs.FEEL) "GENTLE" else 140)
             assertEquals("one value", stream.value(touch), stream.value(vibration))

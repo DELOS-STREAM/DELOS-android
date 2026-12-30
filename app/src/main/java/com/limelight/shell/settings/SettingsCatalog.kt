@@ -69,8 +69,10 @@ data class SettingSpec(
     val url: String? = null,
     /** The name of the row that lists it: its key, or the id of a second place ([GeranosPrefs.PLACES]). */
     val row: String = key,
+    /** The icon of a row that is no setting: a subpage's entry, the advanced rows' switch. */
+    val symbol: String? = null,
 ) {
-    val icon: String get() = settingIcon(key) ?: tab.icon
+    val icon: String get() = symbol ?: settingIcon(key) ?: tab.icon
 }
 
 /** Settings whose rows carry the Beta badge under their name: DELOS Tide and the upscaler (owner, 2026-11-28), DELOS Geranos (owner, 2026-12-22). */
@@ -140,15 +142,14 @@ fun settingIcon(key: String): String? = when (key) {
     "checkbox_gamepad_touchpad_as_mouse" -> Symbols.TOUCHPAD
     "checkbox_gamepad_motion_sensors" -> Symbols.MOTION_SENSORS
     "checkbox_gamepad_motion_other_pads" -> Symbols.PLAYSTATION_MARK
-    "checkbox_gamepad_motion_fallback" -> Symbols.MOTION_FALLBACK
-    "checkbox_force_device_motion" -> Symbols.DEVICE_MOTION
+    PreferenceConfiguration.DEVICE_MOTION_PREF_STRING -> Symbols.DEVICE_MOTION
     "seekbar_gyro_smoothing" -> Symbols.SMOOTHING
     "checkbox_enable_joyconfix" -> Symbols.JOYCON_FIX
     "checkbox_gamepad_enable_battery_report" -> Symbols.BATTERY_FULL
     "checkbox_enable_rumble" -> Symbols.VIBRATION
     "list_rumble_feel" -> Symbols.PRESET
     "controller_rumble_intensity" -> Symbols.EQUALIZER
-    "checkbox_vibrate_fallback" -> Symbols.DEVICE_VIBRATION
+    PreferenceConfiguration.DEVICE_VIBRATION_PREF_STRING -> Symbols.DEVICE_VIBRATION
     GeranosPrefs.ENABLED -> Symbols.DELOS_GERANOS
     GeranosPrefs.LAYOUT -> Symbols.GERANOS_LAYOUT
     GeranosPrefs.MAIN -> Symbols.GERANOS_MAIN
@@ -162,7 +163,6 @@ fun settingIcon(key: String): String? = when (key) {
     GeranosPrefs.HAPTICS -> Symbols.GERANOS_HAPTICS
     GeranosPrefs.RUMBLE -> Symbols.DEVICE_VIBRATION
     "checkbox_vibrate_keyboard" -> Symbols.KEYBOARD_HAPTICS
-    "checkbox_enable_device_rumble" -> Symbols.DEVICE_FORCE
     "seekbar_vibrate_fallback_strength" -> Symbols.STRENGTH
     "mouse_mode_list" -> Symbols.TOUCH_APP
     "checkbox_enable_touch_sensitivity" -> Symbols.TOUCH_SENSITIVITY
@@ -171,12 +171,8 @@ fun settingIcon(key: String): String? = when (key) {
     "checkbox_absolute_mouse_mode" -> Symbols.ABSOLUTE_MOUSE
     "checkbox_multi_touch_gestures" -> Symbols.TOUCH_GESTURES
     "checkbox_mouse_nav_buttons" -> Symbols.MOUSE_NAV_BUTTONS
-    "seekbar_trackpad_sensitivity_x" -> Symbols.AXIS_X
-    "seekbar_touch_sensitivity_opacity_x" -> Symbols.TOUCH_AXIS_X
-    "seekbar_touchpad_sensitivity_opacity" -> Symbols.TOUCHPAD_AXIS_X
-    "seekbar_trackpad_sensitivity_y" -> Symbols.AXIS_Y
-    "seekbar_touch_sensitivity_opacity_y" -> Symbols.TOUCH_AXIS_Y
-    "seekbar_touchpad_sensitivity_y_opacity" -> Symbols.TOUCHPAD_AXIS_Y
+    "seekbar_trackpad_sensitivity_x", "seekbar_touchpad_sensitivity_opacity" -> Symbols.POINTER_SPEED
+    "seekbar_touch_sensitivity_opacity_x" -> Symbols.TOUCH_LEVEL
     "checkbox_trackpad_drag_drop_vibration" -> Symbols.DRAG_DROP
     "seekbar_trackpad_drag_drop_threshold" -> Symbols.HOLD_DURATION
     "checkbox_force_qwerty" -> Symbols.FORCE_QWERTY
@@ -249,7 +245,7 @@ class SettingsCatalog(context: Context) {
         val touch = all.first { it.key == GeranosPrefs.ENABLED }
         // The touch controls decide whether these show and act, not what they depend on in their own section
         val places = GeranosPrefs.PLACES.map { (row, key) ->
-            all.first { it.key == key }.copy(row = row, category = touch.category, section = touch.section, tab = touch.tab, dependency = null)
+            all.first { it.key == key }.copy(row = row, category = touch.category, section = resources.getString(SettingsLayout.section(row)!!.title), tab = touch.tab, dependency = null)
         }
         return Rows(resources.configuration.locales, all,
             (all.filterNot { PhoneOnlySettings.isHidden(it.key) } + places).sortedBy { SettingsLayout.order(it.row) })

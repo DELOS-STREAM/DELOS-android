@@ -254,7 +254,7 @@ public class KeyBoardTouchPadButton extends keyBoardVirtualControllerElement {
                 }
 //                LimeLog.info("touchPadSensitivity"+preferenceConfiguration.touchPadSensitivity);
 //                LimeLog.info("onElementTouchEvent:" + deltaX + "," + deltaY);
-                onMoveCallback((int) (deltaX*0.01f*preferenceConfiguration.touchPadSensitivity), (int) (deltaY*0.01f*preferenceConfiguration.touchPadYSensitity));
+                onMoveCallback((int) (deltaX*0.01f*preferenceConfiguration.touchPadSensitivity), (int) (deltaY*0.01f*preferenceConfiguration.touchPadSensitivity));
                 if (deltaX != 0) {
                     lastTouchX = (int) event.getX();
                 }

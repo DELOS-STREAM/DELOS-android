@@ -116,7 +116,9 @@ import com.limelight.shell.Screen
 import com.limelight.shell.data.Pc
 import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.settings.Appearance
+import com.limelight.shell.settings.ControlsPages
 import com.limelight.shell.settings.SettingKind
+import com.limelight.shell.settings.SettingsPage
 import com.limelight.shell.settings.SettingsCapabilities
 import com.limelight.shell.settings.SettingsHelp
 import com.limelight.shell.settings.impact
@@ -297,20 +299,35 @@ fun SettingsScreen(
     val withLink = withLinkRows(classic, guidance, pc, values, profiles.catalog.all.firstOrNull { it.key == "seekbar_bitrate_kbps" }) { spec, kbps -> stream.write(spec, kbps) }
     val all = (nativeSettings(appearance, update, startup, updateStartup, pcs, profiles.settings()) + withLink)
         .sortedBy { com.limelight.shell.settings.SettingsLayout.order(it.key) }
+    val place = shell.settingsPlace
+    // Hold focus while a tab's eager list is replaced, then assign its intended row silently.
+    val focusTransfer = rememberFocusTransfer()
+    val openPage = { page: SettingsPage ->
+        focusTransfer.request()
+        shell.settingsFocus = null
+        place.open(page)
+    }
+    // Controls lists its subpages (ControlsPages); each says its main values under its name
+    fun entry(page: SettingsPage): SettingsItem {
+        val line = pageLine(res, page) { key -> all.firstOrNull { it.key == key }?.value }
+        return SettingsItem(page.entry, SettingsTab.CONTROLS, "", page.icon, res.getString(page.label), res.getString(page.help), RowValue.Action { openPage(page) },
+            detail = pageHelp(res, page, line), line = line.ifEmpty { null })
+    }
     if (search) {
+        val entries = PagedRows(all.filter { it.tab == SettingsTab.CONTROLS }, { it.key }, ControlsPages.PC, null, false, { page, _ -> entry(page) }, { it.first() }).list
+        val searched = (entries + all).sortedBy { it.tab }
         var found by remember { mutableStateOf<String?>(null) }
-        all.firstOrNull { it.key == found }?.let { PublishCompanionHelp(settingsHelp(it.tab, it, appearance, null)) }
-        SettingsSearch(all.map { item ->
+        searched.firstOrNull { it.key == found }?.let { PublishCompanionHelp(settingsHelp(it.tab, it, appearance, null)) }
+        SettingsSearch(searched.map { item ->
             item.searchEntry(res) {
                 shell.settingsTab = item.tab
                 shell.settingsFocus = item.key
+                place.reveal(item.key, ControlsPages.PC)
                 shell.navigate(Screen.Settings)
             }
         }, onFocused = { found = it })
         return
     }
-    // Hold focus while a tab's eager list is replaced, then assign its intended row silently.
-    val focusTransfer = rememberFocusTransfer()
     val stage = LocalStage.current
     val k = stage.dpPerPx * LocalDensity.current.density
     // Keep the section heading (including its padding and the top fade) above its first row.
@@ -318,13 +335,20 @@ fun SettingsScreen(
     // The header, L1 / R1 and taps follow the selected tab at once; the content, its focus and its help the one it shows, which turns
     // to the selected one (TabTurn: the old content leaves, the new one comes in)
     val selected = shell.settingsTab
-    val turn = rememberTabTurn(selected, { it.ordinal }, SettingsTab.entries.size)
-    val tab = turn.shown
+    val turn = rememberSettingsTurn(selected, place.page, { it.ordinal }, SettingsTab.entries.size)
+    val shown = turn.shown
+    val tab = shown.tab
     // Group sections so a category split across tabs still has one heading per tab.
-    val rows = all.filter { it.tab == tab }.groupBy { it.section }.values.flatten()
+    val paged = PagedRows(all.filter { it.tab == tab }.groupBy { it.section }.values.flatten(), { it.key },
+        if (tab == SettingsTab.CONTROLS) ControlsPages.PC else emptyList(), shown.page, place.advanced, { page, _ -> entry(page) }) { hidden ->
+        val names = hidden.map { it.label }
+        SettingsItem(SettingsPage.ADVANCED, tab, "", Symbols.ADVANCED, res.getString(R.string.debug_advanced_label), advancedLine(names),
+            RowValue.Toggle(place.advanced) { place.advanced = it }, detail = advancedHelp(res, names), line = advancedLine(names))
+    }
+    val rows = paged.shown
     // The focused row is read only where it shows (its help, the search circle's way back): a focus move recomposes those, not the whole
     // screen, which rebuilds every setting of every tab (docs/gui/PERFORMANCE.md)
-    val focusedKey = remember(tab) { mutableStateOf<String?>(null) }
+    val focusedKey = remember(shown) { mutableStateOf<String?>(null) }
     val currentFocusedKey by rememberUpdatedState(focusedKey)
     DisposableEffect(shell) {
         val handler: () -> Unit = {
@@ -335,15 +359,19 @@ fun SettingsScreen(
         shell.onSettingsSearch = handler
         onDispose { if (shell.onSettingsSearch === handler) shell.onSettingsSearch = null }
     }
-    val navigation = key(tab) { rememberFocusedListNavigation(rows.map { it.key }) }
-    val scroll = remember(tab) { ScrollState(0) }
+    PageBack(place.page) {
+        focusTransfer.request()
+        shell.settingsFocus = place.close()
+    }
+    val navigation = key(shown) { rememberFocusedListNavigation(rows.map { it.key }) }
+    val scroll = remember(shown) { ScrollState(0) }
     val compact = stage.shape == StageShape.COMPACT
     val room = SettingsLayout.listRoom(compact) * k
     val bringIntoView = rememberMarginBringIntoView(scroll, before = room, after = room, stagePx = k, toEnds = true)
     val window = LocalWindowInfo.current
     // No row to focus while the old content leaves: the focus waits in the transfer holder for the new one
-    val target = if (tab != selected) null else shell.settingsFocus?.takeIf { id -> rows.any { it.key == id } } ?: rows.firstOrNull()?.key
-    LaunchedEffect(tab, target, navigation) {
+    val target = if (shown != SettingsView(selected, place.page)) null else shell.settingsFocus?.takeIf { id -> rows.any { it.key == id } } ?: rows.firstOrNull()?.key
+    LaunchedEffect(shown, target, navigation) {
         if (target != null) {
             snapshotFlow { window.isWindowFocused }.first { it }
             withFrameNanos { }
@@ -357,6 +385,7 @@ fun SettingsScreen(
         val handler: (Int) -> Unit = { dir ->
             focusTransfer.request()
             shell.settingsFocus = null
+            place.leave()
             shell.settingsTab = selected.step(dir)
             feedback.play(Cue.TAB)
         }
@@ -368,6 +397,7 @@ fun SettingsScreen(
         if (next != selected) {
             focusTransfer.request()
             shell.settingsFocus = null
+            place.leave()
             shell.settingsTab = next
         } else target?.let {
             feedback.silenceNextFocus()
@@ -377,29 +407,23 @@ fun SettingsScreen(
     // The eight tabs, each with its label (SettingsHeader scrolls them where they do not fit)
     val tabs = SettingsTab.entries.map { HeaderTab(it.icon, it.label(res)) }
     val list: @Composable (Modifier) -> Unit = { listModifier ->
-        CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView, com.limelight.shell.ui.LocalEntranceStagger provides com.limelight.shell.ui.rememberEntranceStagger(tab)) {
-            key(tab) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides bringIntoView, com.limelight.shell.ui.LocalEntranceStagger provides com.limelight.shell.ui.rememberEntranceStagger(shown)) {
+            key(shown) {
                 // One ring glides between the rows; the host carries the list's weight and its viewport (room at the sides for the plate's glow,
                 // edges that fade while rows continue behind them), so the ring fades with the rows
                 com.limelight.shell.ui.SettingRowList(listModifier.settingListViewport(stage, scroll, SettingsLayout.listFade(compact))) {
                     Column(Modifier.fillMaxSize().focusedListBoundary(navigation).smoothWheelScrolling(scroll).verticalScroll(scroll)
                         .padding(start = (18f + SETTING_LIST_ROOM).px, end = (18f + SETTING_LIST_ROOM).px, top = 14.px, bottom = 140.px),
                         verticalArrangement = Arrangement.spacedBy(SETTING_ROWS.gap.px)) {
-                        var previous = ""
-                        val laidOut = com.limelight.shell.ui.stagedRows(tab, rows.size, rows.indexOfFirst { it.key == target })
-                        rows.take(laidOut).forEach { row ->
-                            if (row.section != previous) {
-                                key("section-${row.section}") { SectionHeading(row.section) }
-                                previous = row.section
-                            }
-                            key(row.key) {
-                                SettingsItemRow(row, Modifier.focusedListRow(navigation, row.key),
-                                    hint = when (row.key) {
-                                        "seekbar_bitrate_kbps" -> bitrateHint
-                                        LINK_TEST_ROW, LINK_USE_ROW -> row.description
-                                        else -> null
-                                    }) { focusedKey.value = row.key }
-                            }
+                        val laidOut = com.limelight.shell.ui.stagedRows(shown, paged.list.size, rows.indexOfFirst { it.key == target })
+                        SettingsRows(paged, { it.key }, { row -> if (tab != SettingsTab.CONTROLS) row.section else paged.page?.let { pageHeading(res, it, row.key) } },
+                            place.advanced, laidOut) { row, at ->
+                            SettingsItemRow(row, at.focusedListRow(navigation, row.key),
+                                hint = when (row.key) {
+                                    "seekbar_bitrate_kbps" -> bitrateHint
+                                    LINK_TEST_ROW, LINK_USE_ROW -> row.description
+                                    else -> null
+                                }) { focusedKey.value = row.key }
                         }
                     }
                 }
@@ -419,7 +443,7 @@ fun SettingsScreen(
     Box(Modifier.fillMaxSize()) {
         FocusTransferTarget(focusTransfer, holds = { turn.leaving })
         SettingsHeader(SettingsLayout.top(stage), tabs, SettingsTab.entries.indexOf(selected), { selectTab(SettingsTab.entries[it]) },
-            title = { HeaderTitle(stringResource(R.string.settings_screen_title)) }, buttonBreath = searchBreath, list = navigation) {
+            title = { SettingsTitle(place.page, selected.label(res)) }, buttonBreath = searchBreath, list = navigation) {
             SearchCircle(searchBreath, navigation, { focusedKey.value }) { shell.onSettingsSearch?.invoke() }
         }
         if (compact) {
@@ -444,7 +468,7 @@ fun SettingsScreen(
                     // takes what the list's longest help needs, up to that height, and the list takes the rest
                     val dockHeight = HelpDockLayout.height(stage.stageHeight, rowsTop, bottom, SettingsLayout.tallRow(stage))
                     FocusedRow(rows, focusedKey) { focused ->
-                        DescriptionPanel(tab, focused, Modifier.fillMaxWidth().heightIn(max = dockHeight.px), appearance, backgroundPreview, AmbientSettings.read(values), dock = true, rows = rows)
+                        DescriptionPanel(tab, focused, Modifier.fillMaxWidth().heightIn(max = dockHeight.px), appearance, backgroundPreview, AmbientSettings.read(values), dock = true, rows = paged.whole)
                     }
                 }
             }
@@ -487,7 +511,7 @@ private fun SettingsItemRow(item: SettingsItem, modifier: Modifier = Modifier, h
     SettingRow(item.icon, item.label, item.value, modifier,
         description = hint, enabled = item.enabled, onFocused = focused, impact = item.impact,
         beta = com.limelight.shell.settings.isBetaSetting(item.key),
-        subtitle = com.limelight.shell.settings.settingSubtitle(textResources(), item.key), status = item.gpuFit?.takeIf { com.limelight.shell.settings.SettingsHelp.showsGpuFitDot(item.key) }?.state?.tone(),
+        subtitle = item.line ?: com.limelight.shell.settings.settingSubtitle(textResources(), item.key), status = item.gpuFit?.takeIf { com.limelight.shell.settings.SettingsHelp.showsGpuFitDot(item.key) }?.state?.tone(),
         danger = item.key == com.limelight.shell.settings.IGNORE_LIMITS_KEY)
 }
 

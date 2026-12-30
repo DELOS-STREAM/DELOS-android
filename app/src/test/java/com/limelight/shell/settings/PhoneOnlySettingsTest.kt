@@ -40,7 +40,7 @@ class PhoneOnlySettingsTest {
     @Test fun handheldRelevantItemsRemainVisible() {
         val visible = catalog.visible.map { it.key }.toSet()
         listOf(
-            "checkbox_multi_controller", "seekbar_deadzone", "checkbox_enable_rumble", "checkbox_enable_device_rumble",
+            "checkbox_multi_controller", "seekbar_deadzone", "checkbox_enable_rumble", "list_device_vibration",
             "checkbox_multi_touch_gestures", "checkbox_mouse_local_cursor", "import_special_button_file",
             "checkbox_smart_clipboard_sync", "checkbox_enable_pip",
             // Handhelds have touchscreens: the touch-mouse and touch gamepad settings show (issue #143)
