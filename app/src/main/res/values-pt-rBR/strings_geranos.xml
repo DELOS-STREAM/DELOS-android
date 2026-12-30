@@ -42,8 +42,8 @@
     <string name="help_checkbox_geranos_invert">Um deslize para cima olha para baixo e um deslize para baixo olha para cima.</string>
     <string name="title_seekbar_geranos_dead_zone">Zona morta do jogo</string>
     <string name="help_seekbar_geranos_dead_zone">Quanto o jogo deixa o analógico se mover antes de reagir. Aumente quando deslizes pequenos não giram a câmera, diminua quando a câmera pula no início de um deslize.</string>
-    <string name="title_seekbar_geranos_size">Tamanho dos botões</string>
-    <string name="help_seekbar_geranos_size">O tamanho dos controles. Eles mantêm o mesmo tamanho real em cada tela; em uma tela muito pequena ficam menores para caber.</string>
+    <string name="title_seekbar_geranos_scale">Tamanho dos botões</string>
+    <string name="help_seekbar_geranos_scale">O tamanho dos controles. 100 %% é o que combina com esta tela: maiores em um tablet, para tudo ficar ao alcance. Em uma tela muito pequena ficam menores para caber.</string>
     <string name="title_seekbar_geranos_opacity">Opacidade</string>
     <string name="help_seekbar_geranos_opacity">Quão visíveis são os controles. Um botão pressionado sempre aparece claramente. O menu do stream tem a mesma barra deslizante.</string>
     <string name="title_checkbox_geranos_toggle">Manter LT, LB e L3 ao tocar</string>

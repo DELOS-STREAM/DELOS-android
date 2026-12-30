@@ -5,7 +5,8 @@
     <string name="hint_close">关闭</string>
     <string name="hint_stream_deck">按 **R4** 打开串流菜单。</string>
     <string name="hint_stream_chord">同时按下 **%1$s** 再松开，即可打开串流菜单。</string>
-    <string name="hint_stream_touch">从底部边缘**向上滑动**即可打开串流菜单。</string>
+    <string name="hint_stream_touch">从底部边缘的中间**向上滑动**即可打开串流菜单。</string>
+    <string name="hint_stream_touch_back">使用设备的**返回手势**即可打开串流菜单。</string>
     <string name="hint_stream_keys">按 **%1$s** 打开串流菜单。</string>
     <string name="hint_stream_remote">按{B}打开串流菜单。玩游戏请连接手柄。</string>
     <string name="hint_guide_pc">按下 {GUIDE}，即可向 PC 发送 **Guide** 按键，打开 Steam 浮层或 Game Bar。</string>

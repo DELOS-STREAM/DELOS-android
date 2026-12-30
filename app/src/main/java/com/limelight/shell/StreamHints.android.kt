@@ -103,7 +103,7 @@ internal class StreamHints(private val game: DelosStreamActivity) {
 
     private fun show() {
         val input = currentTutorialInput()
-        val device = tutorialDevice(game, ProfileStore.currentSettings(game), ControllerGlyphs.family)
+        val device = tutorialDevice(game, ProfileStore.currentSettings(game), ControllerGlyphs.family).copy(menuSwipe = game.isMenuSwipeOn)
         val res = game.resources
         val due = buildList {
             // On a console the Back key of a handheld is the console's own button, so the hint does not name it for the menu

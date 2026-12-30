@@ -42,8 +42,8 @@
     <string name="help_checkbox_geranos_invert">上にスワイプすると下を向き、下にスワイプすると上を向きます。</string>
     <string name="title_seekbar_geranos_dead_zone">ゲームのデッドゾーン</string>
     <string name="help_seekbar_geranos_dead_zone">スティックをどれだけ動かすとゲームが反応し始めるか。小さなスワイプでカメラが回らない場合は上げ、スワイプの始めにカメラが跳ねる場合は下げます。</string>
-    <string name="title_seekbar_geranos_size">ボタンサイズ</string>
-    <string name="help_seekbar_geranos_size">コントロールのサイズです。すべての画面で同じ実際のサイズを保ちます。とても小さい画面では収まるように小さくなります。</string>
+    <string name="title_seekbar_geranos_scale">ボタンサイズ</string>
+    <string name="help_seekbar_geranos_scale">コントロールのサイズです。100 %% がこの画面に合ったサイズです。タブレットでは、すべてに指が届くように大きくなります。とても小さい画面では収まるように小さくなります。</string>
     <string name="title_seekbar_geranos_opacity">不透明度</string>
     <string name="help_seekbar_geranos_opacity">コントロールがどれだけ見えるか。押されているボタンは常にはっきり見えます。ストリームメニューにも同じスライダーがあります。</string>
     <string name="title_checkbox_geranos_toggle">タップで LT、LB、L3 を保持</string>

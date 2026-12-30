@@ -32,7 +32,8 @@ enum class TutorialRun { FIRST, RETURNING, REPLAY }
 /**
  * The device the tutorial runs on: a TV ([tv]), whether it has a touch screen and a keyboard or mouse, the controller kind ([pad]),
  * whether the player has a system Back to press (a phone's gesture, a handheld's key: [deviceBack]), what a handheld's Back key
- * does ([windowsBack]: it is the stream's own button, as from the start; without it a tap opens the stream menu on a PC stream).
+ * does ([windowsBack]: it is the stream's own button, as from the start; without it a tap opens the stream menu on a PC stream), and whether a
+ * swipe up opens the stream menu ([menuSwipe]: not when the player turned it off).
  */
 internal data class TutorialDevice(
     val tv: Boolean = false,
@@ -43,6 +44,7 @@ internal data class TutorialDevice(
     val pad: PadKind = PadKind.XBOX,
     val deviceBack: Boolean = true,
     val windowsBack: Boolean = true,
+    val menuSwipe: Boolean = true,
 )
 
 /** The five lessons, in their order. */
@@ -158,7 +160,9 @@ internal object TutorialPlan {
     /** How [input] opens the stream menu on [device]: the try's glyphs and texts. */
     fun streamControl(input: TutorialInput, device: TutorialDevice): StreamControl = when (input) {
         TutorialInput.REMOTE -> StreamControl(listOf(listOf(Glyph.B)), R.string.tutorial_stream_body_remote, R.string.tutorial_stream_try_remote, R.string.hint_stream_remote, backIsAction = true)
-        TutorialInput.TOUCH -> StreamControl(listOf(listOf(PULL)) + if (device.deviceBack) listOf(listOf(BACK_KEY)) else emptyList(),
+        TutorialInput.TOUCH -> if (!device.menuSwipe && device.deviceBack) StreamControl(listOf(listOf(BACK_KEY)), R.string.hint_stream_touch_back,
+            R.string.tutorial_stream_touch_try, R.string.hint_stream_touch_back, backIsAction = true)
+        else StreamControl(listOf(listOf(PULL)) + if (device.deviceBack) listOf(listOf(BACK_KEY)) else emptyList(),
             if (device.deviceBack) R.string.tutorial_stream_touch_body else R.string.hint_stream_touch, R.string.tutorial_stream_touch_try, R.string.hint_stream_touch,
             backIsAction = device.deviceBack)
         TutorialInput.KEYBOARD -> StreamControl(listOf(StreamMenuKeyboard.caps()), R.string.tutorial_stream_body_keys, R.string.tutorial_stream_try_keys,

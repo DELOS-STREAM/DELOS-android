@@ -50,7 +50,7 @@
     <string name="tutorial_tap_try">Touche le jeu sélectionné</string>
     <string name="tutorial_pull_try">Fais glisser le jeu vers le haut</string>
     <string name="tutorial_hold_touch_try">Maintiens le doigt sur le jeu</string>
-    <string name="tutorial_stream_touch_body">Pendant le jeu, balaye vers le haut depuis le bord inférieur ou utilise le geste Retour du téléphone pour ouvrir le menu du stream.</string>
+    <string name="tutorial_stream_touch_body">Pendant le jeu, balaye vers le haut depuis le milieu du bord inférieur ou utilise le geste Retour du téléphone pour ouvrir le menu du stream.</string>
     <string name="tutorial_stream_touch_try">Balaye vers le haut depuis le bas</string>
     <string name="tutorial_ps_touch_body">Dans un stream PlayStation, ton écran devient le pavé tactile DualSense : balaye et touche comme sur la manette.</string>
 

@@ -20,6 +20,15 @@ shown with the plain description "Touch controls".
 Sizes are physical, in millimetres along the thumb's arc from the lower right corner (`panelMmPerDp`, else 160 dpi). A screen without room for
 the chosen size gets smaller controls (`GeranosLayout.scale`), never overlapping ones. Display cutouts are left free.
 
+**100 % is what suits the window** (owner, 2026-12-30; rule L20 of [../DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md)): the same size on every phone and handheld (short side up to
+100 mm), 1.6 times that on a 13 inch iPad (199 mm), in between by the short side without a jump (`GeranosLayout.base`): 1.11 at 8.8 inch, 1.29 at 10, 1.36 at 11. It follows the window, so
+a split screen and the second display of a foldable have their own.
+
+**L3 and R3** (Clean and All buttons) stand as a short row, R3 left of L3, right above the topmost button of the fan's outer half circle, with the air of the half circles
+(3.4 mm at 100 %). They are part of the right hand's group: the statistics never move them alone. Where the height has no room for that, under the top row
+and one line of the Compact statistics (6 mm), the row stands beside that button on the free side, and only where neither fits at the top edge. At 100 % that is above it on everything
+taller than 66 mm (All buttons: 62), beside it on a 6.1 inch 20:9 phone in Clean, at the top edge on a 5 inch phone in Clean.
+
 **The layout has priority** (owner, 2026-12-27; rule L19 of [../DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md)): it rests on research, so statistics, hints and buttons adapt to it and
 not the other way round.
 
@@ -28,7 +37,7 @@ and the controls make room (`GeranosLayout.withRoom`). Each step goes only as fa
 
 | Step | What changes | What stays |
 |---|---|---|
-| 1 | The controls at the top edge go straight down, 24 stage px under the statistics: Back, Guide, Start, the touchpad, L3, R3 and the drawer's button; like a gamepad LT/LB and RT/RB with them | Every place from left to right, the thumb's arc, the D-pad, both sticks, the camera |
+| 1 | The controls at the top edge go straight down, 24 stage px under the statistics: Back, Guide, Start, the touchpad and the drawer's button (L3 and R3 only where they stand there); like a gamepad LT/LB and RT/RB with them | Every place from left to right, the thumb's arc, the D-pad, both sticks, the camera |
 | 2 | RT and RB (LT and LB) close up, so RB is as far from RT as from Y. No control that made room is under 1.3 mm from another, unless a small screen has them closer anyway | The same |
 | 3 | The air under the statistics shrinks from 24 to 12 stage px | The same |
 | 4 | The whole layout gets smaller | The controls' order |
@@ -49,7 +58,7 @@ The text and the player's size stay. Under the open stream menu, which covers th
 
 | Layout | On the screen | Camera |
 |---|---|---|
-| Clean (default) | Floating stick, A B X Y, RT, LT and the drawer's button; the drawer shows the rest at fixed places and closes 4 s after the last use | Free space on the right |
+| Clean (default) | Floating stick, A B X Y, RT, LT and the drawer's button; the drawer shows the rest at fixed places (L3 and R3 beside the fan) and closes 4 s after the last use | Free space on the right |
 | All buttons | Every button around the camera's area | Free space on the right |
 | Like a gamepad | Two fixed sticks, the D-pad and the buttons in a pad's places; a finger slides between the face buttons | The right stick |
 
@@ -72,6 +81,12 @@ glyphs and a button that is the touchpad.
 7. Every finger on the stream belongs to DELOS Geranos while it is shown, so **Touchscreen as touchpad** of the PlayStation settings does nothing then.
 8. When the layout moves for the statistics, a resting finger keeps its button, whatever lies under it now; it slides to another only after its own 2 mm.
 9. The stick appears under the thumb, follows it lazily past 10 mm and has a dead zone of 1 mm.
+10. **The stream menu's swipe up** begins only in the free middle of the bottom edge (owner, 2026-12-30): in a strip 12 mm high (at least 6 mm above what the system keeps), right of the
+    stick with its reach (its edge and 8 mm), left of the right hand's leftmost visible button; like a gamepad between the D-pad and the right stick. A touch on a visible button
+    (1.5 mm around it too) is always the button's. A first finger that lands in the middle is no finger of DELOS Geranos; every other one is, and never opens the menu.
+    **Every screen and layout has such a place**, since a player with nothing but touch has no other sure way. Where it would be under 10 mm wide it goes on around the
+    D-pad up to the fan's lowest button (All buttons on a 5 inch phone, a 4:3 or square screen, half a 13 inch tablet), and like a gamepad up to 6 mm above L3 and R3 (on
+    everything but tablets). On a square cover it is down to 5 mm wide.
 
 ### Camera (`OwedTurn`)
 
@@ -84,7 +99,7 @@ stick.
 
 The state goes out with the touch that changes it and once per display frame while something moves, through `ControllerHandler.reportOscState`. After the last
 change it is repeated three times, 25 ms apart, so a lost packet leaves nothing held. The stream menu, a lost window, Picture-in-Picture and a hidden overlay let
-everything go. The stream menu's edge swipe is taken before the overlay sees it.
+everything go. The stream menu asks for each first finger whether it is its own (`GeranosControls.beginsMenuSwipe`) before the overlay sees it.
 
 `GeranosControls.watch` tells where the visible controls stand, only when that changes (another layout or size, the drawer, a held extra button, shown or
 hidden, `makeRoom` for the statistics), never for a touch alone.
@@ -129,11 +144,15 @@ second run changes nothing.
 | Opacity and floating sticks, which the key grid used too | The key grid's own `seekbar_key_grid_opacity`, `checkbox_key_grid_free_stick` |
 | Hide with a gamepad, only L3 and R3, Guide button, floating stick background, moved buttons | Deleted |
 
+The same run carries the size over (`seekbar_geranos_size`, percent of one size for every screen, to `seekbar_geranos_scale`, percent of what suits the screen): a size the player had set
+stays as large in the hand on this device's screen, to the slider's nearest step and within its 80 to 130 %; 100 stays 100, so an unchanged size grows on a tablet.
+
 ## Verification
 
 | What | How |
 |---|---|
 | Touch rules, camera, latches, drawer, the touchpad's finger, layouts on six shapes and three sizes | `GeranosTouchTest` |
+| The size on thirteen real windows, L3 and R3 beside the fan, every other control where it stood, the group under the statistics, where the menu's swipe begins | `GeranosReachTest` |
 | Which rows show | `GeranosPrefsTest` |
 | What came over from the old on-screen gamepad: on, off, never set, already set, per game, a second run, a backup of an older version, consoles | `GeranosMigrationTest` |
 | The statistics beside the controls: every layout, size and corner on ten screens, the room for the compact ones and its steps | `StatsPlaceTest`; `GeranosControlsTest` for what the controls tell and that a held one stays held |
@@ -143,6 +162,8 @@ second run changes nothing.
 
 ### Not verified
 
+- Reach and the menu's swipe in a hand on a real tablet; the sizes between a phone and a 13 inch iPad are a straight line between two that were tried.
+- A foldable carries a set size over for the display it was started on.
 - How the camera feels in games with their own acceleration or a large dead zone.
 - The numbers above are starting values from one owner's trial and a simulated game, to be tuned from players' feedback.
 - Swapped face buttons (the setting for physical gamepads) do not apply to these controls.

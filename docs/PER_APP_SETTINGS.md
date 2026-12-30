@@ -174,7 +174,7 @@ driver service claims devices where no game is known), the actions and links (`l
 | Display | Displays | `checkbox_use_virtual_display`, `checkbox_enable_pip` |
 | Display | Statistics | `checkbox_enable_perf_overlay`, `checkbox_enable_perf_overlay_lite`, `ui_stats_position` |
 | Audio | Stream audio | `list_audio_config`, `checkbox_enable_audiofx`, `checkbox_sound_on_device`, `checkbox_host_audio` |
-| Controls | Touch controls (touchscreen only) | `checkbox_geranos`, `list_geranos_layout`, `list_geranos_pins`, `list_geranos_main`, `list_geranos_camera`, `seekbar_geranos_sensitivity`, `checkbox_geranos_invert`, `seekbar_geranos_dead_zone`, `seekbar_geranos_size`, `seekbar_geranos_opacity`, `checkbox_geranos_toggle`, `checkbox_geranos_haptics` |
+| Controls | Touch controls (touchscreen only) | `checkbox_geranos`, `list_geranos_layout`, `list_geranos_pins`, `list_geranos_main`, `list_geranos_camera`, `seekbar_geranos_sensitivity`, `checkbox_geranos_invert`, `seekbar_geranos_dead_zone`, `seekbar_geranos_scale`, `seekbar_geranos_opacity`, `checkbox_geranos_toggle`, `checkbox_geranos_haptics` |
 | Controls | Controllers | `checkbox_multi_controller`, `seekbar_deadzone`, `checkbox_flip_face_buttons`, `checkbox_usb_driver`, `checkbox_dualsense_usb`, `checkbox_enable_joyconfix`, `checkbox_gamepad_enable_battery_report` |
 | Controls | Rumble | `checkbox_enable_rumble`, `list_rumble_feel` (stored as `RUMBLE_FEEL_KEYS`), `controller_rumble_intensity`, `checkbox_vibrate_fallback`, `checkbox_enable_device_rumble`, `seekbar_vibrate_fallback_strength` |
 | Controls | Motion | `checkbox_gamepad_motion_sensors`, `checkbox_gamepad_motion_fallback`, `checkbox_force_device_motion`, `seekbar_gyro_smoothing` |

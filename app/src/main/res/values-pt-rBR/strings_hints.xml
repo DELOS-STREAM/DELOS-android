@@ -5,7 +5,8 @@
     <string name="hint_close">Fechar</string>
     <string name="hint_stream_deck">Pressione **R4** para abrir o menu do stream.</string>
     <string name="hint_stream_chord">Pressione **%1$s** ao mesmo tempo e solte para abrir o menu do stream.</string>
-    <string name="hint_stream_touch">**Deslize da borda inferior para cima** para abrir o menu do stream.</string>
+    <string name="hint_stream_touch">**Deslize para cima** a partir do meio da borda inferior para abrir o menu do stream.</string>
+    <string name="hint_stream_touch_back">Use o **gesto Voltar** do seu dispositivo para abrir o menu do stream.</string>
     <string name="hint_stream_keys">Pressione **%1$s** para abrir o menu do stream.</string>
     <string name="hint_stream_remote">Pressione {B} para abrir o menu do stream. Para jogar, conecte um controle.</string>
     <string name="hint_guide_pc">Pressione {GUIDE} para enviar o botão **Guide** ao PC: o overlay do Steam ou a Game Bar.</string>

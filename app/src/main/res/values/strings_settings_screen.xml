@@ -125,7 +125,7 @@
     <string name="settings_native_menu_buttons_description">Select + Start pressed together always open the stream menu, on every controller; a tap of Back opens it too. Add a button or a combination of your own here, or choose Not set for none. Guide goes to the PC, and holding Back sends it as well.</string>
     <string name="settings_native_menu_buttons_record">Record buttons</string>
     <string name="settings_native_menu_swipe_title">Swipe up to open the menu</string>
-    <string name="settings_native_menu_swipe_description">Opens the stream menu when you swipe up from the bottom edge. Touches that begin in this edge area are reserved for the gesture and do not reach the game. Disable it if that interferes with touch controls.</string>
+    <string name="settings_native_menu_swipe_description">Opens the stream menu when you swipe up from the middle of the bottom edge. Beside the touch controls a finger that starts there does not reach the game. Turn it off if that gets in your way.</string>
     <string name="settings_native_stats_position_title">Statistics position</string>
     <string name="settings_native_stats_position_description">Chooses the corner used by the full statistics panel during streaming. Move it away from important game information. The compact statistics line always stays at the top center.</string>
     <string name="settings_native_stats_top_left">Top left</string>

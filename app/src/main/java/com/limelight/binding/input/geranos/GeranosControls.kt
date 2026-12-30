@@ -63,6 +63,12 @@ class GeranosControls(
      */
     fun makeRoom(top: Float, least: Float, glide: Boolean) = view.makeRoom(top, least, glide)
 
+    /**
+     * Whether the first finger, at ([x], [y]) in the window, begins the stream menu's swipe; the lowest [dead] px of the edge are the system's. It is
+     * then no finger of these controls: it moves neither the stick nor the camera. Null while they are hidden.
+     */
+    fun beginsMenuSwipe(x: Float, y: Float, dead: Float): Boolean? = view.beginsMenuSwipe(x, y, dead)
+
     init { OscStyle.refresh(context, side) }
 
     private fun here(settings: GeranosSettings) = if (playStation) settings.copy(camera = GeranosCamera.STICK, touchpad = true) else settings
@@ -130,6 +136,10 @@ class GeranosControls(
         private val sent = PadState()
         private val state = PadState()
         private var resend = 0
+
+        /** The next first finger is the stream menu's ([beginsMenuSwipe]). */
+        private var menus = false
+        private val place = IntArray(2)
 
         /** The finger the console knows on its touchpad. */
         private var padSent = false
@@ -258,7 +268,9 @@ class GeranosControls(
             val touch = touch ?: return false
             val now = event.eventTime
             when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> event.actionIndex.let { touch.down(event.getPointerId(it), mmX(event.getX(it)), mmY(event.getY(it)), now) }
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> event.actionIndex.let {
+                    if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN || !menus) touch.down(event.getPointerId(it), mmX(event.getX(it)), mmY(event.getY(it)), now)
+                }
                 MotionEvent.ACTION_MOVE -> {
                     for (h in 0 until event.historySize) for (p in 0 until event.pointerCount)
                         touch.move(event.getPointerId(p), mmX(event.getHistoricalX(p, h)), mmY(event.getHistoricalY(p, h)), event.getHistoricalEventTime(h))
@@ -273,6 +285,13 @@ class GeranosControls(
             findPlaces()
             wake()
             return true
+        }
+
+        fun beginsMenuSwipe(x: Float, y: Float, dead: Float): Boolean? {
+            val touch = touch?.takeIf { visibility == VISIBLE } ?: return null
+            getLocationInWindow(place)
+            menus = touch.layout.beginsMenuSwipe(mmX(x - place[0]), mmY(y - place[1]), dead / pxPerMm, touch::shown)
+            return menus
         }
 
         private fun mmX(x: Float) = (x - insetLeft) / pxPerMm
@@ -431,6 +450,15 @@ class GeranosControls(
     }
 
     companion object {
+        /** [GeranosLayout.base] of the device's own screen, for sizes stored before it counted ([GeranosMigration]). */
+        @JvmStatic
+        @Suppress("DEPRECATION")
+        fun base(context: Context): Float {
+            val display = context.getSystemService(android.view.WindowManager::class.java)?.defaultDisplay ?: return 1f
+            val real = android.util.DisplayMetrics().also(display::getRealMetrics)
+            return GeranosLayout.base(minOf(real.widthPixels, real.heightPixels) / real.density * (panelMmPerDp(context) ?: (25.4f / 160f)))
+        }
+
         private const val RESENDS = 3
 
         /** Away from the fingers of a pad's own touchpad, of the stream (both from 0) and of the companion screen (from 0x70). */

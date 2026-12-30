@@ -112,7 +112,7 @@
     <string name="settings_native_menu_buttons_description">Select + Start gleichzeitig gedrückt öffnet immer das Stream-Menü, auf jedem Controller; auch ein kurzer Druck auf Zurück öffnet es. Füge hier eine eigene Taste oder Kombination hinzu oder wähle Nicht gesetzt für keine. Guide geht an den PC, ebenso langes Drücken von Zurück.</string>
     <string name="settings_native_menu_buttons_record">Tasten aufzeichnen</string>
     <string name="settings_native_menu_swipe_title">Nach oben wischen öffnet das Menü</string>
-    <string name="settings_native_menu_swipe_description">Öffnet das Stream-Menü, wenn du vom unteren Rand nach oben wischst. Berührungen, die in diesem Randbereich beginnen, sind für die Geste reserviert und erreichen das Spiel nicht. Deaktiviere es, falls es die Touch-Steuerung stört.</string>
+    <string name="settings_native_menu_swipe_description">Öffnet das Stream-Menü, wenn du von der Mitte des unteren Rands nach oben wischst. Neben der Touch-Steuerung erreicht ein Finger, der dort beginnt, das Spiel nicht. Schalte es aus, falls es dich stört.</string>
     <string name="settings_native_stats_position_title">Position der Statistik</string>
     <string name="settings_native_stats_position_description">Wählt die Ecke für das vollständige Statistikfeld während des Streamings. Verschiebe es weg von wichtigen Spielinformationen. Die kompakte Statistikzeile bleibt immer oben in der Mitte.</string>
     <string name="settings_native_stats_top_left">Oben links</string>

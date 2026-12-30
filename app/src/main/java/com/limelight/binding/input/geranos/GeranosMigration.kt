@@ -8,12 +8,14 @@ import com.limelight.shell.platform.PreferenceManager
 import com.limelight.shell.platform.SharedPreferences
 import com.limelight.shell.settings.GameSettingsStore
 import com.limelight.shell.settings.putSetting
+import kotlin.math.roundToInt
 import org.json.JSONArray
 
 /**
  * Carries what was set for the free on-screen gamepad (until 1.7) over to DELOS Geranos and deletes it (owner, 2026-12-29). There is no
  * "done" flag: only the old keys say that something is left to do, so a second run changes nothing and a profile file brought back from a
- * backup of an older version is carried over as well.
+ * backup of an older version is carried over as well. The size of DELOS Geranos itself went the same way when 100 % became what suits the screen
+ * (owner, 2026-12-30): a size the player had set stays as large in the hand, 100 stays 100.
  */
 object GeranosMigration {
     private const val SHOWN = "checkbox_show_onscreen_controls"
@@ -25,6 +27,13 @@ object GeranosMigration {
         SHOWN, OPACITY, VIBRATION, FREE_STICK, "checkbox_hide_osc_when_has_gamepad", "checkbox_only_show_L3R3", "checkbox_show_guide_button",
         "seekbar_osc_free_analog_stick_opacity",
     )
+
+    /** The size in percent of one size for every screen. */
+    private const val SIZE = "seekbar_geranos_size"
+
+    /** [GeranosLayout.base] of this device's screen, for [SIZE]; set before the first [run] or [migrate]. */
+    @JvmStatic
+    var base = 1f
 
     /** The preferences file of the moved buttons, a profile's own with its prefix (`ProfileLayouts`). */
     private const val LAYOUT = "OSC"
@@ -63,9 +72,13 @@ object GeranosMigration {
      * values the player sees. The key grid used the opacity and the floating sticks as well and keeps them under its own keys.
      */
     internal fun changes(stored: Map<String, *>): Map<String, Any?> {
-        val scopes = stored.keys.mapNotNullTo(LinkedHashSet(), ::scopeOf)
-        if (scopes.isEmpty()) return emptyMap()
         val changes = LinkedHashMap<String, Any?>()
+        for ((key, value) in stored) {
+            val scope = scopeOf(key, SIZE) ?: continue
+            changes[key] = null
+            if (value is Number && scope + GeranosPrefs.SIZE !in stored) changes[scope + GeranosPrefs.SIZE] = sized(value.toInt())
+        }
+        val scopes = stored.keys.mapNotNullTo(LinkedHashSet()) { key -> OLD_KEYS.firstNotNullOfOrNull { scopeOf(key, it) } }
         for (scope in scopes) {
             val game = scope.isNotEmpty()
             fun take(key: String, value: Any) { if (scope + key !in stored) changes[scope + key] = value }
@@ -88,11 +101,13 @@ object GeranosMigration {
         return changes
     }
 
-    /** What stands before the old key that [key] ends with: nothing in the settings themselves, a game's prefix in its overrides; null for any other key. */
-    private fun scopeOf(key: String): String? {
-        val old = OLD_KEYS.firstOrNull(key::endsWith) ?: return null
-        return key.removeSuffix(old).takeIf { it.isEmpty() || it.startsWith(GameSettingsStore.GAME_PREFIX) }
-    }
+    /** The old [percent] as one of [base], on the slider's steps and in its range. */
+    private fun sized(percent: Int): Int =
+        if (percent == 100) 100 else ((percent / base / 5).roundToInt() * 5).coerceIn(GeranosPrefs.SIZES)
+
+    /** What stands before the setting [name] in [key]: nothing in the settings themselves, a game's prefix in its overrides; null for any other key. */
+    private fun scopeOf(key: String, name: String): String? =
+        if (key.endsWith(name)) key.removeSuffix(name).takeIf { it.isEmpty() || it.startsWith(GameSettingsStore.GAME_PREFIX) } else null
 
     /** The profiles, and those deleted in the last run, whose files go at this start. */
     private fun profileIds(shared: SharedPreferences): Set<String> = runCatching {

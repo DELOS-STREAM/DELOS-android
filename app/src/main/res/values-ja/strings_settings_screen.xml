@@ -99,7 +99,7 @@
     <string name="settings_native_menu_buttons_description">どのコントローラーでも、セレクト + スタートを同時に押すと必ずストリームメニューが開きます。戻るを短く押しても開きます。ここで自分用のボタンや組み合わせを追加できます。不要なら未設定を選んでください。GuideはPCに送られ、戻るの長押しでも送信されます。</string>
     <string name="settings_native_menu_buttons_record">ボタンを記録</string>
     <string name="settings_native_menu_swipe_title">上スワイプでメニューを開く</string>
-    <string name="settings_native_menu_swipe_description">画面下端から上にスワイプするとストリームメニューが開きます。この端の領域から始まるタッチはジェスチャー用に予約され、ゲームには届きません。タッチ操作の妨げになる場合は無効にしてください。</string>
+    <string name="settings_native_menu_swipe_description">画面の下端の中央から上にスワイプするとストリームメニューが開きます。タッチ操作の表示中は、そこから始まる指はゲームに届きません。邪魔になる場合はオフにしてください。</string>
     <string name="settings_native_stats_position_title">統計の表示位置</string>
     <string name="settings_native_stats_position_description">ストリーミング中に詳細な統計パネルを表示する隅を選びます。ゲームの重要な情報と重ならない位置に移動してください。簡易統計の行は常に上部中央に表示されます。</string>
     <string name="settings_native_stats_top_left">左上</string>

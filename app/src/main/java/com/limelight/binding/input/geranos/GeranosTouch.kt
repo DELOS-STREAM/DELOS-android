@@ -240,7 +240,7 @@ class GeranosTouch(layout: GeranosLayout, private val onPress: (GeranosButton) -
                 finger.patience = if (now - lookedAt < REGRIP_MS) PATIENCE_TURNING_MS else PATIENCE_MS
                 if (!finger.waiting) commit(finger, now)
             }
-            right != null && !used(Role.RIGHT) && hypot(x - layout.rightX, y - layout.rightY) < 12 * layout.scale -> { finger.role = Role.RIGHT; right.start(x, y) }
+            right != null && !used(Role.RIGHT) && hypot(x - layout.rightX, y - layout.rightY) < GeranosLayout.RIGHT * layout.scale -> { finger.role = Role.RIGHT; right.start(x, y) }
             !used(Role.STICK) && inStickZone(x, y) -> { finger.role = Role.STICK; left.start(x, y) }
             layout.look -> { finger.role = Role.LOOK; finger.edge = minOf(x, y, layout.width - x, layout.height - y) < GRIP }
         }

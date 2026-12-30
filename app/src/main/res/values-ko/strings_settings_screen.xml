@@ -99,7 +99,7 @@
     <string name="settings_native_menu_buttons_description">어떤 컨트롤러에서든 셀렉트 + 시작을 함께 누르면 항상 스트림 메뉴가 열려요. 뒤로를 짧게 눌러도 열려요. 여기에서 나만의 버튼이나 조합을 추가하거나, 필요 없으면 설정 안 됨을 고르세요. Guide는 PC로 전송되고, 뒤로를 길게 눌러도 전송돼요.</string>
     <string name="settings_native_menu_buttons_record">버튼 기록</string>
     <string name="settings_native_menu_swipe_title">위로 스와이프해서 메뉴 열기</string>
-    <string name="settings_native_menu_swipe_description">아래쪽 가장자리에서 위로 스와이프하면 스트림 메뉴가 열려요. 이 가장자리 영역에서 시작한 터치는 제스처용으로 예약되어 게임에 전달되지 않아요. 터치 컨트롤에 방해가 되면 꺼 주세요.</string>
+    <string name="settings_native_menu_swipe_description">아래쪽 가장자리의 가운데에서 위로 스와이프하면 스트림 메뉴가 열려요. 터치 컨트롤 옆에서는 그곳에서 시작한 손가락이 게임에 전달되지 않아요. 방해가 되면 꺼 주세요.</string>
     <string name="settings_native_stats_position_title">통계 위치</string>
     <string name="settings_native_stats_position_description">스트리밍 중 전체 통계 패널을 표시할 모서리를 선택해요. 중요한 게임 정보를 가리지 않는 곳으로 옮기세요. 간단한 통계 줄은 항상 상단 중앙에 표시돼요.</string>
     <string name="settings_native_stats_top_left">왼쪽 위</string>

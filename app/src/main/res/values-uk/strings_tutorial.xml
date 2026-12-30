@@ -50,7 +50,7 @@
     <string name="tutorial_tap_try">Торкнися вибраної гри</string>
     <string name="tutorial_pull_try">Потягни гру вгору</string>
     <string name="tutorial_hold_touch_try">Торкнися гри й утримуй</string>
-    <string name="tutorial_stream_touch_body">Під час гри проведи вгору від нижнього краю або скористайся жестом Назад на телефоні, щоб відкрити меню стріму.</string>
+    <string name="tutorial_stream_touch_body">Під час гри проведи вгору від середини нижнього краю або скористайся жестом Назад на телефоні, щоб відкрити меню стріму.</string>
     <string name="tutorial_stream_touch_try">Проведи знизу вгору</string>
     <string name="tutorial_ps_touch_body">У стрімі з PlayStation твій екран стає сенсорною панеллю DualSense: проводь і торкайся, як на геймпаді.</string>
 

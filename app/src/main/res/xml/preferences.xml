@@ -799,12 +799,12 @@
             seekbar:step="1" />
         <com.limelight.preferences.SeekBarPreference
             android:defaultValue="100"
-            android:dialogMessage="@string/help_seekbar_geranos_size"
-            android:key="seekbar_geranos_size"
+            android:dialogMessage="@string/help_seekbar_geranos_scale"
+            android:key="seekbar_geranos_scale"
             android:max="130"
-            android:summary="@string/help_seekbar_geranos_size"
+            android:summary="@string/help_seekbar_geranos_scale"
             android:text="@string/suffix_osc_opacity"
-            android:title="@string/title_seekbar_geranos_size"
+            android:title="@string/title_seekbar_geranos_scale"
             app:iconSpaceReserved="false"
             seekbar:min="80"
             seekbar:step="5" />

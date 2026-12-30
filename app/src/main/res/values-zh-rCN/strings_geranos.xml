@@ -42,8 +42,8 @@
     <string name="help_checkbox_geranos_invert">向上滑动看向下方，向下滑动看向上方。</string>
     <string name="title_seekbar_geranos_dead_zone">游戏死区</string>
     <string name="help_seekbar_geranos_dead_zone">游戏在反应前允许摇杆移动的距离。当小滑动无法转动视角时调高，当滑动开始时视角跳动则调低。</string>
-    <string name="title_seekbar_geranos_size">按键大小</string>
-    <string name="help_seekbar_geranos_size">控制的大小。它们在每个屏幕上保持相同的实际大小；在很小的屏幕上会变小以适应。</string>
+    <string name="title_seekbar_geranos_scale">按键大小</string>
+    <string name="help_seekbar_geranos_scale">控制的大小。100 %% 是适合此屏幕的大小：在平板上更大，让所有按键都触手可及。在很小的屏幕上会变小以适应。</string>
     <string name="title_seekbar_geranos_opacity">不透明度</string>
     <string name="help_seekbar_geranos_opacity">控制的可见程度。按下的按键始终清晰可见。串流菜单也有相同的滑块。</string>
     <string name="title_checkbox_geranos_toggle">点按以保持 LT、LB 和 L3</string>

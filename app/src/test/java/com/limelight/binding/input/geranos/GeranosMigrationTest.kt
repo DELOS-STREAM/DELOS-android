@@ -78,6 +78,24 @@ class GeranosMigrationTest {
         assertEquals(on + (PreferenceConfiguration.KEY_GRID_OPACITY to 40), after(defaults + on + mapOf(opacity to 40, vibration to false)))
     }
 
+    @Test fun aChosenSizeStaysAsLargeInTheHandAndIsCarriedOverOnce() {
+        val old = "seekbar_geranos_size"
+        try {
+            GeranosMigration.base = 1.6f
+            assertEquals(mapOf(GeranosPrefs.SIZE to 100), after(mapOf(old to 100)))
+            assertEquals(mapOf(GeranosPrefs.SIZE to 80), after(mapOf(old to 130)))
+            assertEquals("Gson reads a double; the smallest there is", mapOf(GeranosPrefs.SIZE to 80), after(mapOf(old to 90.0)))
+            GeranosMigration.base = 1.3f
+            assertEquals(mapOf(GeranosPrefs.SIZE to 100, game(GeranosPrefs.SIZE) to 90), after(mapOf(old to 130, game(old) to 115)))
+            assertEquals("a second run", emptyMap<String, Any?>(), GeranosMigration.changes(after(mapOf(old to 130))))
+            assertEquals("a newer one wins", mapOf(GeranosPrefs.SIZE to 120), after(mapOf(old to 130, GeranosPrefs.SIZE to 120)))
+            GeranosMigration.base = 1f
+            for (size in 80..130 step 5) assertEquals("a phone", mapOf(GeranosPrefs.SIZE to size), after(mapOf(old to size)))
+        } finally {
+            GeranosMigration.base = 1f
+        }
+    }
+
     @Test fun aGamesOverridesAreCarriedOverForThatGameAlone() {
         val stored = defaults + mapOf(
             game(shown) to true, game(opacity) to 90, game("list_fps") to "30", game("checkbox_only_show_L3R3") to true,

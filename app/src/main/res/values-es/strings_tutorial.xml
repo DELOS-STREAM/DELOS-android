@@ -50,7 +50,7 @@
     <string name="tutorial_tap_try">Toca el juego seleccionado</string>
     <string name="tutorial_pull_try">Arrastra el juego hacia arriba</string>
     <string name="tutorial_hold_touch_try">Mantén pulsado el juego</string>
-    <string name="tutorial_stream_touch_body">Mientras juegas, desliza hacia arriba desde el borde inferior o usa el gesto Atrás del teléfono para abrir el menú del stream.</string>
+    <string name="tutorial_stream_touch_body">Mientras juegas, desliza hacia arriba desde el centro del borde inferior o usa el gesto Atrás del teléfono para abrir el menú del stream.</string>
     <string name="tutorial_stream_touch_try">Desliza hacia arriba desde abajo</string>
     <string name="tutorial_ps_touch_body">En un stream de PlayStation, tu pantalla es el panel táctil de DualSense: desliza y toca como en el mando.</string>
 
