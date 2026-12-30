@@ -1650,7 +1650,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             if (context.assignedControllerNumber &&
                     context.controllerNumber == controllerNumber &&
                     context.mouseEmulationActive == originalContext.mouseEmulationActive) {
-                inputMap |= context.inputMap;
+                inputMap |= context.hostButtons();
                 leftTrigger |= maxByMagnitude(leftTrigger, context.leftTrigger);
                 rightTrigger |= maxByMagnitude(rightTrigger, context.rightTrigger);
                 leftStickX |= maxByMagnitude(leftStickX, context.leftStickX);
@@ -1664,7 +1664,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             if (context.assignedControllerNumber &&
                     context.controllerNumber == controllerNumber &&
                     context.mouseEmulationActive == originalContext.mouseEmulationActive) {
-                inputMap |= context.inputMap;
+                inputMap |= context.hostButtons();
                 leftTrigger |= maxByMagnitude(leftTrigger, context.leftTrigger);
                 rightTrigger |= maxByMagnitude(rightTrigger, context.rightTrigger);
                 leftStickX |= maxByMagnitude(leftStickX, context.leftStickX);
@@ -1674,7 +1674,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             }
         }
         if (defaultContext.controllerNumber == controllerNumber) {
-            inputMap |= defaultContext.inputMap;
+            inputMap |= defaultContext.hostButtons();
             leftTrigger |= maxByMagnitude(leftTrigger, defaultContext.leftTrigger);
             rightTrigger |= maxByMagnitude(rightTrigger, defaultContext.rightTrigger);
             leftStickX |= maxByMagnitude(leftStickX, defaultContext.leftStickX);
@@ -3530,8 +3530,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 context.emulatingButtonFlags |= ControllerHandler.EMULATING_SELECT;
             }
         }
-        else if (context.needsClickpadEmulation) {
-            // Select+LB acts like the clickpad when we're faking a PS4 controller for motion support
+        else if (context.needsClickpadEmulation && conn instanceof ConsoleConnection) {
+            // Select+LB acts like the clickpad of a PlayStation console's controller; a PC gets it with Select alone (hostButtons)
             if (context.inputMap == (ControllerPacket.BACK_FLAG | ControllerPacket.LB_FLAG) ||
                     (context.inputMap == ControllerPacket.BACK_FLAG &&
                             event.getEventTime() - context.lastLbUpTime <= MAXIMUM_BUMPER_UP_DELAY_MS))
@@ -3803,6 +3803,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public short leftStickX = 0x0000;
         public short leftStickY = 0x0000;
 
+        /** The buttons the host hears of: those that are down ({@link #inputMap}). */
+        int hostButtons() { return inputMap; }
+
         public boolean mouseEmulationActive;
         public boolean mouseEmulationXDown = false;
         public int mouseEmulationPixelMultiplier = 1;
@@ -4029,6 +4032,28 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public boolean hasPaddles;
         public boolean hasShare;
         public boolean needsClickpadEmulation;
+        /** Select went down with L1: it is Create until it is let go, and L1 is kept from the PC until its own release ([hostButtons]). */
+        private boolean selectIsCreate, bumperKept;
+
+        /**
+         * With motion on, a PC emulates a PlayStation controller for a pad that is none. There Select arrives as Create, which PC games
+         * ignore: their left menu (the map) is the touchpad's press. So Select is that, and Create moves to Select + L1 (owner, 2026-12-30).
+         * From the buttons that are down now alone, so whatever clears them (the menu, the Full keyboard) lets go of it too.
+         */
+        @Override
+        int hostButtons() {
+            if (!needsClickpadEmulation || conn instanceof ConsoleConnection) return inputMap;
+            final int combination = ControllerPacket.BACK_FLAG | ControllerPacket.LB_FLAG;
+            int buttons = inputMap;
+            if ((buttons & ControllerPacket.BACK_FLAG) == 0) selectIsCreate = false;
+            else if (buttons == combination) selectIsCreate = bumperKept = true;
+            if ((buttons & ControllerPacket.LB_FLAG) == 0) bumperKept = false;
+            if (bumperKept) buttons &= ~ControllerPacket.LB_FLAG;
+            if ((buttons & ControllerPacket.BACK_FLAG) != 0 && !selectIsCreate) {
+                buttons = buttons & ~ControllerPacket.BACK_FLAG | ControllerPacket.TOUCHPAD_FLAG;
+            }
+            return buttons;
+        }
 
         // Used for OUYA bumper state tracking since they force all buttons
         // up when the OUYA button goes down. We watch the last time we get
@@ -4228,7 +4253,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 // Override the detected controller type if we're emulating motion sensors on an Xbox controller
                 reportedType = MoonBridge.LI_CTYPE_UNKNOWN;
 
-                // Remember that we should enable the clickpad emulation combo (Select+LB) for this device; an XBOX has no clickpad
+                // Remember that Select stands in for the clickpad on this device (hostButtons; a PlayStation console: Select+LB); an XBOX has no clickpad
                 needsClickpadEmulation = !(conn instanceof ConsoleConnection) || ((ConsoleConnection) conn).getHasClickpad();
             }
             else {
@@ -4401,6 +4426,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
                 type = MoonBridge.LI_CTYPE_UNKNOWN;
             }
+            // With motion a PC shows its games a PlayStation controller (hostButtons)
+            needsClickpadEmulation = type != MoonBridge.LI_CTYPE_PS && !(conn instanceof ConsoleConnection)
+                    && (capabilities & (MoonBridge.LI_CCAP_GYRO | MoonBridge.LI_CCAP_ACCEL)) != 0;
 
             final byte announcedType = type;
             final short announcedCapabilities = capabilities;

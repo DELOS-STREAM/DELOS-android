@@ -39,6 +39,7 @@ During a stream ([STREAM_MENU.md](STREAM_MENU.md#22-ownership-and-entry-points))
 | **Back as Guide and Task View** (Settings → Controls, `checkbox_back_game_bar`, **on by default** since 1.8; a saved value stays) | Off: on PC streams a tap of Back opens the stream menu and a hold of 500 ms is Guide, as before. Console streams ignore the switch. |
 | **Back gesture** of a phone, **Back of a TV remote** | Opens the **stream menu** on every stream, with either value of the switch: these players have no Select + Start. |
 | **Select + Start** together | **Always open the stream menu**, on every stream and every controller, one DELOS drives over USB included (owner, 2026-12-28). Press both, then let go; the same closes it. |
+| **Select** of a pad that sends its gyroscope and is not a PlayStation one, on a PC stream | The touchpad's press, the map or menu of most games: the PC shows them a PlayStation controller (owner, 2026-12-30; [CONTROLLER_STATE.md](../CONTROLLER_STATE.md)). **Select + L1** is Create. Without the gyroscope Select is Select. |
 | **Extra stream menu button** (Settings → Controls → Stream menu) | A button or combination of the player's own, beside Select + Start; Not set: none. |
 
 ### Wired DualSense rumble
