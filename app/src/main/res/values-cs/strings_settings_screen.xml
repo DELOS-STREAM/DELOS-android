@@ -110,7 +110,7 @@
     <string name="settings_native_menu_buttons_description">Menu streamu vždy otevře současný stisk Select + Start, na každém gamepadu. Tady si můžeš přidat vlastní tlačítko nebo kombinaci, nebo zvol Nenastaveno.</string>
     <string name="settings_native_menu_buttons_record">Nahrát tlačítka</string>
     <string name="settings_native_menu_swipe_title">Přejetí nahoru otevře menu</string>
-    <string name="settings_native_menu_swipe_description">Otevře menu streamu přejetím nahoru od spodního okraje. Dotyky začínající v této oblasti okraje jsou vyhrazeny pro gesto a do hry se nedostanou. Vypni to, pokud to ruší dotykové ovládání.</string>
+    <string name="settings_native_menu_swipe_description">Otevře menu streamu přejetím nahoru od středu spodního okraje. Vedle dotykového ovládání se prst, který tam začne, do hry nedostane. Vypni to, pokud ti to překáží.</string>
     <string name="settings_native_stats_position_title">Pozice statistik</string>
     <string name="settings_native_stats_position_description">Vybere roh pro úplný panel statistik během streamování. Přesuň ho mimo důležité herní informace. Kompaktní řádek statistik zůstává vždy nahoře uprostřed.</string>
     <string name="settings_native_stats_top_left">Vlevo nahoře</string>

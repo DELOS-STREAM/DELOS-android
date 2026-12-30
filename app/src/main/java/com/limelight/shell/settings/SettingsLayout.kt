@@ -100,7 +100,7 @@ internal object SettingsLayout {
             "seekbar_geranos_sensitivity",
             "checkbox_geranos_invert",
             "seekbar_geranos_dead_zone",
-            "seekbar_geranos_size",
+            "seekbar_geranos_scale",
             "seekbar_geranos_opacity",
             "checkbox_geranos_toggle",
             "checkbox_geranos_haptics",

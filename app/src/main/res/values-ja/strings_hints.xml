@@ -5,7 +5,8 @@
     <string name="hint_close">閉じる</string>
     <string name="hint_stream_deck">**R4**を押すと、ストリームメニューが開きます。</string>
     <string name="hint_stream_chord">**%1$s** を同時に押してから離すと、ストリームメニューが開きます。</string>
-    <string name="hint_stream_touch">画面の下端から**上にスワイプ**すると、ストリームメニューが開きます。</string>
+    <string name="hint_stream_touch">画面の下端の中央から**上にスワイプ**すると、ストリームメニューが開きます。</string>
+    <string name="hint_stream_touch_back">デバイスの**戻るジェスチャー**を使うと、ストリームメニューが開きます。</string>
     <string name="hint_stream_keys">**%1$s** を押すと、ストリームメニューが開きます。</string>
     <string name="hint_stream_remote">{B}を押すと、ストリームメニューが開きます。遊ぶにはコントローラーを接続してください。</string>
     <string name="hint_guide_pc">{GUIDE}を押すと、PCに**Guide**ボタンが送信され、SteamオーバーレイやGame Barを開けます。</string>

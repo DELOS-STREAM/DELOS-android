@@ -31,7 +31,8 @@ enum class TutorialRun { FIRST, RETURNING, REPLAY }
 
 /**
  * The device the tutorial runs on: a TV ([tv]), whether it has a touch screen and a keyboard or mouse, the controller kind ([pad]),
- * whether the player has a system Back to press (a phone's gesture, a handheld's key: [deviceBack]; in a stream a handheld's is the host's).
+ * whether the player has a system Back to press (a phone's gesture, a handheld's key: [deviceBack]; in a stream a handheld's is the host's),
+ * and whether a swipe up opens the stream menu ([menuSwipe]: not when the player turned it off).
  */
 internal data class TutorialDevice(
     val tv: Boolean = false,
@@ -41,6 +42,7 @@ internal data class TutorialDevice(
     val keyboardConnected: Boolean = false,
     val pad: PadKind = PadKind.XBOX,
     val deviceBack: Boolean = true,
+    val menuSwipe: Boolean = true,
 )
 
 /** The five lessons, in their order. */
@@ -156,9 +158,14 @@ internal object TutorialPlan {
     /** How [input] opens the stream menu on [device]: the try's glyphs and texts. */
     fun streamControl(input: TutorialInput, device: TutorialDevice): StreamControl = when (input) {
         TutorialInput.REMOTE -> StreamControl(listOf(listOf(Glyph.B)), R.string.tutorial_stream_body_remote, R.string.tutorial_stream_try_remote, R.string.hint_stream_remote, backIsAction = true)
-        TutorialInput.TOUCH -> StreamControl(listOf(listOf(PULL)) + if (device.deviceBack) listOf(listOf(BACK_KEY)) else emptyList(),
-            if (device.deviceBack) R.string.tutorial_stream_touch_body else R.string.hint_stream_touch, R.string.tutorial_stream_touch_try, R.string.hint_stream_touch,
-            backIsAction = device.deviceBack)
+        TutorialInput.TOUCH -> when {
+            device.menuSwipe -> StreamControl(listOf(listOf(PULL)) + if (device.deviceBack) listOf(listOf(BACK_KEY)) else emptyList(),
+                if (device.deviceBack) R.string.tutorial_stream_touch_body else R.string.hint_stream_touch, R.string.tutorial_stream_touch_try, R.string.hint_stream_touch,
+                backIsAction = device.deviceBack)
+            // A handheld's Back is the host's, but it has the buttons
+            device.pad == PadKind.HANDHELD || !device.deviceBack -> streamControl(TutorialInput.CONTROLLER, device)
+            else -> StreamControl(listOf(listOf(BACK_KEY)), R.string.hint_stream_touch_back, R.string.tutorial_stream_touch_try, R.string.hint_stream_touch_back, backIsAction = true)
+        }
         TutorialInput.KEYBOARD -> StreamControl(listOf(StreamMenuKeyboard.caps()), R.string.tutorial_stream_body_keys, R.string.tutorial_stream_try_keys,
             R.string.hint_stream_keys, arg = StreamMenuKeyboard.label())
         TutorialInput.CONTROLLER -> when {

@@ -42,8 +42,8 @@
     <string name="help_checkbox_geranos_invert">Ein Wisch nach oben blickt nach unten und ein Wisch nach unten blickt nach oben.</string>
     <string name="title_seekbar_geranos_dead_zone">Deadzone des Spiels</string>
     <string name="help_seekbar_geranos_dead_zone">Wie weit der Stick sich bewegt, bevor das Spiel reagiert. Erhöhe sie, wenn kleine Wischbewegungen die Kamera nicht drehen, verringere sie, wenn die Kamera zu Beginn eines Wisches springt.</string>
-    <string name="title_seekbar_geranos_size">Tastengröße</string>
-    <string name="help_seekbar_geranos_size">Die Größe der Steuerung. Sie behalten auf jedem Bildschirm dieselbe reale Größe; auf einem sehr kleinen Bildschirm werden sie kleiner, damit sie passen.</string>
+    <string name="title_seekbar_geranos_scale">Tastengröße</string>
+    <string name="help_seekbar_geranos_scale">Die Größe der Steuerung. 100 %% passt zu diesem Bildschirm: auf einem Tablet größer, damit alles in Reichweite bleibt. Auf einem sehr kleinen Bildschirm wird sie kleiner, damit sie passt.</string>
     <string name="title_seekbar_geranos_opacity">Deckkraft</string>
     <string name="help_seekbar_geranos_opacity">Wie sichtbar die Steuerung ist. Eine gedrückte Taste ist immer deutlich zu sehen. Das Stream-Menü hat den gleichen Regler.</string>
     <string name="title_checkbox_geranos_toggle">Beim Tippen LT, LB und L3 halten</string>

@@ -99,7 +99,7 @@
     <string name="settings_native_menu_buttons_description">在任何手柄上，同时按下选择 + 开始总能打开串流菜单。可在此添加自己的按键或组合，不需要则选择未设置。</string>
     <string name="settings_native_menu_buttons_record">录制按键</string>
     <string name="settings_native_menu_swipe_title">上滑打开菜单</string>
-    <string name="settings_native_menu_swipe_description">从底部边缘向上滑动时打开串流菜单。从该边缘区域开始的触摸会保留给手势，不会传给游戏。如果影响触控操作，请禁用此项。</string>
+    <string name="settings_native_menu_swipe_description">从底部边缘的中间向上滑动时打开串流菜单。在触控按键旁边，从那里开始的手指不会传给游戏。如果妨碍操作，请关闭此项。</string>
     <string name="settings_native_stats_position_title">统计信息位置</string>
     <string name="settings_native_stats_position_description">选择串流时完整统计信息面板所在的角落。请将其移离重要的游戏信息。精简统计信息行始终位于顶部中央。</string>
     <string name="settings_native_stats_top_left">左上</string>

@@ -132,6 +132,35 @@ class GeranosControlsTest {
     }
 
     @Test
+    fun aFingerInTheFreeMiddleIsTheMenusAndEveryOtherOneIsTheirs() {
+        val controls = controls(GeranosSettings())
+        val middle = 480f to 540f - 8 * pxPerMm
+        for ((at, starts) in listOf(middle to true, place(GeranosSettings(), GeranosButton.X) to false, (40f to middle.second) to false, (middle.first to 300f) to false))
+            assertEquals("$at", starts, controls.beginsMenuSwipe(at.first, at.second, 24f))
+        controls.beginsMenuSwipe(middle.first, middle.second, 24f)
+        swipe(middle, 100f)
+        assertTrue("neither the camera nor the stick", sent.none { it != released })
+        touch(MotionEvent.ACTION_UP, middle)
+        // The drawer opens over that place: its D-pad is the D-pad
+        val down = place(GeranosSettings(), GeranosButton.DOWN)
+        assertEquals(true, controls.beginsMenuSwipe(down.first, down.second, 24f))
+        controls.beginsMenuSwipe(place(GeranosSettings(), GeranosButton.MORE).first, 0f, 24f)
+        touch(MotionEvent.ACTION_DOWN, place(GeranosSettings(), GeranosButton.MORE))
+        touch(MotionEvent.ACTION_UP, place(GeranosSettings(), GeranosButton.MORE))
+        assertEquals(false, controls.beginsMenuSwipe(down.first, down.second, 24f))
+        touch(MotionEvent.ACTION_DOWN, down)
+        pass(200)
+        assertEquals(ControllerPacket.DOWN_FLAG, sent.last().buttons)
+        touch(MotionEvent.ACTION_UP, down)
+        pass(5000)
+        controls.beginsMenuSwipe(560f, 120f, 24f)
+        swipe(560f to 120f, 100f)
+        assertTrue("the next one turns the camera", sent.any { it.rightX > 0 })
+        controls.hide(true)
+        assertEquals("hidden", null, controls.beginsMenuSwipe(middle.first, middle.second, 24f))
+    }
+
+    @Test
     fun aSwipeTurnsTheRightStickAndEndsInTheMiddle() {
         controls(GeranosSettings())
         swipe(560f to 120f, 100f)

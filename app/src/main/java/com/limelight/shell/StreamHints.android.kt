@@ -103,7 +103,7 @@ internal class StreamHints(private val game: DelosStreamActivity) {
 
     private fun show() {
         val input = currentTutorialInput()
-        val device = tutorialDevice(game, ControllerGlyphs.family)
+        val device = tutorialDevice(game, ControllerGlyphs.family).copy(menuSwipe = game.isMenuSwipeOn)
         val res = game.resources
         val due = buildList {
             val xbox = game.intent.streamSide() == PlatformSide.XBOX

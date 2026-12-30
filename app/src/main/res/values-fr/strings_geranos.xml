@@ -42,8 +42,8 @@
     <string name="help_checkbox_geranos_invert">Un glissement vers le haut regarde en bas et un glissement vers le bas regarde en haut.</string>
     <string name="title_seekbar_geranos_dead_zone">Zone morte du jeu</string>
     <string name="help_seekbar_geranos_dead_zone">À quel point le jeu laisse bouger un stick avant de réagir. Augmente-la quand de petits glissements ne tournent pas la caméra, diminue-la quand la caméra saute au début d’un glissement.</string>
-    <string name="title_seekbar_geranos_size">Taille des boutons</string>
-    <string name="help_seekbar_geranos_size">La taille des commandes. Elles gardent la même taille réelle sur chaque écran ; sur un très petit écran, elles réduisent pour tenir.</string>
+    <string name="title_seekbar_geranos_scale">Taille des boutons</string>
+    <string name="help_seekbar_geranos_scale">La taille des commandes. 100 %% convient à cet écran : plus grandes sur une tablette, pour que tout reste à portée. Sur un très petit écran, elles réduisent pour tenir.</string>
     <string name="title_seekbar_geranos_opacity">Opacité</string>
     <string name="help_seekbar_geranos_opacity">À quel point les commandes sont visibles. Un bouton appuyé s’affiche toujours clairement. Le menu du stream a le même curseur.</string>
     <string name="title_checkbox_geranos_toggle">Maintenir LT, LB et L3 avec un appui</string>

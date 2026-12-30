@@ -75,13 +75,13 @@ import java.io.FileNotFoundException
  * The Delos stream menu (the prototype's `#quickmenu`, "Console tiles"): over the lower part of the stream the game's
  * name and one row of nine glass tiles (Resume, Keyboard, Overlay, Brightness, Bitrate, Upscaler, More, Disconnect,
  * Quit game) with the complete help of the focused tile under them; the pages behind the tiles open in a popover above the tile that opened them. It opens with
- * Select + Start and the player's own buttons (StreamMenuSettings), a phone's Back gesture or a remote's Back, a swipe up from the band above the bottom edge (unless turned off) and every
+ * Select + Start and the player's own buttons (StreamMenuSettings), a phone's Back gesture or a remote's Back, a swipe up from the band above the bottom edge (unless turned off; beside DELOS Geranos from its free middle) and every
  * way the classic menu opened. It is its own window, so the controller does not reach the game while it is
  * open. This class is that window and the bridge to the stream ([GameHost]); what is drawn is [StreamMenuRoot].
  * Created by DelosStreamActivity (a small "Delos:" hook).
  */
 class StreamMenu(private val game: DelosStreamActivity) {
-    private val swipe = StreamMenuSettings.swipe(game)
+    val swipe = StreamMenuSettings.swipe(game)
 
     init {
         // A stream started without the shell (a shortcut, a link) still gets the TV look in its menu
@@ -195,7 +195,9 @@ class StreamMenu(private val game: DelosStreamActivity) {
                 val view = game.window.decorView
                 val inset = ViewCompat.getRootWindowInsets(view)?.getInsets(WindowInsetsCompat.Type.systemGestures())?.bottom ?: 0
                 val minDeadEdge = (StreamMenuSwipe.MIN_DEAD_EDGE_DP * game.resources.displayMetrics.density).roundToInt()
-                edgeGesture.down(StreamMenuSwipe.zone(height, inset, minDeadEdge), event.x, event.y)
+                val starts = game.touchControlsBeginMenuSwipe(event.x, event.y, maxOf(inset, minDeadEdge).toFloat())
+                    ?: StreamMenuSwipe.starts(StreamMenuSwipe.zone(height, inset, minDeadEdge), event.y)
+                edgeGesture.down(starts, event.x, event.y)
             }
             MotionEvent.ACTION_MOVE -> edgeGesture.move(event.x, event.y, height)
             MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_POINTER_UP -> edgeGesture.additionalPointer()

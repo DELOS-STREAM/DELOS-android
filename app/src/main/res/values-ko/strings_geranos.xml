@@ -42,8 +42,8 @@
     <string name="help_checkbox_geranos_invert">위로 스와이프하면 아래를 보고, 아래로 스와이프하면 위를 봐요.</string>
     <string name="title_seekbar_geranos_dead_zone">게임 데드존</string>
     <string name="help_seekbar_geranos_dead_zone">스틱을 얼마나 움직여야 게임이 반응하기 시작하는지예요. 작은 스와이프로 카메라가 돌지 않으면 올리고, 스와이프를 시작할 때 카메라가 튀면 내리세요.</string>
-    <string name="title_seekbar_geranos_size">버튼 크기</string>
-    <string name="help_seekbar_geranos_size">컨트롤의 크기예요. 모든 화면에서 실제 크기는 같아요. 매우 작은 화면에는 들어가도록 작아져요.</string>
+    <string name="title_seekbar_geranos_scale">버튼 크기</string>
+    <string name="help_seekbar_geranos_scale">컨트롤의 크기예요. 100 %%가 이 화면에 맞는 크기예요. 태블릿에서는 모든 버튼에 손이 닿도록 더 커져요. 매우 작은 화면에는 들어가도록 작아져요.</string>
     <string name="title_seekbar_geranos_opacity">불투명도</string>
     <string name="help_seekbar_geranos_opacity">컨트롤이 얼마나 보이는지. 누른 버튼은 항상 선명하게 보여요. 스트림 메뉴에도 같은 슬라이더가 있어요.</string>
     <string name="title_checkbox_geranos_toggle">탭하면 LT, LB, L3 유지</string>

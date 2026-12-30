@@ -49,7 +49,7 @@
     <string name="tutorial_tap_try">轻触选中的游戏</string>
     <string name="tutorial_pull_try">将游戏向上拖动</string>
     <string name="tutorial_hold_touch_try">长按游戏</string>
-    <string name="tutorial_stream_touch_body">游玩时从底部边缘向上滑动，或使用手机的返回手势，即可打开串流菜单。</string>
+    <string name="tutorial_stream_touch_body">游玩时从底部边缘的中间向上滑动，或使用手机的返回手势，即可打开串流菜单。</string>
     <string name="tutorial_stream_touch_try">从底部向上滑动</string>
     <string name="tutorial_ps_touch_body">在 PlayStation 串流中，屏幕就是 DualSense 触摸板：像使用手柄一样滑动和轻触。</string>
 

@@ -13,7 +13,9 @@ object GeranosPrefs {
     const val SENSITIVITY = "seekbar_geranos_sensitivity"
     const val INVERT = "checkbox_geranos_invert"
     const val DEAD_ZONE = "seekbar_geranos_dead_zone"
-    const val SIZE = "seekbar_geranos_size"
+    /** Percent of what suits the window ([GeranosLayout.base]); until 2026-12-30 `seekbar_geranos_size`, of one size for every screen ([GeranosMigration]). */
+    const val SIZE = "seekbar_geranos_scale"
+    val SIZES = 80..130
     const val OPACITY = "seekbar_geranos_opacity"
     const val OPACITY_DEFAULT = 75
     const val TOGGLES = "checkbox_geranos_toggle"
@@ -65,7 +67,7 @@ object GeranosPrefs {
             },
             sensitivity = number(SENSITIVITY, 40..250),
             invert = values[INVERT] == true,
-            size = number(SIZE, 80..130),
+            size = number(SIZE, SIZES),
             floor = number(DEAD_ZONE, 0..40),
             toggles = values[TOGGLES] == true,
         )

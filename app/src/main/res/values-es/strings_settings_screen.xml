@@ -100,7 +100,7 @@
     <string name="settings_native_menu_buttons_description">Select + Start a la vez siempre abre el menú del stream, en cualquier mando. Añade aquí un botón o una combinación propia, o elige Sin definir para no usar ninguno.</string>
     <string name="settings_native_menu_buttons_record">Grabar botones</string>
     <string name="settings_native_menu_swipe_title">Deslizar hacia arriba para abrir el menú</string>
-    <string name="settings_native_menu_swipe_description">Abre el menú del stream al deslizar hacia arriba desde el borde inferior. Los toques que empiezan en esa zona se reservan para el gesto y no llegan al juego. Desactívalo si interfiere con los controles táctiles.</string>
+    <string name="settings_native_menu_swipe_description">Abre el menú del stream al deslizar hacia arriba desde el centro del borde inferior. Junto a los controles táctiles, un dedo que empieza ahí no llega al juego. Desactívalo si te molesta.</string>
     <string name="settings_native_stats_position_title">Posición de las estadísticas</string>
     <string name="settings_native_stats_position_description">Elige la esquina del panel completo de estadísticas durante el stream. Aléjalo de la información importante del juego. La línea compacta de estadísticas siempre se queda arriba en el centro.</string>
     <string name="settings_native_stats_top_left">Arriba a la izquierda</string>

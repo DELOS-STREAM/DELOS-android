@@ -978,6 +978,16 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         return touchControls != null && touchControls.isShown();
     }
 
+    /** Whether a finger that lands beside the touch controls begins the stream menu's swipe ({@link GeranosControls#beginsMenuSwipe}); null without them. */
+    public Boolean touchControlsBeginMenuSwipe(float x, float y, float dead) {
+        return touchControls == null ? null : touchControls.beginsMenuSwipe(x, y, dead);
+    }
+
+    /** Whether a swipe up opens the stream menu (Settings), for the hints that name it. */
+    public boolean isMenuSwipeOn() {
+        return streamMenu == null || streamMenu.getSwipe();
+    }
+
     /**
      * The stream menu's page of DELOS Geranos: a row's new {@code value}, at once. Its switch puts it over the stream, also with a gamepad
      * connected, or takes it away; a row of controls that are up lays them out again.

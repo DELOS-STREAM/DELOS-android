@@ -5,7 +5,8 @@
     <string name="hint_close">닫기</string>
     <string name="hint_stream_deck">**R4**를 누르면 스트림 메뉴가 열려요.</string>
     <string name="hint_stream_chord">**%1$s** 키를 함께 누른 뒤 놓으면 스트림 메뉴가 열려요.</string>
-    <string name="hint_stream_touch">아래쪽 가장자리에서 **위로 스와이프**하면 스트림 메뉴가 열려요.</string>
+    <string name="hint_stream_touch">아래쪽 가장자리의 가운데에서 **위로 스와이프**하면 스트림 메뉴가 열려요.</string>
+    <string name="hint_stream_touch_back">기기의 **뒤로 제스처**를 사용하면 스트림 메뉴가 열려요.</string>
     <string name="hint_stream_keys">**%1$s** 키를 누르면 스트림 메뉴가 열려요.</string>
     <string name="hint_stream_remote">{B}를 누르면 스트림 메뉴가 열려요. 플레이하려면 컨트롤러를 연결하세요.</string>
     <string name="hint_guide_pc">{GUIDE}을 누르면 PC에 **Guide** 버튼을 보내 Steam 오버레이나 Game Bar를 열어요.</string>

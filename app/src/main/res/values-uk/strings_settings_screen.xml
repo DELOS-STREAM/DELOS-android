@@ -101,7 +101,7 @@
     <string name="settings_native_menu_buttons_description">Одночасне натискання Select + Старт завжди відкриває меню стріму, на будь-якому геймпаді. Додай тут власну кнопку чи комбінацію або вибери Не задано.</string>
     <string name="settings_native_menu_buttons_record">Записати кнопки</string>
     <string name="settings_native_menu_swipe_title">Свайп угору відкриває меню</string>
-    <string name="settings_native_menu_swipe_description">Відкриває меню стріму, коли проводиш угору від нижнього краю. Дотики, що починаються в цій зоні, зарезервовано для жесту, і вони не доходять до гри. Вимкни, якщо це заважає сенсорному керуванню.</string>
+    <string name="settings_native_menu_swipe_description">Відкриває меню стріму, коли проводиш угору від середини нижнього краю. Поруч із сенсорним керуванням палець, що починає там, не доходить до гри. Вимкни, якщо це заважає.</string>
     <string name="settings_native_stats_position_title">Розташування статистики</string>
     <string name="settings_native_stats_position_description">Вибирає кут для повної панелі статистики під час стріму. Перемісти її подалі від важливої ігрової інформації. Компактний рядок статистики завжди лишається вгорі по центру.</string>
     <string name="settings_native_stats_top_left">Угорі ліворуч</string>

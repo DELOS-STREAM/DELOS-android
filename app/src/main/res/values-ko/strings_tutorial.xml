@@ -49,7 +49,7 @@
     <string name="tutorial_tap_try">선택한 게임 터치</string>
     <string name="tutorial_pull_try">게임을 위로 끌어올리기</string>
     <string name="tutorial_hold_touch_try">게임 길게 터치</string>
-    <string name="tutorial_stream_touch_body">플레이 중 아래쪽 가장자리에서 위로 스와이프하거나 휴대전화의 뒤로 제스처를 사용하면 스트림 메뉴가 열려요.</string>
+    <string name="tutorial_stream_touch_body">플레이 중 아래쪽 가장자리의 가운데에서 위로 스와이프하거나 휴대전화의 뒤로 제스처를 사용하면 스트림 메뉴가 열려요.</string>
     <string name="tutorial_stream_touch_try">아래에서 위로 스와이프</string>
     <string name="tutorial_ps_touch_body">PlayStation 스트림에서는 화면이 DualSense 터치패드가 돼요. 컨트롤러처럼 스와이프하고 터치하세요.</string>
 

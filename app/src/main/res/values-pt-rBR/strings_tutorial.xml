@@ -49,7 +49,7 @@
     <string name="tutorial_tap_try">Toque no jogo selecionado</string>
     <string name="tutorial_pull_try">Arraste o jogo para cima</string>
     <string name="tutorial_hold_touch_try">Toque e segure o jogo</string>
-    <string name="tutorial_stream_touch_body">Enquanto joga, deslize da borda inferior para cima ou use o gesto Voltar do celular para abrir o menu do stream.</string>
+    <string name="tutorial_stream_touch_body">Enquanto joga, deslize para cima a partir do meio da borda inferior ou use o gesto Voltar do celular para abrir o menu do stream.</string>
     <string name="tutorial_stream_touch_try">Deslize de baixo para cima</string>
     <string name="tutorial_ps_touch_body">Em um stream do PlayStation, a tela é o touchpad do DualSense: deslize e toque como faria no controle.</string>
 

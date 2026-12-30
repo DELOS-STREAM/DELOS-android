@@ -5,7 +5,8 @@
     <string name="hint_close">Schließen</string>
     <string name="hint_stream_deck">Drücke **R4**, um das Stream-Menü zu öffnen.</string>
     <string name="hint_stream_chord">Drücke **%1$s** gleichzeitig und lass los, um das Stream-Menü zu öffnen.</string>
-    <string name="hint_stream_touch">**Wische vom unteren Rand nach oben**, um das Stream-Menü zu öffnen.</string>
+    <string name="hint_stream_touch">**Wische von der Mitte des unteren Rands nach oben**, um das Stream-Menü zu öffnen.</string>
+    <string name="hint_stream_touch_back">Nutze die **Zurück-Geste** deines Geräts, um das Stream-Menü zu öffnen.</string>
     <string name="hint_stream_keys">Drücke **%1$s**, um das Stream-Menü zu öffnen.</string>
     <string name="hint_stream_remote">Drücke {B}, um das Stream-Menü zu öffnen. Zum Spielen verbinde einen Controller.</string>
     <string name="hint_guide_pc">Drücke {GUIDE}, um **Guide** an deinen PC zu senden: für das Steam-Overlay oder die Game Bar.</string>

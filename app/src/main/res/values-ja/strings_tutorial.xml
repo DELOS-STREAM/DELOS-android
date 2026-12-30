@@ -49,7 +49,7 @@
     <string name="tutorial_tap_try">選択中のゲームをタップ</string>
     <string name="tutorial_pull_try">ゲームを上に引き上げる</string>
     <string name="tutorial_hold_touch_try">ゲームを長押し</string>
-    <string name="tutorial_stream_touch_body">プレイ中に画面の下端から上にスワイプするか、スマートフォンの戻るジェスチャーを使うと、ストリームメニューが開きます。</string>
+    <string name="tutorial_stream_touch_body">プレイ中に画面の下端の中央から上にスワイプするか、スマートフォンの戻るジェスチャーを使うと、ストリームメニューが開きます。</string>
     <string name="tutorial_stream_touch_try">下端から上にスワイプ</string>
     <string name="tutorial_ps_touch_body">PlayStationのストリームでは、画面がDualSenseのタッチパッドになります。コントローラーと同じようにスワイプやタップで操作できます。</string>
 

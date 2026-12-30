@@ -128,6 +128,10 @@ class TutorialPlanTest {
     fun `every input has a way out`() {
         assertEquals(WayOut.SKIP_PILL, TutorialPlan.wayOut(TutorialInput.REMOTE))
         assertEquals(WayOut.TAP_PILLS, TutorialPlan.wayOut(TutorialInput.TOUCH))
+        // With the swipe turned off the hint names the way that works
+        assertEquals(com.limelight.R.string.hint_stream_touch, TutorialPlan.streamControl(TutorialInput.TOUCH, odin).hint)
+        assertEquals(com.limelight.R.string.hint_stream_touch_back, TutorialPlan.streamControl(TutorialInput.TOUCH, phoneXbox.copy(menuSwipe = false)).hint)
+        assertEquals("its Back is the host's", com.limelight.R.string.hint_stream_chord, TutorialPlan.streamControl(TutorialInput.TOUCH, odin.copy(menuSwipe = false)).hint)
         assertEquals(WayOut.HOLD_Y, TutorialPlan.wayOut(TutorialInput.CONTROLLER))
         assertEquals(WayOut.HOLD_Y, TutorialPlan.wayOut(TutorialInput.KEYBOARD))
     }

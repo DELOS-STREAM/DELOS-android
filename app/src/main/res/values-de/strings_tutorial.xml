@@ -49,7 +49,7 @@
     <string name="tutorial_tap_try">Tippe auf das ausgewählte Spiel</string>
     <string name="tutorial_pull_try">Ziehe das Spiel nach oben</string>
     <string name="tutorial_hold_touch_try">Halte das Spiel gedrückt</string>
-    <string name="tutorial_stream_touch_body">Wische beim Spielen vom unteren Rand nach oben oder nutze die Zurück-Geste deines Smartphones, um das Stream-Menü zu öffnen.</string>
+    <string name="tutorial_stream_touch_body">Wische beim Spielen von der Mitte des unteren Rands nach oben oder nutze die Zurück-Geste deines Smartphones, um das Stream-Menü zu öffnen.</string>
     <string name="tutorial_stream_touch_try">Wische von unten nach oben</string>
     <string name="tutorial_ps_touch_body">Bei einem PlayStation-Stream wird dein Bildschirm zum DualSense-Touchpad: Wische und tippe wie auf dem Controller.</string>
 

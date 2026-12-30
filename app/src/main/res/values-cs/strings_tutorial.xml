@@ -49,7 +49,7 @@
     <string name="tutorial_tap_try">Klepni na vybranou hru</string>
     <string name="tutorial_pull_try">Vytáhni hru nahoru</string>
     <string name="tutorial_hold_touch_try">Podrž prst na hře</string>
-    <string name="tutorial_stream_touch_body">Při hraní otevřeš menu streamu přejetím od spodního okraje nahoru nebo gestem Zpět na telefonu.</string>
+    <string name="tutorial_stream_touch_body">Při hraní otevřeš menu streamu přejetím nahoru od středu spodního okraje nebo gestem Zpět na telefonu.</string>
     <string name="tutorial_stream_touch_try">Přejeď zespodu nahoru</string>
     <string name="tutorial_ps_touch_body">Ve streamu z PlayStation funguje obrazovka jako touchpad DualSense: přejížděj po ní a klepej jako na gamepadu.</string>
 
