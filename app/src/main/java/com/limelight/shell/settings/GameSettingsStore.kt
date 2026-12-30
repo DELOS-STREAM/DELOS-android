@@ -97,8 +97,8 @@ class GameSettingsStore(private val base: SharedPreferences, pc: String, appId: 
     companion object {
         /**
          * Rows that stay app-wide (owner, 2026-11-29): interface sounds and haptics, how the stream menu opens (its buttons and the
-         * swipe), the second screen of this device, actions and
-         * links, and the hidden key-layout settings. "Use external display" and "Claim all USB devices" describe the device, not a
+         * swipe), the second screen of this device, and actions and
+         * links. "Use external display" and "Claim all USB devices" describe the device, not a
          * game, and are read where no game is known (the launch choosing a screen, the USB driver service), so they stay app-wide
          * too.
          */
@@ -108,7 +108,7 @@ class GameSettingsStore(private val base: SharedPreferences, pc: String, appId: 
             "checkbox_enable_fullexdisplay", "checkbox_usb_bind_all",
             "link_test", "link_use_recommended", "import_special_button_file", "option_help_custom_keys",
             "gpu_benchmark_run",
-        ) + PhoneOnlySettings.KEYS
+        )
 
         /** The tabs a game can override, in the order of the global settings; Appearance, Covers, Devices and About stay app-wide. */
         val TABS = listOf(SettingsTab.STREAM, SettingsTab.DISPLAY, SettingsTab.AUDIO, SettingsTab.CONTROLS)

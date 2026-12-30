@@ -7,10 +7,6 @@
     <string name="scut_game_running">Hra %1$s už běží · nejdřív ji ukonči v aplikaci DELOS</string>
     <string name="scut_other_game_running">Už běží jiná aplikace · nejdřív ji ukonči v aplikaci DELOS</string>
 
-    <string name="configuration_mode_move_buttons">Režim přesouvání tlačítek</string>
-    <string name="configuration_mode_resize_buttons">Režim změny velikosti tlačítek</string>
-    <string name="configuration_mode_disable_enable_buttons">Režim zapínání a vypínání tlačítek</string>
-    <string name="configuration_mode_exiting">Ukončuji režim úprav</string>
     <string name="help_loading_title">Nápověda</string>
     <string name="help_loading_msg">Načítám nápovědu…</string>
 
@@ -37,8 +33,6 @@
     <string name="conn_starting">Spouštění</string>
 
     <!-- General strings -->
-    <string name="yes">Ano</string>
-    <string name="no">Ne</string>
     <string name="help">Nápověda</string>
     <string name="slow_connection_msg">Pomalé připojení k PC\nSniž bitrate</string>
     <string name="poor_connection_msg">Špatné připojení k PC</string>
@@ -139,8 +133,6 @@
     <string name="summary_checkbox_mouse_nav_buttons">Zapnutí může na některých vadných zařízeních rozbít pravé tlačítko myši</string>
 
     <string name="title_checkbox_vibrate_keyboard">Vibrovat při stisku</string>
-    <string name="dialog_title_reset_osc">Obnovit rozložení</string>
-    <string name="dialog_text_reset_osc">Opravdu chceš smazat uložené rozložení ovládání na obrazovce?</string>
     <string name="suffix_osc_opacity">%</string>
 
     <string name="category_ui_settings">Nastavení rozhraní</string>
@@ -270,10 +262,6 @@
     <string name="perf_overlay_lite_dectime">%1$.2fms</string>
     <string name="perf_overlay_lite_netdrops">%1$.2f%%</string>
     <string name="perf_overlay_lite_fps">%1$.2f</string>
-    <string name="title_import_keyboard_layout">Importovat rozložení klávesnice</string>
-    <string name="title_export_keyboard_layout">Exportovat rozložení klávesnice</string>
-    <string name="summary_import_keyboard_layout">Přepíše aktuální rozložení.</string>
-    <string name="summary_export_keyboard_layout">Exportuje aktuální rozložení klávesnice</string>
     <string name="title_manual_enter_bitrate">Vlastní bitrate</string>
     <string name="summary_manual_enter_bitrate">Zadej bitrate ručně.\nMůže překročit maximální rozsah posuvníku.</string>
     <string name="dialog_manual_enter_bitrate">Zadej bitrate v Mbps, zaokrouhlený na 0,5.</string>
@@ -297,21 +285,11 @@
     <string name="title_auto_orientation">Podle orientace zařízení</string>
     <string name="summary_auto_orientation">Obraz streamu se zobrazí podle orientace zařízení v okamžiku zahájení streamu.</string>
     <string name="title_import_special_button">Importovat vlastní klávesy</string>
-    <string name="summary_import_special_button">Dostupné v menu Zpět a ve speciálních klávesách.\nPoznámka: Import přepíše aktuální konfiguraci, případně ji předtím zálohuj.</string>
-    <string name="title_special_key_layout">Rozložení speciálních kláves</string>
-    <string name="title_show_virtual_key">Zobrazit virtuální klávesy na obrazovce</string>
-    <string name="summary_show_virtual_key">Zobrazí vrstvu virtuálních speciálních kláves na dotykové obrazovce.</string>
-    <string name="title_default_layout_scheme">Výchozí profil rozložení</string>
-    <string name="summary_default_layout_scheme">Každý profil rozložení je zpočátku stejný (vygenerovaný ze souboru keyboards.json), můžeš ho smazat a upravit podle sebe</string>
+    <string name="summary_import_special_button">Dostupné v menu streamu pod Odeslat klávesy.\nPoznámka: Import přepíše aktuální konfiguraci, případně ji předtím zálohuj.</string>
     <string name="summary_vibrate_keyboard">Po klepnutí na tlačítko na obrazovce zavibruje motor telefonu.</string>
-    <string name="title_square_buttons">Běžná tlačítka jsou čtvercová</string>
-    <string name="summary_square_buttons">Virtuální tlačítka mají čtvercový tvar, ve výchozím stavu jsou kulatá.</string>
-    <string name="title_reset_keyboard_layout">Obnovit rozložení virtuální klávesnice</string>
-    <string name="summary_reset_keyboard_layout">Inicializuje rozložení speciálních kláves (obnoví výchozí vybrané schéma rozložení)</string>
     <string name="title_joyconfix">Oprava Joy-Conů</string>
     <string name="summary_joyconfix">Pokud tvůj JoyCon nefunguje nebo má potíže s rozpoznáním kláves, zkus tuto funkci zapnout. Určeno pro Android 10 a novější</string>
     <string name="title_keyboard_opacity">Neprůhlednost klávesnice</string>
-    <string name="title_key_grid_free_stick">Plovoucí sticky</string>
     <string name="title_fullexdisplay_mode">Režim externího displeje</string>
     <string name="summary_fullexdisplay_mode">Umožní plný imerzivní režim na druhé obrazovce s automaticky přizpůsobenou obnovovací frekvencí a rozlišením. V tomto režimu se ruční nastavení neuplatní. Nemusí fungovat na každém zařízení nebo displeji.</string>
     <string name="title_top_center_display">Zarovnat obraz nahoru</string>
@@ -360,14 +338,13 @@
     <string name="title_checkbox_system_text_keyboard">Vždy používat systémovou klávesnici</string>
     <string name="title_checkbox_enable_sticky_modifier_key_virtual_keyboard">Trvalé modifikační klávesy</string>
     <string name="summary_checkbox_system_text_keyboard">Textová pole v aplikaci DELOS otevřou klávesnici zařízení i s ovladačem.</string>
-    <string name="summary_checkbox_enable_sticky_modifier_key_virtual_keyboard">Používá trvalé modifikační klávesy na plné virtuální klávesnici a na vlastní klávesnici na obrazovce.</string>
+    <string name="summary_checkbox_enable_sticky_modifier_key_virtual_keyboard">Používá trvalé modifikační klávesy na celé klávesnici na obrazovce.</string>
     <string name="mouse_mode_multi_touch">Multitouch</string>
     <string name="mouse_mode_absolute_touch">Myš sleduje prst</string>
     <string name="mouse_mode_track_pad_natural">Trackpad (dvojklepnutím táhneš)</string>
     <string name="mouse_mode_track_pad_gaming">Trackpad pro hry (podržením táhneš)</string>
     <string name="mouse_mode_disabled">Vypnuto</string>
     <string name="mouse_mode_absolute_touch_swapped">Myš sleduje prst (prohozená tlačítka)</string>
-    <string name="keyboard_layout_set_1">Profil 1</string>
     <string name="clipboard_sync_unsupported">Tento server nepodporuje synchronizaci schránky. Nainstaluj nebo aktualizuj server na nejnovější verzi Apollo.</string>
     <string name="send_clipboard_failed">Odeslání schránky se nezdařilo</string>
     <string name="external_display_info">Externí displej připojen: %1$dx%2$d, %3$.1f Hz</string>
@@ -376,21 +353,8 @@
     <string name="get_clipboard_failed">Získání schránky se nezdařilo</string>
     <string name="send_clipboard_success">Schránka byla úspěšně odeslána</string>
     <string name="get_clipboard_success">Schránka byla úspěšně získána</string>
-    <string name="cancel">Zrušit</string>
     <string name="unlocking_or_starting">Server se spouští nebo se PC odemyká, počkej prosím…</string>
 
-
-    <!-- Keyboard -->
-    <string name="keyboard_clear_all">Smazat vše</string>
-    <string name="keyboard_clear_all_restore">Obnovit</string>
-    <string name="keyboard_add_keys">Přidat klávesy</string>
-    <string name="keyboard_select_keys">Vyber klávesy k přidání</string>
-    <string name="keyboard_keys_added">Počet úspěšně přidaných kláves: %d</string>
-    <string name="keyboard_duplicates_skipped">Počet přeskočených duplicit: %d</string>
-    <string name="keyboard_configure_movable">Teď můžeš přesunout tlačítko nastavení.</string>
-    <string name="keyboard_load_error">Chyba při načítání konfigurace klávesnice: %s</string>
-    <string name="keyboard_add">Přidat</string>
-    <string name="keyboard_key_custom">%s (vlastní)</string>
 
     <string name="title_enable_commit_text">Psaní tahem a hlasem</string>
     <string name="summary_enable_commit_text">Předává víceznakový text ze softwarových klávesnic (psaní gesty, návrhy slov, hlasové diktování). Může rozbít hry, které spoléhají na vstup po jednotlivých klávesách.</string>

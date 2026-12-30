@@ -127,13 +127,7 @@ public class KeyBoardLayoutController implements FullKeyboardHost {
 
     public static void sendKeyEvent(KeyEvent keyEvent) {
         ActiveKeyboardInput.Target target = ActiveKeyboardInput.connectedTarget();
-        if (target == null) {
-            return;
-        }
-        // 1-Mouse 0-Buttons 2-Stick 3-DPad
-        if (keyEvent.getSource() == 1) {
-            target.mouseButtonEvent(keyEvent.getKeyCode(), KeyEvent.ACTION_DOWN == keyEvent.getAction());
-        } else {
+        if (target != null) {
             target.onKey(null, keyEvent.getKeyCode(), keyEvent);
         }
     }

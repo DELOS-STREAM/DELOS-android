@@ -122,7 +122,7 @@ internal object SettingScopes {
             "ui_material_you", "ui_palette", "ui_match_game_colors", "ui_background", "ui_hero_background", "ui_hero_blur", "ui_hero_opacity",
             "covers_sgdb_key", "covers_sgdb_phone", "covers_sgdb_auto", "covers_sgdb_missing", "covers_sgdb_refresh", "covers_sgdb_choose",
             "devices_manage", "devices_pair", "ui_default_pc", "ui_skip_start",
-        ) + PhoneOnlySettings.KEYS)
+        ))
     }
 }
 

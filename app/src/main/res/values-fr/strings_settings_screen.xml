@@ -33,11 +33,7 @@
     <string name="settings_actions_import_failed">Échec de l’importation</string>
     <string name="settings_actions_file_open_failed">Impossible d’ouvrir le fichier</string>
     <string name="settings_actions_file_too_large">Le fichier est trop volumineux</string>
-    <string name="settings_actions_layout_not_text">La disposition doit contenir des valeurs textuelles</string>
     <string name="settings_actions_no_shortcut_data">Le fichier ne contient aucune donnée de raccourci</string>
-    <string name="settings_actions_exported">Disposition exportée</string>
-    <string name="settings_actions_export_failed">Échec de l’exportation</string>
-    <string name="settings_actions_keyboard_reset">Disposition du clavier réinitialisée</string>
     <string name="settings_actions_no_file_picker">Aucun sélecteur de fichiers disponible</string>
     <string name="settings_actions_no_app_for_link">Aucune appli ne peut ouvrir ce lien</string>
     <string name="settings_actions_save">Enregistrer</string>

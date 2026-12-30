@@ -83,7 +83,7 @@ The library performance constraints are kept:
 
 ### 1.7 Virtual controls
 
-1. The touch controls ([GERANOS.md](GERANOS.md)) and the key grid use `OscStyle`: thin glass outlines, Figtree capitals and a filled
+1. The touch controls ([GERANOS.md](GERANOS.md)) use `OscStyle`: thin glass outlines, Figtree capitals and a filled
    pressed state.
 2. Debug info provides a preview without starting a stream.
 
@@ -245,7 +245,7 @@ Deleting a profile asks nothing.
 
 1. The profile disappears at once and the next one takes over. The first-launch screens return when it was the last.
 2. A toast offers **Undo** (`Y` or a tap) for `10 s`.
-3. `ProfileStore` keeps the profile's settings, per-app overrides and control layouts until then.
+3. `ProfileStore` keeps the profile's settings, per-app overrides and imported key combinations until then.
 4. Undo restores them in the old place. The profile is current again unless another profile was chosen meanwhile.
 5. The kept data is purged when the `10 s` end, or at the next start if Delos was closed meanwhile.
 6. A restart never resurrects a deleted profile.
@@ -338,7 +338,7 @@ Input lives in `binding/input`.
 | `GlobalKeys` | Handles input before focus dispatch. |
 | `PcRepository` | Binds the computer service and exposes StateFlows. |
 | `HiddenApps` | The existing preferences that hold hidden apps. |
-| `ProfileStore` | Keeps a deleted profile's settings, per-app overrides and control layouts for the Undo period and restores them. |
+| `ProfileStore` | Keeps a deleted profile's settings, per-app overrides and imported key combinations for the Undo period and restores them. |
 | `StreamMenu` | The configured button combo/edge gesture and the On/Compact/Off overlay cycle (the Statistics page's rows switch through it). |
 | `StreamExit` | Owns the accepted normal exit scene (the portal). |
 | `StreamOutcome` | The path of a stream that ends by itself. |
@@ -347,7 +347,7 @@ Input lives in `binding/input`.
 | `ShortcutTrampoline` | Shows the launch scene for shortcut starts, finds and wakes the PC, hands the progress to `StreamLoader`. |
 | `ShortcutSplash` | The launch scene `ShortcutTrampoline` shows; the same `LaunchOverlay` Home shows. |
 | `LaunchOverlay`, `StreamLoader` | One launch scene. |
-| `OscStyle` (`binding/input`) | The style of the touch controls and the key grid. |
+| `OscStyle` (`binding/input`) | The style of the touch controls. |
 | `DelosStreamActivity` | The streaming activity; see [`DelosStreamActivity` structure](#6-delosstreamactivity-structure) for it and its helpers. |
 
 ## Verification

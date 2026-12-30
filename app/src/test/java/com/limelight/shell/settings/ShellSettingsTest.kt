@@ -65,7 +65,7 @@ class ShellSettingsTest {
         assertEquals(SettingsTab.AUDIO, spec("checkbox_host_audio").tab)
         assertEquals(SettingsTab.CONTROLS, spec("checkbox_smart_clipboard_sync").tab)
         assertEquals(SettingsTab.CONTROLS, spec("seekbar_touch_sensitivity_opacity_x").tab)
-        assertEquals(SettingsTab.CONTROLS, spec("keyboard_axi_list").tab)
+        assertEquals(SettingsTab.CONTROLS, spec("seekbar_keyboard_axi_opacity").tab)
         assertEquals(SettingsTab.STREAM, spec("checkbox_enable_hdr").tab)
         // HDR is part of the stream's format: right under the codec and its PyroWave color detail (owner, 2026-11-29)
         val video = SettingsLayout.rows(SettingsTab.STREAM, com.limelight.shell.side.PlatformSide.PC)
@@ -627,20 +627,20 @@ class ShellSettingsTest {
         stream.close()
     }
 
-    @Test fun editableLayoutsAreCopiedAndResetOnlyForTheCurrentUser() {
-        context.getSharedPreferences("OSC_Keyboard", Context.MODE_PRIVATE).edit().putString("button", "original").commit()
+    @Test fun importedShortcutsAreCopiedAndClearedOnlyForTheCurrentUser() {
+        context.getSharedPreferences("specialPrefs", Context.MODE_PRIVATE).edit().putString("button", "original").commit()
         val profiles = ProfileStore(context)
         val first = profiles.create("One", 0)
-        assertEquals("original", ProfileLayouts.preferences(context, "OSC_Keyboard").getString("button", null))
-        ProfileLayouts.preferences(context, "OSC_Keyboard").edit().putString("button", "custom").commit()
+        assertEquals("original", ProfileShortcuts.preferences(context).getString("button", null))
+        ProfileShortcuts.preferences(context).edit().putString("button", "custom").commit()
         val second = profiles.create("Two", 1)
-        assertEquals("custom", ProfileLayouts.preferences(context, "OSC_Keyboard").getString("button", null))
-        ProfileLayouts.preferences(context, "OSC_Keyboard").edit().clear().commit()
+        assertEquals("custom", ProfileShortcuts.preferences(context).getString("button", null))
+        ProfileShortcuts.preferences(context).edit().clear().commit()
         profiles.switchTo(first.id)
-        assertEquals("custom", ProfileLayouts.preferences(context, "OSC_Keyboard").getString("button", null))
+        assertEquals("custom", ProfileShortcuts.preferences(context).getString("button", null))
         profiles.switchTo(second.id)
-        assertTrue(ProfileLayouts.preferences(context, "OSC_Keyboard").all.isEmpty())
-        assertEquals("original", context.getSharedPreferences("OSC_Keyboard", Context.MODE_PRIVATE).getString("button", null))
+        assertTrue(ProfileShortcuts.preferences(context).all.isEmpty())
+        assertEquals("original", context.getSharedPreferences("specialPrefs", Context.MODE_PRIVATE).getString("button", null))
         profiles.streamProfiles.close()
     }
 

@@ -41,11 +41,7 @@
     <string name="settings_actions_import_failed">Import se nezdařil</string>
     <string name="settings_actions_file_open_failed">Soubor se nepodařilo otevřít</string>
     <string name="settings_actions_file_too_large">Soubor je příliš velký</string>
-    <string name="settings_actions_layout_not_text">Rozložení musí obsahovat textové hodnoty</string>
     <string name="settings_actions_no_shortcut_data">Soubor neobsahuje data zkratek</string>
-    <string name="settings_actions_exported">Rozložení exportováno</string>
-    <string name="settings_actions_export_failed">Export se nezdařil</string>
-    <string name="settings_actions_keyboard_reset">Rozložení klávesnice obnoveno</string>
     <string name="settings_actions_no_file_picker">Není k dispozici výběr souborů</string>
     <string name="settings_actions_no_app_for_link">Žádná aplikace tento odkaz neotevře</string>
     <string name="settings_actions_save">Uložit</string>

@@ -133,7 +133,7 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
         gameSettingRows(res, profiles.catalog, GameSettingsStore.TABS[tab], caps?.hidden ?: emptySet(), touchscreen, shownFor)
     }
     // Text rows (custom resolution, refresh rate, bitrate) open the global settings' dialog, writing this game's values
-    val act = settingsActions(profiles, stream, screen)
+    val act = settingsActions(stream, screen)
     var focusedKey by remember(shown) { mutableStateOf<String?>(null) }
     val autoAudio = com.limelight.shell.settings.rememberAutoAudio()
     val transfer = rememberFocusTransfer()

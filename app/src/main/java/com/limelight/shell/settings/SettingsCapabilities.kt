@@ -151,10 +151,8 @@ data class SettingsCapabilities(
             it.value !in platformUnportedFramePacing &&
                 (values["video_format"] != "pyrowave" || it.value != "fast-vsync" && it.value != "phase-lock")
         }
-        // The classic array repeats a formatted label; make the five stored layouts distinguishable.
         // A selection that matches no preset (Advanced edits in the Debug lab) stays visible instead of looking unset
         "list_rumble_feel" -> if (values[spec.key] == "CUSTOM") spec.choices + SettingChoice(res.getString(R.string.settings_choice_custom), "CUSTOM") else spec.choices
-        "keyboard_axi_list" -> spec.choices.mapIndexed { i, choice -> choice.copy(label = res.getString(R.string.settings_layout_number, i + 1)) }
         else -> spec.choices
     }
 
@@ -210,9 +208,6 @@ data class SettingsCapabilities(
             hidden += vrrHiddenKeys(device.sdk)
             hidden += ambientHiddenKeys(device.ambientFill)
             hidden += platformUnportedKeys
-            if (platformUnportedCategories.isNotEmpty()) {
-                hidden += SettingsCatalog(activity).all.filter { it.category in platformUnportedCategories }.map { it.key }
-            }
             hidden += windowHiddenKeys(device.windowFullscreen)
             val largest = modes.maxByOrNull { it.width.toLong() * it.height }
             return SettingsCapabilities(native.distinctBy { it.value }, maxWidth,

@@ -88,16 +88,8 @@
     <string name="help_checkbox_remember_zoom_pan">Obnoví přiblížení a polohu obrazu streamu v dalších relacích. Když je to vypnuté, úpravy přiblížení a posunu se po skončení streamu zahodí.</string>
     <string name="help_checkbox_enable_pip">Nechá stream viditelný v malém okně obrazu v obraze, zatímco používáš jiné aplikace Android. Malé okno slouží jen ke sledování; k ovládání se vrať do celého streamu.</string>
     <string name="help_checkbox_window_fullscreen">Aplikace DELOS se otevře přes celou obrazovku místo v okně. F11 kdykoli přepne mezi celou obrazovkou a oknem.</string>
-    <string name="help_seekbar_key_grid_opacity">Určuje neprůhlednost speciálních kláves nad videem. Nižší hodnoty ukážou víc hry; vyšší usnadní hledání kláves. Neprůhlednost celé klávesnice se nastavuje zvlášť.</string>
-    <string name="help_checkbox_key_grid_free_stick">Umožní, aby se střed každé virtuální páčky posouval v její oblasti, místo aby zůstal pevný. Použij to, pokud ti palec přirozeně dopadá na různá místa.</string>
-    <string name="help_checkbox_enable_keyboard">Zobrazí tvoje vlastní ovládání speciálních kláves přes stream v rozložení vybraném níže. Tato tlačítka zkratek jsou oddělená od plné klávesnice na obrazovce.</string>
     <string name="help_checkbox_enable_clear_default_special_button">Odebere vestavěné zkratky ze seznamu Odeslat klávesy v menu streamu a ponechá tvoje importované příkazy. Vypni to, pokud stále potřebuješ standardní kombinace kláves.</string>
     <string name="help_checkbox_vibrate_keyboard">Při klepnutí na klávesy klávesnice na obrazovce dá hmatovou odezvu vibračním motorem tohoto zařízení. Nemění vibrace ve hře ani vstup z fyzické klávesnice.</string>
-    <string name="help_keyboard_axi_list">Vybere, které z pěti vlastních rozložení speciálních kláves tohoto profilu je aktivní. Import, export a reset se týkají vybraného rozložení, takže před jejich použitím vyber správný slot.</string>
-    <string name="help_checkbox_enable_keyboard_square">Zobrazí tlačítka vlastních speciálních kláves jako čtverce místo kruhů. Vyber tvar, který se ti lépe rozpoznává; zkratky a klávesy odesílané do PC zůstanou stejné.</string>
-    <string name="help_option_reset_osc">Okamžitě vrátí vybrané rozložení speciálních kláves na výchozí hodnoty. Ostatní sloty rozložení a profily zůstanou beze změny. Pokud chceš zálohu, nejdřív vybrané rozložení exportuj.</string>
-    <string name="help_import_keyboard_file">Načte rozložení speciálních kláves přes výběr souborů systému Android a nahradí jím aktuálně vybraný slot. Pokud chceš zachovat jeho stávající ovládání, nejdřív tento slot exportuj.</string>
-    <string name="help_export_keyboard_file">Uloží vybrané rozložení speciálních kláves do souboru. Použij soubor jako zálohu nebo ho importuj na jiném zařízení; ostatní sloty rozložení nejsou zahrnuty.</string>
     <string name="help_checkbox_enable_touch_sensitivity">Použije posuvníky citlivosti níže ke změně toho, jak daleko pohyb více prsty posouvá nebo otáčí ve hře. Menu streamu to může okamžitě zapnout nebo vypnout.</string>
     <string name="help_checkbox_enable_global_touch_sensitivity">Použije vlastní citlivost dotyku na celou obrazovku. Když je vypnuto, týká se jen pravé poloviny, takže levá polovina si zachová běžné chování pohybu.</string>
     <string name="help_checkbox_enable_touch_sensitivity_rotation_auto">Vrátí pozici dotyku do středu obrazovky, když rychlé otáčecí tažení dosáhne okraje. Otáčení tak může pokračovat místo zastavení na okraji; používej to s vlastní citlivostí dotyku.</string>
@@ -112,7 +104,7 @@
     <string name="help_checkbox_full_range">Vyžádá plný rozsah jasu videa, 0–255 místo 16–235. Používej to jen tehdy, když PC i cesta k displeji interpretují rozsah stejně; nesoulad může skrýt detaily ve stínech nebo vybledlý obraz.</string>
     <string name="help_checkbox_prevent_packet_loss">Odesílá velmi malý paket zhruba každých 20 ms, aby Wi-Fi nepřešla do úsporné pauzy. Zkus to při nevysvětlitelné pravidelné ztrátě paketů; slabý signál ani přetíženou síť to nespraví.</string>
     <string name="help_list_languages">Vybere jazyk menu, nápovědy a zpráv při streamování v aplikaci DELOS. Platí pro celou aplikaci, nejen pro aktuální profil streamování.</string>
-    <string name="help_import_special_button_file">Importuje vlastní kombinace kláves pro Odeslat klávesy a ovládání speciálních kláves a nahradí jimi aktuální vlastní příkazy tohoto profilu. Použij zdokumentovaný formát souboru, aby se příkazy daly správně načíst.</string>
+    <string name="help_import_special_button_file">Importuje vlastní kombinace kláves pro Odeslat klávesy a nahradí jimi aktuální vlastní příkazy tohoto profilu. Použij zdokumentovaný formát souboru, aby se příkazy daly správně načíst.</string>
     <string name="help_option_help_custom_keys">Otevře návod k napsání souboru s příkazy vlastních kláves. Po vytvoření souboru použij Importovat vlastní klávesy, abys jeho příkazy načetl do tohoto profilu.</string>
     <string name="help_pref_debug_info">Otevře diagnostiku bez spuštění streamu: údaje o zařízení, identifikátory a senzory gamepadů, test vibrací a náhled ovládání. Použij ji ke kontrole podpory hardwaru nebo ke sběru informací o problému.</string>
     <string name="help_about_diag_logs">Uchovává na tomto zařízení průběžný záznam událostí a chyb, až 2 MB. Nic se neodesílá automaticky. Pro řešení problémů ho sdílej pomocí řádků níž; z exportu se odstraní názvy a adresy. Vypnutím se přestanou zaznamenávat nové položky.</string>
@@ -170,7 +162,6 @@
     <string name="help_dynamic_fps">Požaduje od PC %1$s snímků za sekundu. Vyšší frekvence může zplynulit pohyb, ale zvyšuje zátěž PC i dekodéru; obrazovka zobrazí nejvýš svou obnovovací frekvenci. Režimy Warp požadovanou frekvenci násobí.</string>
     <string name="help_list_languages_default">Použije první systémový jazyk, který aplikace DELOS podporuje, jinak angličtinu. Vyber, pokud má aplikace sledovat budoucí změny systémového jazyka.</string>
     <string name="help_dynamic_language">Použije vybraný jazyk pro nabídky, nápovědu a zprávy streamu v aplikaci DELOS, nezávisle na systémovém jazyce. Nepřeložený text se zobrazí anglicky. Volba platí pro všechny profily.</string>
-    <string name="help_dynamic_keyboard_layout">Aktivuje vybraný slot rozložení speciálních kláves tohoto profilu. Import tento slot nahradí, export ho uloží do souboru a reset obnoví výchozí hodnoty; ostatní čtyři sloty se nezmění.</string>
 
     <!-- Notes added to the help of the selected value -->
     <string name="help_note_unavailable">Uloženou volbu teď nelze s tímto nastavením nebo na tomto zařízení použít.</string>

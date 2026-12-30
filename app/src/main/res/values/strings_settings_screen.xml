@@ -52,11 +52,7 @@
     <string name="settings_actions_import_failed">Import failed</string>
     <string name="settings_actions_file_open_failed">The file could not be opened</string>
     <string name="settings_actions_file_too_large">The file is too large</string>
-    <string name="settings_actions_layout_not_text">The layout must contain text values</string>
     <string name="settings_actions_no_shortcut_data">The file has no shortcut data</string>
-    <string name="settings_actions_exported">Layout exported</string>
-    <string name="settings_actions_export_failed">Export failed</string>
-    <string name="settings_actions_keyboard_reset">Keyboard layout reset</string>
     <string name="settings_actions_no_file_picker">No file picker available</string>
     <string name="settings_actions_no_app_for_link">No app can open this link</string>
     <string name="settings_actions_save">Save</string>

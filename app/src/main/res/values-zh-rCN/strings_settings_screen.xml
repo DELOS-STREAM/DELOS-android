@@ -34,11 +34,7 @@
     <string name="settings_actions_import_failed">导入失败</string>
     <string name="settings_actions_file_open_failed">无法打开该文件</string>
     <string name="settings_actions_file_too_large">文件过大</string>
-    <string name="settings_actions_layout_not_text">布局必须包含文本值</string>
     <string name="settings_actions_no_shortcut_data">文件中没有快捷键数据</string>
-    <string name="settings_actions_exported">布局已导出</string>
-    <string name="settings_actions_export_failed">导出失败</string>
-    <string name="settings_actions_keyboard_reset">键盘布局已重置</string>
     <string name="settings_actions_no_file_picker">没有可用的文件选择器</string>
     <string name="settings_actions_no_app_for_link">没有可打开此链接的应用</string>
     <string name="settings_actions_save">保存</string>

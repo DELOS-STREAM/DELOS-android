@@ -1,6 +1,5 @@
 package com.limelight.binding.input.geranos
 
-import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.shell.data.deletePreferences
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.PreferenceManager
@@ -18,9 +17,8 @@ object GeranosMigration {
     private const val OPACITY = "seekbar_osc_opacity"
     private const val OPACITY_DEFAULT = 90
     private const val VIBRATION = "checkbox_vibrate_osc"
-    private const val FREE_STICK = "checkbox_enable_analog_stick_new"
     private val OLD_KEYS = listOf(
-        SHOWN, OPACITY, VIBRATION, FREE_STICK, "checkbox_hide_osc_when_has_gamepad", "checkbox_only_show_L3R3", "checkbox_show_guide_button",
+        SHOWN, OPACITY, VIBRATION, "checkbox_enable_analog_stick_new", "checkbox_hide_osc_when_has_gamepad", "checkbox_only_show_L3R3", "checkbox_show_guide_button",
         "seekbar_osc_free_analog_stick_opacity",
     )
 
@@ -31,7 +29,7 @@ object GeranosMigration {
     @JvmStatic
     var base = 1f
 
-    /** The preferences file of the moved buttons, a profile's own with its prefix (`ProfileLayouts`). */
+    /** The preferences file of the moved buttons, a profile's own with its prefix. */
     private const val LAYOUT = "OSC"
 
     /** Everything of the PC side: the default preferences, every profile's, the linked stream profiles and the stored layouts. */
@@ -49,7 +47,7 @@ object GeranosMigration {
      * What to write into [stored] settings, null for a key to delete. In the settings themselves and in every game's overrides: the old
      * gamepad on or off is DELOS Geranos on or off unless that was chosen already; the old opacity and vibration are taken over where the player had
      * changed them (a profile stores every default, a game only what was changed), but not under a DELOS Geranos that is on already, whose
-     * values the player sees. The key grid used the opacity and the floating sticks as well and keeps them under its own keys.
+     * values the player sees.
      */
     internal fun changes(stored: Map<String, *>): Map<String, Any?> {
         val changes = LinkedHashMap<String, Any?>()
@@ -69,10 +67,6 @@ object GeranosMigration {
                     take(GeranosPrefs.HAPTICS, it)
                     take(GeranosPrefs.RUMBLE, it)
                 }
-            }
-            if (!game) {
-                opacity?.let { take(PreferenceConfiguration.KEY_GRID_OPACITY, it) }
-                if (stored[FREE_STICK] == true) take(PreferenceConfiguration.KEY_GRID_FREE_STICK, true)
             }
             for (key in OLD_KEYS) if (scope + key in stored) changes[scope + key] = null
         }

@@ -34,11 +34,7 @@
     <string name="settings_actions_import_failed">インポートに失敗しました</string>
     <string name="settings_actions_file_open_failed">ファイルを開けませんでした</string>
     <string name="settings_actions_file_too_large">ファイルが大きすぎます</string>
-    <string name="settings_actions_layout_not_text">レイアウトにはテキスト値が必要です</string>
     <string name="settings_actions_no_shortcut_data">ファイルにショートカットのデータがありません</string>
-    <string name="settings_actions_exported">レイアウトをエクスポートしました</string>
-    <string name="settings_actions_export_failed">エクスポートに失敗しました</string>
-    <string name="settings_actions_keyboard_reset">キーボードレイアウトをリセットしました</string>
     <string name="settings_actions_no_file_picker">ファイルピッカーを利用できません</string>
     <string name="settings_actions_no_app_for_link">このリンクを開けるアプリがありません</string>
     <string name="settings_actions_save">保存</string>

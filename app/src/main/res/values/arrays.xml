@@ -249,20 +249,6 @@
     </string-array>
 
 
-    <string-array name="keyboard_axi_names">
-        <item>@string/keyboard_layout_set_1</item>
-        <item>@string/keyboard_layout_set_1</item>
-        <item>@string/keyboard_layout_set_1</item>
-        <item>@string/keyboard_layout_set_1</item>
-        <item>@string/keyboard_layout_set_1</item>
-    </string-array>
-    <string-array name="keyboard_axi_values" translatable="false">
-        <item>OSC_Keyboard</item>
-        <item>OSC_Keyboard_2</item>
-        <item>OSC_Keyboard_3</item>
-        <item>OSC_Keyboard_4</item>
-        <item>OSC_Keyboard_5</item>
-    </string-array>
     <string-array name="mouse_mode_names">
         <item>@string/mouse_mode_multi_touch</item>
         <item>@string/mouse_mode_absolute_touch</item>

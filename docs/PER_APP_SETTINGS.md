@@ -161,8 +161,7 @@ App-wide, never per app (`GameSettingsStore.APP_WIDE`): `ui_sounds`, `ui_haptics
 screen rows (`display_second_role`, `display_main_screen`, `display_companion_dim`, `display_companion_dim_minutes`), the
 device's screens and USB (`checkbox_enable_fullexdisplay`, `checkbox_usb_bind_all`: the launch picks the screen and the USB
 driver service claims devices where no game is known), the actions and links (`link_test`, `link_use_recommended`,
-`import_special_button_file`, `option_help_custom_keys`) and the hidden key-layout keys
-(`PhoneOnlySettings.KEYS`).
+`import_special_button_file`, `option_help_custom_keys`).
 
 | Tab | Section | Keys |
 |---|---|---|

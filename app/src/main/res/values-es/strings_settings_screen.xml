@@ -35,11 +35,7 @@
     <string name="settings_actions_import_failed">Error al importar</string>
     <string name="settings_actions_file_open_failed">No se pudo abrir el archivo</string>
     <string name="settings_actions_file_too_large">El archivo es demasiado grande</string>
-    <string name="settings_actions_layout_not_text">La distribución debe contener valores de texto</string>
     <string name="settings_actions_no_shortcut_data">El archivo no contiene datos de atajos</string>
-    <string name="settings_actions_exported">Distribución exportada</string>
-    <string name="settings_actions_export_failed">Error al exportar</string>
-    <string name="settings_actions_keyboard_reset">Distribución del teclado restablecida</string>
     <string name="settings_actions_no_file_picker">No hay ningún selector de archivos disponible</string>
     <string name="settings_actions_no_app_for_link">Ninguna app puede abrir este enlace</string>
     <string name="settings_actions_save">Guardar</string>
