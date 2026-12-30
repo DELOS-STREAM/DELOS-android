@@ -162,8 +162,37 @@ class MercuryTest {
             assertTrue("$length: one fall", extra.drop(top).zipWithNext().all { (a, b) -> b <= a + .01f })
             val half = extra.drop(top).indexOfFirst { it < extra[top] / 2f }
             assertTrue("$length: half of it is gone $half frames after the top", half in 24..36)
-            assertEquals("$length: it runs its way", Mercury.RUSH * length, extra.sum(), .02f * length)
+            assertEquals("$length: it runs its way", Mercury.RUSH * minOf(length, Mercury.ROUND), extra.sum(), .02f * length)
             assertEquals("$length: back at the steady speed", plain.last(), ways.last(), .0005f * length)
+        }
+    }
+
+    /** The owner, 2026-12-30: right on the circles, far too long round a settings row and in Game info, where a round is four times as long. */
+    @Test
+    fun roundALargeElementTheDropsRushAsFarAndAsFastAsRoundACircle() {
+        fun extra(length: Float): List<Float> {
+            val plain = steady(length).run(240, length)
+            val moved = steady(length)
+            return moved.run(240, length) { if (it == 0) moved.rush() }.mapIndexed { i, way -> way - plain[i] }
+        }
+        val circle = extra(Mercury.ROUND)
+        for (length in listOf(1500f, 2600f, 4300f)) extra(length).forEachIndexed { i, way -> assertEquals("$length, frame $i", circle[i], way, 1f) }
+
+        // The same where a border appears: how far the drops that part run at most in the first second
+        fun longest(length: Float): Float {
+            val motion = MercuryMotion().apply { arrive(.12f); advance(0f, length); place(length) }
+            val ways = FloatArray(motion.drops)
+            repeat(60) {
+                val before = motion.at.copyOf(motion.drops)
+                motion.advance(1 / 60f, length)
+                motion.place(length)
+                for (i in ways.indices) ways[i] += (motion.at[i] - before[i]).mod(length)
+            }
+            return ways.max()
+        }
+        for (length in listOf(1500f, 2600f, 4300f)) {
+            // A drop wanders on its own by up to twice WANDER
+            assertTrue("$length: ${longest(length)}", longest(length) <= longest(Mercury.ROUND) + 2f * Mercury.WANDER)
         }
     }
 
@@ -212,6 +241,26 @@ class MercuryTest {
             assertEquals(card.at[i], flight.at[i], 0f)
             assertEquals(card.height[i], flight.height[i], 0f)
         }
+    }
+
+    /** Game info's Play stood still for good once the cover's flight had ended without landing (owner, 2026-12-30). */
+    @Test
+    fun aFlightThatIsNoLongerDrawnHoldsNoOtherBorder() {
+        val clock = FocusClock()
+        val wave = FocusWave(FocusWaves(clock) { false })
+        assertTrue("it takes off", clock.fly(wave))
+        var nanos = 0L
+        repeat(60) {
+            clock.seen()
+            clock.tick(nanos++)
+            assertFalse("still the same flight", clock.fly(wave))
+            assertTrue(clock.flight === wave)
+        }
+        repeat(3) { clock.seen(); clock.tick(nanos++) }
+        assertTrue("over without landing", clock.flight == null)
+        assertTrue("the next one takes off again", clock.fly(wave))
+        wave.land()
+        assertTrue(clock.flight == null)
     }
 
     @Test
