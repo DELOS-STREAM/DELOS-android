@@ -7,7 +7,6 @@ import com.limelight.shell.platform.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
-import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -41,7 +40,8 @@ class PsSignInActivity : Activity() {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
-        CookieManager.getInstance().removeAllCookies(null)
+        forgetPsSignInPage()
+        pages++
         val internet = intent.getBooleanExtra(EXTRA_INTERNET, false)
         val duid = if (internet) PsnAuth.newDuid() else null
         // Until Sony's page is there the window is the screen's it came from: a dark one would blink between two light ones
@@ -81,8 +81,11 @@ class PsSignInActivity : Activity() {
     }
 
     override fun onDestroy() {
+        web?.clearCache(true)
         web?.destroy()
         web = null
+        // Not under a page opened meanwhile: Android may destroy this one seconds after it was left
+        if (--pages == 0) forgetPsSignInPage()
         super.onDestroy()
     }
 
@@ -104,6 +107,8 @@ class PsSignInActivity : Activity() {
     }
 
     companion object {
+        /** Pages open now (main thread). */
+        private var pages = 0
         const val EXTRA_ACCOUNT = "account"
         const val EXTRA_ERROR = "error"
         const val EXTRA_INTERNET = "internet"

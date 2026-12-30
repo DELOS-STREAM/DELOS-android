@@ -326,6 +326,7 @@ private fun internetPlayRows(values: Map<String, *>, prefs: SharedPreferences): 
             res.getString(R.string.ps_psn_sign_out_confirm_action),
         ) {
             play.signOut(context)
+            forgetPsSignInPage()
             shell.showToast(res.getString(R.string.ps_psn_signed_out), Symbols.LOGOUT)
             true
         }), tracker)
