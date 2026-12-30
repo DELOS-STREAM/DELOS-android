@@ -214,7 +214,7 @@ fun settingIcon(key: String): String? = when (key) {
     "ui_stats_position" -> Symbols.STATS_POSITION
     "list_languages" -> Symbols.LANGUAGE
     "option_help_custom_keys" -> Symbols.HELP
-    "pref_debug_info" -> Symbols.DEBUG
+    "pref_debug_info" -> Symbols.TERMINAL
     else -> null
 }
 

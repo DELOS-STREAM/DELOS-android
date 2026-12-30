@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.limelight.R
 import com.limelight.ps.PsPrefs
 import com.limelight.shell.side.PlatformSide
+import com.limelight.shell.ui.Symbols
 import com.limelight.xbox.XboxPrefs
 
 /** Android's presentation order, shared by XML, native and injected settings rows, of every side: a side shows its rows of it ([SettingScopes]).
@@ -196,6 +197,41 @@ internal object SettingsLayout {
             "about_hltb",
         )),
     )
+
+    /** The icon of a section's heading: what the section is about, none of its rows' and not its tab's (`SettingIconsTest`). */
+    fun icon(@StringRes title: Int): String = when (title) {
+        R.string.settings_section_video -> Symbols.MOVIE
+        R.string.settings_section_timing -> Symbols.SCHEDULE
+        R.string.settings_section_network -> Symbols.WIFI
+        R.string.ps_settings_section_internet -> Symbols.MAP_PIN
+        R.string.xbox_side_cloud -> Symbols.CLOUD
+        R.string.settings_section_picture -> Symbols.ASPECT_RATIO
+        R.string.settings_section_enhancement -> Symbols.SPARKLE
+        R.string.settings_section_refresh -> Symbols.REFRESH
+        R.string.settings_native_section_displays -> Symbols.DEVICES
+        R.string.settings_native_section_statistics -> Symbols.TASK_MANAGER
+        R.string.settings_section_stream_audio -> Symbols.VOLUME_HEADPHONES
+        R.string.settings_native_section_interface -> Symbols.GRID_VIEW
+        R.string.settings_section_colors -> Symbols.STYLE
+        R.string.settings_section_backgrounds -> Symbols.LANDSCAPE
+        R.string.title_ambient_mode -> Symbols.BRIGHTNESS_MEDIUM
+        R.string.settings_native_section_steamgriddb -> Symbols.IMAGE
+        R.string.settings_native_section_paired_devices -> Symbols.REMOTE_MONITOR
+        R.string.settings_native_section_startup -> Symbols.ROCKET_LAUNCH
+        R.string.settings_native_section_xbox_account -> Symbols.BADGE
+        R.string.settings_native_section_delos -> Symbols.SAILING
+        R.string.settings_native_section_updates -> Symbols.DOWNLOAD
+        R.string.settings_native_section_diagnostics -> Symbols.DEBUG
+        R.string.settings_native_section_game_data -> Symbols.METADATA
+        R.string.settings_section_touchscreen -> Symbols.SWIPE_UP
+        R.string.settings_page_mouse -> Symbols.CURSOR
+        R.string.title_checkbox_mouse_emulation -> Symbols.JOYSTICK
+        R.string.settings_section_onscreen_keyboard -> Symbols.KEYBOARD_FULL
+        R.string.settings_section_physical_keyboard -> Symbols.KEY_LAYOUT
+        R.string.settings_section_send_keys -> Symbols.SEND
+        R.string.settings_section_clipboard -> Symbols.COPY_SUMMARY
+        else -> error("A section without an icon") // l10n-ignore: a mistake in the code
+    }
 
     private val byKey = sections.flatMap { section -> section.keys.map { it to section } }.toMap()
     private val positions = sections.flatMap { it.keys }.withIndex().associate { it.value to it.index }

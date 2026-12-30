@@ -74,6 +74,26 @@ class SettingScopesTest {
         assertEquals(emptyList<PlatformSide>(), SettingScopes.others("ui_palette", PC))
     }
 
+    /** A heading's icon is neither its tab's nor one of its rows'. */
+    @Test fun everySectionHasAnIconOfItsOwn() {
+        val icons = SettingsCatalog(ApplicationProvider.getApplicationContext<Context>()).visible.associate { it.row to it.icon }
+        for (section in SettingsLayout.sections.filter { it.title != R.string.debug_advanced_label }) {
+            // A page's only group stands without a heading
+            if (section.tab == SettingsTab.CONTROLS && ControlsPages.ALL.none { page -> page.groups.any { it.title == section.title } }) continue
+            val icon = SettingsLayout.icon(section.title)
+            assertFalse("the tab's: $section", icon == section.tab.icon)
+            assertEquals("a row's", emptyList<String>(), section.keys.filter { icons[it] == icon })
+        }
+        for (tab in SettingsTab.entries.filter { it != SettingsTab.CONTROLS })
+            SettingsLayout.sections.filter { it.tab == tab }.map { SettingsLayout.icon(it.title) }.let { assertEquals(it.size, it.toSet().size) }
+    }
+
+    @Test fun aSectionsFirstRowKeepsItsHeadingInView() {
+        fun heading(key: String) = com.limelight.shell.screens.sectionHeading(ApplicationProvider.getApplicationContext<Context>().resources, key)
+        val rows = SettingsLayout.rows(SettingsTab.STREAM, PC)
+        assertEquals(setOf("list_aspect_ratio", "frame_pacing", "checkbox_prevent_packet_loss"), com.limelight.shell.screens.firstOfSections(rows, ::heading))
+    }
+
     @Test fun aGameChangesOnlyWhatAPcHas() {
         assertTrue(GameSettingsStore.ROW_KEYS.all { SettingScopes.on(it, PC) })
         assertFalse(GameSettingsStore.KEYS.any { it.startsWith("ps_") || it.startsWith("xbox_") })

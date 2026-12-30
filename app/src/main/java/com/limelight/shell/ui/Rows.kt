@@ -672,7 +672,7 @@ private const val BADGE_UNDER = 4f
 /** Whose value a settings row holds: the player's one for every platform ([global]) or that of [side] alone. */
 @Immutable
 data class ValueScope(val global: Boolean, val side: PlatformSide) {
-    val icon: String get() = if (global) Symbols.PUBLIC else side.logo
+    val icon: String get() = if (global) Symbols.PUBLIC else if (side == PlatformSide.PC) Symbols.MONITOR else side.logo
     @get:StringRes val label: Int get() = if (global) R.string.settings_scope_global else side.label
 }
 

@@ -199,7 +199,9 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
     val k = stage.dpPerPx * LocalDensity.current.density
     val compact = stage.shape == StageShape.COMPACT
     val room = SettingsLayout.listRoom(compact) * k
-    val bringIntoView = rememberMarginBringIntoView(scroll, before = room, after = room, stagePx = k, toEnds = true)
+    fun heading(key: String): RowHeading? = if (pages.isEmpty()) sectionHeading(res, key) else paged.page?.let { pageHeading(res, it, key) }
+    val headed = firstOfSections(paged.list.map { it.row }, ::heading)
+    val bringIntoView = rememberMarginBringIntoView(scroll, before = room, after = room, stagePx = k, toEnds = true) { if (focusedKey in headed) SettingsLayout.headingRoom(compact) * k else 0f }
     fun changeTab(next: Int) {
         if (next == selected) return
         transfer.request()
@@ -357,8 +359,8 @@ fun GameSettingsScreen(screen: Screen.GameSettings, profiles: ProfileStore, appe
                             verticalArrangement = Arrangement.spacedBy(SETTING_ROWS.gap.px)) {
                             val laidOut = com.limelight.shell.ui.stagedRows(shown, paged.list.size, 0)
                             // The global settings' section headings, over the first row of each section
-                            SettingsRows(paged, { it.row }, { spec -> if (pages.isEmpty()) spec.section else paged.page?.let { pageHeading(res, it, spec.row) } },
-                                place.advanced, laidOut) { spec, at ->
+                            SettingsRows(paged, { it.row }, { spec -> heading(spec.row) },
+                                place.advanced, laidOut, { focusedKey }) { spec, at ->
                                 val choices = choicesOf(spec)
                                 val value = valueOf(spec)
                                 val isCustom = spec.key in custom

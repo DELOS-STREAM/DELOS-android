@@ -134,18 +134,18 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /** The groups of the debug screen, in the order their rows appear. */
-private enum class DebugSection(@StringRes val title: Int) {
-    DEVICE(R.string.debug_section_device),
-    DISPLAYS(R.string.debug_section_displays),
-    SHAPE_SIMULATOR(0), // debug builds only; the title comes from ShapeSimulatorMenu
-    DIAGNOSTICS(R.string.debug_section_diagnostics),
-    HAPTICS(R.string.debug_section_haptics),
-    VIBRATION_TEST(R.string.debug_section_vibration_test),
-    RUMBLE_LAB(R.string.debug_section_rumble_lab),
-    RUMBLE_PATTERNS(R.string.debug_section_rumble_patterns),
-    RUMBLE_ADVANCED(R.string.debug_section_rumble_advanced),
-    ON_SCREEN_CONTROLS(R.string.debug_section_osc),
-    CONTROLLERS(R.string.debug_section_controllers),
+private enum class DebugSection(@StringRes val title: Int, val icon: String) {
+    DEVICE(R.string.debug_section_device, Symbols.DEVICES),
+    DISPLAYS(R.string.debug_section_displays, Symbols.ASPECT_RATIO),
+    SHAPE_SIMULATOR(0, Symbols.CUSTOM_RESOLUTION), // debug builds only; the title comes from ShapeSimulatorMenu
+    DIAGNOSTICS(R.string.debug_section_diagnostics, Symbols.DEBUG),
+    HAPTICS(R.string.debug_section_haptics, Symbols.HAPTICS),
+    VIBRATION_TEST(R.string.debug_section_vibration_test, Symbols.SPARKLE),
+    RUMBLE_LAB(R.string.debug_section_rumble_lab, Symbols.TASK_MANAGER),
+    RUMBLE_PATTERNS(R.string.debug_section_rumble_patterns, Symbols.GRID_VIEW),
+    RUMBLE_ADVANCED(R.string.debug_section_rumble_advanced, Symbols.ADVANCED),
+    ON_SCREEN_CONTROLS(R.string.debug_section_osc, Symbols.SWIPE_UP),
+    CONTROLLERS(R.string.debug_section_controllers, Symbols.SPORTS_ESPORTS),
 }
 
 /** A row that a build flavor adds to the debug screen (the shape simulator of debug builds, [ShapeSimulatorMenu]). */
@@ -574,6 +574,7 @@ fun DebugInfoScreen(screen: Screen.DebugInfo) {
 
     var focusedKey by remember { mutableStateOf<String?>(null) }
     val focused = rows.firstOrNull { it.key == focusedKey }
+    val focusedSection = focused?.section
     val navigation = rememberFocusedListNavigation(rows.map { it.key })
     val window = LocalWindowInfo.current
     LaunchedEffect(Unit) {
@@ -585,7 +586,8 @@ fun DebugInfoScreen(screen: Screen.DebugInfo) {
     val listState = rememberScrollState()
     val compact = stage.shape == StageShape.COMPACT
     val room = SettingsLayout.listRoom(compact) * k
-    val bringIntoView = rememberMarginBringIntoView(listState, before = room, after = room, stagePx = k)
+    val headed = rows.filterIndexedTo(HashSet()) { i, row -> i == 0 || rows[i - 1].section != row.section }
+    val bringIntoView = rememberMarginBringIntoView(listState, before = room, after = room, stagePx = k) { if (focused in headed) SettingsLayout.headingRoom(compact) * k else 0f }
 
     val margin = SettingsLayout.margin(stage)
     val list: @Composable (Modifier) -> Unit = { listModifier ->
@@ -599,14 +601,15 @@ fun DebugInfoScreen(screen: Screen.DebugInfo) {
                     verticalArrangement = Arrangement.spacedBy(SETTING_ROWS.gap.px),
                 ) {
                     var previous: DebugSection? = null
+                    var headings = 0
                     rows.forEach { row ->
                         if (row.section != previous) {
                             val section = row.section
                             key("section-${section.name}") {
-                                BasicText((if (section.title == 0) ShapeSimulatorMenu.SECTION_TITLE else stringResource(section.title)).uppercase(Locale.ROOT), style = TextStyle(color = colors.text3, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 16.tpx, letterSpacing = .08.em),
-                                    modifier = Modifier.padding(start = 26.px, top = SettingsLayout.SECTION_TOP.px, bottom = 2.px))
+                                SettingsHeading(RowHeading(if (section.title == 0) ShapeSimulatorMenu.SECTION_TITLE else stringResource(section.title), section.icon), headings) { focusedSection == section }
                             }
                             previous = section
+                            headings++
                         }
                         key(row.key) {
                             // Rows on two lines (the panel beside a compact list) leave their description to the panel

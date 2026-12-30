@@ -336,7 +336,9 @@ fun SettingsScreen(
     val scroll = remember(shown) { ScrollState(0) }
     val compact = stage.shape == StageShape.COMPACT
     val room = SettingsLayout.listRoom(compact) * k
-    val bringIntoView = rememberMarginBringIntoView(scroll, before = room, after = room, stagePx = k, toEnds = true)
+    fun heading(key: String): RowHeading? = if (tab != SettingsTab.CONTROLS) sectionHeading(res, key) else paged.page?.let { pageHeading(res, it, key) }
+    val headed = firstOfSections(paged.list.map { it.key }, ::heading)
+    val bringIntoView = rememberMarginBringIntoView(scroll, before = room, after = room, stagePx = k, toEnds = true) { if (focusedKey.value in headed) SettingsLayout.headingRoom(compact) * k else 0f }
     val window = LocalWindowInfo.current
     // No row to focus while the old content leaves: the focus waits in the transfer holder for the new one
     val target = if (shown != SettingsView(selected, place.page)) null else at.focus?.takeIf { id -> rows.any { it.key == id } } ?: rows.firstOrNull()?.key
@@ -385,8 +387,8 @@ fun SettingsScreen(
                         .padding(start = (18f + SETTING_LIST_ROOM).px, end = (18f + SETTING_LIST_ROOM).px, top = 14.px, bottom = 140.px),
                         verticalArrangement = Arrangement.spacedBy(SETTING_ROWS.gap.px)) {
                         val laidOut = com.limelight.shell.ui.stagedRows(shown, paged.list.size, rows.indexOfFirst { it.key == target })
-                        SettingsRows(paged, { it.key }, { row -> if (tab != SettingsTab.CONTROLS) row.section else paged.page?.let { pageHeading(res, it, row.key) } },
-                            place.advanced, laidOut) { row, at ->
+                        SettingsRows(paged, { it.key }, { row -> heading(row.key) },
+                            place.advanced, laidOut, { focusedKey.value }) { row, at ->
                             SettingsItemRow(row, at.focusedListRow(navigation, row.key),
                                 hint = content.hints[row.key], scopes = scopes.badges(row.key), more = scopes.more(row)) { focusedKey.value = row.key }
                         }
@@ -462,12 +464,6 @@ private fun FocusedRow(rows: List<SettingsItem>, focusedKey: State<String?>, con
         }
     } else focusedKey
     content(rows.firstOrNull { it.key == key.value })
-}
-
-@Composable
-internal fun SectionHeading(label: String) {
-    BasicText(label.uppercase(Locale.ROOT), style = TextStyle(color = LocalDelosColors.current.text3, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 16.tpx, letterSpacing = .08.em),
-        modifier = Modifier.padding(start = 26.px, top = SettingsLayout.SECTION_TOP.px, bottom = 2.px))
 }
 
 @Composable
@@ -1378,12 +1374,8 @@ internal object SettingsLayout {
     /** The list's top edge, under the header row. */
     fun listTop(stage: StageMetrics): Float = top(stage) + if (stage.shape == StageShape.COMPACT) COMPACT_TABS_TO_LIST else TABS_TO_LIST
 
-    /**
-     * What a section's heading takes above its first row: its [SECTION_TOP] + 2 px of padding, its line of 16 px text and the rows' gap
-     * ([SETTING_ROWS]) to the row. With that gap above it too, a heading keeps the 20 px it had under the row before it.
-     */
-    const val SECTION_HEADING = 44f
-    const val SECTION_TOP = 2f
+    /** What the first section's heading takes above its first row: its line and the rows' gap ([SETTING_ROWS]). */
+    val SECTION_HEADING = HeadingLayout.LINE + SETTING_ROWS.gap
 
     /**
      * The fade at both ends of a settings list (Settings and its search results, per-app settings, the PlayStation settings, debug info)
@@ -1399,6 +1391,10 @@ internal object SettingsLayout {
      */
     const val LIST_ROOM = 110f
     const val COMPACT_LIST_ROOM = 90f
+
+    /** What a section's first row keeps free over it besides [listRoom]: its heading stays in view with it, clear of the fade. */
+    fun headingRoom(compact: Boolean): Float = listFade(compact) + SECTION_HEADING + HEADING_AIR - listRoom(compact)
+    private const val HEADING_AIR = 6f
 
     /** [LIST_FADE] or [COMPACT_LIST_FADE]. */
     fun listFade(compact: Boolean): Float = if (compact) COMPACT_LIST_FADE else LIST_FADE
