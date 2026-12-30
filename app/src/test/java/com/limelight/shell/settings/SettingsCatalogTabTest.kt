@@ -28,7 +28,6 @@ class SettingsCatalogTabTest {
         assertEquals(SettingsTab.DISPLAY, tab("category_x", "checkbox_use_virtual_display"))
         // Keyboard keys are controls wherever their category is
         assertEquals(SettingsTab.CONTROLS, tab("category_x", "x_keyboard_thing"))
-        assertEquals(SettingsTab.CONTROLS, tab("category_x", "list_onscreen_keyboard_align_mode"))
         assertEquals(SettingsTab.CONTROLS, tab("category_x", "import_special_button_file"))
         assertEquals(SettingsTab.CONTROLS, tab("category_x", "option_help_custom_keys"))
     }

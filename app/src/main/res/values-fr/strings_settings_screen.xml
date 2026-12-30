@@ -91,7 +91,7 @@
     <string name="settings_native_sounds_title">Sons de l’interface</string>
     <string name="settings_native_sounds_description">Joue de légers clics de retour lors de la navigation dans les menus de l\'app DELOS. Désactive-le pour naviguer en silence ; le son du jeu streamé n\'est pas affecté.</string>
     <string name="settings_native_menu_buttons_title">Bouton supplémentaire du menu du stream</string>
-    <string name="settings_native_menu_buttons_description">Select + Start enfoncés ensemble ouvrent toujours le menu du stream, sur toutes les manettes ; un appui court sur Retour l’ouvre aussi. Ajoute ici ton propre bouton ou ta propre combinaison, ou choisis Non défini pour n’en avoir aucun. Guide va au PC, et un appui long sur Retour l’envoie aussi.</string>
+    <string name="settings_native_menu_buttons_description">Select + Start enfoncés ensemble ouvrent toujours le menu du stream, sur toutes les manettes. Ajoute ici ton propre bouton ou ta propre combinaison, ou choisis Non défini pour n’en avoir aucun.</string>
     <string name="settings_native_menu_buttons_record">Enregistrer des boutons</string>
     <string name="settings_native_menu_swipe_title">Glisser vers le haut pour ouvrir le menu</string>
     <string name="settings_native_menu_swipe_description">Ouvre le menu du stream quand tu balaies vers le haut depuis le milieu du bord inférieur. À côté des commandes tactiles, un doigt qui commence là n’atteint pas le jeu. Désactive-le si cela te gêne.</string>
@@ -227,9 +227,6 @@
     <string name="settings_native_main_screen_swapped">Inversé</string>
     <string name="settings_native_help_main_screen_automatic">Utilise le plus grand panneau intégré pour la bibliothèque d\'applis et le stream. L\'autre panneau sert d\'écran compagnon. Choisis-la pour la disposition double écran habituelle.</string>
     <string name="settings_native_help_main_screen_swapped">Utilise le plus petit panneau intégré pour la bibliothèque d\'applis et le stream. Le plus grand panneau devient l\'écran compagnon. Choisis-la pour inverser la disposition double écran habituelle.</string>
-    <string name="settings_back_game_bar_title">Retour comme Guide et Vue des tâches</string>
-    <string name="settings_back_game_bar_description">Dans un stream PC, un appui court sur Retour correspond à Guide (overlay Steam, Game Bar) et un appui long ouvre la Vue des tâches sous Windows. Désactivé : l’appui court ouvre le menu du stream et l’appui long correspond à Guide. Sur PlayStation, Retour est toujours le bouton PS.</string>
-    <string name="settings_menu_buttons_windows_back_description">Select + Start enfoncés ensemble ouvrent toujours le menu du stream, sur toutes les manettes. Ajoute ici ton propre bouton ou ta propre combinaison, ou choisis Non défini pour n’en avoir aucun.</string>
     <string name="settings_section_video">Qualité vidéo</string>
     <string name="settings_section_timing">Synchronisation et décodage</string>
     <string name="settings_section_network">Réseau</string>

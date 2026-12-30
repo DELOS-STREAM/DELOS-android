@@ -189,10 +189,6 @@ fun settingIcon(key: String): String? = when (key) {
     "checkbox_hide_clipboard_content" -> Symbols.CLIPBOARD_PRIVACY
     "seekbar_keyboard_axi_opacity", PreferenceConfiguration.KEY_GRID_OPACITY, GeranosPrefs.OPACITY -> Symbols.OPACITY
     "checkbox_system_text_keyboard" -> Symbols.ANDROID_KEYBOARD
-    "onscreen_keyboard_autofit" -> Symbols.FIT_SCREEN
-    "seekbar_onscreen_keyboard_height" -> Symbols.HEIGHT
-    "seekbar_onscreen_keyboard_width" -> Symbols.WIDTH
-    "list_onscreen_keyboard_align_mode" -> Symbols.ALIGNMENT
     "checkbox_enable_sticky_modifier_key_virtual_keyboard" -> Symbols.STICKY_KEYS
     "checkbox_disable_warnings" -> Symbols.WARNING
     "checkbox_ignore_gpu_fit" -> Symbols.WARNING
@@ -331,7 +327,7 @@ class SettingsCatalog(context: Context) {
             category == "category_perf_monitor_settings" -> SettingsTab.DISPLAY
             category in setOf("category_gamepad_settings", "category_input_settings", "category_general_settings",
                 "category_onscreen_controls", "category_special_key_layout", "category_virtual_trackpad_settings") -> SettingsTab.CONTROLS
-            key.contains("keyboard") || key == "list_onscreen_keyboard_align_mode" || key == "import_special_button_file" || key == "option_help_custom_keys" -> SettingsTab.CONTROLS
+            key.contains("keyboard") || key == "import_special_button_file" || key == "option_help_custom_keys" -> SettingsTab.CONTROLS
             category == "category_ui_settings" -> SettingsTab.APPEARANCE
             else -> SettingsTab.ABOUT
         }

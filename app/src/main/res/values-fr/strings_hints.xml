@@ -11,7 +11,6 @@
     <string name="hint_stream_remote">Appuie sur {B} pour ouvrir le menu du stream. Pour jouer, connecte une manette.</string>
     <string name="hint_guide_pc">Appuie sur {GUIDE} pour envoyer **Guide** au PC : l’overlay Steam ou la Game Bar.</string>
     <string name="hint_guide_deck">Appuie sur **L4** pour envoyer **Guide** au PC : l’overlay Steam ou la Game Bar. Le bouton Steam reste à Steam.</string>
-    <string name="hint_windows_back">Sous Windows, Retour peut envoyer la Game Bar et la Vue des tâches à la place : Réglages › Commandes.</string>
     <string name="hint_pearl_fits">DELOS Pearl fonctionne bien sur cet appareil : jusqu’à %1$dp à %2$d FPS. Modifie-le dans Upscaler.</string>
     <string name="hint_pearl_slow">DELOS Pearl est trop lourd pour cet appareil à cette taille de stream. L’upscaler propose des modes plus légers.</string>
     <string name="hint_game_info_pad">Appuie sur {DOWN} pour l’histoire, les captures et les jeux similaires. {B} te ramène à tes jeux.</string>

@@ -57,8 +57,8 @@
     <string name="help_checkbox_flip_face_buttons">Swaps A with B and X with Y for game input, matching the Nintendo button arrangement. Navigation in DELOS menus and the touch controls are unchanged.</string>
     <string name="help_checkbox_gamepad_touchpad_as_mouse">Always translates the controller touchpad into PC mouse movement. Turn it off to send native touchpad input when supported by the host and game.</string>
     <string name="help_checkbox_gamepad_motion_sensors">Sends an external gamepad\'s gyroscope and accelerometer readings to the PC. Requires controller sensors the system can read. Disable it if your games do not use motion input to avoid unnecessary sensor traffic.</string>
-    <string name="help_checkbox_gamepad_motion_other_pads">Off by default: only PlayStation controllers send their motion sensors, so the PC keeps an XBOX controller for every other gamepad. Turn it on to use the gyroscope of another gamepad; the PC then sees it as a PlayStation controller, with PlayStation button prompts.</string>
-    <string name="help_checkbox_gamepad_motion_fallback">Uses this device\'s gyroscope and accelerometer if the connected gamepad has no readable motion sensors. Moving the handheld then supplies motion input, and the game may see a PlayStation controller.</string>
+    <string name="help_checkbox_gamepad_motion_other_pads">Off by default: only PlayStation controllers send their motion sensors, so the PC keeps an XBOX controller for every other gamepad. Turn it on to use the gyroscope of another gamepad; the PC then sees it as a PlayStation controller, with PlayStation button prompts. Select is then the touchpad button, the map or menu in most games, and Select + L1 is Create.</string>
+    <string name="help_checkbox_gamepad_motion_fallback">Uses this device\'s gyroscope and accelerometer if the connected gamepad has no readable motion sensors. Moving the handheld then supplies motion input, and the game may see a PlayStation controller. Select is then the touchpad button, the map or menu in most games, and Select + L1 is Create.</string>
     <string name="help_checkbox_force_device_motion">Always takes motion input from this device, even when the external gamepad has working sensors. Enable Built-in device gyroscope too. Use it when you want to aim by moving the handheld rather than the controller.</string>
     <string name="help_seekbar_gyro_smoothing">Filters small sensor jitters to steady gyro aiming. A value of 0 disables smoothing. Higher values make slow movement steadier but add some delay; fast flicks stay responsive. Settings apply next stream; More in the stream menu changes it live.</string>
     <string name="help_checkbox_enable_joyconfix">Applies a compatibility fix for Joy-Cons with missing or incorrectly mapped buttons. Leave it off when your Joy-Cons already report the correct controls.</string>
@@ -86,10 +86,6 @@
     <string name="help_checkbox_smart_clipboard_sync_toast">Shows a short notification when automatic clipboard transfer succeeds or fails. This only controls feedback; automatic clipboard sync must be enabled separately.</string>
     <string name="help_checkbox_hide_clipboard_content">Marks text received from the PC clipboard as sensitive so the system can hide its clipboard preview. The text is still transferred normally; this does not encrypt it or disable clipboard sync.</string>
     <string name="help_seekbar_keyboard_axi_opacity">Sets how opaque the full on-screen keyboard appears over the video. Lower opacity shows more of the game behind it; higher opacity makes keys easier to see. Virtual gamepad opacity is separate.</string>
-    <string name="help_onscreen_keyboard_autofit">Disables automatic fitting of the full on-screen keyboard so you can set its width, height and position yourself. Enable it only when the automatic size does not suit your screen.</string>
-    <string name="help_seekbar_onscreen_keyboard_height">Sets the full keyboard\'s height when Manual keyboard size is enabled. A taller keyboard has larger keys but covers more of the streamed picture.</string>
-    <string name="help_seekbar_onscreen_keyboard_width">Sets the full keyboard\'s width when Manual keyboard size is enabled. Make it wider for more space between keys, or narrower to keep the controls within reach.</string>
-    <string name="help_list_onscreen_keyboard_align_mode">Positions the full on-screen keyboard horizontally when using Manual keyboard size. Choose the side that is easiest to reach; this does not change the keyboard layout or keys sent.</string>
     <string name="help_checkbox_system_text_keyboard">With a controller or a TV remote, text fields in DELOS open the DELOS keyboard, made for a D-pad. Turn this on if you prefer the keyboard installed on your device. Typing by touch, and Japanese, Korean and Chinese, always use the device’s keyboard.</string>
     <string name="help_checkbox_enable_sticky_modifier_key_virtual_keyboard">Keeps on-screen modifiers such as Shift, Ctrl and Alt active after you tap them. This lets you enter a shortcut one key at a time instead of holding several virtual keys together.</string>
     <string name="help_checkbox_disable_warnings">Hides connection-quality warning messages over the stream. It does not fix network problems or hide the statistics panel; leave warnings visible while troubleshooting.</string>
@@ -173,9 +169,6 @@
     <string name="help_mouse_mode_list_3">Touch trackpad for mouse-aimed games.</string>
     <string name="help_mouse_mode_list_4">Touch off; stylus and edge swipe still work.</string>
     <string name="help_mouse_mode_list_5">Touch aims mouse; clicks swapped.</string>
-    <string name="help_list_onscreen_keyboard_align_mode_left">Places the manually sized full on-screen keyboard at the left edge. Choose it for easier access from the left; automatic sizing must be off.</string>
-    <string name="help_list_onscreen_keyboard_align_mode_center">Centers the manually sized full on-screen keyboard horizontally. Choose it for balanced access from both sides; automatic sizing must be off.</string>
-    <string name="help_list_onscreen_keyboard_align_mode_right">Places the manually sized full on-screen keyboard at the right edge. Choose it for easier access from the right; automatic sizing must be off.</string>
 
     <!-- Explanations of choices that are not fixed -->
     <!-- %1$s: a resolution such as 2560 × 1600 -->
@@ -255,7 +248,6 @@
     <string name="stream_help_format_keys">Sends %1$s to the PC once, then returns to the stream.</string>
     <!-- %1$s: the command name, cut to 35 characters -->
     <string name="stream_help_format_command">Runs the host-defined command %1$s on the PC at once. Set in Vibepollo or Apollo.</string>
-    <string name="help_checkbox_back_game_bar">On PC streams, tap Back for Guide (Steam overlay, Game Bar) and hold it for Task View on Windows (Win+Tab). Off: a tap opens the stream menu and a hold is Guide. This is the Back button of a handheld or a controller: a phone’s Back gesture and a TV remote always open the stream menu. On a PlayStation, Back is always the PS button.</string>
     <string name="help_checkbox_dualsense_usb">A USB DualSense uses the game’s adaptive triggers and light bar. Android asks once for USB permission. Off: Android handles simple rumble. No audio haptics on PC.</string>
     <string name="help_checkbox_sound_on_device">With a DualSense connected by USB, stream audio plays on the device’s speaker or headphones, not the controller. Volume keys adjust the stream volume.</string>
     <string name="stream_help_take_screenshot">Saves only the video to Pictures/DELOS.</string>

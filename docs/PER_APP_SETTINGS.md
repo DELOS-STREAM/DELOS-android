@@ -156,7 +156,7 @@ control screen of an external display): `PreferenceConfiguration.readPreferences
 intensity and the statistics corner.
 
 App-wide, never per app (`GameSettingsStore.APP_WIDE`): `ui_sounds`, `ui_haptics`, `ui_stream_menu_buttons`,
-`ui_stream_menu_swipe`, `checkbox_back_game_bar` (how the menu opens; its help depends on the menu buttons), the second
+`ui_stream_menu_swipe` (how the menu opens), the second
 screen rows (`display_second_role`, `display_main_screen`, `display_companion_dim`, `display_companion_dim_minutes`), the
 device's screens and USB (`checkbox_enable_fullexdisplay`, `checkbox_usb_bind_all`: the launch picks the screen and the USB
 driver service claims devices where no game is known), the actions and links (`link_test`, `link_use_recommended`,
@@ -180,7 +180,7 @@ driver service claims devices where no game is known), the actions and links (`l
 | Controls | Motion | `checkbox_gamepad_motion_sensors`, `checkbox_gamepad_motion_fallback`, `checkbox_force_device_motion`, `seekbar_gyro_smoothing` |
 | Controls | Mouse and touch | `checkbox_mouse_emulation`, `analog_scrolling`, `mouse_mode_list`, `checkbox_absolute_mouse_mode`, `seekbar_trackpad_sensitivity_x`, `seekbar_trackpad_sensitivity_y`, `checkbox_trackpad_swap_axis`, `checkbox_trackpad_drag_drop_vibration`, `seekbar_trackpad_drag_drop_threshold`, `checkbox_enable_touch_sensitivity`, `checkbox_enable_global_touch_sensitivity`, `checkbox_enable_touch_sensitivity_rotation_auto`, `seekbar_touch_sensitivity_opacity_x`, `seekbar_touch_sensitivity_opacity_y`, `seekbar_touchpad_sensitivity_opacity`, `seekbar_touchpad_sensitivity_y_opacity`, `checkbox_remember_zoom_pan`, `checkbox_gamepad_touchpad_as_mouse`, `checkbox_mouse_local_cursor`, `checkbox_mouse_nav_buttons`, `checkbox_multi_touch_gestures` |
 | Controls | Physical keyboard | `checkbox_force_qwerty`, `checkbox_right_alt_as_meta`, `checkbox_ignore_synth_events`, `checkbox_enable_commit_text` |
-| Controls | On-screen keyboard | `onscreen_keyboard_autofit`, `seekbar_onscreen_keyboard_height`, `seekbar_onscreen_keyboard_width`, `list_onscreen_keyboard_align_mode`, `seekbar_keyboard_axi_opacity`, `checkbox_vibrate_keyboard`, `checkbox_enable_sticky_modifier_key_virtual_keyboard` |
+| Controls | On-screen keyboard | `seekbar_keyboard_axi_opacity`, `checkbox_vibrate_keyboard`, `checkbox_enable_sticky_modifier_key_virtual_keyboard` |
 | Controls | Send keys | `checkbox_enable_clear_default_special_button` |
 | Controls | Clipboard | `checkbox_smart_clipboard_sync`, `checkbox_smart_clipboard_sync_toast`, `checkbox_hide_clipboard_content` |
 

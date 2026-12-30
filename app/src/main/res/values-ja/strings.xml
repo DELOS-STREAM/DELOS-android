@@ -15,9 +15,6 @@
     <string name="help_loading_msg">ヘルプページを読み込み中…</string>
 
     <!-- Alignments -->
-    <string name="align_left">左</string>
-    <string name="align_center">中央</string>
-    <string name="align_right">右</string>
 
     <!-- Network test strings -->
     <string name="nettest_title_waiting">ネットワーク接続をテスト中</string>
@@ -310,14 +307,6 @@
     <string name="title_joyconfix">Joy-Con修正</string>
     <string name="summary_joyconfix">Joy-Conが使えない場合やキーの認識に問題がある場合は、この機能を有効にしてみてください。Android 10以降に対応しています</string>
     <string name="title_keyboard_opacity">キーボードの不透明度</string>
-    <string name="title_onscreen_keyboard_autofit">キーボードサイズを手動で</string>
-    <string name="title_onscreen_keyboard_height">キーボードの高さ</string>
-    <string name="title_onscreen_keyboard_width">キーボードの幅</string>
-    <string name="title_onscreen_keyboard_align_mode">キーボードの位置</string>
-    <string name="summary_onscreen_keyboard_height">仮想フルキーボードの高さを調整します</string>
-    <string name="summary_onscreen_keyboard_autofit">キーボードのサイズと位置を自動で調整せず、カスタムサイズを使えるようにします</string>
-    <string name="summary_onscreen_keyboard_width">仮想フルキーボードの幅を調整します</string>
-    <string name="summary_onscreen_keyboard_align_mode">仮想フルキーボードをビューポートのどこに配置するかを選びます</string>
     <string name="title_key_grid_free_stick">フローティングスティック</string>
     <string name="title_fullexdisplay_mode">外部ディスプレイモード</string>
     <string name="summary_fullexdisplay_mode">リフレッシュレートと解像度を自動で合わせた、没入型のセカンダリ画面モードを使えるようにします。このモードでは手動設定は適用されません。すべての端末やディスプレイで動作するとは限りません。</string>

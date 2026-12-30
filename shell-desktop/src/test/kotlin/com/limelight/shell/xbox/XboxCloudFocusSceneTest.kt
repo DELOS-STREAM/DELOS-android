@@ -118,6 +118,7 @@ class XboxCloudFocusSceneTest {
         override fun refresh(all: Boolean) = Unit
         override fun signOut(): () -> Unit = {}
         override fun add(console: XboxConsole) = Unit
+        override fun rename(id: String, name: String) = Unit
         override fun remove(id: String): () -> Unit = {}
     }
 

@@ -336,6 +336,7 @@ com/limelight/diag/ScrubContextCollector.kt
 com/limelight/shell/settings/AppearanceStore.kt
 com/limelight/shell/settings/InterfaceSize.kt
 com/limelight/shell/DelosToastSession.kt
+com/limelight/shell/ConsoleRename.kt
 com/limelight/shell/DeviceFlows.kt
 com/limelight/shell/LiveBackdrop.kt
 com/limelight/shell/StreamGlass.kt
@@ -465,7 +466,6 @@ com/limelight/shell/screens/TutorialParts.kt
 com/limelight/shell/screens/TutorialPress.kt
 com/limelight/shell/screens/TutorialScreen.kt
 com/limelight/shell/screens/WelcomeIntro.kt
-com/limelight/shell/settings/BackGameBarSettings.kt
 com/limelight/shell/settings/GameSettingsStore.kt
 com/limelight/shell/settings/MenuAutoSave.kt
 com/limelight/shell/settings/CameraCutout.kt

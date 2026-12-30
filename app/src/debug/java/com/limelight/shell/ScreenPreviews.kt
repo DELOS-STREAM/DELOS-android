@@ -637,7 +637,7 @@ internal object ScreenPreviews {
     private fun StreamHintPreview(kind: com.limelight.shell.ui.HintKind, both: Boolean) = PreviewTheme { _, _ ->
         val res = textResources()
         val context = com.limelight.shell.platform.LocalContext.current
-        val device = rememberTutorialDevice(remember(context) { hintPrefs(context) })
+        val device = rememberTutorialDevice()
         val input = currentTutorialInput()
         val activity = LocalActivity.current as? androidx.activity.ComponentActivity ?: return@PreviewTheme
         Box(Modifier.fillMaxSize()) {

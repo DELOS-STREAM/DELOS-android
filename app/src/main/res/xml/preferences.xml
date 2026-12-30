@@ -613,42 +613,6 @@
             android:summary="@string/summary_checkbox_system_text_keyboard"
             android:title="@string/title_checkbox_system_text_keyboard"
             app:iconSpaceReserved="false" />
-        <CheckBoxPreference
-            android:defaultValue="false"
-            android:key="onscreen_keyboard_autofit"
-            android:summary="@string/summary_onscreen_keyboard_autofit"
-            android:title="@string/title_onscreen_keyboard_autofit"
-            app:iconSpaceReserved="false" />
-        <com.limelight.preferences.SeekBarPreference
-            android:defaultValue="200"
-            android:dependency="onscreen_keyboard_autofit"
-            android:key="seekbar_onscreen_keyboard_height"
-            android:max="400"
-            android:summary="@string/summary_onscreen_keyboard_height"
-            android:text="dp"
-            android:title="@string/title_onscreen_keyboard_height"
-            app:iconSpaceReserved="false"
-            seekbar:min="150"
-            seekbar:step="10" />
-        <com.limelight.preferences.SeekBarPreference
-            android:defaultValue="1000"
-            seekbar:min="150"
-            android:max="1000"
-            android:dependency="onscreen_keyboard_autofit"
-            android:key="seekbar_onscreen_keyboard_width"
-            android:summary="@string/summary_onscreen_keyboard_width"
-            android:text="dp"
-            android:title="@string/title_onscreen_keyboard_width"
-            app:iconSpaceReserved="false"
-            seekbar:step="10" />
-        <ListPreference
-            android:defaultValue="center"
-            android:entries="@array/onscreen_keyboard_align_modes"
-            android:entryValues="@array/onscreen_keyboard_align_values"
-            android:key="list_onscreen_keyboard_align_mode"
-            android:summary="@string/summary_onscreen_keyboard_align_mode"
-            android:title="@string/title_onscreen_keyboard_align_mode"
-            app:iconSpaceReserved="false" />
         <com.limelight.preferences.SeekBarPreference
             android:defaultValue="90"
             android:key="seekbar_keyboard_axi_opacity"

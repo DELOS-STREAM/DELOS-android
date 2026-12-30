@@ -94,10 +94,6 @@ internal object SearchAliases {
         "checkbox_smart_clipboard_sync_toast" to "clipboard sync toast",
         "checkbox_hide_clipboard_content" to "hide clipboard content",
         "checkbox_enable_pip" to "enable picture-in-picture observer mode",
-        "onscreen_keyboard_autofit" to "virtual full keyboard disable autofit",
-        "seekbar_onscreen_keyboard_height" to "virtual full keyboard height",
-        "seekbar_onscreen_keyboard_width" to "virtual full keyboard width",
-        "list_onscreen_keyboard_align_mode" to "virtual full keyboard align mode",
         "seekbar_keyboard_axi_opacity" to "virtual full keyboard opacity",
         "checkbox_disable_warnings" to "disable warning messages",
         // The touch gamepad: what it goes by, and the name of the one before it

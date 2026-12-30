@@ -234,6 +234,15 @@ instead of written as washed-out code values; highlights above SDR white roll of
 `Pictures/DELOS`, published only after a successful save. Android's normal screenshot gesture is unchanged and captures
 everything.
 
+**Without the menu** (owner, 2026-12-30): on every stream, consoles too, a controller's **Share** (`MISC_FLAG`, `KEYCODE_MEDIA_RECORD`: an XBOX Series pad's, a Kishi's
+viewfinder, a Switch pad's Capture) takes the same screenshot, once per press, and does not reach the PC or the console, whose Create or View is the pad's Select (`GameGestures.takeStreamScreenshot`, test
+`ShareIsScreenshotTest`). The same effect runs over the whole stream with the camera's sound (`StreamShotOverlay`, test `StreamShotOverlayTest`): from the middle of the picture,
+sharp, the motes to every side; a second press starts it again. It is a view of the stream's own window under the toasts, there only while it runs, without
+a window, a surface or a blur of its own, and takes no input. A toast says "Screenshot saved" (`stream_screenshot_saved`, the Companion Screen's too). Reduced motion: only the sound and the toast; a TV: no lens, as in the menu.
+The Companion Screen's Screenshot tile shows it too while the menu is closed. Nothing happens with the menu or the Full keyboard open, while the input is
+blocked, before the first picture and in an input-only stream. Share stays what it was when it is recorded for the stream menu, on
+DELOS Geranos (its Create) and on a PlayStation pad, which has none: its Create is Select, and over USB the bit is the mute button. Where a controller or Android keeps the button, DELOS never sees it.
+
 ### 2.1 Design
 
 The design is "Console tiles" (prototype B, approved):
@@ -259,10 +268,13 @@ The design is "Console tiles" (prototype B, approved):
 ### 2.2 Ownership and entry points
 
 - `StreamMenu` owns every stream-menu entry point, including controller, touch and Back.
-- The controller's **Guide/Home** button is **Guide on the PC** from the press, a short press too (Steam overlay, Game Bar; on a
-  PlayStation stream PS), and never opens the stream menu (owner, 2026-12-20,
-  [#320](https://github.com/DELOS-STREAM/DELOS-android/issues/320); until 1.7.1 a tap opened the menu and a hold sent Guide).
-  `GuideTapHold.pressGuide`.
+- The controller's **Guide/Home** button never opens the stream menu unless the player recorded it. On a **PC stream** (owner, 2026-12-30; from 1.7.2 it was
+  Guide from the press, which opens no Task View where the PC emulates a DualSense or Steam takes the button): a tap is one short Guide press on release
+  (Steam overlay, Game Bar; [#320](https://github.com/DELOS-STREAM/DELOS-android/issues/320)), a hold of 300 ms Windows' **Task View** without any Guide. Another button,
+  a trigger or a stick used while Home is down and undecided makes it Guide from then until its release, for Steam's Guide chords: Guide goes out first, in a
+  packet of its own. Only a new press, pull or push past the middle on the same controller counts, not what was held before nor a release. A Home that is recorded
+  for the stream menu is Guide from the press. On a console it is the console's own button from the press. Controllers driven over USB are the same.
+  `GuideTapHold`, `ControllerHandler.freshInput`, test `HomeOnAPcTest`.
 - **Select + Start** pressed together always open the stream menu, on every stream and every controller (owner, 2026-12-28): press
   both in any order and let go of both; the same closes the menu. The player's own button or combination (Settings → Controls →
   **Extra stream menu button**, `ui_stream_menu_buttons`) works beside it; absent, empty (Not set) or Select + Start itself mean none
@@ -271,7 +283,7 @@ The design is "Console tiles" (prototype B, approved):
   `ControllerHandler.menuShortcut`, also over the Full keyboard. `ControllerHandler.button` reads a Select or Start that arrives as another key.
 - **Back is the stream's own button** (owner, 2026-12-28; before that a tap opened the menu, issue
   [#102](https://github.com/DELOS-STREAM/DELOS-android/issues/102)). It concerns the Back **key** of a handheld or a controller:
-  - PC: a tap is a short Guide pulse, a hold Task View (`checkbox_back_game_bar`, on by default; off: a tap opens the menu, a hold is Guide).
+  - PC: a tap is a short Guide pulse, a hold Task View, always (owner, 2026-12-30: no setting; an earlier `checkbox_back_game_bar` in a profile is not read).
     `GuideTapHold` decides, `ControllerHandler` keeps one per button and the hold timer.
   - PlayStation and XBOX (off in releases): the PS or XBOX button itself, down with the press and up with the release.
   - A handheld whose Back is an input device of its own counts too (`ControllerHandler.isHandheldBack`); a TV's internal Back does not.

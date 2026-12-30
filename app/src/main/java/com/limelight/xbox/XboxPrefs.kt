@@ -94,12 +94,16 @@ internal object XboxPrefs {
     const val AUTO_LINES = 1440
 
     /**
-     * Opus frames of [frameMs] that wait before playback starts, and at most: the time [PsPrefs.audioBuffer] gives its 10 ms frames, with room
-     * for the bursts of a Wi-Fi, and one of them more over the [internet].
+     * Opus frames of [frameMs] that wait before playback starts, and at most: the time [PsPrefs.audioBuffer] gives its 10 ms frames, one of
+     * them more over the [internet], and room for [STALL_ROOM_MS]. After a stall the sound waits that much longer; [AudioCatchUp] takes it
+     * back once the network is calm.
      */
     fun audioBuffer(prefs: SharedPreferences, frameMs: Int, internet: Boolean = false): Pair<Int, Int> {
         val (start, max) = PsPrefs.audioBuffer(prefs, internet)
         fun frames(count: Int) = ((count * 10 + frameMs - 1) / frameMs).coerceAtLeast(1)
-        return frames(start).let { it to maxOf(frames(max), it + 3) }
+        return frames(start).let { it to maxOf(frames(max), it + 3, (STALL_ROOM_MS + frameMs - 1) / frameMs) }
     }
+
+    /** A Series X on Wi-Fi held everything back for about 80 ms every second or two (owner, 2026-12-30): with less room each burst after it was cut, and the next stall was heard again. */
+    private const val STALL_ROOM_MS = 120
 }

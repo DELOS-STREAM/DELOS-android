@@ -35,8 +35,7 @@
     <string name="tutorial_stream_chord_body">Під час гри натисни %1$s разом, а потім відпусти кнопки, щоб відкрити меню стріму: клавіатуру, оверлей продуктивності, бітрейт тощо. Guide надсилається на ПК.</string>
     <string name="tutorial_stream_chord_try">Натисни %1$s разом і відпусти</string>
     <string name="hint_guide_title">Guide на ПК</string>
-    <string name="hint_guide_handheld">Натисни Guide або утримуй Назад пів секунди, щоб надіслати на ПК кнопку Guide: для оверлею Steam або Game Bar.</string>
-    <string name="hint_guide_back">Натисни Guide або коротко Назад, щоб надіслати на ПК кнопку Guide: для оверлею Steam або Game Bar. Утримуй Назад, щоб відкрити подання завдань Windows.</string>
+    <string name="hint_guide_back">Натисни Guide або коротко Назад, щоб надіслати на ПК кнопку Guide: для оверлею Steam або Game Bar. Утримуй будь-яку з них, щоб відкрити подання завдань Windows.</string>
     <string name="tutorial_leave_title">Відключитись чи закрити</string>
     <string name="tutorial_leave_body">Відключитись залишає гру запущеною на ПК, тож ти зможеш повернутися пізніше. Закрити застосунок закриває гру на ПК без запитання.</string>
     <string name="tutorial_leave_try">Вибери Відключитись</string>

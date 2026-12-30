@@ -13,9 +13,6 @@
     <string name="help_loading_title">Visualizador de ajuda</string>
     <string name="help_loading_msg">Carregando página de ajuda…</string>
 
-    <string name="align_left">Esquerda</string>
-    <string name="align_center">Centro</string>
-    <string name="align_right">Direita</string>
 
     <string name="nettest_title_waiting">Testando conexão de rede</string>
     <string name="nettest_text_waiting">O app DELOS está testando sua conexão de rede para saber se alguma porta necessária está bloqueada.\n\nIsso pode levar alguns segundos…</string>
@@ -299,14 +296,6 @@
     <string name="title_joyconfix">Correção para Joy-Con</string>
     <string name="summary_joyconfix">Se o seu JoyCon não funciona ou tem problemas de reconhecimento de teclas, tente ativar este recurso. Adaptado para Android 10 e mais recente</string>
     <string name="title_keyboard_opacity">Opacidade do teclado</string>
-    <string name="title_onscreen_keyboard_autofit">Tamanho manual do teclado</string>
-    <string name="title_onscreen_keyboard_height">Altura do teclado</string>
-    <string name="title_onscreen_keyboard_width">Largura do teclado</string>
-    <string name="title_onscreen_keyboard_align_mode">Posição do teclado</string>
-    <string name="summary_onscreen_keyboard_height">Ajusta a altura do teclado completo virtual</string>
-    <string name="summary_onscreen_keyboard_autofit">Não ajusta o tamanho e a posição do teclado automaticamente e permite tamanho personalizado</string>
-    <string name="summary_onscreen_keyboard_width">Ajusta a largura do teclado completo virtual</string>
-    <string name="summary_onscreen_keyboard_align_mode">Como o teclado completo virtual se alinha à área de exibição</string>
     <string name="title_key_grid_free_stick">Analógicos flutuantes</string>
     <string name="title_fullexdisplay_mode">Modo de tela externa</string>
     <string name="summary_fullexdisplay_mode">Permite o modo imersivo completo em segunda tela, com taxa de atualização e resolução ajustadas automaticamente. As configurações manuais não valem neste modo. Pode não funcionar em todos os dispositivos ou telas.</string>

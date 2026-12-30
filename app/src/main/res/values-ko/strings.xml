@@ -11,9 +11,6 @@
     <string name="configuration_mode_exiting">구성 모드를 종료하는 중</string>
     <string name="help_loading_title">도움말 뷰어</string>
     <string name="help_loading_msg">도움말 페이지를 불러오는 중…</string>
-    <string name="align_left">왼쪽</string>
-    <string name="align_center">가운데</string>
-    <string name="align_right">오른쪽</string>
     <string name="nettest_title_waiting">네트워크 연결 테스트 중</string>
     <string name="nettest_text_waiting">DELOS가 필요한 포트가 차단되어 있는지 확인하려고 네트워크 연결을 테스트하고 있어요.\n\n몇 초 정도 걸릴 수 있어요…</string>
     <string name="nettest_title_done">네트워크 테스트 완료</string>
@@ -271,14 +268,6 @@
     <string name="title_joyconfix">Joy-Con 수정</string>
     <string name="summary_joyconfix">JoyCon을 사용할 수 없거나 키 인식에 문제가 있으면 이 기능을 켜 보세요. Android 10 이상에 맞춰져 있어요</string>
     <string name="title_keyboard_opacity">키보드 투명도</string>
-    <string name="title_onscreen_keyboard_autofit">키보드 크기 직접 설정</string>
-    <string name="title_onscreen_keyboard_height">키보드 높이</string>
-    <string name="title_onscreen_keyboard_width">키보드 너비</string>
-    <string name="title_onscreen_keyboard_align_mode">키보드 위치</string>
-    <string name="summary_onscreen_keyboard_height">가상 전체 키보드의 높이를 조절해요</string>
-    <string name="summary_onscreen_keyboard_autofit">키보드의 크기와 위치를 자동으로 조절하지 않고 사용자 지정 크기를 허용해요</string>
-    <string name="summary_onscreen_keyboard_width">가상 전체 키보드의 너비를 조절해요</string>
-    <string name="summary_onscreen_keyboard_align_mode">가상 전체 키보드를 뷰포트에 맞춰 정렬하는 방식이에요</string>
     <string name="title_key_grid_free_stick">플로팅 스틱</string>
     <string name="title_fullexdisplay_mode">외부 디스플레이 모드</string>
     <string name="summary_fullexdisplay_mode">주사율과 해상도를 자동으로 맞춰 보조 화면을 완전한 몰입 모드로 사용해요. 이 모드에서는 수동 설정이 적용되지 않아요. 일부 기기나 디스플레이에서는 작동하지 않을 수 있어요.</string>

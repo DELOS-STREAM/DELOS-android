@@ -103,9 +103,9 @@ class XboxPrefsTest {
     }
 
     @Test fun theAudioBufferKeepsItsTimeWhateverAFrameLasts() {
-        assertEquals(listOf(1 to 4, 2 to 5, 3 to 6), listOf("low", "normal", "high").map { prefs.edit().putString(PsPrefs.AUDIO_BUFFER, it).commit(); XboxPrefs.audioBuffer(prefs, 20) })
+        assertEquals("room for a stall of 80 ms and the frame after it", listOf(1 to 6, 2 to 6, 3 to 6), listOf("low", "normal", "high").map { prefs.edit().putString(PsPrefs.AUDIO_BUFFER, it).commit(); XboxPrefs.audioBuffer(prefs, 20) })
         assertEquals(6 to 12, XboxPrefs.audioBuffer(prefs, 10))
-        assertEquals("the way to the cloud is less even", listOf(2 to 5, 2 to 5, 4 to 7), listOf("low", "normal", "high").map {
+        assertEquals("the way to the cloud is less even", listOf(2 to 6, 2 to 6, 4 to 7), listOf("low", "normal", "high").map {
             prefs.edit().putString(PsPrefs.AUDIO_BUFFER, it).commit(); XboxPrefs.audioBuffer(prefs, 20, internet = true) })
     }
 
