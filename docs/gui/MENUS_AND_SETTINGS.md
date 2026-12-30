@@ -460,7 +460,7 @@ do the unselected tabs show their icons alone; a phone never does. Artwork's com
 The search covers every row the platform has; a result opens its tab and page with the row focused, B returns to the row it was opened from.
 
 The global list follows the Android section order in [Settings](../SETTINGS.md#tabs), shared by native and
-XML-backed rows through `SettingsLayout.kt`. Section headings ([the island](../DESIGN_SYSTEM.md#settings-heading-the-island)) are read-only, omitted from focus order and hidden
+XML-backed rows through `SettingsLayout.kt`. Section headings ([Settings heading](../DESIGN_SYSTEM.md#settings-heading)) are read-only, omitted from focus order and hidden
 when their last applicable row is absent. Search uses the same section titles and ordered rows; Japanese and
 Chinese letter pickers include readings for the localized headings. Grouping never changes dependency or visibility
 rules; a dependent row stays after its parent. Apple must port this grouping 1:1, not infer groups from legacy XML categories.

@@ -436,7 +436,6 @@ com/limelight/shell/screens/NativeSettings.kt
 com/limelight/shell/screens/PcSettings.kt
 com/limelight/shell/screens/SettingsScopes.kt
 com/limelight/shell/screens/SettingsHeading.kt
-com/limelight/shell/ui/ContourShape.kt
 com/limelight/shell/settings/ScopeCopy.kt
 com/limelight/shell/screens/NativeSettingsHelp.kt
 com/limelight/shell/screens/BenchmarkResultFit.kt

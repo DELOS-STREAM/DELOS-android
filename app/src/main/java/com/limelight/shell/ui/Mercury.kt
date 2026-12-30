@@ -11,6 +11,15 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.tanh
 
+/** Coloured triangles a [MeshPainter] draws: x, y of each vertex, its colour (ARGB), three of [indices] to a triangle. */
+internal interface Mesh {
+    val vertices: FloatArray
+    val colors: IntArray
+    val indices: ShortArray
+    val vertexCount: Int
+    val indexCount: Int
+}
+
 /**
  * The focus border as liquid metal, "mercury" (owner, 2026-12-30; prototype `build/focus-wave-proto`, 2; then a little larger, glossier, and with a rush): a thin
  * film with heavy drops that run round it, stretch and flow into each other. The light comes from the upper left: a drop lights up softly

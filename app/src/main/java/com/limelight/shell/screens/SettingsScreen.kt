@@ -1375,7 +1375,7 @@ internal object SettingsLayout {
     fun listTop(stage: StageMetrics): Float = top(stage) + if (stage.shape == StageShape.COMPACT) COMPACT_TABS_TO_LIST else TABS_TO_LIST
 
     /** What the first section's heading takes above its first row: its line and the rows' gap ([SETTING_ROWS]). */
-    val SECTION_HEADING = HeadingLayout.LINE + SETTING_ROWS.gap
+    val SECTION_HEADING = HeadingLayout.LINE + HeadingLayout.BELOW + SETTING_ROWS.gap
 
     /**
      * The fade at both ends of a settings list (Settings and its search results, per-app settings, the PlayStation settings, debug info)
