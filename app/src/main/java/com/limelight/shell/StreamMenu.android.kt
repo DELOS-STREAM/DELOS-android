@@ -16,6 +16,7 @@ import androidx.activity.ComponentDialog
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -82,6 +83,13 @@ import java.io.FileNotFoundException
  */
 class StreamMenu(private val game: DelosStreamActivity) {
     val swipe = StreamMenuSettings.swipe(game)
+
+    /** Counts what brings the touch controls or takes them away while the menu may be open: its switch follows. */
+    private var touchControlsMoves by mutableIntStateOf(0)
+    fun touchControlsMoved(inputOnly: Boolean) {
+        touchControlsMoves++
+        if (inputOnly) onScreenControlsMoved()
+    }
 
     init {
         // A stream started without the shell (a shortcut, a link) still gets the TV look in its menu
@@ -658,10 +666,12 @@ class StreamMenu(private val game: DelosStreamActivity) {
         override fun toggleZoom() { game.pointerHandler.toggleZoomMode() }
         override val touchControlsAvailable get() = touchscreen
         override val touchControlValues: Map<String, Any> get() =
-            prefs.geranosValues + mapOf(GeranosPrefs.ENABLED to game.areTouchControlsShown(),
+            // Reading the count follows the controls while the menu is open
+            prefs.geranosValues + mapOf(GeranosPrefs.ENABLED to (touchControlsMoves >= 0 && game.areTouchControlsShown()),
                 GeranosPrefs.FEEL to RumblePreferences.feelValue(rumbleSettings), GeranosPrefs.STRENGTH to prefs.vibrateFallbackToDeviceStrength)
+        override val touchControlRows: List<String> get() = GeranosPrefs.rows(touchControlValues + (GeranosPrefs.ENABLED to prefs.geranos), hiddenTouchControls)
         // As Settings hides them (SettingsCapabilities)
-        override val touchControlsHidden: Set<String> by lazy {
+        private val hiddenTouchControls: Set<String> by lazy {
             val motor = game.getSystemService(android.os.Vibrator::class.java)
             when {
                 motor?.hasVibrator() != true -> setOf(GeranosPrefs.RUMBLE, GeranosPrefs.FEEL, GeranosPrefs.STRENGTH)
@@ -671,7 +681,8 @@ class StreamMenu(private val game: DelosStreamActivity) {
         }
         override val gameRumbleOn get() = prefs.enableRumble
         override fun setTouchControl(key: String, value: Any) {
-            game.setTouchControl(key, value)
+            // The switch may show the controls beside a controller for now, which is no setting
+            if (!game.setTouchControl(key, value)) return
             if (console) saveConsole(mapOf(key to value)) else keepSetting(mapOf(key to value))
         }
         override val fullKeyboardOn get() = game.isFullKeyboardShown

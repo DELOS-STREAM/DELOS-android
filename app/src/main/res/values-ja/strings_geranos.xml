@@ -3,7 +3,9 @@
     <!-- DELOS Geranos, the touch controls (Settings, Controls; docs/gui/GERANOS.md) -->
     <string name="title_checkbox_geranos">DELOS Geranos</string>
     <string name="subtitle_geranos">タッチコントロール</string>
-    <string name="help_checkbox_geranos">タッチコントロール（ベータ版）：コントローラーなしで遊ぶための画面上のスティックとボタンです。スティックは左の親指の下に現れ、右側をスワイプするとカメラが回ります。ボタンの上をスワイプしてもボタンは押されません。コントローラーを接続している間は隠れます。ストリームメニューで表示と非表示を切り替えられます。</string>
+    <string name="help_checkbox_geranos">タッチコントロール（ベータ版）：コントローラーなしで遊ぶための画面上のスティックとボタンです。スティックは左の親指の下に現れ、右側をスワイプするとカメラが回ります。ボタンの上をスワイプしてもボタンは押されません。ストリームメニューで表示と非表示を切り替えられます。</string>
+    <string name="title_checkbox_geranos_only_without_controller">コントローラーがないときだけ</string>
+    <string name="help_checkbox_geranos_only_without_controller">内蔵、USB、Bluetoothのどのコントローラーも接続されていない間、タッチコントロールを表示し、接続するとすぐに隠します。オフにすると、コントローラーがあっても表示したままになります。ストリームメニューで表示すると、次にコントローラーを接続または切断するまで表示されます。</string>
     <string name="title_list_geranos_layout">レイアウト</string>
     <string name="help_list_geranos_layout">どのボタンを画面のどこに置くか。</string>
     <string name="geranos_layout_clean">すっきり</string>

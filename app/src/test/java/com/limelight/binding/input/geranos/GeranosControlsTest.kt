@@ -204,6 +204,34 @@ class GeranosControlsTest {
     }
 
     @Test
+    fun theyLetEverythingGoGrowInAndShrinkAwayAndTakeNoFingerOnTheWayOut() {
+        val settings = GeranosSettings(main = GeranosButton.RT, toggles = false)
+        val controls = controls(settings)
+        val view = frame.getChildAt(0)
+        val told = mutableListOf<List<RectF>>()
+        controls.watch { told += it }
+        touch(MotionEvent.ACTION_DOWN, place(settings, GeranosButton.RT))
+        assertEquals(-1, sent.last().rightTrigger)
+        controls.hide(false, animated = true)
+        assertEquals("at once", released, sent.last())
+        assertTrue("their room too", told.last().isEmpty() && !controls.isShown)
+        assertEquals("still to be seen", View.VISIBLE, view.visibility)
+        sent.clear()
+        touch(MotionEvent.ACTION_DOWN, place(settings, GeranosButton.RT))
+        assertTrue(sent.none { it.rightTrigger != 0 })
+        assertEquals("nor a menu swipe of theirs", null, controls.beginsMenuSwipe(480f, 490f, 24f))
+        pass(600)
+        assertEquals(View.GONE, view.visibility)
+        controls.show(animated = true)
+        assertFalse("from nothing", painted(place(settings, GeranosButton.A)))
+        touch(MotionEvent.ACTION_DOWN, place(settings, GeranosButton.RT))
+        assertEquals("they play from the first frame", -1, sent.last().rightTrigger)
+        pass(600)
+        assertTrue(painted(place(settings, GeranosButton.A)))
+        assertEquals(8, told.last().size)
+    }
+
+    @Test
     fun aTemporaryHideKeepsTheUsersChoice() {
         val controls = controls(GeranosSettings())
         controls.hide(true)

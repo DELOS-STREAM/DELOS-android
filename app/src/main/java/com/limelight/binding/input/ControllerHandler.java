@@ -140,7 +140,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     private final Handler mainThreadHandler;
     private final HandlerThread backgroundHandlerThread;
     private final Handler backgroundThreadHandler;
-    private boolean hasGameController;
+    /** The controllers that are there, seen last ({@link #countControllers}). */
+    private volatile int controllers;
+    private Runnable controllersListener;
+    /** DELOS Geranos is over the stream, beside a controller too. */
+    private volatile boolean touchControlsUp;
     // Written by stop() on the UI thread, read by the native rumble thread: without volatile that thread can keep
     // seeing false after stop() and start a rumble that nothing cancels any more
     private volatile boolean stopped = false;
@@ -201,23 +205,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         int deadzonePercentage = prefConfig.deadzonePercentage;
 
-        int[] ids = InputDevice.getDeviceIds();
-        for (int id : ids) {
-            InputDevice dev = InputDevice.getDevice(id);
-            if (dev == null) {
-                // This device was removed during enumeration
-                continue;
-            }
-            if ((dev.getSources() & InputDevice.SOURCE_JOYSTICK) != 0 ||
-                    (dev.getSources() & InputDevice.SOURCE_GAMEPAD) != 0) {
-                // This looks like a gamepad, but we'll check X and Y to be sure
-                if (getMotionRangeForJoystickAxis(dev, MotionEvent.AXIS_X) != null &&
-                    getMotionRangeForJoystickAxis(dev, MotionEvent.AXIS_Y) != null) {
-                    // This is a gamepad
-                    hasGameController = true;
-                }
-            }
-        }
+        controllers = countControllers(-1);
 
         this.stickDeadzone = (double)deadzonePercentage / 100.0;
 
@@ -265,17 +253,87 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         return range;
     }
 
-    public boolean hasController() {
-        return hasGameController;
+    /** How many controllers are there: built in, USB (Android's or our driver's) and Bluetooth. */
+    public int getControllers() {
+        return controllers;
+    }
+
+    /** No controller is there yet, but one is attached that our USB driver is about to run. */
+    public boolean awaitsUsbController() {
+        return controllers == 0 && prefConfig.usbDriver && awaitedUsbControllers(activityContext) > 0;
+    }
+
+    /** {@code listener} runs on the main thread each time {@link #getControllers} may have changed. */
+    public void setControllersListener(Runnable listener) {
+        controllersListener = listener;
+    }
+
+    /**
+     * Counts the real controllers: input devices with a joystick's X and Y (no keyboard, remote, mouse, touchpad or fingerprint sensor that only
+     * claims a gamepad's keys) and those our USB driver runs, which Android does not list meanwhile. {@code leaving}: a device on its way out.
+     */
+    private int countControllers(int leaving) {
+        int count = usbDeviceContexts.size();
+        for (int id : inputManager.getInputDeviceIds()) {
+            InputDevice device = id == leaving ? null : inputManager.getInputDevice(id);
+            if (device != null && !device.isVirtual() && hasJoystickAxes(device)) count++;
+        }
+        return count;
+    }
+
+    private void controllersMoved() {
+        if (stopped) return;
+        boolean played = touchControlsPlay();
+        controllers = countControllers(-1);
+        keepPlayerOne(played);
+        if (controllersListener != null) controllersListener.run();
+        refreshDeviceRumble();
+    }
+
+    /** DELOS Geranos came or went; it is player 1. */
+    public void setTouchControlsUp(boolean up) {
+        boolean played = touchControlsPlay();
+        touchControlsUp = up;
+        keepPlayerOne(played);
+        refreshDeviceRumble();
+    }
+
+    /**
+     * Where the touch controls {@code played} and give way to a controller without a number yet, player 1 is kept for it: the host would lose him
+     * until the controller's first input.
+     */
+    private void keepPlayerOne(boolean played) {
+        if (played && !touchControlsPlay() && (currentControllers & 1) == 0 && numberedControllers() < controllers) {
+            initialControllers |= 1;
+        }
+    }
+
+    private int numberedControllers() {
+        int count = 0;
+        for (int i = 0; i < inputDeviceContexts.size(); i++) {
+            InputDeviceContext context = inputDeviceContexts.valueAt(i);
+            if (context.assignedControllerNumber && context.hasJoystickAxes) count++;
+        }
+        for (int i = 0; i < usbDeviceContexts.size(); i++) {
+            if (usbDeviceContexts.valueAt(i).assignedControllerNumber) count++;
+        }
+        return count;
+    }
+
+    /** Whether the touch controls play, or will as soon as the controller that left stays away. */
+    private boolean touchControlsPlay() {
+        return touchControlsUp || (prefConfig.geranos && (!prefConfig.geranosOnlyWithout || controllers == 0));
     }
 
     @Override
     public void onInputDeviceAdded(int deviceId) {
-        // Nothing happening here yet
+        controllersMoved();
     }
 
     @Override
     public void onInputDeviceRemoved(int deviceId) {
+        // Before the host hears of it: where the touch controls follow, player 1 stays
+        controllers = countControllers(deviceId);
         InputDeviceContext context = inputDeviceContexts.get(deviceId);
         if (context != null) {
             LimeLog.info("Removed controller: "+context.name+" ("+deviceId+")");
@@ -284,6 +342,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             inputDeviceContexts.remove(deviceId);
             padRemoved(context);
         }
+        controllersMoved();
     }
 
     // This can happen when gaining/losing input focus with some devices.
@@ -294,6 +353,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (device == null) {
             return;
         }
+        if (countControllers(-1) != controllers) controllersMoved();
 
         // If we don't have a context for this device, we don't need to update anything
         InputDeviceContext existingContext = inputDeviceContexts.get(deviceId);
@@ -636,6 +696,24 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         return device.getKeyboardType() != InputDevice.KEYBOARD_TYPE_ALPHABETIC;
     }
 
+    /** The attached USB controllers that only our driver runs, as long as it has not started them. */
+    public static int awaitedUsbControllers(Context context) {
+        int count = 0;
+        UsbManager usbManager = (UsbManager) context.getSystemService(Context.USB_SERVICE);
+        if (usbManager != null) {
+            for (UsbDevice dev : usbManager.getDeviceList().values()) {
+                // We explicitly check not to claim devices that appear as InputDevices
+                // otherwise we will double count them.
+                if (UsbDriverService.shouldClaimDevice(dev, false, false) &&
+                        !UsbDriverService.isRecognizedInputDevice(dev)) {
+                    LimeLog.info("Counting UsbDevice: "+dev.getDeviceName());
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
     public static short getAttachedControllerMask(Context context) {
         int count = 0;
         short mask = 0;
@@ -656,17 +734,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         // Count all USB devices that match our drivers
         if (PreferenceConfiguration.readPreferences(context).usbDriver) {
-            UsbManager usbManager = (UsbManager) context.getSystemService(Context.USB_SERVICE);
-            if (usbManager != null) {
-                for (UsbDevice dev : usbManager.getDeviceList().values()) {
-                    // We explicitly check not to claim devices that appear as InputDevices
-                    // otherwise we will double count them.
-                    if (UsbDriverService.shouldClaimDevice(dev, false, false) &&
-                            !UsbDriverService.isRecognizedInputDevice(dev)) {
-                        LimeLog.info("Counting UsbDevice: "+dev.getDeviceName());
-                        mask |= 1 << count++;
-                    }
-                }
+            for (int i = awaitedUsbControllers(context); i > 0; i--) {
+                mask |= 1 << count++;
             }
         }
 
@@ -1152,7 +1221,6 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (getMotionRangeForJoystickAxis(dev, context.leftStickXAxis) != null &&
                 getMotionRangeForJoystickAxis(dev, context.leftStickYAxis) != null) {
             // This is a gamepad
-            hasGameController = true;
             context.hasJoystickAxes = true;
         }
 
@@ -1425,7 +1493,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     private short getActiveControllerMask() {
         if (prefConfig.multiController) {
-            return (short)(currentControllers | initialControllers | (prefConfig.geranos ? 1 : 0));
+            return (short)(currentControllers | initialControllers | (touchControlsPlay() ? 1 : 0));
         }
         else {
             // Only Player 1 is active with multi-controller disabled
@@ -2631,7 +2699,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
      */
     private boolean rumbleDevice() {
         boolean plays = playerOneHasPad ? !playerOnePadRumbles && prefConfig.vibrateFallbackToDevice
-                : prefConfig.geranos && prefConfig.geranosRumble;
+                : touchControlsPlay() && prefConfig.geranosRumble;
         if (!plays && !deviceRumbles) return false;
         short low = plays ? deviceStrength(playerOneLow) : 0;
         short high = plays ? deviceStrength(playerOneHigh) : 0;
@@ -3806,10 +3874,13 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         UsbDeviceContext context = usbDeviceContexts.get(controller.getControllerId());
         if (context != null) {
             LimeLog.info("Removed controller: "+controller.getControllerId());
+            // As in onInputDeviceRemoved
+            controllers = countControllers(-1) - 1;
             releaseControllerNumber(context);
             context.destroy();
             usbDeviceContexts.remove(controller.getControllerId());
             padRemoved(context);
+            mainThreadHandler.post(this::controllersMoved);
         }
     }
 
@@ -3821,6 +3892,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         UsbDeviceContext context = createUsbDeviceContextForDevice(controller);
         usbDeviceContexts.put(controller.getControllerId(), context);
+        mainThreadHandler.post(this::controllersMoved);
     }
 
     class GenericControllerContext {

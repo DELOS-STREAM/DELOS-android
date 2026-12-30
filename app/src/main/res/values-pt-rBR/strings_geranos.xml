@@ -3,7 +3,9 @@
     <!-- DELOS Geranos, the touch controls (Settings, Controls; docs/gui/GERANOS.md) -->
     <string name="title_checkbox_geranos">DELOS Geranos</string>
     <string name="subtitle_geranos">Controles por toque</string>
-    <string name="help_checkbox_geranos">Controles por toque (beta): um analógico e botões na tela para jogar sem controle. O analógico aparece sob o polegar esquerdo, um deslize no lado direito gira a câmera e um deslize sobre um botão nunca o pressiona. Eles ficam ocultos enquanto um controle está conectado; o menu do stream pode mostrá-los ou ocultá-los.</string>
+    <string name="help_checkbox_geranos">Controles por toque (beta): um analógico e botões na tela para jogar sem controle. O analógico aparece sob o polegar esquerdo, um deslize no lado direito gira a câmera e um deslize sobre um botão nunca o pressiona. O menu do stream pode mostrá-los ou ocultá-los.</string>
+    <string name="title_checkbox_geranos_only_without_controller">Só sem controle</string>
+    <string name="help_checkbox_geranos_only_without_controller">Os controles por toque aparecem enquanto nenhum controle está conectado, nem integrado, nem por USB ou Bluetooth, e somem assim que você conecta um. Desativado, eles ficam também com um controle. O menu do stream pode mostrá-los até um controle ser conectado ou desconectado de novo.</string>
     <string name="title_list_geranos_layout">Layout</string>
     <string name="help_list_geranos_layout">Quais botões ficam na tela e onde.</string>
     <string name="geranos_layout_clean">Limpo</string>

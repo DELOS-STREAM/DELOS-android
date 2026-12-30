@@ -157,6 +157,7 @@ fun settingIcon(key: String): String? = when (key) {
     "controller_rumble_intensity" -> Symbols.EQUALIZER
     PreferenceConfiguration.DEVICE_VIBRATION_PREF_STRING -> Symbols.DEVICE_VIBRATION
     GeranosPrefs.ENABLED -> Symbols.DELOS_GERANOS
+    GeranosPrefs.ONLY_WITHOUT -> Symbols.DISCONNECT_APP
     GeranosPrefs.LAYOUT -> Symbols.GERANOS_LAYOUT
     GeranosPrefs.MAIN -> Symbols.GERANOS_MAIN
     GeranosPrefs.PINS -> Symbols.GERANOS_PINS

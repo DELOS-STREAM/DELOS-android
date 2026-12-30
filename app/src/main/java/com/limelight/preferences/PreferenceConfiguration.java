@@ -232,6 +232,8 @@ public class PreferenceConfiguration {
     public boolean multiController, usbDriver, flipFaceButtons;
     /** DELOS Geranos, the touch gamepad. */
     public boolean geranos;
+    /** They are there only while no controller is. */
+    public volatile boolean geranosOnlyWithout;
     public com.limelight.binding.input.geranos.GeranosSettings geranosSettings;
     public boolean geranosHaptics;
     /** The game's rumble on this device while playing by touch. */
@@ -244,6 +246,7 @@ public class PreferenceConfiguration {
     public void setGeranos(java.util.Map<String, Object> values) {
         geranosValues = values;
         geranos = Boolean.TRUE.equals(values.get(com.limelight.binding.input.geranos.GeranosPrefs.ENABLED));
+        geranosOnlyWithout = !Boolean.FALSE.equals(values.get(com.limelight.binding.input.geranos.GeranosPrefs.ONLY_WITHOUT));
         geranosSettings = com.limelight.binding.input.geranos.GeranosPrefs.read(values);
         geranosHaptics = Boolean.TRUE.equals(values.get(com.limelight.binding.input.geranos.GeranosPrefs.HAPTICS));
         geranosRumble = Boolean.TRUE.equals(values.get(com.limelight.binding.input.geranos.GeranosPrefs.RUMBLE));
