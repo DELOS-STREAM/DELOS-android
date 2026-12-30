@@ -104,7 +104,7 @@ internal fun OverviewTag(icon: String?, label: String, look: TagLook = TagLook.P
     val fill = if (!genre) Color.White.copy(alpha = .06f) else if (colors.dark) hsl(hue, 70f, 34f, .3f) else hsl(hue, 70f, 50f, .2f)
     val border = if (!genre) colors.line else hsl(hue, 70f, if (colors.dark) 55f else 40f, .5f)
     val words = if (!genre) colors.text2 else if (colors.dark) hsl(hue, 80f, 86f) else hsl(hue, 80f, 24f)
-    val (measured, content) = if (onHero) rememberTagInk(words, fill) else Modifier to words
+    val (measured, content) = if (onHero) rememberTagInk(words, fill, overview = true) else Modifier to words
     Row(
         // A TV draws the pill's plate in its shape, without a clip per tag (docs/gui/PERFORMANCE.md)
         measured.height(40.px).then(if (com.limelight.shell.ui.TvLook.on) Modifier.background(com.limelight.shell.ui.tvPlate(fill), CircleShape) else Modifier.glassHalo(CircleShape).clip(CircleShape).glass(GlassRole.BADGE, fill, CircleShape))

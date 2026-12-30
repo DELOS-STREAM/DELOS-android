@@ -57,4 +57,15 @@ class HeroInkTest {
         val words = hsl(20f, 56f, 80f)
         assertEquals("over a dark picture nothing changes", words, Legibility.readable(words, .02f, darkTheme = true, other = false))
     }
+
+    @Test fun aTagCountsTheFadesItStandsOn() {
+        assertEquals("the free middle of the picture", 0f, HeroShade.stage(.6f, .2f), 1e-6f)
+        assertEquals("the left edge", .9f, HeroShade.stage(0f, .2f), 1e-6f)
+        assertEquals("the bottom", .9f, HeroShade.stage(.6f, 1f), 1e-6f)
+        // Game info lays its own shades over those, the left one only under the top bar
+        assertEquals(HeroShade.stage(.1f, .05f), HeroShade.overview(.1f, .05f, 1080f), 1e-6f)
+        assertTrue(HeroShade.overview(.1f, .3f, 1080f) > HeroShade.stage(.1f, .3f))
+        assertEquals("nothing to the right above the bottom one", 0f, HeroShade.overview(.6f, .3f, 1080f), 1e-6f)
+        assertTrue("never more than whole", HeroShade.overview(0f, 1f, 1080f) <= 1f)
+    }
 }

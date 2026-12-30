@@ -152,6 +152,7 @@ import com.limelight.shell.ui.Figtree
 import com.limelight.shell.ui.GameArt
 import com.limelight.shell.ui.HeroArea
 import com.limelight.shell.ui.HeroBitmaps
+import com.limelight.shell.ui.HeroShade
 import com.limelight.shell.ui.InputKind
 import com.limelight.shell.ui.LocalBackdropHaze
 import com.limelight.shell.ui.LocalDelosColors
@@ -2184,7 +2185,7 @@ internal fun OverviewBackdrop(enter: () -> Float, settled: () -> Boolean, hero: 
     val area = remember(stage.stageWidth, stage.stageHeight) { HeroArea.of(stage) }
     val bg = colors.bg
     val tv = com.limelight.shell.ui.rememberTv()
-    val shadeBottom = remember(bg) { Brush.verticalGradient(0f to Color.Transparent, .42f to Color.Transparent, 1f to bg) }
+    val shadeBottom = remember(bg) { Brush.verticalGradient(0f to Color.Transparent, HeroShade.BOTTOM to Color.Transparent, 1f to bg) }
     val depth = { BackdropDepth.at(scroll() / k, reduced) }
     Box(
         Modifier
@@ -2244,15 +2245,15 @@ internal fun OverviewBackdrop(enter: () -> Float, settled: () -> Boolean, hero: 
         // The shades under the page's text: the bottom one, and the left one under the header, which only begins below the top bar
         // (the bar, the brand and the PC keep the backdrop as it is: no band and no vignette behind them, owner 2026-11-20)
         // A TV draws both shades from one small bitmap ([smallBaked]): their shaders per pixel cost its GPU most of a frame
-        if (tv) Box(Modifier.fillMaxSize().smallBaked({ depth().shade * .7f }) {
+        if (tv) Box(Modifier.fillMaxSize().smallBaked({ depth().shade * HeroShade.OVERVIEW }) {
             // Drawn at a quarter of the size: the stage offsets scale with it
             drawRect(shadeBottom)
-            LeftShade(size.width, SHADE_TOP * k / 4f, SHADE_SOLID * k / 4f, bg).draw(this)
+            LeftShade(size.width, HeroShade.OVERVIEW_TOP * k / 4f, HeroShade.OVERVIEW_SOLID * k / 4f, bg).draw(this)
         })
         else Box(Modifier.fillMaxSize().drawWithCache {
-            val shade = LeftShade(size.width, SHADE_TOP * k, SHADE_SOLID * k, bg)
+            val shade = LeftShade(size.width, HeroShade.OVERVIEW_TOP * k, HeroShade.OVERVIEW_SOLID * k, bg)
             onDrawBehind {
-                val a = depth().shade * .7f
+                val a = depth().shade * HeroShade.OVERVIEW
                 drawRect(shadeBottom, alpha = a)
                 shade.draw(this, a)
             }
@@ -2260,9 +2261,6 @@ internal fun OverviewBackdrop(enter: () -> Float, settled: () -> Boolean, hero: 
     }
 }
 
-/** The backdrop's left shade starts under the top bar at [SHADE_TOP] and is whole from [SHADE_SOLID] down (stage pixels). */
-private const val SHADE_TOP = 140f
-private const val SHADE_SOLID = 260f
 
 /** How far up the storyline's cut edge fades out while it opens or closes (stage pixels, about two of its lines). */
 private const val STORY_FADE = 72f
