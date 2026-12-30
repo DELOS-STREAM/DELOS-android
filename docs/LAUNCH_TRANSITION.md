@@ -45,7 +45,7 @@ PlayStation and Tide is not verified on a device in this document.
 
 `LaunchArrival.writePose()` is the canonical CPU curve source. MediaCodec/DELOS output consume its six values directly; PyroWave passes the coherent tuple through JNI. Blur footprint sizing receives `MAX_BLUR_SOURCE_PIXELS` from Java, so native code does not maintain an independent magic blur cap. GL and Vulkan sampling adapt the same top-left image-space warp to their existing presentation coordinate systems; crop/rotation/SurfaceTexture transforms and the P010 vertical mapping are not replaced by the effect.
 
-Each live image refreshes its RGB mip source when needed. The final RGB-separation effect uses at most three prefiltered texture lookups, rather than a full-resolution blur kernel per channel. A repeated animation tick uses the last actual decoded image without re-decoding, advancing temporal history, rebuilding its mip pyramid, copying a CPU bitmap, or constructing per-frame Runnable/array objects.
+Each live image refreshes its RGB mip source when needed. The blur reads the mip level of its size, magnified with a cubic B-spline (four samples a level, two levels, three channels while the colours are apart): plain bilinear magnification showed the level's texels as squares of up to 16 pixels (owner, 2026-12-30). A repeated animation tick uses the last actual decoded image without re-decoding, advancing temporal history, rebuilding its mip pyramid, copying a CPU bitmap, or constructing per-frame Runnable/array objects.
 
 ## Timeline, activation and bounded waits
 
