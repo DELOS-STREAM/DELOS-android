@@ -87,7 +87,6 @@ com/limelight/shell/settings/TutorialStore.kt
 com/limelight/shell/link/LinkMonitor.kt
 com/limelight/shell/link/LinkResult.kt
 com/limelight/shell/link/LinkVerdictText.kt
-com/limelight/shell/ps/PsSettingsLayout.kt
 com/limelight/shell/ui/Cue.kt
 com/limelight/shell/ui/Shockwave.kt
 com/limelight/shell/ui/CueHaptics.kt
@@ -401,7 +400,7 @@ com/limelight/shell/ps/PsDust.kt
 com/limelight/shell/ps/PsInternetIndicator.kt
 com/limelight/shell/ps/PsModelCard.kt
 com/limelight/shell/ps/PsScreens.kt
-com/limelight/shell/ps/PsSettingsScreen.kt
+com/limelight/shell/ps/ConsoleSettingsRows.kt
 com/limelight/shell/ps/PsShell.kt
 com/limelight/shell/ps/PsVeil.kt
 com/limelight/shell/side/PlatformSide.kt
@@ -432,6 +431,9 @@ com/limelight/shell/screens/InfoRow.kt
 com/limelight/shell/screens/LinkGuidanceRows.kt
 com/limelight/shell/screens/MetadataUi.kt
 com/limelight/shell/screens/NativeSettings.kt
+com/limelight/shell/screens/PcSettings.kt
+com/limelight/shell/screens/SettingsScopes.kt
+com/limelight/shell/settings/ScopeCopy.kt
 com/limelight/shell/screens/NativeSettingsHelp.kt
 com/limelight/shell/screens/BenchmarkResultFit.kt
 com/limelight/shell/screens/DeviceDetailsFit.kt
@@ -585,13 +587,12 @@ com/limelight/shell/ui/GlyphText.kt
 com/limelight/shell/ui/WheelSpring.kt
 com/limelight/shell/ui/WheelScroll.kt
 com/limelight/shell/ui/SideMenuStyle.kt
-com/limelight/shell/screens/ConsoleSettings.kt
 com/limelight/shell/companion/CompanionXboxPages.kt
 com/limelight/shell/xbox/XboxAccountCircle.kt
 com/limelight/shell/xbox/XboxHandOver.kt
 com/limelight/shell/xbox/XboxLines.kt
 com/limelight/shell/xbox/XboxPages.kt
-com/limelight/shell/xbox/XboxSettingsScreen.kt
+com/limelight/shell/xbox/XboxSettingsRows.kt
 com/limelight/shell/xbox/XboxSideMenu.kt
 com/limelight/shell/xbox/XboxStart.kt
 com/limelight/shell/xbox/XboxStartFocus.kt

@@ -51,7 +51,9 @@
     <string name="settings_native_section_stream_menu">Меню стріму</string>
     <string name="settings_native_section_statistics">Статистика</string>
     <string name="settings_native_section_startup">Запуск</string>
-    <string name="settings_native_section_paired_pcs">Спарені ПК</string>
+    <string name="settings_native_section_paired_devices">Спарені пристрої</string>
+    <string name="settings_console_add_description">Відкриває пошук консолі, як перша плитка на початковому екрані.</string>
+    <string name="settings_native_section_xbox_account">Обліковий запис XBOX</string>
     <string name="settings_native_section_diagnostics">Діагностика</string>
     <string name="settings_native_section_game_data">Дані про ігри</string>
     <string name="settings_native_no_browser_toast">Немає доступного браузера</string>
@@ -149,8 +151,6 @@
 
     <string name="settings_native_version_title">Версія</string>
     <string name="settings_native_version_description">Показує встановлену версію DELOS. Вказуй цю версію, коли повідомляєш про проблему, щоб можна було визначити відповідну збірку.</string>
-    <string name="settings_native_based_title">Створено на основі</string>
-    <string name="settings_native_based_description">Вказує проєкти з відкритим кодом для стрімінгу ігор, на яких базується застосунок DELOS. Їхній код поширюється за ліцензією GNU General Public License версії 3.</string>
     <string name="settings_native_welcome_title">Показати вітання знову</string>
     <string name="settings_native_welcome_description">Повторно показує вступ і навчання з контролером. Скористайся, щоб пригадати навігацію; твої профілі, налаштування та спарені ПК не скидаються.</string>
     <string name="settings_native_diag_logs_title">Вести журнали діагностики</string>
@@ -262,4 +262,22 @@
     <string name="discord_presence_pairing">Створює пару з пристроєм</string>
     <string name="discord_presence_setup">Налаштовує DELOS</string>
     <string name="discord_presence_via">через DELOS</string>
+    <string name="settings_scope_global">Спільне</string>
+    <string name="settings_scope_two">%1$s і %2$s</string>
+    <string name="settings_scope_three">%1$s, %2$s і %3$s</string>
+    <string name="settings_scope_for">Діє для: %1$s.</string>
+    <string name="settings_scope_same_for">Однаково для: %1$s.</string>
+    <string name="settings_scope_only_for">Діє лише для %1$s.</string>
+    <string name="settings_scope_nowhere_else">На інших платформах цього налаштування немає.</string>
+    <string name="settings_scope_only_in">Лише в налаштуваннях %1$s.</string>
+    <string name="settings_scope_has_own">%1$s має власне значення.</string>
+    <string name="settings_scope_have_own">%1$s мають власні значення.</string>
+    <string name="settings_scope_hold">Утримуй {A}, щоб застосувати його й там.</string>
+    <string name="settings_scope_hold_touch">Утримуй рядок, щоб застосувати його й там.</string>
+    <string name="settings_scope_mixed">Дещо діє лише для %1$s, дещо для всіх платформ.</string>
+    <string name="settings_scope_copy">Застосувати й для %1$s</string>
+    <string name="settings_scope_copied">%1$s: %2$s і для %3$s</string>
+    <string name="settings_scope_has_same">%1$s має те саме значення</string>
+    <string name="settings_scope_have_same">%1$s мають те саме значення</string>
+    <string name="settings_scope_not_offered">Інші платформи не мають цього значення</string>
 </resources>

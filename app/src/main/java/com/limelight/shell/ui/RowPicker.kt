@@ -123,14 +123,14 @@ sealed interface RowPopup {
     val title: String
 
     /**
-     * [options] (their labels) with the current one [selected] (-1: none); a pick calls [onPick] with its index. [onReset]: "Reset to profile value"
-     * as the last item (a custom game setting).
+     * [options] (their labels) with the current one [selected] (-1: none); a pick calls [onPick] with its index. [actions] follow them (a
+     * custom game setting's reset, the same value for another platform), then a quiet [note].
      */
     data class Options(
-        override val title: String, val options: List<String>, val selected: Int, val onPick: (Int) -> Unit, val onReset: (() -> Unit)? = null,
+        override val title: String, val options: List<String>, val selected: Int, val onPick: (Int) -> Unit, val actions: List<RowAction> = emptyList(), val note: String? = null,
     ) : RowPopup {
-        /** The list's items: the options and the reset. */
-        val count get() = options.size + if (onReset != null) 1 else 0
+        /** The list's items: the options, the actions and the note. */
+        val count get() = options.size + actions.size + if (note != null) 1 else 0
     }
 
     /**
@@ -154,9 +154,20 @@ data class RowPopupRequest(val popup: RowPopup, val anchor: Rect?)
 /** Opens a row's popup at the focused row; null where no shell can show one (the row then steps on a tap, as A does). */
 val LocalRowPicker = staticCompositionLocalOf<((RowPopup) -> Unit)?> { null }
 
-/** The popup [value] opens on a touch tap or Options, or null for a row that has none (a toggle, an action, a choice without its options). [onReset]: a choice's reset item. */
-internal fun rowPopupFor(title: String, value: RowValue, onReset: (() -> Unit)? = null): RowPopup? = when {
-    value is RowValue.Choice && value.onPick != null && !value.options.isNullOrEmpty() -> RowPopup.Options(title, value.options, value.selected, value.onPick, onReset)
+/** Something a row offers besides its values. */
+@Immutable
+class RowAction(val icon: String, val label: String, val run: () -> Unit)
+
+/** What a row's popup adds to its values: [action], or the [note] that says why there is none. */
+@Immutable
+class RowMore(val action: RowAction?, val note: String? = null)
+
+/**
+ * The popup [value] opens on a touch tap or Options, or null for a row that has none (an action, a choice without its options). [actions] and [note]
+ * end a choice's list.
+ */
+internal fun rowPopupFor(title: String, value: RowValue, actions: List<RowAction> = emptyList(), note: String? = null): RowPopup? = when {
+    value is RowValue.Choice && value.onPick != null && !value.options.isNullOrEmpty() -> RowPopup.Options(title, value.options, value.selected, value.onPick, actions, note)
     value is RowValue.Slider -> RowPopup.Value(title, value)
     else -> null
 }
@@ -332,10 +343,15 @@ private fun OptionsCard(popup: RowPopup.Options, list: Float, active: Boolean, o
                     onClose()
                 }
             }
-            popup.onReset?.let { reset ->
-                OptionRow(stringResource(R.string.settings_game_reset_menu), current = false, requester = null, icon = Symbols.RESET) {
+            popup.actions.forEachIndexed { i, action ->
+                OptionRow(action.label, current = false, requester = if (i == 0 && popup.options.isEmpty()) first else null, icon = action.icon) {
                     onClose()
-                    reset()
+                    action.run()
+                }
+            }
+            popup.note?.let { note ->
+                Box(Modifier.fillMaxWidth().height(P.OPTION.px).padding(horizontal = 24.px), contentAlignment = Alignment.CenterStart) {
+                    MarqueeText(note, active = true, style = TextStyle(color = LocalDelosColors.current.text2, fontFamily = Figtree, fontSize = 23.tpx))
                 }
             }
         }

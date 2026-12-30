@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.Screen
+import com.limelight.shell.settingsSide
 import com.limelight.shell.DialogField
 import com.limelight.shell.DialogSpec
 import com.limelight.shell.Layer
@@ -34,7 +35,7 @@ private class LayoutFileException(@StringRes val text: Int) : Exception()
 
 /** Existing reset, import, export and help actions, exposed without the old settings activity. */
 @Composable
-internal fun settingsActions(profiles: ProfileStore, stream: StreamSettingsStore): (SettingSpec) -> Unit {
+internal fun settingsActions(profiles: ProfileStore, stream: StreamSettingsStore, /** The settings it is on: Debug info goes back there. */ back: Screen): (SettingSpec) -> Unit {
     val context = LocalContext.current
     val res = textResources()
     val shell = LocalShell.current
@@ -109,7 +110,10 @@ internal fun settingsActions(profiles: ProfileStore, stream: StreamSettingsStore
                 exported = JSONObject(ProfileLayouts.preferences(context, name).all).toString(2)
                 runCatching { exportFile("$name.json") }.onFailure { shell.showToast(res.getString(R.string.settings_actions_no_file_picker), Symbols.ERROR) }
             }
-            "pref_debug_info" -> shell.navigate(Screen.DebugInfo)
+            "pref_debug_info" -> {
+                back.settingsSide?.let { shell.settings(it).focus = spec.key }
+                shell.navigate(Screen.DebugInfo(back))
+            }
             else -> if (spec.url != null) {
                 runCatching { openUrl(context, spec.url) }
                     .onFailure { shell.showToast(res.getString(R.string.settings_actions_no_app_for_link), Symbols.ERROR) }

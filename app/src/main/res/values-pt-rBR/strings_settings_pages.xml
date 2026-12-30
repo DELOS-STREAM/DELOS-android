@@ -7,15 +7,11 @@
     <string name="settings_section_touchscreen">Tela touch</string>
     <string name="settings_page_gamepad_help">Botões, analógicos e conexão de um controle via USB.</string>
     <string name="settings_page_rumble_help">A vibração do jogo no controle e neste dispositivo, e a resposta ao navegar pelo DELOS.</string>
-    <string name="settings_page_rumble_console_help">A vibração do jogo no controle e neste dispositivo.</string>
     <string name="settings_page_gyroscope_help">Mirar movendo o controle ou este dispositivo.</string>
-    <string name="settings_page_gyroscope_console_help">Mirar movendo este dispositivo.</string>
     <string name="settings_page_geranos_help">Controles por toque: um analógico e botões na tela para jogar sem controle.</string>
     <string name="settings_page_mouse_help">O que fazem um toque na tela, um mouse e um trackpad.</string>
     <string name="settings_page_keyboard_help">O teclado na tela e o físico, seus próprios atalhos e a área de transferência.</string>
     <string name="settings_page_menu_help">O que abre o menu do stream durante o jogo.</string>
-    <string name="settings_page_gamepad_playstation_help">Analógicos, botões e um DualSense via USB.</string>
-    <string name="settings_page_gamepad_xbox_help">Analógicos e botões.</string>
     <string name="settings_page_advanced_help">Mostra opções de que a maioria não precisa:</string>
     <string name="settings_page_now">Agora: %1$s</string>
     <string name="settings_page_line_dead_zone">Zona morta %1$s</string>
@@ -39,4 +35,5 @@
         <item quantity="many">%d de valores</item>
         <item quantity="other">%d valores</item>
     </plurals>
+    <string name="settings_page_keyboard_console_help">O teclado na tela.</string>
 </resources>

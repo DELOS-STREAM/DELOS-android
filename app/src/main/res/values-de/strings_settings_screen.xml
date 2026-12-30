@@ -59,7 +59,9 @@
     <string name="settings_native_section_stream_menu">Stream-Menü</string>
     <string name="settings_native_section_statistics">Statistik</string>
     <string name="settings_native_section_startup">Start</string>
-    <string name="settings_native_section_paired_pcs">Gekoppelte PCs</string>
+    <string name="settings_native_section_paired_devices">Gekoppelte Geräte</string>
+    <string name="settings_console_add_description">Öffnet die Suche nach einer Konsole, wie die erste Kachel auf dem Startbildschirm.</string>
+    <string name="settings_native_section_xbox_account">XBOX-Konto</string>
     <string name="settings_native_section_diagnostics">Diagnose</string>
     <string name="settings_native_section_game_data">Spieldaten</string>
     <string name="settings_native_no_browser_toast">Kein Browser verfügbar</string>
@@ -163,8 +165,6 @@
     <!-- Native settings: About -->
     <string name="settings_native_version_title">Version</string>
     <string name="settings_native_version_description">Zeigt die installierte Version von DELOS. Gib diese Version an, wenn du ein Problem meldest, damit der betroffene Build erkannt werden kann.</string>
-    <string name="settings_native_based_title">Basiert auf</string>
-    <string name="settings_native_based_description">Nennt die Open-Source-Game-Streaming-Projekte, auf denen DELOS basiert. Ihr Code wird unter der GNU General Public License Version 3 verbreitet.</string>
     <string name="settings_native_welcome_title">Willkommen erneut ansehen</string>
     <string name="settings_native_welcome_description">Spielt die Einführung und das Controller-Tutorial erneut ab. Nutze das, um dir die Navigationshinweise noch einmal anzusehen. Deine Profile, Einstellungen und gekoppelten PCs werden nicht zurückgesetzt.</string>
     <string name="settings_native_diag_logs_title">Diagnoseprotokolle behalten</string>
@@ -284,4 +284,22 @@
     <string name="discord_presence_pairing">Koppelt ein Gerät</string>
     <string name="discord_presence_setup">Richtet DELOS ein</string>
     <string name="discord_presence_via">über DELOS</string>
+    <string name="settings_scope_global">Global</string>
+    <string name="settings_scope_two">%1$s und %2$s</string>
+    <string name="settings_scope_three">%1$s, %2$s und %3$s</string>
+    <string name="settings_scope_for">Gilt für %1$s.</string>
+    <string name="settings_scope_same_for">Gleich für %1$s.</string>
+    <string name="settings_scope_only_for">Gilt nur für %1$s.</string>
+    <string name="settings_scope_nowhere_else">Die anderen Plattformen haben diese Einstellung nicht.</string>
+    <string name="settings_scope_only_in">Nur in den %1$s-Einstellungen.</string>
+    <string name="settings_scope_has_own">%1$s hat einen eigenen Wert.</string>
+    <string name="settings_scope_have_own">%1$s haben eigene Werte.</string>
+    <string name="settings_scope_hold">Halte {A}, um ihn auch dort zu verwenden.</string>
+    <string name="settings_scope_hold_touch">Halte die Zeile, um ihn auch dort zu verwenden.</string>
+    <string name="settings_scope_mixed">Manches gilt nur für %1$s, manches für alle Plattformen.</string>
+    <string name="settings_scope_copy">Auch für %1$s verwenden</string>
+    <string name="settings_scope_copied">%1$s: %2$s auch für %3$s</string>
+    <string name="settings_scope_has_same">%1$s hat denselben Wert</string>
+    <string name="settings_scope_have_same">%1$s haben denselben Wert</string>
+    <string name="settings_scope_not_offered">Keine andere Plattform bietet diesen Wert</string>
 </resources>

@@ -50,7 +50,9 @@
     <string name="settings_native_section_stream_menu">Menú del stream</string>
     <string name="settings_native_section_statistics">Estadísticas</string>
     <string name="settings_native_section_startup">Inicio</string>
-    <string name="settings_native_section_paired_pcs">PC emparejados</string>
+    <string name="settings_native_section_paired_devices">Dispositivos emparejados</string>
+    <string name="settings_console_add_description">Abre la búsqueda de una consola, como el primer mosaico de la pantalla de inicio.</string>
+    <string name="settings_native_section_xbox_account">Cuenta de XBOX</string>
     <string name="settings_native_section_diagnostics">Diagnóstico</string>
     <string name="settings_native_section_game_data">Datos de juegos</string>
     <string name="settings_native_no_browser_toast">No hay ningún navegador disponible</string>
@@ -147,8 +149,6 @@
 
     <string name="settings_native_version_title">Versión</string>
     <string name="settings_native_version_description">Muestra la versión instalada de DELOS. Incluye esta versión al informar de un problema para poder identificar la compilación afectada.</string>
-    <string name="settings_native_based_title">Basado en</string>
-    <string name="settings_native_based_description">Indica los proyectos de streaming de juegos de código abierto en los que se basa DELOS. Su código se distribuye bajo la Licencia Pública General de GNU versión 3.</string>
     <string name="settings_native_welcome_title">Repetir la bienvenida</string>
     <string name="settings_native_welcome_description">Vuelve a mostrar la introducción y el tutorial del mando. Úsalo para repasar las instrucciones de navegación; tus perfiles, ajustes y PC emparejados no se restablecen.</string>
     <string name="settings_native_diag_logs_title">Conservar registros de diagnóstico</string>
@@ -259,4 +259,22 @@
     <string name="discord_presence_pairing">Emparejando un dispositivo</string>
     <string name="discord_presence_setup">Configurando DELOS</string>
     <string name="discord_presence_via">vía DELOS</string>
+    <string name="settings_scope_global">Global</string>
+    <string name="settings_scope_two">%1$s y %2$s</string>
+    <string name="settings_scope_three">%1$s, %2$s y %3$s</string>
+    <string name="settings_scope_for">Vale para %1$s.</string>
+    <string name="settings_scope_same_for">Igual para %1$s.</string>
+    <string name="settings_scope_only_for">Vale solo para %1$s.</string>
+    <string name="settings_scope_nowhere_else">Las otras plataformas no tienen este ajuste.</string>
+    <string name="settings_scope_only_in">Solo en los ajustes de %1$s.</string>
+    <string name="settings_scope_has_own">%1$s tiene su propio valor.</string>
+    <string name="settings_scope_have_own">%1$s tienen sus propios valores.</string>
+    <string name="settings_scope_hold">Mantén {A} para usarlo también allí.</string>
+    <string name="settings_scope_hold_touch">Mantén pulsada la fila para usarlo también allí.</string>
+    <string name="settings_scope_mixed">Una parte vale solo para %1$s y otra para todas las plataformas.</string>
+    <string name="settings_scope_copy">Usar también para %1$s</string>
+    <string name="settings_scope_copied">%1$s: %2$s también para %3$s</string>
+    <string name="settings_scope_has_same">%1$s tiene el mismo valor</string>
+    <string name="settings_scope_have_same">%1$s tienen el mismo valor</string>
+    <string name="settings_scope_not_offered">Ninguna otra plataforma ofrece este valor</string>
 </resources>

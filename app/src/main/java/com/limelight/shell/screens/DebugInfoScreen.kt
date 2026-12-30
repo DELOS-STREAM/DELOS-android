@@ -178,7 +178,7 @@ private data class DebugRow(
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun DebugInfoScreen() {
+fun DebugInfoScreen(screen: Screen.DebugInfo) {
     val context = LocalContext.current
     val res = textResources()
     val colors = LocalDelosColors.current
@@ -231,7 +231,7 @@ fun DebugInfoScreen() {
             if (tvUploads) {
                 shell.showToast(ReportOutcomeText.uploading(res), Symbols.REPORT_ISSUE)
                 when (val upload = ReportSubmission.upload(ready)) {
-                    is ReportUpload.Uploaded -> shell.navigate(Screen.ReportCode(ReportCode(upload.link, draft = false), back = Screen.DebugInfo))
+                    is ReportUpload.Uploaded -> shell.navigate(Screen.ReportCode(ReportCode(upload.link, draft = false), back = screen))
                     is ReportUpload.Failed -> shell.showToast(res.getString(R.string.report_upload_failed_tv, ReportOutcomeText.reason(res, upload.reason)), Symbols.WARNING, durationMs = 6_500)
                 }
                 return@launch
@@ -537,7 +537,7 @@ fun DebugInfoScreen() {
                 updateProfile(RumbleTranslator.ORIGINAL)
             }, res.getString(R.string.debug_reset_description)))
         }
-        add(DebugRow("osc_preview", DebugSection.ON_SCREEN_CONTROLS, Symbols.JOYSTICK, res.getString(R.string.debug_osc_label), RowValue.Action { shell.navigate(Screen.OscPreview) },
+        add(DebugRow("osc_preview", DebugSection.ON_SCREEN_CONTROLS, Symbols.JOYSTICK, res.getString(R.string.debug_osc_label), RowValue.Action { shell.navigate(Screen.OscPreview(screen)) },
             res.getString(R.string.debug_osc_description)))
         if (pads.isEmpty()) {
             add(DebugRow("no_pads", DebugSection.CONTROLLERS, Symbols.SPORTS_ESPORTS, res.getString(R.string.debug_no_pads_label), RowValue.Info(""),

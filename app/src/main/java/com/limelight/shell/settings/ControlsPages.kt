@@ -3,6 +3,8 @@ package com.limelight.shell.settings
 import androidx.annotation.StringRes
 import com.limelight.R
 import com.limelight.preferences.PreferenceConfiguration
+import com.limelight.ps.PsPrefs
+import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.ui.Symbols
 
 /**
@@ -26,10 +28,12 @@ internal class SettingsPage(
     @StringRes
     fun heading(key: String): Int? = groups.firstOrNull { key in it.keys }?.title
 
-    /** The page with the rows of [left] out of it; null when none stays. */
-    fun without(left: Set<String>, @StringRes help: Int = this.help): SettingsPage? =
-        SettingsPage(id, label, icon, help, groups.map { group -> Group(group.title, *group.keys.filter { it !in left }.toTypedArray()) }.filter { it.keys.isNotEmpty() },
-            advanced.filter { it !in left }).takeIf { it.keys.isNotEmpty() }
+    /** The page as [side] has it; null when none of its rows is there. */
+    fun on(side: PlatformSide, @StringRes help: Int = this.help): SettingsPage? {
+        fun List<String>.there() = filter { SettingScopes.on(it, side) }
+        return SettingsPage(id, label, icon, help, groups.map { Group(it.title, *it.keys.there().toTypedArray()) }.filter { it.keys.isNotEmpty() }, advanced.there())
+            .takeIf { it.keys.isNotEmpty() }
+    }
 
     companion object {
         private const val ENTRY = "page:"
@@ -41,7 +45,7 @@ internal class SettingsPage(
     }
 }
 
-/** The subpages of Controls (owner, 2026-12-31): seven for a PC ([PC]) and three for a console ([CONSOLE]). */
+/** The subpages of Controls (owner, 2026-12-31), the same on every side ([on]). */
 internal object ControlsPages {
     const val GAMEPAD = "gamepad"
     const val RUMBLE = "rumble"
@@ -51,13 +55,16 @@ internal object ControlsPages {
     const val KEYBOARD = "keyboard"
     const val MENU = "menu"
 
-    val PC: List<SettingsPage> = listOf(
+    /** Every row of every side. */
+    val ALL: List<SettingsPage> = listOf(
         SettingsPage(GAMEPAD, R.string.settings_page_gamepad, Symbols.SPORTS_ESPORTS, R.string.settings_page_gamepad_help, listOf(
             SettingsPage.Group(null,
                 "seekbar_deadzone",
                 "checkbox_flip_face_buttons",
                 "checkbox_usb_driver",
                 "checkbox_dualsense_usb",
+                PsPrefs.DUALSENSE_USB,
+                PsPrefs.TOUCHSCREEN_TOUCHPAD,
             )), advanced = listOf(
             "checkbox_multi_controller",
             "checkbox_gamepad_enable_battery_report",
@@ -76,6 +83,9 @@ internal object ControlsPages {
         SettingsPage(GYROSCOPE, R.string.settings_page_gyroscope, Symbols.MOTION_SENSORS, R.string.settings_page_gyroscope_help, listOf(
             SettingsPage.Group(null,
                 "checkbox_gamepad_motion_sensors",
+                PsPrefs.GYRO_AIM,
+                PsPrefs.GYRO_AIM_H,
+                PsPrefs.GYRO_AIM_V,
                 PreferenceConfiguration.DEVICE_MOTION_PREF_STRING,
                 "seekbar_gyro_smoothing",
             )), advanced = listOf(
@@ -108,7 +118,6 @@ internal object ControlsPages {
                 "checkbox_enable_touch_sensitivity",
                 "seekbar_touch_sensitivity_opacity_x",
                 "checkbox_multi_touch_gestures",
-                "checkbox_remember_zoom_pan",
             ),
             SettingsPage.Group(R.string.settings_page_mouse,
                 "checkbox_absolute_mouse_mode",
@@ -158,29 +167,10 @@ internal object ControlsPages {
             ))),
     )
 
-    /** A PlayStation's; an XBOX leaves out what it does not have. */
-    val CONSOLE: List<SettingsPage> = listOf(
-        SettingsPage(GAMEPAD, R.string.settings_page_gamepad, Symbols.SPORTS_ESPORTS, R.string.settings_page_gamepad_playstation_help, listOf(
-            SettingsPage.Group(null,
-                "seekbar_deadzone",
-                "checkbox_flip_face_buttons",
-                "ps_dualsense_usb",
-                "ps_touchscreen_touchpad",
-            ))),
-        SettingsPage(RUMBLE, R.string.settings_section_rumble, Symbols.VIBRATION, R.string.settings_page_rumble_console_help, listOf(
-            SettingsPage.Group(null,
-                "checkbox_enable_rumble",
-                "list_rumble_feel",
-                "controller_rumble_intensity",
-                PreferenceConfiguration.DEVICE_VIBRATION_PREF_STRING,
-            ))),
-        SettingsPage(GYROSCOPE, R.string.settings_page_gyroscope, Symbols.MOTION_SENSORS, R.string.settings_page_gyroscope_console_help, listOf(
-            SettingsPage.Group(null,
-                "ps_gyro_aim",
-                "ps_gyro_aim_h",
-                "ps_gyro_aim_v",
-                PreferenceConfiguration.DEVICE_MOTION_PREF_STRING,
-                "seekbar_gyro_smoothing",
-            ))),
-    )
+    private val onSide: Map<PlatformSide, List<SettingsPage>> = PlatformSide.entries.associateWith { side ->
+        ALL.mapNotNull { page -> page.on(side, if (page.id == KEYBOARD && side != PlatformSide.PC) R.string.settings_page_keyboard_console_help else page.help) }
+    }
+
+    /** The subpages with a row on [side], with its rows ([SettingScopes]). */
+    fun on(side: PlatformSide): List<SettingsPage> = onSide.getValue(side)
 }

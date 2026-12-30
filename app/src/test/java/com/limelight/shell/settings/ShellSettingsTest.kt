@@ -68,10 +68,10 @@ class ShellSettingsTest {
         assertEquals(SettingsTab.CONTROLS, spec("keyboard_axi_list").tab)
         assertEquals(SettingsTab.STREAM, spec("checkbox_enable_hdr").tab)
         // HDR is part of the stream's format: right under the codec and its PyroWave color detail (owner, 2026-11-29)
-        val video = SettingsLayout.sections.first { "video_format" in it.keys }.keys
+        val video = SettingsLayout.rows(SettingsTab.STREAM, com.limelight.shell.side.PlatformSide.PC)
         assertEquals(listOf("video_format", "list_pyrowave_chroma", "checkbox_enable_hdr"),
             video.subList(video.indexOf("video_format"), video.indexOf("video_format") + 3))
-        val psStream = com.limelight.shell.ps.PsSettingsTab.STREAM.sections.flatMap { it.keys }
+        val psStream = SettingsLayout.rows(SettingsTab.STREAM, com.limelight.shell.side.PlatformSide.PLAYSTATION)
         assertEquals(psStream.indexOf("video_format") + 1, psStream.indexOf("checkbox_enable_hdr"))
         assertEquals(SettingsTab.DISPLAY, spec("checkbox_use_virtual_display").tab)
         assertEquals(SettingsTab.DISPLAY, spec("checkbox_enable_pip").tab)
@@ -81,7 +81,8 @@ class ShellSettingsTest {
 
     @Test fun sectionOrderPerTabMatchesAndroidReference() {
         val expected = mapOf(
-            SettingsTab.STREAM to listOf(R.string.settings_section_video, R.string.settings_section_timing, R.string.settings_section_network),
+            SettingsTab.STREAM to listOf(R.string.settings_section_video, R.string.settings_section_timing, R.string.settings_section_network,
+                R.string.ps_settings_section_internet, R.string.xbox_side_cloud),
             SettingsTab.DISPLAY to listOf(R.string.settings_section_picture, R.string.settings_section_enhancement,
                 R.string.settings_section_refresh, R.string.settings_native_section_displays, R.string.settings_native_section_statistics),
             SettingsTab.AUDIO to listOf(R.string.settings_section_stream_audio, R.string.settings_native_section_interface),
@@ -93,7 +94,8 @@ class ShellSettingsTest {
             SettingsTab.APPEARANCE to listOf(R.string.settings_section_colors, R.string.settings_section_backgrounds, R.string.title_ambient_mode,
                 R.string.settings_native_section_interface),
             SettingsTab.COVERS to listOf(R.string.settings_native_section_steamgriddb),
-            SettingsTab.DEVICES to listOf(R.string.settings_native_section_paired_pcs, R.string.settings_native_section_startup),
+            SettingsTab.DEVICES to listOf(R.string.settings_native_section_paired_devices, R.string.settings_native_section_startup),
+            SettingsTab.ACCOUNT to listOf(R.string.settings_native_section_xbox_account),
             SettingsTab.ABOUT to listOf(R.string.settings_native_section_delos, R.string.settings_native_section_updates,
                 R.string.settings_native_section_diagnostics, R.string.settings_native_section_game_data),
         )
@@ -131,7 +133,7 @@ class ShellSettingsTest {
         assertEquals(R.string.settings_section_rumble, spec("list_rumble_feel").let { SettingsLayout.section(it.key)!!.title })
         assertEquals(R.string.settings_native_section_displays, SettingsLayout.section("checkbox_enable_pip")!!.title)
         val singletonSections = SettingsLayout.sections.filter { it.keys.size == 1 }.map { it.tab to it.title }.toSet()
-        assertEquals(setOf(SettingsTab.STREAM to R.string.settings_section_network,
+        assertEquals(setOf(SettingsTab.STREAM to R.string.xbox_side_cloud,
             SettingsTab.AUDIO to R.string.settings_native_section_interface,
             // The gyroscope's one advanced row
             SettingsTab.CONTROLS to R.string.debug_advanced_label,

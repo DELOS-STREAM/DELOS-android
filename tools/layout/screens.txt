@@ -88,12 +88,16 @@ debug-info     | --es preview_screen debug_info                     | 4
 device-details | --es preview_screen device_details                 | 4
 osc-preview    | --es preview_screen osc_preview                    | 4
 ps-settings-stream | --es preview_screen ps_settings --es preview_tab stream | 5
-ps-settings-picture | --es preview_screen ps_settings --es preview_tab picture | 5
-ps-settings-network | --es preview_screen ps_settings --es preview_tab network | 5
-ps-settings-controller | --es preview_screen ps_settings --es preview_tab controller | 5
-ps-settings-page-gyroscope | --es preview_screen ps_settings --es preview_tab controller --es preview_row ps_gyro_aim | 5
+ps-settings-internet | --es preview_screen ps_settings --es preview_row ps_internet_play | 5
+ps-settings-display | --es preview_screen ps_settings --es preview_tab display | 5
+ps-settings-controls | --es preview_screen ps_settings --es preview_tab controls | 5
+ps-settings-page-gyroscope | --es preview_screen ps_settings --es preview_row ps_gyro_aim | 5
+ps-settings-page-geranos | --es preview_screen ps_settings --es preview_row checkbox_geranos | 5
+ps-settings-page-keyboard | --es preview_screen ps_settings --es preview_row checkbox_system_text_keyboard | 5
 ps-settings-audio | --es preview_screen ps_settings --es preview_tab audio | 5
 ps-settings-appearance | --es preview_screen ps_settings --es preview_tab appearance | 5
+ps-settings-devices | --es preview_screen ps_settings --es preview_tab devices | 5
+ps-settings-about | --es preview_screen ps_settings --es preview_tab about | 5
 ps4-settings-stream | --es preview_screen ps_settings --es preview_tab stream --ez preview_ps4 true | 5
 profile        | --es preview_screen profile                        | 4
 game-options   | --es preview_screen game_options                   | 5
@@ -163,11 +167,13 @@ xbox-problem-playtime | --es preview_screen xbox_problem --es preview_state play
 xbox-settings  | --es preview_screen xbox_settings                  | 5
 xbox-settings-controls | --es preview_screen xbox_settings --es preview_tab controls | 5
 xbox-settings-page-rumble | --es preview_screen xbox_settings --es preview_tab controls --es preview_row list_device_vibration | 5
-xbox-settings-picture | --es preview_screen xbox_settings --es preview_tab picture | 5
-xbox-settings-network | --es preview_screen xbox_settings --es preview_tab network | 5
+xbox-settings-display | --es preview_screen xbox_settings --es preview_tab display | 5
+xbox-settings-server | --es preview_screen xbox_settings --es preview_row xbox_server | 5
 xbox-settings-audio | --es preview_screen xbox_settings --es preview_tab audio | 5
 xbox-settings-appearance | --es preview_screen xbox_settings --es preview_tab appearance | 5
+xbox-settings-devices | --es preview_screen xbox_settings --es preview_tab devices | 5
 xbox-settings-account | --es preview_screen xbox_settings --es preview_tab account | 5
+xbox-settings-about | --es preview_screen xbox_settings --es preview_tab about | 5
 xbox-cloud     | --es preview_screen xbox_cloud                     | 7
 xbox-cloud-grid | --es preview_screen xbox_cloud --ei preview_game 20 | 7
 xbox-cloud-empty | --es preview_screen xbox_cloud --ez preview_empty true | 7

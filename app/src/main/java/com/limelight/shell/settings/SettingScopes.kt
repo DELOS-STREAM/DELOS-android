@@ -131,6 +131,7 @@ internal const val CONSOLE_ADD = "console_add"
 
 /** The rows only an XBOX has that are no setting of its file: the picture's format, the cloud's server and the account. */
 internal const val XBOX_FORMAT = "xbox_format"
+/** Not a setting of the file: the choice is kept for each account ([com.limelight.xbox.XboxPrefs.server]). */
 internal const val XBOX_SERVER = "xbox_server"
 internal const val XBOX_PLAN = "xbox_plan"
 internal const val XBOX_HOURS = "xbox_hours"

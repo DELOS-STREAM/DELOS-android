@@ -49,7 +49,9 @@
     <string name="settings_native_section_stream_menu">串流菜单</string>
     <string name="settings_native_section_statistics">统计信息</string>
     <string name="settings_native_section_startup">启动</string>
-    <string name="settings_native_section_paired_pcs">已配对的 PC</string>
+    <string name="settings_native_section_paired_devices">已配对的设备</string>
+    <string name="settings_console_add_description">打开主机搜索，与开始画面的第一个磁贴相同。</string>
+    <string name="settings_native_section_xbox_account">XBOX 账户</string>
     <string name="settings_native_section_diagnostics">诊断</string>
     <string name="settings_native_section_game_data">游戏数据</string>
     <string name="settings_native_no_browser_toast">没有可用的浏览器</string>
@@ -144,8 +146,6 @@
 
     <string name="settings_native_version_title">版本</string>
     <string name="settings_native_version_description">显示已安装的 DELOS 版本。报告问题时请附上此版本，以便确定受影响的版本。</string>
-    <string name="settings_native_based_title">基于</string>
-    <string name="settings_native_based_description">列出 DELOS 所基于的开源游戏串流项目。其代码依据GNU通用公共许可证第3版发布。</string>
     <string name="settings_native_welcome_title">重新查看欢迎页</string>
     <string name="settings_native_welcome_description">重新播放介绍和手柄教程。可用于再次查看导航说明；个人资料、设置和已配对的电脑不会被重置。</string>
     <string name="settings_native_diag_logs_title">保留诊断日志</string>
@@ -254,4 +254,22 @@
     <string name="discord_presence_pairing">正在配对设备</string>
     <string name="discord_presence_setup">正在设置 DELOS</string>
     <string name="discord_presence_via">通过 DELOS</string>
+    <string name="settings_scope_global">全局</string>
+    <string name="settings_scope_two">%1$s 和 %2$s</string>
+    <string name="settings_scope_three">%1$s、%2$s 和 %3$s</string>
+    <string name="settings_scope_for">适用于 %1$s。</string>
+    <string name="settings_scope_same_for">%1$s 相同。</string>
+    <string name="settings_scope_only_for">仅适用于 %1$s。</string>
+    <string name="settings_scope_nowhere_else">其他平台没有此设置。</string>
+    <string name="settings_scope_only_in">仅在 %1$s 设置中。</string>
+    <string name="settings_scope_has_own">%1$s 有自己的值。</string>
+    <string name="settings_scope_have_own">%1$s 各有自己的值。</string>
+    <string name="settings_scope_hold">按住 {A} 可在那里也使用。</string>
+    <string name="settings_scope_hold_touch">按住此行可在那里也使用。</string>
+    <string name="settings_scope_mixed">部分仅适用于 %1$s，部分适用于所有平台。</string>
+    <string name="settings_scope_copy">也用于 %1$s</string>
+    <string name="settings_scope_copied">%1$s：%2$s，也用于 %3$s</string>
+    <string name="settings_scope_has_same">%1$s 的值相同</string>
+    <string name="settings_scope_have_same">%1$s 的值相同</string>
+    <string name="settings_scope_not_offered">其他平台无法选择此值</string>
 </resources>

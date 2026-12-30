@@ -103,7 +103,7 @@
     <string name="xbox_problem_playtime_title">As horas deste mês acabaram</string>
     <string name="xbox_problem_playtime">A nuvem encerrou o stream. Você pode continuar jogando pelo seu console.</string>
     <string name="xbox_problem_playtime_action">Jogar pelo console</string>
-    <string name="xbox_settings_note">Estas configurações valem para todos os streams do XBOX. Suas outras configurações não mudam.</string>
+    <string name="xbox_settings_note">Estes ajustes valem para todo stream do XBOX. Os globais são iguais em todas as plataformas.</string>
     <string name="xbox_settings_tab_account">Conta</string>
     <string name="xbox_settings_resolution_help">O tamanho da imagem que o DELOS pede ao console. Automático deixa a escolha com o console. 1440p precisa de um XBOX Series X ou Series S com a saída em 1440p ou 4K.</string>
     <string name="xbox_settings_resolution_auto">Automático</string>

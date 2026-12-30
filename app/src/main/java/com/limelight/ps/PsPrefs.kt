@@ -181,6 +181,11 @@ object PsPrefs {
     const val INTERNET_PLAY = "ps_internet_play"
     const val PSN_SIGN_OUT = "ps_psn_sign_out"
 
+    /** What a console's own rows are until the player changes them. */
+    val DEFAULTS: Map<String, Any> get() = mapOf(AUTO_BITRATE to true, UNLOCK_BITRATE to false, METERED_BITRATE to METERED_BITRATE_DEFAULT_KBPS, METERED_AUTO_BITRATE to true,
+        KEYFRAME_ON_LOSS to false, VISIBLE_LOSS to true, VIDEO_QUEUE to "few", SOUND_ON_DEVICE to true, AUDIO_BUFFER to "low", SWAP_CHANNELS to false,
+        MICROPHONE to false, DUALSENSE_USB to true, TOUCHSCREEN_TOUCHPAD to true, GYRO_AIM to "off", GYRO_AIM_H to GYRO_AIM_H_DEFAULT, GYRO_AIM_V to GYRO_AIM_V_DEFAULT)
+
     private const val RESOLUTION = "list_resolution"
     private const val FPS = "list_fps"
     private const val FORMAT = "video_format"

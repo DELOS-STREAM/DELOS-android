@@ -3,8 +3,7 @@ package com.limelight.xbox
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.limelight.ps.PsPrefs
-import com.limelight.shell.ps.PsSettingsTab
-import com.limelight.shell.xbox.XboxSettingsTab
+import com.limelight.shell.xbox.xboxKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,7 +11,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], shadows = [com.limelight.shadows.ShadowMoonBridge::class])
@@ -53,7 +51,7 @@ class XboxPrefsTest {
     }
 
     @Test fun theBitratesZonesEndWhereTheTiersDo() {
-        val bitrate = XboxSettingsTab.KIND.bitrate
+        val bitrate = xboxKind().bitrate
         assertEquals(listOf(5 to 8, 12 to 18, 20 to 30), listOf(720, 1080, 1440).map { bitrate.sure(it) / 1000 to bitrate.reported(it) / 1000 })
         assertEquals("nothing to unlock", listOf(30_000, 30_000), listOf(bitrate.most(false), bitrate.most(true)))
         assertEquals(30_000, com.limelight.shell.ps.PsSettingsLogic.bitrate(50_000, bitrate.most(false)))
@@ -116,40 +114,8 @@ class XboxPrefsTest {
             prefs.edit().putString("frame_pacing", stored).commit()
             repeat(2) { assertEquals(stored, now, prefs.getString("frame_pacing", null)) }
         }
-        assertEquals(setOf("latency", "balanced", "smoothness", "fast-vsync"), XboxSettingsTab.KIND.allowed["frame_pacing"])
+        assertEquals(setOf("latency", "balanced", "smoothness", "fast-vsync"), xboxKind().allowed["frame_pacing"])
     }
 
-    @Test fun everyClassicRowIsASettingOfTheApp() {
-        val known = Regex("android:key=\"([^\"]+)\"").findAll(File("src/main/res/xml/preferences.xml").readText()).map { it.groupValues[1] }.toSet()
-        val rows = com.limelight.shell.xbox.XboxSettingsTab.entries.flatMap { tab -> tab.sections.flatMap { it.keys } }
-        assertEquals(rows.size, rows.toSet().size)
-        for (key in rows) if (!key.startsWith("xbox_") && !key.startsWith("ps_") && key != "gpu_benchmark_run" && key != "ui_edge_blur") assertTrue(key, key in known)
-    }
-
-    @Test fun theMicrophoneIsARowOfTheSoundAndOffByDefault() {
-        assertTrue(PsPrefs.MICROPHONE in XboxSettingsTab.AUDIO.sections.flatMap { it.keys })
-        assertFalse(XboxPrefs.prefs(context).getBoolean(PsPrefs.MICROPHONE, false))
-    }
-
-    @Test fun theRowsAreThePlayStationsWithoutWhatAnXboxCannotDo() {
-        fun rows(tab: PsSettingsTab) = tab.sections.flatMap { it.keys }
-        for (tab in XboxSettingsTab.entries) {
-            val like = tab.like ?: continue
-            val own = tab.sections.flatMap { it.keys }
-            assertEquals("$tab has only its own rows beside them", emptyList<String>(), own.filter { !it.startsWith("xbox_") && it !in rows(like) })
-            assertEquals("$tab misses a row without a reason", emptyList<String>(), rows(like).filter { it !in own && it !in XboxSettingsTab.KIND.hidden })
-        }
-        assertEquals("the account comes last", XboxSettingsTab.ACCOUNT, XboxSettingsTab.entries.last())
-        assertEquals(PsSettingsTab.entries.toSet(), XboxSettingsTab.entries.mapNotNull { it.like }.toSet())
-    }
-
-    @Test fun aTabWithoutARowOnThisDeviceIsLeftOut() {
-        assertEquals(XboxSettingsTab.entries.toList(), XboxSettingsTab.visible(emptySet()))
-        val ambient = com.limelight.binding.video.AmbientSettings.KEYS.toSet() + "ui_edge_blur"
-        assertEquals(XboxSettingsTab.entries - XboxSettingsTab.APPEARANCE, XboxSettingsTab.visible(ambient))
-    }
-
-    @Test fun aRowComesBackToItsTab() {
-        assertEquals(com.limelight.shell.Screen.XboxSettings("PICTURE", "gpu_benchmark_run"), XboxSettingsTab.KIND.settings(PsSettingsTab.PICTURE.name, "gpu_benchmark_run"))
-    }
+    @Test fun theMicrophoneIsOffByDefault() = assertFalse(XboxPrefs.prefs(context).getBoolean(PsPrefs.MICROPHONE, false))
 }

@@ -2,8 +2,11 @@ package com.limelight.shell.settings
 
 import androidx.annotation.StringRes
 import com.limelight.R
+import com.limelight.ps.PsPrefs
+import com.limelight.shell.side.PlatformSide
+import com.limelight.xbox.XboxPrefs
 
-/** Android's presentation order, shared by XML, native and injected settings rows.
+/** Android's presentation order, shared by XML, native and injected settings rows, of every side: a side shows its rows of it ([SettingScopes]).
  * Legacy XML categories remain intact because capability filtering also uses their identities.
  * This table never defines values, defaults, dependencies or visibility.
  */
@@ -16,9 +19,12 @@ internal object SettingsLayout {
             // values in the same order, then the rest. The aspect ratio first (owner, 2026-12-01): it filters the resolutions
             AspectRatios.KEY,
             "list_resolution",
+            XboxPrefs.SIZE,
             "list_fps",
             "seekbar_bitrate_kbps",
+            PsPrefs.AUTO_BITRATE,
             "video_format",
+            XBOX_FORMAT,
             "list_pyrowave_chroma",
             // HDR is part of the stream's format (owner, 2026-11-29): under the codec and its PyroWave color detail
             "checkbox_enable_hdr",
@@ -28,6 +34,9 @@ internal object SettingsLayout {
             "custom_refresh_rate",
             "edit_diy_bitrate",
             "seekbar_metered_bitrate_kbps",
+            PsPrefs.METERED_BITRATE,
+            PsPrefs.METERED_AUTO_BITRATE,
+            PsPrefs.UNLOCK_BITRATE,
             "checkbox_unlock_fps",
         )),
         Section(SettingsTab.STREAM, R.string.settings_section_timing, listOf(
@@ -38,6 +47,18 @@ internal object SettingsLayout {
         )),
         Section(SettingsTab.STREAM, R.string.settings_section_network, listOf(
             "checkbox_prevent_packet_loss",
+            PsPrefs.KEYFRAME_ON_LOSS,
+            PsPrefs.VISIBLE_LOSS,
+            PsPrefs.VIDEO_QUEUE,
+        )),
+        // Internet play (Android, PS5): the opt-in, the handover of a home stream to it, and the sign-out of the PSN sign-in it keeps
+        Section(SettingsTab.STREAM, R.string.ps_settings_section_internet, listOf(
+            PsPrefs.INTERNET_PLAY,
+            PsPrefs.INTERNET_HANDOVER,
+            PsPrefs.PSN_SIGN_OUT,
+        )),
+        Section(SettingsTab.STREAM, R.string.xbox_side_cloud, listOf(
+            XBOX_SERVER,
         )),
         Section(SettingsTab.DISPLAY, R.string.settings_section_picture, listOf(
             "list_video_scale_mode",
@@ -47,6 +68,7 @@ internal object SettingsLayout {
             "checkbox_auto_invert_video_resolution",
             "checkbox_enable_view_top_center",
             "checkbox_full_range",
+            "checkbox_remember_zoom_pan",
         )),
         Section(SettingsTab.DISPLAY, R.string.settings_section_enhancement, listOf(
             // The stream menu's Upscaler page order (owner's variant D, 2026-12-14): DELOS Pearl's own rows right under Mode
@@ -85,12 +107,16 @@ internal object SettingsLayout {
             "checkbox_enable_audiofx",
             "checkbox_low_latency_audio",
             "checkbox_sound_on_device",
+            PsPrefs.SOUND_ON_DEVICE,
             "checkbox_host_audio",
+            PsPrefs.AUDIO_BUFFER,
+            PsPrefs.SWAP_CHANNELS,
+            PsPrefs.MICROPHONE,
         )),
         Section(SettingsTab.AUDIO, R.string.settings_native_section_interface, listOf(
             "ui_sounds",
         )),
-    ) + ControlsPages.PC.flatMap { page ->
+    ) + ControlsPages.ALL.flatMap { page ->
         // Controls is a list of subpages (ControlsPages): their groups in order, then the page's advanced rows
         page.groups.map { Section(SettingsTab.CONTROLS, it.title ?: page.label, it.keys) } +
             listOf(Section(SettingsTab.CONTROLS, R.string.debug_advanced_label, page.advanced)).filter { it.keys.isNotEmpty() }
@@ -124,17 +150,25 @@ internal object SettingsLayout {
             "covers_sgdb_refresh",
             "covers_sgdb_choose",
         )),
-        Section(SettingsTab.DEVICES, R.string.settings_native_section_paired_pcs, listOf(
+        Section(SettingsTab.DEVICES, R.string.settings_native_section_paired_devices, listOf(
             "devices_manage",
             "devices_pair",
+            CONSOLE_ADD,
         )),
         Section(SettingsTab.DEVICES, R.string.settings_native_section_startup, listOf(
             "ui_default_pc",
             "ui_skip_start",
         )),
+        Section(SettingsTab.ACCOUNT, R.string.settings_native_section_xbox_account, listOf(
+            XBOX_PLAN,
+            XBOX_HOURS,
+            XBOX_PICTURES,
+            XBOX_WHO,
+            XBOX_SIGN_IN,
+            XBOX_SIGN_OUT,
+        )),
         Section(SettingsTab.ABOUT, R.string.settings_native_section_delos, listOf(
             "about_version",
-            "about_based",
             "about_device",
             "list_languages",
             "about_welcome",
@@ -148,7 +182,12 @@ internal object SettingsLayout {
             "about_diag_logs",
             "pref_debug_info",
             "about_ps_remote_play_debug",
+            "about_xbox_debug",
+            "about_xbox_test_debug",
+            "about_xbox_demo_debug",
             "about_network_preview_debug",
+            "about_edge_blur_cost_debug",
+            "about_hints_reset_debug",
         )),
         Section(SettingsTab.ABOUT, R.string.settings_native_section_game_data, listOf(
             "about_igdb",
@@ -162,5 +201,9 @@ internal object SettingsLayout {
     private val positions = sections.flatMap { it.keys }.withIndex().associate { it.value to it.index }
 
     fun section(key: String): Section? = byKey[key]
+
+    /** The rows of [tab] on [side], in order. */
+    fun rows(tab: SettingsTab, side: PlatformSide): List<String> = sections.filter { it.tab == tab }.flatMap { it.keys }.filter { SettingScopes.on(it, side) }
+
     fun order(key: String): Int = positions[key] ?: Int.MAX_VALUE
 }

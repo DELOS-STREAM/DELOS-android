@@ -133,6 +133,7 @@ class TranslucentSurfaceTest {
             Allowed("screens/OverviewDock.kt", "Color(10, 16, 32).copy(alpha = .8f)", "seek time label in the dock's glass"),
             Allowed("screens/OverviewDock.kt", "background(Color.White.copy(alpha = .08f))", "page-dots pill in the dock's glass"),
             Allowed("screens/OverviewDock.kt", "dot.background(Color.White.copy(alpha = .4f))", "page dot in the dock's glass"),
+            Allowed("ui/Rows.kt", "background(colors.accent.copy(alpha = .18f))", "the scope's badge in a row"),
             Allowed("ui/Rows.kt", "background(tint.copy(alpha = .22f))", "reset pill in the focused row's glass"),
             Allowed("ui/ToastHost.kt", "gold.copy(alpha = .16f)", "icon disc on the opaque toast"),
             Allowed("screens/ArtworkScreen.kt", "colors.accent2.copy(alpha = .2f)", "icon disc in the game chip's glass"),

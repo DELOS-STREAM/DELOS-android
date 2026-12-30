@@ -18,6 +18,8 @@ enum class SettingsTab(@StringRes val labelRes: Int, val icon: String, @StringRe
     APPEARANCE(R.string.settings_tab_appearance, Symbols.APPEARANCE, R.string.settings_tab_appearance_description),
     COVERS(R.string.settings_tab_covers, Symbols.PHOTO_LIBRARY, R.string.settings_tab_covers_description),
     DEVICES(R.string.settings_tab_devices, Symbols.DESKTOP_WINDOWS, R.string.settings_tab_devices_description),
+    /** An XBOX's alone, before About. */
+    ACCOUNT(R.string.xbox_settings_tab_account, Symbols.ACCOUNT_CIRCLE, R.string.xbox_settings_note),
     ABOUT(R.string.settings_tab_about, Symbols.INFO, R.string.settings_tab_about_description);
 
     fun label(res: ShellText): String = res.getString(labelRes)

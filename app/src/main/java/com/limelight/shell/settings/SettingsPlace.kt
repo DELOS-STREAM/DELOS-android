@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import com.limelight.shell.side.PlatformSide
 
 /** Where the player stands in a settings tab with subpages: at its entries or on one [page], whose advanced rows are shown or not. */
 @Stable
@@ -41,5 +42,28 @@ internal class SettingsPlace {
                 SettingsPlace().apply { pages.firstOrNull { it.id == id }?.let { open(it); this.advanced = advanced.toBoolean() } }
             },
         )
+    }
+}
+
+/** Where the player stands in the settings of a platform: the [tab], the row to focus there and the [place] inside the tab. Kept while its search and the screens it opens come and go. */
+@Stable
+internal class SettingsAt(private val side: PlatformSide) {
+    var tab by mutableStateOf(SettingsTab.STREAM)
+    /** The row that takes the focus when the list comes in; null: the first one. */
+    var focus by mutableStateOf<String?>(null)
+    val place = SettingsPlace()
+
+    /** To the row [key], wherever it stands. */
+    fun open(key: String) {
+        SettingsLayout.section(key)?.let { tab = it.tab } ?: run { if (SettingsPage.isEntry(key)) tab = SettingsTab.CONTROLS }
+        focus = key
+        place.reveal(key, ControlsPages.on(side))
+    }
+
+    /** To the first tab: the settings are opened anew. */
+    fun start() {
+        tab = SettingsTab.STREAM
+        focus = null
+        place.leave()
     }
 }

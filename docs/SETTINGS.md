@@ -17,20 +17,24 @@ XML, the impact chips, the help texts, the hidden settings and how settings belo
 
 ## Tabs
 
-The eight tabs stay fixed. `SettingsLayout.kt` defines the following section order for both XML-backed and native
-rows; Android is the reference for the subsequent Apple port. Empty sections disappear with their last visible row.
+One screen (`SettingsScreen.kt`) shows the settings of a PC, a PlayStation (one file per model) and an XBOX. `SettingsLayout.kt` defines the tabs, the
+sections and their order once, for every platform and for both XML-backed and native rows; `ControlsPages.kt` does it for the subpages of
+Controls. Each platform shows the rows it has (`SettingScopes`, below); a section, a page or a tab without a row is not there. So a console has no Covers,
+an XBOX has Account before About, and everything else stands in the same place on every platform. `PcSettings.kt`, `ps/ConsoleSettingsRows.kt` and `xbox/XboxSettingsRows.kt`
+only make a platform's rows; `nativeSettings` makes those that are no stream setting. Where the player stands (tab, page, row) is kept per platform (`SettingsAt`).
 Only Picture-in-Picture changes the global tab (Appearance → Display, in Displays); no preference key, label, default, value, dependency or
 visibility rule changes.
 
 | Tab | Contents |
 | --- | --- |
-| Stream | Aspect ratio (first; filters the resolutions), resolution, frame rate, bitrate, codec, HDR (under the codec), frame pacing, latency, Wi-Fi keep-alive |
-| Display | Scaling, orientation, display modes, variable refresh rate, virtual display, color range, DELOS Tide frame generation, Picture-in-Picture and performance overlay |
+| Stream | Aspect ratio (first; filters the resolutions), resolution, frame rate, bitrate, codec, HDR (under the codec), frame pacing, latency, Wi-Fi keep-alive; a console's bitrate and loss options, internet play (PS5), the cloud's server (XBOX) |
+| Display | Scaling, orientation, display modes, variable refresh rate, virtual display, color range, DELOS Tide frame generation, Picture-in-Picture, remembered zoom and pan, and performance overlay |
 | Audio | Channels, audio effects, playback on the PC and interface sounds |
 | Controls | Seven subpages: [Controls](#controls) |
 | Appearance | Theme (Auto, Light or Dark), wallpaper colors, backgrounds, interface size (Automatic or 80–120 %), animation and the remaining interface options |
 | Covers | PC and SteamGridDB artwork, API key (with **Scan QR code** attached under it, and **Use your phone (QR code)** in the key dialog: the key is entered on a phone over the local network), automatic and bulk downloads, per-app artwork selection |
-| Devices | Default PC, skipping the start screen, device management and pairing |
+| Devices | Default PC, skipping the start screen, device management and pairing; **Add a console** on a console's side |
+| Account (XBOX) | Subscription, hours left, kept covers, the signed-in account, signing out |
 | About | Version, project information, welcome screen, language, diagnostics and project links |
 
 **Aspect ratio** (`list_aspect_ratio`, `AspectRatios.kt`, owner 2026-12-01): Device native (default; the screen's largest
@@ -141,12 +145,12 @@ Controls opens as a list of subpages (owner, 2026-12-31; the look and the way ba
 | Rumble | Gamepad rumble, rumble feel, its strength, **Device rumble**, its strength, interface haptics | |
 | Gyroscope | External gamepad gyroscope, **Device gyroscope**, gyro smoothing | Gyroscope on other gamepads |
 | DELOS Geranos | The switch and, while it is on, its rows | The game's dead zone; rumble feel and device strength once more |
-| Mouse and trackpad | Touchscreen: mode, **screen trackpad speed**, custom touch sensitivity, **touch sensitivity**, multi-touch gestures, remember zoom and pan. Mouse and trackpad: remote desktop mouse, **trackpad speed**. Gamepad as mouse: the switch, the scrolling stick, the pad's touchpad | Sensitivity on the whole screen, recenter at the edge, local cursor, Back and Forward buttons, swap axes, drag and drop vibration and hold |
+| Mouse and trackpad | Touchscreen: mode, **screen trackpad speed**, custom touch sensitivity, **touch sensitivity**, multi-touch gestures. Mouse and trackpad: remote desktop mouse, **trackpad speed**. Gamepad as mouse: the switch, the scrolling stick, the pad's touchpad | Sensitivity on the whole screen, recenter at the edge, local cursor, Back and Forward buttons, swap axes, drag and drop vibration and hold |
 | Keyboard | On-screen keyboard, Physical keyboard, Send keys, Clipboard | Swipe and voice typing, QWERTY, generated key presses, hide the built-in keys, clipboard messages, hide the clipboard's content |
 | Stream menu | Extra button, swipe up | |
 
-A console's pages are Gamepad (dead zone, swapped buttons; PlayStation: USB DualSense, the touchscreen as a touchpad), Rumble (gamepad rumble, feel,
-strength, device rumble) and Gyroscope (gyro aiming and its two axes, device gyroscope, smoothing).
+A console has the same pages with the rows it uses: no Mouse and trackpad, in Keyboard only the system keyboard, and its own rows beside the shared ones
+(PlayStation: USB DualSense, the touchscreen as a touchpad; both consoles: gyro aiming and its two axes).
 
 **Merged rows.** The rows in bold replace two each. A speed has one value for every direction, kept under the key of the horizontal one
 (`seekbar_trackpad_sensitivity_x`, `seekbar_touchpad_sensitivity_opacity`, `seekbar_touch_sensitivity_opacity_x`). `list_device_vibration` and `list_device_motion` are
@@ -187,41 +191,35 @@ carried over when it is opened:
 
 A PC app's own settings can still override a global row of the stream (statistics size, USB driver) as before.
 
-## PlayStation settings
+**On the screen.** A badge behind the row's name says whose value it is: the platform's mark and name in a thin outline, or a globe and "Global". A page's
+entry in Controls carries one or both. The help says it in a sentence under the name (`SettingsScopes`), the companion screen as well; the search
+results have the badges too. One app's settings have none: every row there is the app's or its profile's. An app build with one platform shows none.
 
-`shell/ps/PsSettingsScreen.kt` uses separate Stream, Picture, Network, Controls, Audio and Appearance tabs.
-The screen reuses `TabPill`, the row focus plate and help panel; L1/R1 switch tabs.
-Values are stored in `PsPrefs`, separately from PC profiles. See [PS_REMOTE_PLAY.md](PS_REMOTE_PLAY.md).
+**Use for the others too.** Holding A (touch: holding the row; also the Options button) opens the row's list, which ends with "Use for PlayStation and XBOX too"
+(`ScopeCopy`). It writes the value where the same row is the platform's own, offers the same value (a choice the platform lists, a slider's range) and holds
+another one; a PlayStation is both its files. The toast has Undo, which restores every key it changed. Where nothing can be done, the list says why.
+Rows of one meaning kept under different keys (`list_resolution` and `xbox_resolution`, the metered bitrate, sound on this device, USB DualSense) are one row for this.
 
-The same localized heading component groups every console row without adding focus targets:
+## Console settings
 
-| PlayStation tab | Sections, in order |
-|---|---|
-| Stream | Video quality |
-| Picture | Picture; Image enhancement; Displays; Statistics |
-| Network | Network; Internet play (Android, PS5 only) |
-| Controls | Three subpages: Gamepad; Rumble; Gyroscope ([Controls](#controls)) |
-| Audio | Stream audio |
-| Appearance | Ambient mode (the console's own values); Interface: Edge blur (the profile's `ui_edge_blur`, the PC settings' row; no row on a TV, and a tab with no row left is not shown) |
+Values are in `PsPrefs` and `XboxPrefs` ([above](#one-value-or-one-per-platform)). See [PS_REMOTE_PLAY.md](PS_REMOTE_PLAY.md).
 
-`PsSettingsLayout.kt` is the console row/section reference. Automatic bitrate precedes fixed bitrate and its unlock;
+Automatic bitrate follows the fixed bitrate it replaces;
 **Bitrate on metered networks** (`ps_metered_bitrate`, 2–50 Mbps, default 5) follows them, as the PC streams' metered
 bitrate follows theirs: on a network Android (DELOS for Linux: NetworkManager) marks as metered a console stream asks for at most this, at home or over the
 internet. **Automatic bitrate on metered networks** (`ps_metered_auto_bitrate`, default on) follows it: on a metered network
 the console adapts the bitrate up to that cap; off holds the fixed bitrate, at most the cap. `ps_auto_bitrate` then decides only
-on other networks. Network → Internet play has **Play over the internet** (opt-in; on uses a PSN sign-in kept on this device,
+on other networks. Stream → Internet play has **Play over the internet** (opt-in; on uses a PSN sign-in kept on this device,
 sealed with the Android Keystore; the first time it opens Sony's sign-in, later it reuses the kept one, refreshed silently, and
 asks again only when PSN refuses it; off keeps the sign-in), **Keep playing when Wi-Fi drops** (`ps_internet_handover`,
 default off, usable only while internet play is on): a home stream that loses Wi-Fi continues through PSN, and **Sign out of
 PSN** (shown while a sign-in is kept; after a confirmation it deletes the sign-in and turns internet play off). Both exist only where the platform has internet play (Android) and only in a PS5's settings.
-Rumble and gyro dependents follow their parents. HDR sits in Stream → Video right under the codec, as on PC, and observer
-PiP moves from Network to Picture → Displays; keys, values, permissions and capability gates remain unchanged.
+Rumble and gyro dependents follow their parents. HDR sits in Stream → Video quality right under the codec.
 
-The complete, unfiltered layout has only these intentional single-row sections: global Network (Wi-Fi keep-alive),
-global Audio → Interface (shell sounds), three on the subpages of Controls (Physical keyboard, Clipboard, the gyroscope's Advanced), and console Picture → Displays
-(observer PiP, its only window-mode setting) and console Appearance → Interface (Edge blur). Conditional hardware filtering can leave a section with one row;
+The complete, unfiltered layout has only these intentional single-row sections: Stream → Cloud gaming (the server),
+Audio → Interface (shell sounds) and three on the subpages of Controls (Physical keyboard, Clipboard, the gyroscope's Advanced). Conditional hardware filtering can leave a section with one row;
 that never removes or hides the surviving setting. Native OSC opacity shares Mouse and touch, not a standalone section.
-Covers keeps one complete SteamGridDB group; Devices keeps Paired PCs then Startup; About keeps app information,
+Covers keeps one complete SteamGridDB group; Devices keeps Paired devices then Startup; About keeps app information,
 updates, diagnostic tools and provider credits separate. Every declared row occurs in exactly one section.
 
 ## Frame generation and Windows Back
@@ -293,7 +291,7 @@ updates, diagnostic tools and provider credits separate. Every declared row occu
   (live, kept with the other upscaler rows); see [PEARL.md](PEARL.md#nacre).
 - The image enhancement rows follow the stream menu's Upscaler page (owner's variant D, 2026-12-14): `checkbox_sgsr`,
   `list_sgsr_quality`, then DELOS Pearl's own rows `list_sgsr_supersampling_level` and `list_pearl_net`, then
-  `seekbar_sgsr_sharpness` (`SettingsLayout`, `PsSettingsLayout`). Settings keeps them as plain rows: its list has no
+  `seekbar_sgsr_sharpness` (`SettingsLayout`). Settings keeps them as plain rows: its list has no
   group inside a section, so only the order matches the menu's inset group.
 
 ## Performance impact chips (issue #40)

@@ -46,7 +46,9 @@
     <string name="settings_native_section_stream_menu">Menu du stream</string>
     <string name="settings_native_section_statistics">Statistiques</string>
     <string name="settings_native_section_startup">Démarrage</string>
-    <string name="settings_native_section_paired_pcs">PC associés</string>
+    <string name="settings_native_section_paired_devices">Appareils associés</string>
+    <string name="settings_console_add_description">Ouvre la recherche d\'une console, comme la première tuile de l\'écran d\'accueil.</string>
+    <string name="settings_native_section_xbox_account">Compte XBOX</string>
     <string name="settings_native_section_diagnostics">Diagnostic</string>
     <string name="settings_native_section_game_data">Données de jeu</string>
     <string name="settings_native_no_browser_toast">Aucun navigateur disponible</string>
@@ -139,8 +141,6 @@
     <string name="settings_native_choose_artwork_description">Sur l\'écran d\'accueil, sélectionne une appli, appuie sur le bouton de menu droit et ouvre Visuels. Choisis sa jaquette, sa jaquette large, son arrière-plan ou son logo individuellement au lieu de la sélection automatique.</string>
     <string name="settings_native_version_title">Version</string>
     <string name="settings_native_version_description">Affiche la version installée de DELOS. Indique cette version quand tu signales un problème afin d\'identifier la build concernée.</string>
-    <string name="settings_native_based_title">Basé sur</string>
-    <string name="settings_native_based_description">Indique les projets open source de streaming de jeux sur lesquels repose l\'app DELOS. Leur code est distribué sous la licence publique générale GNU version 3.</string>
     <string name="settings_native_welcome_title">Revoir l’accueil</string>
     <string name="settings_native_welcome_description">Relance l\'introduction et le tutoriel manette. Utile pour revoir les instructions de navigation ; tes profils, réglages et PC associés ne sont pas réinitialisés.</string>
     <string name="settings_native_diag_logs_title">Conserver les journaux de diagnostic</string>
@@ -249,4 +249,22 @@
     <string name="discord_presence_pairing">Associe un appareil</string>
     <string name="discord_presence_setup">Configure DELOS</string>
     <string name="discord_presence_via">via DELOS</string>
+    <string name="settings_scope_global">Global</string>
+    <string name="settings_scope_two">%1$s et %2$s</string>
+    <string name="settings_scope_three">%1$s, %2$s et %3$s</string>
+    <string name="settings_scope_for">Valable pour %1$s.</string>
+    <string name="settings_scope_same_for">Identique pour %1$s.</string>
+    <string name="settings_scope_only_for">Valable seulement pour %1$s.</string>
+    <string name="settings_scope_nowhere_else">Les autres plateformes n\'ont pas ce réglage.</string>
+    <string name="settings_scope_only_in">Seulement dans les réglages %1$s.</string>
+    <string name="settings_scope_has_own">%1$s a sa propre valeur.</string>
+    <string name="settings_scope_have_own">%1$s ont leurs propres valeurs.</string>
+    <string name="settings_scope_hold">Maintiens {A} pour l\'y utiliser aussi.</string>
+    <string name="settings_scope_hold_touch">Maintiens la ligne pour l\'y utiliser aussi.</string>
+    <string name="settings_scope_mixed">Une partie vaut seulement pour %1$s, une autre pour toutes les plateformes.</string>
+    <string name="settings_scope_copy">Utiliser aussi pour %1$s</string>
+    <string name="settings_scope_copied">%1$s : %2$s aussi pour %3$s</string>
+    <string name="settings_scope_has_same">%1$s a la même valeur</string>
+    <string name="settings_scope_have_same">%1$s ont la même valeur</string>
+    <string name="settings_scope_not_offered">Aucune autre plateforme ne propose cette valeur</string>
 </resources>

@@ -70,7 +70,9 @@
     <string name="settings_native_section_stream_menu">Stream menu</string>
     <string name="settings_native_section_statistics">Statistics</string>
     <string name="settings_native_section_startup">Startup</string>
-    <string name="settings_native_section_paired_pcs">Paired PCs</string>
+    <string name="settings_native_section_paired_devices">Paired devices</string>
+    <string name="settings_console_add_description">Opens the search for a console, like the first tile on the start screen.</string>
+    <string name="settings_native_section_xbox_account">XBOX account</string>
     <string name="settings_native_section_steamgriddb" translatable="false">SteamGridDB</string>
     <string name="settings_native_section_delos" translatable="false">DELOS</string>
     <string name="settings_native_section_diagnostics">Diagnostics</string>
@@ -176,8 +178,6 @@
     <!-- Native settings: About -->
     <string name="settings_native_version_title">Version</string>
     <string name="settings_native_version_description">Shows the installed version of DELOS. Include this version when reporting a problem so the affected build can be identified.</string>
-    <string name="settings_native_based_title">Based on</string>
-    <string name="settings_native_based_description">Identifies the open-source game-streaming projects DELOS is based on. Their code is distributed under the GNU General Public License version 3.</string>
     <string name="settings_native_welcome_title">Replay the welcome</string>
     <string name="settings_native_welcome_description">Replays the introduction and controller tutorial. Use it to revisit navigation instructions; your profiles, settings and paired PCs are not reset.</string>
     <string name="settings_native_diag_logs_title">Keep diagnostic logs</string>
@@ -299,4 +299,22 @@
     <string name="discord_presence_pairing">Pairing a device</string>
     <string name="discord_presence_setup">Setting up DELOS</string>
     <string name="discord_presence_via">via DELOS</string>
+    <string name="settings_scope_global">Global</string>
+    <string name="settings_scope_two">%1$s and %2$s</string>
+    <string name="settings_scope_three">%1$s, %2$s and %3$s</string>
+    <string name="settings_scope_for">Applies to %1$s.</string>
+    <string name="settings_scope_same_for">The same for %1$s.</string>
+    <string name="settings_scope_only_for">Applies only to %1$s.</string>
+    <string name="settings_scope_nowhere_else">Other platforms do not have this setting.</string>
+    <string name="settings_scope_only_in">Only in the %1$s settings.</string>
+    <string name="settings_scope_has_own">%1$s has its own value.</string>
+    <string name="settings_scope_have_own">%1$s have their own values.</string>
+    <string name="settings_scope_hold">Hold {A} to use it there too.</string>
+    <string name="settings_scope_hold_touch">Hold the row to use it there too.</string>
+    <string name="settings_scope_mixed">Some of it applies only to %1$s, some to every platform.</string>
+    <string name="settings_scope_copy">Use for %1$s too</string>
+    <string name="settings_scope_copied">%1$s: %2$s for %3$s too</string>
+    <string name="settings_scope_has_same">%1$s has the same value</string>
+    <string name="settings_scope_have_same">%1$s have the same value</string>
+    <string name="settings_scope_not_offered">No other platform offers this value</string>
 </resources>
