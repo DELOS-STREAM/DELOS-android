@@ -117,7 +117,7 @@ class GeranosStick(private var homeX: Float, private var homeY: Float, private v
 
     companion object {
         /** The way to full deflection. */
-        const val TRAVEL = 8f
+        const val TRAVEL = GeranosLayout.TRAVEL
         private const val DEAD = 1f
 
         /** The deflection on leaving the dead zone, about where a game's own ends. */
@@ -223,7 +223,7 @@ class GeranosTouch(layout: GeranosLayout, private val onPress: (GeranosButton) -
         val control = layout.at(x, y, ::shown)
         if (control != null) usedAt = now
         when {
-            control?.button == GeranosButton.MORE -> { open = !open; onPress(GeranosButton.MORE) }
+            control?.button == GeranosButton.MORE && !control.look -> turnDrawer()
             // One finger at a time
             control?.button == GeranosButton.TOUCHPAD -> if (!used(Role.PAD)) {
                 finger.role = Role.PAD
@@ -326,9 +326,12 @@ class GeranosTouch(layout: GeranosLayout, private val onPress: (GeranosButton) -
     private fun commit(finger: Finger, now: Long) {
         val control = finger.control!!
         finger.waiting = false
+        if (control.button == GeranosButton.MORE) return turnDrawer()
         finger.wasLatched = latched.remove(control.button)
         press(control, now)
     }
+
+    private fun turnDrawer() { open = !open; onPress(GeranosButton.MORE) }
 
     /** Settles a waiting finger: true once it has become a camera swipe. */
     private fun settle(finger: Finger, now: Long): Boolean {

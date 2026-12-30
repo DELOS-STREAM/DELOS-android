@@ -63,7 +63,10 @@ class GeranosLayout(val width: Float, val height: Float, val settings: GeranosSe
     private class Plan(val k: Float, val controls: List<GeranosControl>, val row: Set<GeranosControl>, val corners: Set<GeranosControl>,
                        val stickX: Float, val stickY: Float, val rightX: Float = 0f, val rightY: Float = 0f)
 
-    /** Where L3 and R3 of the fan stand: [ABOVE] its topmost button, [BESIDE] it on the free side, or in the row at the top [EDGE]. */
+    /**
+     * Where L3 and R3 of the fan stand, with the drawer's button between them: [ABOVE] its topmost button, [BESIDE] it on the free side (without
+     * the drawer's button only), or in the row at the top [EDGE].
+     */
     private enum class Clicks { ABOVE, BESIDE, EDGE }
 
     /** The same in every size the statistics lead to: the right hand's controls stay one group. */
@@ -87,7 +90,7 @@ class GeranosLayout(val width: Float, val height: Float, val settings: GeranosSe
     init {
         val size = settings.size * base(minOf(width, height))
         val k = if (floating) minOf(size, (width - 3) / 103, height / 57) else minOf(size, width / 138, height / 61)
-        clicks = if (floating) Clicks.entries.first { it == Clicks.EDGE || fits(plan(k, it)) } else Clicks.EDGE
+        clicks = if (floating) Clicks.entries.first { it == Clicks.EDGE || !(it == Clicks.BESIDE && settings.kind == GeranosKind.CLEAN) && fits(plan(k, it)) } else Clicks.EDGE
         val plan = plan(k).let { if (top > 0f) withRoom(it) else it }
         scale = plan.k
         controls = plan.controls
@@ -95,11 +98,11 @@ class GeranosLayout(val width: Float, val height: Float, val settings: GeranosSe
         rightX = plan.rightX; rightY = plan.rightY
     }
 
-    /** Whether L3 and R3 have their place in [plan]: under the top row's air, and clear of the row itself also where the usual compact statistics push it down. */
+    /** Whether L3, R3 and the drawer's button have their place in [plan]: under the top row's air, and clear of the row itself also where the usual compact statistics push it down. */
     private fun fits(plan: Plan): Boolean {
         val edge = maxOf((ROW - RARE) * plan.k, STATS)
         val down = edge - (ROW - RARE) * plan.k
-        return plan.controls.filter { it.button == GeranosButton.L3 || it.button == GeranosButton.R3 }
+        return plan.controls.filter { it.button == GeranosButton.L3 || it.button == GeranosButton.R3 || it.button == GeranosButton.MORE }
             .all { click -> click.y - click.radius >= edge && plan.row.all { gap(it.at(it.y + down), click) >= CLOSEST } }
     }
 
@@ -132,7 +135,6 @@ class GeranosLayout(val width: Float, val height: Float, val settings: GeranosSe
                     extra = clean && (button == GeranosButton.LB || button == GeranosButton.RB))
             }
             dpad(width - 64 * k, height - 15 * k, 7.6f * k)
-            if (clean) rare(GeranosButton.MORE, width - 9 * k, ROW * k, extra = false)
             // Beside the fan's topmost button, the third of the outer half circle, with the same air as between the two half circles
             val far = 4.6f + AIR + RARE
             val topmost = Math.toRadians(28.0 + 2 * STEP)
@@ -140,16 +142,25 @@ class GeranosLayout(val width: Float, val height: Float, val settings: GeranosSe
             val half = OUTER * sin(Math.toRadians(STEP / 2.0)).toFloat()
             // Touching the air of the topmost button and of the next one alike
             val nook = OUTER * cos(Math.toRadians(STEP / 2.0)).toFloat() + sqrt(far * far - half * half)
+            // Two stand on either side of its middle, three with one over it
+            val aside = if (clean) 0f else PITCH / 2
             val (right, up) = when (clicks) {
-                Clicks.ABOVE -> OUTER * cos(topmost).toFloat() - PITCH / 2 to OUTER * sin(topmost).toFloat() + sqrt(far * far - PITCH * PITCH / 4)
+                Clicks.ABOVE -> (OUTER * cos(topmost).toFloat() + aside - PITCH) to OUTER * sin(topmost).toFloat() + sqrt(far * far - aside * aside)
                 Clicks.BESIDE -> nook * cos(between).toFloat() to nook * sin(between).toFloat()
-                Clicks.EDGE -> (if (clean) 9 + PITCH else 9f) to 0f
+                Clicks.EDGE -> 9f to 0f
             }
-            fun click(button: GeranosButton, x: Float, toggle: Boolean = false) {
-                if (clicks == Clicks.EDGE) rare(button, x, ROW * k, toggle)
-                else list += GeranosControl(button, x, height - up * k, RARE * k, look = true, toggle = toggle, extra = clean)
+            fun click(button: GeranosButton, place: Int, toggle: Boolean = false, extra: Boolean = clean) {
+                val x = width - (right + place * PITCH) * k
+                if (clicks == Clicks.EDGE) rare(button, x, ROW * k, toggle, extra)
+                else list += GeranosControl(button, x, height - up * k, RARE * k, look = true, toggle = toggle, extra = extra)
             }
-            click(GeranosButton.L3, width - right * k, toggle = true); click(GeranosButton.R3, width - (right + PITCH) * k)
+            if (!clean) {
+                click(GeranosButton.L3, 0, toggle = true); click(GeranosButton.R3, 1)
+            } else {
+                // The drawer's button is what shows while it is closed: over the fan it has the middle, at the edge the corner as ever
+                val more = if (clicks == Clicks.EDGE) 0 else 1
+                click(GeranosButton.MORE, more, extra = false); click(GeranosButton.L3, 1 - more, toggle = true); click(GeranosButton.R3, 2)
+            }
             return Plan(k, list, row, corners, HOME * k + 3, height - HOME * k - 3)
         } else {
             val cx = width - 21 * k
@@ -257,7 +268,7 @@ class GeranosLayout(val width: Float, val height: Float, val settings: GeranosSe
         val to: Float
         var strip = maxOf(STRIP, dead + STRIP_LEAST)
         if (floating) {
-            from = stickX + STICK * scale + GeranosStick.TRAVEL
+            from = stickX + STICK * scale + TRAVEL
             val hand = controls.filter { it.look && shown(it) }
             val beside = hand.minOf { it.x - it.radius } - REACH
             // Too narrow beside the D-pad: around it, up to the lowest button of the fan
@@ -304,8 +315,9 @@ class GeranosLayout(val width: Float, val height: Float, val settings: GeranosSe
         /** How far from the fixed right stick's centre a finger still takes it. */
         const val RIGHT = 12f
 
-        /** The radius of a stick at rest. */
+        /** The radius of a stick at rest, and the thumb's way to its full deflection. */
         const val STICK = 10f
+        const val TRAVEL = 8f
 
         /** The radius of a rarely used button. */
         const val RARE = 3.75f

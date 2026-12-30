@@ -83,14 +83,13 @@ class GeranosReachTest {
         inner.forEachIndexed { i, button -> fan(button, 34f, 12f + 22f * i) }
         outer.forEachIndexed { i, button -> fan(button, 47f, 28f + 17f * i) }
         right(UP, 64f, 22.6f); right(DOWN, 64f, 7.4f); right(LEFT, 71.6f, 15f); right(RIGHT, 56.4f, 15f)
-        if (clean) upper(MORE, layout.width - 9 * k, 7f)
         return out
     }
 
     @Test fun everyOtherControlStandsWhereItStood() {
         for ((case, layout) in cases()) {
             val before = before(layout)
-            val moved = if (layout.settings.kind == GeranosKind.GAMEPAD) emptySet() else setOf(L3, R3)
+            val moved = if (layout.settings.kind == GeranosKind.GAMEPAD) emptySet() else setOf(L3, R3, MORE)
             assertEquals(case, layout.controls.map { it.button }.toSet() - moved, before.keys)
             for ((button, place) in before) layout.of(button).let {
                 assertEquals("$case $button", place.first, it.x, .01f)
@@ -107,7 +106,16 @@ class GeranosReachTest {
             if (layout.settings.kind == GeranosKind.GAMEPAD || layout.height < 68 * layout.scale) continue
             val (l3, r3, top) = Triple(layout.of(L3), layout.of(R3), layout.top())
             assertEquals(case, l3.y, r3.y, 0f)
-            assertEquals("$case as far apart as ever", 11 * layout.scale, l3.x - r3.x, .01f)
+            val clean = layout.settings.kind == GeranosKind.CLEAN
+            assertEquals("$case as far apart as ever, the drawer's button between them", (if (clean) 22 else 11) * layout.scale, l3.x - r3.x, .01f)
+            if (clean) {
+                val more = layout.of(MORE)
+                assertEquals(case, top.x, more.x, .01f)
+                assertEquals(case, l3.y, more.y, 0f)
+                assertEquals("$case the fan's air", 3.4f * layout.scale, gap(more, top), .01f)
+                assertTrue("$case shows closed", !more.extra && l3.extra && r3.extra && more.look)
+                continue
+            }
             assertEquals("$case over it", top.x, (l3.x + r3.x) / 2, .01f)
             assertTrue(case, l3.y < top.y)
             for (button in listOf(l3, r3)) {
@@ -119,7 +127,8 @@ class GeranosReachTest {
     }
 
     @Test fun nothingComesNearerThanInTheFanOrLeavesTheScreen() {
-        for ((case, layout) in cases()) for (button in listOf(L3, R3)) layout.of(button).let { c ->
+        for ((case, layout) in cases()) for (c in layout.controls.filter { it.button == L3 || it.button == R3 || it.button == MORE }) {
+            val button = c.button
             assertTrue(case, c.x - c.radius >= 0f && c.x + c.radius <= layout.width && c.y - c.radius >= 0f && c.y + c.radius <= layout.height)
             // At the top edge they stand as they always did
             if (c.y != layout.of(START).y) for (o in layout.controls) if (o !== c) assertTrue("$case $button ${o.button} ${gap(c, o)}", gap(c, o) >= minOf(1.3f, 3.4f * layout.scale) - .01f)
@@ -128,7 +137,7 @@ class GeranosReachTest {
 
     /** What shows, without the drawer or with it [open]. */
     private fun GeranosLayout.shown(open: Boolean = false): (GeranosControl) -> Boolean =
-        GeranosTouch(this).also { touch -> if (open) of(MORE).let { touch.down(1, it.x, it.y, 0) } }::shown
+        GeranosTouch(this).also { touch -> if (open) of(MORE).let { touch.down(1, it.x, it.y, 0); touch.up(1, 50) } }::shown
 
     /** Every shape with every layout, 80 to 130 %, the pins, the statistics on and off and the drawer: the name, the layout and what shows. */
     private fun played() = sequence {
@@ -186,25 +195,43 @@ class GeranosReachTest {
     }
 
     @Test fun withoutRoomAboveTheyGoBesideItAndOnlyThenToTheTopEdge() {
-        val clean = GeranosSettings()
-        val beside = GeranosLayout(140f, 62f, clean)
+        val beside = GeranosLayout(140f, 61f, GeranosSettings(kind = GeranosKind.ACTION))
         val top = beside.top()
         val (l3, r3) = beside.of(L3) to beside.of(R3)
         assertTrue("on the free side", l3.x < top.x && r3.x < l3.x && l3.y < top.y && l3.y > 10f)
         assertEquals("the fan's air", 3.4f, gap(l3, top), .01f)
         assertEquals(3.4f, beside.controls.filter { it !== l3 && it !== top }.minOf { gap(it, l3) }, .11f)
-        val edge = GeranosLayout(106f, 57f, clean)
-        assertEquals(7f, edge.of(L3).y, 0f)
-        assertEquals(106f - 20f, edge.of(L3).x, .01f)
-        assertEquals(106f - 31f, edge.of(R3).x, .01f)
+        // With the drawer's button the row of three goes back to the top as a whole
+        for ((width, height) in listOf(140f to 61f, 106f to 57f)) GeranosLayout(width, height, GeranosSettings()).let { edge ->
+            for ((button, right) in listOf(MORE to 9f, L3 to 20f, R3 to 31f)) {
+                assertEquals(7f, edge.of(button).y, 0f)
+                assertEquals(width - right, edge.of(button).x, .01f)
+            }
+        }
+    }
+
+    @Test fun aSwipeFromTheDrawersButtonTurnsTheCameraAndATapOpensTheDrawer() {
+        val touch = GeranosTouch(GeranosLayout(155f, 87f, GeranosSettings()))
+        val more = touch.layout.of(MORE)
+        touch.down(1, more.x, more.y, 0)
+        for (step in 1..10) { touch.move(1, more.x - step, more.y, step * 8L); touch.tick(.008f, step * 8L) }
+        assertTrue("a swipe never presses", !touch.open && touch.rightX < 0f)
+        touch.up(1, 90)
+        touch.down(1, more.x, more.y, 1_000); touch.up(1, 1_050)
+        assertTrue(touch.open)
+        val still = touch.layout.of(MORE)
+        assertTrue("it stays under the thumb", still.x == more.x && still.y == more.y)
+        touch.down(1, more.x, more.y, 1_100); touch.up(1, 1_150)
+        assertTrue(!touch.open)
     }
 
     @Test fun theGroupOfTheRightHandStaysAsItIsWhateverTheStatisticsTake() {
         for ((case, layout) in cases()) {
             if (layout.settings.kind == GeranosKind.GAMEPAD || layout.of(L3).y == layout.of(START).y) continue
+            val upper = setOf(BACK, GUIDE, START, TOUCHPAD)
             for (share in listOf(.07f, .1f, .14f)) {
                 val lowered = GeranosLayout(layout.width, layout.height, layout.settings, layout.height * share + 2f, layout.height * share)
-                for (button in GeranosButton.entries - setOf(BACK, GUIDE, START, TOUCHPAD, MORE)) {
+                for (button in layout.controls.map { it.button } - upper) {
                     val (was, now) = layout.of(button) to lowered.of(button)
                     assertEquals("$case $share $button", (layout.width - was.x) / layout.scale, (lowered.width - now.x) / lowered.scale, .01f)
                     assertEquals("$case $share $button", (layout.height - was.y) / layout.scale, (lowered.height - now.y) / lowered.scale, .01f)

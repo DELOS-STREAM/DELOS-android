@@ -26,8 +26,11 @@ a split screen and the second display of a foldable have their own.
 
 **L3 and R3** (Clean and All buttons) stand as a short row, R3 left of L3, right above the topmost button of the fan's outer half circle, with the air of the half circles
 (3.4 mm at 100 %). They are part of the right hand's group: the statistics never move them alone. Where the height has no room for that, under the top row
-and one line of the Compact statistics (6 mm), the row stands beside that button on the free side, and only where neither fits at the top edge. At 100 % that is above it on everything
-taller than 66 mm (All buttons: 62), beside it on a 6.1 inch 20:9 phone in Clean, at the top edge on a 5 inch phone in Clean.
+and one line of the Compact statistics (6 mm), the row stands beside that button on the free side, and only where neither fits at the top edge.
+
+**The drawer's button** of Clean, the three dots, stands in the same row (owner, 2026-12-30), in its middle straight over the fan's topmost button and in one place whether the drawer is open
+or closed; R3 appears to its left and L3 to its right. A swipe that starts on it turns the camera, so it opens the drawer when the finger lifts or rests, as every button of the fan. Where the
+row of three has no room above the fan (under 63 mm of height at 100 %: a 5 inch phone; larger sizes on taller ones) all three stand at the top edge, the dots in the corner.
 
 **The layout has priority** (owner, 2026-12-27; rule L19 of [../DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md)): it rests on research, so statistics, hints and buttons adapt to it and
 not the other way round.
@@ -37,7 +40,7 @@ and the controls make room (`GeranosLayout.withRoom`). Each step goes only as fa
 
 | Step | What changes | What stays |
 |---|---|---|
-| 1 | The controls at the top edge go straight down, 24 stage px under the statistics: Back, Guide, Start, the touchpad and the drawer's button (L3 and R3 only where they stand there); like a gamepad LT/LB and RT/RB with them | Every place from left to right, the thumb's arc, the D-pad, both sticks, the camera |
+| 1 | The controls at the top edge go straight down, 24 stage px under the statistics: Back, Guide, Start and the touchpad (L3, R3 and the drawer's button only where they stand there); like a gamepad LT/LB and RT/RB with them | Every place from left to right, the thumb's arc, the D-pad, both sticks, the camera |
 | 2 | RT and RB (LT and LB) close up, so RB is as far from RT as from Y. No control that made room is under 1.3 mm from another, unless a small screen has them closer anyway | The same |
 | 3 | The air under the statistics shrinks from 24 to 12 stage px | The same |
 | 4 | The whole layout gets smaller | The controls' order |
@@ -58,7 +61,7 @@ The text and the player's size stay. Under the open stream menu, which covers th
 
 | Layout | On the screen | Camera |
 |---|---|---|
-| Clean (default) | Floating stick, A B X Y, RT, LT and the drawer's button; the drawer shows the rest at fixed places (L3 and R3 beside the fan) and closes 4 s after the last use | Free space on the right |
+| Clean (default) | Floating stick, A B X Y, RT, LT and the drawer's button; the drawer shows the rest at fixed places (L3 and R3 beside the drawer's button) and closes 4 s after the last use | Free space on the right |
 | All buttons | Every button around the camera's area | Free space on the right |
 | Like a gamepad | Two fixed sticks, the D-pad and the buttons in a pad's places; a finger slides between the face buttons | The right stick |
 
