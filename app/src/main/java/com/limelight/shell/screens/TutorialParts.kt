@@ -413,7 +413,7 @@ private fun Burst(modifier: Modifier) {
 
 /**
  * The end page's one button, the game overview's Play 1:1 (GameOverview.OverviewButton, primary): the 86 px gold capsule, its focus
- * lift and press squeeze, the overview's ring (a 4 px accent band 2 px out with its soft glow) and Play's living gold sweep.
+ * lift and press squeeze, the overview's ring (a 4 px accent band 3 px out, the gap clear, with its soft glow) and Play's living gold sweep.
  */
 @Composable
 internal fun TutorialStartButton(label: String, icon: String, onClick: () -> Unit, requester: FocusRequester, room: Float = 44f) {
@@ -449,11 +449,13 @@ internal fun TutorialStartButton(label: String, icon: String, onClick: () -> Uni
                 .then(ownLayer)
                 .drawBehind {
                     if (!focused) return@drawBehind
-                    // The overview's ring: RingStyle(2f, 999f), a 4 px band and its 30 px glow
+                    // The overview's ring round a button: RingStyle.BUTTON, a 4 px band and its 30 px glow
                     val w = stagePx(4f, stage)
-                    val pad = stagePx(2f, stage)
+                    val pad = stagePx(RingStyle.BUTTON.pad, stage)
                     val r = size.height / 2f + pad
                     glow.draw(this, -pad - w, -pad - w, size.width + pad + w, size.height + pad + w, r + w, colors.glow, stagePx(30f, stage), strokeWidth = w * 2f)
+                    drawRoundRect(colors.bg, Offset(-pad / 2f, -pad / 2f), androidx.compose.ui.geometry.Size(size.width + pad, size.height + pad),
+                        androidx.compose.ui.geometry.CornerRadius(r - pad / 2f), style = Stroke(pad))
                     val out = pad + w / 2f
                     if (wave != null) wave.draw(this, -out, -out, size.width + 2f * out, size.height + 2f * out, r + w / 2f, 4f, stagePx(1f, stage), 1f / 1.06f, 1f, colors.accent)
                     else drawRoundRect(colors.accent, Offset(-out, -out),

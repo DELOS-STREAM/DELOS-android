@@ -1349,8 +1349,8 @@ internal fun OverviewButton(
                 scaleX = s
                 scaleY = s
             }
-            // The shared ring's 4 px band sits 2..6 px outside the pill (b.html `inset: -6px`), with the capsule's own radius
-            .overviewTarget(id, requester, HEAD, group = "buttons", locked = true, ring = RingStyle(2f, 999f),
+            // The shared ring's 4 px band sits 3..7 px outside the pill, inside Play's sweep, with the capsule's own radius
+            .overviewTarget(id, requester, HEAD, group = "buttons", locked = true, ring = RingStyle.BUTTON,
                 visualMotion = { scale.value + pulse.amount }),
     ) {
         if (primary) PlayEffect(effectShown, effectShown && effectRunning && foreground && window.isWindowFocused, reduced)

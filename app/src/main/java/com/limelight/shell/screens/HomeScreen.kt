@@ -175,7 +175,6 @@ import com.limelight.shell.ui.Unbounded
 import com.limelight.shell.ui.fadeMask
 import com.limelight.shell.ui.focusEffects
 import com.limelight.shell.ui.glass
-import com.limelight.shell.ui.focusPulse
 import com.limelight.shell.ui.hsl
 import com.limelight.shell.ui.gameHeaderTint
 import com.limelight.shell.ui.px
@@ -1836,14 +1835,12 @@ private fun GameTile(
                 clickCue = if (running != null && running.id != app.id) null else Cue.SELECT,
                 origin = if (wide) TransformOrigin(1f, .5f) else TransformOrigin.Center,
                 onFocusChange = { if (it) onFocused(index, app) },
-                // The cover stays lit (ring, scale, colors, pulse) while its context menu is open
+                // The cover stays lit (ring, scale, colors) while its context menu is open
                 onLookChange = { focused = it },
                 // Touch: a first tap on a cover only focuses it (its hero, info and chips follow), a tap on the focused cover starts it,
                 // so a tap meant to look at a game never launches it (the Settings rows' rule, issue #92)
                 onTouchTap = { wasFocused -> wasFocused },
             )
-            // The online pulse of the start screen, around the selected game
-            .then(if (focused) Modifier.focusPulse(geometry.corner) else Modifier)
             .staggerEntrance()
             .size((if (wide) geometry.wide else geometry.tile).px, geometry.height.px)
             .clip(RoundedCornerShape(geometry.corner.px))

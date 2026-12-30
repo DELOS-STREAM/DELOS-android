@@ -33,8 +33,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.min
 
-/** How the gold ring sits around a focusable part of the overview: [pad] stage pixels outside it, its corner (999: a pill). */
-internal data class RingStyle(val pad: Float = 6f, val corner: Float = 999f)
+/**
+ * How the gold ring sits around a focusable part of the overview: [pad] stage pixels outside it, its corner (999: a pill). [clear]: the gap is
+ * filled with the background colour, as [com.limelight.shell.ui.focusEffects] fills it.
+ */
+internal data class RingStyle(val pad: Float = 6f, val corner: Float = 999f, val clear: Boolean = false) {
+    companion object {
+        /** A button's: a pill may be filled with the ring's own colour (Play), so its gap is the chips' and clear, or the two melt together. */
+        val BUTTON = RingStyle(ChipFocus.LOOK.outset, 999f, clear = true)
+    }
+}
 
 /**
  * The overview's groups of focusable parts and their gaps (docs/GUI.md, "Focus spacing"): the shared ring is a 4 px band [RingStyle.pad]
@@ -115,10 +123,12 @@ internal class OverviewFocus(private val scope: CoroutineScope) {
 
     private var carry = Rect.Zero
     private var carryCorner = 0f
+    private var carryClear = 0f
     private val progress = Animatable(1f)
     private var job: Job? = null
     private var shownRect: Rect? = null
     private var shownCorner = 0f
+    private var shownClear = 0f
 
     /** The ring's opacity: it fades in as the overview appears and out as it leaves. */
     val alpha = Animatable(0f)
@@ -132,6 +142,7 @@ internal class OverviewFocus(private val scope: CoroutineScope) {
         if (glide && from != null && now != null && alpha.value > 0f) {
             carry = Rect(from.left - now.first.left, from.top - now.first.top, from.right - now.first.right, from.bottom - now.first.bottom)
             carryCorner = shownCorner - now.second
+            carryClear = shownClear - (if (target.ring.clear) target.ring.pad else 0f)
             job = scope.launch {
                 progress.snapTo(0f)
                 progress.animateTo(1f, tween(Motion.RING, easing = Motion.Glide))
@@ -139,6 +150,7 @@ internal class OverviewFocus(private val scope: CoroutineScope) {
         } else {
             carry = Rect.Zero
             carryCorner = 0f
+            carryClear = 0f
             scope.launch { progress.snapTo(1f) }
         }
     }
@@ -188,11 +200,18 @@ internal class OverviewFocus(private val scope: CoroutineScope) {
         } else (shownRect ?: return) to shownCorner
         shownRect = rect
         shownCorner = corner
+        // The clear gap grows and closes as the ring glides between a button and a picture
+        if (target != null && now != null) shownClear = ((if (target.ring.clear) target.ring.pad else 0f) + carryClear * rest).coerceAtLeast(0f)
         if (a <= 0f) return
         val width = 4f * k
         glow.draw(
             this, rect.left - width, rect.top - width, rect.right + width, rect.bottom + width,
             corner + width, colors.glow.copy(alpha = colors.glow.alpha * a), (30f * k).coerceAtLeast(1f), strokeWidth = width * 2f,
+        )
+        val gap = shownClear * k
+        if (gap > 0f) drawRoundRect(
+            colors.bg.copy(alpha = a), topLeft = Offset(rect.left + gap / 2f, rect.top + gap / 2f), size = Size(rect.width - gap, rect.height - gap),
+            cornerRadius = CornerRadius((corner - gap / 2f).coerceAtLeast(0f)), style = Stroke(gap),
         )
         if (wave != null) wave.draw(
             this, rect.left - width / 2f, rect.top - width / 2f, rect.width + width, rect.height + width, corner + width / 2f, 4f, k, 1f, a, colors.accent,
