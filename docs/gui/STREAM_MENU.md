@@ -268,10 +268,13 @@ The design is "Console tiles" (prototype B, approved):
 ### 2.2 Ownership and entry points
 
 - `StreamMenu` owns every stream-menu entry point, including controller, touch and Back.
-- The controller's **Guide/Home** button is **Guide on the PC** from the press, a short press too (Steam overlay, Game Bar; on a
-  PlayStation stream PS), and never opens the stream menu (owner, 2026-12-20,
-  [#320](https://github.com/DELOS-STREAM/DELOS-android/issues/320); until 1.7.1 a tap opened the menu and a hold sent Guide).
-  `GuideTapHold.pressGuide`.
+- The controller's **Guide/Home** button never opens the stream menu unless the player recorded it. On a **PC stream** (owner, 2026-12-30; from 1.7.2 it was
+  Guide from the press, which opens no Task View where the PC emulates a DualSense or Steam takes the button): a tap is one short Guide press on release
+  (Steam overlay, Game Bar; [#320](https://github.com/DELOS-STREAM/DELOS-android/issues/320)), a hold of 300 ms Windows' **Task View** without any Guide. Another button,
+  a trigger or a stick used while Home is down and undecided makes it Guide from then until its release, for Steam's Guide chords: Guide goes out first, in a
+  packet of its own. Only a new press, pull or push past the middle on the same controller counts, not what was held before nor a release. A Home that is recorded
+  for the stream menu is Guide from the press. On a console it is the console's own button from the press. Controllers driven over USB are the same.
+  `GuideTapHold`, `ControllerHandler.freshInput`, test `HomeOnAPcTest`.
 - **Select + Start** pressed together always open the stream menu, on every stream and every controller (owner, 2026-12-28): press
   both in any order and let go of both; the same closes the menu. The player's own button or combination (Settings → Controls →
   **Extra stream menu button**, `ui_stream_menu_buttons`) works beside it; absent, empty (Not set) or Select + Start itself mean none

@@ -37,7 +37,7 @@
     <string name="tutorial_stream_chord_try">Press %1$s together, then release</string>
     <string name="hint_guide_title">Guide on your PC</string>
     <string name="hint_guide_handheld">Press Guide, or hold Back for half a second, and your PC gets the Guide button: the Steam overlay or the Game Bar.</string>
-    <string name="hint_guide_back">Press Guide or tap Back, and your PC gets the Guide button: the Steam overlay or the Game Bar. Hold Back for Task View on Windows.</string>
+    <string name="hint_guide_back">Press Guide or tap Back, and your PC gets the Guide button: the Steam overlay or the Game Bar. Hold either for Task View on Windows.</string>
     <string name="tutorial_leave_title">Disconnect or quit</string>
     <string name="tutorial_leave_body">Disconnect leaves the game running on your PC, so you can jump back in later. Quit app closes the game on your PC, without asking.</string>
     <string name="tutorial_leave_try">Choose Disconnect</string>

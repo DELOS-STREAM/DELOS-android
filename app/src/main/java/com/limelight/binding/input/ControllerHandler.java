@@ -127,6 +127,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     private final int ownMenuButtons;
     /** The controller's Share is DELOS' own screenshot on every stream (owner, 2026-12-30), unless the player recorded it for the stream menu. */
     private final boolean shareIsScreenshot;
+    /** Home is the host's from the press: a console's own button, or recorded for the stream menu, whose combination may be held long. */
+    private final boolean homeFromThePress;
     private final GameGestures gestures;
     private final InputManager inputManager;
     private final Vibrator deviceVibrator;
@@ -170,6 +172,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         this.prefConfig = prefConfig;
         final java.util.Set<Integer> recorded = com.limelight.shell.settings.StreamMenuSettings.additionalButtons(activityContext);
         this.ownMenuButtons = menuFlags(recorded);
+        this.homeFromThePress = conn instanceof ConsoleConnection || recorded.contains(KeyEvent.KEYCODE_BUTTON_MODE);
         this.shareIsScreenshot = !recorded.contains(KeyEvent.KEYCODE_MEDIA_RECORD);
 		
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -1634,6 +1637,26 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return;
         }
 
+        // Delos: another button while Home is down and undecided is a chord (Steam's Guide chords): Guide goes down first, in a state of its own
+        if (originalContext instanceof InputDeviceContext) {
+            final InputDeviceContext context = (InputDeviceContext) originalContext;
+            final int fresh = context.freshInput();
+            if (fresh != 0 && context.guideTapHold.gesture.chord()) {
+                final int buttons = context.inputMap;
+                final byte left = context.leftTrigger, right = context.rightTrigger;
+                context.inputMap = buttons & ~fresh | ControllerPacket.SPECIAL_BUTTON_FLAG;
+                if ((fresh & L2_PULLED) != 0) context.leftTrigger = 0;
+                if ((fresh & R2_PULLED) != 0) context.rightTrigger = 0;
+                sendFusedState(context);
+                context.inputMap = buttons | ControllerPacket.SPECIAL_BUTTON_FLAG;
+                context.leftTrigger = left;
+                context.rightTrigger = right;
+            }
+        }
+        sendFusedState(originalContext);
+    }
+
+    private void sendFusedState(GenericControllerContext originalContext) {
         assignControllerNumberIfNeeded(originalContext);
 
         // Take the context's controller number and fuse all inputs with the same number
@@ -3071,7 +3094,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             keyCode = handleFlipFaceButtons(keyCode);
         }
 
-        // Delos: Guide/Home comes up on the host with the button, and so does a console's Back; on a PC stream Back is a tap or a hold (handleButtonDown)
+        // Delos: what is down on the host comes up with the button; on a PC stream Guide/Home and Back are a tap or a hold (handleButtonDown)
         TapHoldButton tapHold = context.tapHold(keyCode);
         if (tapHold != null) {
             tapHold.cancelTimer();
@@ -3344,33 +3367,21 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             keyCode = handleFlipFaceButtons(keyCode);
         }
 
-        // Delos: Guide/Home is Guide on the PC from the press (DELOS-android#320). Back is the console's own button from the press as well;
-        // on a PC stream it is decided on release (a tap: Guide) or after the hold time (Task View), or with the preference off as in
-        // issue #102 (a tap: the stream menu, a hold: Guide)
+        // Delos: on a console Guide/Home and Back are its own button from the press. On a PC stream both are decided on release (a tap: Guide) or
+        // after the hold time (Task View); Back with the preference off as in issue #102 (a tap: the stream menu, a hold: Guide)
         TapHoldButton tapHold = context.tapHold(keyCode);
         if (tapHold != null) {
-            if (keyCode == KeyEvent.KEYCODE_BUTTON_MODE) {
+            final boolean home = keyCode == KeyEvent.KEYCODE_BUTTON_MODE;
+            if (home) {
                 context.hasMode = true;
             }
             // Held over the end of a menu or a lost focus, it repeats: only a new press counts
             if (event.getRepeatCount() > 0) return true;
-            if (keyCode == KeyEvent.KEYCODE_BUTTON_MODE || conn instanceof ConsoleConnection) {
+            if (home ? homeFromThePress : conn instanceof ConsoleConnection) {
                 if (tapHold.gesture.pressGuide(event.getEventTime())) refreshGuideState(context);
                 return true;
             }
-            if (tapHold.gesture.onDown(event.getEventTime(), prefConfig.backGameBar)) {
-                final InputDeviceContext ctx = context;
-                tapHold.timer = () -> {
-                    tapHold.timer = null;
-                    GuideTapHold.Action action = tapHold.gesture.onHoldTimeout(SystemClock.uptimeMillis());
-                    if (action == GuideTapHold.Action.GUIDE_DOWN) {
-                        refreshGuideState(ctx);
-                    } else if (action == GuideTapHold.Action.TASK_VIEW) {
-                        StreamKeyHandler.sendKeys(conn, TASK_VIEW_KEYS);
-                    }
-                };
-                mainThreadHandler.postAtTime(tapHold.timer, event.getEventTime() + tapHold.gesture.holdMs());
-            }
+            tapHold.press(context, event.getEventTime(), home || prefConfig.backGameBar);
             return true;
         }
 
@@ -3631,6 +3642,15 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             context.usbShareDown = share;
             buttonFlags &= ~ControllerPacket.MISC_FLAG;
         }
+        // The Guide/PS button of a controller DELOS drives over USB (a wired DualSense), like that of one Android drives (handleButtonDown): its flag
+        // reaches the host only through that decision, made here so that a chord's Guide goes out before the other button. With the menu open it is
+        // no press for the PC, and held over the menu's end no new one
+        final boolean guide = (buttonFlags & ControllerPacket.SPECIAL_BUTTON_FLAG) != 0;
+        if (guide != context.usbGuideDown) {
+            context.usbGuideDown = guide;
+            if (!guide) usbGuideUp(context);
+            else if (!inputSuspended && (!menuOpen || conn instanceof ConsoleConnection)) usbGuideDown(context);
+        }
         if (!menuOpen) {
             final int triggers = (leftTrigger > TRIGGER_PULLED ? L2_PULLED : 0) | (rightTrigger > TRIGGER_PULLED ? R2_PULLED : 0);
             final int all = buttonFlags | triggers & ownMenuButtons;
@@ -3668,13 +3688,6 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         context.leftTrigger = (byte)(leftTrigger * 0xFF);
         context.rightTrigger = (byte)(rightTrigger * 0xFF);
 
-        // Delos: the Guide/PS button of a controller DELOS drives over USB (a wired DualSense) is a tap (the stream menu) or a hold
-        // (Guide on the host), like a controller Android drives (issue #102); its flag reaches the host only through that decision
-        boolean guide = !inputSuspended && (buttonFlags & ControllerPacket.SPECIAL_BUTTON_FLAG) != 0;
-        if (guide != context.usbGuideDown) {
-            context.usbGuideDown = guide;
-            mainThreadHandler.post(() -> usbGuideEdge(context, guide));
-        }
         buttonFlags &= ~ControllerPacket.SPECIAL_BUTTON_FLAG;
         // While the stream menu is open, this controller drives it and the host sees it let go
         if (menuOpen) {
@@ -3692,7 +3705,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             }
             return;
         }
-        if (context.guideTapHold.gesture.isGuideDown()) buttonFlags |= ControllerPacket.SPECIAL_BUTTON_FLAG;
+        if (context.guideHeld()) buttonFlags |= ControllerPacket.SPECIAL_BUTTON_FLAG;
         context.inputMap = buttonFlags;
 
         sendControllerInputPacket(context);
@@ -3734,6 +3747,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     /** A USB controller's triggers beside its buttons: no flags of a packet. */
     private static final int L2_PULLED = 1 << 30, R2_PULLED = 1 << 29;
+    /** And its sticks. */
+    private static final int LEFT_PUSHED = 1 << 28, RIGHT_PUSHED = 1 << 27;
+    private static final int STICK_PUSHED = 0x7FFE / 2;
     /** How far a trigger moves (of 1) to be a press. */
     private static final float TRIGGER_PULLED = 0.5f;
 
@@ -3761,14 +3777,20 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     /** How far a stick moves (of 1) to be a menu direction. */
     private static final float MENU_STICK = 0.6f;
 
-    /** Delos: an edge of a USB controller's Guide/PS button, on the main thread: Guide on the PC, as handleButtonDown/Up. */
-    private void usbGuideEdge(InputDeviceContext context, boolean down) {
+    /** Delos: a USB controller's Guide/PS button went down, as handleButtonDown. */
+    private void usbGuideDown(InputDeviceContext context) {
+        final long now = SystemClock.uptimeMillis();
+        if (!homeFromThePress) context.guideTapHold.press(context, now, true);
+        else if (context.guideTapHold.gesture.pressGuide(now)) refreshGuideState(context);
+    }
+
+    /** Delos: and up, as handleButtonUp. */
+    private void usbGuideUp(InputDeviceContext context) {
         TapHoldButton tapHold = context.guideTapHold;
-        if (down) {
-            if (tapHold.gesture.pressGuide(SystemClock.uptimeMillis())) refreshGuideState(context);
-            return;
-        }
-        if (tapHold.gesture.onUp() == GuideTapHold.Action.GUIDE_UP) refreshGuideState(context);
+        tapHold.cancelTimer();
+        GuideTapHold.Action action = tapHold.gesture.onUp();
+        if (action == GuideTapHold.Action.GUIDE_UP) refreshGuideState(context);
+        else if (action == GuideTapHold.Action.GUIDE_TAP) tapHold.pulseGuide(context);
     }
 
     @Override
@@ -3926,12 +3948,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (back || guide) refreshGuideState(context);
     }
 
-    /** Preserve Guide while either physical button or the short Back pulse still owns it. */
+    /** Preserve Guide while either physical button or a tap's short pulse still owns it. */
     private void refreshGuideState(InputDeviceContext context) {
-        boolean guide = context.guideTapHold.gesture.isGuideDown()
-                || context.backTapHold.gesture.isGuideDown()
-                || context.backTapHold.pulseRelease != null;
-        if (guide) context.inputMap |= ControllerPacket.SPECIAL_BUTTON_FLAG;
+        if (context.guideHeld()) context.inputMap |= ControllerPacket.SPECIAL_BUTTON_FLAG;
         else context.inputMap &= ~ControllerPacket.SPECIAL_BUTTON_FLAG;
         sendControllerInputPacket(context);
     }
@@ -3939,8 +3958,26 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     /** One Guide/Home or Back button: its tap/hold decision and the hold timer of the current press. */
     final class TapHoldButton {
         final GuideTapHold gesture = new GuideTapHold();
-        Runnable timer;
-        Runnable pulseRelease;
+        // A USB controller's reports come on a thread of their own
+        volatile Runnable timer;
+        volatile Runnable pulseRelease;
+
+        /** The button went down on a PC stream: the release or the hold time decides. {@code windows}: Guide and Task View. */
+        void press(InputDeviceContext context, long at, boolean windows) {
+            if (!gesture.onDown(at, windows)) return;
+            timer = () -> {
+                timer = null;
+                GuideTapHold.Action action = gesture.onHoldTimeout(SystemClock.uptimeMillis());
+                if (action == GuideTapHold.Action.GUIDE_DOWN) {
+                    refreshGuideState(context);
+                } else if (action == GuideTapHold.Action.TASK_VIEW) {
+                    StreamKeyHandler.sendKeys(conn, TASK_VIEW_KEYS);
+                }
+            };
+            mainThreadHandler.postAtTime(timer, at + gesture.holdMs());
+        }
+
+        boolean holdsGuide() { return gesture.isGuideDown() || pulseRelease != null; }
 
         void pulseGuide(InputDeviceContext context) {
             if (pulseRelease != null) mainThreadHandler.removeCallbacks(pulseRelease);
@@ -3953,8 +3990,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
 
         void cancelTimer() {
-            if (timer != null) {
-                mainThreadHandler.removeCallbacks(timer);
+            final Runnable waiting = timer;
+            if (waiting != null) {
+                mainThreadHandler.removeCallbacks(waiting);
                 timer = null;
             }
         }
@@ -4049,6 +4087,28 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return null;
         }
         public boolean hasMode;
+        boolean guideHeld() { return guideTapHold.holdsGuide() || backTapHold.holdsGuide(); }
+
+        /** What is pressed, pulled and pushed as it was sent last ([freshInput]). */
+        private int inputBefore;
+
+        /**
+         * What was pressed, pulled or pushed past the middle since the last state sent, Guide aside: with Home down and undecided it makes a chord.
+         * What was held before is none, and a release neither.
+         */
+        int freshInput() {
+            int now = inputMap & ~ControllerPacket.SPECIAL_BUTTON_FLAG;
+            if ((leftTrigger & 0xFF) > 0x7F) now |= L2_PULLED;
+            if ((rightTrigger & 0xFF) > 0x7F) now |= R2_PULLED;
+            if (pushed(leftStickX, leftStickY)) now |= LEFT_PUSHED;
+            if (pushed(rightStickX, rightStickY)) now |= RIGHT_PUSHED;
+            final int fresh = now & ~inputBefore;
+            inputBefore = now;
+            return fresh;
+        }
+
+        private boolean pushed(short x, short y) { return Math.hypot(x, y) > STICK_PUSHED; }
+
         /** Delos: the Guide/PS button of a USB controller (reportControllerState) is down. */
         public boolean usbGuideDown;
         /** Delos: its Share is down. */

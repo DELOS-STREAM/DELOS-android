@@ -6,7 +6,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** Back (issue #102): a tap opens the stream menu, a hold sends Guide; Guide/Home is Guide from the press (#320). Fake clock. */
+/** The presses of Guide/Home and Back: a tap, a hold, a chord, and a console's button from the press. Fake clock. */
 public class GuideTapHoldTest {
     /** The fake clock: milliseconds since the test started. */
     private long now = 1_000;
@@ -18,7 +18,7 @@ public class GuideTapHoldTest {
     }
 
     @Test
-    public void guideIsGuideOnThePcFromThePressAndNeverOpensTheMenu() {
+    public void aConsolesButtonIsDownFromThePress() {
         assertTrue("Guide goes down at once", g.pressGuide(now));
         assertTrue(g.isGuideDown());
         assertFalse("a repeat of the held button changes nothing", g.pressGuide(now + 50));
@@ -26,6 +26,21 @@ public class GuideTapHoldTest {
         advance(80);
         assertEquals("a short press is still Guide, no menu", GuideTapHold.Action.GUIDE_UP, g.onUp());
         assertFalse(g.isGuideDown());
+    }
+
+    @Test
+    public void aChordIsGuideUntilTheReleaseAndEndsTheDecision() {
+        assertFalse("nothing is down", g.chord());
+        g.onDown(now, true);
+        assertTrue(g.chord());
+        assertTrue(g.isGuideDown());
+        assertFalse("once", g.chord());
+        assertEquals(GuideTapHold.Action.NONE, g.onHoldTimeout(now + GuideTapHold.WINDOWS_HOLD_MS));
+        assertEquals("no pulse", GuideTapHold.Action.GUIDE_UP, g.onUp());
+        g.onDown(now, true);
+        g.onHoldTimeout(now + GuideTapHold.WINDOWS_HOLD_MS);
+        assertFalse("Task View was it", g.chord());
+        assertEquals(GuideTapHold.Action.NONE, g.onUp());
     }
 
     @Test
