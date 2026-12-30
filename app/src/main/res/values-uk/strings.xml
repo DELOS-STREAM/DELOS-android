@@ -6,10 +6,6 @@
     <string name="scut_game_running">%1$s уже запущено · спершу заверши її в DELOS</string>
     <string name="scut_other_game_running">Інший застосунок уже запущено · спершу заверши його в DELOS</string>
 
-    <string name="configuration_mode_move_buttons">Режим переміщення кнопок</string>
-    <string name="configuration_mode_resize_buttons">Режим зміни розміру кнопок</string>
-    <string name="configuration_mode_disable_enable_buttons">Режим вмикання/вимикання кнопок</string>
-    <string name="configuration_mode_exiting">Вихід із режиму налаштування</string>
     <string name="help_loading_title">Перегляд довідки</string>
     <string name="help_loading_msg">Завантаження довідки…</string>
 
@@ -30,8 +26,6 @@
     <string name="conn_metered">Увага: активне мережеве з’єднання з обмеженим трафіком!</string>
     <string name="conn_starting">Запуск</string>
 
-    <string name="yes">Так</string>
-    <string name="no">Ні</string>
     <string name="help">Довідка</string>
     <string name="slow_connection_msg">Повільне з’єднання з ПК\nЗнизь бітрейт</string>
     <string name="poor_connection_msg">Погане з’єднання з ПК</string>
@@ -130,8 +124,6 @@
     <string name="summary_checkbox_mouse_nav_buttons">Увімкнення може зламати правий клік на деяких пристроях із помилками</string>
 
     <string name="title_checkbox_vibrate_keyboard">Вібрація під час натискання</string>
-    <string name="dialog_title_reset_osc">Скинути розташування</string>
-    <string name="dialog_text_reset_osc">Точно видалити збережене розташування екранних елементів керування?</string>
     <string name="suffix_osc_opacity">%</string>
 
     <string name="category_ui_settings">Налаштування інтерфейсу</string>
@@ -256,10 +248,6 @@
     <string name="perf_overlay_lite_dectime">%1$.2fms</string>
     <string name="perf_overlay_lite_netdrops">%1$.2f%%</string>
     <string name="perf_overlay_lite_fps">%1$.2f</string>
-    <string name="title_import_keyboard_layout">Імпортувати розкладку клавіатури</string>
-    <string name="title_export_keyboard_layout">Експортувати розкладку клавіатури</string>
-    <string name="summary_import_keyboard_layout">Це замінить поточну розкладку.</string>
-    <string name="summary_export_keyboard_layout">Експортувати поточну розкладку клавіатури</string>
     <string name="title_manual_enter_bitrate">Власний бітрейт</string>
     <string name="summary_manual_enter_bitrate">Введи бітрейт вручну.\nМоже перевищувати максимум повзунка.</string>
     <string name="dialog_manual_enter_bitrate">Введи бітрейт у Mbps. Округлюється до 0.5.</string>
@@ -283,21 +271,11 @@
     <string name="title_auto_orientation">Орієнтація як у пристрою</string>
     <string name="summary_auto_orientation">Екран стріму відображається відповідно до орієнтації пристрою на початку стріму.</string>
     <string name="title_import_special_button">Імпортувати власні клавіші</string>
-    <string name="summary_import_special_button">Доступні в меню «Назад» і спеціальних клавішах.\nУвага: імпорт замінить поточну конфігурацію, зроби резервну копію.</string>
-    <string name="title_special_key_layout">Розкладка спеціальних клавіш</string>
-    <string name="title_show_virtual_key">Показувати віртуальні клавіші на екрані</string>
-    <string name="summary_show_virtual_key">Показувати шар віртуальних спеціальних клавіш на сенсорному екрані.</string>
-    <string name="title_default_layout_scheme">Типовий профіль розкладки</string>
-    <string name="summary_default_layout_scheme">Спочатку кожен профіль розкладки однаковий (створений на основі файлу keyboards.json), ти можеш видаляти й змінювати їх самостійно</string>
+    <string name="summary_import_special_button">Доступні в меню стріму, «Надіслати клавіші».\nУвага: імпорт замінить поточну конфігурацію, зроби резервну копію.</string>
     <string name="summary_vibrate_keyboard">Натискання екранної кнопки вмикає вібромотор телефона.</string>
-    <string name="title_square_buttons">Звичайні кнопки квадратні</string>
-    <string name="summary_square_buttons">Віртуальні кнопки мають квадратну форму, типово вони круглі.</string>
-    <string name="title_reset_keyboard_layout">Скинути віртуальну розкладку клавіатури</string>
-    <string name="summary_reset_keyboard_layout">Ініціалізувати розкладку спеціальних клавіш (скинути вибрану типову схему розкладки)</string>
     <string name="title_joyconfix">Виправлення Joy-Con</string>
     <string name="summary_joyconfix">Якщо JoyCon не працює або кнопки розпізнаються неправильно, спробуй увімкнути цю функцію. Для Android 10 і новіших</string>
     <string name="title_keyboard_opacity">Непрозорість клавіатури</string>
-    <string name="title_key_grid_free_stick">Плаваючі стіки</string>
     <string name="title_fullexdisplay_mode">Режим зовнішнього екрана</string>
     <string name="summary_fullexdisplay_mode">Дозволяє повністю занурений режим додаткового екрана з автоматичним підбором частоти оновлення й роздільної здатності. Ручні налаштування в цьому режимі не діють. Може працювати не на кожному пристрої чи екрані.</string>
     <string name="title_top_center_display">Вирівняти картинку вгору</string>
@@ -346,14 +324,13 @@
     <string name="title_checkbox_system_text_keyboard">Завжди використовувати системну клавіатуру</string>
     <string name="title_checkbox_enable_sticky_modifier_key_virtual_keyboard">Липкі клавіші-модифікатори</string>
     <string name="summary_checkbox_system_text_keyboard">Текстові поля в DELOS відкривають клавіатуру пристрою навіть із контролером.</string>
-    <string name="summary_checkbox_enable_sticky_modifier_key_virtual_keyboard">Використовувати липкі клавіші-модифікатори на віртуальній повній клавіатурі та власній екранній клавіатурі.</string>
+    <string name="summary_checkbox_enable_sticky_modifier_key_virtual_keyboard">Використовувати липкі клавіші-модифікатори на повній екранній клавіатурі.</string>
     <string name="mouse_mode_multi_touch">Мультитач</string>
     <string name="mouse_mode_absolute_touch">Миша йде за пальцем</string>
     <string name="mouse_mode_track_pad_natural">Трекпад (подвійний дотик, щоб тягнути)</string>
     <string name="mouse_mode_track_pad_gaming">Трекпад для ігор (утримуй, щоб тягнути)</string>
     <string name="mouse_mode_disabled">Вимкнено</string>
     <string name="mouse_mode_absolute_touch_swapped">Миша йде за пальцем (кнопки поміняно)</string>
-    <string name="keyboard_layout_set_1">Профіль 1</string>
     <string name="clipboard_sync_unsupported">Цей сервер не підтримує синхронізацію буфера обміну. Встанови або онови сервер до останньої версії Apollo.</string>
     <string name="send_clipboard_failed">Не вдалося надіслати буфер обміну</string>
     <string name="external_display_info">Підключено зовнішній екран: %1$dx%2$d, %3$.1fHz</string>
@@ -362,19 +339,8 @@
     <string name="get_clipboard_failed">Не вдалося отримати буфер обміну</string>
     <string name="send_clipboard_success">Буфер обміну успішно надіслано</string>
     <string name="get_clipboard_success">Буфер обміну успішно отримано</string>
-    <string name="cancel">Скасувати</string>
     <string name="unlocking_or_starting">Сервер запускається або ПК розблоковується, зачекай…</string>
 
-    <string name="keyboard_clear_all">Очистити все</string>
-    <string name="keyboard_clear_all_restore">Відновити</string>
-    <string name="keyboard_add_keys">Додати клавіші</string>
-    <string name="keyboard_select_keys">Вибери клавіші для додавання</string>
-    <string name="keyboard_keys_added">Успішно додано клавіш: %d</string>
-    <string name="keyboard_duplicates_skipped">Пропущено дублікатів: %d</string>
-    <string name="keyboard_configure_movable">Тепер ти можеш перемістити кнопку налаштувань.</string>
-    <string name="keyboard_load_error">Помилка завантаження конфігурації клавіатури: %s</string>
-    <string name="keyboard_add">Додати</string>
-    <string name="keyboard_key_custom">%s (власна)</string>
 
     <string name="title_enable_commit_text">Свайп і голосове введення</string>
     <string name="summary_enable_commit_text">Передавати багатосимвольний текст з екранних клавіатур (свайп-набір, підказки, голосовий ввід). Може зламати ігри, що очікують клавіші по одній.</string>

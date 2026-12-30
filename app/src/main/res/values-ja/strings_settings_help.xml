@@ -87,16 +87,8 @@
     <string name="help_checkbox_remember_zoom_pan">ストリームのズームと映像の位置を次回以降のセッションでも復元します。無効にすると、ズームとパンの調整は現在のストリーム終了時に破棄されます。</string>
     <string name="help_checkbox_enable_pip">他のAndroidアプリを使用している間も、ピクチャーインピクチャーの小さなウィンドウでストリームを表示し続けます。小さなウィンドウは視聴専用です。操作するには全画面のストリームに戻ってください。</string>
     <string name="help_checkbox_window_fullscreen">DELOS をウィンドウではなく画面全体で開きます。F11 でいつでも全画面とウィンドウを切り替えられます。</string>
-    <string name="help_seekbar_key_grid_opacity">映像に重ねて表示する特殊キーの不透明度を設定します。低くするとゲームがよく見え、高くするとキーが見つけやすくなります。フルキーボードの不透明度は別の設定です。</string>
-    <string name="help_checkbox_key_grid_free_stick">各仮想スティックの中心を固定せず、操作エリア内で移動できるようにします。親指を置く位置が毎回異なる場合に使用してください。</string>
-    <string name="help_checkbox_enable_keyboard">下で選択したレイアウトを使って、カスタムの特殊キーコントロールをストリーム上に表示します。これらのショートカットボタンは、画面上のフルキーボードとは別のものです。</string>
     <string name="help_checkbox_enable_clear_default_special_button">ストリームメニューの「キーを送信」リストから標準のショートカットを削除し、インポートしたコマンドだけを残します。標準のキーの組み合わせが必要な場合はオフにしてください。</string>
     <string name="help_checkbox_vibrate_keyboard">画面上のキーボードのキーをタップしたときに、このデバイスの振動モーターでタッチフィードバックを返します。ゲームの振動や物理キーボードの入力は変わりません。</string>
-    <string name="help_keyboard_axi_list">このプロフィールにある5つのカスタム特殊キーレイアウトのうち、どれを有効にするかを選択します。インポート、エクスポート、リセットは選択中のレイアウトに適用されるため、操作の前に正しいスロットを選んでください。</string>
-    <string name="help_checkbox_enable_keyboard_square">カスタム特殊キーのボタンを円ではなく四角で表示します。見分けやすい形を選んでください。ショートカットとPCに送信されるキーは変わりません。</string>
-    <string name="help_option_reset_osc">選択中の特殊キーレイアウトをすぐに初期設定に戻します。ほかのレイアウトスロットやプロフィールは変わりません。バックアップを残したい場合は、先に選択中のレイアウトをエクスポートしてください。</string>
-    <string name="help_import_keyboard_file">Androidのファイル選択画面から特殊キーレイアウトを読み込み、現在選択中のレイアウトスロットを置き換えます。既存のコントロールを残したい場合は、先にそのスロットをエクスポートしてください。</string>
-    <string name="help_export_keyboard_file">選択中の特殊キーレイアウトをファイルに保存します。ファイルはバックアップとして使うか、別のデバイスでインポートできます。ほかのレイアウトスロットは含まれません。</string>
     <string name="help_checkbox_enable_touch_sensitivity">下の感度スライダーを使って、マルチタッチ操作によるゲーム内の移動量や回転量を変更します。ストリームメニューからすぐにオン・オフを切り替えられます。</string>
     <string name="help_checkbox_enable_global_touch_sensitivity">カスタムのタッチ感度を画面全体に適用します。オフの場合は右半分にのみ適用され、左半分は通常の移動操作のまま使えます。</string>
     <string name="help_checkbox_enable_touch_sensitivity_rotation_auto">すばやく回転させるドラッグが画面の端に達したとき、タッチ位置を画面中央に戻します。端で止まらずに回転を続けられます。カスタムのタッチ感度と組み合わせて使用してください。</string>
@@ -111,7 +103,7 @@
     <string name="help_checkbox_full_range">16–235ではなく、0–255のフルレンジの映像輝度を要求します。PCとディスプレイ経路でレンジの解釈が一致している場合にのみ使用してください。一致しないと、暗部のディテールが失われたり、映像が白っぽくなったりします。</string>
     <string name="help_checkbox_prevent_packet_loss">約20 msごとにごく小さなパケットを送信し、Wi-Fiが省電力の休止状態に入るのを防ぎます。原因不明の周期的なパケットロスがある場合に試してください。弱い電波や混雑したネットワークは改善できません。</string>
     <string name="help_list_languages">DELOS のメニュー、ヘルプ、ストリーミングメッセージで使う言語を選択します。現在のストリーミングプロフィールだけでなく、アプリ全体に適用されます。</string>
-    <string name="help_import_special_button_file">「キーを送信」と特殊キーコントロール用のカスタムキーの組み合わせをインポートし、このプロフィールの現在のカスタムコマンドを置き換えます。コマンドを正しく読み込めるよう、説明されているファイル形式を使用してください。</string>
+    <string name="help_import_special_button_file">「キーを送信」用のカスタムキーの組み合わせをインポートし、このプロフィールの現在のカスタムコマンドを置き換えます。コマンドを正しく読み込めるよう、説明されているファイル形式を使用してください。</string>
     <string name="help_option_help_custom_keys">カスタムキーのコマンドファイルの書き方を表示します。ファイルを作成したら、「カスタムキーをインポート」でコマンドをこのプロフィールに読み込んでください。</string>
     <string name="help_pref_debug_info">ストリームを開始せずに診断画面を開きます。デバイスの詳細、コントローラーの識別子とセンサー、振動テスト、コントロールのプレビューを確認できます。ハードウェアの対応状況を調べたり、問題の情報を集めたりするのに使います。</string>
     <string name="help_about_diag_logs">イベントとエラーの記録を、最大2 MBまでこのデバイスに順次保存します。自動的に送信されることはありません。トラブルシューティングには下の項目から共有してください。エクスポート時に名前とアドレスは削除されます。オフにすると新しい記録が停止します。</string>
@@ -167,7 +159,6 @@
     <string name="help_dynamic_fps">PCに毎秒 %1$s フレームを要求します。高いレートほど動きが滑らかになりますが、PCとデコーダーの負荷が増えます。画面に表示できるのはリフレッシュレートまでです。ワープモードでは要求レートが倍増されます。</string>
     <string name="help_list_languages_default">DELOS が対応している最初のシステム言語を使います。対応言語がない場合は英語を使います。今後のシステム言語の変更にアプリを追従させたい場合に選択してください。</string>
     <string name="help_dynamic_language">システム言語とは別に、選択した言語を DELOS のメニュー、ヘルプ、ストリーミングメッセージに使います。翻訳のないテキストは英語で表示されます。この設定はすべてのプロフィールに適用されます。</string>
-    <string name="help_dynamic_keyboard_layout">このプロフィールで選択した特殊キーレイアウトのスロットを有効にします。インポートはこのスロットを置き換え、エクスポートはファイルに保存し、リセットは初期値に戻します。他の4つのスロットは変更されません。</string>
 
     <string name="help_note_unavailable">保存された選択は、現在の設定またはこのデバイスでは使用できません。</string>
     <string name="help_note_decoder">この端末のビデオデコーダーは %1$s に対応できません。ストリームは代わりに %2$s で開始します。設定は変わりません。</string>

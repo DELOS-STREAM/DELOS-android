@@ -212,10 +212,9 @@
 .ms[data-icon="geranos_toggles"] { --phosphor-glyph: "\e51c"; }
 .ms[data-icon="geranos_haptics"] { --phosphor-glyph: "\e23e"; }
 .ms[data-icon="picture_in_picture"] { --phosphor-glyph: "\e64c"; }
-.ms[data-icon="free_stick"] { --phosphor-glyph: "\e0a4"; }
+.ms[data-icon="pointer_speed"] { --phosphor-glyph: "\e0a4"; }
 .ms[data-icon="reset"] { --phosphor-glyph: "\e08a"; }
 .ms[data-icon="import"] { --phosphor-glyph: "\e232"; }
-.ms[data-icon="export"] { --phosphor-glyph: "\e61e"; }
 .ms[data-icon="language"] { --phosphor-glyph: "\e4a2"; }
 .ms[data-icon="debug"] { --phosphor-glyph: "\e5f4"; }
 .ms[data-icon="diagnostic_logs"] { --phosphor-glyph: "\e34e"; }
@@ -261,7 +260,6 @@
 .ms[data-icon="force_qwerty"] { --phosphor-glyph: "\e48a"; }
 .ms[data-icon="meta_key"] { --phosphor-glyph: "\e692"; }
 .ms[data-icon="clear_defaults"] { --phosphor-glyph: "\ec54"; }
-.ms[data-icon="square_buttons"] { --phosphor-glyph: "\e69a"; }
 .ms[data-icon="auto_sensitivity"] { --phosphor-glyph: "\e096"; }
 .ms[data-icon="cloud_download"] { --phosphor-glyph: "\e1ac"; }
 .ms[data-icon="image_choose"] { --phosphor-glyph: "\e2cc"; }

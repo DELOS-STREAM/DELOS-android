@@ -10,7 +10,7 @@ shown with the plain description "Touch controls".
 
 | Covered here | Specified elsewhere |
 |---|---|
-| Layouts, touch rules, what is sent to the PC, settings, what came over from the old on-screen gamepad | The special keys over the stream (key grid): [SCREEN_SHAPES.md](SCREEN_SHAPES.md#92-key-grid); the Full keyboard: [FULL_KEYBOARD.md](FULL_KEYBOARD.md) |
+| Layouts, touch rules, what is sent to the PC, settings, what came over from the old on-screen gamepad | The Full keyboard: [FULL_KEYBOARD.md](FULL_KEYBOARD.md) |
 | The Android overlay | The look of a control (`OscStyle`): [../DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) |
 
 ## Design
@@ -110,7 +110,7 @@ hidden, `makeRoom` for the statistics), never for a touch alone.
 ### Colours (`OscStyle`)
 
 Whatever is pressed or held wears the main colour of the stream's platform: the profile's palette for a PC, PlayStation's blue, XBOX's green (a console and the
-cloud). The key grid does the same.
+cloud).
 
 ### In the stream menu (`MenuPage.TOUCH`)
 
@@ -167,8 +167,7 @@ second run changes nothing.
 |---|---|
 | On or off, in a profile or for one game | DELOS Geranos on or off, unless that is stored already |
 | Opacity and vibration the player had changed (a game's own always count) | DELOS Geranos' opacity, and vibration on touch and of the game, unless stored already or DELOS Geranos was on |
-| Opacity and floating sticks, which the key grid used too | The key grid's own `seekbar_key_grid_opacity`, `checkbox_key_grid_free_stick` |
-| Hide with a gamepad, only L3 and R3, Guide button, floating stick background, moved buttons | Deleted |
+| Hide with a gamepad, only L3 and R3, Guide button, floating sticks and their background, moved buttons | Deleted |
 
 The same run carries the size over (`seekbar_geranos_size`, percent of one size for every screen, to `seekbar_geranos_scale`, percent of what suits the screen): a size the player had set
 stays as large in the hand on this device's screen, to the slider's nearest step and within its 80 to 130 %; 100 stays 100, so an unchanged size grows on a tablet.

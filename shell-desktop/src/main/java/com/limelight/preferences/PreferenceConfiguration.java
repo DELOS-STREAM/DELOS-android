@@ -113,15 +113,8 @@ public class PreferenceConfiguration {
 
     // Portrait mode
     private static final String CHECKBOX_AUTO_ORIENTATION = "checkbox_auto_orientation";
-    // On-screen special keys
-    private static final String CHECKBOX_ENABLE_KEYBOARD = "checkbox_enable_keyboard";
-
-    // On-screen special keys: vibration
+    // The Full keyboard: vibration
     private static final String CHECKBOX_ENABLE_KEYBOARD_VIBRATE = "checkbox_vibrate_keyboard";
-
-    // On-screen special keys: their opacity, and sticks that start where the thumb lands
-    public static final String KEY_GRID_OPACITY = "seekbar_key_grid_opacity";
-    public static final String KEY_GRID_FREE_STICK = "checkbox_key_grid_free_stick";
 
     // Touchscreen sensitivity
     private static final String SEEKBAR_TOUCH_SENSITIVITY = "seekbar_touch_sensitivity_opacity_x";
@@ -219,7 +212,6 @@ public class PreferenceConfiguration {
     public boolean pyroWaveChroma444;
     public int framePacingWarpFactor = 0;
     public int deadzonePercentage;
-    public int keyGridOpacity;
     public int oscKeyboardOpacity;
     public boolean enforceDisplayMode, useVirtualDisplay, playHostAudio, disableWarnings;
     public ScaleMode videoScaleMode;
@@ -250,12 +242,8 @@ public class PreferenceConfiguration {
     public int resolutionScaleFactor;
     // Portrait mode
     public boolean autoOrientation;
-    // Virtual on-screen keyboard keys
-    public boolean enableKeyboard;
     // Fix Joy-Con D-pad
     public boolean enableJoyConFix;
-
-    public boolean keyGridFreeStick;
 
     public boolean enableFullExDisplay;
 
@@ -294,8 +282,6 @@ public class PreferenceConfiguration {
     public boolean enableCommitText;
 
     public boolean enableKeyboardVibrate;
-
-    public boolean enableKeyboardSquare;
 
     // Official virtual button style
 
@@ -856,8 +842,6 @@ public class PreferenceConfiguration {
 
         config.deadzonePercentage = prefs.getInt(DEADZONE_PREF_STRING, DEFAULT_DEADZONE);
 
-        config.keyGridOpacity = prefs.getInt(KEY_GRID_OPACITY, DEFAULT_OPACITY);
-
         // Checkbox preferences
         config.disableWarnings = prefs.getBoolean(DISABLE_TOASTS_PREF_STRING, DEFAULT_DISABLE_TOASTS);
         config.enforceDisplayMode = prefs.getBoolean(ENFORCE_DISPLAY_MODE_PREF_STRING, DEFAULT_ENFORCE_DISPLAY_MODE);
@@ -912,16 +896,12 @@ public class PreferenceConfiguration {
         config.resolutionScaleFactor = prefs.getInt(RESOLUTION_SCALE_FACTOR_PREF_STRING, DEFAULT_RESOLUTION_SCALE_FACTOR);
 
 
-        config.enableKeyboard = prefs.getBoolean(CHECKBOX_ENABLE_KEYBOARD,false);
-
         config.enableKeyboardVibrate = prefs.getBoolean(CHECKBOX_ENABLE_KEYBOARD_VIBRATE,false);
         // Joy-Con compatibility (the key of the Settings row; an older reader asked for "checkbox_joycon_fix", which nothing writes)
         config.enableJoyConFix = prefs.getBoolean("checkbox_enable_joyconfix",false);
         // Full keyboard opacity
         config.oscKeyboardOpacity = prefs.getInt("seekbar_keyboard_axi_opacity",DEFAULT_OPACITY);
 
-
-        config.keyGridFreeStick = prefs.getBoolean(KEY_GRID_FREE_STICK, false);
 
         config.enableFullExDisplay=prefs.getBoolean("checkbox_enable_fullexdisplay",false);
 
@@ -943,8 +923,6 @@ public class PreferenceConfiguration {
         config.disableDefaultExtraKeys =prefs.getBoolean("checkbox_enable_clear_default_special_button", false);
 
         config.enableCommitText = prefs.getBoolean(CHECKBOX_ENABLE_COMMIT_TEXT, DEFAULT_ENABLE_COMMIT_TEXT);
-
-        config.enableKeyboardSquare=prefs.getBoolean("checkbox_enable_keyboard_square",false);
 
         config.touchPadSensitivity=prefs.getInt("seekbar_touchpad_sensitivity_opacity",100);
 

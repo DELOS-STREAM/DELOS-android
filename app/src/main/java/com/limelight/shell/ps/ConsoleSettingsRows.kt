@@ -69,7 +69,7 @@ internal fun consoleSettings(
     // A Pearl or Tide that is on but too slow for these settings is turned off (owner, 2026-12-14)
     LaunchedEffect(gpu) { gpu?.let { stream.turnOffWhatDoesNotFit(it) } }
     val forAll = com.limelight.shell.screens.catalogRows(catalog.visible.filter { SettingScopes.global(it.row) }, stream, values, caps, gpu,
-        com.limelight.shell.screens.settingsActions(profiles, shared, back)) { spec, value ->
+        com.limelight.shell.screens.settingsActions(shared, back)) { spec, value ->
         // The profile's own store, which knows what else follows (a cutout and the PC's resolution); choosing the value the profile has counts too
         shared.write(spec, value)
         ConsoleStorage.settle(context, listOf(spec.key))

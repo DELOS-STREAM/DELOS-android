@@ -89,16 +89,8 @@
     <string name="help_checkbox_remember_zoom_pan">在之后的会话中恢复串流的缩放和画面位置。关闭时，当前串流结束后会丢弃缩放和平移调整。</string>
     <string name="help_checkbox_enable_pip">使用其他 Android 应用时，在画中画小窗口中继续显示串流。小窗口仅供观看；要进行操作，请返回完整串流。</string>
     <string name="help_checkbox_window_fullscreen">DELOS 以全屏方式打开，而不是在窗口中打开。随时可按 F11 在全屏和窗口之间切换。</string>
-    <string name="help_seekbar_key_grid_opacity">设置特殊按键在画面上的不透明度。数值越低，越能看到游戏；越高，按键越容易找到。完整键盘的不透明度单独设置。</string>
-    <string name="help_checkbox_key_grid_free_stick">允许每个虚拟摇杆的中心在其控制区域内移动，而不是固定不动。如果拇指落点经常不同，可以使用此项。</string>
-    <string name="help_checkbox_enable_keyboard">使用下方选定的布局，在串流画面上显示自定义特殊按键控件。这些快捷按钮与完整的屏幕键盘相互独立。</string>
     <string name="help_checkbox_enable_clear_default_special_button">从串流菜单的“发送按键”列表中移除内置快捷键，只保留导入的命令。如果仍需要标准组合键，请关闭此项。</string>
     <string name="help_checkbox_vibrate_keyboard">点按屏幕键盘按键时，通过此设备的振动马达提供触感反馈。不会改变游戏震动或实体键盘输入。</string>
-    <string name="help_keyboard_axi_list">选择此个人资料五个自定义特殊按键布局中启用的那个。导入、导出和重置都作用于所选布局，因此使用这些操作前请先选好正确的槽位。</string>
-    <string name="help_checkbox_enable_keyboard_square">将自定义特殊按键显示为方形而非圆形。选择更容易辨认的形状；快捷键和发送到电脑的按键保持不变。</string>
-    <string name="help_option_reset_osc">立即将所选特殊按键布局恢复为默认值。其他布局槽位和个人资料不变。如需保留备份，请先导出所选布局。</string>
-    <string name="help_import_keyboard_file">通过Android文件选择器加载特殊按键布局，替换当前所选的布局槽位。如需保留其现有控件，请先导出该槽位。</string>
-    <string name="help_export_keyboard_file">将所选特殊按键布局保存为文件。可用作备份或在其他设备上导入；不包含其他布局槽位。</string>
     <string name="help_checkbox_enable_touch_sensitivity">使用下方的灵敏度滑块，调整多点触控操作在游戏中移动或转向的幅度。可在串流菜单中立即开启或关闭此项。</string>
     <string name="help_checkbox_enable_global_touch_sensitivity">在整个屏幕上应用自定义触控灵敏度。关闭时仅作用于右半屏，左半屏保持正常的移动行为。</string>
     <string name="help_checkbox_enable_touch_sensitivity_rotation_auto">快速转向拖动到达屏幕边缘时，将触点移回屏幕中心。这样转向可以继续而不会停在边缘；需配合自定义触控灵敏度使用。</string>
@@ -113,7 +105,7 @@
     <string name="help_checkbox_full_range">请求完整的视频亮度范围，即0–255而非16–235。仅在电脑和显示链路对范围解读一致时使用；不匹配可能导致暗部细节丢失或画面发白。</string>
     <string name="help_checkbox_prevent_packet_loss">大约每20毫秒发送一个很小的数据包，防止Wi-Fi进入省电暂停。遇到原因不明的周期性丢包时可以尝试；它无法修复信号弱或网络过载问题。</string>
     <string name="help_list_languages">选择 DELOS 菜单、帮助和串流消息所用的语言。适用于整个应用，而不仅是当前串流个人资料。</string>
-    <string name="help_import_special_button_file">为“发送按键”和特殊按键控件导入自定义组合键，替换此个人资料当前的自定义命令。请使用文档中的文件格式，以便正确读取命令。</string>
+    <string name="help_import_special_button_file">为“发送按键”导入自定义组合键，替换此个人资料当前的自定义命令。请使用文档中的文件格式，以便正确读取命令。</string>
     <string name="help_option_help_custom_keys">打开编写自定义按键命令文件的说明。创建文件后，使用“导入自定义按键”将其命令加载到此个人资料。</string>
     <string name="help_pref_debug_info">无需开始串流即可打开诊断：设备详情、手柄标识符和传感器、震动测试以及控件预览。可用于检查硬件支持或收集问题信息。</string>
     <string name="help_about_diag_logs">在此设备上滚动记录事件和错误，最多2 MB。不会自动发送任何内容。可用下方各项分享以排查问题；导出时会移除名称和地址。关闭后将停止记录新条目。</string>
@@ -170,7 +162,6 @@
     <string name="help_dynamic_fps">向PC请求每秒%1$s帧。较高帧率可使画面更流畅，但会增加PC和解码器负担；屏幕最多只能显示到其刷新率。Warp模式会成倍提高请求的帧率。</string>
     <string name="help_list_languages_default">使用 DELOS 支持的第一个系统语言；若均不支持，则使用英语。选择此项可让应用跟随今后的系统语言更改。</string>
     <string name="help_dynamic_language">DELOS 的菜单、帮助和串流消息使用所选语言，不受系统语言影响。未翻译的文本以英语显示。此选择适用于所有个人资料。</string>
-    <string name="help_dynamic_keyboard_layout">启用此个人资料所选的特殊按键布局槽位。导入会替换此槽位，导出会将其保存为文件，重置会恢复默认值；其他四个槽位不变。</string>
     <!-- %1$d: megabits per second -->
     <string name="help_note_unavailable">已保存的选项目前无法在这些设置或此设备上使用。</string>
     <string name="help_note_decoder">此设备的视频解码器无法运行 %1$s。串流将改用 %2$s 开始，设置保持不变。</string>

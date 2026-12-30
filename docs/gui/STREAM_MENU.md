@@ -300,8 +300,8 @@ The design is "Console tiles" (prototype B, approved):
   `StreamMenuKeyboard.caps`, both from the one key-name table `ui/KeyNames.kt · KeyNames` (a Mac: Control ⌃, Option ⌥,
   Shift ⇧, Command ⌘, the label "Control-Shift-M (⌃⇧M)"; Android, Windows, Linux: Ctrl, Alt, Shift, Win, "Ctrl+Shift+M").
 - There is no classic dialog fallback.
-- `GameMenu` remains only as the special-key action helper and storage constants used by the stream menu and keyboard
-  layouts; it does not create a menu window.
+- `GameMenu` remains only as the helper that sends the key combinations of Send keys (`SpecialKeys`); it does not create a
+  menu window. A `sticky` flag in an imported shortcut file has no effect: the combination is pressed once like any other.
 - TV poster cache/provider paths are independent of the classic grid asset adapters, which are removed.
 
 Three delayed actions use explicit main-Looper handlers:
@@ -539,8 +539,7 @@ tile's help names only what More holds there (`stream_help_more_no_touch`).
 
 The touch controls have their own tile and page: [GERANOS.md](GERANOS.md#in-the-stream-menu-menupagetouch).
 
-**Key layout** and **Rotate** are not offered: the key-layout overlay is hidden (its code and preferences stay) and a
-rotation re-lays out the overlays.
+**Rotate** is not offered: a rotation re-lays out the overlays.
 
 ### 2.8 Popover row focus
 
@@ -750,8 +749,8 @@ adb shell am start -n io.github.meitoncz.delos.debug/com.limelight.shell.ShellAc
 | `StreamMenuHelp` | The help texts of the caption. |
 | `RowGlideHost` | Carries the focus plate between the popover's rows. |
 | `MenuAutoSave` | Keeps the menu's debounced changes; `MenuSaveRule` decides game or profile. |
-| `GameMenu` | The special-key action helper and storage constants used by the stream menu and keyboard layouts. |
-| `ActiveKeyboardInput` | The input target the custom and full on-screen keyboards resolve for each event. |
+| `GameMenu` | Sends the key combinations of Send keys. |
+| `ActiveKeyboardInput` | The input target the Full keyboard resolves for each event. |
 | `FakeStreamMenuHost` (`src/debug`) | Implements `StreamMenuHost` for the debug preview with fake state. |
 | `StreamMenuPreview` | The stream menu preview; a stub in `src/release`. |
 | `ContextMenuPreview` (`src/debug`) | The context menu preview; a stub in `src/release`. |

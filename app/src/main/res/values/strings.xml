@@ -7,10 +7,6 @@
     <string name="scut_game_running">%1$s is already running · quit it from DELOS first</string>
     <string name="scut_other_game_running">Another app is already running · quit it from DELOS first</string>
 
-    <string name="configuration_mode_move_buttons">Move buttons mode</string>
-    <string name="configuration_mode_resize_buttons">Resize buttons mode</string>
-    <string name="configuration_mode_disable_enable_buttons">Enable/Disable buttons mode</string>
-    <string name="configuration_mode_exiting">Exiting configuration mode</string>
     <string name="help_loading_title">Help Viewer</string>
     <string name="help_loading_msg">Loading help page…</string>
 
@@ -45,8 +41,6 @@
     <string name="conn_starting">Starting</string>
 
     <!-- General strings -->
-    <string name="yes">Yes</string>
-    <string name="no">No</string>
     <string name="help">Help</string>
     <string name="slow_connection_msg">Slow connection to PC\nReduce your bitrate</string>
     <string name="poor_connection_msg">Poor connection to PC</string>
@@ -153,8 +147,6 @@
     <string name="summary_checkbox_mouse_nav_buttons">Enabling this option may break right clicking on some buggy devices</string>
 
     <string name="title_checkbox_vibrate_keyboard">Vibrate on press</string>
-    <string name="dialog_title_reset_osc">Reset Layout</string>
-    <string name="dialog_text_reset_osc">Are you sure you want to delete your saved on-screen controls layout?</string>
     <string name="suffix_osc_opacity">%</string>
 
     <string name="category_ui_settings">UI Settings</string>
@@ -292,10 +284,6 @@
     <string name="perf_overlay_lite_dectime">%1$.2fms</string>
     <string name="perf_overlay_lite_netdrops">%1$.2f%%</string>
     <string name="perf_overlay_lite_fps">%1$.2f</string>
-    <string name="title_import_keyboard_layout">Import keyboard layout</string>
-    <string name="title_export_keyboard_layout">Export keyboard layout</string>
-    <string name="summary_import_keyboard_layout">This will overwrite the current layout.</string>
-    <string name="summary_export_keyboard_layout">Export the current keyboard layout</string>
     <string name="title_manual_enter_bitrate">Custom bitrate</string>
     <string name="summary_manual_enter_bitrate">Enter bitrate manually.\nCan exceed the maximum range of the seekbar.</string>
     <string name="dialog_manual_enter_bitrate">Enter bitrate in Mbps. Round to 0.5.</string>
@@ -319,21 +307,11 @@
     <string name="title_auto_orientation">Match device orientation</string>
     <string name="summary_auto_orientation">The streaming screen will be displayed according to the device\'s orientation when the stream begins.</string>
     <string name="title_import_special_button">Import custom keys</string>
-    <string name="summary_import_special_button">Available in Back Menu and special keys.\nNote: Importing will overwrite current configuration, please backup accordingly.</string>
-    <string name="title_special_key_layout">Special Key Layout</string>
-    <string name="title_show_virtual_key">Display virtual keys on screen</string>
-    <string name="summary_show_virtual_key">Display a layer of virtual special keys on the touchscreen.</string>
-    <string name="title_default_layout_scheme">Default layout profile</string>
-    <string name="summary_default_layout_scheme">Each layout profile is initially the same (generated based on the keyboards.json file), you can delete and adjust it yourself</string>
+    <string name="summary_import_special_button">Available in Send keys in the stream menu.\nNote: Importing will overwrite current configuration, please backup accordingly.</string>
     <string name="summary_vibrate_keyboard">When you click the screen button, it will trigger the phone motor vibration.</string>
-    <string name="title_square_buttons">Normal buttons are square buttons</string>
-    <string name="summary_square_buttons">Virtual button shapes are square buttons, by default they are round.</string>
-    <string name="title_reset_keyboard_layout">Reset virtual keyboard layout</string>
-    <string name="summary_reset_keyboard_layout">Initialize the special key layout (reset the default selected layout scheme)</string>
     <string name="title_joyconfix">Joy-Con fix</string>
     <string name="summary_joyconfix">If your JoyCon cannot be used or has key recognition issues, you can try to enable this feature. Adapted for Android 10 and above</string>
     <string name="title_keyboard_opacity">Keyboard opacity</string>
-    <string name="title_key_grid_free_stick">Floating sticks</string>
     <string name="title_fullexdisplay_mode">External display mode</string>
     <string name="summary_fullexdisplay_mode">Allows full immersive secondary screen mode with automatically matched refresh rate and resolution. Manual settings won\'t apply in this mode. May not work with every device or display.</string>
     <string name="title_top_center_display">Align picture to top</string>
@@ -382,14 +360,13 @@
     <string name="title_checkbox_system_text_keyboard">Always use the system keyboard</string>
     <string name="title_checkbox_enable_sticky_modifier_key_virtual_keyboard">Sticky modifier keys</string>
     <string name="summary_checkbox_system_text_keyboard">Text fields in DELOS open the device’s own keyboard, also with a controller.</string>
-    <string name="summary_checkbox_enable_sticky_modifier_key_virtual_keyboard">Use sticky modifier keys on virtual full keyboard and custom onscreen keyboard.</string>
+    <string name="summary_checkbox_enable_sticky_modifier_key_virtual_keyboard">Use sticky modifier keys on the full on-screen keyboard.</string>
     <string name="mouse_mode_multi_touch">Multi-touch</string>
     <string name="mouse_mode_absolute_touch">Mouse follows finger</string>
     <string name="mouse_mode_track_pad_natural">Trackpad (double-tap to drag)</string>
     <string name="mouse_mode_track_pad_gaming">Trackpad for games (hold to drag)</string>
     <string name="mouse_mode_disabled">Off</string>
     <string name="mouse_mode_absolute_touch_swapped">Mouse follows finger (buttons swapped)</string>
-    <string name="keyboard_layout_set_1">Profile 1</string>
     <string name="clipboard_sync_unsupported">This server does not support clipboard sync. Please install or upgrade your server to the latest version of Apollo.</string>
     <string name="send_clipboard_failed">Failed to send clipboard</string>
     <string name="external_display_info">External Display connected with: %1$dx%2$d at %3$.1fHz</string>
@@ -398,21 +375,8 @@
     <string name="get_clipboard_failed">Failed to get clipboard</string>
     <string name="send_clipboard_success">Clipboard sent successfully</string>
     <string name="get_clipboard_success">Clipboard get successfully</string>
-    <string name="cancel">Cancel</string>
     <string name="unlocking_or_starting">Server is starting or computer is unlocking, please wait…</string>
 
-
-    <!-- Keyboard -->
-    <string name="keyboard_clear_all">Clear All</string>
-    <string name="keyboard_clear_all_restore">Restore</string>
-    <string name="keyboard_add_keys">Add Keys</string>
-    <string name="keyboard_select_keys">Select Keys to Add</string>
-    <string name="keyboard_keys_added">%d keys added successfully</string>
-    <string name="keyboard_duplicates_skipped">%d duplicates were skipped</string>
-    <string name="keyboard_configure_movable">You can now move the settings button.</string>
-    <string name="keyboard_load_error">Error loading keyboard configuration: %s</string>
-    <string name="keyboard_add">Add</string>
-    <string name="keyboard_key_custom">%s (Custom)</string>
 
     <!-- Compliance -->
 

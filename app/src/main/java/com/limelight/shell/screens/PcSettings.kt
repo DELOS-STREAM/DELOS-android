@@ -61,7 +61,7 @@ internal fun pcSettings(profiles: ProfileStore, pcs: List<Pc>): SettingsContent 
     val gpu = rememberGpuFit(values)
     // A Pearl or Tide that is on but too slow for these settings is turned off (owner, 2026-12-14)
     LaunchedEffect(gpu) { gpu?.let { stream.turnOffWhatDoesNotFit(it) } }
-    val classic = catalogRows(profiles.catalog.visible, stream, values, rememberDecodable(device, values, profiles.catalog), gpu, settingsActions(profiles, stream, Screen.Settings))
+    val classic = catalogRows(profiles.catalog.visible, stream, values, rememberDecodable(device, values, profiles.catalog), gpu, settingsActions(stream, Screen.Settings))
     val rows = withLinkRows(classic, guidance, pc, values, profiles.catalog.all.firstOrNull { it.key == "seekbar_bitrate_kbps" }) { spec, kbps -> stream.write(spec, kbps) }
     val hints = rows.filter { it.key == LINK_TEST_ROW || it.key == LINK_USE_ROW }.associate { it.key to it.description }
     // The PC's own line when the link is known (tested or not), else PyroWave's guide alone

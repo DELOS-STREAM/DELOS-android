@@ -12,7 +12,7 @@ XML, the impact chips, the help texts, the hidden settings and how settings belo
 |---|---|
 | Tabs, rows, search, help texts, impact chips | The look and motion of the screen: [GUI.md](GUI.md) |
 | The settings catalog and the stores that write preferences | Overrides of one app: [PER_APP_SETTINGS.md](PER_APP_SETTINGS.md) |
-| Hidden key-layout settings | What the stream settings do: [STREAM_QUALITY.md](STREAM_QUALITY.md) |
+| Settings that need a touchscreen | What the stream settings do: [STREAM_QUALITY.md](STREAM_QUALITY.md) |
 | User profiles and their storage | Languages and translated texts: [LOCALIZATION.md](LOCALIZATION.md) |
 
 ## Tabs
@@ -347,7 +347,7 @@ built-in source are off (`gyroSourceEnabled`). The Settings screen is not open d
 More page has the same slider and applies at once (`PreferenceConfiguration.gyroSmoothing` is volatile and read by the
 sensor threads) for this stream and keeps it automatically (`MenuAutoSave`, like the upscaler: about 500 ms after the last change, or when the menu closes or the stream ends) as this app's `seekbar_gyro_smoothing` override (`MenuSaveRule`, [PER_APP_SETTINGS.md](PER_APP_SETTINGS.md#the-stream-menu-saves-to-the-running-app)). How it works and what it costs: [STREAM_QUALITY.md](STREAM_QUALITY.md#gyro-smoothing-77).
 
-## Hidden key-layout settings
+## Settings that need a touchscreen
 
 The touch-mouse settings that issue #65 hid are visible again (handhelds have touchscreens):
 Controls → Mouse and trackpad lists the touchscreen mode, absolute mouse mode, trackpad speeds and touch sensitivity, drag and drop,
@@ -356,14 +356,13 @@ saved touchscreen mode (there is no separate "Remember mouse mode" switch any mo
 
 On a device without a touchscreen (Android TV; `PackageManager.FEATURE_TOUCHSCREEN`) the touch-only rows are hidden in
 Settings, its search and App settings: the touchscreen mode, trackpad and touch sensitivity, axis swap, drag and drop,
-multi-touch gestures, remembered zoom and pan, and every row of the touch controls (`shell/settings/TouchOnlySettings.kt`, one
+multi-touch gestures, remembered zoom and pan, the vibration of the on-screen keys and hiding the built-in key combinations, and every row of the touch controls (`shell/settings/TouchOnlySettings.kt`, one
 key set for both screens). Absolute mouse mode also steers a physical mouse and stays.
 
-Still hidden: the settings that exist only for the key-layout overlay (`KeyBoardController`, no longer offered in the
-stream menu): show at start (`checkbox_enable_keyboard`), the layout list, square buttons, opacity (`seekbar_key_grid_opacity`), floating sticks
-(`checkbox_key_grid_free_stick`), reset, import and export of that layout. Only the UI is affected: the XML entries, defaults and stored values stay. `shell/settings/PhoneOnlySettings.kt` is the single
-switch. `SettingsCatalog.all` still lists every key; the screens use `SettingsCatalog.visible`, and section headings
-disappear with their last item.
+The key grid (special keys laid over the stream) and its settings are gone since 1.8.0 (owner, 2026-12-30); the Full keyboard and
+Send keys do its work. `KeyGridRemoval` deletes what an older version stored for it at every start: `checkbox_enable_keyboard`,
+`keyboard_axi_list`, `checkbox_enable_keyboard_square`, `seekbar_key_grid_opacity` and `checkbox_key_grid_free_stick` in the default
+preferences, every profile with its per-game overrides and the linked stream profiles, and the files of the five layouts.
 
 The full-keyboard settings keep their keys, defaults and texts; how the redesigned keyboard applies them (automatic fit, width and
 height of the bar, alignment, opacity) is described in [gui/FULL_KEYBOARD.md](gui/FULL_KEYBOARD.md).
@@ -380,10 +379,8 @@ UUID and a name of `Delos · <user name>`. It activates this profile when the us
 The classic profile editor activities were removed. The linked profile data remains
 the compatibility layer used by the stream; unrelated Artemis profile data is preserved.
 
-`ProfileLayouts` also gives each user private copies of OSC, the five keyboard layouts and custom
-special keys. New users copy these layouts. Small, commented `Delos:` hooks in the existing layout
-loaders and `GameMenu` select that storage, and the keyboard layout selector reads the active overlay.
-Classic Artemis profiles that are not linked to shell users keep their original layout storage.
+`ProfileShortcuts` also gives each user a private copy of the imported key combinations. A new user copies them. Classic Artemis
+profiles that are not linked to shell users keep their original storage.
 
 ## Help texts
 
@@ -412,9 +409,9 @@ page. Search includes choice descriptions. Preference keys and stored values are
 | `settings/StreamSettingsStore.kt` | Writes typed preferences; codec bitrate slots |
 | `settings/SettingsImpact.kt`, `ui/ImpactChips.kt` | The impact levels and their chips |
 | `settings/SettingsHelp.kt` | Help texts and their notes |
-| `settings/PhoneOnlySettings.kt` | The switch that hides phone-oriented settings |
+| `settings/KeyGridRemoval.kt` | Deletes what was stored for the key grid |
 | `settings/TouchOnlySettings.kt` | The rows hidden on a device without a touchscreen |
-| `data/Profiles.kt` (`ProfileStore`), `settings/StreamProfileStore.kt`, `settings/ProfileLayouts.kt` | Profiles, their projection into a stream profile, their private control layouts |
+| `data/Profiles.kt` (`ProfileStore`), `settings/StreamProfileStore.kt`, `settings/ProfileShortcuts.kt` | Profiles, their projection into a stream profile, their private key combinations |
 | `screens/SettingsScreen.kt`, `screens/NativeSettings.kt`, `screens/SettingsActions.kt` | The screen, the native rows, actions |
 | `screens/SettingsSearchAliases.kt` | Search synonyms |
 
@@ -422,7 +419,7 @@ page. Search includes choice descriptions. Preference keys and stored values are
 
 `ShellSettingsTest` pins section order in all eight tabs, visible-row layout coverage, parent-before-child order,
 XML coverage, category assignment, numeric validation, nested dependencies,
-device choices, copying/isolation/persistence of users, layout copying/reset and the actual
+device choices, copying/isolation/persistence of users, copying and clearing imported key combinations and the actual
 `PreferenceConfiguration` reader. Run the unit tests, the debug build and lint as described in
 [BUILDING.md](BUILDING.md):
 

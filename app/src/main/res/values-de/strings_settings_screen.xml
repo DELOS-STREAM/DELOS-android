@@ -42,11 +42,7 @@
     <string name="settings_actions_import_failed">Import fehlgeschlagen</string>
     <string name="settings_actions_file_open_failed">Die Datei konnte nicht geöffnet werden</string>
     <string name="settings_actions_file_too_large">Die Datei ist zu groß</string>
-    <string name="settings_actions_layout_not_text">Das Layout muss Textwerte enthalten</string>
     <string name="settings_actions_no_shortcut_data">Die Datei enthält keine Shortcut-Daten</string>
-    <string name="settings_actions_exported">Layout exportiert</string>
-    <string name="settings_actions_export_failed">Export fehlgeschlagen</string>
-    <string name="settings_actions_keyboard_reset">Tastaturlayout zurückgesetzt</string>
     <string name="settings_actions_no_file_picker">Keine Dateiauswahl verfügbar</string>
     <string name="settings_actions_no_app_for_link">Keine App kann diesen Link öffnen</string>
     <string name="settings_actions_save">Speichern</string>

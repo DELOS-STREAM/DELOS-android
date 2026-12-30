@@ -35,6 +35,7 @@ public class DelosApplication extends Application {
         com.limelight.binding.input.geranos.GeranosMigration.setBase(com.limelight.binding.input.geranos.GeranosControls.base(this));
         com.limelight.binding.input.geranos.GeranosMigration.run(this);
         com.limelight.shell.settings.ControlsMigration.run(this);
+        com.limelight.shell.settings.KeyGridRemoval.run(this);
     }
 
     @Override

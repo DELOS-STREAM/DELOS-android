@@ -269,6 +269,7 @@ volume-hud-muted | --es preview_screen volume_hud --es preview_state muted | 3
 volume-hud-ps  | --es preview_screen volume_hud --es preview_state headphones --ez preview_ps true | 3
 stream-toast   | --es preview_screen stream_toast                   | 3
 stream-toast-long | --es preview_screen stream_toast --es preview_kind error --ei preview_long 1 | 3
+stream-toast-input-denied | --es preview_screen stream_toast --es preview_state controller | 3
 stream-exit-window | --es preview_screen stream_exit_window --es preview_state quit | 4
 stream-exit-window-ps | --es preview_screen stream_exit_window --es preview_state disconnect --ez preview_ps true | 4
 

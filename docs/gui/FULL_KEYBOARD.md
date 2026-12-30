@@ -142,7 +142,7 @@ The stream darkens a little behind the bar: the prototype's `#shade`, 0 to .38 f
 
 ## 4. Size
 
-The keyboard always looks as designed: the full width of the display and its own height, with nothing to set (owner, 2026-12-30). A size
+The keyboard always looks as designed: the bar over the full width of the display and its own height, with nothing to set (owner, 2026-12-30). A size
 left in an old profile is not read. Sizes in this section are in stage px. The design is laid out on the 1080-high stage like the rest of the UI
 ([SCREEN_SHAPES.md](SCREEN_SHAPES.md)).
 
@@ -156,7 +156,7 @@ left in an old profile is not read. Sizes in this section are in stage px. The d
 | Screen | Result |
 |---|---|
 | 16:9 | A bar of about half the screen (532 of 1080) |
-| 21:9 | A centered keyboard of the same width |
+| Wider than 16:9 (20:9, 21:9, 32:9) | The keys of 16:9, as wide and as tall, in the middle of a bar over the full width; they are never stretched or moved to the edges (owner, 2026-12-30) |
 | 4:3 | Smaller keys instead of a taller keyboard |
 
 ### Compact stages
@@ -389,6 +389,7 @@ adb shell am start -n io.github.meitoncz.delos.debug/com.limelight.shell.ShellAc
 | `FullKeyboardInputTest` | The row-aware focus moves of `KeyGrid`; every key reachable in seven rows; what each controller button does. |
 | `FullKeyboardStateTest` | The controller buttons end to end: what reaches the PC, the repeats, the Shift latch, closing with Start and the menu's Select + Start. |
 | `StreamKeyHandlerTest` | Start's press and release stay with the keyboard when it closes. |
+| `FullKeyboardWidthTest` | On 21:9 and 32:9 the drawn keys are as large as on 16:9 and stand in the middle. |
 | `KeyboardFitTest` | Six or seven rows per stage shape; key and legend floors; the hint strip on one line. |
 
 `DpadTracker` is pure and tested.

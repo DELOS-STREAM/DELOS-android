@@ -183,14 +183,13 @@ fun settingIcon(key: String): String? = when (key) {
     "checkbox_trackpad_drag_drop_vibration" -> Symbols.DRAG_DROP
     "seekbar_trackpad_drag_drop_threshold" -> Symbols.HOLD_DURATION
     "checkbox_force_qwerty" -> Symbols.FORCE_QWERTY
-    "keyboard_axi_list" -> Symbols.KEY_LAYOUT
     "checkbox_right_alt_as_meta" -> Symbols.KEYBOARD_COMMAND_KEY
     "checkbox_ignore_synth_events" -> Symbols.SYNTHETIC_INPUT
     "checkbox_enable_commit_text" -> Symbols.TEXT_INPUT
     "checkbox_smart_clipboard_sync" -> Symbols.CLIPBOARD_SYNC
     "checkbox_smart_clipboard_sync_toast" -> Symbols.NOTIFICATIONS
     "checkbox_hide_clipboard_content" -> Symbols.CLIPBOARD_PRIVACY
-    "seekbar_keyboard_axi_opacity", PreferenceConfiguration.KEY_GRID_OPACITY, GeranosPrefs.OPACITY -> Symbols.OPACITY
+    "seekbar_keyboard_axi_opacity", GeranosPrefs.OPACITY -> Symbols.OPACITY
     "checkbox_system_text_keyboard" -> Symbols.ANDROID_KEYBOARD
     "checkbox_enable_sticky_modifier_key_virtual_keyboard" -> Symbols.STICKY_KEYS
     "checkbox_disable_warnings" -> Symbols.WARNING
@@ -203,13 +202,8 @@ fun settingIcon(key: String): String? = when (key) {
     "checkbox_ambient_remove_letterbox" -> Symbols.ASPECT_RATIO
     "checkbox_enable_pip" -> Symbols.PICTURE_IN_PICTURE
     "checkbox_window_fullscreen" -> Symbols.FULLSCREEN
-    PreferenceConfiguration.KEY_GRID_FREE_STICK -> Symbols.FREE_STICK
-    "option_reset_osc" -> Symbols.RESET
-    "checkbox_enable_keyboard" -> Symbols.KEYBOARD
     "checkbox_enable_clear_default_special_button" -> Symbols.CLEAR_DEFAULTS
-    "checkbox_enable_keyboard_square" -> Symbols.SQUARE_BUTTONS
-    "import_keyboard_file", "import_special_button_file" -> Symbols.IMPORT
-    "export_keyboard_file" -> Symbols.EXPORT
+    "import_special_button_file" -> Symbols.IMPORT
     "checkbox_enable_global_touch_sensitivity" -> Symbols.PUBLIC
     "checkbox_enable_touch_sensitivity_rotation_auto" -> Symbols.AUTO_SENSITIVITY
     "checkbox_enable_perf_overlay" -> Symbols.OVERLAY
@@ -239,7 +233,7 @@ class SettingsCatalog(context: Context) {
     /** Every row of the XML catalogue, in the language of the last build. */
     val all: List<SettingSpec> get() = rows.all
 
-    /** Presentation-ordered rows for settings and search, without the [PhoneOnlySettings] items and, in a release build, Debug info; a setting with a second place is there twice. */
+    /** Presentation-ordered rows for settings and search, in a release build without Debug info; a setting with a second place is there twice. */
     val visible: List<SettingSpec> get() = rows.visible
 
     /** Rebuilds the rows for the language of [resources] when it differs from the one they were built for. */
@@ -255,7 +249,7 @@ class SettingsCatalog(context: Context) {
             all.first { it.key == key }.copy(row = row, category = touch.category, section = resources.getString(SettingsLayout.section(row)!!.title), tab = touch.tab, dependency = null)
         }
         return Rows(resources.configuration.locales, all,
-            (all.filterNot { PhoneOnlySettings.isHidden(it.key) || !BuildConfig.DEBUG && it.key == DEBUG_INFO } + places).sortedBy { SettingsLayout.order(it.row) })
+            (all.filterNot { !BuildConfig.DEBUG && it.key == DEBUG_INFO } + places).sortedBy { SettingsLayout.order(it.row) })
     }
 
     private fun read(resources: ShellText): List<SettingSpec> {
@@ -329,7 +323,7 @@ class SettingsCatalog(context: Context) {
             category == "category_advanced_settings" -> if (key in setOf("checkbox_full_range", "checkbox_reduce_refresh_rate")) SettingsTab.DISPLAY else SettingsTab.STREAM
             category == "category_perf_monitor_settings" -> SettingsTab.DISPLAY
             category in setOf("category_gamepad_settings", "category_input_settings", "category_general_settings",
-                "category_onscreen_controls", "category_special_key_layout", "category_virtual_trackpad_settings") -> SettingsTab.CONTROLS
+                "category_onscreen_controls", "category_virtual_trackpad_settings") -> SettingsTab.CONTROLS
             key.contains("keyboard") || key == "import_special_button_file" || key == "option_help_custom_keys" -> SettingsTab.CONTROLS
             category == "category_ui_settings" -> SettingsTab.APPEARANCE
             else -> SettingsTab.ABOUT

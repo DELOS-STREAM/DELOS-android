@@ -6,10 +6,6 @@
     <string name="scut_game_running">%1$s 已在运行 · 请先在 DELOS 中退出</string>
     <string name="scut_other_game_running">另一个应用已在运行 · 请先在 DELOS 中退出</string>
 
-    <string name="configuration_mode_move_buttons">移动按键模式</string>
-    <string name="configuration_mode_resize_buttons">调整按键大小模式</string>
-    <string name="configuration_mode_disable_enable_buttons">启用/禁用按键模式</string>
-    <string name="configuration_mode_exiting">正在退出配置模式</string>
     <string name="help_loading_title">帮助查看器</string>
     <string name="help_loading_msg">正在加载帮助页面…</string>
 
@@ -32,8 +28,6 @@
     <string name="conn_metered">警告：当前使用的网络连接为计费网络！</string>
     <string name="conn_starting">正在启动</string>
 
-    <string name="yes">是</string>
-    <string name="no">否</string>
     <string name="help">帮助</string>
     <string name="slow_connection_msg">与 PC 的连接较慢\n请降低码率</string>
     <string name="poor_connection_msg">与 PC 的连接较差</string>
@@ -132,8 +126,6 @@
     <string name="summary_checkbox_mouse_nav_buttons">启用此选项可能导致部分有缺陷的设备无法使用右键</string>
 
     <string name="title_checkbox_vibrate_keyboard">按下时震动</string>
-    <string name="dialog_title_reset_osc">重置布局</string>
-    <string name="dialog_text_reset_osc">确定要删除已保存的屏幕按键布局吗？</string>
     <string name="suffix_osc_opacity">%</string>
 
     <string name="category_ui_settings">界面设置</string>
@@ -260,10 +252,6 @@
     <string name="perf_overlay_lite_dectime">%1$.2fms</string>
     <string name="perf_overlay_lite_netdrops">%1$.2f%%</string>
     <string name="perf_overlay_lite_fps">%1$.2f</string>
-    <string name="title_import_keyboard_layout">导入键盘布局</string>
-    <string name="title_export_keyboard_layout">导出键盘布局</string>
-    <string name="summary_import_keyboard_layout">这将覆盖当前布局。</string>
-    <string name="summary_export_keyboard_layout">导出当前键盘布局</string>
     <string name="title_manual_enter_bitrate">自定义码率</string>
     <string name="summary_manual_enter_bitrate">手动输入码率。\n可超出滑块的最大范围。</string>
     <string name="dialog_manual_enter_bitrate">输入码率，单位 Mbps，精确到 0.5。</string>
@@ -287,21 +275,11 @@
     <string name="title_auto_orientation">跟随设备方向</string>
     <string name="summary_auto_orientation">串流开始时，串流画面将根据设备的方向显示。</string>
     <string name="title_import_special_button">导入自定义按键</string>
-    <string name="summary_import_special_button">可在返回菜单和特殊按键中使用。\n注意：导入将覆盖当前配置，请提前备份。</string>
-    <string name="title_special_key_layout">特殊按键布局</string>
-    <string name="title_show_virtual_key">在屏幕上显示虚拟按键</string>
-    <string name="summary_show_virtual_key">在触摸屏上显示一层虚拟特殊按键。</string>
-    <string name="title_default_layout_scheme">默认布局方案</string>
-    <string name="summary_default_layout_scheme">每个布局方案初始时都相同（基于 keyboards.json 文件生成），你可以自行删除和调整</string>
+    <string name="summary_import_special_button">可在串流菜单的“发送按键”中使用。\n注意：导入将覆盖当前配置，请提前备份。</string>
     <string name="summary_vibrate_keyboard">点击屏幕按键时，会触发手机马达震动。</string>
-    <string name="title_square_buttons">普通按键使用方形</string>
-    <string name="summary_square_buttons">虚拟按键形状为方形，默认是圆形。</string>
-    <string name="title_reset_keyboard_layout">重置虚拟键盘布局</string>
-    <string name="summary_reset_keyboard_layout">初始化特殊按键布局（重置默认选中的布局方案）</string>
     <string name="title_joyconfix">Joy-Con 修复</string>
     <string name="summary_joyconfix">如果你的 JoyCon 无法使用或按键识别有问题，可以尝试启用此功能。适配 Android 10 及以上版本</string>
     <string name="title_keyboard_opacity">键盘不透明度</string>
-    <string name="title_key_grid_free_stick">浮动摇杆</string>
     <string name="title_fullexdisplay_mode">外接显示器模式</string>
     <string name="summary_fullexdisplay_mode">允许完全沉浸的副屏模式，自动匹配刷新率和分辨率。此模式下手动设置不会生效。可能并非在所有设备或显示器上都能工作。</string>
     <string name="title_top_center_display">画面靠上</string>
@@ -350,14 +328,13 @@
     <string name="title_checkbox_system_text_keyboard">始终使用系统键盘</string>
     <string name="title_checkbox_enable_sticky_modifier_key_virtual_keyboard">粘滞修饰键</string>
     <string name="summary_checkbox_system_text_keyboard">即使使用手柄，DELOS 中的文本框也会打开设备自带的键盘。</string>
-    <string name="summary_checkbox_enable_sticky_modifier_key_virtual_keyboard">在虚拟完整键盘和自定义屏幕键盘上使用粘滞修饰键。</string>
+    <string name="summary_checkbox_enable_sticky_modifier_key_virtual_keyboard">在完整屏幕键盘上使用粘滞修饰键。</string>
     <string name="mouse_mode_multi_touch">多点触控</string>
     <string name="mouse_mode_absolute_touch">鼠标跟随手指</string>
     <string name="mouse_mode_track_pad_natural">触控板（双击拖动）</string>
     <string name="mouse_mode_track_pad_gaming">游戏触控板（长按拖动）</string>
     <string name="mouse_mode_disabled">关闭</string>
     <string name="mouse_mode_absolute_touch_swapped">鼠标跟随手指（按键互换）</string>
-    <string name="keyboard_layout_set_1">方案 1</string>
     <string name="clipboard_sync_unsupported">此服务器不支持剪贴板同步。请安装或将服务器升级到最新版本的 Apollo。</string>
     <string name="send_clipboard_failed">发送剪贴板失败</string>
     <string name="external_display_info">已连接外接显示器：%1$dx%2$d，%3$.1fHz</string>
@@ -366,20 +343,9 @@
     <string name="get_clipboard_failed">获取剪贴板失败</string>
     <string name="send_clipboard_success">剪贴板发送成功</string>
     <string name="get_clipboard_success">剪贴板获取成功</string>
-    <string name="cancel">取消</string>
     <string name="unlocking_or_starting">服务器正在启动或电脑正在解锁，请稍候…</string>
 
 
-    <string name="keyboard_clear_all">全部清除</string>
-    <string name="keyboard_clear_all_restore">恢复</string>
-    <string name="keyboard_add_keys">添加按键</string>
-    <string name="keyboard_select_keys">选择要添加的按键</string>
-    <string name="keyboard_keys_added">已成功添加 %d 个按键</string>
-    <string name="keyboard_duplicates_skipped">已跳过 %d 个重复项</string>
-    <string name="keyboard_configure_movable">现在可以移动设置按钮了。</string>
-    <string name="keyboard_load_error">加载键盘配置出错：%s</string>
-    <string name="keyboard_add">添加</string>
-    <string name="keyboard_key_custom">%s（自定义）</string>
 
     <string name="title_enable_commit_text">滑行和语音输入</string>
     <string name="summary_enable_commit_text">转发软键盘输入的多字符文本（滑行输入、联想词、语音听写）。可能导致依赖逐键输入的游戏出现问题。</string>

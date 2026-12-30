@@ -114,6 +114,10 @@ private val platformUnportedRows: Set<String> = setOf(
     "checkbox_force_qwerty",
     "checkbox_enable_commit_text",
     "checkbox_ignore_synth_events",
+
+    // The Full keyboard's vibration (a desktop has no vibrator) and leaving out the default key combinations
+    "checkbox_vibrate_keyboard",
+    "checkbox_enable_clear_default_special_button",
 )
 
 /**
@@ -123,12 +127,6 @@ private val platformUnportedRows: Set<String> = setOf(
 internal val platformUnportedKeys: Set<String> get() = platformUnportedRows + com.limelight.binding.input.geranos.GeranosPrefs.KEYS + com.limelight.binding.input.geranos.GeranosPrefs.PLACES.keys +
     (if (DesktopDecoders.delosOutput) emptyList() else UPSCALER_KEYS) +
     (if (DesktopDecoders.frameGeneration) emptyList() else listOf("list_frame_generation"))
-
-/**
- * Catalog categories whose every row belongs to a feature DELOS for Linux has not ported: the special keys' layout overlay. The touch
- * controls' rows go by their keys ([platformUnportedKeys]).
- */
-internal val platformUnportedCategories: Set<String> = setOf("category_special_key_layout")
 
 /** Frame pacing modes the desktop presentation does not run: none, Warp and Warp 2 are ported. */
 internal val platformUnportedFramePacing: Set<String> = emptySet()

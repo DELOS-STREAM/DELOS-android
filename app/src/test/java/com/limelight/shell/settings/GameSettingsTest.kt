@@ -473,7 +473,7 @@ class GameSettingsTest {
         assertEquals(GameSettingsStore.ROW_KEYS, GameSettingsStore.ROW_KEYS.sortedBy { SettingsLayout.order(it) })
         val appWide = listOf("ui_sounds", "ui_haptics", "ui_stream_menu_buttons", "ui_stream_menu_swipe",
             "display_second_role", "display_main_screen", "display_companion_dim", "display_companion_dim_minutes", "link_test", "link_use_recommended",
-            "import_special_button_file", "option_help_custom_keys", "seekbar_key_grid_opacity", "keyboard_axi_list", "checkbox_enable_keyboard",
+            "import_special_button_file", "option_help_custom_keys",
             "ui_dark", "ui_default_pc", "about_diag_logs",
             // The device's screens and USB (read by the launch and by the USB driver service, where no game is known)
             "checkbox_enable_fullexdisplay", "checkbox_usb_bind_all")

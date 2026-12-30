@@ -35,11 +35,7 @@
     <string name="settings_actions_import_failed">Falha ao importar</string>
     <string name="settings_actions_file_open_failed">Não foi possível abrir o arquivo</string>
     <string name="settings_actions_file_too_large">O arquivo é grande demais</string>
-    <string name="settings_actions_layout_not_text">O layout deve conter valores de texto</string>
     <string name="settings_actions_no_shortcut_data">O arquivo não tem dados de atalhos</string>
-    <string name="settings_actions_exported">Layout exportado</string>
-    <string name="settings_actions_export_failed">Falha ao exportar</string>
-    <string name="settings_actions_keyboard_reset">Layout do teclado redefinido</string>
     <string name="settings_actions_no_file_picker">Nenhum seletor de arquivos disponível</string>
     <string name="settings_actions_no_app_for_link">Nenhum app consegue abrir este link</string>
     <string name="settings_actions_save">Salvar</string>

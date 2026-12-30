@@ -33,9 +33,8 @@ Glyph names are Phosphor 2.1.2 (Regular, with the Fill twin used on focus).
 | Glyph | Where | Why it is one meaning |
 |---|---|---|
 | `arrow-counter-clockwise` | Replay, the video player's back 10 s | turning time back |
-| `drop` (opacity) | Keyboard opacity, OSC opacity, Free stick opacity (Controls); Game background opacity (Appearance) | the same property on different targets |
-| `arrow-u-up-left` (reset) | Reset keyboard layout, Reset all, Reset to profile value, Reset filters, Reset metadata match, toasts | the same action |
-| `file-arrow-down` (import) | Import keyboard layout, Import special buttons | the same action |
+| `drop` (opacity) | Keyboard opacity, DELOS Geranos opacity (Controls); Game background opacity (Appearance) | the same property on different targets |
+| `arrow-u-up-left` (reset) | Reset all, Reset to profile value, Reset filters, Reset metadata match, toasts | the same action |
 | `floppy-disk` (remember) | Remember mouse mode (Controls), Remember zoom/pan (Appearance) | the same behavior |
 | `arrows-down-up` (swap axes) | Invert video resolution (Display), Swap trackpad axes (Controls) | swapping two axes |
 | `cards` | Card and board genre, the facts card's Series | a set of cards: the games that belong together |
@@ -214,14 +213,14 @@ The header pills. The per-app settings tab pills use the same glyphs.
 
 | Element | Glyph (Phosphor name) | Symbol constant | Note |
 |---|---|---|---|
-| Force QWERTY | `text-t` | `FORCE_QWERTY` | the grid is the keyboard layout scheme row |
+| Force QWERTY | `text-t` | `FORCE_QWERTY` |  |
 | Right Alt as Meta | `command` | `KEYBOARD_COMMAND_KEY` | the row is labeled "Right Alt as Command (Mac)", so the Command glyph is the right one (the same glyph names the stream menu "Send keys" row, a different screen) |
 | Ignore synthetic events | `shield-check` | `SYNTHETIC_INPUT` |  |
 | Commit text | `chat-text` | `TEXT_INPUT` |  |
 | Smart clipboard sync | `clipboard-text` | `CLIPBOARD_SYNC` |  |
 | Clipboard toast | `notification` | `NOTIFICATIONS` |  |
 | Hide clipboard content | `lock-simple` | `CLIPBOARD_PRIVACY` |  |
-| Keyboard opacity | `drop` | `OPACITY` | repeat: same property on three rows |
+| Keyboard opacity | `drop` | `OPACITY` | repeat: same property on two rows |
 | Sticky modifier keys | `push-pin` | `STICKY_KEYS` |  |
 | DELOS Geranos | local `delos-geranos` (U+F169, "Two cranes, one print") | `DELOS_GERANOS` | two cranes in a fingerprint = touch controls named after the crane dance |
 | Only without a gamepad | `plugs` | `DISCONNECT_APP` | the controller is unplugged |
@@ -235,17 +234,9 @@ The header pills. The per-app settings tab pills use the same glyphs.
 | Button size | `arrows-out-simple` | `GERANOS_SIZE` | DELOS Geranos |
 | Tap to hold LT, LB and L3 | `arrow-fat-line-down` | `GERANOS_TOGGLES` | DELOS Geranos |
 | Vibrate on touch | `fingerprint` | `GERANOS_HAPTICS` | DELOS Geranos |
-| Special keys: floating sticks | `arrows-out-cardinal` | `FREE_STICK` |  |
-| Special keys: opacity | `drop` | `OPACITY` | repeat: see Keyboard opacity |
-| Show virtual keys | `keyboard` | `KEYBOARD` | same glyph as the stream menu Keyboard tile: the Delos keyboard |
 | Clear default special buttons | `broom` | `CLEAR_DEFAULTS` | broom; the key is the SteamGridDB API key |
 | Keyboard haptics | `wave-square` | `KEYBOARD_HAPTICS` | |
-| Default layout scheme | `grid-nine` | `KEY_LAYOUT` |  |
-| Square buttons | `selection` | `SQUARE_BUTTONS` | the filled square is the AYN menu-button hint |
-| Reset keyboard layout | `arrow-u-up-left` | `RESET` | |
-| Import keyboard layout | `file-arrow-down` | `IMPORT` | repeat: same action as Import special buttons |
-| Export keyboard layout | `file-arrow-up` | `EXPORT` |  |
-| Import special buttons | `file-arrow-down` | `IMPORT` | repeat: see above |
+| Import special buttons | `file-arrow-down` | `IMPORT` |  |
 | Special key help | `question` | `HELP` |  |
 | Interface haptics | `bell-ringing` | `HAPTICS` | bell ringing = haptic feedback of the interface (also the side menu row) |
 | Stream menu buttons | `squares-four` | `STREAM_MENU_BUTTONS` | a grid of tiles = the stream menu |

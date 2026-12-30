@@ -74,7 +74,6 @@ com/limelight/shell/screens/SettingsSearchReadings.kt
 com/limelight/shell/screens/TrailerQuality.kt
 com/limelight/shell/settings/AspectRatios.kt
 com/limelight/shell/settings/DiscordPresenceSetting.kt
-com/limelight/shell/settings/PhoneOnlySettings.kt
 com/limelight/shell/ui/FocusedListPolicy.kt
 com/limelight/shell/ui/HyperspaceConfig.kt
 com/limelight/shell/ui/LaunchStageQueue.kt
@@ -225,7 +224,6 @@ com/limelight/binding/input/touch/TouchArea.java
 com/limelight/binding/input/touch/TouchContext.java
 com/limelight/binding/input/touch/TouchTimer.java
 com/limelight/binding/input/touch/TrackpadContext.java
-com/limelight/binding/input/keyboard/KeyBoardGeometry.java
 com/limelight/binding/video/CrashListener.java
 com/limelight/binding/video/DisplayTimestampTracker.java
 com/limelight/binding/video/FlowGovernor.java
@@ -481,7 +479,8 @@ com/limelight/shell/settings/SettingScopes.kt
 com/limelight/shell/settings/ConsoleStorage.kt
 com/limelight/shell/settings/MenuAutoSave.kt
 com/limelight/shell/settings/CameraCutout.kt
-com/limelight/shell/settings/ProfileLayouts.kt
+com/limelight/shell/settings/ProfileShortcuts.kt
+com/limelight/shell/settings/KeyGridRemoval.kt
 com/limelight/shell/settings/SettingsCapabilities.kt
 com/limelight/shell/settings/SettingsCatalog.kt
 com/limelight/shell/settings/FrameBudgetStore.kt

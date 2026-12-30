@@ -21,7 +21,6 @@ import com.limelight.binding.input.driver.UsbDriverService;
 import com.limelight.binding.input.evdev.EvdevListener;
 import com.limelight.binding.input.geranos.GeranosControls;
 import com.limelight.binding.input.geranos.GeranosOnStream;
-import com.limelight.binding.input.keyboard.KeyBoardController;
 import com.limelight.binding.input.keyboard.KeyBoardLayoutController;
 import com.limelight.binding.video.CrashListener;
 import com.limelight.binding.video.DisplayVrr;
@@ -145,7 +144,6 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     private GeranosOnStream touchControls;
     private boolean reducedMotion;
 
-    private KeyBoardController keyBoardController;
 
     private KeyBoardLayoutController keyBoardLayoutController;
 
@@ -855,11 +853,6 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         touchControls = new GeranosOnStream(prefConfig, controllerHandler, this::createTouchControls, reducedMotion, this::onTouchControlsMoved);
         touchControls.start(controllerHandler.awaitsUsbController());
 
-        // On-screen special keys layout
-        if(prefConfig.enableKeyboard){
-            initKeyboardController();
-        }
-
         if (!decoderRenderer.isAvcSupported()) {
             // If we can't find an AVC decoder, we can't proceed
             StreamOutcome.failed(this, StreamResultKind.FAILED_TO_START, StreamResultKt.describeNoH264Decoder(getResources()));
@@ -913,12 +906,6 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         displayManager.registerDisplayListener(externalDisplayListener, null);
     }
 
-
-    private void initKeyboardController(){
-        keyBoardController = new KeyBoardController(conn,(FrameLayout)rootView, this, PlatformSideKt.streamSide(getIntent()));
-        keyBoardController.refreshLayout();
-        keyBoardController.show();
-    }
 
     public Boolean isKeyboardLayoutVisible() {
         return keyBoardLayoutController != null && keyBoardLayoutController.shown;
@@ -1072,10 +1059,6 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
                 touchControls.refreshLayout();
             }
 
-            if(keyBoardController != null){
-                keyBoardController.refreshLayout();
-            }
-
             if(keyBoardLayoutController != null){
                 keyBoardLayoutController.refreshLayout();
             }
@@ -1084,10 +1067,6 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         @Override
         public void hideControlsForPip() {
             if (touchControls != null) touchControls.pictureInPicture(true);
-
-            if (keyBoardController != null && keyBoardController.shown) {
-                keyBoardController.hide(true);
-            }
 
             if (keyBoardLayoutController!=null && keyBoardLayoutController.shown) {
                 keyBoardLayoutController.hide(true);
@@ -1099,10 +1078,6 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         @Override
         public void restoreControlsAfterPip() {
             if (touchControls != null) touchControls.pictureInPicture(false);
-
-            if (keyBoardController != null && keyBoardController.shown) {
-                keyBoardController.show();
-            }
 
             if(keyBoardLayoutController!=null && keyBoardLayoutController.shown){
                 keyBoardLayoutController.show();
@@ -1595,10 +1570,6 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         if (touchControls != null) {
             touchControls.end();
         }
-        if (keyBoardController != null) {
-            keyBoardController.hide();
-        }
-
         if(keyBoardLayoutController!=null){
             keyBoardLayoutController.hide();
         }
