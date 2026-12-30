@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.LayoutCoordinates
 import com.limelight.shell.platform.LocalContext
+import kotlinx.coroutines.flow.first
 
 /**
  * The one clock of every focus border that moves ([Mercury]). It runs only while a border is drawn: a border that draws says so ([seen]), and
@@ -40,8 +41,23 @@ internal class FocusClock {
     var latest: FocusWave? = null
     var focusedAt: Offset? = null
 
-    /** The cover's flight between a card and the game's page while it draws the border: its card goes on with the same drops. */
-    var flight: FocusWave? = null
+    /**
+     * The cover's flight between a card and the game's page while it draws the border: its card goes on with the same drops. Only as long as
+     * it is drawn: one that ends without a word must not hold the other borders where it stopped (owner, 2026-12-30).
+     */
+    val flight: FocusWave? get() = flying.takeIf { frame - flownAt <= FLIGHT_FRAMES }
+    private var flying: FocusWave? = null
+    private var flownAt = 0L
+
+    /** [wave] is the flight's and drawn in this frame; true when it takes off. */
+    fun fly(wave: FocusWave): Boolean {
+        val off = flight !== wave
+        flying = wave
+        flownAt = frame
+        return off
+    }
+
+    fun land(wave: FocusWave) { if (flying === wave) flying = null }
 
     fun seen() {
         seenAt = frame
@@ -56,11 +72,22 @@ internal class FocusClock {
         return true
     }
 
-    suspend fun run() = snapshotFlow { running }.collect { on ->
-        if (on) inEffectFrames { while (true) if (!withFrameNanos(::tick)) break }
+    /**
+     * Runs for good, asleep while no border is drawn. It asks anew each time it stopped: a border drawn in the very frame it gave up has it
+     * [running] again already, which a flow of its changes would never tell (every border stood still from then on; owner, 2026-12-30).
+     */
+    suspend fun run(): Nothing {
+        while (true) {
+            snapshotFlow { running }.first { it }
+            inEffectFrames { while (withFrameNanos(::tick)) Unit }
+        }
     }
 
-    private companion object { const val IDLE_FRAMES = 3 }
+    private companion object {
+        const val IDLE_FRAMES = 3
+        /** A card may be drawn a frame after the flight that hands over to it. */
+        const val FLIGHT_FRAMES = 2
+    }
 }
 
 /** The moving borders of one level of the screen; [covered]: another level lies over it, so its border stands still as it is. */
@@ -128,13 +155,12 @@ internal class FocusWave(private val waves: FocusWaves) {
 
     /** The cover flies with this border: it goes on from the one drawn last, and until [land] the card's under it goes along. The drops rush. */
     fun fly() {
-        if (clock.flight === this) return
+        if (!clock.fly(this)) return
         clock.latest?.takeIf { it !== this }?.let(::takeOver)
         motion.rush()
-        clock.flight = this
     }
 
-    fun land() { if (clock.flight === this) clock.flight = null }
+    fun land() = clock.land(this)
 
     private fun takeOver(other: FocusWave) {
         motion.takeOver(other.motion)

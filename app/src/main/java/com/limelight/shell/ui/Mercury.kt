@@ -48,9 +48,13 @@ internal object Mercury {
     /**
      * The rush (owner, 2026-12-30): with every change of the focus the drops run fast for a moment and ease back to their speed, always the same
      * way round, like a flywheel that gets a push: they gather speed softly ([RISE]), are fastest about .15 s later, as the border lands, and
-     * coast down for long ([PART]). Both are time constants in seconds of the tempo. All drops run [RUSH] of the outline ahead; where a border
+     * coast down for long ([PART]). Both are time constants in seconds of the tempo. All drops run [RUSH] rounds ahead; where a border
      * appears, they part from the place the focus arrived at, which is [PARTING] of that way on average.
+     *
+     * A round is the outline, but never more than [ROUND], the one of a Home circle, px: round a wide row or a cover the drops run as far and
+     * as fast as round the circle, not once round all of it (owner, 2026-12-30).
      */
+    const val ROUND = 830f
     const val RISE = .1f
     const val PART = 1f
     const val RUSH = 1.15f
@@ -152,12 +156,15 @@ internal class MercuryMotion {
         swing -= ahead
         // Parting gathers speed the same way
         val part = 1f - exp(-dt / Mercury.PART * (1f - exp(-age / Mercury.RISE)))
-        turn += Mercury.SPEED * scale(length) * dt / length + ahead
+        val round = min(1f, Mercury.ROUND / length)
+        turn += Mercury.SPEED * scale(length) * dt / length + ahead * round
         val wanted = (length / Mercury.SPACING + .5f).toInt().coerceIn(Mercury.LEAST_DROPS, Mercury.MOST_DROPS / 2)
         if (count == 0) for (i in 0 until wanted) {
             weight[i] = 1f
             stays[i] = true
             goal[i] = i / wanted.toFloat()
+            // None parts farther than the last one of a circle does
+            apart[i] = max(0f, goal[i] - (1f - 1f / Mercury.LEAST_DROPS) * round)
         } else if (wanted != count) settle(wanted)
         count = wanted
         val fade = dt / Mercury.FADE
