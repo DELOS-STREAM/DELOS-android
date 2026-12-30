@@ -61,6 +61,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -212,7 +213,7 @@ internal fun XboxCloudInfo(library: XboxLibrary, game: CloudGame, appearance: Ap
     val ratings = remember(game.id) { Animatable(0f) }
     LaunchedEffect(rating) {
         if (rating) return@LaunchedEffect
-        val total = if (still || tv) Motion.FADE else OverviewMotion.RATINGS_TOTAL
+        val total = if (still || tv) Motion.FADE else MAKES_WAY + OverviewMotion.RATINGS_TOTAL
         ratings.animateTo(total.toFloat(), tween(total, easing = LinearEasing))
     }
     val ringColors = LocalDelosColors.current
@@ -569,18 +570,22 @@ private fun Ratings(details: CloudDetails?, known: CloudFacts?, rating: Boolean,
     val alone = remember { Animatable(0f) }
     LaunchedEffect(first) { if (first) OverviewMotion.RATINGS_TOTAL.let { alone.animateTo(it.toFloat(), tween(it, easing = LinearEasing)) } }
     val clock = { if (first) alone.value + 2 * OverviewMotion.RING_STAGGER else millis() }
-    val ring = Modifier.graphicsLayer { alpha = (millis() / Motion.FADE).coerceIn(0f, 1f) }
+    // The age rating makes way first, so that it passes over nothing
+    val rings = { if (first && !reduced) (millis() - MAKES_WAY).coerceAtLeast(0f) else millis() }
+    val ring = Modifier.graphicsLayer { alpha = (rings() / Motion.FADE).coerceIn(0f, 1f) }
     RatingsFlow(modifier) {
-        if (critics != null) critics.count.let { n -> Box(ring) { RatingRing(critics.percent.toDouble(), stringResource(R.string.overview_critics), pluralStringResource(R.plurals.overview_reviews, n, groupedNumber(n)), colors.accent, millis, 0, reduced) } }
-        if (players != null) players.count.let { n -> Box(ring) { RatingRing(players.percent.toDouble(), stringResource(R.string.overview_players), pluralStringResource(R.plurals.overview_ratings, n, groupedNumber(n)), colors.accent2, millis, 1, reduced) } }
+        if (critics != null) critics.count.let { n -> Box(ring) { RatingRing(critics.percent.toDouble(), stringResource(R.string.overview_critics), pluralStringResource(R.plurals.overview_reviews, n, groupedNumber(n)), colors.accent, rings, 0, reduced) } }
+        if (players != null) players.count.let { n -> Box(ring) { RatingRing(players.percent.toDouble(), stringResource(R.string.overview_players), pluralStringResource(R.plurals.overview_ratings, n, groupedNumber(n)), colors.accent2, rings, 1, reduced) } }
         if (age != null) Box(Modifier.layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
             layout(placeable.width, placeable.height) {
-                val way = coordinates?.positionInParent()?.x ?: 0f
+                val way = coordinates?.positionInParent() ?: Offset.Zero
                 placeable.placeWithLayer(0, 0) {
                     alpha = (clock() / Motion.FADE).coerceIn(0f, 1f)
                     // From where it stood by itself to its place after the rings
-                    translationX = if (first && !reduced) -way * (1f - Motion.Ease.transform((millis() / Motion.ROW_FOCUS).coerceIn(0f, 1f))) else 0f
+                    val left = if (first && !reduced) 1f - Motion.Ease.transform((millis() / Motion.ROW_FOCUS).coerceIn(0f, 1f)) else 0f
+                    translationX = -way.x * left
+                    translationY = -way.y * left
                 }
             }
         }) { AgeRatingView(DetailAgeRating(age.name.substringBefore(' '), age.name.substringAfter(' '), age.reasons), "", "", age.description.orEmpty(),
@@ -675,6 +680,9 @@ internal fun cloudStory(details: CloudDetails?): String? {
 
 private const val OPENS = 610
 private const val LEAVES = 240
+
+/** After this the age rating is far enough aside for the rings to appear. */
+private const val MAKES_WAY = 360
 
 /** How many frames a button that was built anew may take to be there for the focus. */
 private const val LOST_FRAMES = 120
