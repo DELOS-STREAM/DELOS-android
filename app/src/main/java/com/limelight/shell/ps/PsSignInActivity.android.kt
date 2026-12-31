@@ -32,6 +32,7 @@ import kotlin.concurrent.thread
  */
 class PsSignInActivity : Activity() {
     private var web: WebView? = null
+    private val page = Any()
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,7 +42,7 @@ class PsSignInActivity : Activity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         forgetPsSignInPage()
-        pages++
+        last = page
         val internet = intent.getBooleanExtra(EXTRA_INTERNET, false)
         val duid = if (internet) PsnAuth.newDuid() else null
         // Until Sony's page is there the window is the screen's it came from: a dark one would blink between two light ones
@@ -85,7 +86,7 @@ class PsSignInActivity : Activity() {
         web?.destroy()
         web = null
         // Not under a page opened meanwhile: Android may destroy this one seconds after it was left
-        if (--pages == 0) forgetPsSignInPage()
+        if (last === page) forgetPsSignInPage()
         super.onDestroy()
     }
 
@@ -107,8 +108,8 @@ class PsSignInActivity : Activity() {
     }
 
     companion object {
-        /** Pages open now (main thread). */
-        private var pages = 0
+        /** The [page] opened last (main thread). */
+        private var last: Any? = null
         const val EXTRA_ACCOUNT = "account"
         const val EXTRA_ERROR = "error"
         const val EXTRA_INTERNET = "internet"
