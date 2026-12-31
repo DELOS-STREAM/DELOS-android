@@ -58,10 +58,10 @@ class HeroInkSceneTest {
     /** A game of its own for every test: what is measured is kept for the life of the process. */
     private fun game(name: String, color: Color?) = GameArt("$name ${System.nanoTime()}", 200f, 235f, Symbols.SPORTS_ESPORTS, color?.let(::picture))
 
-    private fun open(blur: Int, content: @Composable () -> Unit) {
-        scene = ImageComposeScene(1920, 1080, Density(1f)) {
+    private fun open(blur: Int, width: Int = 1920, height: Int = 1080, stage: StageMetrics = StageMetrics(dpPerPx = 1f), content: @Composable () -> Unit) {
+        scene = ImageComposeScene(width, height, Density(1f)) {
             CompositionLocalProvider(
-                LocalContext provides Context(home, home, ShellText("en")), LocalDelosColors provides colors, LocalStage provides StageMetrics(dpPerPx = 1f), LocalReducedMotion provides true,
+                LocalContext provides Context(home, home, ShellText("en")), LocalDelosColors provides colors, LocalStage provides stage, LocalReducedMotion provides true,
                 LocalLifecycleOwner provides NoLifecycle, LocalShownHero provides { hero?.let { ShownHero(it.id, 1f, it.image != null) } },
             ) {
                 Backdrop(Appearance(background = BackgroundKind.STILL, heroBlur = blur, heroOpacity = 100), colors, hero)
@@ -88,23 +88,51 @@ class HeroInkSceneTest {
         return false
     }
 
+    /** The status bar as the shell draws it: larger than the stage ([ZoomedBar]). */
+    @Composable
+    private fun Bar() = ZoomedBar { StatusBar(null, null, pcOnline = false, wifi = WifiStatus(4), battery = null, clock = "12:34") }
+
+    /** The darkest and the brightest pixel where the clock stands, in a window [width] wide whose stage pixel is [px] large. */
+    private fun clock(width: Int = 1920, px: Float = 1f): Pair<Float, Float> {
+        time += 16
+        val image = scene.render(time * 1_000_000)
+        val shot = Bitmap().apply { allocN32Pixels(image.width, image.height); image.readPixels(this, 0, 0) }
+        val lights = ((width - 130 * px).toInt() until (width - 72 * px).toInt()).flatMap { x -> ((40 * px).toInt() until (80 * px).toInt()).map { y -> Color(shot.getColor(x, y)).luminance() } }
+        return lights.min() to lights.max()
+    }
+
+    /** Windows whose stages are no round numbers too: the zoomed bar's stage divides them once more. */
     @Test
-    fun `the status bar's signs turn dark over a bright sky, blurred or sharp`() {
-        for (blur in listOf(5, 0)) {
-            if (blur == 0) scene.close()
+    fun `the status bar's signs turn dark over a bright sky, blurred or sharp, in every window`() {
+        var open = false
+        for ((width, height) in listOf(1920 to 1080, 1280 to 800, 2340 to 1080, 2048 to 1536, 1913 to 871)) for (blur in listOf(5, 0)) {
+            if (open) scene.close()
+            open = true
+            val stage = StagePlanner.plan(width.toFloat(), height.toFloat(), StageSizing(tv = false)).metrics()
             hero = game("sky", SKY)
-            open(blur) { StatusBar(null, null, pcOnline = false, wifi = WifiStatus(4), battery = null, clock = "12:34") }
-            /** The darkest and the brightest pixel where the clock stands. */
-            fun signs(): Pair<Float, Float> {
-                time += 16
-                val image = scene.render(time * 1_000_000)
-                val shot = Bitmap().apply { allocN32Pixels(image.width, image.height); image.readPixels(this, 0, 0) }
-                val lights = (1700 until 1860).flatMap { x -> (30 until 76).map { y -> Color(shot.getColor(x, y)).luminance() } }
-                return lights.min() to lights.max()
-            }
-            assertTrue(until { signs().first < .1f }, "blur $blur: ${signs()}")
-            assertTrue(signs().second < .8f, "nothing white is left, blur $blur: ${signs()}")
+            open(blur, width, height, stage) { Bar() }
+            fun signs() = clock(width, stage.dpPerPx)
+            assertTrue(until { signs().first < .1f }, "$width x $height, blur $blur: ${signs()}")
+            assertTrue(signs().second < .8f, "nothing white is left, $width x $height, blur $blur: ${signs()}")
         }
+    }
+
+    /** Only what lies behind the signs decides: a picture bright there alone turns them, one dark there alone does not. */
+    @Test
+    fun `the status bar measures the picture where its signs stand`() {
+        /** A picture of the hero area's shape, [there] in its upper right corner (from 72 % across, 17 % down) and [other] elsewhere. */
+        fun corner(there: Color, other: Color) = ImageBitmap(500, 300).also {
+            val canvas = Canvas(it)
+            canvas.drawRect(0f, 0f, 500f, 300f, Paint().apply { color = other })
+            canvas.drawRect(360f, 0f, 500f, 50f, Paint().apply { color = there })
+        }.finished()
+        hero = game("bright corner", null).copy(image = corner(SKY, NIGHT))
+        open(0) { Bar() }
+        assertTrue(until { clock().first < .1f && clock().second > .5f }, "dark signs on the bright corner: ${clock()}")
+        hero = game("dark corner", null).copy(image = corner(NIGHT, SKY))
+        assertTrue(until { HeroBitmaps.luma(hero!!.id, HeroArea.Standard) != null })
+        repeat(5) { frame() }
+        assertTrue(clock().second > .8f, "white signs on the dark corner: ${clock()}")
     }
 
     @Test
