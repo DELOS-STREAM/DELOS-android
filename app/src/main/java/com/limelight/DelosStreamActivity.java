@@ -1499,6 +1499,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         // No stop thread ran (the connection had already ended): nothing is left to wait for after Quit game
         if (!stopStarted) com.limelight.shell.StreamExit.INSTANCE.quitEnded(this);
         if (companionHost != null) companionHost.stop();
+        if (statsPanel != null) statsPanel.close();
         if (externalDisplayListener != null) {
             ((DisplayManager) getSystemService(Context.DISPLAY_SERVICE)).unregisterDisplayListener(externalDisplayListener);
             externalDisplayListener = null;
