@@ -167,7 +167,8 @@ second run changes nothing.
 |---|---|
 | On or off, in a profile or for one game | DELOS Geranos on or off, unless that is stored already |
 | Opacity and vibration the player had changed (a game's own always count) | DELOS Geranos' opacity, and vibration on touch and of the game, unless stored already or DELOS Geranos was on |
-| Hide with a gamepad, only L3 and R3, Guide button, floating sticks and their background, moved buttons | Deleted |
+| Hide with a gamepad, turned off by the player (a game's own value always counts) | Only without a gamepad off, as for opacity and vibration |
+| Only L3 and R3, Guide button, floating sticks and their background, moved buttons | Deleted |
 
 The same run carries the size over (`seekbar_geranos_size`, percent of one size for every screen, to `seekbar_geranos_scale`, percent of what suits the screen): a size the player had set
 stays as large in the hand on this device's screen, to the slider's nearest step and within its 80 to 130 %; 100 stays 100, so an unchanged size grows on a tablet.

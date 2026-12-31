@@ -168,4 +168,15 @@ class GeranosMigrationTest {
         assertTrue(GameSettingsStore(settings, "pc", 7).preferences.getBoolean(GeranosPrefs.ENABLED, false))
         assertFalse(GameSettingsStore(settings, "pc", 8).preferences.getBoolean(GeranosPrefs.ENABLED, false))
     }
+
+    /** Shown beside a gamepad (owner: a migration changes nobody's values), for a profile and for one game. */
+    @Test fun whoKeptThemBesideAGamepadKeepsThem() {
+        val beside = "checkbox_hide_osc_when_has_gamepad"
+        assertEquals(mapOf(GeranosPrefs.ENABLED to true, GeranosPrefs.ONLY_WITHOUT to false), after(defaults + mapOf(shown to true, beside to false)))
+        assertEquals("a game's own value always counts",
+            mapOf(GeranosPrefs.ENABLED to true, GeranosPrefs.ONLY_WITHOUT to false, game(GeranosPrefs.ONLY_WITHOUT) to true, game(GeranosPrefs.ONLY_WITHOUT, 8) to false),
+            after(defaults + mapOf(shown to true, beside to false, game(beside) to true, game(beside, 8) to false)))
+        assertEquals("a newer choice wins", mapOf(GeranosPrefs.ENABLED to true, GeranosPrefs.ONLY_WITHOUT to true),
+            after(defaults + mapOf(shown to true, beside to false, GeranosPrefs.ONLY_WITHOUT to true)))
+    }
 }

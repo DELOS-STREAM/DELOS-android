@@ -17,8 +17,10 @@ object GeranosMigration {
     private const val OPACITY = "seekbar_osc_opacity"
     private const val OPACITY_DEFAULT = 90
     private const val VIBRATION = "checkbox_vibrate_osc"
+    /** Hidden while a gamepad is there; on by default. */
+    private const val HIDE = "checkbox_hide_osc_when_has_gamepad"
     private val OLD_KEYS = listOf(
-        SHOWN, OPACITY, VIBRATION, "checkbox_enable_analog_stick_new", "checkbox_hide_osc_when_has_gamepad", "checkbox_only_show_L3R3", "checkbox_show_guide_button",
+        SHOWN, OPACITY, VIBRATION, HIDE, "checkbox_enable_analog_stick_new", "checkbox_only_show_L3R3", "checkbox_show_guide_button",
         "seekbar_osc_free_analog_stick_opacity",
     )
 
@@ -62,6 +64,7 @@ object GeranosMigration {
             if (stored[scope + GeranosPrefs.ENABLED] != true && stored[GeranosPrefs.ENABLED] != true) {
                 (stored[scope + SHOWN] as? Boolean)?.let { take(GeranosPrefs.ENABLED, it) }
                 opacity?.let { take(GeranosPrefs.OPACITY, it) }
+                (stored[scope + HIDE] as? Boolean)?.takeIf { game || !it }?.let { take(GeranosPrefs.ONLY_WITHOUT, it) }
                 (stored[scope + VIBRATION] as? Boolean)?.takeIf { game || !it }?.let {
                     // One switch was both the tick of a button and the game's rumble
                     take(GeranosPrefs.HAPTICS, it)
