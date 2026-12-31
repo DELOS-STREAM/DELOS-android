@@ -1224,6 +1224,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         context.keysOnly = !hasJoystickAxes(dev) && !hasGamepadButtons(dev);
         if (context.keysOnly) {
             context.vibratorManager = null;
+            context.quadVibrators = false;
             context.vibrator = null;
         }
         LimeLog.info("RumblePlayback route: controller context '" + devName + "' (input device " + dev.getId()
