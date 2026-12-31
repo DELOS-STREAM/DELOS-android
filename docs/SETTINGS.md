@@ -196,13 +196,6 @@ A PC app's own settings can still override a global row of the stream (statistic
 entry in Controls carries one or both. The help says it in a sentence under the name (`SettingsScopes`), the companion screen as well; the search
 results have the badges too. One app's settings have none: every row there is the app's or its profile's. An app build with one platform shows none.
 
-**Use it also for.** Holding A (touch: holding the row; also the Options button) opens the row's list. Under "Use 1080p also for" it names every
-other place with a row of its own for it (`ScopeCopy`) and what that place holds: "PlayStation 4 · now 720p" gives it this value; "PC · 1080p" with
-the check has it already; "PlayStation does not offer 1440p" is dimmed (a choice the platform does not list, a value past a slider's range, a
-bitrate while that console picks it itself). An XBOX sends H.264 only: it has that codec already and is offered no other. With two or more to give it to,
-"Use everywhere" comes first. A place is one file: the PC's profile, each PlayStation model, the XBOX. The models are two
-places when both are paired or have settings already (`ScopeCopy.models`), else the one is "PlayStation". The toast has Undo, which restores every key it changed.
-Rows of one meaning kept under different keys (`list_resolution` and `xbox_resolution`, the metered bitrate, sound on this device, USB DualSense) are one row for this.
 The help of a row names no platform whose row this device hides.
 
 ## Console settings
