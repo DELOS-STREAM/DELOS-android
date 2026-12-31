@@ -415,10 +415,6 @@ fun Shell(
         val p = shell.problem ?: return
         shell.problem = null
         ProblemMonitor.resolve(p)
-        scope.launch {
-            delay(400)
-            screenFocus.giveSoon()
-        }
     }
     // Report: upload the cleaned log to the report service and open the prefilled GitHub issue with its link; when the upload is
     // off, fails or the user chose Downloads, save the log there and let the user attach it (docs/DIAGNOSTICS.md)
@@ -466,21 +462,8 @@ fun Shell(
     fun updateBack() {
         feedback.play(Cue.BACK)
         if (updateState is UpdateState.Downloading) updates.cancel() else updates.later()
-        scope.launch {
-            delay(400)
-            screenFocus.giveSoon()
-        }
     }
-    fun dismissResult() {
-        shell.result = null
-        scope.launch {
-            delay(400)
-            // A failed stream is followed by the report card, which took the focus when it appeared: the library must not take it back,
-            // or the card cannot be reached with a controller (found on the 1.0.0 release candidate)
-            if (shell.offerShown) return@launch
-            screenFocus.giveSoon()
-        }
-    }
+    fun dismissResult() { shell.result = null }
     // Try again: the same game on the same PC, started the way Home starts it (the per-game settings are read again);
     // a console's stream starts the same console again
     fun retryStream() {
@@ -935,7 +918,7 @@ fun Shell(
         Box(
             Modifier
                 .fillMaxSize()
-                .keepScreenFocus(screenFocus, shell, tracker, keys)
+                .keepScreenFocus(screenFocus, shell, tracker, keys, card = updateShown)
                 .keepDirectionalFocus()
                 .then(if (sideSwipeOpens()) Modifier.excludeSystemGestures { coordinates ->
                     val band = SideMenuSwipe.exclusion(coordinates.size.height.toFloat(), sideEdge, sideExclusionMax)

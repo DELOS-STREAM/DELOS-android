@@ -737,6 +737,7 @@ fun DevicesScreen(pcs: List<Pc>, activeUuid: String?, defaultPc: String?) {
     val paired = pcs.filter { it.paired }.sortedBy { it.name.lowercase() }
     val first = remember { FocusRequester() }
     InitialFocus(first)
+    com.limelight.shell.ui.RestoresScreenFocus(first)
     var focusedUuid by remember { mutableStateOf<String?>(null) }
     PublishCompanionPc(paired.firstOrNull { it.uuid == focusedUuid }, PcContext.DEVICES, defaultPc)
     val online = LocalDelosColors.current.status.online

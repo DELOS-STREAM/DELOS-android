@@ -1,0 +1,73 @@
+package com.limelight.shell
+
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.use
+import com.limelight.diag.Problem
+import com.limelight.diag.ProblemKind
+import com.limelight.nvstream.http.NvApp
+import com.limelight.shell.data.App
+import com.limelight.shell.platform.Context
+import com.limelight.shell.platform.Intent
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The real shell: the focus and the pad's buttons where one screen, layer or stream follows another. */
+class ShellFocusSceneTest {
+    private val pc = ShellScene.pc
+    private val app = ShellScene.apps.first()
+
+    @Test
+    fun `a start that was cancelled gives the focus back once the window has it`() = ShellScene().use { scene ->
+        assertEquals(true, scene.held)
+        val had = scene.shell.startFocus
+        // Remote input alone: the picture's settings would load the stream's native part, which no test has
+        val input = App(1, "Input", hdr = false, running = false, NvApp("Input", "8CB5C136-DA67-4F99-B4A1-F9CD35005CF4", 1, false))
+        scene.shell.launch = LaunchRequest(1, pc, input, Intent(), null, null)
+        // The launch has an element of its own that takes the focus
+        scene.frames(20)
+        scene.leave()
+        scene.frames(20)
+        scene.shell.launch = null
+        scene.frames(40)
+        assertEquals(false, scene.held, "the stream's window has the focus still")
+        scene.comeBack()
+        scene.frames(20)
+        assertEquals(true, scene.held)
+        assertEquals(had, scene.shell.startFocus)
+    }
+
+    @Test
+    fun `the start screen can take the focus back after the dashboard has left`() = ShellScene(Screen.Home).use { scene ->
+        scene.shell.navigate(Screen.Start)
+        scene.frames(60)
+        assertEquals(true, scene.shell.restoreScreenFocus?.invoke())
+    }
+
+    /** Over the start screen a card takes the focus; the circle the player was on has it again, not the first one. */
+    @Test
+    fun `a card that goes gives the focus back to what had it`() = ShellScene().use { scene ->
+        scene.pcs(pc, ShellScene.pc("other", "Other"))
+        scene.frames(40)
+        scene.press(Key.DirectionRight)
+        assertEquals("other", scene.shell.startFocus)
+        scene.shell.startFocus = null
+        scene.shell.problem = Problem("p", ProblemKind.STREAM_FAILED, System.currentTimeMillis(), "Game", "")
+        scene.frames(60)
+        assertEquals(true, scene.back())
+        assertEquals("other", scene.shell.startFocus)
+    }
+
+    @Test
+    fun `a removed PC leaves the focus on the devices`() = ShellScene().use { scene ->
+        scene.pcs(pc, ShellScene.pc("other", "Other"))
+        scene.shell.navigate(Screen.Devices)
+        scene.frames(40)
+        scene.press(Key.DirectionRight)
+        scene.press(Key.Enter)
+        assertEquals(true, scene.shell.layer is Layer.Context)
+        scene.shell.closeLayer()
+        scene.pcs(pc)
+        scene.frames(60)
+        assertEquals(true, scene.held)
+    }
+}
