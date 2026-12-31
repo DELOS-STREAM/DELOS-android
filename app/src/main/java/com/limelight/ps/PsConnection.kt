@@ -153,6 +153,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
      * start then opens a new session, LAN first, in the same loader.
      */
     private fun resumeParked(c: com.limelight.shell.ps.PsConsole): Boolean {
+        // Whether this session or a new one follows: the player muted the microphone and did not turn it on again
+        if (PsSessionPark.muted(c.id)) startMuted = true
         val network = PsRoutes.localAddress()
         val taken = PsSessionPark.take(c.id, network) ?: return false
         val s = taken.stream
@@ -550,7 +552,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         // The audio renderer is set up only when the console sent an audio header
         val hadAudio = synchronized(mediaLock) {
             feeder?.stop(); feeder = null
-            microphone?.close(); microphone = null
+            microphone?.let { startMuted = it.muted; it.close() }; microphone = null
             (audioSource != null).also { audioSource?.close(); audioSource = null }
         }
         synchronized(hapticsLock) { haptics?.close(); haptics = null; hapticsTriedAt = 0L }
@@ -560,7 +562,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             // Nothing stays held in the game while nobody plays: sticks centred, buttons and triggers released
             synchronized(padLock) { pad = PsControllerState(); touches.clear(); heldButtons = 0 }
             s.updateController(PsControllerState())
-            PsSessionPark.park(consoleId, s, ctrl, request, info, internetSession, sessionNetwork)
+            PsSessionPark.park(consoleId, s, ctrl, request, info, internetSession, sessionNetwork, startMuted)
         }
         else { s?.close(); ctrl?.close() }
         stream = null
@@ -784,11 +786,14 @@ class PsConnection(context: Context, private val consoleId: String, private val 
     @Volatile private var microphone: PsMicrophone? = null
     private val micStateLock = Any()
 
+    /** Whether the microphone starts muted: it was when the player left this stream for the background ([PsSessionPark.muted]). */
+    @Volatile private var startMuted = false
+
     /** Whether the microphone is on for this stream (the setting and the permission). */
     override val microphoneAvailable: Boolean get() = microphone != null
     override val microphoneMuted: Boolean get() = microphone?.muted != false
 
-    /** The setting and the record-audio permission allow it: the console is told (MIC_CONNECT) and capture starts, unmuted. */
+    /** The setting and the record-audio permission allow it: the console is told (MIC_CONNECT) and capture starts, muted when [startMuted]. */
     private fun startMicrophone() {
         if (!psPrefs.getBoolean(PsPrefs.MICROPHONE, false)) return
         if (!microphonePermitted(appContext)) {
@@ -797,6 +802,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         }
         // One that died is none in the stream menu either
         val mic = PsMicrophone(failed = { microphone = null }) { frame -> stream?.sendMicrophone(frame) }
+        mic.muted = startMuted
         microphone = mic
         connectMicrophone(mic)
         mic.start()
