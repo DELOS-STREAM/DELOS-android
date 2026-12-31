@@ -4673,6 +4673,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
                 type = MoonBridge.LI_CTYPE_UNKNOWN;
             }
+            // A Switch pad too: from its own type one PC would make a PlayStation pad, another a Switch one, and Select could not follow
+            type = PadArrival.reportedType(type, (capabilities & (MoonBridge.LI_CCAP_GYRO | MoonBridge.LI_CCAP_ACCEL)) != 0);
             playStationPad = type == MoonBridge.LI_CTYPE_PS;
 
             final byte announcedType = type;
