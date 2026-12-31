@@ -19,6 +19,7 @@ import org.robolectric.annotation.Config;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
+import java.net.SocketTimeoutException;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 
@@ -95,6 +96,17 @@ public class NvHttpTlsPinningTest {
                     refusing.port(), "0123456789ABCDEF", hostIdentity.cert, client);
             assertFalse(http.quitApp());
             assertTrue(refusing.requests.get(0).target.startsWith("/cancel?"));
+        }
+    }
+
+    /** A PC put to sleep by a command of its own at the game's end: waiting for it for ever kept every later stream waiting too. */
+    @Test
+    public void quitOfAHostThatNeverAnswersFails() throws Exception {
+        try (FakeTlsHost silent = new FakeTlsHost(hostIdentity, null)) {
+            NvHTTP http = new NvHTTP(new ComputerDetails.AddressTuple("127.0.0.1", closedHttpPort),
+                    silent.port(), "0123456789ABCDEF", hostIdentity.cert, client);
+            assertThrows(SocketTimeoutException.class, () -> http.quitApp(300));
+            assertTrue(silent.requests.get(0).target.startsWith("/cancel?"));
         }
     }
 

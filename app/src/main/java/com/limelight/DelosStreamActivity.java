@@ -277,6 +277,8 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
 
     // Delos: streaming time of this app (docs/GUI.md, "Streaming time"): counts while connected, flushed every PLAYTIME_FLUSH_MS and when the stream ends
     private static final long PLAYTIME_FLUSH_MS = 30_000;
+    /** How long after the first one Quit game still starts another try. */
+    private static final long QUIT_TRIES_MS = 30_000;
     private PlaytimeTracker playtime;
     // The plan's hours while a game of XBOX's cloud is played; null for everything else
     public com.limelight.xbox.XboxHours cloudHours;
@@ -1497,6 +1499,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         // No stop thread ran (the connection had already ended): nothing is left to wait for after Quit game
         if (!stopStarted) com.limelight.shell.StreamExit.INSTANCE.quitEnded(this);
         if (companionHost != null) companionHost.stop();
+        if (statsPanel != null) statsPanel.close();
         if (externalDisplayListener != null) {
             ((DisplayManager) getSystemService(Context.DISPLAY_SERVICE)).unregisterDisplayListener(externalDisplayListener);
             externalDisplayListener = null;
@@ -1865,7 +1868,9 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
                         String failure = null;
                         boolean quit = false;
                         DiagLog.i(com.limelight.diag.QuitLog.TAG, "Quit from the stream menu");
-                        for (int attempt = 0; attempt < 12 && !quit; attempt++) {
+                        // A PC that went to sleep answers none of the tries, and a new stream waits until they are over
+                        final long lastTry = SystemClock.elapsedRealtime() + QUIT_TRIES_MS;
+                        for (int attempt = 0; attempt < 12 && !quit && SystemClock.elapsedRealtime() < lastTry; attempt++) {
                             try {
                                 sleep(attempt == 0 ? 1000 : 1500);
                                 quit = httpConn.quitApp();

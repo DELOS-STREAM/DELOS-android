@@ -53,6 +53,9 @@ class PsConnection(context: Context, private val consoleId: String, private val 
     private lateinit var listener: NvConnectionListener
     private var feeder: VideoFeeder? = null
     private var audioSource: ConsoleAudio? = null
+    // The stream's receive thread sets the decoder, the sound and the microphone up (onStreamInfo), [stop] gives them back from
+    // another one: under one lock, or what is set up after [stop] looked would run on for ever
+    private val mediaLock = Any()
     @Volatile private var started = false
     @Volatile private var lastPacketMs = 0L
     private val rttInfo = AtomicLong(0)
@@ -176,6 +179,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         s.listener = l
         l.onStreamInfo(taken.info.width, taken.info.height, taken.info.videoHeader, taken.info.audioHeader)
         s.requestKeyframe()
+        // stop() ran meanwhile: it closed what it saw, this session is closed here
+        if (!running) abandonSession()
         return true
     }
 
@@ -386,7 +391,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
     private fun metered(): Boolean = PsRoutes.metered?.invoke(appContext) == true
 
     private fun streamListener(request: PsStreamRequest, internet: Boolean) = object : PsStreamListener {
-        override fun onStreamInfo(width: Int, height: Int, videoHeader: ByteArray, audioHeader: ByteArray?) {
+        override fun onStreamInfo(width: Int, height: Int, videoHeader: ByteArray, audioHeader: ByteArray?): Unit = synchronized(mediaLock) {
+            if (!running) return
             // A new session after a reconnect: the decoder keeps running, the feeder takes the parameter sets and waits for a keyframe
             if (started) { feeder?.profile(width, height, videoHeader); feeder?.lost(); return }
             streamInfo = PsStreamInfo(width, height, videoHeader, audioHeader)
@@ -403,6 +409,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                 if (listener.lowerVideoMode(null)) startAgain()
                 return
             }
+            // The stream was left while the decoder was set up, which takes a while: nothing more starts
+            if (!running) { v.cleanup(); return }
             v.start()
             feeder = VideoFeeder(v, request.codec != PsCodec.H264, videoHeader, PsPrefs.videoQueue(psPrefs, internet)).also { it.start() }
             if (audioHeader != null) {
@@ -521,12 +529,13 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         connectThread?.interrupt()
         // A start still on its way (internet play: PSN, STUN, holes) ends now, not after its own time-outs
         route?.let { r -> thread(name = "ps-route-close", isDaemon = true) { runCatching { r.close() } } }
-        feeder?.stop(); feeder = null
         // The audio renderer is set up only when the console sent an audio header
-        val hadAudio = audioSource != null
-        audioSource?.close(); audioSource = null
+        val hadAudio = synchronized(mediaLock) {
+            feeder?.stop(); feeder = null
+            microphone?.close(); microphone = null
+            (audioSource != null).also { audioSource?.close(); audioSource = null }
+        }
         synchronized(hapticsLock) { haptics?.close(); haptics = null; hapticsTriedAt = 0L }
-        microphone?.close(); microphone = null
         if (restOnStop) runCatching { ctrl?.send(PsCtrl.GOTO_BED) }.onFailure { PsLog.w(TAG, "rest mode: ${it.message}") }
         val s = stream; val info = streamInfo; val request = sessionRequest
         if (parkOnStop && !restOnStop && s != null && s.alive && info != null && request != null) {
@@ -738,6 +747,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
     // --- Microphone (8.5, #124) ------------------------------------------------------------------------------------------------
 
     @Volatile private var microphone: PsMicrophone? = null
+    private val micStateLock = Any()
 
     /** Whether the microphone is on for this stream (the setting and the permission). */
     override val microphoneAvailable: Boolean get() = microphone != null
@@ -755,11 +765,20 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         PsMicrophone(failed = { microphone = null }) { frame -> stream?.sendMicrophone(frame) }.also { microphone = it }.start()
     }
 
-    /** Mutes or unmutes the microphone: capture stops sending and the console shows the state (MIC_TOGGLE, 4.5). */
+    /**
+     * Mutes or unmutes the microphone: capture stops sending and the console shows the state (MIC_TOGGLE, 4.5). The caller is the
+     * interface, whose thread Android lets write nothing to a TCP connection: a thread of its own tells the console, one at a time
+     * and always what holds by then, so the last change stands.
+     */
     override fun setMicrophoneMuted(muted: Boolean) {
         val mic = microphone ?: return
         mic.muted = muted
-        runCatching { ctrl?.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, (if (muted) 0 else 1).toByte(), 0x59)) }
+        thread(name = "ps-mic-state", isDaemon = true) {
+            synchronized(micStateLock) {
+                runCatching { ctrl?.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, (if (mic.muted) 0 else 1).toByte(), 0x59)) }
+                    .onFailure { PsLog.w(TAG, "microphone state: ${it.message}") }
+            }
+        }
     }
 
     override fun describeFailure(res: ShellText, stage: String, errorCode: Int, name: String, decoderFailed: Boolean): ResultText =
@@ -1124,13 +1143,18 @@ internal object Nal {
     fun split(data: ByteArray): List<ByteArray> {
         val starts = ArrayList<Int>()
         var i = 0
-        while (i + 3 <= data.size) {
-            if (data[i].toInt() == 0 && data[i + 1].toInt() == 0 && data[i + 2].toInt() == 1) {
-                starts += if (i > 0 && data[i - 1].toInt() == 0) i - 1 else i
+        // Looks at the last of three bytes: more than 1 is no part of a start code, so most of a picture passes in steps of three
+        while (i + 3 <= data.size) when (data[i + 2].toInt()) {
+            0 -> i++
+            1 -> {
+                if (data[i].toInt() == 0 && data[i + 1].toInt() == 0) starts += if (i > 0 && data[i - 1].toInt() == 0) i - 1 else i
                 i += 3
-            } else i++
+            }
+            else -> i += 3
         }
         if (starts.isEmpty()) return if (data.isEmpty()) emptyList() else listOf(data)
+        // One unit, as most pictures are: the data itself
+        if (starts.size == 1 && starts[0] == 0) return if (data.size > payloadOffset(data)) listOf(data) else emptyList()
         return starts.mapIndexed { n, from -> data.copyOfRange(from, if (n + 1 < starts.size) starts[n + 1] else data.size) }
             .filter { it.size > payloadOffset(it) }
     }
