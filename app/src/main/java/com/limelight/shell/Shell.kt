@@ -1034,7 +1034,7 @@ fun Shell(
                         is Screen.DeviceDetails -> com.limelight.shell.screens.DeviceDetailsScreen()
                         Screen.PhoneKey -> com.limelight.shell.screens.PhoneKeyScreen { shell.back() }
                         is Screen.ReportCode -> com.limelight.shell.screens.ReportCodeScreen(screen.code) { shell.back() }
-                        is Screen.OscPreview -> OscPreviewScreen()
+                        is Screen.OscPreview -> OscPreviewScreen(screen)
                         is Screen.Pin -> PinScreen(
                             screen, repo, setup,
                             onFailed = { message ->
