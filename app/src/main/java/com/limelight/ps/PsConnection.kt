@@ -455,7 +455,13 @@ class PsConnection(context: Context, private val consoleId: String, private val 
 
         override fun onAudioRepeat(opus: ByteArray, frameIndex: Int) { audioSource?.offerRepeat(opus, frameIndex) }
 
-        override fun onRumble(left: Int, right: Int) = listener.rumble(activePad.toShort(), (left * 257).toShort(), (right * 257).toShort())
+        override fun onRumble(left: Int, right: Int) {
+            val pad = activePad
+            listener.rumble(pad.toShort(), (left * 257).toShort(), (right * 257).toShort())
+            // Another pad took over meanwhile, and its end has already been there
+            if (pad != activePad) listener.rumble(pad.toShort(), 0, 0)
+        }
+
         // A DualSense on USB plays the PCM on its voice coils; a Kishi V3 Pro XL as Sensa HD frames (RazerHapticsStream.playWaveform)
         override fun onHaptics(pcm: ByteArray): Boolean =
             dualSenseHaptics()?.also { it.play(pcm) } != null || listener.consoleHaptics(activePad.toShort(), pcm)
@@ -591,9 +597,12 @@ class PsConnection(context: Context, private val consoleId: String, private val 
     private val padIsPlayStation = java.util.concurrent.ConcurrentHashMap<Int, Boolean>()
 
     private fun usePad(number: Int) {
+        val last = activePad
         activePad = number
         firstPadIsPlayStation = padIsPlayStation[number] ?: false
         if (started) Handler(Looper.getMainLooper()).post {
+            // The rumble's end is no longer sent to the pad before it. Not at once: a USB pad's motors answer slowly, and the state waits
+            if (last != activePad) listener.rumble(last.toShort(), 0, 0)
             listener.setMotionEventState(number.toShort(), MoonBridge.LI_MOTION_TYPE_GYRO, GyroAim.RATE_HZ)
             listener.setMotionEventState(number.toShort(), MoonBridge.LI_MOTION_TYPE_ACCEL, GyroAim.RATE_HZ)
         }
@@ -624,12 +633,10 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             val used = buttonFlags != 0 || (leftTrigger.toInt() and 0xFF) > TAKE_OVER_TRIGGER || (rightTrigger.toInt() and 0xFF) > TAKE_OVER_TRIGGER ||
                 maxOf(Math.abs(leftStickX.toInt()), Math.abs(leftStickY.toInt()), Math.abs(rightStickX.toInt()), Math.abs(rightStickY.toInt())) > TAKE_OVER_STICK
             if (!used) return
-            // What the other one still holds ends with its turn: its releases are not heard any more, nor is the rumble's end sent to it
-            val last = activePad
+            // What the other one still holds ends with its turn: its releases are not heard any more
             selectDownMs = 0L
             selectExtra = 0
             usePad(controllerNumber.toInt())
-            if (started) listener.rumble(last.toShort(), 0, 0)
         }
         // A pad without Create and a touchpad (a handheld's built-in controls, owner 2026-11-23): Select (the upper left menu
         // button) clicks the touchpad on a tap and is Create while held; Guide is the PS button: on the Odin that is holding the

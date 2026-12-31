@@ -132,4 +132,15 @@ class FullKeyboardStateTest {
         idle(PAD_REPEAT_DELAY_MS + 5 * PAD_REPEAT_INTERVAL_MS)
         assertEquals(at, state.focus)
     }
+
+    /** On an external display the stream menu opens over it without any focus going. */
+    @Test
+    fun aDpadHeldAsTheStreamMenuOpensStopsMoving() {
+        state.settled()
+        hat(android.view.MotionEvent.ACTION_MOVE, 1f)
+        val at = state.focus
+        state.letGo()
+        idle(PAD_REPEAT_DELAY_MS + 5 * PAD_REPEAT_INTERVAL_MS)
+        assertEquals(at, state.focus)
+    }
 }

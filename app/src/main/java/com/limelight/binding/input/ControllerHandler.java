@@ -162,10 +162,17 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     /** Picture-in-Picture: no sensor runs, whatever the host asks for or a pad does meanwhile. Under sensorLock. */
     private boolean sensorsPaused;
     /**
-     * Bit n: the PC runs a PlayStation pad for player n ({@link InputDeviceContext#hostButtons}). It asks for a player's motion exactly when it
-     * makes a DualShock 4 or a DualSense for him, and keeps the pad, whichever controller plays it, until he leaves.
+     * Bit n: the PC runs a PlayStation pad for player n ({@link InputDeviceContext#hostButtons}). It asks for a player's motion as it makes a pad
+     * with a gyroscope for him, a PlayStation one unless he was announced with a Nintendo pad ({@link #nintendoPads}), and keeps the pad, whichever
+     * controller plays it, until he leaves.
      */
     private final AtomicInteger playStationPads = new AtomicInteger();
+    /** Bit n: the PC made player n's pad for a Nintendo one. The host's thread reads it; written under inputLock. */
+    private volatile int nintendoPads;
+    /** Bit n: the PC has a pad for player n. Under inputLock. */
+    private int knownPlayers;
+    /** Bit n: the host wants player n's gyroscope, or accelerometer. It says so once, so whichever controller takes his number gets it. */
+    private final AtomicInteger gyroPlayers = new AtomicInteger(), accelPlayers = new AtomicInteger();
 
     private final StreamConnection conn;
     private final Activity activityContext;
@@ -387,9 +394,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         InputDeviceContext context = inputDeviceContexts.get(deviceId);
         if (context != null) {
             LimeLog.info("Removed controller: "+context.name+" ("+deviceId+")");
-            releaseControllerNumber(context);
+            release(context, inputDeviceContexts);
             context.destroy();
-            inputDeviceContexts.remove(deviceId);
             padRemoved(context);
         }
         controllersMoved();
@@ -560,10 +566,30 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             LimeLog.warning("ControllerSend diagnostic failed: " + e);
         }
         final short mask = getActiveControllerMask();
-        // The PC takes the pad of a player who left away
-        if ((playStationPads.get() & ~mask) != 0) playStationPads.updateAndGet(pads -> pads & mask);
+        keepPlayers(controllerNumber, mask);
         conn.sendControllerInput(controllerNumber, mask, buttons,
                 leftTrigger, rightTrigger, leftStickX, leftStickY, rightStickX, rightStickY);
+    }
+
+    /** The PC takes the pad of a player who left away, and makes one for a player it did not have. A console's requests are for the player himself. */
+    private void keepPlayers(short playing, int mask) {
+        knownPlayers = (knownPlayers | 1 << playing) & mask;
+        if ((nintendoPads & ~mask) != 0) nintendoPads &= mask;
+        keep(playStationPads, mask);
+        if (conn instanceof ConsoleConnection) return;
+        keep(gyroPlayers, mask);
+        keep(accelPlayers, mask);
+    }
+
+    private static void keep(AtomicInteger players, int mask) {
+        if ((players.get() & ~mask) != 0) players.updateAndGet(all -> all & mask);
+    }
+
+    /** Before a controller is announced: for a player the PC knows it keeps the pad it has. */
+    private void announcing(short player, byte type) {
+        final int bit = 1 << player;
+        if ((knownPlayers & bit) == 0 && type == MoonBridge.LI_CTYPE_NINTENDO) nintendoPads |= bit;
+        knownPlayers |= bit;
     }
 
     /** A motion event handed to the connection; counted for the MotionSend line. */
@@ -843,22 +869,23 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
     }
 
-    private void releaseControllerNumber(GenericControllerContext context) {
+    /** A controller leaves: the host hears what its player holds without it, and no later state counts it any more. */
+    private <T extends InputDeviceContext> void release(T context, Contexts<T> from) {
         synchronized (inputLock) {
+            from.remove(context.id);
             // If we reserved a controller number, remove that reservation
             if (context.reservedControllerNumber) {
                 LimeLog.info("Controller number "+context.controllerNumber+" is now available");
                 currentControllers &= ~(1 << context.controllerNumber);
             }
 
-            // If this device sent data as a gamepad, zero the values before removing.
-            // We must do this after clearing the currentControllers entry so this
-            // causes the device to be removed on the server PC.
+            // If this device sent data as a gamepad, tell the host without it. This must follow the clearing of the currentControllers entry, so
+            // a player who has nothing else to play with is removed on the server PC. A state, whatever it did with the mouse (destroy() ends that)
             if (context.assignedControllerNumber) {
-                sendControllerState(context.controllerNumber, 0,
-                        (byte) 0, (byte) 0,
-                        (short) 0, (short) 0,
-                        (short) 0, (short) 0);
+                final boolean mouse = context.mouseEmulationActive;
+                context.mouseEmulationActive = false;
+                sendFusedState(context);
+                context.mouseEmulationActive = mouse;
             }
         }
     }
@@ -1002,6 +1029,10 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         // Report attributes of this new controller to the host
         context.sendControllerArrival();
+        // A player the host kept: it does not ask for his motion again
+        if (((gyroPlayers.get() | accelPlayers.get()) & 1 << context.controllerNumber) != 0) {
+            backgroundThreadHandler.post(((InputDeviceContext) context).enableSensorRunnable);
+        }
     }
 
     private UsbDeviceContext createUsbDeviceContextForDevice(AbstractController device) {
@@ -1224,6 +1255,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         context.keysOnly = !hasJoystickAxes(dev) && !hasGamepadButtons(dev);
         if (context.keysOnly) {
             context.vibratorManager = null;
+            context.quadVibrators = false;
             context.vibrator = null;
         }
         LimeLog.info("RumblePlayback route: controller context '" + devName + "' (input device " + dev.getId()
@@ -3103,8 +3135,17 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         // and always that when the PC wants motion at all: Sunshine asks for 100 Hz, whose samples are 5 ms old on average
         reportRateHz = motionReportRate(reportRateHz);
 
-        if (reportRateHz != 0) playStationPads.updateAndGet(pads -> pads | 1 << controllerNumber);
+        final int bit = 1 << controllerNumber;
+        final AtomicInteger players = motionType == MoonBridge.LI_MOTION_TYPE_GYRO ? gyroPlayers : accelPlayers;
+        if (reportRateHz != 0) {
+            players.updateAndGet(all -> all | bit);
+            if ((nintendoPads & bit) == 0) playStationPads.updateAndGet(pads -> pads | bit);
+        }
+        else players.updateAndGet(all -> all & ~bit);
+        applyMotion(controllerNumber, motionType, reportRateHz);
+    }
 
+    private void applyMotion(short controllerNumber, byte motionType, short reportRateHz) {
         synchronized (sensorLock) {
             if (!setMotion(inputDeviceContexts.all(), controllerNumber, motionType, reportRateHz)) {
                 setMotion(usbDeviceContexts.all(), controllerNumber, motionType, reportRateHz);
@@ -3118,15 +3159,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     /** Of the [contexts] the first one with sensors that is the player's; false: none. Holds sensorLock. */
     private boolean setMotion(InputDeviceContext[] contexts, short controllerNumber, byte motionType, short reportRateHz) {
         for (InputDeviceContext context : contexts) {
-            if (context.controllerNumber != controllerNumber) continue;
+            if (!context.assignedControllerNumber || context.controllerNumber != controllerNumber) continue;
             final boolean gyro = motionType == MoonBridge.LI_MOTION_TYPE_GYRO;
-            // Store the desired report rate even if we don't have sensors. In some cases,
-            // input devices can be reconfigured at runtime which results in a change where
-            // sensors disappear and reappear. By storing the desired report rate, we can
-            // reapply the desired motion sensor configuration after they reappear.
-            if (gyro) context.gyroReportRateHz = reportRateHz;
-            else context.accelReportRateHz = reportRateHz;
-
             SensorManager sm = context.sensorManager;
             if (sm == null || context.gone) continue;
 
@@ -3710,9 +3744,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                                       float leftTrigger, float rightTrigger) {
         // The driver goes on until the activity is gone, the stream may be over
         if (stopped) return;
-        UsbDeviceContext context = usbDeviceContexts.get(controllerId);
-        if (context == null) return;
         synchronized (inputLock) {
+            UsbDeviceContext context = usbDeviceContexts.get(controllerId);
+            if (context == null) return;
             handleUsbReport(context, buttonFlags, leftStickX, leftStickY, rightStickX, rightStickY, leftTrigger, rightTrigger);
         }
     }
@@ -3902,9 +3936,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             controllers = countControllers(-1) - 1;
             // The stream menu would take its buttons for held, and the next controller's Start for the end of the shortcut
             menuKeys(context, 0, KeyEvent.FLAG_CANCELED);
-            releaseControllerNumber(context);
+            release(context, usbDeviceContexts);
             context.destroy();
-            usbDeviceContexts.remove(controller.getControllerId());
             padRemoved(context);
             mainThreadHandler.post(this::controllersMoved);
         }
@@ -4141,9 +4174,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         public SensorManager sensorManager;
         public volatile SensorEventListener gyroListener;
-        public short gyroReportRateHz;
         public volatile SensorEventListener accelListener;
-        public short accelReportRateHz;
         /** Destroyed: what still runs for it on another thread starts nothing any more. */
         volatile boolean gone;
 
@@ -4288,12 +4319,13 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             @Override
             public void run() {
                 // Turn back on any sensors that should be reporting but are currently unregistered
-                if (gone) return;
-                if (accelReportRateHz != 0 && accelListener == null) {
-                    handleSetMotionEventState(controllerNumber, MoonBridge.LI_MOTION_TYPE_ACCEL, accelReportRateHz);
+                if (gone || !assignedControllerNumber) return;
+                final int bit = 1 << controllerNumber;
+                if ((accelPlayers.get() & bit) != 0 && accelListener == null) {
+                    applyMotion(controllerNumber, MoonBridge.LI_MOTION_TYPE_ACCEL, motionReportRate((short) 1));
                 }
-                if (gyroReportRateHz != 0 && gyroListener == null) {
-                    handleSetMotionEventState(controllerNumber, MoonBridge.LI_MOTION_TYPE_GYRO, gyroReportRateHz);
+                if ((gyroPlayers.get() & bit) != 0 && gyroListener == null) {
+                    applyMotion(controllerNumber, MoonBridge.LI_MOTION_TYPE_GYRO, motionReportRate((short) 1));
                 }
             }
         };
@@ -4501,6 +4533,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                     + ControllerSendLog.describeButtons(announcedButtons) + ", motion sensors from "
                     + describeSensorSource(this) + ", clickpad emulation " + needsClickpadEmulation);
 
+            announcing(controllerNumber, reportedType);
             conn.sendControllerArrivalEvent((byte)controllerNumber, getActiveControllerMask(),
                     reportedType, supportedButtonFlags, capabilities);
 
@@ -4519,8 +4552,6 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 oldContext.lightsSession = null;
             }
             this.ledArgbValue = oldContext.ledArgbValue;
-            this.gyroReportRateHz = oldContext.gyroReportRateHz;
-            this.accelReportRateHz = oldContext.accelReportRateHz;
 
             // Don't release the controller number, because we will carry it over if it is present.
             // We also want to make sure the change is invisible to the host PC to avoid an add/remove
@@ -4649,6 +4680,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                     + ControllerSendLog.capabilities(announcedCapabilities) + "), motion sensors from "
                     + describeSensorSource(this));
 
+            announcing(controllerNumber, type);
             conn.sendControllerArrivalEvent((byte)controllerNumber, getActiveControllerMask(),
                     type, device.getSupportedButtonFlags(), capabilities);
         }

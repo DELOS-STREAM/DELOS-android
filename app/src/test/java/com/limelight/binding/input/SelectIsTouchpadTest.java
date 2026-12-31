@@ -244,4 +244,43 @@ public class SelectIsTouchpadTest extends PadOnAStream {
     private void asksForMotion(int player) {
         handler.handleSetMotionEventState((short) player, MoonBridge.LI_MOTION_TYPE_GYRO, (short) 100);
     }
+
+    /** Newer hosts make a Switch Pro pad for it and ask for its motion too; that one has no touchpad either. */
+    @Test
+    public void aSwitchPadsMinusIsNeverTheTouchpad() throws Exception {
+        java.util.Map<String, Object> values = new java.util.LinkedHashMap<>(prefs.geranosValues);
+        values.put(com.limelight.binding.input.geranos.GeranosPrefs.ENABLED, true);
+        prefs.setGeranos(values);
+        start(NvConnection.class);
+        com.limelight.binding.input.driver.AbstractController switchPro = usb(USB_PAD, MoonBridge.LI_CTYPE_NINTENDO);
+        report(A);
+        asksForMotion(0);
+        report(0);
+        told();
+        report(SELECT);
+        assertEquals(List.of(SELECT), told());
+        handler.deviceRemoved(switchPro);
+        idle(1);
+        told();
+        touch(SELECT);
+        touch(0);
+        assertEquals("the PC keeps its pad for the touch controls", List.of(SELECT, 0), told());
+    }
+
+    @Test
+    public void afterASwitchPadThePlayerStartsAnew() throws Exception {
+        prefs.multiController = true;
+        start(NvConnection.class);
+        com.limelight.binding.input.driver.AbstractController switchPro = usb(USB_PAD, MoonBridge.LI_CTYPE_NINTENDO);
+        report(A);
+        asksForMotion(0);
+        handler.deviceRemoved(switchPro);
+        usb(USB_PAD, MoonBridge.LI_CTYPE_XBOX);
+        report(A);
+        asksForMotion(0);
+        report(0);
+        told();
+        report(SELECT);
+        assertEquals(List.of(TOUCHPAD), told());
+    }
 }
