@@ -320,6 +320,7 @@ The PS unit tests are in `app/src/test/java/com/limelight/ps/`; console-store te
 | `PsSenkushaLoopbackTest` | Loopback UDP network test, measured inbound MTU and no-response fallback |
 | `PsStreamLoopbackTest` | Loopback Takion handshake, ordered/reordered reliable DATA, BIG/BANG acceptance/refusal and control events |
 | `PsCtrlLoopbackTest` | Loopback session init, ctrl acceptance/refusal, heartbeats and decrypted messages |
+| `PsConnectionStopTest` | A stream left while its decoder is set up leaves nothing running |
 | `PsConnectionInputTest` | Controller mapping, sticks/triggers, handheld Select/Create, gyro aiming, motion and touchpad state |
 | `PsFeedbackAvTest` | Feedback button events, state/orientation packing and AV headers |
 | `PsHistoryRepeatsTest` | The repeats of a button packet on a test clock: times, the same number, a newer event ends the series |
