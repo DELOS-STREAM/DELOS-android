@@ -119,6 +119,20 @@ These are the places a PlayStation emulation differs from an Xbox one. They are 
 * `src/input.cpp`, `passthrough_next_message`: queued packets are batched; a change of button flags ends a batch, so a
   release is not merged away on the host either.
 
+## What is held while something else happens
+
+| What happens | What the host is told |
+|---|---|
+| The focus goes with a stick pushed | Android sends the window a `CANCEL` that repeats the stick's last place (`InputState::synthesizeCancelationEvents`): it is taken as sticks, triggers and D-pad at rest |
+| The stream menu takes the input, also on an external display, where no focus goes | `ControllerHandler.releaseHeld`: a neutral state for every controller Android drives. One over USB is let go with its next report, triggers too, and a button still held when the menu has gone is no press until it is pressed anew |
+| A Start held long ends with a lost focus | It is let go; it turns no mouse emulation on |
+| A USB controller is unplugged | A neutral state, and the menu hears its buttons go, so none counts as held for the shortcut |
+| Two controllers of one player | The buttons of both, of every axis and trigger the stronger one. The states are read and sent under one lock (`inputLock`): USB controllers report on threads of their own, and an older state sent last would press a released button again |
+| Picture-in-Picture | No motion sensor runs, for USB controllers too, whatever the host asks for or Android changes meanwhile |
+| The stream has ended | Nothing: no report, tap or timer sends any more |
+
+Test: `PadSequencesTest`.
+
 ## Diagnostics (always on, cheap)
 
 Every line starts with one of four words; the pattern for `adb logcat` is
@@ -162,11 +176,10 @@ Press RB, hold, release, wait for the stuck vibration, move the stick. In the li
 * `InputDeviceContext.migrateContext` (`:3606`, called from `onInputDeviceChanged`, `:268`) copies the controller number, sensors,
   LED and `needsClickpadEmulation`, but **not** the held state (`inputMap`, triggers, sticks, the `…AxisUsed` flags,
   `emulatingButtonFlags`, the learned `hasSelect`/`hasMode`). A button held while Android reports a device change is forgotten by
-  the client: the host keeps it pressed until the next packet, which then releases it early. The release itself is still sent
+  the client: the host keeps it pressed until the next packet, which then releases it early (a held Guide is let go at once, because its own release would
+  send nothing). The release itself is still sent
   (`handleButtonUp` always sends), so this is an early release, not a stuck one. The `InputDeviceContext migrated` line shows
   `held state NOT carried over` when it happens; carry the state over only if that line shows up in a bad run.
-* `maxByMagnitude(byte, byte)` (`:1319`) takes the magnitude of a trigger as a *signed* byte, so a value from 128 to 255 looks small
-  next to another context's value. It only matters when two input devices share a controller number.
 * moonlight-common-c `sendControllerEventInternal` (`InputStream.c:1130-1155`) stores a new holder in
   `currentQueuedControllerPacket` before it is queued and does not clear the entry when the queue is full (150 packets) and the holder
   is freed. A later packet with the same buttons would then be merged into freed memory and never sent. Unreachable with the motion

@@ -186,9 +186,104 @@ public class PadSequencesTest extends PadOnAStream {
 
     // ---- The focus goes ----
 
+    /** Android tells a window that loses the focus with a stick pushed a CANCEL that repeats the stick's last place (InputState). */
+    @Test
+    public void aStickPushedAsTheFocusGoesIsLetGo() throws Exception {
+        start(NvConnection.class);
+        stick(MotionEvent.ACTION_MOVE, 1f);
+        assertEquals(FULL, state[3]);
+        stick(MotionEvent.ACTION_CANCEL, 1f);
+        assertEquals("nobody would centre it any more", 0, state[3]);
+    }
+
+    /** A menu on the external display takes no focus, so Android cancels nothing. */
+    @Test
+    public void whatAPadHoldsAsTheMenuTakesTheInputIsLetGo() throws Exception {
+        startWithPad(NvConnection.class);
+        padKey(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A);
+        padStick(1f);
+        assertArrayEquals(new int[] {A, 0, 0, FULL, 0, 0, 0}, state);
+        handler.releaseHeld();
+        assertArrayEquals(new int[7], state);
+    }
+
+    @Test
+    public void aStartTheFocusTookAwayTurnsNoMouseOn() throws Exception {
+        prefs.mouseEmulation = true;
+        start(NvConnection.class);
+        long now = SystemClock.uptimeMillis() + 10_000;
+        handler.handleButtonDown(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_START, 0, 0, 0, 0));
+        handler.handleButtonUp(new KeyEvent(now, now + 2000, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_START, 0, 0, 0, 0, KeyEvent.FLAG_CANCELED));
+        assertFalse(pad.mouseEmulationActive);
+        assertEquals("but Start is let go", 0, state[0]);
+        now += 10_000;
+        handler.handleButtonDown(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_START, 0, 0, 0, 0));
+        handler.handleButtonUp(new KeyEvent(now, now + 2000, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_START, 0, 0, 0, 0));
+        assertTrue("the player's own release does", pad.mouseEmulationActive);
+    }
+
     // ---- A controller over USB and the stream menu ----
 
+    @Test
+    public void aUsbControllersTriggerIsLetGoUnderTheOpenMenu() throws Exception {
+        start(NvConnection.class);
+        usb(MoonBridge.LI_CTYPE_XBOX);
+        report(0, 0, 1f);
+        assertEquals(255, state[1]);
+        when(gestures.isStreamMenuOpen()).thenReturn(true);
+        report(0, 0, 1f);
+        assertEquals("the car would drive on", 0, state[1]);
+    }
+
+    @Test
+    public void theButtonThatClosedTheMenuIsNoPressForTheGame() throws Exception {
+        start(NvConnection.class);
+        usb(MoonBridge.LI_CTYPE_XBOX);
+        when(gestures.isStreamMenuOpen()).thenReturn(true);
+        report(B);
+        when(gestures.isStreamMenuOpen()).thenReturn(false);
+        report(B);
+        report(B | A);
+        report(0);
+        report(B);
+        assertEquals("held over the menu's end B is none, pressed anew it is", List.of(0, A, 0, B), told());
+    }
+
+    @Test
+    public void aUsbControllerThatLeavesLetsGoOfItsMenuButtons() throws Exception {
+        start(NvConnection.class);
+        AbstractController controller = usb(MoonBridge.LI_CTYPE_XBOX);
+        report(SELECT);
+        idle(1);
+        verify(gestures).streamMenuKey(argThat(e -> e.getKeyCode() == KeyEvent.KEYCODE_BUTTON_SELECT && e.getAction() == KeyEvent.ACTION_DOWN));
+        handler.deviceRemoved(controller);
+        idle(1);
+        // Else the next controller's Start alone would open the menu
+        verify(gestures).streamMenuKey(argThat(e -> e.getKeyCode() == KeyEvent.KEYCODE_BUTTON_SELECT && e.getAction() == KeyEvent.ACTION_UP && e.isCanceled()));
+    }
+
     // ---- The stream ends ----
+
+    @Test
+    public void nothingIsSentOnceTheStreamHasEnded() throws Exception {
+        start(NvConnection.class);
+        usb(MoonBridge.LI_CTYPE_XBOX);
+        report(0);
+        handler.tapGuide();
+        pad.toggleMouseEmulation();
+        pad.leftStickX = FULL;
+        handler.stop();
+        told();
+        idle(500);
+        report(GUIDE);
+        idle(500);
+        handler.reportControllerMotion(USB_PAD, MoonBridge.LI_MOTION_TYPE_GYRO, 1, 1, 1);
+        assertEquals("a tap's end, a report on its way", List.of(), told());
+        verify(conn, never()).sendMouseMove(anyShort(), anyShort());
+        verify(conn, never()).sendKeyboardInput(anyShort(), anyByte(), anyByte(), anyByte());
+        verify(conn, never()).sendControllerMotionEvent(anyByte(), anyByte(), org.mockito.ArgumentMatchers.anyFloat(), org.mockito.ArgumentMatchers.anyFloat(),
+                org.mockito.ArgumentMatchers.anyFloat());
+    }
 
     // ---- Android reports the pad as changed ----
 
@@ -200,6 +295,16 @@ public class PadSequencesTest extends PadOnAStream {
         handler.onInputDeviceChanged(PAD);
         idleBackground(10);
         verify(conn, never()).sendControllerBatteryEvent(anyByte(), anyByte(), anyByte());
+    }
+
+    @Test
+    public void aGuideHeldAsThePadChangesIsLetGo() throws Exception {
+        startWithPad(ConsoleConnection.class);
+        padKey(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_MODE);
+        assertEquals(GUIDE, state[0]);
+        handler.onInputDeviceChanged(PAD);
+        padKey(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_MODE);
+        assertEquals("the console would hold its own button", 0, state[0]);
     }
 
     // ---- Motion ----

@@ -1362,7 +1362,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         else {
             // Keys lifted from now on never reach us: release what is down on the host
             keyHandler.releaseHeldKeys();
-            if (controllerHandler != null) controllerHandler.releaseGuide();
+            if (controllerHandler != null) controllerHandler.releaseHeld();
         }
 
         // With Android native pointer capture, capture is lost when focus is lost,
@@ -2599,7 +2599,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     public void releaseHeldInput() {
         keyHandler.releaseHeldKeys();
         pointerHandler.releaseHeldMouseButtons();
-        if (controllerHandler != null) controllerHandler.releaseGuide();
+        if (controllerHandler != null) controllerHandler.releaseHeld();
     }
 
     public void showStreamMenu() {

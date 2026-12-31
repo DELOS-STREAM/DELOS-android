@@ -410,6 +410,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         InputDeviceContext newContext = createInputDeviceContextForDevice(device);
         newContext.migrateContext(existingContext);
         inputDeviceContexts.put(newContext);
+        // The new context knows no press of Guide, so its release would tell the host nothing
+        if ((existingContext.inputMap & ControllerPacket.SPECIAL_BUTTON_FLAG) != 0) sendControllerInputPacket(newContext);
 
         diag(() -> "InputDeviceContext migrated device " + deviceId + " '" + existingContext.name + "' (context "
                 + System.identityHashCode(existingContext) + " -> " + System.identityHashCode(newContext) + ") controller "
@@ -653,6 +655,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         for (UsbDeviceContext deviceContext : usbDeviceContexts.all()) {
             deviceContext.destroy();
         }
+        // A tap's end or the emulated mouse may still wait for their time
+        defaultContext.destroy();
 
         LimeLog.info("RumblePlayback teardown: ControllerHandler.stop() cancels the device vibrator single#"
                 + rumbleObject(deviceVibrator));
@@ -802,7 +806,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     public void setInputSuspended(boolean suspended) {
         synchronized (inputLock) {
             if (inputSuspended == suspended) return;
-            releaseGuide();
+            releaseHeld();
             inputSuspended = false;
             for (InputDeviceContext context : inputDeviceContexts.all()) clearControllerState(context);
             for (UsbDeviceContext context : usbDeviceContexts.all()) clearControllerState(context);
@@ -2481,6 +2485,17 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return true;
         }
 
+        // The focus goes with a stick pushed: Android's CANCEL repeats its last place, and where it goes from there nobody tells us
+        if (event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+            context.leftStickX = context.leftStickY = context.rightStickX = context.rightStickY = 0;
+            context.leftTrigger = context.rightTrigger = 0;
+            if (context.hatXAxis != -1 && context.hatYAxis != -1) {
+                context.inputMap &= ~(ControllerPacket.LEFT_FLAG | ControllerPacket.RIGHT_FLAG | ControllerPacket.UP_FLAG | ControllerPacket.DOWN_FLAG);
+            }
+            sendControllerInputPacket(context);
+            return true;
+        }
+
         float lsX = 0, lsY = 0, rsX = 0, rsY = 0, rt = 0, lt = 0, hatX = 0, hatY = 0;
 
         // We purposefully ignore the historical values in the motion event as it makes
@@ -3197,7 +3212,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             // Sometimes we'll get a spurious key up event on controller disconnect.
             // Make sure it's real by checking that the key is actually down before taking
             // any action.
-            if ((context.inputMap & ControllerPacket.PLAY_FLAG) != 0 &&
+            if ((context.inputMap & ControllerPacket.PLAY_FLAG) != 0 && !event.isCanceled() &&
                     context.startUpTime - context.startDownTime > ControllerHandler.START_DOWN_TIME_MOUSE_MODE_MS) {
                 // Delos: a quick double Start (held the second time) opens the stream menu
                 if (context.backMenuPending){
@@ -3669,6 +3684,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                                       float leftStickX, float leftStickY,
                                       float rightStickX, float rightStickY,
                                       float leftTrigger, float rightTrigger) {
+        // The driver goes on until the activity is gone, the stream may be over
+        if (stopped) return;
         UsbDeviceContext context = usbDeviceContexts.get(controllerId);
         if (context == null) return;
         synchronized (inputLock) {
@@ -3737,16 +3754,16 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         buttonFlags &= ~ControllerPacket.SPECIAL_BUTTON_FLAG;
         // While the stream menu is open, this controller drives it and the host sees it let go
         if (menuOpen) {
-            context.menuKept = 0;
+            // Held over the menu's end, the button that closed it is no press for the game
+            context.menuKept = buttonFlags;
             int menuFlags = buttonFlags;
             if (leftStickY > MENU_STICK) menuFlags |= ControllerPacket.DOWN_FLAG;
             if (leftStickY < -MENU_STICK) menuFlags |= ControllerPacket.UP_FLAG;
             if (leftStickX > MENU_STICK) menuFlags |= ControllerPacket.RIGHT_FLAG;
             if (leftStickX < -MENU_STICK) menuFlags |= ControllerPacket.LEFT_FLAG;
             menuKeys(context, menuFlags);
-            if (context.inputMap != 0 || context.leftStickX != 0 || context.leftStickY != 0 || context.rightStickX != 0 || context.rightStickY != 0) {
-                context.inputMap = 0; context.leftStickX = 0; context.leftStickY = 0; context.rightStickX = 0; context.rightStickY = 0;
-                context.leftTrigger = 0; context.rightTrigger = 0;
+            if (context.holdsAnything()) {
+                clearControllerState(context);
                 sendControllerInputPacket(context);
             }
             return;
@@ -3758,10 +3775,12 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     }
 
     /** Delos: the stream menu hears which of a USB controller's buttons changed. */
-    private void menuKeys(UsbDeviceContext context, int flags) {
+    private void menuKeys(UsbDeviceContext context, int flags) { menuKeys(context, flags, 0); }
+
+    private void menuKeys(UsbDeviceContext context, int flags, int eventFlags) {
         final int changed = flags ^ context.menuFlags;
         context.menuFlags = flags;
-        if (changed != 0) mainThreadHandler.post(() -> sendMenuKeys(changed, flags));
+        if (changed != 0) mainThreadHandler.post(() -> sendMenuKeys(changed, flags, eventFlags));
     }
 
     /**
@@ -3782,12 +3801,12 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     }
 
     /** Delos: the stream menu's keys of a USB controller, from the buttons that changed and those down now. */
-    private void sendMenuKeys(int changed, int down) {
+    private void sendMenuKeys(int changed, int down, int eventFlags) {
         long now = SystemClock.uptimeMillis();
         for (int[] pair : MENU_KEYS) {
             if ((changed & pair[0]) == 0) continue;
             int action = (down & pair[0]) != 0 ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP;
-            gestures.streamMenuKey(new KeyEvent(now, now, action, pair[1], 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_GAMEPAD));
+            gestures.streamMenuKey(new KeyEvent(now, now, action, pair[1], 0, 0, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, eventFlags, InputDevice.SOURCE_GAMEPAD));
         }
     }
 
@@ -3841,7 +3860,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     @Override
     public void reportControllerMotion(int controllerId, byte motionType, float motionX, float motionY, float motionZ) {
-        GenericControllerContext context = usbDeviceContexts.get(controllerId);
+        GenericControllerContext context = stopped ? null : usbDeviceContexts.get(controllerId);
         if (context == null) {
             return;
         }
@@ -3857,6 +3876,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             LimeLog.info("Removed controller: "+controller.getControllerId());
             // As in onInputDeviceRemoved
             controllers = countControllers(-1) - 1;
+            // The stream menu would take its buttons for held, and the next controller's Start for the end of the shortcut
+            menuKeys(context, 0, KeyEvent.FLAG_CANCELED);
             releaseControllerNumber(context);
             context.destroy();
             usbDeviceContexts.remove(controller.getControllerId());
@@ -3905,6 +3926,10 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         Vector2d stick(float x, float y) {
             stick.initialize(x, y);
             return stick;
+        }
+
+        boolean holdsAnything() {
+            return (inputMap | leftTrigger | rightTrigger | leftStickX | leftStickY | rightStickX | rightStickY) != 0;
         }
 
         /** The buttons the host hears of: those that are down ({@link #inputMap}). */
@@ -3991,13 +4016,21 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     }
 
     /**
-     * Delos: the input goes elsewhere (the stream menu, the Full keyboard, a lost focus): a Guide that Guide or Back holds down on the host is
-     * let go, and a Back that is not decided yet does nothing any more. A tap's short pulse ends by itself.
+     * Delos: the input goes elsewhere (the stream menu, the Full keyboard, a lost focus), and releases with it: what the controllers Android drives
+     * hold is let go on the host, and a Back or Home that is not decided yet does nothing any more. A tap's short pulse ends by itself. The
+     * controllers DELOS drives over USB go on reporting: here only their Guide, the rest where the menu or the keyboard takes them
+     * ([reportControllerState], [setInputSuspended]).
      */
-    public void releaseGuide() {
+    public void releaseHeld() {
         releaseGuide(defaultContext);
-        for (InputDeviceContext context : inputDeviceContexts.all()) releaseGuide(context);
         for (UsbDeviceContext context : usbDeviceContexts.all()) releaseGuide(context);
+        for (InputDeviceContext context : inputDeviceContexts.all()) {
+            releaseGuide(context);
+            if (!context.holdsAnything()) continue;
+            clearControllerState(context);
+            if (context.guideHeld()) context.inputMap = ControllerPacket.SPECIAL_BUTTON_FLAG;
+            sendNeutralPacket(context);
+        }
     }
 
     private void releaseGuide(InputDeviceContext context) {
