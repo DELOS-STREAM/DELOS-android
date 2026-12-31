@@ -60,6 +60,9 @@ enum class PsLossReport {
     }
 }
 
+/** The console accepted the stream (BANG), but ended it or went quiet before it described it (STREAMINFO). */
+internal class PsUndescribed : PsException("no stream info from the console")
+
 /**
  * The stream connection on UDP 9296 (sections 5 and 6): Takion handshake, BIG/BANG with ECDH, STREAMINFO, then AV packets, heartbeats,
  * congestion reports and input feedback. One instance per session; [start] blocks until BANG, then threads keep it running.
@@ -163,7 +166,7 @@ class PsStream(
         // Without it there is no picture, and the listener could not tell that it ended: the start fails instead of waiting for ever
         val describedBy = System.currentTimeMillis() + STREAM_INFO_MS
         while (!described && running && System.currentTimeMillis() < describedBy) Thread.sleep(10)
-        if (!described) throw PsException("no stream info from the console")
+        if (!described) throw PsUndescribed()
     }
 
     // DualSense haptics as rumble: a PS5 that is told the controller is a DualSense sends its effects as PCM for the voice coils
