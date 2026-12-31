@@ -1,24 +1,32 @@
 package com.limelight.shell
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.use
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.limelight.diag.Problem
 import com.limelight.diag.ProblemKind
 import com.limelight.nvstream.http.NvApp
+import com.limelight.profiles.ProfilesManager
 import com.limelight.shell.data.App
 import com.limelight.shell.data.ArtFilters
 import com.limelight.shell.data.ArtKind
 import com.limelight.shell.data.ArtworkStore
 import com.limelight.shell.data.Pc
+import com.limelight.shell.data.ProfileStore
 import com.limelight.shell.data.SgdbGame
 import com.limelight.shell.data.SgdbImage
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.Intent
+import com.limelight.shell.platform.LocalConfiguration
+import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.ShellKeys
+import com.limelight.shell.platform.ShellText
+import com.limelight.shell.screens.streamLines
 import com.limelight.shell.ui.Motion
 import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.Dispatchers
@@ -177,6 +185,30 @@ class ShellFocusSceneTest {
             scene.frames(20)
             assertEquals(null, scene.shell.toast)
         }
+    }
+
+    /** The start screen's card of a tablet stands there while the player changes the profile beside it. */
+    @Test
+    fun `the video line is the current profile's`() {
+        val home = kotlin.io.path.createTempDirectory("lines").toFile()
+        val context = Context(home, home, ShellText("en"))
+        ProfilesManager.getInstance().load(context)
+        val profiles = ProfileStore(context)
+        val first = profiles.create("One", 0)
+        profiles.settings().edit().putString("list_fps", "60").commit()
+        profiles.create("Two", 1)
+        profiles.settings().edit().putString("list_fps", "120").commit()
+        var lines = emptyList<String>()
+        ImageComposeScene(10, 10) {
+            CompositionLocalProvider(LocalContext provides context, LocalConfiguration provides context.resources.configuration, LocalLifecycleOwner provides ShellScene.InFront) { lines = streamLines(profiles) }
+        }.use { scene ->
+            fun shown(): String { for (i in 1L..5L) { scene.render(i * 16_000_000); Thread.sleep(10) }; return lines[1] }
+            assertEquals("120 FPS", shown())
+            profiles.switchTo(first.id)
+            assertEquals("60 FPS", shown())
+        }
+        profiles.streamProfiles.close()
+        home.deleteRecursively()
     }
 
     /** What a menu says stays until it has faded out, also when its reason has gone with the click that closed it. */

@@ -589,9 +589,10 @@ private fun StartPcCard(key: String, paired: List<Pc>, cover: Float, store: Prof
 
 /** The profile's video settings as the settings rows name them: the resolution, the frame rate, the codec (and HDR where it is on). */
 @Composable
-private fun streamLines(store: ProfileStore): List<String> {
+internal fun streamLines(store: ProfileStore): List<String> {
     val res = textResources()
-    val stream = remember(store) { com.limelight.shell.settings.StreamSettingsStore(store.catalog, store::settings) }
+    val profiles by store.profiles.collectAsStateWithLifecycle()
+    val stream = remember(store, profiles.currentId) { com.limelight.shell.settings.StreamSettingsStore(store.catalog, store::settings) }
     val values by stream.values.collectAsStateWithLifecycle()
     return remember(values, store.catalog) {
         fun label(key: String): String? = store.catalog.all.firstOrNull { it.key == key }?.let { spec ->
