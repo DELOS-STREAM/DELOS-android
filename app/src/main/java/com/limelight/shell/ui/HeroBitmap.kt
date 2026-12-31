@@ -128,23 +128,35 @@ object HeroBitmaps {
      */
     private val hues = mutableStateMapOf<String, GameColors?>()
 
-    /** The brightness of a picture ([source]: its identity) as it lies in one hero area. */
-    private class Measured(val source: Int, val luma: HeroLuma)
+    /** The brightness of a picture ([source]: its identity) as it lies in a hero area of this [shape]. */
+    private class Measured(val source: Int, val shape: Float, val luma: HeroLuma)
 
-    /** By game and area: a preview's crop says nothing about the one on the screen. Kept for longer than the renders, which are not measured again. */
-    private val lumas = LruCache<String, Measured>(64)
+    /**
+     * By game, one for every shape of area it was shown in: a preview's crop says nothing about the one on the screen, but the status bar's
+     * stage ([ZoomedBar]) is the same crop in fewer stage pixels. Kept for longer than the renders, which are not measured again.
+     */
+    private val lumas = LruCache<String, List<Measured>>(64)
+
+    /** The crops kept of one game: the screen's, the settings' preview's and one of a window that changed its shape. */
+    private const val SHAPES = 3
+
+    /** Areas whose shapes differ by less are one crop: the measurement's own rows are coarser than that. */
+    private const val SAME_SHAPE = .002f
+
+    private fun shape(area: HeroArea): Float = area.width / area.height
+    private fun Measured.isOf(area: HeroArea): Boolean = kotlin.math.abs(shape - shape(area)) < SAME_SHAPE
 
     /** Counts the measurements, so that whoever asked for one hears of it. */
     private var measurements by mutableIntStateOf(0)
 
-    private fun lumaKey(key: String, area: HeroArea) = "$key/${area.width}x${area.height}"
+    private fun find(key: String, area: HeroArea): Measured? = lumas[key]?.firstOrNull { it.isOf(area) }
 
-    private fun measured(key: String, source: ImageBitmap, area: HeroArea): Boolean = lumas[lumaKey(key, area)]?.source == System.identityHashCode(source)
+    private fun measured(key: String, source: ImageBitmap, area: HeroArea): Boolean = find(key, area)?.source == System.identityHashCode(source)
 
     /** How bright [key]'s game background is where in [area] (its [HeroLuma]), once it has been rendered or [measure]d; null before. */
     fun luma(key: String, area: HeroArea): HeroLuma? {
         measurements
-        return lumas[lumaKey(key, area)]?.luma
+        return find(key, area)?.luma
     }
 
     /** Measures a [source] that is drawn sharp, so never rendered here, once; call off the main thread. */
@@ -157,9 +169,9 @@ object HeroBitmaps {
         val height = height(area)
         fadeDiagonally(pixels, height)
         if (measured(key, source, area)) return
-        val now = Measured(System.identityHashCode(source), HeroLuma.of(pixels, WIDTH, height))
+        val now = Measured(System.identityHashCode(source), shape(area), HeroLuma.of(pixels, WIDTH, height))
         com.limelight.shell.platform.Handler(com.limelight.shell.platform.Looper.getMainLooper()).post {
-            lumas.put(lumaKey(key, area), now)
+            lumas.put(key, (lumas[key].orEmpty().filterNot { it.isOf(area) } + now).takeLast(SHAPES))
             measurements++
         }
     }
