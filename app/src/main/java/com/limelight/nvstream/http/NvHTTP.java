@@ -74,10 +74,12 @@ public class NvHTTP implements PairingTransport {
     public static final int LONG_CONNECTION_TIMEOUT = 5000;
     public static final int READ_TIMEOUT = 7000;
     /**
-     * A PC closes the game and runs its own commands for the game's end before it answers a quit, which takes a while; one that
-     * such a command put to sleep never answers.
+     * A PC closes the game and runs its own commands for the game's end (a backup of the saves) before it answers a quit, which
+     * takes a while; one that such a command put to sleep never answers.
      */
-    private static final int QUIT_READ_TIMEOUT = 30000;
+    private static final int QUIT_READ_TIMEOUT = 120000;
+    /** The same for the Quit game that ends a stream: every later stream waits for it (StreamStops). */
+    public static final int QUIT_READ_TIMEOUT_STREAM_END = 30000;
 
     // Print URL and content to logcat on debug builds
     private static boolean verbose = BuildConfig.DEBUG;
@@ -1003,7 +1005,8 @@ public class NvHTTP implements PairingTransport {
         return quitApp(QUIT_READ_TIMEOUT);
     }
 
-    boolean quitApp(int readTimeoutMs) throws IOException, XmlPullParserException {
+    /** Throws SocketTimeoutException when the PC does not answer within [readTimeoutMs]. */
+    public boolean quitApp(int readTimeoutMs) throws IOException, XmlPullParserException {
         com.limelight.diag.DiagLog.i(com.limelight.diag.QuitLog.TAG, "Asking the PC to quit the running app");
         long started = System.nanoTime();
         String value = null;
