@@ -1210,6 +1210,12 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 }
             }
         }
+        // Volume keys, a remote or a handheld's Back are no gamepad the game could rumble: the device's motor is not theirs
+        context.keysOnly = !hasJoystickAxes(dev) && !hasGamepadButtons(dev);
+        if (context.keysOnly) {
+            context.vibratorManager = null;
+            context.vibrator = null;
+        }
         LimeLog.info("RumblePlayback route: controller context '" + devName + "' (input device " + dev.getId()
                 + ", external=" + context.external + ", enableDeviceRumble=" + prefConfig.enableDeviceRumble
                 + ") rumbles via " + describeRumbleRoute(context));
@@ -1502,11 +1508,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         // Otherwise create a new context
         context = createInputDeviceContextForDevice(event.getDevice());
         if (event instanceof KeyEvent && isHandheldBack((KeyEvent) event) && !isGameControllerDevice(event.getDevice())) {
-            // Delos: a key of the handheld, no controller of its own: it plays as player 1 without an arrival, and never rumbles for him
+            // Delos: a key of the handheld, no controller of its own: it plays as player 1 without an arrival
             context.controllerNumber = 0;
             context.assignedControllerNumber = true;
-            context.vibratorManager = null;
-            context.vibrator = null;
         }
         inputDeviceContexts.put(context);
 
@@ -2644,7 +2648,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         boolean joyConPair = isJoyConPair(controllerNumber);
         for (InputDeviceContext deviceContext : inputDeviceContexts.all()) {
-            if (deviceContext.controllerNumber == controllerNumber) {
+            if (deviceContext.controllerNumber == controllerNumber && !deviceContext.keysOnly) {
                 foundMatchingDevice = true;
 
                 if ((joyConPair && JoyConRumble.isHalf(deviceContext.vendorId, deviceContext.productId))
@@ -2754,7 +2758,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     /** Whether a gamepad is player 1; {@code known}: one the host knows as that, not merely one no number was given yet. */
     private boolean playerOneHasPad(boolean known) {
         for (InputDeviceContext context : inputDeviceContexts.all()) {
-            if (context.controllerNumber == 0 && (!known || context.assignedControllerNumber)) return true;
+            if (context.controllerNumber == 0 && !context.keysOnly && (!known || context.assignedControllerNumber)) return true;
         }
         for (UsbDeviceContext context : usbDeviceContexts.all()) {
             if (context.controllerNumber == 0 && (!known || context.assignedControllerNumber)) return true;
@@ -4162,6 +4166,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public boolean ignoreBack;
         public boolean hasJoystickAxes;
         public boolean isDualShockStandaloneTouchpad;
+        /** Keys without a stick or a gamepad's buttons (volume keys, a remote, a handheld's Back): no controller to rumble. */
+        public boolean keysOnly;
 
         public int emulatingButtonFlags = 0;
         public boolean hasSelect;

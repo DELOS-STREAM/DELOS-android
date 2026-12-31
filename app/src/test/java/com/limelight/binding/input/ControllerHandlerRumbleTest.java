@@ -22,6 +22,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.view.InputDevice;
+import android.view.KeyEvent;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -256,5 +257,27 @@ public class ControllerHandlerRumbleTest {
         assertEquals(translated(RumblePresets.ORIGINAL, 0x4000, 0), device[0]);
         handler.handleRumble((short) 0, (short) 0, (short) 0);
         assertEquals(null, device[0]);
+    }
+
+    /** The volume keys are an input device of the phone; a press of them makes it known to the handler. */
+    @Test
+    public void thePhonesOwnKeysAreNoGamepadThatRumbles() {
+        touchPlay();
+        InputDevice keys = PadSequencesTest.gamepad(3);
+        when(keys.getName()).thenReturn("gpio-keys");
+        when(keys.getSources()).thenReturn(InputDevice.SOURCE_KEYBOARD);
+        when(keys.getKeyboardType()).thenReturn(InputDevice.KEYBOARD_TYPE_NON_ALPHABETIC);
+        when(keys.isExternal()).thenReturn(false);
+        KeyEvent volume = mock(KeyEvent.class);
+        when(volume.getKeyCode()).thenReturn(KeyEvent.KEYCODE_VOLUME_UP);
+        when(volume.getDeviceId()).thenReturn(3);
+        when(volume.getDevice()).thenReturn(keys);
+        assertFalse(handler.handleButtonDown(volume));
+        handler.handleRumble((short) 0, (short) 0x6000, (short) 0);
+        assertEquals("at the strength of this device", translated(RumblePresets.ORIGINAL, 0x6000, 0), device[0]);
+        handler.handleRumble((short) 0, (short) 0, (short) 0);
+        set(GeranosPrefs.RUMBLE, false);
+        handler.handleRumble((short) 0, (short) 0x6000, (short) 0);
+        assertEquals("the game's vibration is off", null, device[0]);
     }
 }
