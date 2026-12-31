@@ -412,9 +412,8 @@ private fun GameLibrary(library: Library.Ready, apps: List<App>, appearance: App
     // If the element that had the focus before a menu opened is gone, the open overview or the focused game takes it back. Keyed on this PC's
     // requesters: a restorer made for an earlier PC would ask that PC's map, whose requesters no cover of this row uses
     val currentFocused by rememberUpdatedState(focused)
-    DisposableEffect(shell, requesters, overview) {
-        shell.restoreScreenFocus = { runCatching { if (overview.app != null && !overview.leaving) overview.takeFocus?.invoke() == true else requester(currentFocused).requestFocus() }.getOrDefault(false) }
-        onDispose { shell.restoreScreenFocus = null }
+    com.limelight.shell.ui.RestoresScreenFocus(requesters, overview) {
+        if (overview.app != null && !overview.leaving) overview.takeFocus?.invoke() == true else requester(currentFocused).requestFocus()
     }
     val actions = LocalGameActions.current
     val tracker = LocalFocusTracker.current
