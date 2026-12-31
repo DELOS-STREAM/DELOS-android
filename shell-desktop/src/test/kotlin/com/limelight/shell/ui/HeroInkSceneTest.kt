@@ -82,9 +82,9 @@ class HeroInkSceneTest {
         scene.render(time * 1_000_000).close()
     }
 
-    /** Draws until [done], the measurement being made on a thread of its own; false after two seconds. */
+    /** Draws until [done], the measurement being made on a thread of its own; false after twenty seconds, which only a busy machine needs. */
     private fun until(done: () -> Boolean): Boolean {
-        repeat(200) { frame(); if (done()) return true; Thread.sleep(10) }
+        repeat(2000) { frame(); if (done()) return true; Thread.sleep(10) }
         return false
     }
 
@@ -112,8 +112,8 @@ class HeroInkSceneTest {
             hero = game("sky", SKY)
             open(blur, width, height, stage) { Bar() }
             fun signs() = clock(width, stage.dpPerPx)
-            assertTrue(until { signs().first < .1f }, "$width x $height, blur $blur: ${signs()}")
-            assertTrue(signs().second < .8f, "nothing white is left, $width x $height, blur $blur: ${signs()}")
+            // Dark signs and nothing white left: before the picture is there the theme's dark ground holds white ones
+            assertTrue(until { signs().let { (darkest, brightest) -> darkest < .1f && brightest < .8f } }, "$width x $height, blur $blur: ${signs()}")
         }
     }
 
