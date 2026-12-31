@@ -95,8 +95,7 @@ class UpdateFrom174Test {
                 "forceMotionSensorsFallbackToDevice" -> now[name] = (value == "true" && read("gamepadMotionSensorsFallbackToDevice") == "true").toString()
                 // DELOS Geranos took the old touch gamepad's place (decision 77)
                 "onscreenController" -> now["$place.geranos"] = value
-                // Its own test: GeranosMigrationTest
-                "hideOSCWhenHasGamepad" -> Unit
+                "hideOSCWhenHasGamepad" -> now["$place.geranosOnlyWithout"] = value
                 "vibrateOsc" -> for (row in listOf("geranosHaptics", "geranosRumble")) now["$place.$row"] = value
                 "oscOpacity" -> now["$place.geranosOpacity"] = if (value == "90") GeranosPrefs.OPACITY_DEFAULT.toString() else value
                 "onlyL3R3", "showGuideButton", "enableNewAnalogStick", "enableNewAnalogStickOpacity" -> Unit
