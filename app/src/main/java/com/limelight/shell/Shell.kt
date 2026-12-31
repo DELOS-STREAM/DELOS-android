@@ -190,6 +190,18 @@ import com.limelight.shell.screens.filterHintLabel
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 
+/** [now] while a menu is [open] and, from then on, what it was last until the menu has faded out: what leaves is what was there. */
+@Composable
+internal fun <T> asOpened(open: Boolean, now: T): T {
+    var shown by remember { mutableStateOf(now) }
+    if (open) shown = now
+    else LaunchedEffect(now) {
+        delay(Motion.EXIT.toLong())
+        shown = now
+    }
+    return shown
+}
+
 /**
  * The new UI (Phase 6, step 6.3): background, screens with transitions, status bar, hint bar, the
  * side menu (left menu button), context menus (right menu button / Start / X) and toasts.
@@ -641,7 +653,7 @@ fun Shell(
     val sideDrag = remember { SideMenuDrag() }
     // The side menu widens for its header's texts (the streaming time never shrinks or gets cut)
     val sidePlaytime = rememberProfilePlaytime(profileStore)
-    val xboxSide = com.limelight.shell.xbox.xboxSideMenu(shell)
+    val xboxSide = asOpened(shell.layer == Layer.Side, com.limelight.shell.xbox.xboxSideMenu(shell))
     val sideStats = if (xboxSide) com.limelight.shell.xbox.xboxSideStats() else playtimeStats(sidePlaytime)
     // A reading that comes while the menu is open lets the panel grow, never jump; under the least width nothing changes
     val sideNeed by androidx.compose.animation.core.animateFloatAsState(maxOf(sideMenuHeaderNeed(sideStats), SIDE_MENU_WIDTH - 2 * SIDE_MENU_PADDING),

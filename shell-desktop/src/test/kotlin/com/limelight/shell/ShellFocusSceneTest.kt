@@ -1,5 +1,9 @@
 package com.limelight.shell
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.use
 import com.limelight.diag.Problem
@@ -9,6 +13,7 @@ import com.limelight.shell.data.App
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.Intent
 import com.limelight.shell.platform.ShellKeys
+import com.limelight.shell.ui.Motion
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -95,5 +100,25 @@ class ShellFocusSceneTest {
         scene.press(Key.DirectionRight)
         scene.frames(120)
         assertEquals(row, scene.focusedRow(), "after a change")
+    }
+
+    /** What a menu says stays until it has faded out, also when its reason has gone with the click that closed it. */
+    @Test
+    fun `a closing menu keeps what it was opened with`() {
+        var open by mutableStateOf(true)
+        var now by mutableStateOf("XBOX")
+        var shown = ""
+        ImageComposeScene(10, 10) { shown = asOpened(open, now) }.use { scene ->
+            var time = 0L
+            fun after(ms: Long): String { val end = System.nanoTime() + ms * 1_000_000; do { time += 16_000_000; scene.render(time); Thread.sleep(8) } while (System.nanoTime() < end); return shown }
+            assertEquals("XBOX", after(20))
+            open = false
+            now = "PC"
+            assertEquals("XBOX", after(60))
+            assertEquals("PC", after(Motion.EXIT + 200L))
+            now = "XBOX"
+            open = true
+            assertEquals("XBOX", after(20))
+        }
     }
 }
