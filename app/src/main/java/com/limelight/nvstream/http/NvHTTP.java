@@ -10,6 +10,7 @@ import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.Proxy;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.security.KeyManagementException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
@@ -27,6 +28,7 @@ import java.util.ListIterator;
 import java.util.Stack;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.net.ssl.HostnameVerifier;
 import javax.net.ssl.HttpsURLConnection;
@@ -54,6 +56,7 @@ import com.limelight.utils.HostIds;
 
 import okhttp3.Call;
 import okhttp3.ConnectionPool;
+import okhttp3.EventListener;
 import okhttp3.HttpUrl;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
@@ -1005,14 +1008,29 @@ public class NvHTTP implements PairingTransport {
         return quitApp(QUIT_READ_TIMEOUT);
     }
 
-    /** Throws SocketTimeoutException when the PC does not answer within [readTimeoutMs]. */
+    /**
+     * Throws QuitTimeoutException when the PC took the request and does not answer it within [readTimeoutMs]. Another time-out
+     * (no connection, or no answer to what runs after the quit) is a plain SocketTimeoutException.
+     */
     public boolean quitApp(int readTimeoutMs) throws IOException, XmlPullParserException {
         com.limelight.diag.DiagLog.i(com.limelight.diag.QuitLog.TAG, "Asking the PC to quit the running app");
         long started = System.nanoTime();
         String value = null;
         try {
-            OkHttpClient patient = httpClientLongConnectTimeout.newBuilder().readTimeout(readTimeoutMs, TimeUnit.MILLISECONDS).build();
-            String xmlStr = openHttpConnectionToString(patient, getHttpsUrl(true), "cancel");
+            AtomicBoolean sent = new AtomicBoolean();
+            OkHttpClient patient = httpClientLongConnectTimeout.newBuilder().readTimeout(readTimeoutMs, TimeUnit.MILLISECONDS)
+                    .eventListener(new EventListener() {
+                        @Override
+                        public void requestHeadersEnd(Call call, Request request) {
+                            sent.set(true);
+                        }
+                    }).build();
+            String xmlStr;
+            try {
+                xmlStr = openHttpConnectionToString(patient, getHttpsUrl(true), "cancel");
+            } catch (SocketTimeoutException e) {
+                throw sent.get() ? new QuitTimeoutException(e) : e;
+            }
             value = getXmlString(xmlStr, "cancel", true);
             if (value.equals("0")) {
                 com.limelight.diag.DiagLog.w(com.limelight.diag.QuitLog.TAG,

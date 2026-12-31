@@ -105,8 +105,35 @@ public class NvHttpTlsPinningTest {
         try (FakeTlsHost silent = new FakeTlsHost(hostIdentity, null)) {
             NvHTTP http = new NvHTTP(new ComputerDetails.AddressTuple("127.0.0.1", closedHttpPort),
                     silent.port(), "0123456789ABCDEF", hostIdentity.cert, client);
-            assertThrows(SocketTimeoutException.class, () -> http.quitApp(300));
+            assertThrows(QuitTimeoutException.class, () -> http.quitApp(300));
             assertTrue(silent.requests.get(0).target.startsWith("/cancel?"));
+        }
+    }
+
+    /** The PC did not get the request: a start that quits a game first may ask again. */
+    @Test
+    public void aTimeOutBeforeTheQuitIsSentIsNotTheQuitsOwn() throws Exception {
+        try (ServerSocket mute = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            NvHTTP http = new NvHTTP(new ComputerDetails.AddressTuple("127.0.0.1", closedHttpPort),
+                    mute.getLocalPort(), "0123456789ABCDEF", hostIdentity.cert, client);
+            SocketTimeoutException e = assertThrows(SocketTimeoutException.class, () -> http.quitApp(300));
+            assertFalse(e instanceof QuitTimeoutException);
+        }
+    }
+
+    /** The PC quit the game and is busy for a moment when it is asked what runs now. */
+    @Test
+    public void aTimeOutAfterTheQuitIsNotTheQuitsOwn() throws Exception {
+        try (FakeTlsHost quits = new FakeTlsHost(hostIdentity, "<root status_code=\"200\"><cancel>1</cancel></root>")) {
+            NvHTTP http = new NvHTTP(new ComputerDetails.AddressTuple("127.0.0.1", closedHttpPort),
+                    quits.port(), "0123456789ABCDEF", hostIdentity.cert, client) {
+                @Override
+                public String getServerInfo(boolean likelyOnline) throws IOException {
+                    throw new SocketTimeoutException("timeout");
+                }
+            };
+            SocketTimeoutException e = assertThrows(SocketTimeoutException.class, http::quitApp);
+            assertFalse(e instanceof QuitTimeoutException);
         }
     }
 
