@@ -157,4 +157,29 @@ class PsConnectionInputTest {
         connection.sendControllerTouchEvent(0, MoonBridge.LI_TOUCH_EVENT_CANCEL, 1, 0f, 0f, 0f)
         assertEquals(listOf(2), state().touches.map { it.id })
     }
+
+    @Test fun whatAPadHeldEndsWhenAnotherOneTakesOver() {
+        playStationPad(1)
+        input(pad = 0, buttons = ControllerPacket.BACK_FLAG)
+        shadowOf(Looper.getMainLooper()).idleFor(600, TimeUnit.MILLISECONDS)
+        assertEquals("the handheld's Select is held: Create", PsButton.SHARE.mask, state().buttons)
+        input(pad = 1, buttons = ControllerPacket.A_FLAG)
+        assertEquals(PsButton.CROSS.mask, state().buttons)
+        input(pad = 0, buttons = 0)
+        input(pad = 1, buttons = 0)
+        assertEquals("nothing would let Create go any more", 0, state().buttons)
+
+        input(pad = 0, buttons = ControllerPacket.BACK_FLAG)
+        input(pad = 1, buttons = ControllerPacket.A_FLAG)
+        shadowOf(Looper.getMainLooper()).idleFor(600, TimeUnit.MILLISECONDS)
+        assertEquals("nor does its timer press it", PsButton.CROSS.mask, state().buttons)
+    }
+
+    @Test fun aFingerOnAPadsTouchpadEndsEvenAfterAnotherPadTookOver() {
+        playStationPad()
+        connection.sendControllerTouchEvent(0, MoonBridge.LI_TOUCH_EVENT_DOWN, 1, .5f, .5f, 1f)
+        input(pad = 1, buttons = ControllerPacket.A_FLAG)
+        connection.sendControllerTouchEvent(0, MoonBridge.LI_TOUCH_EVENT_UP, 1, .5f, .5f, 0f)
+        assertTrue(state().touches.isEmpty())
+    }
 }

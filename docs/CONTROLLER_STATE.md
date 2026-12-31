@@ -83,14 +83,22 @@ Delos changes (b) and (c).
    registering thread's looper, here the main one, where the key events are handled as well). Each sample costs one JNI call;
    input events are queued, never dropped, by the looper.
 
-What gyro changes in the client is therefore only: the announced type and capabilities, `needsClickpadEmulation`, and the sensor
-traffic. `needsClickpadEmulation` moves Select (next section); it cannot touch RB.
+What gyro changes in the client is therefore only: the announced type and capabilities, what Select is (next section), and the sensor
+traffic. None of it can touch RB.
 
 ### Select with motion on (owner, 2026-12-30)
 
-A controller's left menu button must be the game's left menu, with the gyroscope and without. For a pad that is not a PlayStation one and sends
-motion a PC emulates a DualSense or DualShock 4; Select arrives there as Create / Share, which PC games ignore, while their map or menu is on the
-touchpad's press. So on a PC stream with `needsClickpadEmulation` (`InputDeviceContext.hostButtons`, test `SelectIsTouchpadTest`):
+A controller's left menu button must be the game's left menu, with the gyroscope and without. Where the PC emulates a DualSense or DualShock 4 for a
+controller that is none, Select would arrive as Create / Share, which PC games ignore, while their map or menu is on the touchpad's press.
+
+**Which pad the PC runs** is not what DELOS announced: its type may be fixed on the host, and a pad made for another controller of the same player stays
+until the player leaves. The signal is the host's own (`playStationPads`, one bit per player number): it asks for a player's motion exactly when it makes
+a PlayStation pad for him (Sunshine: `make_motion_event_state` for a DualShock 4 on Windows and a DualSense on Linux, never for an Xbox or a Switch pad).
+A later rate of 0 changes nothing; the bit goes when the player's number leaves the mask of active gamepads. Until the PC has asked, Select is Select. The
+same rule is used by DELOS for Apple and Linux.
+
+So on a PC stream, for every controller of such a player that is not a PlayStation pad itself, a pad without motion and DELOS Geranos included
+(`InputDeviceContext.hostButtons`, test `SelectIsTouchpadTest`):
 
 | Pressed | The PC gets |
 |---|---|
@@ -98,9 +106,9 @@ touchpad's press. So on a PC stream with `needsClickpadEmulation` (`InputDeviceC
 | Select + L1, no other button | Create (`BACK_FLAG`) until Select is let go; L1 is kept back until its own release. Until 1.8 this was the touchpad |
 
 `inputMap` keeps the buttons as they are down on the pad and `hostButtons` translates them as they are sent, so the stream menu, the Full keyboard, a lost
-pad and a pad driven over USB (`reportControllerState`) need nothing of their own. Unchanged: a PlayStation pad, a pad without motion (Select is
-`BACK_FLAG`), DELOS Geranos (it announces no motion), an XBOX console, and a PlayStation console, where Select + L1 is still the touchpad and
-`PsConnection` decides what Select is.
+pad and a pad driven over USB (`reportControllerState`) need nothing of their own. A press stays what it began as. Unchanged: a PlayStation pad, a PC that
+runs an Xbox pad (Select is `BACK_FLAG`), an XBOX console, and a PlayStation console, where Select + L1 is still the touchpad and `PsConnection` decides
+what Select is.
 
 **No code path was found in the client that drops, delays or reorders a button release when the sensors are on.** The cause is
 therefore not proven from the client code. The chain above is why the diagnostics below log what is handed to the connection:
@@ -118,6 +126,21 @@ These are the places a PlayStation emulation differs from an Xbox one. They are 
   The report is one structure shared by the state, motion and repeat tasks.
 * `src/input.cpp`, `passthrough_next_message`: queued packets are batched; a change of button flags ends a batch, so a
   release is not merged away on the host either.
+
+## What is held while something else happens
+
+| What happens | What the host is told |
+|---|---|
+| The focus goes with a stick pushed | Android sends the window a `CANCEL` that repeats the stick's last place (`InputState::synthesizeCancelationEvents`): it is taken as sticks, triggers and D-pad at rest |
+| The stream menu takes the input, also on an external display, where no focus goes | `ControllerHandler.releaseHeld`: a neutral state for every controller Android drives. One over USB is let go with its next report, triggers too, and a button still held when the menu has gone is no press until it is pressed anew |
+| A Start held long ends with a lost focus | It is let go; it turns no mouse emulation on |
+| A USB controller is unplugged | A neutral state, and the menu hears its buttons go, so none counts as held for the shortcut |
+| Two controllers of one player | The buttons of both, of every axis and trigger the stronger one. The states are read and sent under one lock (`inputLock`): USB controllers report on threads of their own, and an older state sent last would press a released button again |
+| A gamepad beside a handheld's own controls leaves | Both were player 1; he stays for the own controls once they have played (`ownControlsPlay`). Without that the host dropped him, and everything the handheld sent after it |
+| Picture-in-Picture | No motion sensor runs, for USB controllers too, whatever the host asks for or Android changes meanwhile |
+| The stream has ended | Nothing: no report, tap or timer sends any more |
+
+Tests: `PadSequencesTest`, `TouchControlsPlayerTest`.
 
 ## Diagnostics (always on, cheap)
 
@@ -162,11 +185,10 @@ Press RB, hold, release, wait for the stuck vibration, move the stick. In the li
 * `InputDeviceContext.migrateContext` (`:3606`, called from `onInputDeviceChanged`, `:268`) copies the controller number, sensors,
   LED and `needsClickpadEmulation`, but **not** the held state (`inputMap`, triggers, sticks, the `…AxisUsed` flags,
   `emulatingButtonFlags`, the learned `hasSelect`/`hasMode`). A button held while Android reports a device change is forgotten by
-  the client: the host keeps it pressed until the next packet, which then releases it early. The release itself is still sent
+  the client: the host keeps it pressed until the next packet, which then releases it early (a held Guide is let go at once, because its own release would
+  send nothing). The release itself is still sent
   (`handleButtonUp` always sends), so this is an early release, not a stuck one. The `InputDeviceContext migrated` line shows
   `held state NOT carried over` when it happens; carry the state over only if that line shows up in a bad run.
-* `maxByMagnitude(byte, byte)` (`:1319`) takes the magnitude of a trigger as a *signed* byte, so a value from 128 to 255 looks small
-  next to another context's value. It only matters when two input devices share a controller number.
 * moonlight-common-c `sendControllerEventInternal` (`InputStream.c:1130-1155`) stores a new holder in
   `currentQueuedControllerPacket` before it is queued and does not clear the entry when the queue is full (150 packets) and the holder
   is freed. A later packet with the same buttons would then be merged into freed memory and never sent. Unreachable with the motion

@@ -614,7 +614,12 @@ class PsConnection(context: Context, private val consoleId: String, private val 
             val used = buttonFlags != 0 || (leftTrigger.toInt() and 0xFF) > TAKE_OVER_TRIGGER || (rightTrigger.toInt() and 0xFF) > TAKE_OVER_TRIGGER ||
                 maxOf(Math.abs(leftStickX.toInt()), Math.abs(leftStickY.toInt()), Math.abs(rightStickX.toInt()), Math.abs(rightStickY.toInt())) > TAKE_OVER_STICK
             if (!used) return
+            // What the other one still holds ends with its turn: its releases are not heard any more, nor is the rumble's end sent to it
+            val last = activePad
+            selectDownMs = 0L
+            selectExtra = 0
             usePad(controllerNumber.toInt())
+            if (started) listener.rumble(last.toShort(), 0, 0)
         }
         // A pad without Create and a touchpad (a handheld's built-in controls, owner 2026-11-23): Select (the upper left menu
         // button) clicks the touchpad on a tap and is Create while held; Guide is the PS button: on the Odin that is holding the
@@ -700,7 +705,9 @@ class PsConnection(context: Context, private val consoleId: String, private val 
 
     /** Touchpad pointers (0..1 of the pad) as the console's touch coordinates (8.3). */
     override fun sendControllerTouchEvent(controllerNumber: Byte, eventType: Byte, pointerId: Int, x: Float, y: Float, pressure: Float): Int {
-        if (controllerNumber.toInt() != activePad) return 0
+        // A finger that was down as another pad took over still lifts
+        val begins = eventType == MoonBridge.LI_TOUCH_EVENT_DOWN || eventType == MoonBridge.LI_TOUCH_EVENT_MOVE
+        if (begins && controllerNumber.toInt() != activePad) return 0
         return touchpadContact(eventType, pointerId and 0x7F, x, y)
     }
 
