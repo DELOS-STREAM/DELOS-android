@@ -22,7 +22,7 @@ internal class XboxCatalog(private val http: XboxHttp, private val log: XboxLog,
     fun details(ids: List<String>): Map<String, CloudDetails> {
         val records = products(ids, FULL, DETAILS)
         // A host of Microsoft's that DELOS does not know yet would take its trailers away without a word
-        val strange = records.flatMap { (_, o) -> o.children("Trailers").mapNotNull(::stream) }.filter { XboxCatalogPictures.trusted(it) == null }
+        val strange = records.flatMap { (_, o) -> o.children("Trailers").mapNotNull(::stream) }.filterNot(XboxCatalogPictures::trailer)
         if (strange.isNotEmpty()) log.line("$DETAILS: ${strange.size} trailers left out, at " +
             strange.map { XboxLog.code(runCatching { java.net.URI(it).host }.getOrNull()) ?: "no readable host" }.distinct().joinToString(", "))
         return records.associate { (id, o) -> id to details(id, o) }
@@ -82,7 +82,7 @@ internal class XboxCatalog(private val http: XboxHttp, private val log: XboxLog,
                 screenshots = o.children("Screenshots").mapNotNull(::picture).distinct(),
                 trailers = o.children("Trailers").mapNotNull { t ->
                     // The player and the still made from it ask this address by themselves
-                    CloudTrailer(t.named("Caption"), stream(t)?.takeIf { XboxCatalogPictures.trusted(it) != null } ?: return@mapNotNull null, t.named("PreviewImageURL")?.let { if (it.startsWith("//")) "https:$it" else it })
+                    CloudTrailer(t.named("Caption"), stream(t)?.takeIf(XboxCatalogPictures::trailer) ?: return@mapNotNull null, t.named("PreviewImageURL")?.let { if (it.startsWith("//")) "https:$it" else it })
                 },
                 players = players(features.mapNotNull { it.text("Name") }))
         }

@@ -722,11 +722,12 @@ class XboxLibraryTest {
         assertTrue(service.count("game details") > 0)
     }
 
-    /** The player opens a trailer's address by itself: it is held to Microsoft's hosts like a picture's, also one that was kept before that rule. */
+    /** The player opens a trailer's address by itself: it is held to the hosts the catalogue uses, also one that was kept before that rule. */
     @Test fun aTrailerPlaysOnlyFromMicrosoftsHosts() {
         fun trailers(vararg streams: String) = XboxCatalog.details("ABCD", json("Trailers" to streams.map { json("Caption" to "T", "FormatURL" to json("Hls" to it)) })).trailers.map { it.stream }
-        val real = listOf("https://cdn.trailers.xboxservices.com/a/b.m3u8?x=1", "https://CDN.trailers.xboxservices.com/a.m3u8", "https://store-videos.s-microsoft.com/a.m3u8")
+        val real = listOf("https://cdn.trailers.xboxservices.com/a/b.m3u8?x=1", "https://video.akamai.steamstatic.com/a.m3u8", "https://CDN.trailers.xboxservices.com/a.m3u8", "https://store-videos.s-microsoft.com/a.m3u8")
         assertEquals("none is lost or changed", real, trailers(*real.toTypedArray()))
+        assertNull("a picture is Microsoft's", XboxCatalogPictures.url("https://video.akamai.steamstatic.com/a.jpg", 300))
         assertEquals(emptyList<String>(), trailers("https://example.com/a.m3u8", "http://cdn.trailers.xboxservices.com/a.m3u8", "https://xboxservices.com.example.com/a.m3u8", "https://notxboxservices.com/a.m3u8",
             "https://cdn.trailers.xboxservices.com@example.com/a.m3u8", "https://example.com\\@cdn.trailers.xboxservices.com/a.m3u8", "https://cdn.trailers.xboxservices.com:8443/a.m3u8", "file:///data/a.m3u8"))
         // A real host that DELOS does not know yet shows in the log, and only its name

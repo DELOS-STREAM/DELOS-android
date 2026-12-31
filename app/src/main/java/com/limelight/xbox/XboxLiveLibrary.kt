@@ -837,14 +837,19 @@ internal class NewestFirst(private var free: Int) {
 /** The catalogue's pictures and trailers: which address may be asked, a picture's size, and whether a file is one. */
 internal object XboxCatalogPictures {
     private val HOSTS = listOf(".s-microsoft.com", ".xboxservices.com")
+    /** Of 3,933 trailers in the catalogue of December 2026, 12 lie at Steam's. */
+    private val TRAILER_HOSTS = HOSTS + ".steamstatic.com"
 
-    /** [address], when it is over HTTPS and at one of Microsoft's hosts for them; else null. */
-    fun trusted(address: String): java.net.URI? = runCatching { java.net.URI(address) }.getOrNull()?.takeIf { uri ->
-        uri.scheme == "https" && uri.userInfo == null && uri.port == -1 && uri.host?.lowercase()?.let { host -> HOSTS.any(host::endsWith) } == true
+    /** [address], when it is over HTTPS and at one of [hosts]; else null. */
+    private fun at(hosts: List<String>, address: String): java.net.URI? = runCatching { java.net.URI(address) }.getOrNull()?.takeIf { uri ->
+        uri.scheme == "https" && uri.userInfo == null && uri.port == -1 && uri.host?.lowercase()?.let { host -> hosts.any(host::endsWith) } == true
     }
 
-    /** The picture at [address], [width] wide, as a JPEG; null when it is not [trusted]. */
-    fun url(address: String, width: Int): String? = trusted(address)?.let { "https://${it.host.lowercase()}${it.rawPath.orEmpty()}?w=$width&format=jpg" }
+    /** Whether a trailer may be asked for at [address]. */
+    fun trailer(address: String): Boolean = at(TRAILER_HOSTS, address) != null
+
+    /** The picture at [address], [width] wide, as a JPEG; null when it is not at one of Microsoft's hosts for them. */
+    fun url(address: String, width: Int): String? = at(HOSTS, address)?.let { "https://${it.host.lowercase()}${it.rawPath.orEmpty()}?w=$width&format=jpg" }
 
     fun isPicture(bytes: ByteArray): Boolean {
         fun starts(vararg with: Int) = bytes.size > 100 && with.indices.all { bytes[it].toInt() and 0xFF == with[it] }
