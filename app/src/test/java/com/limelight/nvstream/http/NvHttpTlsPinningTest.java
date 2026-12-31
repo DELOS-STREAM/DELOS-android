@@ -110,6 +110,20 @@ public class NvHttpTlsPinningTest {
         }
     }
 
+    /** Quitting one game to start the next: a PC that needs minutes for its own commands at the game's end is not given up on. */
+    @Test
+    public void quitLeavesASlowPcTwoMinutes() throws Exception {
+        int[] limit = new int[1];
+        new NvHTTP(new ComputerDetails.AddressTuple("127.0.0.1", closedHttpPort), closedHttpPort, "0123456789ABCDEF", hostIdentity.cert, client) {
+            @Override
+            public boolean quitApp(int readTimeoutMs) {
+                limit[0] = readTimeoutMs;
+                return true;
+            }
+        }.quitApp();
+        assertTrue("given up after " + limit[0] + " ms", limit[0] >= 120_000);
+    }
+
     @Test
     public void quitNeverReachesAHostWithAnotherCert() throws Exception {
         NvHTTP http = clientPinnedTo(other.cert);

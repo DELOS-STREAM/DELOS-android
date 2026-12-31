@@ -1873,17 +1873,17 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
                         for (int attempt = 0; attempt < 12 && !quit && SystemClock.elapsedRealtime() < lastTry; attempt++) {
                             try {
                                 sleep(attempt == 0 ? 1000 : 1500);
-                                quit = httpConn.quitApp();
+                                quit = httpConn.quitApp(NvHTTP.QUIT_READ_TIMEOUT_STREAM_END);
                                 failure = null;
                             } catch (Exception e) {
-                                failure = e.getMessage();
+                                failure = AppLaunchTitle.quitRefusal(e);
                             }
                         }
                         final ToastKind messageKind = quit ? ToastKind.SUCCESS : ToastKind.ERROR;
                         final String message = quit
                                 ? AppLaunchTitle.quitSuccess(quitName, app.getString(R.string.applist_quit_success),
                                         app.getString(R.string.stream_quit_success_generic))
-                                : (failure != null && !failure.isEmpty() ? failure
+                                : (failure != null ? failure
                                         : quitName == null ? app.getString(R.string.applist_quit_fail)
                                         : app.getString(R.string.stream_quit_failed, quitName));
                         new Handler(Looper.getMainLooper()).post(() -> DelosToast.show(app, message, DelosToast.LONG, messageKind));

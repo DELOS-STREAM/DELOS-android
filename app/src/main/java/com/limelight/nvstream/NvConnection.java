@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.ByteBuffer;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -441,6 +442,9 @@ public class NvConnection implements StreamConnection {
                 context.connListener.displayMessage(appContext.getString(R.string.conn_quit_failed));
                 return false;
             } 
+        } catch (SocketTimeoutException e) {
+            context.connListener.displayMessage(appContext.getString(R.string.conn_quit_failed));
+            return false;
         } catch (HostHttpResponseException e) {
             if (e.getErrorCode() == 599) {
                 context.connListener.displayMessage(appContext.getString(R.string.conn_quit_foreign, e.getErrorCode()));
