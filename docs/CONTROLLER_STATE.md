@@ -95,7 +95,8 @@ controller that is none, Select would arrive as Create / Share, which PC games i
 until the player leaves. The signal is the host's own (`playStationPads`, one bit per player number): it asks for a player's motion as it makes a pad with a
 gyroscope for him. That is a DualShock 4 or a DualSense, with newer hosts also a **Switch Pro** pad (Sunshine since v2026.906, Vibepollo's own driver), which
 has no touchpad. So a request counts only for a player who was not announced as `LI_CTYPE_NINTENDO` (`nintendoPads`, also per player: whoever takes him over
-plays the pad the PC made). A later rate of 0 changes nothing; both bits go when the player's number leaves the mask of active gamepads. Until the PC has asked,
+plays the pad the PC made). Back in a game that kept running, the PC asks before DELOS has announced anything: announcing the Nintendo pad then takes the bit
+back. A later rate of 0 changes nothing; both bits go when the player's number leaves the mask of active gamepads. Until the PC has asked,
 Select is Select. The same rule is used by DELOS for Apple and Linux. The hosts were read in their source, none was tried.
 
 **Where Select stays Create although the PC shows a PlayStation pad**, as nothing tells DELOS:

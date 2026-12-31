@@ -588,7 +588,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     /** Before a controller is announced: for a player the PC knows it keeps the pad it has. */
     private void announcing(short player, byte type) {
         final int bit = 1 << player;
-        if ((knownPlayers & bit) == 0 && type == MoonBridge.LI_CTYPE_NINTENDO) nintendoPads |= bit;
+        if ((knownPlayers & bit) == 0 && type == MoonBridge.LI_CTYPE_NINTENDO) {
+            nintendoPads |= bit;
+            // Back in a game that kept running the PC has asked already, for the pad it kept
+            playStationPads.updateAndGet(pads -> pads & ~bit);
+        }
         knownPlayers |= bit;
     }
 
