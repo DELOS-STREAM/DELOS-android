@@ -140,7 +140,7 @@ class ShellActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // DELOS runs already: Android put a second copy over it, or over its stream. What was open comes back instead
-        if (savedInstanceState == null && !isTaskRoot && bringsNothing(this, intent)) {
+        if (savedInstanceState == null && overDelos() && bringsNothing(this, intent)) {
             leaving = true
             finish()
             @Suppress("DEPRECATION") overridePendingTransition(0, 0)
@@ -268,6 +268,11 @@ class ShellActivity : ComponentActivity() {
             // A screen preview (debug builds) runs its own shell state: the window shows what that one publishes
             fakeCompanion ?: (CompanionPreview.liveShell ?: shell).companionState()
         }
+    }
+
+    /** Whether this shell lies over another screen of DELOS; an app that starts DELOS inside its own task has its own screens under it. */
+    private fun overDelos(): Boolean = !isTaskRoot && getSystemService(android.app.ActivityManager::class.java).appTasks.any {
+        it.taskInfo?.run { taskId == this@ShellActivity.taskId && baseActivity?.packageName == packageName } == true
     }
 
     // Diagnostics (owner, 2026-11-27: after a stream on a TV the library came back laid out wrongly): what changed and where
