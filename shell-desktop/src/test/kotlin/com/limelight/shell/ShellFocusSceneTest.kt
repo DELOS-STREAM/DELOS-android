@@ -77,6 +77,19 @@ class ShellFocusSceneTest {
         assertEquals(true, scene.held)
     }
 
+    /** The search finds PCs while the player is on one: A pairs that one, wherever its circle moves. */
+    @Test
+    fun `a PC that is found does not take another one's focus`() = ShellScene().use { scene ->
+        val second = ShellScene.pc("second", "Zed", paired = false)
+        scene.pcs(second)
+        scene.shell.navigate(Screen.PairPc(Screen.Start))
+        scene.frames(40)
+        scene.pcs(second, ShellScene.pc("first", "Alpha", paired = false))
+        scene.frames(20)
+        scene.press(Key.Enter, frames = 0)
+        assertEquals("second", (scene.shell.screen as? Screen.Pin)?.pcUuid)
+    }
+
     /** A shortcut that started the app: the service names the PCs a moment later. */
     @Test
     fun `a PC's shortcut waits for the PCs`() = ShellScene(link = ShellLink.OpenPc("pc"), known = emptyList()).use { scene ->
