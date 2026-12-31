@@ -114,7 +114,6 @@ class StreamProfileStore(private val context: Context, val catalog: SettingsCata
         // Never chosen: it stays unset, and the shell gives the profile this screen's own (StreamSettingsStore.pickDefaultResolution)
         "list_resolution" -> null
         "seekbar_metered_bitrate_kbps" -> 0
-        "checkbox_gamepad_motion_sensors" -> gamepadSensorSdk != 31 && (spec.default as? Boolean ?: true)
         else -> spec.default
     }
 

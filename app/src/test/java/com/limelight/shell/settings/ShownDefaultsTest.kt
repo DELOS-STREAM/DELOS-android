@@ -2,6 +2,7 @@ package com.limelight.shell.settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import com.limelight.profiles.ProfilesManager
 import com.limelight.ps.PsPrefs
@@ -19,6 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 import java.util.TreeMap
 
 /** A row the player never touched shows its default; the streams must read the same, so storing that default may change nothing they read. */
@@ -58,6 +60,19 @@ class ShownDefaultsTest {
             val chosen = reads(read())
             prefs().edit().putSetting(key, before).commit()
             (untouched.keys + chosen.keys).filter { untouched[it] != chosen[it] }.map { "$place $key: the row says $default, but $it is ${untouched[it]} and not ${chosen[it]}" }
+        }
+    }
+
+    /** Android 12 crashes on a gamepad's sensors: they are off there until the player wants them. */
+    @Test fun theMotionSensorsAreShownOffWhereTheyAre() {
+        val sdk = Build.VERSION.SDK_INT
+        ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", 31)
+        try {
+            val prefs = PsPrefs.prefs(context, true)
+            val shown = StreamSettingsStore(SettingsCatalog(context)) { prefs }.let { row -> row.value(row.catalog.all.first { it.key == "checkbox_gamepad_motion_sensors" }) }
+            assertEquals(PreferenceConfiguration.readPreferences(context, prefs).gamepadMotionSensors, shown)
+        } finally {
+            ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", sdk)
         }
     }
 
