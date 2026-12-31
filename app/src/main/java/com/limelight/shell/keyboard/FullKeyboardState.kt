@@ -163,6 +163,9 @@ class FullKeyboardState(private val host: FullKeyboardHost) {
     fun letGo() {
         releaseHeld()
         releaseLatched()
+        // On an external display no focus goes: the D-pad's release is the menu's
+        analog.reset()
+        resetDpad()
         shiftTouched = false
     }
 
