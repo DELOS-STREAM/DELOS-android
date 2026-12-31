@@ -185,9 +185,9 @@ carried over when it is opened:
 
 | In the console's file | Becomes |
 |---|---|
-| Camera cutout, benchmark limits, statistics size, automatic gamepad detection, Joy-Con fix; the console's value (stored or default) equals the profile's | Removed: the profile's value counts |
+| Camera cutout, benchmark limits, statistics size, automatic gamepad detection, Joy-Con fix, USB driver; the console's value (stored or default) equals the profile's | Removed: the profile's value counts |
 | The same, but the console's value differs | Kept in the file and used by that console until the row is changed on any platform; that change is the one value for all |
-| USB driver and USB driver for every gamepad | Removed: the driver always followed the profile |
+| USB driver for every gamepad | Removed: the driver always read it from the profile |
 | `controller_rumble_intensity` | The profile's value, which every stream used until now; from then on the console's own |
 
 A PC app's own settings can still override a global row of the stream (statistics size, USB driver) as before.
