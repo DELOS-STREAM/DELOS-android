@@ -2,6 +2,7 @@ package com.limelight.ps
 
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import com.limelight.nvstream.NvConnectionListener
 import com.limelight.nvstream.input.ControllerPacket
 import com.limelight.nvstream.jni.MoonBridge
 import com.limelight.preferences.PreferenceConfiguration
@@ -13,6 +14,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.mockito.ArgumentMatchers.anyShort
+import org.mockito.Mockito.doAnswer
+import org.mockito.Mockito.mock
 import java.util.concurrent.TimeUnit
 
 /**
@@ -181,5 +185,36 @@ class PsConnectionInputTest {
         input(pad = 1, buttons = ControllerPacket.A_FLAG)
         connection.sendControllerTouchEvent(0, MoonBridge.LI_TOUCH_EVENT_UP, 1, .5f, .5f, 0f)
         assertTrue(state().touches.isEmpty())
+    }
+
+    /** The rumble as it reaches the pads of a running stream: "pad strength". [meanwhile] happens while a strong one is on its way. */
+    private fun rumble(meanwhile: () -> Unit = {}): List<String> {
+        val told = ArrayList<String>()
+        val listener = mock(NvConnectionListener::class.java)
+        doAnswer { call ->
+            if (call.getArgument<Short>(1) != 0.toShort()) meanwhile()
+            told += "${call.getArgument<Short>(0)} ${call.getArgument<Short>(1).toInt() and 0xFFFF}"
+        }.`when`(listener).rumble(anyShort(), anyShort(), anyShort())
+        fun set(name: String, value: Any) = PsConnection::class.java.getDeclaredField(name).apply { isAccessible = true }.set(connection, value)
+        set("listener", listener)
+        set("started", true)
+        return told
+    }
+
+    /** A USB pad's motors take up to 100 ms to answer, and every other controller waits for the state that is being sent. */
+    @Test fun aTakeoverDoesNotWaitForTheOldPadsMotors() {
+        val told = rumble()
+        input(pad = 1, buttons = ControllerPacket.A_FLAG)
+        assertEquals(emptyList<String>(), told)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("0 0"), told)
+    }
+
+    @Test fun aRumbleOvertakenByATakeoverEnds() {
+        val told = rumble { input(pad = 1, buttons = ControllerPacket.A_FLAG) }
+        val fromConsole = PsConnection::class.java.declaredMethods.first { it.name == "streamListener" }.apply { isAccessible = true }
+            .invoke(connection, mock(PsStreamRequest::class.java), false) as PsStreamListener
+        fromConsole.onRumble(255, 0)
+        assertEquals(listOf("0 65535", "0 0"), told.takeLast(2))
     }
 }
