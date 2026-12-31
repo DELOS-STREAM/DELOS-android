@@ -10,10 +10,19 @@ import com.limelight.diag.Problem
 import com.limelight.diag.ProblemKind
 import com.limelight.nvstream.http.NvApp
 import com.limelight.shell.data.App
+import com.limelight.shell.data.ArtFilters
+import com.limelight.shell.data.ArtKind
+import com.limelight.shell.data.ArtworkStore
+import com.limelight.shell.data.Pc
+import com.limelight.shell.data.SgdbGame
+import com.limelight.shell.data.SgdbImage
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.Intent
 import com.limelight.shell.platform.ShellKeys
 import com.limelight.shell.ui.Motion
+import java.util.concurrent.CountDownLatch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -122,6 +131,52 @@ class ShellFocusSceneTest {
         scene.press(Key.DirectionRight)
         scene.frames(120)
         assertEquals(row, scene.focusedRow(), "after a change")
+    }
+
+    /** SteamGridDB, which answers what [slow] waits for only once the player has gone on. */
+    private class SlowArtwork(context: Context, private val known: Boolean) : ArtworkStore(context) {
+        val slow = CountDownLatch(1)
+        val applied = ArrayList<ArtKind>()
+        init { apiKey = "key" }
+        override fun matched(pc: Pc, app: App) = if (known) SgdbGame(1, app.name, null) else null
+        override fun searched(pc: Pc, app: App) = known
+        override suspend fun fetch(pc: Pc, app: App, refresh: Boolean): Boolean = withContext(Dispatchers.IO) { slow.await(); true }
+        override suspend fun choices(pc: Pc, app: App, kind: ArtKind, filters: ArtFilters): List<SgdbImage> = withContext(Dispatchers.IO) {
+            if (kind == ArtKind.WIDE) slow.await()
+            emptyList()
+        }
+        override suspend fun apply(pc: Pc, app: App, kind: ArtKind, image: SgdbImage?) { applied += kind }
+    }
+
+    @Test
+    fun `an answer for the kind of artwork that was left is no failure of the shown one`() {
+        lateinit var store: SlowArtwork
+        ShellScene(Screen.Home, artworkOf = { SlowArtwork(it, known = true).also { made -> store = made } }).use { scene ->
+            scene.shell.navigate(Screen.Artwork(pc, app))
+            scene.frames(60)
+            scene.shell.onShoulder!!(1)
+            scene.frames(60)
+            scene.shell.onShoulder!!(-1)
+            scene.frames(60)
+            store.slow.countDown()
+            scene.frames(40)
+            scene.press(Key.Enter)
+            assertEquals(listOf(ArtKind.COVER), store.applied, "the first choice has the focus still, not the search a failure offers")
+        }
+    }
+
+    @Test
+    fun `leaving the artwork during its first lookup reports no failure`() {
+        lateinit var store: SlowArtwork
+        ShellScene(Screen.Home, artworkOf = { SlowArtwork(it, known = false).also { made -> store = made } }).use { scene ->
+            scene.shell.navigate(Screen.Artwork(pc, app))
+            scene.frames(40)
+            scene.shell.navigate(Screen.Home)
+            scene.frames(20)
+            store.slow.countDown()
+            scene.frames(20)
+            assertEquals(null, scene.shell.toast)
+        }
     }
 
     /** What a menu says stays until it has faded out, also when its reason has gone with the click that closed it. */
