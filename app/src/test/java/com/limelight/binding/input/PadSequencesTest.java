@@ -453,6 +453,75 @@ public class PadSequencesTest extends PadOnAStream {
 
     // ---- A controller leaves and another one takes its player ----
 
+    private void geranos() {
+        Map<String, Object> values = new LinkedHashMap<>(prefs.geranosValues);
+        values.put(com.limelight.binding.input.geranos.GeranosPrefs.ENABLED, true);
+        prefs.setGeranos(values);
+    }
+
+    /** The PC keeps the player's pad and asks for motion only as it makes one. */
+    private void theGyroscopeOutlivesTheController(Class<? extends com.limelight.nvstream.StreamConnection> host) throws Exception {
+        prefs.multiController = true;
+        prefs.gamepadMotionSensorsFallbackToDevice = true;
+        start(host);
+        deviceGyro();
+        AbstractController first = usb(MoonBridge.LI_CTYPE_XBOX);
+        report(A);
+        handler.handleSetMotionEventState((short) 0, MoonBridge.LI_MOTION_TYPE_GYRO, (short) 100);
+        assertTrue(gyroOn());
+        handler.deviceRemoved(first);
+        assertFalse(gyroOn());
+        usb(MoonBridge.LI_CTYPE_XBOX);
+        report(A);
+        idleBackground(1100);
+        assertTrue(gyroOn());
+    }
+
+    @Test
+    public void theNextControllerOfAPlayerThePcKeptGetsHisMotion() throws Exception {
+        geranos();
+        theGyroscopeOutlivesTheController(NvConnection.class);
+    }
+
+    /** It asks once, for the player, whatever pad he has. */
+    @Test
+    public void aConsolesMotionIsForThePlayer() throws Exception {
+        theGyroscopeOutlivesTheController(ConsoleConnection.class);
+    }
+
+    @Test
+    public void thePcsNewPadStartsWithoutMotion() throws Exception {
+        prefs.multiController = true;
+        prefs.gamepadMotionSensorsFallbackToDevice = true;
+        start(NvConnection.class);
+        deviceGyro();
+        AbstractController first = usb(MoonBridge.LI_CTYPE_XBOX);
+        report(A);
+        handler.handleSetMotionEventState((short) 0, MoonBridge.LI_MOTION_TYPE_GYRO, (short) 100);
+        handler.deviceRemoved(first);
+        usb(MoonBridge.LI_CTYPE_XBOX);
+        report(A);
+        idleBackground(1100);
+        assertFalse("the PC has not asked for it", gyroOn());
+    }
+
+    @Test
+    public void aPlayersMotionIsNotForAControllerWithoutANumber() throws Exception {
+        prefs.multiController = true;
+        start(NvConnection.class);
+        usb(1, MoonBridge.LI_CTYPE_PS);
+        usb(2, MoonBridge.LI_CTYPE_XBOX);
+        handler.reportControllerState(1, A, 0, 0, 0, 0, 0, 0);
+        handler.handleSetMotionEventState((short) 0, MoonBridge.LI_MOTION_TYPE_GYRO, (short) 100);
+        handler.reportControllerState(2, 0, 0, 0, 0, 0, 0, 0);
+        // The device is turned
+        handler.disableSensors();
+        handler.enableSensors();
+        idleBackground(1100);
+        handler.reportControllerState(2, SELECT, 0, 0, 0, 0, 0, 0);
+        assertEquals("the PC runs an Xbox pad for player 2", SELECT, state[0]);
+    }
+
     @Test
     public void whatAHandheldHoldsStaysHeldAsTheGamepadBesideItLeaves() throws Exception {
         prefs.multiController = true;

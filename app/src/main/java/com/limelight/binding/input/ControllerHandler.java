@@ -166,6 +166,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
      * makes a DualShock 4 or a DualSense for him, and keeps the pad, whichever controller plays it, until he leaves.
      */
     private final AtomicInteger playStationPads = new AtomicInteger();
+    /** Bit n: the host wants player n's gyroscope, or accelerometer. It says so once, so whichever controller takes his number gets it. */
+    private final AtomicInteger gyroPlayers = new AtomicInteger(), accelPlayers = new AtomicInteger();
 
     private final StreamConnection conn;
     private final Activity activityContext;
@@ -559,10 +561,21 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             LimeLog.warning("ControllerSend diagnostic failed: " + e);
         }
         final short mask = getActiveControllerMask();
-        // The PC takes the pad of a player who left away
-        if ((playStationPads.get() & ~mask) != 0) playStationPads.updateAndGet(pads -> pads & mask);
+        keepPlayers(mask);
         conn.sendControllerInput(controllerNumber, mask, buttons,
                 leftTrigger, rightTrigger, leftStickX, leftStickY, rightStickX, rightStickY);
+    }
+
+    /** The PC takes the pad of a player who left away. A console's requests are for the player himself. */
+    private void keepPlayers(int mask) {
+        keep(playStationPads, mask);
+        if (conn instanceof ConsoleConnection) return;
+        keep(gyroPlayers, mask);
+        keep(accelPlayers, mask);
+    }
+
+    private static void keep(AtomicInteger players, int mask) {
+        if ((players.get() & ~mask) != 0) players.updateAndGet(all -> all & mask);
     }
 
     /** A motion event handed to the connection; counted for the MotionSend line. */
@@ -1002,6 +1015,10 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         // Report attributes of this new controller to the host
         context.sendControllerArrival();
+        // A player the host kept: it does not ask for his motion again
+        if (((gyroPlayers.get() | accelPlayers.get()) & 1 << context.controllerNumber) != 0) {
+            backgroundThreadHandler.post(((InputDeviceContext) context).enableSensorRunnable);
+        }
     }
 
     private UsbDeviceContext createUsbDeviceContextForDevice(AbstractController device) {
@@ -3104,8 +3121,17 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         // and always that when the PC wants motion at all: Sunshine asks for 100 Hz, whose samples are 5 ms old on average
         reportRateHz = motionReportRate(reportRateHz);
 
-        if (reportRateHz != 0) playStationPads.updateAndGet(pads -> pads | 1 << controllerNumber);
+        final int bit = 1 << controllerNumber;
+        final AtomicInteger players = motionType == MoonBridge.LI_MOTION_TYPE_GYRO ? gyroPlayers : accelPlayers;
+        if (reportRateHz != 0) {
+            players.updateAndGet(all -> all | bit);
+            playStationPads.updateAndGet(pads -> pads | bit);
+        }
+        else players.updateAndGet(all -> all & ~bit);
+        applyMotion(controllerNumber, motionType, reportRateHz);
+    }
 
+    private void applyMotion(short controllerNumber, byte motionType, short reportRateHz) {
         synchronized (sensorLock) {
             if (!setMotion(inputDeviceContexts.all(), controllerNumber, motionType, reportRateHz)) {
                 setMotion(usbDeviceContexts.all(), controllerNumber, motionType, reportRateHz);
@@ -3119,15 +3145,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     /** Of the [contexts] the first one with sensors that is the player's; false: none. Holds sensorLock. */
     private boolean setMotion(InputDeviceContext[] contexts, short controllerNumber, byte motionType, short reportRateHz) {
         for (InputDeviceContext context : contexts) {
-            if (context.controllerNumber != controllerNumber) continue;
+            if (!context.assignedControllerNumber || context.controllerNumber != controllerNumber) continue;
             final boolean gyro = motionType == MoonBridge.LI_MOTION_TYPE_GYRO;
-            // Store the desired report rate even if we don't have sensors. In some cases,
-            // input devices can be reconfigured at runtime which results in a change where
-            // sensors disappear and reappear. By storing the desired report rate, we can
-            // reapply the desired motion sensor configuration after they reappear.
-            if (gyro) context.gyroReportRateHz = reportRateHz;
-            else context.accelReportRateHz = reportRateHz;
-
             SensorManager sm = context.sensorManager;
             if (sm == null || context.gone) continue;
 
@@ -4141,9 +4160,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         public SensorManager sensorManager;
         public volatile SensorEventListener gyroListener;
-        public short gyroReportRateHz;
         public volatile SensorEventListener accelListener;
-        public short accelReportRateHz;
         /** Destroyed: what still runs for it on another thread starts nothing any more. */
         volatile boolean gone;
 
@@ -4288,12 +4305,13 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             @Override
             public void run() {
                 // Turn back on any sensors that should be reporting but are currently unregistered
-                if (gone) return;
-                if (accelReportRateHz != 0 && accelListener == null) {
-                    handleSetMotionEventState(controllerNumber, MoonBridge.LI_MOTION_TYPE_ACCEL, accelReportRateHz);
+                if (gone || !assignedControllerNumber) return;
+                final int bit = 1 << controllerNumber;
+                if ((accelPlayers.get() & bit) != 0 && accelListener == null) {
+                    applyMotion(controllerNumber, MoonBridge.LI_MOTION_TYPE_ACCEL, motionReportRate((short) 1));
                 }
-                if (gyroReportRateHz != 0 && gyroListener == null) {
-                    handleSetMotionEventState(controllerNumber, MoonBridge.LI_MOTION_TYPE_GYRO, gyroReportRateHz);
+                if ((gyroPlayers.get() & bit) != 0 && gyroListener == null) {
+                    applyMotion(controllerNumber, MoonBridge.LI_MOTION_TYPE_GYRO, motionReportRate((short) 1));
                 }
             }
         };
@@ -4519,8 +4537,6 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 oldContext.lightsSession = null;
             }
             this.ledArgbValue = oldContext.ledArgbValue;
-            this.gyroReportRateHz = oldContext.gyroReportRateHz;
-            this.accelReportRateHz = oldContext.accelReportRateHz;
 
             // Don't release the controller number, because we will carry it over if it is present.
             // We also want to make sure the change is invisible to the host PC to avoid an add/remove
