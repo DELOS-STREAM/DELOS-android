@@ -747,6 +747,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
     // --- Microphone (8.5, #124) ------------------------------------------------------------------------------------------------
 
     @Volatile private var microphone: PsMicrophone? = null
+    private val micStateLock = Any()
 
     /** Whether the microphone is on for this stream (the setting and the permission). */
     override val microphoneAvailable: Boolean get() = microphone != null
@@ -764,11 +765,20 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         PsMicrophone(failed = { microphone = null }) { frame -> stream?.sendMicrophone(frame) }.also { microphone = it }.start()
     }
 
-    /** Mutes or unmutes the microphone: capture stops sending and the console shows the state (MIC_TOGGLE, 4.5). */
+    /**
+     * Mutes or unmutes the microphone: capture stops sending and the console shows the state (MIC_TOGGLE, 4.5). The caller is the
+     * interface, whose thread Android lets write nothing to a TCP connection: a thread of its own tells the console, one at a time
+     * and always what holds by then, so the last change stands.
+     */
     override fun setMicrophoneMuted(muted: Boolean) {
         val mic = microphone ?: return
         mic.muted = muted
-        runCatching { ctrl?.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, (if (muted) 0 else 1).toByte(), 0x59)) }
+        thread(name = "ps-mic-state", isDaemon = true) {
+            synchronized(micStateLock) {
+                runCatching { ctrl?.send(PsCtrl.MIC_TOGGLE, byteArrayOf(0, 1, (if (mic.muted) 0 else 1).toByte(), 0x59)) }
+                    .onFailure { PsLog.w(TAG, "microphone state: ${it.message}") }
+            }
+        }
     }
 
     override fun describeFailure(res: ShellText, stage: String, errorCode: Int, name: String, decoderFailed: Boolean): ResultText =

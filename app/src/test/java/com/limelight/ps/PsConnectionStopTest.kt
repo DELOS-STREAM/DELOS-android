@@ -8,6 +8,7 @@ import com.limelight.nvstream.jni.MoonBridge
 import com.limelight.preferences.PreferenceConfiguration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,12 +16,15 @@ import org.mockito.Mockito.mock
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.lang.reflect.Proxy
+import java.nio.ByteBuffer
+import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
-/** A PlayStation stream that is left while it is being set up. No console is needed. */
+/** A PlayStation stream that is left while it is being set up, and what the interface may ask of a running one. No console is needed. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], shadows = [com.limelight.shadows.ShadowMoonBridge::class])
 class PsConnectionStopTest {
@@ -69,7 +73,38 @@ class PsConnectionStopTest {
         assertTrue("a feeder runs on", Thread.getAllStackTraces().keys.none { it.name == "ps-video-feeder" && it.isAlive })
     }
 
+    /** Android ends a TCP write on the interface's thread with an exception, and the console never heard of the change. */
+    @Test fun mutingTellsTheConsoleOffTheCallersThreadAndInOrder() {
+        val nonce = ByteArray(16) { (it * 3).toByte() }
+        val console = PsRegisteredConsole(PsTarget.PS5_1, "0a0b0c0d".toByteArray(), ByteArray(16) { it.toByte() }, ByteArray(6), "PS5", 2)
+        val written = LinkedBlockingQueue<Pair<Thread, ByteArray>>()
+        val ctrl = PsCtrl(object : PsCtrlTransport {
+            override val hostHeader = "console"
+            override fun sessionInit(request: ByteArray) = PsHttpResponse(200, mapOf("rp-nonce" to Base64.getEncoder().encodeToString(nonce)), ByteArray(0))
+            override fun openCtrl(request: ByteArray) = PsHttpResponse(200, emptyMap(), ByteArray(0))
+            override fun write(message: ByteArray) { written += Thread.currentThread() to message }
+            override fun read(): ByteArray? = null
+            override fun close() {}
+        }, console, PsCodec.HEVC).apply { open() }
+        val counter = PsCtrl::class.java.getDeclaredField("localCounter").apply { isAccessible = true }.getLong(ctrl)
+        field("ctrl").set(connection, ctrl)
+        field("microphone").set(connection, PsMicrophone(open = { _, _ -> null }) {})
+
+        repeat(CHANGES) { connection.setMicrophoneMuted(it % 2 == 0) }
+
+        val crypt = RpCrypt.session(PsTarget.PS5_1, nonce, console.morning)
+        val states = List(CHANGES) { n ->
+            val (thread, message) = written.poll(WAIT_S, TimeUnit.SECONDS) ?: error("change $n was not told")
+            assertNotSame(Thread.currentThread(), thread)
+            assertEquals(PsCtrl.MIC_TOGGLE, ByteBuffer.wrap(message, 4, 2).short.toInt())
+            crypt.decrypt(counter + n, message.copyOfRange(8, message.size))[2].toInt()
+        }
+        assertEquals("the last change stands: $states", 1, states.last())
+        assertFalse(connection.microphoneMuted)
+    }
+
     private companion object {
         const val WAIT_S = 10L
+        const val CHANGES = 20
     }
 }
