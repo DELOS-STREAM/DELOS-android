@@ -136,7 +136,8 @@ A gamepad is an input device with a joystick's X and Y axes or one the DELOS USB
 sensor that only claims a gamepad's buttons are none.
 
 **Player 1.** The controls are player 1. A gamepad that comes while they are takes him over, and until its first input the PC is still told that player 1 is there. When it goes and
-the controls follow, he stays as well, so the PC neither loses nor doubles him. Where another gamepad plays on, the place is free as without DELOS Geranos.
+the controls follow, he stays as well, so the PC neither loses nor doubles him. The price: a PC keeps the pad it made for the controls, so a DualSense that takes over
+has no gyroscope, touchpad or PlayStation buttons there until the next stream; a new pad would show the game a disconnected controller. Where another gamepad plays on, the place is free as without DELOS Geranos.
 
 The entrance is the drawer's: every control grows from 70 % of its size as it fades in, about 200 ms, and the exit is the way back. On the way out they take no finger and no
 room, so the statistics are free at once. With reduced motion both happen at once.
@@ -190,8 +191,7 @@ stays as large in the hand on this device's screen, to the slider's nearest step
 
 ### Not verified
 
-- Real gamepads that come and go in a stream: how long a USB takeover and a Bluetooth drop last, and whether a game notices anything of player 1. The PC may keep the kind of
-  gamepad it made for the touch controls, so a gamepad that takes over could be without its gyroscope until the next stream.
+- Real gamepads that come and go in a stream: how long a USB takeover and a Bluetooth drop last, and whether a game notices anything of player 1.
 - Reach and the menu's swipe in a hand on a real tablet; the sizes between a phone and a 13 inch iPad are a straight line between two that were tried.
 - A foldable carries a set size over for the display it was started on.
 - How the camera feels in games with their own acceleration or a large dead zone.
