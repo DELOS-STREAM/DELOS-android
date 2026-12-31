@@ -1,6 +1,9 @@
 package com.limelight.shell.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import com.limelight.shell.platform.LruCache
@@ -124,10 +127,42 @@ object HeroBitmaps {
      * animated background and the title's gradient.
      */
     private val hues = mutableStateMapOf<String, GameColors?>()
-    private val lumas = mutableStateMapOf<String, HeroLuma>()
 
-    /** How bright [key]'s game background is where (its [HeroLuma]), once it has been rendered; null before. */
-    fun luma(key: String): HeroLuma? = lumas[key]
+    /** The brightness of a picture ([source]: its identity) as it lies in one hero area. */
+    private class Measured(val source: Int, val luma: HeroLuma)
+
+    /** By game and area: a preview's crop says nothing about the one on the screen. Kept for longer than the renders, which are not measured again. */
+    private val lumas = LruCache<String, Measured>(64)
+
+    /** Counts the measurements, so that whoever asked for one hears of it. */
+    private var measurements by mutableIntStateOf(0)
+
+    private fun lumaKey(key: String, area: HeroArea) = "$key/${area.width}x${area.height}"
+
+    private fun measured(key: String, source: ImageBitmap, area: HeroArea): Boolean = lumas[lumaKey(key, area)]?.source == System.identityHashCode(source)
+
+    /** How bright [key]'s game background is where in [area] (its [HeroLuma]), once it has been rendered or [measure]d; null before. */
+    fun luma(key: String, area: HeroArea): HeroLuma? {
+        measurements
+        return lumas[lumaKey(key, area)]?.luma
+    }
+
+    /** Measures a [source] that is drawn sharp, so never rendered here, once; call off the main thread. */
+    fun measure(key: String, source: ImageBitmap, area: HeroArea) {
+        if (!measured(key, source, area)) composed(key, source, area) { pixels -> fadeAndMeasure(key, source, area, pixels) }
+    }
+
+    /** Fades the composition's [pixels] as they are shown and takes their brightness. */
+    private fun fadeAndMeasure(key: String, source: ImageBitmap, area: HeroArea, pixels: IntArray) {
+        val height = height(area)
+        fadeDiagonally(pixels, height)
+        if (measured(key, source, area)) return
+        val now = Measured(System.identityHashCode(source), HeroLuma.of(pixels, WIDTH, height))
+        com.limelight.shell.platform.Handler(com.limelight.shell.platform.Looper.getMainLooper()).post {
+            lumas.put(lumaKey(key, area), now)
+            measurements++
+        }
+    }
 
     /** The image each game's hue was taken from: another one (SteamGridDB) takes it again. */
     private val hueSources = HashMap<String, Int>()
@@ -236,9 +271,7 @@ object HeroBitmaps {
             boxBlur(pixels, WIDTH, height, radius, horizontal = true)
             boxBlur(pixels, WIDTH, height, radius, horizontal = false)
         }
-        fadeDiagonally(pixels, height)
-        val luma = HeroLuma.of(pixels, WIDTH, height)
-        com.limelight.shell.platform.Handler(com.limelight.shell.platform.Looper.getMainLooper()).post { lumas[key] = luma }
+        fadeAndMeasure(key, source, area, pixels)
     }
 
     /**

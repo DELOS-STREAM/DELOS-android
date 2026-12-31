@@ -1342,9 +1342,9 @@ private const val UNMEASURED_HERO = .2f
 @Composable
 private fun heroLuminance(colors: DelosColors, stage: StageMetrics, heroOpacity: Float, left: Float, top: Float, right: Float, bottom: Float): Float? {
     val key = LocalShell.current.hero?.id ?: return null
-    val luma = HeroBitmaps.luma(key) ?: return null
-    if (heroOpacity <= 0f) return null
     val area = com.limelight.shell.ui.HeroArea.of(stage)
+    val luma = HeroBitmaps.luma(key, area) ?: return null
+    if (heroOpacity <= 0f) return null
     // The hero area is the stage with a margin round it, centred on it
     val dx = (area.width - stage.stageWidth) / 2f
     val dy = (area.height - stage.stageHeight) / 2f
