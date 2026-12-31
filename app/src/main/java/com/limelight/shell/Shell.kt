@@ -316,7 +316,6 @@ fun Shell(
     LaunchedEffect(link, profiles.all.isEmpty()) {
         val l = link ?: return@LaunchedEffect
         if (profiles.all.isEmpty()) return@LaunchedEffect
-        links.value = null
         when (l) {
             is ShellLink.Pair -> {
                 feedback.play(Cue.OPEN)
@@ -354,6 +353,8 @@ fun Shell(
             }
             is ShellLink.OpenPc -> repo.awaitPc(l.uuid, 4_000) { it.paired }?.let { devices.connect(it) }
         }
+        // Not before: the change restarts this effect, and a shortcut that starts the app waits for its PC
+        links.value = null
     }
 
     // A stream that ended on its own (it never started, the connection broke, the PC closed it): Home of

@@ -77,6 +77,15 @@ class ShellFocusSceneTest {
         assertEquals(true, scene.held)
     }
 
+    /** A shortcut that started the app: the service names the PCs a moment later. */
+    @Test
+    fun `a PC's shortcut waits for the PCs`() = ShellScene(link = ShellLink.OpenPc("pc"), known = emptyList()).use { scene ->
+        assertEquals(null, scene.shell.portal)
+        scene.pcs(pc)
+        scene.frames(10)
+        assertEquals(true, scene.shell.portal != null)
+    }
+
     @Test
     fun `Y opens the search of a console's settings as well`() {
         for ((settings, search) in listOf(Screen.Settings to Screen.SettingsSearch, Screen.PsSettings(true) to Screen.PsSettingsSearch(true)))
