@@ -556,4 +556,75 @@ public class PadSequencesTest extends PadOnAStream {
         handler.deviceRemoved(pulled);
         assertEquals(0, state[0]);
     }
+
+    // ---- One gyroscope for each player ----
+
+    @Test
+    public void aHandheldsGyroscopeWaitsForTheGamepadsToLeave() throws Exception {
+        prefs.multiController = true;
+        prefs.gamepadMotionSensors = true;
+        prefs.gamepadMotionSensorsFallbackToDevice = true;
+        InputDevice own = gamepad(4);
+        when(own.isExternal()).thenReturn(false);
+        devices.put(4, own);
+        startWithPad(NvConnection.class);
+        InputDevice dualSense = devices.get(PAD);
+        when(dualSense.getName()).thenReturn("DualSense Wireless Controller");
+        SensorManager ofPad = mock(SensorManager.class);
+        Sensor gyro = ShadowSensor.newInstance(Sensor.TYPE_GYROSCOPE);
+        when(ofPad.getDefaultSensor(Sensor.TYPE_GYROSCOPE)).thenReturn(gyro);
+        when(dualSense.getSensorManager()).thenReturn(ofPad);
+        deviceGyro();
+        padKey(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A);
+        handler.handleSetMotionEventState((short) 0, MoonBridge.LI_MOTION_TYPE_GYRO, (short) 100);
+        verify(ofPad).registerListener(any(), eq(gyro), anyInt());
+        handler.handleButtonDown(key(own, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_B));
+        idleBackground(1100);
+        assertFalse("the gamepad aims", gyroOn());
+        devices.remove(PAD);
+        handler.onInputDeviceRemoved(PAD);
+        assertTrue("now the handheld does", gyroOn());
+    }
+
+    private AbstractController usbDualSense() {
+        AbstractController controller = mock(AbstractController.class);
+        when(controller.getControllerId()).thenReturn(USB_PAD);
+        when(controller.getType()).thenReturn(MoonBridge.LI_CTYPE_PS);
+        when(controller.getCapabilities()).thenReturn((short) (MoonBridge.LI_CCAP_GYRO | MoonBridge.LI_CCAP_ACCEL));
+        handler.deviceAdded(controller);
+        report(A);
+        handler.handleSetMotionEventState((short) 0, MoonBridge.LI_MOTION_TYPE_GYRO, (short) 100);
+        handler.reportControllerMotion(USB_PAD, MoonBridge.LI_MOTION_TYPE_GYRO, 1, 2, 3);
+        return controller;
+    }
+
+    @Test
+    public void aUsbControllersOwnGyroscopeGoesBeforeTheDevices() throws Exception {
+        prefs.gamepadMotionSensorsFallbackToDevice = true;
+        start(NvConnection.class);
+        deviceGyro();
+        usbDualSense();
+        assertFalse(gyroOn());
+        verify(conn).sendControllerMotionEvent((byte) 0, MoonBridge.LI_MOTION_TYPE_GYRO, 1, 2, 3);
+    }
+
+    /** "Always takes motion input from this device". */
+    @Test
+    public void theDevicesGyroscopeGoesBeforeAUsbControllersWhereThePlayerWantsThat() throws Exception {
+        prefs.gamepadMotionSensorsFallbackToDevice = prefs.forceMotionSensorsFallbackToDevice = true;
+        start(NvConnection.class);
+        deviceGyro();
+        usbDualSense();
+        assertTrue(gyroOn());
+        verify(conn, never()).sendControllerMotionEvent((byte) 0, MoonBridge.LI_MOTION_TYPE_GYRO, 1, 2, 3);
+    }
+
+    /** The PC keeps the pad for the touch controls and would go on turning as it was told last. */
+    @Test
+    public void aGyroscopeThatLeavesTurnsNothingAnyMore() throws Exception {
+        geranos();
+        start(NvConnection.class);
+        handler.deviceRemoved(usbDualSense());
+        verify(conn).sendControllerMotionEvent((byte) 0, MoonBridge.LI_MOTION_TYPE_GYRO, 0, 0, 0);
+    }
 }
