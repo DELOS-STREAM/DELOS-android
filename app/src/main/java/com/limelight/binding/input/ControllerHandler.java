@@ -1531,9 +1531,17 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
     }
 
+    /** A handheld's own controls have played: they are player 1 without a reserved number, so a gamepad that shared it and leaves takes it with it. */
+    private boolean ownControlsPlay() {
+        for (InputDeviceContext context : inputDeviceContexts.all()) {
+            if (context.assignedControllerNumber && !context.external && context.hasJoystickAxes) return true;
+        }
+        return false;
+    }
+
     private short getActiveControllerMask() {
         if (prefConfig.multiController) {
-            return (short)(currentControllers | initialControllers | (touchControlsPlay() ? 1 : 0));
+            return (short)(currentControllers | initialControllers | (touchControlsPlay() || ownControlsPlay() ? 1 : 0));
         }
         else {
             // Only Player 1 is active with multi-controller disabled

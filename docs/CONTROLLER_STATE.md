@@ -128,10 +128,11 @@ These are the places a PlayStation emulation differs from an Xbox one. They are 
 | A Start held long ends with a lost focus | It is let go; it turns no mouse emulation on |
 | A USB controller is unplugged | A neutral state, and the menu hears its buttons go, so none counts as held for the shortcut |
 | Two controllers of one player | The buttons of both, of every axis and trigger the stronger one. The states are read and sent under one lock (`inputLock`): USB controllers report on threads of their own, and an older state sent last would press a released button again |
+| A gamepad beside a handheld's own controls leaves | Both were player 1; he stays for the own controls once they have played (`ownControlsPlay`). Without that the host dropped him, and everything the handheld sent after it |
 | Picture-in-Picture | No motion sensor runs, for USB controllers too, whatever the host asks for or Android changes meanwhile |
 | The stream has ended | Nothing: no report, tap or timer sends any more |
 
-Test: `PadSequencesTest`.
+Tests: `PadSequencesTest`, `TouchControlsPlayerTest`.
 
 ## Diagnostics (always on, cheap)
 
