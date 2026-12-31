@@ -70,4 +70,18 @@ class ShellFocusSceneTest {
         scene.frames(60)
         assertEquals(true, scene.held)
     }
+
+    /** The trials of the decoders answer half a second after the page came and after every change of a video mode. */
+    @Test
+    fun `an app's settings keep the focus on the row the player is on`() = ShellScene(Screen.Home).use { scene ->
+        scene.shell.navigate(Screen.GameSettings(pc, app))
+        scene.frames(60)
+        repeat(2) { scene.press(Key.DirectionDown) }
+        val row = scene.focusedRow()
+        scene.frames(120)
+        assertEquals(row, scene.focusedRow())
+        scene.press(Key.DirectionRight)
+        scene.frames(120)
+        assertEquals(row, scene.focusedRow(), "after a change")
+    }
 }
