@@ -158,7 +158,8 @@ carry no controller index; multiple-controller support is outside this specifica
     A decoder that refuses the console's video gets a new session in a lower mode, HEVC or H.264 only
     ([DECODER_ERRATA.md](DECODER_ERRATA.md#the-start-of-a-stream)).
 15. Silence: 2.5 s without a packet shows the poor-connection notice; at 10 s a new session is opened (find, wake, ctrl,
-    stream) for up to 20 s while the stream screen, decoder and audio stay; only then does the stream end.
+    stream) for up to 20 s while the stream screen, decoder and audio stay; only then does the stream end. A console that ends
+    the session before it describes the stream (STREAMINFO), or does not describe it within 10 s, fails the start or that try.
 16. Background: leaving the stream activity without leaving the stream (Home, another app) parks the session
     (`PsSessionPark`) for 5 minutes with its heartbeats and acks running. Coming back to Delos opens the stream again by
     itself (`ShellActivity.onResume` or the window focus after the keyguard, while the parked session still answers), once
@@ -330,7 +331,7 @@ The PS unit tests are in `app/src/test/java/com/limelight/ps/`; console-store te
 | `PsMediaBehaviorTest` | STREAMINFO parameter sets, keyframe waits after loss, the audio jitter order and repeated units (`PsAudioOrder`) and the FEC assembler (recovery, loss, 16-bit wrap) |
 | `PsParserBehaviorTest` | Discovery replies, wake text, proto parsing, OAuth redirects and registration keys, including non-hex keys refused |
 | `PsRegistrationErrorsLoopbackTest` | Registration error answers from a scripted console |
-| `PsStreamReliabilityLoopbackTest` | A silent console, resend until acked, a bad MAC dropped, the heartbeat timer and disconnect |
+| `PsStreamReliabilityLoopbackTest` | A silent console, one that ends the session before it describes the stream, resend until acked, a bad MAC dropped, the heartbeat timer and disconnect |
 | `PsPairInternetTest` | Pairing's Also play over the internet box: offered only for a PS5 while internet play is off, the ticked box makes the sign-in keep the tokens, the saved account gives way while it is ticked |
 | `PsConsoleStoreTest` | Console identity, rename/address updates, persistence, account id and debug-bench import |
 | `PsRouteTest` | The LAN route, the route plan (found here; at home the stored address before internet play; away internet play alone; a LAN reconnect never asks for the internet), the subnet test, the session id wait (LOGIN shortening the first wait over the internet) and the client-made session id |
