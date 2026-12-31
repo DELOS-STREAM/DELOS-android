@@ -54,7 +54,14 @@ class PsGkCrypt(index: Int, handshakeKey: ByteArray, secret: ByteArray) {
         val blocks = ((position % 16).toInt() + length + 15) / 16
         val bytes = blocks * 16
         if (w.counters.size < bytes) { w.counters = ByteArray(bytes); w.stream = ByteArray(bytes) }
-        for (b in 0 until blocks) addLeInto(iv, first + b, w.counters, b * 16)
+        val counters = w.counters
+        addLeInto(iv, first, counters, 0)
+        // Every further block is the one before it plus 1
+        for (at in 16 until bytes step 16) {
+            System.arraycopy(counters, at - 16, counters, at, 16)
+            var i = at
+            while (i < at + 16 && (++counters[i]).toInt() == 0) i++
+        }
         w.ecb.doFinal(w.counters, 0, bytes, w.stream, 0)
         return w.stream
     }
@@ -94,6 +101,8 @@ class PsGkCrypt(index: Int, handshakeKey: ByteArray, secret: ByteArray) {
     }
 
     companion object {
+        private const val KEPT_GMAC_KEYS = 8
+
         private fun fold(x: ByteArray) = ByteArray(16) { (x[it].toInt() xor x[it + 16].toInt()).toByte() }
 
         /** [base] as a 128-bit little-endian integer plus [n], modulo 2^128. */
@@ -101,8 +110,6 @@ class PsGkCrypt(index: Int, handshakeKey: ByteArray, secret: ByteArray) {
             val out = base.copyOf()
             var carry = n.toULong()
             var i = 0
-        private const val KEPT_GMAC_KEYS = 8
-
             var c = 0uL
             while (i < 16 && (carry != 0uL || c != 0uL)) {
                 val sum = u(out[i]).toULong() + (carry and 0xFFuL) + c

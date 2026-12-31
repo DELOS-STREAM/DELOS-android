@@ -1143,13 +1143,18 @@ internal object Nal {
     fun split(data: ByteArray): List<ByteArray> {
         val starts = ArrayList<Int>()
         var i = 0
-        while (i + 3 <= data.size) {
-            if (data[i].toInt() == 0 && data[i + 1].toInt() == 0 && data[i + 2].toInt() == 1) {
-                starts += if (i > 0 && data[i - 1].toInt() == 0) i - 1 else i
+        // Looks at the last of three bytes: more than 1 is no part of a start code, so most of a picture passes in steps of three
+        while (i + 3 <= data.size) when (data[i + 2].toInt()) {
+            0 -> i++
+            1 -> {
+                if (data[i].toInt() == 0 && data[i + 1].toInt() == 0) starts += if (i > 0 && data[i - 1].toInt() == 0) i - 1 else i
                 i += 3
-            } else i++
+            }
+            else -> i += 3
         }
         if (starts.isEmpty()) return if (data.isEmpty()) emptyList() else listOf(data)
+        // One unit, as most pictures are: the data itself
+        if (starts.size == 1 && starts[0] == 0) return if (data.size > payloadOffset(data)) listOf(data) else emptyList()
         return starts.mapIndexed { n, from -> data.copyOfRange(from, if (n + 1 < starts.size) starts[n + 1] else data.size) }
             .filter { it.size > payloadOffset(it) }
     }
