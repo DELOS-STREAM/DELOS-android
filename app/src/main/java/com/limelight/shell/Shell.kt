@@ -293,6 +293,8 @@ fun Shell(
         links.value is ShellLink.Launch || results.value != null ||
             shell.launch != null || shell.portal != null || shell.result != null
     }
+    // A PC's shortcut started the shell: that PC is connected, not the default one
+    val byShortcut = remember { links.value is ShellLink.OpenPc }
 
     // Offer the new tutorial before normal startup; keep automatic connection until its return.
     LaunchedEffect(Unit) {
@@ -305,7 +307,7 @@ fun Shell(
         }
         val start = startupStore.startup.value
         val default = start.defaultPc
-        if (shell.screen == Screen.Start && start.skipStart && default != null) {
+        if (shell.screen == Screen.Start && start.skipStart && default != null && !byShortcut) {
             repo.awaitPc(default, 4_000) { it.paired }?.let { devices.connect(it) }
         }
     }
@@ -353,8 +355,8 @@ fun Shell(
             }
             is ShellLink.OpenPc -> repo.awaitPc(l.uuid, 4_000) { it.paired }?.let { devices.connect(it) }
         }
-        // Not before: the change restarts this effect, and a shortcut that starts the app waits for its PC
-        links.value = null
+        // Not before: the change restarts this effect, and a shortcut that starts the app waits for its PC; never a newer link
+        links.compareAndSet(l, null)
     }
 
     // A stream that ended on its own (it never started, the connection broke, the PC closed it): Home of
