@@ -21,7 +21,6 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
-import android.util.SparseArray;
 import android.view.InputDevice;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -211,8 +210,8 @@ public class ControllerHandlerRumbleTest {
         Field contexts = ControllerHandler.class.getDeclaredField("inputDeviceContexts");
         contexts.setAccessible(true);
         @SuppressWarnings("unchecked")
-        SparseArray<ControllerHandler.InputDeviceContext> pads = (SparseArray<ControllerHandler.InputDeviceContext>) contexts.get(handler);
-        pads.put(id, pad);
+        ControllerHandler.Contexts<ControllerHandler.InputDeviceContext> pads = (ControllerHandler.Contexts<ControllerHandler.InputDeviceContext>) contexts.get(handler);
+        pads.put(pad);
         return pad;
     }
 

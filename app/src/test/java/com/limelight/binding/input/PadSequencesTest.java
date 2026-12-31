@@ -1,0 +1,348 @@
+package com.limelight.binding.input;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyByte;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyShort;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.Activity;
+import android.content.Context;
+import android.hardware.BatteryState;
+import android.hardware.Sensor;
+import android.hardware.SensorManager;
+import android.hardware.input.InputManager;
+import android.hardware.lights.LightsManager;
+import android.os.Handler;
+import android.os.SystemClock;
+import android.os.Vibrator;
+import android.os.VibratorManager;
+import android.view.InputDevice;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+
+import androidx.test.core.app.ApplicationProvider;
+
+import com.limelight.binding.input.driver.AbstractController;
+import com.limelight.console.ConsoleConnection;
+import com.limelight.nvstream.NvConnection;
+import com.limelight.nvstream.input.ControllerPacket;
+import com.limelight.nvstream.jni.MoonBridge;
+import com.limelight.shadows.ShadowGameManager;
+import com.limelight.shadows.ShadowMoonBridge;
+
+import org.junit.After;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowSensor;
+
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+/** What a player holds while something else happens: the focus goes, the stream ends, a pad leaves or changes, two pads play at once. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 33, shadows = {ShadowMoonBridge.class, ShadowGameManager.class})
+public class PadSequencesTest extends PadOnAStream {
+    private static final int A = ControllerPacket.A_FLAG, B = ControllerPacket.B_FLAG, START = ControllerPacket.PLAY_FLAG,
+            SELECT = ControllerPacket.BACK_FLAG, GUIDE = ControllerPacket.SPECIAL_BUTTON_FLAG;
+    private static final int PAD = 5, FULL = 0x7FFE;
+
+    /** An activity whose input devices are the test's. */
+    public static class Device extends Activity {
+        static InputManager inputs;
+
+        @Override
+        public Object getSystemService(String name) {
+            return inputs != null && Context.INPUT_SERVICE.equals(name) ? inputs : super.getSystemService(name);
+        }
+    }
+
+    private final Map<Integer, InputDevice> devices = new LinkedHashMap<>();
+
+    @After
+    public void forgetDevices() {
+        Device.inputs = null;
+    }
+
+    /** A stream with a gamepad Android drives, and with the setting of its battery report. */
+    private void startWithPad(Class<? extends com.limelight.nvstream.StreamConnection> host) throws ReflectiveOperationException {
+        devices.put(PAD, gamepad(PAD));
+        Device.inputs = mock(InputManager.class);
+        when(Device.inputs.getInputDeviceIds()).thenAnswer(call -> devices.keySet().stream().mapToInt(i -> i).toArray());
+        when(Device.inputs.getInputDevice(anyInt())).thenAnswer(call -> devices.get((Integer) call.getArgument(0)));
+        prefs.usbDriver = false;
+        start(host, Device.class);
+    }
+
+    static InputDevice gamepad(int id) {
+        InputDevice device = mock(InputDevice.class);
+        when(device.getId()).thenReturn(id);
+        when(device.getName()).thenReturn("Pad");
+        when(device.getSources()).thenReturn(InputDevice.SOURCE_GAMEPAD | InputDevice.SOURCE_JOYSTICK);
+        when(device.isExternal()).thenReturn(true);
+        when(device.hasKeys(any(int[].class))).thenAnswer(call -> new boolean[call.getArguments().length]);
+        VibratorManager motors = mock(VibratorManager.class);
+        when(motors.getVibratorIds()).thenReturn(new int[0]);
+        when(device.getVibratorManager()).thenReturn(motors);
+        Vibrator none = mock(Vibrator.class);
+        when(device.getVibrator()).thenReturn(none);
+        LightsManager lights = mock(LightsManager.class);
+        when(lights.getLights()).thenReturn(List.of());
+        when(device.getLightsManager()).thenReturn(lights);
+        BatteryState battery = mock(BatteryState.class);
+        when(battery.isPresent()).thenReturn(true);
+        when(battery.getCapacity()).thenReturn(.5f);
+        when(battery.getStatus()).thenReturn(BatteryState.STATUS_DISCHARGING);
+        when(device.getBatteryState()).thenReturn(battery);
+        for (int axis : new int[] {MotionEvent.AXIS_X, MotionEvent.AXIS_Y, MotionEvent.AXIS_Z, MotionEvent.AXIS_RZ}) {
+            InputDevice.MotionRange range = range(axis);
+            when(device.getMotionRange(eq(axis), anyInt())).thenReturn(range);
+        }
+        return device;
+    }
+
+    /** Android makes them only from its own code. */
+    private static InputDevice.MotionRange range(int axis) {
+        try {
+            Constructor<?> made = InputDevice.MotionRange.class.getDeclaredConstructor(int.class, int.class, float.class, float.class, float.class, float.class, float.class);
+            made.setAccessible(true);
+            return (InputDevice.MotionRange) made.newInstance(axis, InputDevice.SOURCE_JOYSTICK, -1f, 1f, 0f, 0f, 0f);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** An event of a [device]: a real one asks Android for it. */
+    static KeyEvent key(InputDevice device, int action, int keyCode) {
+        final long now = SystemClock.uptimeMillis();
+        final int id = device.getId();
+        KeyEvent event = mock(KeyEvent.class);
+        when(event.getAction()).thenReturn(action);
+        when(event.getKeyCode()).thenReturn(keyCode);
+        when(event.getDeviceId()).thenReturn(id);
+        when(event.getDevice()).thenReturn(device);
+        when(event.getDownTime()).thenReturn(now - 100);
+        when(event.getEventTime()).thenReturn(now);
+        when(event.isFromSource(InputDevice.SOURCE_GAMEPAD)).thenReturn(true);
+        when(event.hasNoModifiers()).thenReturn(true);
+        return event;
+    }
+
+    private void padKey(int action, int keyCode) {
+        KeyEvent event = key(devices.get(PAD), action, keyCode);
+        assertTrue(action == KeyEvent.ACTION_DOWN ? handler.handleButtonDown(event) : handler.handleButtonUp(event));
+    }
+
+    private void padStick(float x) {
+        MotionEvent event = mock(MotionEvent.class);
+        InputDevice device = devices.get(PAD);
+        when(event.getDeviceId()).thenReturn(PAD);
+        when(event.getDevice()).thenReturn(device);
+        when(event.getActionMasked()).thenReturn(MotionEvent.ACTION_MOVE);
+        when(event.getAxisValue(MotionEvent.AXIS_X)).thenReturn(x);
+        handler.handleMotionEvent(event);
+    }
+
+    private void stick(int action, float x) {
+        MotionEvent.PointerProperties[] properties = {new MotionEvent.PointerProperties()};
+        MotionEvent.PointerCoords[] coords = {new MotionEvent.PointerCoords()};
+        coords[0].setAxisValue(MotionEvent.AXIS_X, x);
+        long now = SystemClock.uptimeMillis();
+        MotionEvent event = MotionEvent.obtain(now, now, action, 1, properties, coords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_JOYSTICK, 0);
+        handler.handleMotionEvent(event);
+        event.recycle();
+    }
+
+    private Handler background() throws ReflectiveOperationException {
+        Field field = ControllerHandler.class.getDeclaredField("backgroundThreadHandler");
+        field.setAccessible(true);
+        return (Handler) field.get(handler);
+    }
+
+    private void idleBackground(long ms) throws ReflectiveOperationException {
+        shadowOf(background().getLooper()).idleFor(Duration.ofMillis(ms));
+    }
+
+    // ---- The focus goes ----
+
+    // ---- A controller over USB and the stream menu ----
+
+    // ---- The stream ends ----
+
+    // ---- Android reports the pad as changed ----
+
+    @Test
+    public void aPadThatChangesKeepsNoBatteryReportThePlayerTurnedOff() throws Exception {
+        prefs.enableBatteryReport = false;
+        startWithPad(NvConnection.class);
+        padKey(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A);
+        handler.onInputDeviceChanged(PAD);
+        idleBackground(10);
+        verify(conn, never()).sendControllerBatteryEvent(anyByte(), anyByte(), anyByte());
+    }
+
+    // ---- Motion ----
+
+    private SensorManager sensors() throws ReflectiveOperationException {
+        Field field = ControllerHandler.class.getDeclaredField("deviceSensorManager");
+        field.setAccessible(true);
+        return (SensorManager) field.get(handler);
+    }
+
+    private boolean gyroOn() throws ReflectiveOperationException { return !shadowOf(sensors()).getListeners().isEmpty(); }
+
+    /** This device's own gyroscope plays for a pad without one. */
+    private void deviceGyro() throws ReflectiveOperationException {
+        shadowOf(sensors()).addSensor(ShadowSensor.newInstance(Sensor.TYPE_GYROSCOPE));
+    }
+
+    @Test
+    public void inPictureInPictureTheGyroscopeRestsForAUsbControllerToo() throws Exception {
+        prefs.gamepadMotionSensorsFallbackToDevice = true;
+        start(NvConnection.class);
+        deviceGyro();
+        usb(MoonBridge.LI_CTYPE_XBOX);
+        report(A);
+        handler.handleSetMotionEventState((short) 0, MoonBridge.LI_MOTION_TYPE_GYRO, (short) 100);
+        assertTrue(gyroOn());
+        handler.disableSensors();
+        assertFalse(gyroOn());
+        handler.handleSetMotionEventState((short) 0, MoonBridge.LI_MOTION_TYPE_GYRO, (short) 100);
+        assertFalse("the PC asks again meanwhile", gyroOn());
+        handler.enableSensors();
+        idleBackground(1100);
+        assertTrue("and after it plays on", gyroOn());
+        handler.stop();
+        assertFalse(gyroOn());
+    }
+
+    @Test
+    public void aPadThatChangesInPictureInPictureLeavesTheGyroscopeOff() throws Exception {
+        prefs.gamepadMotionSensorsFallbackToDevice = true;
+        startWithPad(NvConnection.class);
+        deviceGyro();
+        padKey(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A);
+        handler.handleSetMotionEventState((short) 0, MoonBridge.LI_MOTION_TYPE_GYRO, (short) 100);
+        assertTrue(gyroOn());
+        handler.disableSensors();
+        // Letting go of the pointer capture changes a pad with a touchpad
+        handler.onInputDeviceChanged(PAD);
+        idleBackground(1100);
+        assertFalse(gyroOn());
+        handler.enableSensors();
+        idleBackground(1100);
+        assertTrue(gyroOn());
+    }
+
+    // ---- Two controllers ----
+
+    @Test
+    public void twoPadsOfOnePlayerGiveTheStrongerStickAndTrigger() throws Exception {
+        prefs.multiController = false;
+        start(NvConnection.class);
+        usb(1, MoonBridge.LI_CTYPE_XBOX);
+        usb(2, MoonBridge.LI_CTYPE_XBOX);
+        handler.reportControllerState(1, 0, -.25f, 0, 0, 0, .3f, 0);
+        handler.reportControllerState(2, 0, 1f, 0, 0, 0, 1f, 0);
+        assertEquals("no mix of both", FULL, state[3]);
+        assertEquals(255, state[1]);
+    }
+
+    @Test
+    public void twoUsbPadsNeverShareAStick() throws Exception {
+        prefs.multiController = true;
+        start(NvConnection.class);
+        AtomicReference<String> wrong = new AtomicReference<>();
+        doAnswer(call -> {
+            int pad = (short) call.getArgument(0), x = (short) call.getArgument(5);
+            if (pad == 0 ? x != 0 : x != FULL) wrong.compareAndSet(null, "player " + (pad + 1) + " " + x);
+            return null;
+        }).when(conn).sendControllerInput(anyShort(), anyShort(), anyInt(), anyByte(), anyByte(), anyShort(), anyShort(), anyShort(), anyShort());
+        usb(1, MoonBridge.LI_CTYPE_XBOX);
+        usb(2, MoonBridge.LI_CTYPE_XBOX);
+        handler.reportControllerState(1, 0, 0, 0, 0, 0, 0, 0);
+        handler.reportControllerState(2, 0, 1f, 0, 0, 0, 0, 0);
+        // Every USB controller reports on a thread of its own
+        Thread[] threads = {reports(1, 0, wrong), reports(2, 1f, wrong)};
+        for (Thread thread : threads) thread.start();
+        for (Thread thread : threads) thread.join();
+        assertNull(wrong.get());
+    }
+
+    private Thread reports(int id, float x, AtomicReference<String> wrong) {
+        return new Thread(() -> {
+            for (int i = 0; i < 30_000 && wrong.get() == null; i++) handler.reportControllerState(id, 0, x, 0, 0, 0, 0, 0);
+        });
+    }
+
+    /** The touch controls (main thread) and a USB controller are one player: the state sent last is the newest. */
+    @Test
+    public void aReleaseIsNotOvertakenByTheOtherPadsOlderState() throws Exception {
+        prefs.multiController = false;
+        start(NvConnection.class);
+        usb(MoonBridge.LI_CTYPE_XBOX);
+        CountDownLatch composed = new CountDownLatch(1), released = new CountDownLatch(1);
+        Thread usb = new Thread(() -> report(A));
+        doAnswer(call -> {
+            if (Thread.currentThread() == usb) {
+                composed.countDown();
+                released.await(300, TimeUnit.MILLISECONDS);
+            }
+            hear((int) call.getArgument(2));
+            return null;
+        }).when(conn).sendControllerInput(anyShort(), anyShort(), anyInt(), anyByte(), anyByte(), anyShort(), anyShort(), anyShort(), anyShort());
+        handler.reportOscState(B, (short) 0, (short) 0, (short) 0, (short) 0, (byte) 0, (byte) 0);
+        usb.start();
+        assertTrue(composed.await(5, TimeUnit.SECONDS));
+        handler.reportOscState(0, (short) 0, (short) 0, (short) 0, (short) 0, (byte) 0, (byte) 0);
+        released.countDown();
+        usb.join();
+        assertEquals("B was let go", A, (int) sent.get(sent.size() - 1));
+    }
+
+    /** The host's rumble comes on a native thread, where an exception ends the app. */
+    @Test
+    public void padsMayComeAndGoWhileTheGameRumbles() throws Exception {
+        start(NvConnection.class);
+        AtomicReference<Throwable> crash = new AtomicReference<>();
+        boolean[] over = new boolean[1];
+        Thread host = new Thread(() -> {
+            try {
+                while (!over[0]) handler.handleSetControllerLED((short) 9, (byte) 0, (byte) 0, (byte) 0);
+            } catch (Throwable e) {
+                crash.set(e);
+            }
+        });
+        AbstractController[] pads = new AbstractController[4];
+        for (int i = 0; i < pads.length; i++) pads[i] = usb(i, MoonBridge.LI_CTYPE_XBOX);
+        host.start();
+        for (int i = 0; i < 20_000 && crash.get() == null; i++) {
+            handler.deviceRemoved(pads[i % 4]);
+            handler.deviceAdded(pads[i % 4]);
+        }
+        over[0] = true;
+        host.join();
+        assertNull(crash.get());
+    }
+}
