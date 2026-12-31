@@ -38,7 +38,8 @@ visibility rule changes.
 | About | Version, project information, welcome screen, language, diagnostics and project links |
 
 **Aspect ratio** (`list_aspect_ratio`, `AspectRatios.kt`, owner 2026-12-01): Device native (default; the screen's largest
-mode, labelled with its ratio, e.g. "Device native (16:9)"), 16:9, 16:10, 21:9, 32:9, 4:3, 3:2. It only filters the Video
+mode, labelled with its ratio, e.g. "Device native (16:9)"), 16:9, 16:10, 21:9, 32:9, 4:3, 3:2. The screen's own ratio is
+listed once, as Device native; a profile that saved it as a preset keeps its value under that name. The row only filters the Video
 resolution list (presets of that ratio, or the screen's shape at 360p–2160p plus the screen itself; within the decoder's
 limit of a quarter more pixels than its 16:9 class) and, when changed, keeps the resolution if it fits else takes the one
 of nearest height. The stream still sends `list_resolution`. Every size is even (`AspectRatios.even`, each side rounded down):
