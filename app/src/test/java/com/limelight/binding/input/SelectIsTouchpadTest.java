@@ -293,23 +293,4 @@ public class SelectIsTouchpadTest extends PadOnAStream {
         report(SELECT);
         assertEquals(List.of(SELECT), told());
     }
-
-    /** One DELOS drives over USB sends its gyroscope: older hosts always made a PlayStation pad for it, now every host does. */
-    @Test
-    public void aWiredSwitchPadPlaysAPlayStationPadAndKeepsItsMap() throws Exception {
-        start(NvConnection.class);
-        com.limelight.binding.input.driver.AbstractController switchPro = org.mockito.Mockito.mock(com.limelight.binding.input.driver.AbstractController.class);
-        org.mockito.Mockito.when(switchPro.getControllerId()).thenReturn(USB_PAD);
-        org.mockito.Mockito.when(switchPro.getType()).thenReturn(MoonBridge.LI_CTYPE_NINTENDO);
-        final short motion = MoonBridge.LI_CCAP_GYRO | MoonBridge.LI_CCAP_ACCEL | MoonBridge.LI_CCAP_RUMBLE;
-        org.mockito.Mockito.when(switchPro.getCapabilities()).thenReturn(motion);
-        handler.deviceAdded(switchPro);
-        report(A);
-        org.mockito.Mockito.verify(conn).sendControllerArrivalEvent((byte) 0, (short) 1, MoonBridge.LI_CTYPE_UNKNOWN, 0, motion);
-        asksForMotion(0);
-        report(0);
-        told();
-        report(SELECT);
-        assertEquals(List.of(TOUCHPAD), told());
-    }
 }

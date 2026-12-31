@@ -96,14 +96,12 @@ until the player leaves. The signal is the host's own (`playStationPads`, one bi
 gyroscope for him. That is a DualShock 4 or a DualSense, with newer hosts also a **Switch Pro** pad (Sunshine since v2026.906, Vibepollo's own driver), which
 has no touchpad. So a request counts only for a player who was not announced as `LI_CTYPE_NINTENDO` (`nintendoPads`, also per player: whoever takes him over
 plays the pad the PC made). Back in a game that kept running, the PC asks before DELOS has announced anything: announcing the Nintendo pad then takes the bit
-back. A Switch Pro that DELOS drives over USB sends its gyroscope and is therefore announced as `LI_CTYPE_UNKNOWN`, as a Bluetooth one with *Gyroscope on other
-gamepads* is: every host with its type on automatic makes a PlayStation pad for that, and Select is its touchpad's press. As `LI_CTYPE_NINTENDO` some hosts
-made a DualShock 4 for it and others a Switch pad, which the request does not tell apart. A later rate of 0 changes nothing; both bits go when the player's number leaves the mask of active gamepads. Until the PC has asked,
+back. A later rate of 0 changes nothing; both bits go when the player's number leaves the mask of active gamepads. Until the PC has asked,
 Select is Select. The same rule is used by DELOS for Apple and Linux. The hosts were read in their source, none was tried.
 
 **Where Select stays Create although the PC shows a PlayStation pad**, as nothing tells DELOS:
 - The host's DualSense asks for motion only if the pad announced it (Vibepollo's USB DualSense, Wolf): a pad with its gyroscope off, or DELOS Geranos.
-- A Nintendo pad without its gyroscope on a PC whose type is fixed to a PlayStation pad.
+- A Nintendo pad on a PC that makes a PlayStation pad for it: the type is fixed there, or an older Sunshine and a Switch pad DELOS drives over USB.
 - The first press of a stream if it is Select: the PC has not answered yet.
 
 The other way round, a type fixed to Switch on the PC makes Select of any other pad the touchpad's press, which that pad does not have.
