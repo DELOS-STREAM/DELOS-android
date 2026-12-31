@@ -154,8 +154,8 @@ without amplitude control no strength; with Gamepad rumble off they rest. `Contr
 strength; a change of the switch or the strength reaches a rumble the game holds at once, a new feel the game's next value. The tick is left out while the motor plays
 the game's rumble: it would end it.
 
-The settings of a console have no
-rows for the touch controls; there the stream menu's page keeps them.
+A console takes no mouse: its settings and
+its stream menu have no camera row, the camera is always the right stick, and a `mouse` stored for a console is deleted when its settings are opened.
 
 ### What came over from the old on-screen gamepad (`GeranosMigration`)
 

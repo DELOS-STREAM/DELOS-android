@@ -42,8 +42,10 @@ object GeranosMigration {
         for (id in StoredSettings.profileIds(PreferenceManager.getDefaultSharedPreferences(context))) deletePreferences(context, "ui_layout_${id}_$LAYOUT")
     }
 
-    /** One file of settings: a profile's with its per-game overrides, or a console's. */
-    fun migrate(prefs: SharedPreferences) = StoredSettings.rewrite(prefs, ::changes)
+    /** A console's file of settings. It has no mouse: a camera set to it, as its stream menu once offered, has no row there to undo it. */
+    fun migrate(prefs: SharedPreferences) = StoredSettings.rewrite(prefs) { stored ->
+        changes(stored) + if (stored[GeranosPrefs.CAMERA] == "mouse") mapOf(GeranosPrefs.CAMERA to null) else emptyMap()
+    }
 
     /**
      * What to write into [stored] settings, null for a key to delete. In the settings themselves and in every game's overrides: the old

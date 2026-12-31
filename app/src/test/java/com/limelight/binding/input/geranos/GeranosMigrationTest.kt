@@ -179,4 +179,13 @@ class GeranosMigrationTest {
         assertEquals("a newer choice wins", mapOf(GeranosPrefs.ENABLED to true, GeranosPrefs.ONLY_WITHOUT to true),
             after(defaults + mapOf(shown to true, beside to false, GeranosPrefs.ONLY_WITHOUT to true)))
     }
+
+    /** The stream menu of a console once offered the camera as a mouse, which a console has not; its settings have no row to undo it. */
+    @Test fun aConsolesCameraIsNeverTheMouse() {
+        for (open in listOf<() -> SharedPreferences>({ PsPrefs.prefs(context) }, { XboxPrefs.prefs(context) })) {
+            open().store(mapOf(GeranosPrefs.CAMERA to "mouse"))
+            assertEquals("stick", open().getString(GeranosPrefs.CAMERA, "stick"))
+        }
+        assertEquals("a PC's stays", mapOf(GeranosPrefs.CAMERA to "mouse"), after(mapOf(GeranosPrefs.CAMERA to "mouse")))
+    }
 }
