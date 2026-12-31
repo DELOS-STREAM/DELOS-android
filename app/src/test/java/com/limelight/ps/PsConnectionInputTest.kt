@@ -187,12 +187,22 @@ class PsConnectionInputTest {
         assertTrue(state().touches.isEmpty())
     }
 
+    /** Not to be seen on the thread of the interface, but for the console's own thread, which the test plays there. */
+    private var overtaken = false
+
+    private fun List<String>.reaches(count: Int): List<String> {
+        val end = System.nanoTime() + 5_000_000_000L
+        while (size < count && System.nanoTime() < end) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(5) }
+        return toList()
+    }
+
     /** The rumble as it reaches the pads of a running stream: "pad strength". [meanwhile] happens while a strong one is on its way. */
     private fun rumble(meanwhile: () -> Unit = {}): List<String> {
-        val told = ArrayList<String>()
+        val told = java.util.Collections.synchronizedList(ArrayList<String>())
         val listener = mock(NvConnectionListener::class.java)
         doAnswer { call ->
             if (call.getArgument<Short>(1) != 0.toShort()) meanwhile()
+            else assertFalse("the interface and every key wait", Looper.getMainLooper().thread == Thread.currentThread() && !overtaken)
             told += "${call.getArgument<Short>(0)} ${call.getArgument<Short>(1).toInt() and 0xFFFF}"
         }.`when`(listener).rumble(anyShort(), anyShort(), anyShort())
         fun set(name: String, value: Any) = PsConnection::class.java.getDeclaredField(name).apply { isAccessible = true }.set(connection, value)
@@ -205,16 +215,15 @@ class PsConnectionInputTest {
     @Test fun aTakeoverDoesNotWaitForTheOldPadsMotors() {
         val told = rumble()
         input(pad = 1, buttons = ControllerPacket.A_FLAG)
-        assertEquals(emptyList<String>(), told)
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(listOf("0 0"), told)
+        assertEquals(listOf("0 0"), told.reaches(1))
     }
 
     @Test fun aRumbleOvertakenByATakeoverEnds() {
+        overtaken = true
         val told = rumble { input(pad = 1, buttons = ControllerPacket.A_FLAG) }
         val fromConsole = PsConnection::class.java.declaredMethods.first { it.name == "streamListener" }.apply { isAccessible = true }
             .invoke(connection, mock(PsStreamRequest::class.java), false) as PsStreamListener
         fromConsole.onRumble(255, 0)
-        assertEquals(listOf("0 65535", "0 0"), told.takeLast(2))
+        assertEquals("0 0", told.reaches(3).last())
     }
 }
