@@ -315,7 +315,7 @@ The PS unit tests are in `app/src/test/java/com/limelight/ps/`; console-store te
 | Test class | Coverage |
 |---|---|
 | `PsVectorsTest` | Protocol test vectors: key derivation, registration, ctrl, launch spec, ECDH, stream keys, GMAC, FEC and feedback |
-| `PsStreamPartsTest` | Recorded PS5 discovery response, reassembly with FEC, fragmentation and protobuf round trip |
+| `PsStreamPartsTest` | Recorded PS5 discovery response, reassembly with FEC, fragmentation, protobuf round trip and the MAC keys a long stream keeps |
 | `PsSenkushaTest` | Ping layout and MTU-probe packet contents |
 | `PsSenkushaLoopbackTest` | Loopback UDP network test, measured inbound MTU and no-response fallback |
 | `PsStreamLoopbackTest` | Loopback Takion handshake, ordered/reordered reliable DATA, BIG/BANG acceptance/refusal and control events |
