@@ -451,7 +451,7 @@ fun Shell(
     }
     val updateRequested by updates.requested.collectAsStateWithLifecycle()
     // A background offer waits for the start or home screen; an offer from Check now shows over Settings at once
-    val updateScreen = shell.screen == Screen.Home || shell.screen == Screen.Start || (updateRequested && (shell.screen == Screen.Settings || shell.screen == Screen.SettingsSearch))
+    val updateScreen = shell.screen == Screen.Home || shell.screen == Screen.Start || (updateRequested && shell.screen.settingsSide != null)
     val updateShown = updateState !is UpdateState.Idle && shell.problem == null && updateScreen &&
         shell.layer == null && shell.portal == null && shell.launch == null && shell.result == null
     LaunchedEffect(updateShown) { updateGlass = updateShown }
@@ -753,10 +753,10 @@ fun Shell(
     DisposableEffect(keys) {
         keys.canUndo = { shell.toast?.action != null && shell.portal == null && shell.launch == null && shell.result == null }
         keys.onUndo = { shell.runToastAction() }
-        // Y: settings search, or the artwork page's filter sheet
+        // Y: the search of a platform's settings, the cloud library's filter, or the artwork page's filter sheet
         keys.canSearch = {
             shell.layer == null && shell.picker == null && shell.portal == null && shell.launch == null &&
-                (shell.screen == Screen.Settings || (shell.screen is Screen.Artwork && shell.onArtworkFilter != null) || (shell.screen == Screen.XboxCloud && shell.onSettingsSearch != null)) ||
+                (if (shell.screen is Screen.Artwork) shell.onArtworkFilter != null else (shell.screen.settingsSide != null || shell.screen == Screen.XboxCloud) && shell.onSettingsSearch != null) ||
                 shell.layer == Layer.XboxCloud(com.limelight.shell.xbox.XboxCloudSheet.Filter)
         }
         keys.onSearch = { if (shell.layer is Layer.XboxCloud) { feedback.play(Cue.BACK); shell.closeLayer() } else if (shell.screen is Screen.Artwork) shell.onArtworkFilter?.invoke() else shell.onSettingsSearch?.invoke() }

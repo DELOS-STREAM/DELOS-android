@@ -8,6 +8,7 @@ import com.limelight.nvstream.http.NvApp
 import com.limelight.shell.data.App
 import com.limelight.shell.platform.Context
 import com.limelight.shell.platform.Intent
+import com.limelight.shell.platform.ShellKeys
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -69,6 +70,17 @@ class ShellFocusSceneTest {
         scene.pcs(pc)
         scene.frames(60)
         assertEquals(true, scene.held)
+    }
+
+    @Test
+    fun `Y opens the search of a console's settings as well`() {
+        for ((settings, search) in listOf(Screen.Settings to Screen.SettingsSearch, Screen.PsSettings(true) to Screen.PsSettingsSearch(true)))
+            ShellScene().use { scene ->
+                scene.shell.navigate(settings)
+                scene.frames(40)
+                assertEquals(true, scene.button(ShellKeys.KEYCODE_BUTTON_Y), "$settings")
+                assertEquals<Screen>(search, scene.shell.screen)
+            }
     }
 
     /** The trials of the decoders answer half a second after the page came and after every change of a video mode. */
