@@ -5,9 +5,7 @@ import com.limelight.shell.data.rememberSmallPicture
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
@@ -245,8 +243,7 @@ fun Heading(title: String, sub: String? = null, small: Boolean = false) {
 /** A small spinning ring: something is being downloaded or prepared. [stroke]: the thickness of its line, for a ring that stands around something. */
 @Composable
 fun Spinner(size: Float, modifier: Modifier = Modifier, color: Color = LocalDelosColors.current.accent, stroke: Float = size * .12f) {
-    val turn = rememberInfiniteTransition(label = "spinner")
-    val angle by turn.animateFloat(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "spinnerAngle")
+    val angle by rememberEffectLoop(0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing)))
     androidx.compose.foundation.Canvas(modifier.size(size.px)) {
         val stroke = this.size.minDimension * (stroke / size)
         drawArc(color.copy(alpha = .25f), 0f, 360f, false, style = Stroke(stroke), topLeft = Offset(stroke / 2, stroke / 2), size = Size(this.size.width - stroke, this.size.height - stroke))
