@@ -10,6 +10,7 @@ import androidx.compose.ui.use
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.limelight.diag.Problem
 import com.limelight.diag.ProblemKind
+import com.limelight.display.SecondDisplayOverride
 import com.limelight.nvstream.http.NvApp
 import com.limelight.profiles.ProfilesManager
 import com.limelight.shell.data.App
@@ -27,6 +28,7 @@ import com.limelight.shell.platform.LocalContext
 import com.limelight.shell.platform.ShellKeys
 import com.limelight.shell.platform.ShellText
 import com.limelight.shell.screens.streamLines
+import com.limelight.shell.side.PlatformSide
 import com.limelight.shell.ui.Motion
 import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.Dispatchers
@@ -229,5 +231,14 @@ class ShellFocusSceneTest {
             open = true
             assertEquals("XBOX", after(20))
         }
+    }
+
+    /** One window holds the interface and the stream: a second display has no role to choose. */
+    @Test
+    fun `the desktop offers no second display`() = ShellScene().use { scene ->
+        scene.shell.navigate(Screen.Settings)
+        scene.shell.settings(PlatformSide.PC).open(SecondDisplayOverride.KEY)
+        scene.frames(60)
+        assertEquals(false, scene.focusedRow() in listOf(null, SecondDisplayOverride.KEY))
     }
 }
