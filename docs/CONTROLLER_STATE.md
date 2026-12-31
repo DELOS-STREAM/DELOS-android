@@ -95,7 +95,8 @@ controller that is none, Select would arrive as Create / Share, which PC games i
 until the player leaves. The signal is the host's own (`playStationPads`, one bit per player number): it asks for a player's motion as it makes a pad with a
 gyroscope for him. That is a DualShock 4 or a DualSense, with newer hosts also a **Switch Pro** pad (Sunshine since v2026.906, Vibepollo's own driver), which
 has no touchpad. So a request counts only for a player who was not announced as `LI_CTYPE_NINTENDO` (`nintendoPads`, also per player: whoever takes him over
-plays the pad the PC made). A later rate of 0 changes nothing; both bits go when the player's number leaves the mask of active gamepads. Until the PC has asked,
+plays the pad the PC made). Back in a game that kept running, the PC asks before DELOS has announced anything: announcing the Nintendo pad then takes the bit
+back. A later rate of 0 changes nothing; both bits go when the player's number leaves the mask of active gamepads. Until the PC has asked,
 Select is Select. The same rule is used by DELOS for Apple and Linux. The hosts were read in their source, none was tried.
 
 **Where Select stays Create although the PC shows a PlayStation pad**, as nothing tells DELOS:
@@ -146,7 +147,8 @@ These are the places a PlayStation emulation differs from an Xbox one. They are 
 | Two controllers of one player | The buttons of both, of every axis and trigger the stronger one. The states are read and sent under one lock (`inputLock`): USB controllers report on threads of their own, and an older state sent last would press a released button again |
 | A gamepad beside a handheld's own controls leaves | Both were player 1; he stays for the own controls once they have played (`ownControlsPlay`). Without that the host dropped him, and everything the handheld sent after it. The host hears what he still holds, not zeros (`release`), and no later state counts the one that left |
 | The next controller takes a player the PC has kept | The PC keeps his pad, whatever kind it is, and does not ask for motion again: what it asked for is kept per player (`gyroPlayers`, `accelPlayers`) and goes to the controller that gets his number. A console asks once a stream, so there it outlives the player's absence too |
-| Another pad takes over on a PlayStation | Its first state does not wait for the old pad's motors: their end follows from the main thread, and a rumble that was on its way is ended behind it |
+| Several controllers of one player have a gyroscope | One plays (`motionSource`): a gamepad's own, the one that plays already, before this device's; this device's first where *Device motion* is *Always*. As it leaves, the next one takes over; if there is none, the host hears a gyroscope at rest, or the pad it keeps would go on turning |
+| Another pad takes over on a PlayStation | Its first state does not wait for the old pad's motors: their end follows from a thread of its own (`ps-rumble-end`), and a rumble that was on its way is ended behind it |
 | Picture-in-Picture | No motion sensor runs, for USB controllers too, whatever the host asks for or Android changes meanwhile |
 | The stream has ended | Nothing: no report, tap or timer sends any more |
 

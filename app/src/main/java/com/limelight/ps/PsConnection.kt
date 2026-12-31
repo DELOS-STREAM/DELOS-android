@@ -23,6 +23,8 @@ import java.net.InetAddress
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
@@ -596,13 +598,22 @@ class PsConnection(context: Context, private val consoleId: String, private val 
     @Volatile private var activePad = 0
     private val padIsPlayStation = java.util.concurrent.ConcurrentHashMap<Int, Boolean>()
 
+    /** The pads whose rumble is about to be ended, and the thread that does it; it goes by itself. */
+    private val rumbleEnding = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
+    private val rumbleEnds = ThreadPoolExecutor(0, 1, 1, TimeUnit.SECONDS, LinkedBlockingQueue()) { task ->
+        Thread(task, "ps-rumble-end").apply { isDaemon = true }
+    }
+
     private fun usePad(number: Int) {
         val last = activePad
         activePad = number
         firstPadIsPlayStation = padIsPlayStation[number] ?: false
-        if (started) Handler(Looper.getMainLooper()).post {
-            // The rumble's end is no longer sent to the pad before it. Not at once: a USB pad's motors answer slowly, and the state waits
+        // The rumble's end is no longer sent to the pad before it. Not from here: a USB pad's motors answer slowly, and the state and the keys wait
+        if (started && last != number && rumbleEnding.add(last)) rumbleEnds.execute {
+            rumbleEnding.remove(last)
             if (last != activePad) listener.rumble(last.toShort(), 0, 0)
+        }
+        if (started) Handler(Looper.getMainLooper()).post {
             listener.setMotionEventState(number.toShort(), MoonBridge.LI_MOTION_TYPE_GYRO, GyroAim.RATE_HZ)
             listener.setMotionEventState(number.toShort(), MoonBridge.LI_MOTION_TYPE_ACCEL, GyroAim.RATE_HZ)
         }

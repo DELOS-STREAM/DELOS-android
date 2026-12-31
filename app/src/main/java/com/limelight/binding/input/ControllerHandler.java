@@ -396,6 +396,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             LimeLog.info("Removed controller: "+context.name+" ("+deviceId+")");
             release(context, inputDeviceContexts);
             context.destroy();
+            if (context.assignedControllerNumber) refreshMotion(context.controllerNumber);
             padRemoved(context);
         }
         controllersMoved();
@@ -588,7 +589,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     /** Before a controller is announced: for a player the PC knows it keeps the pad it has. */
     private void announcing(short player, byte type) {
         final int bit = 1 << player;
-        if ((knownPlayers & bit) == 0 && type == MoonBridge.LI_CTYPE_NINTENDO) nintendoPads |= bit;
+        if ((knownPlayers & bit) == 0 && type == MoonBridge.LI_CTYPE_NINTENDO) {
+            nintendoPads |= bit;
+            // Back in a game that kept running the PC has asked already, for the pad it kept
+            playStationPads.updateAndGet(pads -> pads & ~bit);
+        }
         knownPlayers |= bit;
     }
 
@@ -3145,36 +3150,81 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         applyMotion(controllerNumber, motionType, reportRateHz);
     }
 
-    private void applyMotion(short controllerNumber, byte motionType, short reportRateHz) {
+    /** Whether the player has a gyroscope (or accelerometer) that plays, or would outside Picture-in-Picture. */
+    private boolean applyMotion(short controllerNumber, byte motionType, short reportRateHz) {
+        final boolean gyro = motionType == MoonBridge.LI_MOTION_TYPE_GYRO;
+        boolean ownMotion = false;
+        InputDeviceContext source;
         synchronized (sensorLock) {
-            if (!setMotion(inputDeviceContexts.all(), controllerNumber, motionType, reportRateHz)) {
-                setMotion(usbDeviceContexts.all(), controllerNumber, motionType, reportRateHz);
+            for (UsbDeviceContext context : usbDeviceContexts.all()) {
+                ownMotion |= plays(context, controllerNumber)
+                        && (context.device.getCapabilities() & (gyro ? MoonBridge.LI_CCAP_GYRO : MoonBridge.LI_CCAP_ACCEL)) != 0;
+            }
+            source = motionSource(controllerNumber, gyro, ownMotion);
+            final boolean on = reportRateHz != 0 && !sensorsPaused && !stopped;
+            stopMotion(inputDeviceContexts.all(), controllerNumber, gyro, on ? source : null);
+            stopMotion(usbDeviceContexts.all(), controllerNumber, gyro, on ? source : null);
+            if (on && source != null && (gyro ? source.gyroListener : source.accelListener) == null) {
+                final SensorManager sm = source.sensorManager;
+                SensorEventListener listener = createSensorListener(controllerNumber, motionType, sm == deviceSensorManager);
+                if (gyro) source.gyroListener = listener;
+                else source.accelListener = listener;
+                sm.registerListener(listener, sm.getDefaultSensor(gyro ? Sensor.TYPE_GYROSCOPE : Sensor.TYPE_ACCELEROMETER), 1000000 / reportRateHz);
             }
         }
 
         // The MotionSend line follows the motion listeners of the controllers
         startMotionRateLogging();
+        return source != null || ownMotion;
     }
 
-    /** Of the [contexts] the first one with sensors that is the player's; false: none. Holds sensorLock. */
-    private boolean setMotion(InputDeviceContext[] contexts, short controllerNumber, byte motionType, short reportRateHz) {
-        for (InputDeviceContext context : contexts) {
-            if (!context.assignedControllerNumber || context.controllerNumber != controllerNumber) continue;
-            final boolean gyro = motionType == MoonBridge.LI_MOTION_TYPE_GYRO;
-            SensorManager sm = context.sensorManager;
-            if (sm == null || context.gone) continue;
+    private static boolean plays(InputDeviceContext context, short controllerNumber) {
+        return context.assignedControllerNumber && context.controllerNumber == controllerNumber && !context.gone;
+    }
 
-            SensorEventListener running = gyro ? context.gyroListener : context.accelListener;
-            if (running != null) sm.unregisterListener(running);
-            Sensor sensor = sm.getDefaultSensor(gyro ? Sensor.TYPE_GYROSCOPE : Sensor.TYPE_ACCELEROMETER);
-            SensorEventListener listener = reportRateHz != 0 && !sensorsPaused && !stopped && sensor != null
-                    ? createSensorListener(controllerNumber, motionType, sm == deviceSensorManager) : null;
-            if (gyro) context.gyroListener = listener;
-            else context.accelListener = listener;
-            if (listener != null) sm.registerListener(listener, sensor, 1000000 / reportRateHz);
-            return true;
+    /**
+     * Whose sensors play for a player with several controllers, two would pull at the aim: a gamepad's own, the one that plays already, before this
+     * device's; null where the USB driver reports a controller's own ({@code ownMotion}). Where the player wants this device's always, a gamepad
+     * of player 1 has them as its own. Holds sensorLock.
+     */
+    private InputDeviceContext motionSource(short controllerNumber, boolean gyro, boolean ownMotion) {
+        InputDeviceContext source = null;
+        int best = 0;
+        for (InputDeviceContext[] contexts : new InputDeviceContext[][] {inputDeviceContexts.all(), usbDeviceContexts.all()}) {
+            for (InputDeviceContext context : contexts) {
+                final SensorManager sm = context.sensorManager;
+                if (sm == null || !plays(context, controllerNumber)) continue;
+                final boolean ofDevice = sm == deviceSensorManager;
+                if (ownMotion && !(ofDevice && prefConfig.forceMotionSensorsFallbackToDevice)) continue;
+                if (sm.getDefaultSensor(gyro ? Sensor.TYPE_GYROSCOPE : Sensor.TYPE_ACCELEROMETER) == null) continue;
+                final int rank = (ofDevice ? 1 : 3) + ((gyro ? context.gyroListener : context.accelListener) != null ? 1 : 0);
+                if (rank <= best) continue;
+                best = rank;
+                source = context;
+            }
         }
-        return false;
+        return source;
+    }
+
+    /** Every listener of the player but the {@code source}'s. Holds sensorLock. */
+    private static void stopMotion(InputDeviceContext[] contexts, short controllerNumber, boolean gyro, InputDeviceContext source) {
+        for (InputDeviceContext context : contexts) {
+            final SensorEventListener running = gyro ? context.gyroListener : context.accelListener;
+            if (running == null || context == source || !plays(context, controllerNumber)) continue;
+            context.sensorManager.unregisterListener(running);
+            if (gyro) context.gyroListener = null;
+            else context.accelListener = null;
+        }
+    }
+
+    /** What the host asked for, from whatever the player has now. */
+    private void refreshMotion(short controllerNumber) {
+        final int bit = 1 << controllerNumber;
+        if ((accelPlayers.get() & bit) != 0) applyMotion(controllerNumber, MoonBridge.LI_MOTION_TYPE_ACCEL, motionReportRate((short) 1));
+        if ((gyroPlayers.get() & bit) != 0 && !applyMotion(controllerNumber, MoonBridge.LI_MOTION_TYPE_GYRO, motionReportRate((short) 1))) {
+            // The last gyroscope has left, but the host keeps the pad: it would go on turning
+            conn.sendControllerMotionEvent((byte) controllerNumber, MoonBridge.LI_MOTION_TYPE_GYRO, 0, 0, 0);
+        }
     }
 
     public void handleSetControllerLED(short controllerNumber, byte r, byte g, byte b) {
@@ -3923,6 +3973,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return;
         }
 
+        // This device's sensors play for the player instead ([motionSource])
+        if ((motionMask(motionType == MoonBridge.LI_MOTION_TYPE_GYRO) & 1 << context.controllerNumber) != 0) return;
         motionRate.onSensorCallback(context.controllerNumber, motionType);
         sendMotion(context.controllerNumber, motionType, motionX, motionY, motionZ);
     }
@@ -3938,6 +3990,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             menuKeys(context, 0, KeyEvent.FLAG_CANCELED);
             release(context, usbDeviceContexts);
             context.destroy();
+            if (context.assignedControllerNumber) refreshMotion(context.controllerNumber);
             padRemoved(context);
             mainThreadHandler.post(this::controllersMoved);
         }
@@ -4319,14 +4372,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             @Override
             public void run() {
                 // Turn back on any sensors that should be reporting but are currently unregistered
-                if (gone || !assignedControllerNumber) return;
-                final int bit = 1 << controllerNumber;
-                if ((accelPlayers.get() & bit) != 0 && accelListener == null) {
-                    applyMotion(controllerNumber, MoonBridge.LI_MOTION_TYPE_ACCEL, motionReportRate((short) 1));
-                }
-                if ((gyroPlayers.get() & bit) != 0 && gyroListener == null) {
-                    applyMotion(controllerNumber, MoonBridge.LI_MOTION_TYPE_GYRO, motionReportRate((short) 1));
-                }
+                if (!gone && assignedControllerNumber) refreshMotion(controllerNumber);
             }
         };
 

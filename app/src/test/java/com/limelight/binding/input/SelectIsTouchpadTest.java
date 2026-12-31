@@ -283,4 +283,14 @@ public class SelectIsTouchpadTest extends PadOnAStream {
         report(SELECT);
         assertEquals(List.of(TOUCHPAD), told());
     }
+
+    /** Back in a game that kept running: Sunshine asks for the pad it kept as soon as the stream is there, before the first button. */
+    @Test
+    public void aSwitchPadAnnouncedAfterThePcAskedIsOneToo() throws Exception {
+        start(NvConnection.class);
+        asksForMotion(0);
+        usb(MoonBridge.LI_CTYPE_NINTENDO);
+        report(SELECT);
+        assertEquals(List.of(SELECT), told());
+    }
 }
