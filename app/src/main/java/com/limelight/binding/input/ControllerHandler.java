@@ -162,10 +162,15 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     /** Picture-in-Picture: no sensor runs, whatever the host asks for or a pad does meanwhile. Under sensorLock. */
     private boolean sensorsPaused;
     /**
-     * Bit n: the PC runs a PlayStation pad for player n ({@link InputDeviceContext#hostButtons}). It asks for a player's motion exactly when it
-     * makes a DualShock 4 or a DualSense for him, and keeps the pad, whichever controller plays it, until he leaves.
+     * Bit n: the PC runs a PlayStation pad for player n ({@link InputDeviceContext#hostButtons}). It asks for a player's motion as it makes a pad
+     * with a gyroscope for him, a PlayStation one unless he was announced with a Nintendo pad ({@link #nintendoPads}), and keeps the pad, whichever
+     * controller plays it, until he leaves.
      */
     private final AtomicInteger playStationPads = new AtomicInteger();
+    /** Bit n: the PC made player n's pad for a Nintendo one. The host's thread reads it; written under inputLock. */
+    private volatile int nintendoPads;
+    /** Bit n: the PC has a pad for player n. Under inputLock. */
+    private int knownPlayers;
     /** Bit n: the host wants player n's gyroscope, or accelerometer. It says so once, so whichever controller takes his number gets it. */
     private final AtomicInteger gyroPlayers = new AtomicInteger(), accelPlayers = new AtomicInteger();
 
@@ -561,13 +566,15 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             LimeLog.warning("ControllerSend diagnostic failed: " + e);
         }
         final short mask = getActiveControllerMask();
-        keepPlayers(mask);
+        keepPlayers(controllerNumber, mask);
         conn.sendControllerInput(controllerNumber, mask, buttons,
                 leftTrigger, rightTrigger, leftStickX, leftStickY, rightStickX, rightStickY);
     }
 
-    /** The PC takes the pad of a player who left away. A console's requests are for the player himself. */
-    private void keepPlayers(int mask) {
+    /** The PC takes the pad of a player who left away, and makes one for a player it did not have. A console's requests are for the player himself. */
+    private void keepPlayers(short playing, int mask) {
+        knownPlayers = (knownPlayers | 1 << playing) & mask;
+        if ((nintendoPads & ~mask) != 0) nintendoPads &= mask;
         keep(playStationPads, mask);
         if (conn instanceof ConsoleConnection) return;
         keep(gyroPlayers, mask);
@@ -576,6 +583,13 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     private static void keep(AtomicInteger players, int mask) {
         if ((players.get() & ~mask) != 0) players.updateAndGet(all -> all & mask);
+    }
+
+    /** Before a controller is announced: for a player the PC knows it keeps the pad it has. */
+    private void announcing(short player, byte type) {
+        final int bit = 1 << player;
+        if ((knownPlayers & bit) == 0 && type == MoonBridge.LI_CTYPE_NINTENDO) nintendoPads |= bit;
+        knownPlayers |= bit;
     }
 
     /** A motion event handed to the connection; counted for the MotionSend line. */
@@ -3125,7 +3139,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         final AtomicInteger players = motionType == MoonBridge.LI_MOTION_TYPE_GYRO ? gyroPlayers : accelPlayers;
         if (reportRateHz != 0) {
             players.updateAndGet(all -> all | bit);
-            playStationPads.updateAndGet(pads -> pads | bit);
+            if ((nintendoPads & bit) == 0) playStationPads.updateAndGet(pads -> pads | bit);
         }
         else players.updateAndGet(all -> all & ~bit);
         applyMotion(controllerNumber, motionType, reportRateHz);
@@ -4519,6 +4533,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                     + ControllerSendLog.describeButtons(announcedButtons) + ", motion sensors from "
                     + describeSensorSource(this) + ", clickpad emulation " + needsClickpadEmulation);
 
+            announcing(controllerNumber, reportedType);
             conn.sendControllerArrivalEvent((byte)controllerNumber, getActiveControllerMask(),
                     reportedType, supportedButtonFlags, capabilities);
 
@@ -4665,6 +4680,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                     + ControllerSendLog.capabilities(announcedCapabilities) + "), motion sensors from "
                     + describeSensorSource(this));
 
+            announcing(controllerNumber, type);
             conn.sendControllerArrivalEvent((byte)controllerNumber, getActiveControllerMask(),
                     type, device.getSupportedButtonFlags(), capabilities);
         }

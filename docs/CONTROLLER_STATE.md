@@ -92,10 +92,18 @@ A controller's left menu button must be the game's left menu, with the gyroscope
 controller that is none, Select would arrive as Create / Share, which PC games ignore, while their map or menu is on the touchpad's press.
 
 **Which pad the PC runs** is not what DELOS announced: its type may be fixed on the host, and a pad made for another controller of the same player stays
-until the player leaves. The signal is the host's own (`playStationPads`, one bit per player number): it asks for a player's motion exactly when it makes
-a PlayStation pad for him (Sunshine: `make_motion_event_state` for a DualShock 4 on Windows and a DualSense on Linux, never for an Xbox or a Switch pad).
-A later rate of 0 changes nothing; the bit goes when the player's number leaves the mask of active gamepads. Until the PC has asked, Select is Select. The
-same rule is used by DELOS for Apple and Linux.
+until the player leaves. The signal is the host's own (`playStationPads`, one bit per player number): it asks for a player's motion as it makes a pad with a
+gyroscope for him. That is a DualShock 4 or a DualSense, with newer hosts also a **Switch Pro** pad (Sunshine since v2026.906, Vibepollo's own driver), which
+has no touchpad. So a request counts only for a player who was not announced as `LI_CTYPE_NINTENDO` (`nintendoPads`, also per player: whoever takes him over
+plays the pad the PC made). A later rate of 0 changes nothing; both bits go when the player's number leaves the mask of active gamepads. Until the PC has asked,
+Select is Select. The same rule is used by DELOS for Apple and Linux. The hosts were read in their source, none was tried.
+
+**Where Select stays Create although the PC shows a PlayStation pad**, as nothing tells DELOS:
+- The host's DualSense asks for motion only if the pad announced it (Vibepollo's USB DualSense, Wolf): a pad with its gyroscope off, or DELOS Geranos.
+- A Nintendo pad on a PC that makes a PlayStation pad for it: the type is fixed there, or an older Sunshine and a Switch pad DELOS drives over USB.
+- The first press of a stream if it is Select: the PC has not answered yet.
+
+The other way round, a type fixed to Switch on the PC makes Select of any other pad the touchpad's press, which that pad does not have.
 
 So on a PC stream, for every controller of such a player that is not a PlayStation pad itself, a pad without motion and DELOS Geranos included
 (`InputDeviceContext.hostButtons`, test `SelectIsTouchpadTest`):
