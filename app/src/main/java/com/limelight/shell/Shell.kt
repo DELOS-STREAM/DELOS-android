@@ -914,7 +914,7 @@ fun Shell(
         LocalFocusWaves provides pageWaves, com.limelight.shell.ui.LocalHintLifts provides hintLifts, com.limelight.shell.keyboard.LocalTextEntry provides shell.textEntry,
         com.limelight.shell.ui.LocalShownHero provides {
             if (shell.screen != Screen.Home || !appearance.heroBackground || appearance.heroOpacity <= 0) null
-            else shell.hero?.let { com.limelight.shell.ui.ShownHero(it.id, appearance.heroOpacity / 100f) }
+            else shell.hero?.let { com.limelight.shell.ui.ShownHero(it.id, appearance.heroOpacity / 100f, picture = it.image != null) }
         },
         LocalBackdropHaze provides backdropHaze.takeUnless { tv }, LocalBackdropMirror provides backdropMirror, LocalLibrary provides library, LocalImeAvoidance provides imeAvoidance,
         com.limelight.shell.screens.LocalLinkTests provides linkTests, com.limelight.shell.ui.LocalStatusBarEdges provides statusEdges,
