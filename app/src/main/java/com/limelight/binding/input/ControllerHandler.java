@@ -387,9 +387,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         InputDeviceContext context = inputDeviceContexts.get(deviceId);
         if (context != null) {
             LimeLog.info("Removed controller: "+context.name+" ("+deviceId+")");
-            releaseControllerNumber(context);
+            release(context, inputDeviceContexts);
             context.destroy();
-            inputDeviceContexts.remove(deviceId);
             padRemoved(context);
         }
         controllersMoved();
@@ -843,22 +842,23 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         }
     }
 
-    private void releaseControllerNumber(GenericControllerContext context) {
+    /** A controller leaves: the host hears what its player holds without it, and no later state counts it any more. */
+    private <T extends InputDeviceContext> void release(T context, Contexts<T> from) {
         synchronized (inputLock) {
+            from.remove(context.id);
             // If we reserved a controller number, remove that reservation
             if (context.reservedControllerNumber) {
                 LimeLog.info("Controller number "+context.controllerNumber+" is now available");
                 currentControllers &= ~(1 << context.controllerNumber);
             }
 
-            // If this device sent data as a gamepad, zero the values before removing.
-            // We must do this after clearing the currentControllers entry so this
-            // causes the device to be removed on the server PC.
+            // If this device sent data as a gamepad, tell the host without it. This must follow the clearing of the currentControllers entry, so
+            // a player who has nothing else to play with is removed on the server PC. A state, whatever it did with the mouse (destroy() ends that)
             if (context.assignedControllerNumber) {
-                sendControllerState(context.controllerNumber, 0,
-                        (byte) 0, (byte) 0,
-                        (short) 0, (short) 0,
-                        (short) 0, (short) 0);
+                final boolean mouse = context.mouseEmulationActive;
+                context.mouseEmulationActive = false;
+                sendFusedState(context);
+                context.mouseEmulationActive = mouse;
             }
         }
     }
@@ -3711,9 +3711,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                                       float leftTrigger, float rightTrigger) {
         // The driver goes on until the activity is gone, the stream may be over
         if (stopped) return;
-        UsbDeviceContext context = usbDeviceContexts.get(controllerId);
-        if (context == null) return;
         synchronized (inputLock) {
+            UsbDeviceContext context = usbDeviceContexts.get(controllerId);
+            if (context == null) return;
             handleUsbReport(context, buttonFlags, leftStickX, leftStickY, rightStickX, rightStickY, leftTrigger, rightTrigger);
         }
     }
@@ -3903,9 +3903,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             controllers = countControllers(-1) - 1;
             // The stream menu would take its buttons for held, and the next controller's Start for the end of the shortcut
             menuKeys(context, 0, KeyEvent.FLAG_CANCELED);
-            releaseControllerNumber(context);
+            release(context, usbDeviceContexts);
             context.destroy();
-            usbDeviceContexts.remove(controller.getControllerId());
             padRemoved(context);
             mainThreadHandler.post(this::controllersMoved);
         }

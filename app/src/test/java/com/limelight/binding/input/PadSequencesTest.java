@@ -450,4 +450,41 @@ public class PadSequencesTest extends PadOnAStream {
         host.join();
         assertNull(crash.get());
     }
+
+    // ---- A controller leaves and another one takes its player ----
+
+    @Test
+    public void whatAHandheldHoldsStaysHeldAsTheGamepadBesideItLeaves() throws Exception {
+        prefs.multiController = true;
+        InputDevice own = gamepad(4);
+        when(own.isExternal()).thenReturn(false);
+        devices.put(4, own);
+        startWithPad(NvConnection.class);
+        handler.handleButtonDown(key(own, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A));
+        padKey(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_B);
+        assertEquals(A | B, state[0]);
+        devices.remove(PAD);
+        handler.onInputDeviceRemoved(PAD);
+        assertEquals("the gamepad's button goes, the handheld's stays", A, state[0]);
+    }
+
+    /** Another input of the same player right behind the last state of a controller that is pulled out. */
+    @Test
+    public void aControllerThatLeftHoldsNothingAnyMore() throws Exception {
+        prefs.multiController = false;
+        start(NvConnection.class);
+        AbstractController pulled = usb(MoonBridge.LI_CTYPE_XBOX);
+        report(A);
+        boolean[] once = new boolean[1];
+        doAnswer(call -> {
+            state = new int[] {call.getArgument(2)};
+            if (!once[0]) {
+                once[0] = true;
+                handler.reportOscState(0, (short) 0, (short) 0, (short) 0, (short) 0, (byte) 0, (byte) 0);
+            }
+            return null;
+        }).when(conn).sendControllerInput(anyShort(), anyShort(), anyInt(), anyByte(), anyByte(), anyShort(), anyShort(), anyShort(), anyShort());
+        handler.deviceRemoved(pulled);
+        assertEquals(0, state[0]);
+    }
 }
