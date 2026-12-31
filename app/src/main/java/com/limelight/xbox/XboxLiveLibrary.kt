@@ -1,6 +1,7 @@
 package com.limelight.xbox
 
 import com.limelight.shell.data.PlaytimeStore
+import com.limelight.xbox.XboxCloud.Companion.definite
 import com.limelight.xbox.XboxHours.Companion.knowsNoMoreThan
 import java.io.File
 import java.io.IOException
@@ -351,9 +352,6 @@ internal class XboxLiveLibrary(
             throw e
         }
     }
-
-    /** The account may not use this offer; any other refusal may be gone at the next try. */
-    private fun definite(refusal: XboxException) = refusal.code == "OfferingAccessDenied" || refusal.status == 404
 
     private fun grants(logins: List<XboxCloudLogin>) = logins.filter { it.grant != null }.map { it.offering }
 
