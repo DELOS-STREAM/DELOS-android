@@ -73,6 +73,11 @@ public class NvHTTP implements PairingTransport {
     public static final int SHORT_CONNECTION_TIMEOUT = 3000;
     public static final int LONG_CONNECTION_TIMEOUT = 5000;
     public static final int READ_TIMEOUT = 7000;
+    /**
+     * A PC closes the game and runs its own commands for the game's end before it answers a quit, which takes a while; one that
+     * such a command put to sleep never answers.
+     */
+    private static final int QUIT_READ_TIMEOUT = 30000;
 
     // Print URL and content to logcat on debug builds
     private static boolean verbose = BuildConfig.DEBUG;
@@ -995,11 +1000,16 @@ public class NvHTTP implements PairingTransport {
 
     // Delos: the request, the PC's answer and the time it took go to the diagnostic log (no address, no pin)
     public boolean quitApp() throws IOException, XmlPullParserException {
+        return quitApp(QUIT_READ_TIMEOUT);
+    }
+
+    boolean quitApp(int readTimeoutMs) throws IOException, XmlPullParserException {
         com.limelight.diag.DiagLog.i(com.limelight.diag.QuitLog.TAG, "Asking the PC to quit the running app");
         long started = System.nanoTime();
         String value = null;
         try {
-            String xmlStr = openHttpConnectionToString(httpClientLongConnectNoReadTimeout, getHttpsUrl(true), "cancel");
+            OkHttpClient patient = httpClientLongConnectTimeout.newBuilder().readTimeout(readTimeoutMs, TimeUnit.MILLISECONDS).build();
+            String xmlStr = openHttpConnectionToString(patient, getHttpsUrl(true), "cancel");
             value = getXmlString(xmlStr, "cancel", true);
             if (value.equals("0")) {
                 com.limelight.diag.DiagLog.w(com.limelight.diag.QuitLog.TAG,
