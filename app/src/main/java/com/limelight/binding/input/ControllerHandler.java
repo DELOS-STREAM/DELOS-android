@@ -54,6 +54,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class ControllerHandler implements InputManager.InputDeviceListener, UsbDriverListener {
 
@@ -160,6 +161,12 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     private final Object sensorLock = new Object();
     /** Picture-in-Picture: no sensor runs, whatever the host asks for or a pad does meanwhile. Under sensorLock. */
     private boolean sensorsPaused;
+    /**
+     * Bit n: the PC runs a PlayStation pad for player n ({@link InputDeviceContext#hostButtons}). It asks for a player's motion exactly when it
+     * makes a DualShock 4 or a DualSense for him, and keeps the pad, whichever controller plays it, until he leaves.
+     */
+    private final AtomicInteger playStationPads = new AtomicInteger();
+
     private final StreamConnection conn;
     private final Activity activityContext;
     private final double stickDeadzone;
@@ -552,7 +559,10 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         } catch (RuntimeException e) {
             LimeLog.warning("ControllerSend diagnostic failed: " + e);
         }
-        conn.sendControllerInput(controllerNumber, getActiveControllerMask(), buttons,
+        final short mask = getActiveControllerMask();
+        // The PC takes the pad of a player who left away
+        if ((playStationPads.get() & ~mask) != 0) playStationPads.updateAndGet(pads -> pads & mask);
+        conn.sendControllerInput(controllerNumber, mask, buttons,
                 leftTrigger, rightTrigger, leftStickX, leftStickY, rightStickX, rightStickY);
     }
 
@@ -3093,6 +3103,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         // and always that when the PC wants motion at all: Sunshine asks for 100 Hz, whose samples are 5 ms old on average
         reportRateHz = motionReportRate(reportRateHz);
 
+        if (reportRateHz != 0) playStationPads.updateAndGet(pads -> pads | 1 << controllerNumber);
+
         synchronized (sensorLock) {
             if (!setMotion(inputDeviceContexts.all(), controllerNumber, motionType, reportRateHz)) {
                 setMotion(usbDeviceContexts.all(), controllerNumber, motionType, reportRateHz);
@@ -3621,7 +3633,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 context.emulatingButtonFlags |= ControllerHandler.EMULATING_SELECT;
             }
         }
-        else if (context.needsClickpadEmulation && conn instanceof ConsoleConnection) {
+        else if (context.needsClickpadEmulation) {
             // Select+LB acts like the clickpad of a PlayStation console's controller; a PC gets it with Select alone (hostButtons)
             if (context.inputMap == (ControllerPacket.BACK_FLAG | ControllerPacket.LB_FLAG) ||
                     (context.inputMap == ControllerPacket.BACK_FLAG &&
@@ -4221,26 +4233,32 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public boolean hasPaddles;
         public boolean hasShare;
         public boolean needsClickpadEmulation;
+        /** It is a PlayStation pad itself, with a Create button and a touchpad of its own. */
+        public boolean playStationPad;
+        /** Select is down, and whether this press is the touchpad's ([hostButtons]). */
+        private boolean selectDown, selectIsTouchpad;
         /** Select went down with L1: it is Create until it is let go, and L1 is kept from the PC until its own release ([hostButtons]). */
         private boolean selectIsCreate, bumperKept;
 
         /**
-         * With motion on, a PC emulates a PlayStation controller for a pad that is none. There Select arrives as Create, which PC games
-         * ignore: their left menu (the map) is the touchpad's press. So Select is that, and Create moves to Select + L1 (owner, 2026-12-30).
-         * From the buttons that are down now alone, so whatever clears them (the menu, the Full keyboard) lets go of it too.
+         * Where the PC runs a PlayStation controller for this player ([playStationPads]) and his controller is none, Select would arrive as Create,
+         * which PC games ignore: their left menu (the map) is the touchpad's press. So Select is that, and Create moves to Select + L1 (owner,
+         * 2026-12-30), for the touch controls too. Everywhere else, and as long as the PC has not said so, Select is Select; a press stays what it
+         * began as. From the buttons that are down now alone, so whatever clears them (the menu, the Full keyboard) lets go of it too. Under inputLock.
          */
         @Override
         int hostButtons() {
-            if (!needsClickpadEmulation || conn instanceof ConsoleConnection) return inputMap;
-            final int combination = ControllerPacket.BACK_FLAG | ControllerPacket.LB_FLAG;
             int buttons = inputMap;
-            if ((buttons & ControllerPacket.BACK_FLAG) == 0) selectIsCreate = false;
-            else if (buttons == combination) selectIsCreate = bumperKept = true;
+            final boolean select = (buttons & ControllerPacket.BACK_FLAG) != 0;
+            if (select != selectDown) {
+                selectDown = select;
+                selectIsTouchpad = select && !playStationPad && !(conn instanceof ConsoleConnection) && (playStationPads.get() & 1 << controllerNumber) != 0;
+                selectIsCreate = false;
+            }
+            if (selectIsTouchpad && buttons == (ControllerPacket.BACK_FLAG | ControllerPacket.LB_FLAG)) selectIsCreate = bumperKept = true;
             if ((buttons & ControllerPacket.LB_FLAG) == 0) bumperKept = false;
             if (bumperKept) buttons &= ~ControllerPacket.LB_FLAG;
-            if ((buttons & ControllerPacket.BACK_FLAG) != 0 && !selectIsCreate) {
-                buttons = buttons & ~ControllerPacket.BACK_FLAG | ControllerPacket.TOUCHPAD_FLAG;
-            }
+            if (selectIsTouchpad && !selectIsCreate) buttons = buttons & ~ControllerPacket.BACK_FLAG | ControllerPacket.TOUCHPAD_FLAG;
             return buttons;
         }
 
@@ -4437,13 +4455,15 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 capabilities |= MoonBridge.LI_CCAP_GYRO;
             }
 
+            playStationPad = type == MoonBridge.LI_CTYPE_PS;
             byte reportedType;
             if (type != MoonBridge.LI_CTYPE_PS && sensorManager != null) {
                 // Override the detected controller type if we're emulating motion sensors on an Xbox controller
                 reportedType = MoonBridge.LI_CTYPE_UNKNOWN;
 
-                // Remember that Select stands in for the clickpad on this device (hostButtons; a PlayStation console: Select+LB); an XBOX has no clickpad
-                needsClickpadEmulation = !(conn instanceof ConsoleConnection) || ((ConsoleConnection) conn).getHasClickpad();
+                // Remember that Select+LB stands in for the clickpad of a PlayStation console's controller; an XBOX has none, and on a PC it is
+                // Select itself (hostButtons)
+                needsClickpadEmulation = conn instanceof ConsoleConnection && ((ConsoleConnection) conn).getHasClickpad();
             }
             else {
                 // Report the true type to the host PC if we're not emulating motion sensors
@@ -4519,6 +4539,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
             // Copy state initialized in reportControllerArrival()
             this.needsClickpadEmulation = oldContext.needsClickpadEmulation;
+            this.playStationPad = oldContext.playStationPad;
 
             // Re-enable sensors on the new context
             enableSensors();
@@ -4617,9 +4638,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
                 type = MoonBridge.LI_CTYPE_UNKNOWN;
             }
-            // With motion a PC shows its games a PlayStation controller (hostButtons)
-            needsClickpadEmulation = type != MoonBridge.LI_CTYPE_PS && !(conn instanceof ConsoleConnection)
-                    && (capabilities & (MoonBridge.LI_CCAP_GYRO | MoonBridge.LI_CCAP_ACCEL)) != 0;
+            playStationPad = type == MoonBridge.LI_CTYPE_PS;
 
             final byte announcedType = type;
             final short announcedCapabilities = capabilities;
