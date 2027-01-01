@@ -374,7 +374,7 @@ The files are packaged into the APK. The app does not show them on a screen yet.
 Stated plainly, so nobody has to find them:
 
 1. **OpenSSL 4.0.4 is the newest 4.0 release** (checked 2026-12-27); 4.1.1 is the newest of all. The 30 advisories fixed in 4.0.3 and 4.0.4
-   (highest: CVE-2026-84782, High, DTLS) are in TLS, DTLS, QUIC, ECH and DANE (`libssl`, which only debug builds contain, at 4.0.4: section 1a), X.509, CRL, PEM, CMS and CMP,
+   (highest: CVE-2026-84782, High, DTLS) are in TLS, DTLS, QUIC, ECH and DANE (`libssl`, which only the XBOX transport contains, at 4.0.4: section 1a), X.509, CRL, PEM, CMS and CMP,
    EC and SM2 arithmetic, and the AES-SIV and AES-GCM-SIV ciphers. DELOS calls only `EVP_aes_128_gcm`, `EVP_aes_128_cbc`, the
    `EVP_Encrypt*`/`EVP_Decrypt*`/`EVP_CIPHER_CTX_*` functions and `RAND_bytes`, so **none of them affects code DELOS uses**. That comes from a
    search of the source for OpenSSL calls, not from a linker map of the shipped library.
