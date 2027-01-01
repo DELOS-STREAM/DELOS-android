@@ -771,9 +771,9 @@ private fun RowValueView(value: RowValue, focused: Boolean, confirmation: String
             // As wide as the longest value the slider has ("1000 Mbps", "0 % (off)"): its unit is never cut, and the track stands still
             // while the number changes
             Box(Modifier.widthIn(min = L.NUMBER_MIN_WIDTH.px), contentAlignment = Alignment.CenterEnd) {
-                for (end in intArrayOf(value.min, value.max)) {
+                for (longest in com.limelight.shell.ui.SliderEdit.longestLabels(value, locale)) {
                     BasicText(
-                        com.limelight.shell.ui.SliderEdit.label(value, end, locale), style = style, maxLines = 1, softWrap = false,
+                        longest, style = style, maxLines = 1, softWrap = false,
                         modifier = Modifier.clearAndSetSemantics {}.drawWithContent {},
                     )
                 }
