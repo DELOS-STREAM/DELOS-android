@@ -190,10 +190,12 @@ private val Backing = Color(0xFF05070F)
 
 /**
  * The soft gradient under the dock (`#grad`) and the extra scrim while a popover is open (`#scrim`): the only dimming
- * of the stream, there is no card behind the tiles. Both fill the whole area; their alphas are read while drawing.
+ * of the stream, there is no card behind the tiles. Both fill the whole area; their alphas are read while drawing. [shade] is 1 on
+ * most pages and 0 on those that change the picture itself ([showsStreamSharp]; owner, 2027-01-01): there the scrim is gone and only
+ * the ground of the tiles and their labels keeps a shade, so the picture shows in its own brightness.
  */
 @Composable
-internal fun StreamMenuBackdrop(gradientAlpha: () -> Float, scrimAlpha: () -> Float, modifier: Modifier = Modifier) {
+internal fun StreamMenuBackdrop(gradientAlpha: () -> Float, scrimAlpha: () -> Float, shade: () -> Float, modifier: Modifier = Modifier) {
     val stageHeight = LocalStage.current.stageHeight
     val rise = L.gradientRise(stageHeight, stageHeight - LocalDockGeometry.current.dockHeight)
     val gradient = remember(rise) {
@@ -206,18 +208,29 @@ internal fun StreamMenuBackdrop(gradientAlpha: () -> Float, scrimAlpha: () -> Fl
             1f to Color(4, 6, 14).copy(alpha = .90f),
         )
     }
-    // A TV draws the gradient once into a quarter-size bitmap and then only scales it (as the shell's backdrop does): the
+    val low = remember(rise) {
+        Brush.verticalGradient(
+            0f to Color(4, 6, 14, 0),
+            .70f - rise to Color(4, 6, 14, 0),
+            .84f - rise to Color(4, 6, 14).copy(alpha = .50f),
+            1f to Color(4, 6, 14).copy(alpha = .85f),
+        )
+    }
+    // A TV draws each gradient once into a quarter-size bitmap and then only scales it (as the shell's backdrop does): the
     // gradient shader per pixel over the whole screen cost its Mali GPU most of a frame on top of the 4K decode (docs/gui/PERFORMANCE.md)
     val tv = com.limelight.shell.ui.TvLook.on
     Box(
         modifier.fillMaxSize()
-            .then(if (tv) Modifier.smallBaked(gradientAlpha) { drawRect(gradient) } else Modifier)
+            .then(if (tv) Modifier.smallBaked({ gradientAlpha() * shade() }) { drawRect(gradient) }
+                .smallBaked({ gradientAlpha() * (1f - shade()) }) { drawRect(low) } else Modifier)
             .drawBehind {
                 if (!tv) {
-                    val g = gradientAlpha()
+                    val g = gradientAlpha() * shade()
                     if (g > 0f) drawRect(gradient, alpha = g)
+                    val l = gradientAlpha() * (1f - shade())
+                    if (l > 0f) drawRect(low, alpha = l)
                 }
-                val s = scrimAlpha()
+                val s = scrimAlpha() * shade()
                 if (s > 0f) drawRect(Color(4, 6, 14).copy(alpha = L.SCRIM_POPOVER_ALPHA), alpha = s)
             }
     )

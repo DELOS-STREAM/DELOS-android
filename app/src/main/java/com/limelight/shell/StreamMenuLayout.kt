@@ -44,7 +44,7 @@ internal fun MenuPage.parent(): MenuPage? = when (this) {
 }
 
 /**
- * The pages whose rows change the picture itself, so the menu's blur over the stream lifts while they show: the Upscaler, and
+ * The pages whose rows change the picture itself, so the menu's blur and its shade over the stream lift while they show: the Upscaler, and
  * Visuals with Ambient mode's bars (#174; DELOS for Apple `MenuPage.showsVideoSharp`).
  */
 internal val MenuPage.showsStreamSharp: Boolean get() = this == MenuPage.UPSCALER || this == MenuPage.VISUALS || this == MenuPage.TOUCH || this == MenuPage.TOUCH_RUMBLE
