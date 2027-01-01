@@ -431,8 +431,8 @@ class PsStream(
             }
             // Whole frames missing: CORRUPTFRAME tells the console not to reference them; with keyframe-on-loss it starts over
             assembler.takeLoss()?.let { (a, b) ->
-                framesLost += ((b - a) and 0xFFFF) + 1
-                lostTotal.addAndGet((((b - a) and 0xFFFF) + 1).toLong())
+                framesLost += assembler.neverCame
+                lostTotal.addAndGet(assembler.neverCame.toLong())
                 if (keyframeOnLoss) { requestIdr(a, b); listener.onVideoLost() } else corrupt(a, b)
             }
         } else if (packet.audioMarker == 2) {
