@@ -352,7 +352,7 @@ Off or the multiplier. Resume closes the menu. Console exits: [PS_REMOTE_PLAY.md
 The last tile ends a console's stream without a question (`ConsoleConnection.rest`). A PlayStation gets the command as the stream ends. An XBOX
 (off in releases) gets it over the internet first (`XboxCommands`): the stream is left once the service accepted it, and goes on with a toast when it did
 not. "Turn off" means sleep there only while the console's power mode is Sleep; the tile's help says so.
-A title from XBOX's cloud (debug builds) has no such tile: there is no console (`ConsoleConnection.restAvailable`).
+A title from XBOX's cloud has no such tile: there is no console (`ConsoleConnection.restAvailable`).
 
 | Element | Value |
 |---|---|
