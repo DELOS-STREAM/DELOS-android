@@ -103,6 +103,7 @@ class PsSessionTest {
     @After fun unpair() {
         connection.stop()
         PsRoutes.internet = null
+        PsRoutes.metered = null
         PsConsoleStore.get(context).remove("010203040506")
         sessions.forEach { it.second.close() }
     }
@@ -232,6 +233,24 @@ class PsSessionTest {
         val (_, console) = start()
         console.message(PsProtoWriter().uint(1, PsMsg.DISCONNECT.toLong()).message(10, PsProtoWriter().string(1, "Server shutting down")))
         assertEquals("connectionTerminated ${MoonBridge.ML_ERROR_GRACEFUL_TERMINATION}", until("connectionTerminated").last())
+    }
+
+    @Test fun onMobileDataAnHdrStreamKeepsToItsBitrate() {
+        PsRoutes.metered = { true }
+        prefs.videoFormat = PreferenceConfiguration.FormatOption.AUTO
+        prefs.enableHdr = true
+        prefs.height = 2160
+        prefs.fps = 30f
+        prefs.bitrate = 50000
+        connection.start(mock(AudioRenderer::class.java), decoder, listener)
+        val steps = until("connectionStarted")
+        val console = sessions.last().second
+        val limit = PsPrefs.meteredBitrateKbps(connection.settings)
+        assertTrue("$steps", steps.any { it.startsWith("displayMessage") && "${limit / 1000}" in it })
+        // A PS5 gives 1080p at most; what the decoder is set up for is what the console describes
+        assertTrue(console.launch, console.launch.contains("\"width\":1920,\"height\":1080},\"maxFps\":30"))
+        assertTrue(console.launch, console.launch.substringAfter("bwKbpsSent\":").substringBefore(',').toInt() <= limit)
+        assertTrue("$steps", steps.containsAll(listOf("decoder ${MoonBridge.VIDEO_FORMAT_H265_MAIN10} 1280x720 30", "setHdrMode true null")))
     }
 
     @Test fun aRefusedSessionSaysWhy() {

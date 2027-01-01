@@ -297,6 +297,45 @@ class PointersOnAStreamTest {
         assertEquals(listOf("ButtonDown 3", "ButtonUp 3"), told())
     }
 
+    /** A laptop's touchpad without capture: Android gives its fingers as a mouse's. */
+    private fun free(action: Int, x: Int, y: Int, source: Int = InputDevice.SOURCE_MOUSE) = send(event(action, x to y, source = source))
+
+    @Test fun aFreeTouchpadPointsAndDragsAfterALongPress() {
+        modern = false
+        touchpad()
+        prefs.trackpadDragDropThreshold = 250
+        free(MotionEvent.ACTION_HOVER_MOVE, 100, 100)
+        assertEquals(listOf("Position 100 100 1000 500"), told())
+        // A tap comes as a hover that ends and begins again: short it is the left button, a little longer (two fingers) the right one
+        for ((ms, button) in listOf(10L to 1, 60L to 3)) {
+            free(MotionEvent.ACTION_HOVER_EXIT, 100, 100); pass(ms)
+            free(MotionEvent.ACTION_HOVER_ENTER, 100, 100); pass(500)
+            assertEquals(listOf("ButtonDown $button", "ButtonUp $button"), told())
+        }
+        // Held in one place it drags until it is let go
+        free(MotionEvent.ACTION_DOWN, 100, 100); pass(300)
+        free(MotionEvent.ACTION_MOVE, 101, 100); pass(20)
+        free(MotionEvent.ACTION_MOVE, 300, 100); pass(20)
+        free(MotionEvent.ACTION_UP, 300, 100)
+        assertEquals(listOf("ButtonDown 1", "Position 300 100 1000 500", "ButtonUp 1"), told())
+        // Moved away before that it only points
+        pass(500)
+        free(MotionEvent.ACTION_DOWN, 100, 100); pass(300)
+        free(MotionEvent.ACTION_MOVE, 300, 100); pass(20)
+        free(MotionEvent.ACTION_UP, 300, 100)
+        assertEquals(listOf("Position 300 100 1000 500"), told())
+    }
+
+    @Test fun samsungsDesktopTapsWithItsOwnButtons() {
+        modern = false
+        touchpad()
+        prefs.trackpadDragDropThreshold = 250
+        val deX = 12290
+        free(MotionEvent.ACTION_DOWN, 100, 100, deX); pass(60)
+        free(MotionEvent.ACTION_UP, 100, 100, deX)
+        assertEquals("a tap is the left button however long it is", listOf("ButtonDown 1", "ButtonUp 1"), told())
+    }
+
     @Test fun aSlowerTouchOnTheRightHalfTurnsTheCameraSlower() {
         prefs.enableMultiTouchScreen = true
         prefs.enableTouchSensitivity = true

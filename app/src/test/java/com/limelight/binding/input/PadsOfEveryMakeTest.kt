@@ -316,14 +316,67 @@ internal class PadsOfEveryMakeTest : PadOnAStream() {
     }
 
     @Test fun thePcShowsThePadsBattery() {
-        val battery = mock(BatteryState::class.java)
-        `when`(battery.isPresent).thenReturn(true)
-        `when`(battery.status).thenReturn(BatteryState.STATUS_DISCHARGING)
-        `when`(battery.capacity).thenReturn(0.5f)
-        Pads.connect(1, "Pad", battery = battery)
+        val states = mapOf(BatteryState.STATUS_DISCHARGING to MoonBridge.LI_BATTERY_STATE_DISCHARGING, BatteryState.STATUS_CHARGING to MoonBridge.LI_BATTERY_STATE_CHARGING,
+            BatteryState.STATUS_NOT_CHARGING to MoonBridge.LI_BATTERY_STATE_NOT_CHARGING, BatteryState.STATUS_FULL to MoonBridge.LI_BATTERY_STATE_FULL,
+            BatteryState.STATUS_UNKNOWN to MoonBridge.LI_BATTERY_STATE_UNKNOWN)
+        prefs.multiController = true
         prefs.enableBatteryReport = true
+        states.keys.forEachIndexed { i, state ->
+            val battery = mock(BatteryState::class.java)
+            `when`(battery.isPresent).thenReturn(true)
+            `when`(battery.status).thenReturn(state)
+            `when`(battery.capacity).thenReturn(if (state == BatteryState.STATUS_UNKNOWN) Float.NaN else (i + 1) / 10f)
+            Pads.connect(i + 1, "Pad", battery = battery)
+        }
         stream()
-        held(1, KeyEvent.KEYCODE_BUTTON_A)
-        verify(conn, org.mockito.Mockito.timeout(5000)).sendControllerBatteryEvent(0, MoonBridge.LI_BATTERY_STATE_DISCHARGING, 50)
+        states.values.forEachIndexed { i, told ->
+            held(i + 1, KeyEvent.KEYCODE_BUTTON_A)
+            val percent = if (told == MoonBridge.LI_BATTERY_STATE_UNKNOWN) MoonBridge.LI_BATTERY_PERCENTAGE_UNKNOWN else ((i + 1) / 10f * 100).toInt().toByte()
+            verify(conn, org.mockito.Mockito.timeout(5000)).sendControllerBatteryEvent(i.toByte(), told, percent)
+        }
+    }
+
+    @Test fun twoPadsOfOnePlayerAddUp() {
+        prefs.multiController = false
+        Pads.connect(1, "Pad one")
+        Pads.connect(2, "Pad two")
+        stream()
+        axes(1, MotionEvent.AXIS_X to 0.5f, MotionEvent.AXIS_BRAKE to 1f)
+        axes(2, MotionEvent.AXIS_X to -1f, MotionEvent.AXIS_GAS to 0.5f, MotionEvent.AXIS_HAT_X to 1f)
+        handler.handleButtonDown(event(KeyEvent.ACTION_DOWN, 1, KeyEvent.KEYCODE_BUTTON_A, 0))
+        // The stick pushed farther counts, every button and trigger does
+        assertEquals(listOf(Host.A_FLAG or Host.RIGHT_FLAG, 0xff, 0x7f, -FULL), state.take(4))
+        usb(MoonBridge.LI_CTYPE_XBOX)
+        report(Host.B_FLAG, 0f, 0f)
+        assertEquals(Host.A_FLAG or Host.B_FLAG or Host.RIGHT_FLAG, state[0])
+        // One leaves: only what it held ends
+        handler.onInputDeviceRemoved(1)
+        assertEquals(listOf(Host.B_FLAG or Host.RIGHT_FLAG, 0, 0x7f, -FULL), state.take(4))
+        assertEquals(setOf(0), players.toSet())
+    }
+
+    @Test fun aGameColoursTheLightOfItsOwnPlayersPad() {
+        prefs.multiController = true
+        fun lit(id: Int, rgb: Boolean): android.hardware.lights.LightsManager.LightsSession {
+            val session = mock(android.hardware.lights.LightsManager.LightsSession::class.java)
+            val light = mock(android.hardware.lights.Light::class.java)
+            `when`(light.hasRgbControl()).thenReturn(rgb)
+            val lights = Pads.connect(id, "DualSense Wireless Controller", 0x054c, 0x0ce6).lightsManager
+            `when`(lights.lights).thenReturn(listOf(light))
+            `when`(lights.openSession()).thenReturn(session)
+            return session
+        }
+        val first = lit(1, rgb = true)
+        val second = lit(2, rgb = true)
+        val dark = lit(3, rgb = false)
+        stream()
+        for (pad in 1..3) held(pad, KeyEvent.KEYCODE_BUTTON_A)
+        handler.handleSetControllerLED(1, 255.toByte(), 128.toByte(), 1)
+        handler.handleSetControllerLED(2, 255.toByte(), 128.toByte(), 1)
+        val asked = ArgumentCaptor.forClass(android.hardware.lights.LightsRequest::class.java)
+        verify(second, org.mockito.Mockito.timeout(5000)).requestLights(asked.capture())
+        assertEquals(0xFFFF8001.toInt(), asked.value.lightStates.single().color)
+        verify(first, org.mockito.Mockito.never()).requestLights(any())
+        verify(dark, org.mockito.Mockito.never()).requestLights(any())
     }
 }

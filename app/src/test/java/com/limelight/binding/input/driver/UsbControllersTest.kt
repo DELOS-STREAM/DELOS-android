@@ -106,6 +106,27 @@ class UsbControllersTest {
         verify(dualSense.connection).close()
     }
 
+    @Test fun anXboxPadPlaysFromItsPlugAndEndsWithIt() {
+        plugged(xbox360)
+        binder.setListener(listener)
+        binder.start()
+        assertEquals("added Xbox360Controller", heard())
+        xbox360.reports += ByteArray(20).also { it[1] = 0x14; it[3] = 0x10; it[4] = 255.toByte() }
+        assertEquals("${Host.A_FLAG} [0.0, -0.0, 0.0, -0.0, 1.0, 0.0]", heard())
+        xbox360.unplugged = true
+        assertEquals("its buttons would stay held in the game", "removed", heard())
+    }
+
+    @Test fun anXboxOnePadIsWokenAndItsTriggersRumble() {
+        plugged(xboxOne)
+        binder.setListener(listener)
+        binder.start()
+        assertEquals("added XboxOneController", heard())
+        xboxOne.reports += ByteArray(18).also { it[0] = 0x20; it[3] = 0x0e; it[4] = 0x10; it[6] = 0xff.toByte(); it[7] = 0x03 }
+        assertEquals("${Host.A_FLAG} [0.0, -0.0, 0.0, -0.0, 1.0, 0.0]", heard())
+        assertTrue("without its start message it sends nothing", xboxOne.written.any { it[0].toInt() == 0x05 })
+    }
+
     @Test fun aControllerThatCameFirstIsToldToAStreamThatListensLater() {
         plugged(dualSense)
         binder.start()
