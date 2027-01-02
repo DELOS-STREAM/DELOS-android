@@ -40,6 +40,7 @@ There is no recorded test with Apollo, Sunshine or a Linux host.
 | XBOX streams from a console other than the Series X, and cloud gaming with the other Game Pass plans (1440p with Ultimate) | One console, one account | The Series X and the cloud on the AYN Odin 2 |
 | XBOX streams on 32-bit devices (many TVs) | No stream has run on one yet | The transport's own tests, built for 32-bit, on the AYN Odin 2 |
 | The microphone in an XBOX stream | Not yet tried in a real session, from a console or from the cloud | The transport against a stand-in for the console on the same computer; unit tests with a stand-in for the service |
+| The console microphone once Android no longer asks for its permission, or took it back | Not yet run on a device | Unit tests (`PsMicrophoneRowTest`) |
 | Joy-Con rumble and interface haptics | No Joy-Cons | Not tested |
 | Low-latency audio (AAudio) actually lowering the delay | No device here grants a low-latency audio path; the TCL TV refuses it | On the TCL TV: the fallback to normal playback works |
 | Android 10, 11 and 12 | No device on these versions | Start, intro, profile and tutorial on an Android 10 emulator (1.6.2) |

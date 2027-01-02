@@ -253,7 +253,7 @@ The shared `list_frame_generation` key defaults to `"1"` (off); see [FRAME_GENER
 | `ps_keyframe_on_loss` | Boolean | `false` | Requests a keyframe on every lost frame, not only unrecoverable loss |
 | `ps_audio_buffer` | `"low"`, `"normal"`, `"high"` | `"low"` | `PsPrefs.audioBuffer`: start/max depths of 2/6, 3/8 or 6/12 audio frames; each frame is 10 ms |
 | `ps_swap_channels` | Boolean | `false` | Swaps left and right audio |
-| `ps_microphone` | Boolean | `false` | Sends microphone audio to the console; requires Android record-audio permission |
+| `ps_microphone` | Boolean | `false` | Sends microphone audio to the console; requires Android record-audio permission: without it the row shows off, and once Android no longer asks a toast says where to allow it |
 | `ps_gyro_aim` | `"off"`, `"aim"`, `"always"` | `"off"` | Right-stick gyro aiming off, while L2 is held, or always |
 | `ps_gyro_aim_h` | Integer percent; `GYRO_AIM_MIN`–`GYRO_AIM_MAX` (25–300), UI step `GYRO_AIM_STEP` (5) | `GYRO_AIM_H_DEFAULT` (100) | Horizontal gyro-aim sensitivity |
 | `ps_gyro_aim_v` | Same range and step | `GYRO_AIM_V_DEFAULT` (180) | Vertical gyro-aim sensitivity |
