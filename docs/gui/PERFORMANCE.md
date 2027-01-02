@@ -153,6 +153,11 @@ the list of every setting (7 ms a move on the Odin).
   `adb install --no-incremental`; the status is `verify` as after an update, and `speed-profile` once compiled from a used app's profile.
 - **Composition on screen**: `dumpsys SurfaceFlinger` shows the shell's layer composed by the display hardware (`DEVICE`), which
   scales 1920×1080 to the 4K panel; the GPU time in the frame stats is the app's own.
+- **A handheld with its lid closed** sends its panels to sleep again. `scrcpy --new-display=1080x1920/<its dpi> --no-power-on --no-control
+  --capture-orientation=@90 --record=<file>` gives it a display of its own on the real GPU while the panels stay dark; start the shell with `am start --display <id> … --ez
+  com.limelight.shell.PLACED true` and send every `input` with `-d <id>`. That display takes 60 frames a second and the GPU stays at its lowest clocks, so it
+  compares two builds and says nothing of lost frames at 120 Hz. DELOS lowers the profile's frame rate to what that display shows: save the
+  app's data before, and put the value back.
 - **Input**: drive scenarios with key events only. A tap switches the shell to pointer input, after which D-pad keys move nothing
   (game info did not scroll). Close the TV's own screensaver with Back before a run.
 
@@ -236,6 +241,24 @@ whole pages over each other while they fade; composing takes 13 ms at most.
 
 In the first table, the glass is most of what is left: without it the same scroll had p95 15 ms and no frame over 33 ms. Tried and not kept: the edge fade as two
 strips (slower than the mask), glass at half the resolution (a little faster, another look).
+
+AYN Thor, the owner's look (Edge blur Strong, app background with blur 5, Contour, the game's colours), release speed (`speed`), on a display of its own
+(see [Measuring](#measuring)), old and new by turns in one build, 2027-01-02. The main thread's work per frame is without its wait for the render thread; one trace
+each. The GPU's is its busy share times its clock, the median of three runs:
+
+| Scenario | Work per frame, p95 / longest, before | after | Main thread, ms a second | GPU, MHz |
+|---|---|---|---|---|
+| library, flings | 6.0 / 11.3 ms | 4.3 / 12.1 ms | 323 → **230** | 96 → 90 |
+| library, a slow finger | 6.7 / 7.3 ms | 4.6 / 7.9 ms | 322 → **235** | 96 → 90 |
+| library, D-pad 0.45 s apart | 7.7 / 19.1 ms | 8.4 / 16.9 ms | 529 → **335** | 123 → 112 |
+| Settings, flings | 6.3 / 8.0 ms | 3.2 / 6.1 ms | 216 → **141** | 122 → 116 |
+| Settings, D-pad | 7.4 / 10.8 ms | 6.8 / 10.5 ms | 518 → **287** | 139 → 129 |
+| Settings, L1 / R1 | 10.1 / **103** ms | 16.2 / **42** ms | 524 → 490 | 114 → 115 |
+| Settings, opening and closing | 8.5 / **90** ms | 11.8 / **48** ms | 362 → 319 | 133 → 119 |
+| start screen, L1 / R1 | 9.6 / 37.8 ms | 10.0 / 38.2 ms | 370 → 307 | 87 → 87 |
+
+Rows laid out one a frame make more frames of 8 to 16 ms in place of the long one. The edge blur with 16 taps a side differs from 96 at the library's faded end by
+.04 of 255 on average and 2 at most. What is left of a tab's first frame is mostly taking the old rows down (14 ms).
 
 ## Unverified
 
