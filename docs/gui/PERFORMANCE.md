@@ -257,8 +257,8 @@ each. The GPU's is its busy share times its clock, the median of three runs:
 | Settings, opening and closing | 8.5 / **90** ms | 11.8 / **48** ms | 362 → 319 | 133 → 119 |
 | start screen, L1 / R1 | 9.6 / 37.8 ms | 10.0 / 38.2 ms | 370 → 307 | 87 → 87 |
 
-Rows laid out one a frame make more frames of 8 to 16 ms in place of the long one. The edge blur with 16 taps a side differs from 96 at the library's faded end by
-.04 of 255 on average and 2 at most. What is left of a tab's first frame is mostly taking the old rows down (14 ms).
+Rows laid out one a frame make more frames of 8 to 16 ms in place of the long one. The edge blur was measured with 16 taps a side; since
+`EdgeDissolve.TAPS` 24, each over two pixels, every pixel counts again (at most 49 samples a pixel and pass, 97 before, 33 measured), which was not measured. What is left of a tab's first frame is mostly taking the old rows down (14 ms).
 
 ## Unverified
 

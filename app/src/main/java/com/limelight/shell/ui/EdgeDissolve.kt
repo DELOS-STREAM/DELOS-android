@@ -83,14 +83,14 @@ object EdgeDissolve {
     const val REACH = 3f
 
     /** The shader's most taps on each side of a pixel (the loop bound in [SHADER]). */
-    const val TAPS = 16
+    const val TAPS = 24
 
     /**
      * One pass of the variable Gaussian (AGSL on Android, SkSL on Linux) along [dir], σ grown from 0 at [inner] to [sigma] at [outer]
-     * (layer px along x, or along y when [axis] is 1): one tap per pixel out to 3σ on each side, so no detail falls between taps and
-     * nothing bands, at most [TAPS]: past that (σ over 5 px) they spread evenly over the reach, never more than a fifth of σ apart, which
-     * changes a picture by less than .05 of 255 on average (up to 96 taps filled a handheld's GPU while the library moved). Taps past 3σ
-     * are skipped.
+     * (layer px along x, or along y when [axis] is 1): every pixel out to 3σ on each side counts, so no detail falls between taps and
+     * nothing bands. One tap takes two pixels: it lies between them where the system's linear filter weighs them as the Gaussian does, so
+     * [TAPS] reach σ 16 px (Strong at 1080p) with half the samples of one a pixel. Only past that do the pixels spread evenly over the reach.
+     * Taps past 3σ are skipped. Fewer, spread taps are no way to save more: with 16, one-pixel stripes came through whole at some columns.
      */
     const val SHADER = """
         uniform shader content;
@@ -103,16 +103,19 @@ object EdgeDissolve {
             float c = axis < 0.5 ? p.x : p.y;
             float s = sigma * clamp((c - inner) / (outer - inner), 0.0, 1.0);
             if (s < 0.25) { return content.eval(p); }
-            float gap = max(1.0, 3.0 * s / $TAPS.0);
-            float n = ceil(3.0 * s / gap);
+            float gap = max(1.0, 1.5 * s / $TAPS.0);
+            float n = ceil(1.5 * s / gap);
             float k = -0.5 / (s * s);
             float4 sum = float4(content.eval(p));
             float total = 1.0;
             for (int i = 1; i <= $TAPS; i++) {
                 if (float(i) <= n) {
-                    float x = float(i) * gap;
-                    float w = exp(k * x * x);
-                    float2 o = dir * x;
+                    float x2 = 2.0 * float(i) * gap;
+                    float x1 = x2 - gap;
+                    float a = exp(k * x1 * x1);
+                    float b = exp(k * x2 * x2);
+                    float w = a + b;
+                    float2 o = dir * ((x1 * a + x2 * b) / w);
                     sum += w * (float4(content.eval(p + o)) + float4(content.eval(p - o)));
                     total += 2.0 * w;
                 }
