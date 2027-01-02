@@ -28,6 +28,7 @@ private class FakeInstaller : ApkInstaller {
     var opened = 0
     val installed = mutableListOf<ByteArray>()
     var failWith: IOException? = null
+    override var mayStaySilent = false
     override fun canInstall() = allowed
     override fun openPermissionSettings() { opened++ }
     override fun install(apk: File) {
@@ -262,6 +263,35 @@ class UpdateControllerTest {
         reachInstalling()
         controller.onInstallResult(InstallOutcome.FAILED)
         assertEquals(UpdateFailure.INSTALL, (controller.state.value as UpdateState.Failed).failure)
+    }
+
+    private fun installing() = runBlocking {
+        controller.checkInBackground().join()
+        controller.accept()!!.join()
+        controller.installVerified()!!.join()
+        assertTrue(controller.state.value is UpdateState.Installing)
+    }
+
+    /** Android's prompt left with Home, or never shown since DELOS was in the background: no result ever comes. */
+    @Test fun anInstallThatMayNeverAnswerCanBePutAway() = runBlocking {
+        installer.mayStaySilent = true
+        installing()
+        assertTrue(controller.state.value.leavable)
+        assertTrue(controller.awaitsInstall)
+        controller.later()
+        assertEquals(UpdateState.Idle, controller.state.value)
+        assertFalse("no prompt over what came after", controller.awaitsInstall)
+        controller.onInstallResult(InstallOutcome.ABORTED)
+        assertEquals("a late answer changes nothing", UpdateState.Idle, controller.state.value)
+        controller.checkNow()
+        assertEquals("v1.1.0", offered().tag)
+    }
+
+    @Test fun anInstallThatAlwaysAnswersIsWaitedFor() {
+        installing()
+        assertFalse(controller.state.value.leavable)
+        controller.later()
+        assertTrue(controller.state.value is UpdateState.Installing)
     }
 
     @Test fun anInstallResultOutsideAnInstallIsIgnored() {
