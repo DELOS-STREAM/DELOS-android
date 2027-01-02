@@ -41,6 +41,7 @@ There is no recorded test with Apollo, Sunshine or a Linux host.
 | Joy-Con rumble and interface haptics | No Joy-Cons | Not tested |
 | Low-latency audio (AAudio) actually lowering the delay | No device here grants a low-latency audio path; the TCL TV refuses it | On the TCL TV: the fallback to normal playback works |
 | Android 10, 11 and 12 | No device on these versions | Start, intro, profile and tutorial on an Android 10 emulator (1.6.2) |
+| Refusing Android's USB question for a wired DualSense, which Android then drives in the stream | Not yet run on a device | Unit tests (`UsbDriverServiceTest`, `PadSequencesTest`) |
 | Two wired DualSense controllers at once | One controller | Not tested |
 | Select + Start and the tutorial on a TV with a gamepad | No gamepad paired to the TV | Unit tests |
 | The Android TV launcher banner | The TCL TV runs Google TV, which shows round app icons | Not tested |
