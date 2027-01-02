@@ -86,7 +86,7 @@ The goal is to maintain DELOS for the long term, build a community around it and
 
 ## 📜 License and credits
 
-DELOS is made by the DELOS team, led by [@Meitoncz](https://github.com/Meitoncz), with [@waspsoton](https://github.com/waspsoton) on Linux, and licensed under the [GNU General Public License v3.0](LICENSE), like Moonlight and Artemis. It stands on the work of many people, above all the Moonlight authors, ClassicOldSong (Artemis and Apollo) and Nonary (Vibepollo); the full list is in [docs/CREDITS.md](docs/CREDITS.md).
+DELOS is made by the DELOS team, led by [Meiton](https://github.com/Meitoncz), with [@waspsoton](https://github.com/waspsoton) on Linux, and licensed under the [GNU General Public License v3.0](LICENSE), like Moonlight and Artemis. It stands on the work of many people, above all the Moonlight authors, ClassicOldSong (Artemis and Apollo) and Nonary (Vibepollo); the full list is in [docs/CREDITS.md](docs/CREDITS.md).
 
 ## ™️ PlayStation notice
 
