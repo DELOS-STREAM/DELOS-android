@@ -52,7 +52,7 @@ DELOS streams games from your PC, your PlayStation 5 or your XBOX to an Android 
 | 🖼️ | **Artwork and facts** | Covers, wide covers, backgrounds, logos and animated heroes from SteamGridDB with your own key; genres, themes, HowLongToBeat time and native-HDR badges; filter by genre, theme, HDR and length. Genres, themes and HDR facts come through a small DELOS metadata service; a build without it does not show them. |
 | 🔍 | **DELOS Pearl (beta)** | Our own upscaler, guided by Nacre 1.2, a small neural network trained by the DELOS team: it keeps edges, text and fine detail sharp while calming compression blocks and noise. Sharpen only and supersampling are there too, with every codec including PyroWave. |
 | 🎞️ | **DELOS Tide (beta)** | Frame generation: 2×, 3× or 4× extra frames between the game's pictures, in PC and PlayStation streams. Best on Snapdragon (Adreno) graphics, whose driver supplies the motion; other graphics chips work the motion out themselves. Fast camera turns can warp. |
-| 🌅 | **Ambient mode** | The black bars around the picture show a soft background made from the game, blurred or glowing, and Remove letterboxing cuts off the bars a game draws inside its own picture, such as in cutscenes. Not verified in a stream on a device yet. |
+| 🌅 | **Ambient mode** | The black bars around the picture show a soft background made from the game, blurred or glowing, and Remove letterboxing cuts off the bars a game draws inside its own picture, such as in cutscenes. |
 | 🌊 | **PyroWave** | Native decoder for the open, low-latency PyroWave codec when your host (Vibepollo) encodes it. |
 | 📶 | **Link test** | Measures the real link to the PC and recommends a bitrate for your codec (Vibepollo). |
 | 🎚️ | **Per-app settings** | Every app can override stream, display and controller settings; small chips show the estimated GPU, latency and network cost of each value. |
@@ -60,8 +60,8 @@ DELOS streams games from your PC, your PlayStation 5 or your XBOX to an Android 
 | 👆 | **DELOS Geranos (beta)** | Touch controls over the stream: the stick appears under your left thumb, a swipe on the right turns the camera, with three layouts and your own size and opacity. They leave while a controller is connected. |
 | 🔊 | **Sound** | Stereo, 5.1 and 7.1 surround, or Auto, which picks what your device can play; low-latency audio for TV boxes. |
 | 📐 | **Every screen** | Layouts for handhelds, phones, 4:3 tablets and TVs; a Camera cutout setting for phones with a notch or camera hole; a row of recently played games on the Android TV home screen. Until you pick a resolution, tablets, TVs and monitors stream at 1080p and phones and handhelds at 720p, in the screen's own shape. |
-| 🔄 | **Variable refresh rate** | Auto, on or off for displays that report adaptive refresh (Android 16). Not yet tested on real VRR hardware. |
-| 🖥️ | **Dual screen** | A companion for dual-screen handhelds. Not yet tested on a real one. |
+| 🔄 | **Variable refresh rate** | Auto, on or off for displays that report adaptive refresh (Android 16). |
+| 🖥️ | **Dual screen** | A companion for dual-screen handhelds. |
 | 🎨 | **Look** | A dark or light theme that follows your device (Auto), eight palettes, sixteen avatars and profiles, animated backgrounds, interface sounds. |
 | 🌍 | **Languages** | Ten languages. The translations were not audited by a native speaker of each language yet; corrections are welcome. |
 
