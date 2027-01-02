@@ -62,6 +62,10 @@ object Pads {
         return device
     }
 
+    /** Connects a keyboard with letters as [id]. */
+    fun keyboard(id: Int): InputDevice = connect(id, "Keyboard", axes = emptyList(), sources = InputDevice.SOURCE_KEYBOARD)
+        .also { `when`(it.keyboardType).thenReturn(InputDevice.KEYBOARD_TYPE_ALPHABETIC) }
+
     /** Android makes them only from its own code. */
     private fun range(axis: Int, source: Int, min: Float, max: Float): InputDevice.MotionRange =
         InputDevice.MotionRange::class.java.getDeclaredConstructor(

@@ -416,4 +416,45 @@ internal class PadsOfEveryMakeTest : PadOnAStream() {
         verify(first, org.mockito.Mockito.never()).requestLights(any())
         verify(dark, org.mockito.Mockito.never()).requestLights(any())
     }
+
+    /** Android shows a wired DualSense too until the driver has it, some firmwares for the whole stream. */
+    @Test fun aPadTheUsbDriverPlaysIsNoSecondPlayer() {
+        prefs.multiController = true
+        prefs.usbDriver = true
+        val wired = com.limelight.binding.input.driver.FakeUsb(0x054c, 0x0ce6).device
+        `when`(wired.manufacturerName).thenReturn("Sony Interactive Entertainment")
+        `when`(wired.productName).thenReturn("DualSense Wireless Controller ")
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        shadowOf(app.getSystemService(android.content.Context.USB_SERVICE) as android.hardware.usb.UsbManager).addOrUpdateUsbDevice(wired, true)
+        Pads.connect(1, "Sony Interactive Entertainment DualSense Wireless Controller", 0x2020, 0x0111)
+        Pads.connect(2, "DualSense Wireless Controller", 0x054c, 0x0ce6) // by Bluetooth
+        stream()
+        handler.setUsbClaimsDualSense(true)
+        handler.handleButtonDown(event(KeyEvent.ACTION_DOWN, 1, KeyEvent.KEYCODE_BUTTON_A, 0))
+        assertTrue("$players", players.isEmpty())
+        held(2, KeyEvent.KEYCODE_BUTTON_A)
+        assertEquals(setOf(0), players.toSet())
+    }
+
+    @Test fun aGamesTriggersAndLightGoToItsPlayersWiredDualSense() {
+        prefs.multiController = true
+        stream()
+        val pads = List(2) { mock(com.limelight.binding.input.driver.DualSenseController::class.java) }
+        pads.forEachIndexed { i, pad ->
+            `when`(pad.controllerId).thenReturn(USB_PAD + i)
+            handler.deviceAdded(pad)
+            handler.reportControllerState(USB_PAD + i, Host.A_FLAG, 0f, 0f, 0f, 0f, 0f, 0f)
+        }
+        val left = ByteArray(10) { 1 }
+        val right = ByteArray(10) { 2 }
+        handler.handleSetAdaptiveTriggers(1, 0x0c, 0x21, 0x26, left, right)
+        handler.handleSetControllerLED(1, 3, 4, 5)
+        verify(pads[1]).setAdaptiveTriggers(0x0c, 0x21, 0x26, left, right)
+        verify(pads[1]).setLed(3, 4, 5)
+        verify(pads[0], org.mockito.Mockito.never()).setLed(anyByte(), anyByte(), anyByte())
+        // Nothing reaches a pad after the stream
+        handler.stop()
+        handler.handleSetControllerLED(1, 9, 9, 9)
+        verify(pads[1], org.mockito.Mockito.never()).setLed(9, 9, 9)
+    }
 }
