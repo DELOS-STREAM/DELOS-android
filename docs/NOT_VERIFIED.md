@@ -36,6 +36,8 @@ There is no recorded test with Apollo, Sunshine or a Linux host.
 | Android TV and Google TV devices other than the TCL TV | No device; low-power TV boxes (Amlogic class) not tested | The TCL TV above |
 | Android TV remotes other than TCL's | No device | TCL remote; RayNeo Pocket TV Pro reported by a contributor |
 | PlayStation streams from a PS4, keeping a home stream going when Wi-Fi drops, and the data a metered network uses | No PS4; no Wi-Fi drop or metered network test | PS5 on the local network and over the internet; unit tests with stand-ins for PSN and the network |
+| PlayStation streams after the network fails for a few seconds: the picture that recovers, and a controller that stops vibrating | Not tried on a console | Unit tests with a stand-in for the console |
+| Sound of a PlayStation or XBOX stream after the console starts its sound anew | No console was seen doing it | Unit test of the sound buffer |
 | The microphone of a PlayStation stream: whether others hear it, and what the console does when it is muted and unmuted | Not tried with a second person in a party; the console gets the state as chiaki-ng sends it | Unit tests of the messages to the console |
 | XBOX streams from a console other than the Series X, and cloud gaming with the other Game Pass plans (1440p with Ultimate) | One console, one account | The Series X and the cloud on the AYN Odin 2 |
 | XBOX streams on 32-bit devices (many TVs) | No stream has run on one yet | The transport's own tests, built for 32-bit, on the AYN Odin 2 |

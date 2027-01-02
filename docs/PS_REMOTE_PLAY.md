@@ -151,16 +151,22 @@ carry no controller index; multiple-controller support is outside this specifica
     socket. Any failure or more than 8 s gives the fallback 1454 / 1 ms; the result is kept per console for the process.
 13. Loss recovery (spec 7.3): a frame FEC cannot rebuild makes the feeder drop pictures until a keyframe (an IDR, or a
     picture whose first slice is an I slice), the request repeats every second while it waits, and an adaptive profile
-    change (STREAMINFO resolution entries, the frames' adaptive index) switches the parameter sets. Video and audio loss are
+    change (STREAMINFO resolution entries, the frames' adaptive index) switches the parameter sets. A unit of a frame behind the
+    newest one (16-bit distance) is dropped and counted as late: it is no loss. Video and audio loss are
     logged every 10 s. `PsLog` sends the information, warning and error lines to logcat and the diagnostic log (DiagLog).
 14. Audio buffer: filled to its start depth once, then played continuously; a late unit is waited for one frame and
-    concealed, only 200 ms without any unit restarts it. Units are keyed by the 16-bit index, ordered by distance.
+    concealed, only 200 ms without any unit that can still play restarts it. Units are keyed by the 16-bit index, ordered by distance.
     A decoder that refuses the console's video gets a new session in a lower mode, HEVC or H.264 only
     ([DECODER_ERRATA.md](DECODER_ERRATA.md#the-start-of-a-stream)).
 15. Silence: 2.5 s without a packet shows the poor-connection notice; at 10 s a new session is opened (find, wake, ctrl,
     stream) for up to 20 s while the stream screen, decoder and audio stay; only then does the stream end. A console that ends
     the session before it describes the stream (STREAMINFO), or does not describe it within 10 s, fails the start or that try;
     the next try then has the 20 s again, for three such sessions in a row at most (`PsReconnects`).
+    An unacknowledged message is sent again every 200 ms for 15 s (`PsStream.MAX_RESENDS`; chiaki-ng: 5 s), longer than the
+    silence: the console delivers in order, so a message given up in a shorter outage holds back every later one, keyframe
+    requests too.
+    When the old session is given up the controller's motors are stopped. The decoder's frame numbers go on by one in the
+    new session, whose pictures wait for its own keyframe (`VideoFeeder.newSession`).
 16. Background: leaving the stream activity without leaving the stream (Home, another app; not after Disconnect, whose portal may still play) parks the session
     (`PsSessionPark`) for 5 minutes with its heartbeats and acks running. Coming back to Delos opens the stream again by
     itself (`ShellActivity.onResume` or the window focus after the keyguard, while the parked session still answers), once
@@ -325,7 +331,7 @@ The PS unit tests are in `app/src/test/java/com/limelight/ps/`; console-store te
 | `PsSenkushaLoopbackTest` | Loopback UDP network test, measured inbound MTU and no-response fallback |
 | `PsStreamLoopbackTest` | Loopback Takion handshake, ordered/reordered reliable DATA, BIG/BANG acceptance/refusal and control events |
 | `PsCtrlLoopbackTest` | Loopback session init, ctrl acceptance/refusal, heartbeats and decrypted messages |
-| `PsConnectionStopTest` | A stream left while its decoder is set up leaves nothing running; the microphone's state goes out in order, off the interface's thread, and after a return; a return that is left again keeps the session; a reconnect keeps its keyframe |
+| `PsConnectionStopTest` | A stream left while its decoder is set up leaves nothing running; the microphone's state goes out in order, off the interface's thread, and after a return; a return that is left again keeps the session; a reconnect keeps its keyframe, ends the rumble and continues the frame count |
 | `PsReconnectsTest` | How long and how often a quiet stream is tried again |
 | `PsConnectionInputTest` | Controller mapping, sticks/triggers, handheld Select/Create, gyro aiming, motion and touchpad state |
 | `PsFeedbackAvTest` | Feedback button events, state/orientation packing and AV headers |
@@ -333,10 +339,10 @@ The PS unit tests are in `app/src/test/java/com/limelight/ps/`; console-store te
 | `PsHevcRefsTest` | HEVC reference rewrite, missing-reference drops and unsupported headers |
 | `PsSmallPartsTest` | Discovery, wake, account id, OAuth redirect, registration responses and preferences |
 | `NalSliceTypeTest` | H.264/HEVC I-slice detection and emulation-prevention removal |
-| `PsMediaBehaviorTest` | STREAMINFO parameter sets, keyframe waits after loss, the audio jitter order and repeated units (`PsAudioOrder`) and the FEC assembler (recovery, loss, 16-bit wrap) |
+| `PsMediaBehaviorTest` | STREAMINFO parameter sets, keyframe waits after loss, the audio jitter order and repeated units (`PsAudioOrder`) and the FEC assembler (recovery, loss, 16-bit wrap, units of older frames) |
 | `PsParserBehaviorTest` | Discovery replies, wake text, proto parsing, OAuth redirects and registration keys, including non-hex keys refused |
 | `PsRegistrationErrorsLoopbackTest` | Registration error answers from a scripted console |
-| `PsStreamReliabilityLoopbackTest` | A silent console, one that ends the session before it describes the stream, resend until acked, a bad MAC dropped, the heartbeat timer and disconnect |
+| `PsStreamReliabilityLoopbackTest` | A silent console, one that ends the session before it describes the stream, resend until acked, also through an outage of 7 s, a bad MAC dropped, the heartbeat timer and disconnect |
 | `PsPairInternetTest` | Pairing's Also play over the internet box: offered only for a PS5 while internet play is off, the ticked box makes the sign-in keep the tokens, the saved account gives way while it is ticked |
 | `PsConsoleStoreTest` | Console identity, rename/address updates, persistence, account id and debug-bench import |
 | `PsRouteTest` | The LAN route, the route plan (found here; at home the stored address before internet play; away internet play alone; a LAN reconnect never asks for the internet), the subnet test, the session id wait (LOGIN shortening the first wait over the internet) and the client-made session id |
@@ -356,6 +362,8 @@ Tide verification is specified in [FRAME_GENERATION.md](FRAME_GENERATION.md#veri
 ### Not verified
 
 - PS4 hardware and wired-Ethernet streaming.
+- A connection that breaks for 5 to 10 s: that the console takes the messages sent again after it. A rumble held while the
+  connection breaks (PS4). The tests use a scripted console.
 - Internet play on a console: start from rest mode and from on, over mobile data and a foreign Wi-Fi, Back during the start,
   the failure reasons, the handover from Wi-Fi to mobile data, the metered bitrate's real data use, leaving after a long
   stream, a start right after the app was killed mid-stream, whether internet registration replaces the LAN registration,
