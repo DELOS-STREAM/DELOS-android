@@ -73,10 +73,28 @@ internal class ShownScreen(screen: CatalogueScreen, input: String = "controller"
         controller = Robolectric.buildActivity(ShellActivity::class.java, screen.intent().putExtra("preview_input", input).putExtra("preview_tv", tv)).setup().windowFocusChanged(true)
         activity = controller.get()
         run(1500)
+        settle { true }
     }
 
     /** Lets [millis] pass; the window is laid out for every frame, as its drawing does on a device. */
     fun run(millis: Int) = time.run(millis) { if (!activity.isDestroyed) roots(activity.window.decorView).forEach { it.measureAndLayoutForTest() } }
+
+    /**
+     * Until the focus stays where it is and is [fine], for at most six seconds of the screen's time. What a screen reads from the disk comes from
+     * other threads, in their own time, which [run] alone does not wait for.
+     */
+    fun settle(fine: (List<SemanticsNode>) -> Boolean) {
+        var last: Any? = null
+        var still = 0
+        repeat(60) {
+            val now = focusedNodes
+            still = if (now.map { it.id to it.boundsInRoot } == last && fine(now)) still + 1 else 0
+            if (still == 3) return
+            last = now.map { it.id to it.boundsInRoot }
+            Thread.sleep(3)
+            run(96)
+        }
+    }
 
     fun draw() = activity.window.decorView.draw(Canvas(bitmap))
 

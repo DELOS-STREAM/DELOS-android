@@ -2,6 +2,7 @@ package com.limelight.shell
 
 import android.app.Application
 import android.view.KeyEvent
+import androidx.compose.ui.semantics.SemanticsNode
 import com.limelight.shadows.ShadowInputDevices
 import com.limelight.shadows.ShadowMoonBridge
 import org.junit.Assert.assertTrue
@@ -23,6 +24,8 @@ class ScreenFocusTest(private val name: String, private val look: String) {
     @Test fun theDpadAlwaysHasAPlaceOnTheScreen() = ShownScreen(CatalogueScreen[name], tv = look == TV).use { shown ->
         val passive = CatalogueScreen[name].let { screen -> PASSIVE.any { screen.name.startsWith(it) } }
         val window = shown.activity.window.decorView
+        fun inSight(focused: List<SemanticsNode>) = focused.firstOrNull()?.boundsInRoot?.isEmpty == false
+        if (!passive) shown.settle(::inSight)
         fun check(after: String) {
             val focused = shown.focusedNodes
             if (passive) return
@@ -32,11 +35,11 @@ class ScreenFocusTest(private val name: String, private val look: String) {
             assertTrue("$after: ${shown.focused}", seen.left < window.width && seen.top < window.height)
         }
         // The preview of a section puts the focus there by itself once the page has settled, and the page follows from the first key
-        if (name.startsWith("overview-")) shown.run(3000) else check("at the start")
+        if (name.startsWith("overview-")) shown.run(1500) else check("at the start")
         for ((i, key) in WALK.withIndex()) {
             shown.press(key)
             // A page glides to what took the focus
-            if (shown.focusedNodes.firstOrNull()?.boundsInRoot?.isEmpty == true) shown.run(700)
+            if (!passive && shown.focusedNodes.firstOrNull()?.boundsInRoot?.isEmpty != false) shown.settle(::inSight)
             check("after key ${i + 1} (${KeyEvent.keyCodeToString(key)})")
         }
         shown.draw()
