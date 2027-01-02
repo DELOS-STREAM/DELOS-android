@@ -128,7 +128,30 @@ class SwitchProControllerTest {
         val (on, off) = List(2) { usb.written.poll(5, TimeUnit.SECONDS)!! }
         assertEquals(0x10, on[0].toInt())
         assertTrue("both halves shake", on[5] != off[5] && on[9] != off[9] && on[7] != off[7])
-        assertArrayEquals(byteArrayOf(0, 1, 0, 0x40, 0, 1, 0, 0x40), off.copyOfRange(2, 10))
+        assertArrayEquals(byteArrayOf(0, 1, 0x40, 0x40, 0, 1, 0x40, 0x40), off.copyOfRange(2, 10))
+    }
+
+    private fun side(low: Int, high: Int) = ByteArray(4).also { ProConController.encodeRumble(it, 0, low, high) }.map { it.toInt() and 0xff }
+
+    /** Rows of rumble_data_table.md as hid-nintendo has them: the strength of 1003 and the high band's code, twice the step. */
+    @Test fun aStrengthIsTheStepThePadsTableHasForIt() {
+        for ((strength, code) in listOf(0 to 0, 10 to 0x02, 47 to 0x14, 112 to 0x1e, 117 to 0x20, 166 to 0x30, 225 to 0x3e, 251 to 0x48, 340 to 0x64, 501 to 0x88, 709 to 0xa8, 1003 to 0xc8))
+            assertEquals("$strength", code / 2, ProConController.strengthCode(strength * 65535 / 1003))
+        assertEquals("the weakest is felt", 1, ProConController.strengthCode(1))
+    }
+
+    @Test fun theStrongMotorsToneFollowsItsStrength() {
+        // The tone in the lower 7 bits, the strength's lowest bit above it
+        assertEquals(listOf(0x00, 0x01, 0x41, 0x72), side(0xffff, 0))
+        assertEquals("the lowest bits of the strength change nothing", side(0x8000, 0), side(0x800f, 0))
+        assertEquals(listOf(0x00, 0x01, 0x48, 0x62), side(0x8000, 0))
+        assertEquals(listOf(0x00, 0x01, 0xce, 0x48), side(0x2000, 0))
+        assertTrue("never more than the actuators take", (0..0xffff step 0x101).all { side(it, it)[3] <= 0x72 && side(it, it)[1] <= 0xc9 })
+    }
+
+    @Test fun theWeakMotorPlaysInTheHighBand() {
+        assertEquals(listOf(0x30, 0xc9, 0x40, 0x40), side(0, 0xffff))
+        assertEquals(listOf(0x50, 0x89, 0x40, 0x40), side(0, 0x8000))
     }
 
     @Test fun pulledOutItLeaves() {

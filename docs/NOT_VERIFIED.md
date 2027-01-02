@@ -44,6 +44,7 @@ There is no recorded test with Apollo, Sunshine or a Linux host.
 | The microphone in an XBOX stream | Not yet tried in a real session, from a console or from the cloud | The transport against a stand-in for the console on the same computer; unit tests with a stand-in for the service |
 | The console microphone once Android no longer asks for its permission, or took it back | Not yet run on a device | Unit tests (`PsMicrophoneRowTest`) |
 | PlayStation sign-in on a device without a WebView | No such device | Unit test (`PsSignInPageTest`) |
+| The vibration of a wired Nintendo Switch Pro Controller that DELOS drives over USB | No such controller | Unit tests against the published table of its strengths (`SwitchProControllerTest`) |
 | Joy-Con rumble and interface haptics | No Joy-Cons | Not tested |
 | Low-latency audio (AAudio) actually lowering the delay | No device here grants a low-latency audio path; the TCL TV refuses it | On the TCL TV: the fallback to normal playback works |
 | Android 10, 11 and 12 | No device on these versions | Start, intro, profile and tutorial on an Android 10 emulator (1.6.2) |
