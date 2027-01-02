@@ -333,6 +333,8 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         packetSinceReconnect = false
         PsLog.i(TAG, "no packet for ${SILENCE_MS / 1000} s: reconnecting")
         abandonSession()
+        // A motor holds its strength until the next value, and the new session does not end what the old one let rumble
+        listener.rumble(activePad.toShort(), 0, 0)
         // The path may have changed (another access point): Senkusha measures it again, and don't-fragment follows the new result
         synchronized(NETWORK) { NETWORK.remove(c.id) }
         synchronized(FOUND) { FOUND.remove(c.id) }

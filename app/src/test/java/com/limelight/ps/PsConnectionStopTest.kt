@@ -69,8 +69,11 @@ class PsConnectionStopTest {
         override fun setHdrMode(enabled: Boolean, hdrMetadata: ByteArray?) {}
     }
 
-    private val listener = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(NvConnectionListener::class.java)) { _, method, _ ->
+    private val rumbles = CopyOnWriteArrayList<List<Any?>>()
+
+    private val listener = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(NvConnectionListener::class.java)) { _, method, arguments ->
         calls += method.name
+        if (method.name == "rumble") rumbles += arguments.toList()
         when (method.returnType) { Boolean::class.javaPrimitiveType -> false; else -> null }
     } as NvConnectionListener
 
@@ -199,6 +202,24 @@ class PsConnectionStopTest {
         stream.onVideoFrame(byteArrayOf(0, 0, 0, 1, 0x41, 0xC0.toByte(), 1), 2, 0)
         assertEquals("the picture after the keyframe", 2, pictures.poll(1, TimeUnit.SECONDS))
         connection.stop()
+    }
+
+    /** A PS4's motor command holds until the next one, which went to the session that was lost. */
+    @Test(timeout = 60_000) fun aReconnectEndsTheRumbleOfTheLostSession() {
+        val store = com.limelight.shell.ps.PsConsoleStore.get(ApplicationProvider.getApplicationContext())
+        store.add("PS5", "127.0.0.1", console)
+        val id = store.consoles.value.single { it.console.mac.contentEquals(console.mac) }.id
+        try {
+            val known = PsConnection(ApplicationProvider.getApplicationContext(), id, PreferenceConfiguration())
+            PsConnection::class.java.getDeclaredField("listener").apply { isAccessible = true }.set(known, listener)
+            val stream = PsConnection::class.java.getDeclaredMethod("streamListener", PsStreamRequest::class.java, Boolean::class.javaPrimitiveType)
+                .apply { isAccessible = true }.invoke(known, PsStreamRequest(), false) as PsStreamListener
+            stream.onRumble(200, 200)
+            // Not started: the lost session is given up, and no console is searched for
+            PsConnection::class.java.getDeclaredMethod("reconnect").apply { isAccessible = true }.invoke(known)
+            assertEquals(listOf<Any?>(0.toShort(), 0.toShort(), 0.toShort()), rumbles.last())
+            assertEquals(2, rumbles.size)
+        } finally { store.remove(id) }
     }
 
     @Test(timeout = 60_000) fun aStreamLeftWhileItsDecoderIsSetUpLeavesNoDecoderBehind() {
