@@ -178,6 +178,43 @@ internal class PadsOfEveryMakeTest : PadOnAStream() {
         assertFalse("a key nobody knows is not the pad's", handler.handleButtonDown(event(KeyEvent.ACTION_DOWN, 1, KeyEvent.KEYCODE_UNKNOWN, 999)))
     }
 
+    @Test fun aPadWithoutSelectOrHomeHasThemAsCombinations() {
+        Pads.connect(1, "Small pad")
+        Pads.connect(2, "Pad without Home", keys = setOf(KeyEvent.KEYCODE_BUTTON_SELECT))
+        stream()
+        fun both(device: Int, first: Int, second: Int): List<Int> {
+            pressed += 1000
+            sent.clear()
+            for (code in listOf(first, second)) handler.handleButtonDown(event(KeyEvent.ACTION_DOWN, device, code, 0))
+            val down = state[0]
+            handler.handleButtonUp(event(KeyEvent.ACTION_UP, device, first, 0))
+            val one = state[0]
+            handler.handleButtonUp(event(KeyEvent.ACTION_UP, device, second, 0))
+            return listOf(down, one, state[0])
+        }
+        // Start with the left shoulder is Select, with the right one Home; where there is a Select, Start with it is Home
+        assertEquals(listOf(Host.BACK_FLAG, 0, 0), both(1, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_L1))
+        assertEquals(listOf(Host.SPECIAL_BUTTON_FLAG, 0, 0), both(1, KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_BUTTON_R1))
+        assertEquals(listOf(Host.SPECIAL_BUTTON_FLAG, 0, 0), both(2, KeyEvent.KEYCODE_BUTTON_SELECT, KeyEvent.KEYCODE_BUTTON_START))
+        // Alone they are what they are
+        assertEquals(Host.PLAY_FLAG, held(1, KeyEvent.KEYCODE_BUTTON_START))
+        assertEquals(Host.LB_FLAG, held(1, KeyEvent.KEYCODE_BUTTON_L1))
+    }
+
+    @Test fun whatIsNoPadIsNotPlayedAsOne() {
+        val keyboard = Pads.connect(1, "Keyboard", axes = emptyList(), sources = InputDevice.SOURCE_KEYBOARD)
+        `when`(keyboard.keyboardType).thenReturn(InputDevice.KEYBOARD_TYPE_ALPHABETIC)
+        val remote = Pads.connect(2, "Remote", axes = emptyList(), sources = InputDevice.SOURCE_KEYBOARD)
+        val buttons = Pads.connect(3, "Arcade stick", axes = emptyList())
+        val sticks = Pads.connect(4, "Joystick", sources = InputDevice.SOURCE_JOYSTICK)
+        assertEquals(listOf(false, true, true, true), listOf(keyboard, remote, buttons, sticks).map(ControllerHandler::isGameControllerDevice))
+        assertTrue("a key from nowhere is offered to the pads first", ControllerHandler.isGameControllerDevice(null))
+        // The remote's Back leaves the stream, a pad's Back is the game's
+        stream()
+        assertFalse(handler.handleButtonDown(event(KeyEvent.ACTION_DOWN, 2, KeyEvent.KEYCODE_BACK, 0)))
+        assertTrue(handler.handleButtonDown(event(KeyEvent.ACTION_DOWN, 3, KeyEvent.KEYCODE_BACK, 0)))
+    }
+
     @Test fun sticksTriggersAndHatReachTheGame() {
         Pads.connect(1, "Pad", 0x045e, 0x0b13)
         prefs.deadzonePercentage = 10

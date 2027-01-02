@@ -33,10 +33,12 @@ class SwitchProControllerTest {
     }
     /** Whether the pad says it was calibrated by its player. */
     private var calibrated = false
+    /** Whether the pad gives its calibration at all: some copies of it do not. */
+    private var measured = true
 
     private fun answer(said: ByteArray): ByteArray? = when (said[0].toInt() and 0xff) {
         0x80 -> byteArrayOf(0x81.toByte(), said[1]) + ByteArray(62)
-        0x01 -> ByteArray(64).also { reply ->
+        0x01 -> if (!measured && said[10].toInt() == 0x10) null else ByteArray(64).also { reply ->
             reply[0] = 0x21
             reply[14] = said[10]
             if (said[10].toInt() == 0x10) {
@@ -103,6 +105,12 @@ class SwitchProControllerTest {
     @Test fun itsSticksGoToTheEdgeAsTheFactoryMeasuredThem() { start(); sticksReach(0x600) }
 
     @Test fun itsSticksGoToTheEdgeAsItsPlayerCalibratedThem() { calibrated = true; start(); sticksReach(0x400) }
+
+    @Test fun aCopyThatKnowsNoCalibrationStillPlays() {
+        measured = false
+        start()
+        sticksReach(0x780)
+    }
 
     @Test fun itsMotionArrivesInTheUnitsOfAGame() {
         start()
