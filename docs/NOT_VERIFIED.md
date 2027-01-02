@@ -45,6 +45,7 @@ There is no recorded test with Apollo, Sunshine or a Linux host.
 | The console microphone once Android no longer asks for its permission, or took it back | Not yet run on a device | Unit tests (`PsMicrophoneRowTest`) |
 | PlayStation sign-in on a device without a WebView | No such device | Unit test (`PsSignInPageTest`) |
 | The vibration of a wired Nintendo Switch Pro Controller that DELOS drives over USB | No such controller | Unit tests against the published table of its strengths (`SwitchProControllerTest`) |
+| TalkBack, Switch Access and Voice Access in the interface, also switched on by a shortcut while DELOS is open beside a launcher's own accessibility service | Not run with them on a device since Compose's events are held back for services that only watch windows | Unit tests with stand-ins for the services (`QuietAccessibilityTest`); the sources of Compose 1.12 and Android |
 | Joy-Con rumble and interface haptics | No Joy-Cons | Not tested |
 | Low-latency audio (AAudio) actually lowering the delay | No device here grants a low-latency audio path; the TCL TV refuses it | On the TCL TV: the fallback to normal playback works |
 | Android 10, 11 and 12 | No device on these versions | Start, intro, profile and tutorial on an Android 10 emulator (1.6.2) |
