@@ -111,7 +111,7 @@ class PsStreamReliabilityLoopbackTest {
         return synchronized(stream) { next.getInt(stream) }
     }
 
-    @Test fun badMacDoesNotConsumeReliableSequenceAndDisconnectEndsStream() {
+    @Test(timeout = 60_000) fun badMacDoesNotConsumeReliableSequenceAndDisconnectEndsStream() {
         start()
         val sequence = tsn++
         val valid = data(7, byteArrayOf(0, 10, 20), sequence)
@@ -128,7 +128,7 @@ class PsStreamReliabilityLoopbackTest {
         nextData { runCatching { PsProtoMessage(body(it)).uint(1) == PsMsg.DISCONNECT.toLong() }.getOrDefault(false) }
     }
 
-    @Test fun aConsoleThatEndsTheSessionBeforeItDescribesTheStreamFailsTheStart() {
+    @Test(timeout = 60_000) fun aConsoleThatEndsTheSessionBeforeItDescribesTheStreamFailsTheStart() {
         val started = begin()
         // The session is up: only the description is missing
         nextData(::isHeartbeat)
@@ -138,7 +138,7 @@ class PsStreamReliabilityLoopbackTest {
         assertTrue("the start ends with $end", end is PsException)
     }
 
-    @Test fun unackedDataIsResentAndAnAckStopsResendsWhileHeartbeatContinues() {
+    @Test(timeout = 60_000) fun unackedDataIsResentAndAnAckStopsResendsWhileHeartbeatContinues() {
         start()
         val payload = PsProtoWriter().uint(1, 123).string(99, "reliable-marker").toByteArray()
         stream.sendMessage(1, 0, payload)
@@ -158,7 +158,7 @@ class PsStreamReliabilityLoopbackTest {
         }
     }
 
-    @Test fun silentConsoleReceivesThreeInitAttemptsThenStartFails() {
+    @Test(timeout = 60_000) fun silentConsoleReceivesThreeInitAttemptsThenStartFails() {
         val started = executor.submit<Throwable?> { try { stream.start(); null } catch (e: Throwable) { e } }
         // The stream waits 5 s for each answer
         peer.soTimeout = 5000 + WAIT_MS.toInt()
