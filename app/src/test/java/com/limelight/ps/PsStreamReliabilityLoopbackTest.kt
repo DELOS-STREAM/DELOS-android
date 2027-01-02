@@ -158,6 +158,23 @@ class PsStreamReliabilityLoopbackTest {
         }
     }
 
+    /** The console delivers in order: a message given up before the silence of 10 s opens a new session would hold back every later one. */
+    @Test(timeout = 60_000) fun anOutageShorterThanTheReconnectLeavesNoHoleInTheMessages() {
+        start()
+        val payload = PsProtoWriter().uint(1, 123).string(99, "sent-into-the-outage").toByteArray()
+        stream.sendMessage(1, 0, payload)
+        val sequence = tsnOf(nextData { body(it).contentEquals(payload) })
+        val until = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(OUTAGE_MS)
+        while (System.nanoTime() < until) control()
+        // Nothing was acknowledged so far; the ack of the one before it asks for exactly this one
+        send(signed(PsTakionPackets.dataAck(ownTag, 0, sequence - 1)))
+        awaitAcked(sequence - 1)
+        peer.soTimeout = 100
+        try { while (true) receive() } catch (_: SocketTimeoutException) {}
+        peer.soTimeout = WAIT_MS.toInt()
+        assertEquals(sequence, tsnOf(nextData { tsnOf(it) == sequence }))
+    }
+
     @Test(timeout = 60_000) fun silentConsoleReceivesThreeInitAttemptsThenStartFails() {
         val started = executor.submit<Throwable?> { try { stream.start(); null } catch (e: Throwable) { e } }
         // The stream waits 5 s for each answer
@@ -171,5 +188,7 @@ class PsStreamReliabilityLoopbackTest {
     private companion object {
         /** The bound on every wait for an event: met at once normally, long enough for a machine running other builds. */
         const val WAIT_MS = 15_000L
+        /** Longer than 25 resends, shorter than the silence that opens a new session. */
+        const val OUTAGE_MS = 7_000L
     }
 }
