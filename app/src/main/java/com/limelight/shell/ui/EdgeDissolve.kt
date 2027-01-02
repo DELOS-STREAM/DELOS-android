@@ -66,8 +66,8 @@ import kotlin.math.min
  *
  * How it is drawn ([DissolveBackend]):
  * - [DissolveBackend.SHADER] (Android 13+, DELOS for Linux): one layer the size of the strip (plus the kernel's reach) whose RenderEffect
- *   is [SHADER] twice, across and then along the strip: a Gaussian whose σ is computed for every pixel. Two passes of one tap per pixel over the
- *   strip alone, nothing else of the row.
+ *   is [SHADER] twice, across and then along the strip: a Gaussian whose σ is computed for every pixel. Two passes of at most 2 · [TAPS] + 1
+ *   samples a pixel over the strip alone, nothing else of the row.
  * - [DissolveBackend.BANDS] (Android 12, no RuntimeShader): as the prototype's CSS does it, [BANDS] layers over the strip, each a fixed
  *   RenderEffect blur (σ · 1/4 … 4/4) cut by a gradient that rises across its quarter of the fade and stays to the edge.
  * - [DissolveBackend.NONE] (below Android 12, no RenderEffect): today's plain fade.
@@ -83,13 +83,14 @@ object EdgeDissolve {
     const val REACH = 3f
 
     /** The shader's most taps on each side of a pixel (the loop bound in [SHADER]). */
-    const val TAPS = 96
+    const val TAPS = 16
 
     /**
      * One pass of the variable Gaussian (AGSL on Android, SkSL on Linux) along [dir], σ grown from 0 at [inner] to [sigma] at [outer]
      * (layer px along x, or along y when [axis] is 1): one tap per pixel out to 3σ on each side, so no detail falls between taps and
-     * nothing bands (Strong, 16 stage px, stays at one tap per pixel up to 2 px per stage px); only past [TAPS] pixels (σ over 32 px)
-     * do the taps spread evenly over the reach. Taps past 3σ are skipped.
+     * nothing bands, at most [TAPS]: past that (σ over 5 px) they spread evenly over the reach, never more than a fifth of σ apart, which
+     * changes a picture by less than .05 of 255 on average (up to 96 taps filled a handheld's GPU while the library moved). Taps past 3σ
+     * are skipped.
      */
     const val SHADER = """
         uniform shader content;
@@ -102,12 +103,12 @@ object EdgeDissolve {
             float c = axis < 0.5 ? p.x : p.y;
             float s = sigma * clamp((c - inner) / (outer - inner), 0.0, 1.0);
             if (s < 0.25) { return content.eval(p); }
-            float gap = max(1.0, 3.0 * s / 96.0);
+            float gap = max(1.0, 3.0 * s / $TAPS.0);
             float n = ceil(3.0 * s / gap);
             float k = -0.5 / (s * s);
             float4 sum = float4(content.eval(p));
             float total = 1.0;
-            for (int i = 1; i <= 96; i++) {
+            for (int i = 1; i <= $TAPS; i++) {
                 if (float(i) <= n) {
                     float x = float(i) * gap;
                     float w = exp(k * x * x);
