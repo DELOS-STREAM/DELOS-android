@@ -161,7 +161,7 @@ carry no controller index; multiple-controller support is outside this specifica
     stream) for up to 20 s while the stream screen, decoder and audio stay; only then does the stream end. A console that ends
     the session before it describes the stream (STREAMINFO), or does not describe it within 10 s, fails the start or that try;
     the next try then has the 20 s again, for three such sessions in a row at most (`PsReconnects`).
-16. Background: leaving the stream activity without leaving the stream (Home, another app) parks the session
+16. Background: leaving the stream activity without leaving the stream (Home, another app; not after Disconnect, whose portal may still play) parks the session
     (`PsSessionPark`) for 5 minutes with its heartbeats and acks running. Coming back to Delos opens the stream again by
     itself (`ShellActivity.onResume` or the window focus after the keyguard, while the parked session still answers), once
     per park and only with the screen on and unlocked (`PsSessionPark.offerResume`: with the screen off the shell opened and

@@ -1559,7 +1559,7 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
 
         // Going to the background without the user leaving the stream: a console session is kept for a while (PsSessionPark, #121)
         if (conn instanceof ConsoleConnection) {
-            ((ConsoleConnection) conn).setParkOnStop(!isFinishing());
+            ((ConsoleConnection) conn).setParkOnStop(!isFinishing() && !playerLeaving);
             ((ConsoleConnection) conn).setInFront(false);
         }
         super.onPause();
@@ -2568,8 +2568,16 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     // Delos: the player chose to leave; the portal plays before the stream is stopped
     private boolean playerLeaving = false;
 
-    public void playerLeaves() {
+    /**
+     * [quit]: the game is quit on the PC too, and the choice in the stream menu is the confirmation (no dialog). It counts from now on:
+     * the screen going off or Home ends the stream before the portal has played.
+     */
+    public void playerLeaves(boolean quit) {
         playerLeaving = true;
+        if (quit) {
+            quitOnStop = true;
+            com.limelight.shell.StreamExit.INSTANCE.quitStarted(this);
+        }
         blockInput();
     }
 
@@ -2626,13 +2634,6 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
         ControllerGlyphs.INSTANCE.motion(event);
         if (inputBlocked) return true;
         return (streamMenu != null && streamMenu.onExternalMotion(event)) || onGenericMotionEvent(event);
-    }
-
-    // Delos: "Quit game" in the Delos stream menu is the confirmation (no dialog)
-    public void quitWithoutAsking() {
-        quitOnStop = true;
-        com.limelight.shell.StreamExit.INSTANCE.quitStarted(this);
-        finish();
     }
 
     @Override

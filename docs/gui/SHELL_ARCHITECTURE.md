@@ -152,7 +152,7 @@ This deliberate CAM16/Hct behavior is preserved. Wu quantization is not substitu
 
 | How the stream ends | Path |
 |---|---|
-| The player's own Disconnect / Quit app | Keeps the `StreamExit` portal. |
+| The player's own Disconnect / Quit app | Keeps the `StreamExit` portal. The choice counts from the press on (`DelosStreamActivity.playerLeaves`): the screen going off or Home during the portal still quits the game, and a console's session is not kept. |
 | The stream ends by itself | Goes through `StreamOutcome`. No classic error dialog is shown. |
 
 A stream that ends by itself runs this sequence:
