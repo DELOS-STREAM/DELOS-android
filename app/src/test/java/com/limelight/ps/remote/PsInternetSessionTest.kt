@@ -210,7 +210,7 @@ class PsInternetSessionTest {
         ctrl.close()
         PsRemoteSession.awaitClosing()
         assertTrue(data.isClosed && ShadowPsnPush.closed)
-        assertEquals("DELETE remotePlaySessions/s1/members/me", calls.last())
+        assertEquals("$calls", 1, calls.count { it == "DELETE remotePlaySessions/s1/members/me" })
         assertNull(record.pendingSession)
     }
 
@@ -242,7 +242,7 @@ class PsInternetSessionTest {
         starting.join(5_000)
         assertTrue("the start goes on", failed.poll() != null)
         PsRemoteSession.awaitClosing()
-        assertEquals("DELETE remotePlaySessions/s1/members/me", calls.last())
+        assertEquals("$calls", 1, calls.count { it == "DELETE remotePlaySessions/s1/members/me" })
         try { session.openData(); fail() } catch (_: PsException) {}
     }
 }

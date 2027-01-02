@@ -128,4 +128,19 @@ public class ProfilesAtomicSaveTest {
             assertTrue(dir.mkdirs());
         }
     }
+
+    @Test
+    public void aFileThatCannotBeReadIsSaidSoAndKeepsTheProfiles() {
+        ProfilesManager manager = ProfilesManager.getInstance();
+        assertTrue(manager.load(context));
+        manager.add(profile("Handheld", null));
+        assertTrue(file.delete());
+        assertTrue(file.mkdir());
+        try {
+            assertFalse(manager.load(context));
+            assertEquals("Handheld", manager.getProfiles().get(0).getName());
+        } finally {
+            assertTrue(file.delete());
+        }
+    }
 }
