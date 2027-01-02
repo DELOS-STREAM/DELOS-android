@@ -204,6 +204,25 @@ class PsConnectionStopTest {
         connection.stop()
     }
 
+    /** The new session's frames count from the start again: no gap of tens of thousands, and no picture before its own keyframe. */
+    @Test(timeout = 60_000) fun aNewSessionsFramesFollowTheOldOnesAndWaitForItsKeyframe() {
+        goOn.countDown()
+        start()
+        val keyframe = byteArrayOf(0, 0, 0, 1, 0x65, 0x88.toByte(), 1)
+        val predicted = byteArrayOf(0, 0, 0, 1, 0x41, 0xC0.toByte(), 1)
+        val old = listenerFor(PsStreamRequest(codec = PsCodec.H264))
+        old.onStreamInfo(1280, 720, ByteArray(0), null)
+        old.onVideoFrame(keyframe, 5000, 0)
+        assertEquals(1, pictures.poll(WAIT_S, TimeUnit.SECONDS))
+        val new = listenerFor(PsStreamRequest(codec = PsCodec.H264))
+        new.onStreamInfo(1280, 720, ByteArray(0), null)
+        new.onVideoFrame(predicted, 1, 0)
+        assertEquals("nothing to predict from", null, pictures.poll(300, TimeUnit.MILLISECONDS))
+        new.onVideoFrame(keyframe, 2, 0)
+        assertEquals("the frame after the one that was dropped", 3, pictures.poll(WAIT_S, TimeUnit.SECONDS))
+        connection.stop()
+    }
+
     /** A PS4's motor command holds until the next one, which went to the session that was lost. */
     @Test(timeout = 60_000) fun aReconnectEndsTheRumbleOfTheLostSession() {
         val store = com.limelight.shell.ps.PsConsoleStore.get(ApplicationProvider.getApplicationContext())

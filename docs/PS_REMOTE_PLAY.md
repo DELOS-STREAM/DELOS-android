@@ -165,7 +165,8 @@ carry no controller index; multiple-controller support is outside this specifica
     An unacknowledged message is sent again every 200 ms for 15 s (`PsStream.MAX_RESENDS`; chiaki-ng: 5 s), longer than the
     silence: the console delivers in order, so a message given up in a shorter outage holds back every later one, keyframe
     requests too.
-    When the old session is given up the controller's motors are stopped.
+    When the old session is given up the controller's motors are stopped. The decoder's frame numbers go on by one in the
+    new session, whose pictures wait for its own keyframe (`VideoFeeder.newSession`).
 16. Background: leaving the stream activity without leaving the stream (Home, another app) parks the session
     (`PsSessionPark`) for 5 minutes with its heartbeats and acks running. Coming back to Delos opens the stream again by
     itself (`ShellActivity.onResume` or the window focus after the keyguard, while the parked session still answers), once
@@ -330,7 +331,7 @@ The PS unit tests are in `app/src/test/java/com/limelight/ps/`; console-store te
 | `PsSenkushaLoopbackTest` | Loopback UDP network test, measured inbound MTU and no-response fallback |
 | `PsStreamLoopbackTest` | Loopback Takion handshake, ordered/reordered reliable DATA, BIG/BANG acceptance/refusal and control events |
 | `PsCtrlLoopbackTest` | Loopback session init, ctrl acceptance/refusal, heartbeats and decrypted messages |
-| `PsConnectionStopTest` | A stream left while its decoder is set up leaves nothing running; the microphone's state goes out in order, off the interface's thread, and after a return; a return that is left again keeps the session; a reconnect keeps its keyframe and ends the rumble |
+| `PsConnectionStopTest` | A stream left while its decoder is set up leaves nothing running; the microphone's state goes out in order, off the interface's thread, and after a return; a return that is left again keeps the session; a reconnect keeps its keyframe, ends the rumble and continues the frame count |
 | `PsReconnectsTest` | How long and how often a quiet stream is tried again |
 | `PsConnectionInputTest` | Controller mapping, sticks/triggers, handheld Select/Create, gyro aiming, motion and touchpad state |
 | `PsFeedbackAvTest` | Feedback button events, state/orientation packing and AV headers |

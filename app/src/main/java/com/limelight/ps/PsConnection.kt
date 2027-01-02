@@ -410,7 +410,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         override fun onStreamInfo(width: Int, height: Int, videoHeader: ByteArray, audioHeader: ByteArray?): Unit = synchronized(mediaLock) {
             if (!running) return
             // A new session after a reconnect: the decoder keeps running, the feeder takes the parameter sets and waits for a keyframe
-            if (started) { feeder?.profile(width, height, videoHeader); feeder?.lost(); return }
+            if (started) { feeder?.newSession(width, height, videoHeader); return }
             streamInfo = PsStreamInfo(width, height, videoHeader, audioHeader)
             sessionRequest = request
             val format = when (request.codec) {
@@ -884,6 +884,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
         @Volatile private var askedAtMs = 0L
         private var requests = 0
         private var lastIndex = -1
+        @Volatile private var countsAnew = false
         private var frameNumber = 0
         private val worker = Thread(::run, "ps-video-feeder")
 
@@ -912,6 +913,16 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                 if (bridgingSinceMs == 0L) bridgingSinceMs = SystemClock.uptimeMillis()
                 return
             }
+            startWaiting(asked = true)
+        }
+
+        /**
+         * A new session after a reconnect: its frames count from the start again, which is no gap, and none of them refers to a picture
+         * of the old session, so nothing is bridged: pictures wait for the keyframe it begins with.
+         */
+        fun newSession(width: Int, height: Int, header: ByteArray) {
+            profile(width, height, header)
+            countsAnew = true
             startWaiting(asked = true)
         }
 
@@ -955,6 +966,7 @@ class PsConnection(context: Context, private val consoleId: String, private val 
                     stream?.requestKeyframe()
                 }
                 val q = next ?: continue
+                if (countsAnew) { countsAnew = false; lastIndex = -1 }
                 frameNumber += if (lastIndex < 0) 1 else ((q.index - lastIndex) and 0xFFFF).coerceAtLeast(1)
                 lastIndex = q.index
                 submit(q.frame, frameNumber, q.receivedUs, q.completeUs)
