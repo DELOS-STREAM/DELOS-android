@@ -31,7 +31,10 @@ private class FakeInstaller : ApkInstaller {
     override var mayStaySilent = false
     override fun canInstall() = allowed
     override fun openPermissionSettings() { opened++ }
+    /** What happens while Android takes the file. */
+    var meanwhile = {}
     override fun install(apk: File) {
+        meanwhile()
         failWith?.let { throw it }
         installed += apk.readBytes()
     }
@@ -285,6 +288,25 @@ class UpdateControllerTest {
         assertEquals("a late answer changes nothing", UpdateState.Idle, controller.state.value)
         controller.checkNow()
         assertEquals("v1.1.0", offered().tag)
+    }
+
+    /** The file is still on its way to Android when the player puts the card away, and then it cannot be handed over. */
+    @Test fun aHandOverThatFailsAfterLaterBringsNoCardBack() = runBlocking {
+        installer.mayStaySilent = true
+        installer.failWith = IOException("no session")
+        installer.meanwhile = { controller.later() }
+        controller.checkInBackground().join()
+        controller.accept()!!.join()
+        controller.installVerified()!!.join()
+        assertEquals(UpdateState.Idle, controller.state.value)
+    }
+
+    @Test fun onlyAFileOnItsWayToTheInstallerKeepsTheCard() = runBlocking {
+        controller.checkInBackground().join()
+        assertTrue("an offer", controller.state.value.leavable)
+        controller.accept()!!.join()
+        assertTrue(controller.state.value is UpdateState.Verified)
+        assertFalse(controller.state.value.leavable)
     }
 
     @Test fun anInstallThatAlwaysAnswersIsWaitedFor() {
