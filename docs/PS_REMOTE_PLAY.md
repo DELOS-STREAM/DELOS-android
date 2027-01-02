@@ -151,7 +151,8 @@ carry no controller index; multiple-controller support is outside this specifica
     socket. Any failure or more than 8 s gives the fallback 1454 / 1 ms; the result is kept per console for the process.
 13. Loss recovery (spec 7.3): a frame FEC cannot rebuild makes the feeder drop pictures until a keyframe (an IDR, or a
     picture whose first slice is an I slice), the request repeats every second while it waits, and an adaptive profile
-    change (STREAMINFO resolution entries, the frames' adaptive index) switches the parameter sets. Video and audio loss are
+    change (STREAMINFO resolution entries, the frames' adaptive index) switches the parameter sets. A unit of a frame behind the
+    newest one (16-bit distance) is dropped and counted as late: it is no loss. Video and audio loss are
     logged every 10 s. `PsLog` sends the information, warning and error lines to logcat and the diagnostic log (DiagLog).
 14. Audio buffer: filled to its start depth once, then played continuously; a late unit is waited for one frame and
     concealed, only 200 ms without any unit restarts it. Units are keyed by the 16-bit index, ordered by distance.
@@ -333,7 +334,7 @@ The PS unit tests are in `app/src/test/java/com/limelight/ps/`; console-store te
 | `PsHevcRefsTest` | HEVC reference rewrite, missing-reference drops and unsupported headers |
 | `PsSmallPartsTest` | Discovery, wake, account id, OAuth redirect, registration responses and preferences |
 | `NalSliceTypeTest` | H.264/HEVC I-slice detection and emulation-prevention removal |
-| `PsMediaBehaviorTest` | STREAMINFO parameter sets, keyframe waits after loss, the audio jitter order and repeated units (`PsAudioOrder`) and the FEC assembler (recovery, loss, 16-bit wrap) |
+| `PsMediaBehaviorTest` | STREAMINFO parameter sets, keyframe waits after loss, the audio jitter order and repeated units (`PsAudioOrder`) and the FEC assembler (recovery, loss, 16-bit wrap, units of older frames) |
 | `PsParserBehaviorTest` | Discovery replies, wake text, proto parsing, OAuth redirects and registration keys, including non-hex keys refused |
 | `PsRegistrationErrorsLoopbackTest` | Registration error answers from a scripted console |
 | `PsStreamReliabilityLoopbackTest` | A silent console, one that ends the session before it describes the stream, resend until acked, a bad MAC dropped, the heartbeat timer and disconnect |
