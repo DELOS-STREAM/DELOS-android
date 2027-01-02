@@ -1493,6 +1493,30 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (com.limelight.shell.StreamSwitch.isOther(getIntent(), intent)) switchTo(intent);
+    }
+
+    /** The stream to start once this one is destroyed ([switchTo]). */
+    private Intent nextStream;
+
+    /**
+     * The player started another game while this stream ran (Picture-in-Picture, an external display): ends this one, as Disconnect
+     * does, and starts [next]. The new stream waits for this one's stop (StreamStops).
+     */
+    public void switchTo(Intent next) {
+        DiagLog.i("Stream", "Another stream is started: this one ends");
+        playerLeaves(false);
+        endedWithResult = true;
+        stopConnection();
+        finish();
+        // The control screen of an external display starts its stream only while none is there
+        if (onExternalDisplay) nextStream = next;
+        else startActivity(next);
+    }
+
+    @Override
     protected void onDestroy() {
         endPlaytime();
         if (ambientLayer != null) ambientLayer.release();
@@ -1543,6 +1567,8 @@ public class DelosStreamActivity extends AppCompatActivity implements SurfaceHol
 
         // Destroy the capture provider
         inputCaptureProvider.destroy();
+
+        if (nextStream != null) getApplicationContext().startActivity(nextStream.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
     @Override
